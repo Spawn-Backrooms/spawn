@@ -8,6 +8,20 @@ import { canonicalJson, requireCondition, sha256 } from './contracts.ts';
 const identifier = v.pipe(v.string(), v.regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/));
 const digest = v.pipe(v.string(), v.regex(/^sha256:[a-f0-9]{64}$/));
 const nonNegativeSafeInteger = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(Number.MAX_SAFE_INTEGER));
+function isRealCalendarTimestamp(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() + 1 === month &&
+    date.getUTCDate() === day
+  );
+}
 export const researchSelectorSchema = v.strictObject({ owner_id: identifier, project_id: identifier, run_id: identifier });
 export const researchBindingSchema = v.strictObject({
   version: v.literal('spawn.native-research-binding.v2'), selector: researchSelectorSchema,
@@ -22,7 +36,7 @@ export const researchBindingSchema = v.strictObject({
   deadline_ms: nonNegativeSafeInteger,
 });
 export const researchAdmissionSchema = v.strictObject({
-  submissionId: identifier, acceptedAt: v.pipe(v.string(), v.isoTimestamp()), uid: identifier,
+  submissionId: identifier, acceptedAt: v.pipe(v.string(), v.isoTimestamp(), v.check(isRealCalendarTimestamp)), uid: identifier,
   deduplicated: v.optional(v.boolean()),
 });
 export const researchReplySchema = v.pipe(
