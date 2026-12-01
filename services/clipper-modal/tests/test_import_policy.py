@@ -255,6 +255,70 @@ class ImporterHelpersTest(unittest.TestCase):
         self.assertEqual(video, {"codec_type": "video", "disposition": "bad"})
         self.assertEqual(audio, {"codec_type": "audio"})
 
+    def test_fetch_platform_validates_extracted_media_urls_before_download(self):
+        import sys
+        import tempfile
+        import types
+        from pathlib import Path
+        from unittest import mock
+
+        from spawn_clipper import importer
+
+        def run_with_info(info: dict):
+            processed: list[dict] = []
+
+            class FakeYDL:
+                def __init__(self, _opts):
+                    pass
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *_exc):
+                    return False
+
+                def extract_info(self, _url, download=False):
+                    return info
+
+                def process_info(self, payload):
+                    processed.append(payload)
+                    (root / "download.mp4").write_bytes(b"video")
+
+            fake_mod = types.ModuleType("yt_dlp")
+            fake_mod.YoutubeDL = FakeYDL
+            fake_utils = types.ModuleType("yt_dlp.utils")
+            fake_utils.DownloadError = RuntimeError
+            fake_mod.utils = fake_utils
+
+            with (
+                tempfile.TemporaryDirectory() as tmpdir,
+                mock.patch.dict(sys.modules, {"yt_dlp": fake_mod, "yt_dlp.utils": fake_utils}),
+                mock.patch.object(importer, "resolve_public", return_value=["93.184.216.34"]),
+            ):
+                root = Path(tmpdir)
+                out = importer._fetch_platform("https://www.youtube.com/watch?v=abc", ("youtube",), root, 60_000)
+                return out.name, len(processed)
+
+        bad_cases = [
+            ({"duration": 10, "url": "https://cdn.example.com:8443/stream.mp4"}, "IMPORT_FORMAT_UNSUPPORTED"),
+            ({"duration": 10, "url": "https://cdn.example.com:badport/stream.mp4"}, "IMPORT_FORMAT_UNSUPPORTED"),
+            ({"duration": 10, "url": "https://user:pass@cdn.example.com/stream.mp4"}, "IMPORT_FORMAT_UNSUPPORTED"),
+            ({"duration": 10, "url": "https://cdn.example.com/a\r\nb.mp4"}, "IMPORT_FORMAT_UNSUPPORTED"),
+            ({"duration": 10, "url": "https://93.184.216.34/stream.mp4"}, "IMPORT_URL_PRIVATE"),
+            ({"duration": 10, "url": "https://media.internal/stream.mp4"}, "IMPORT_URL_PRIVATE"),
+            ({"duration": 10, "requested_formats": ["not-a-dict"]}, "IMPORT_FORMAT_UNSUPPORTED"),
+        ]
+        for info, expected_code in bad_cases:
+            with self.subTest(info=info):
+                with self.assertRaises(PolicyError) as caught:
+                    run_with_info(info)
+                self.assertEqual(caught.exception.code, expected_code)
+
+        long_signed_url = "https://cdn.example.com/video.mp4?sig=" + ("a" * 2500)
+        name, processed_count = run_with_info({"duration": 10, "url": long_signed_url})
+        self.assertEqual(name, "download.mp4")
+        self.assertEqual(processed_count, 1)
+
 
 if __name__ == "__main__":
     unittest.main()
