@@ -194,15 +194,17 @@ async function jsonFiles(dir) {
 async function main() {
   const errors = [];
   const catalogueWhere = "catalogue/platform-rooms.v1.json";
-  let catalogue = null;
+  let catalogue;
+  let catalogueParsed = false;
   try {
     catalogue = await json(join(here, catalogueWhere));
+    catalogueParsed = true;
   } catch (error) {
     errors.push(`${catalogueWhere}: ${error.message}`);
   }
   const taken = { ids: new Set(), names: new Set() };
   if (
-    catalogue !== null &&
+    catalogueParsed &&
     check(errors, catalogueWhere, !!catalogue && typeof catalogue === "object" && !Array.isArray(catalogue), "must be an object") &&
     check(errors, `${catalogueWhere} templates`, Array.isArray(catalogue.templates), "must be a list")
   ) {
