@@ -211,6 +211,13 @@ test("a malformed catalogue is reported as a validation error", () => {
   assert.doesNotMatch(result.stderr, /^\s+at /m);
 });
 
+test("a catalogue that parses to null is reported as not an object", () => {
+  const result = runCheckerWithCatalogueText("null");
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /must be an object/);
+  assert.doesNotMatch(result.stderr, /^\s+at /m);
+});
+
 test("prototype property names for room kind report a validation error instead of throwing", () => {
   for (const badKind of ["toString", "constructor", "valueOf", "hasOwnProperty"]) {
     const errors = checkTemplate({ ...researchTemplate(["Q?"]), kind: badKind }, "test", "proposed");
