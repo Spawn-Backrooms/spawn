@@ -76,10 +76,8 @@ export class ContentWorkflowRecords {
         value.run_id === value.source.run_id &&
         value.run_revision === value.source.run_revision &&
         value.reviewer.owner_id === this.scope.owner_id &&
-        value.result ===
-          (Object.values(value.scores).every((score) => score >= 3)
-            ? "manual_pass"
-            : "needs_revision"),
+        (value.result !== "manual_pass" ||
+        Object.values(value.scores).every((score) => score >= 3)),
       "CONTENT_WORKFLOW_RECORD_CORRUPT",
       500,
     );
