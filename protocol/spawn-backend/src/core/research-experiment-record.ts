@@ -218,6 +218,7 @@ export function validateResearchExperimentRecord(
     }
     if (analysis.finding === "not_evaluated") {
       assert(analysis.included_attempt_ids.length === 0 && analysis.estimate === null &&
+        analysis.evidence === null &&
         analysis.uncertainty.kind === "not_estimated", "RESEARCH_UNEVALUATED_HAS_RESULT", 422);
     } else {
       assert(analysis.included_attempt_ids.length > 0 && analysis.estimate !== null && analysis.evidence !== null,

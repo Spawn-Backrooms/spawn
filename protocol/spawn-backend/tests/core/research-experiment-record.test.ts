@@ -204,6 +204,20 @@ describe("scientific experiment records", () => {
     expect(() => validateResearchExperimentRecord(record)).toThrow("RESEARCH_RESULT_WITHOUT_OBSERVATIONS");
   });
 
+  it("rejects evaluation evidence on a not-evaluated analysis", () => {
+    const record = fixture();
+    const analysis = record.analyses[0];
+    analysis.excluded_attempts = analysis.included_attempt_ids.map((attempt_id) => ({
+      attempt_id,
+      reason: "Not evaluated.",
+    }));
+    analysis.included_attempt_ids = [];
+    analysis.finding = "not_evaluated";
+    analysis.estimate = null;
+    analysis.uncertainty = { kind: "not_estimated", reason: "Not evaluated yet." };
+    expect(() => validateResearchExperimentRecord(record)).toThrow("RESEARCH_UNEVALUATED_HAS_RESULT");
+  });
+
   it("bounds input size and rejects authority fields", () => {
     const record = fixture();
     expect(() => validateResearchExperimentRecord({ ...record, grant_execution: true })).toThrow();
