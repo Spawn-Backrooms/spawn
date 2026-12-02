@@ -82,7 +82,12 @@ export class CreatorPipelineRecords {
       room,
     )[0];
     assert(row, "NOT_FOUND", 404);
-    const value = JSON.parse(row.body) as T;
+    let value: T;
+    try {
+      value = JSON.parse(row.body) as T;
+    } catch {
+      assert(false, "CREATOR_RECORD_CORRUPT", 500);
+    }
     assert(hash(value) === row.body_hash, "CREATOR_RECORD_CORRUPT", 500);
     return value;
   }
