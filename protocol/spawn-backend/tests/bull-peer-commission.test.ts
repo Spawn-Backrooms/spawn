@@ -688,3 +688,74 @@ it.each([
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it("reports corrupt stored peer rows as BULL_PEER_CORRUPT", async () => {
+  const sql = new TestSql();
+  try {
+    const store = new BullPeerCommissions(sql, (fn) => sql.transaction(fn), {
+      canCommission: () => true,
+      reserveBudget: () => true,
+      canReleaseInput: () => true,
+      canReceive: () => true,
+      canReconcileRefund: () => true,
+      canReconcileUnreviewedRelease: () => true,
+      applyUnreviewedRelease: () => true,
+      applyRefund: () => true,
+      apply: () => true,
+    });
+    const request: PeerCommissionRequest = {
+      parent_order_id: "parent-order",
+      stage_id: "review-edit",
+      stage_revision: 3,
+      buyer: {
+        project_id: "project-buyer",
+        room_id: "SPLICE-01",
+        installation_id: "buyer",
+      },
+      provider: {
+        project_id: "project-seller",
+        room_id: "CLIPS-00",
+        installation_id: "seller",
+      },
+      selected_input: {
+        artifact_id: "input",
+        revision: 2,
+        content_hash: byteDigest(new TextEncoder().encode("selected excerpt")),
+        export_grant_id: "approved-file",
+        export_grant_epoch: 4,
+        license_hash: hash("license"),
+        classification: "private",
+      },
+      service_revision: hash("service revision"),
+      max_micro_usdc: "25000000",
+    };
+    const insert = (child: string, requestBody: string, receipt: string | null) =>
+      sql.db
+        .prepare("INSERT INTO bull_peer_commissions VALUES(?,?,?,?,?,?,?,?,?)")
+        .run(
+          "project-buyer",
+          "SPLICE-01",
+          "parent-order",
+          child,
+          3,
+          child,
+          "digest",
+          requestBody,
+          receipt,
+        );
+    insert("corrupt-request", "{corrupt", null);
+    await expect(
+      store.receive("corrupt-request", async () => null, async () => new Uint8Array()),
+    ).rejects.toThrow(
+      expect.objectContaining({ code: "BULL_PEER_CORRUPT", status: 500 }),
+    );
+    insert("corrupt-receipt", JSON.stringify(request), "{corrupt");
+    await expect(
+      store.receive("corrupt-receipt", async () => null, async () => new Uint8Array()),
+    ).rejects.toThrow(
+      expect.objectContaining({ code: "BULL_PEER_CORRUPT", status: 500 }),
+    );
+  } finally {
+    sql.db.close();
+  }
+});
