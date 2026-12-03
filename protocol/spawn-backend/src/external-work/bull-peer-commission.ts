@@ -327,6 +327,14 @@ export class BullPeerCommissions {
     });
   }
 
+  private decode<T>(body: string): T {
+    try {
+      return JSON.parse(body) as T;
+    } catch {
+      throw new DomainError("BULL_PEER_CORRUPT", 500);
+    }
+  }
+
   private original(childOrderId: string) {
     const link = rows<Link>(
       this.sql,
@@ -334,9 +342,16 @@ export class BullPeerCommissions {
       childOrderId,
     )[0];
     assert(link, "BULL_PEER_ORDER_UNKNOWN", 404);
+    let request: PeerCommissionRequest;
+    try {
+      request = peerCommissionRequest.parse(this.decode(link.request));
+    } catch (error) {
+      if (error instanceof DomainError) throw error;
+      throw new DomainError("BULL_PEER_CORRUPT", 500);
+    }
     return {
       ...link,
-      request: peerCommissionRequest.parse(JSON.parse(link.request)),
+      request,
     };
   }
 
@@ -462,7 +477,7 @@ export class BullPeerCommissions {
       const current = this.original(link.child);
       if (current.receipt) {
         assert(
-          hash(JSON.parse(current.receipt)) === hash(result),
+          hash(this.decode(current.receipt)) === hash(result),
           "BULL_PEER_ORIGINAL_REQUIRED",
           409,
         );
@@ -526,7 +541,7 @@ export class BullPeerCommissions {
     const link = this.original(childOrderId);
     const request = link.request;
     if (link.receipt) {
-      const result: PeerOutcome = JSON.parse(link.receipt);
+      const result = this.decode<PeerOutcome>(link.receipt);
       this.authorizeOutcome(request, result);
       return result;
     }
