@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { Transaction } from "ethers/transaction";
 import { Wallet } from "ethers/wallet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { hash } from "../src/common";
+import { DomainError, hash } from "../src/common";
 import {
   BullFundedOrderStore,
   type BullFundedTerms,
@@ -481,5 +481,64 @@ describe("Base buyer mandate and original wallet requests", () => {
       }),
     );
     expect(journal.read(id, "fund")).toBeNull();
+  });
+
+  it("maps malformed createAgreement calldata and invalid secp256k1 quote signatures to DomainError 409", async () => {
+    const nowSeconds = quote.expires_at_seconds - 300;
+    const badSig = "0x" + "11".repeat(64) + "00";
+    expect(() =>
+      prepareBaseBullBuyerTransaction(
+        terms,
+        "fund",
+        gas,
+        { ...quote, signature: badSig },
+        BULL_BASE_FEE_SIGNER,
+        nowSeconds,
+      ),
+    ).toThrow(expect.objectContaining({ code: "BULL_BASE_SIGNING_MISMATCH", status: 409 }));
+    expect(() =>
+      prepareBaseBullBuyerTransaction(
+        terms,
+        "fund",
+        gas,
+        { ...quote, signature: badSig },
+        BULL_BASE_FEE_SIGNER,
+        nowSeconds,
+      ),
+    ).toThrow(DomainError);
+
+    const signedBadData = await testPayer.signTransaction(
+      Transaction.from({
+        type: 2,
+        chainId: 8453,
+        nonce: gas.nonce,
+        to: terms.contract,
+        value: 0n,
+        data: "0xdeadbeef",
+        gasLimit: BigInt(gas.gas_limit),
+        maxFeePerGas: BigInt(gas.max_fee_per_gas_wei),
+        maxPriorityFeePerGas: BigInt(gas.max_priority_fee_per_gas_wei),
+      }),
+    );
+    expect(() =>
+      verifyBaseBullFundingEnvelope(terms, signedBadData, BULL_BASE_FEE_SIGNER, nowSeconds),
+    ).toThrow(expect.objectContaining({ code: "BULL_BASE_SIGNING_MISMATCH", status: 409 }));
+
+    const badStepQuote = {
+      ...quoted.response,
+      steps: quoted.response.steps.map((s, i) =>
+        i === 1 ? { ...s, transaction: { ...s.transaction, data: "0xdeadbeef" } } : s,
+      ),
+    };
+    const conversation: Parameters<typeof prepareBaseBullOrderQuote>[0] =
+      JSON.parse(JSON.stringify(quoted.conv));
+    expect(() =>
+      acceptBaseBullOrderQuote(
+        conversation,
+        quoted.input,
+        badStepQuote,
+        quoted.response.expiresAt - 3600,
+      ),
+    ).toThrow(expect.objectContaining({ code: "BULL_BASE_SIGNING_MISMATCH", status: 409 }));
   });
 });

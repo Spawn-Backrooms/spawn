@@ -127,9 +127,13 @@ function fundingCall(
       ],
     ),
   );
-  check(
-    verifyMessage(getBytes(quoteHash), q.signature).toLowerCase() === feeSigner,
-  );
+  let recovered = "";
+  try {
+    recovered = verifyMessage(getBytes(quoteHash), q.signature);
+  } catch {
+    check(false);
+  }
+  check(recovered.toLowerCase() === feeSigner);
   return {
     to: t.contract,
     value: fee,
@@ -219,6 +223,15 @@ function signedEnvelope(t: BullSigningTerms, raw: string) {
   return tx;
 }
 
+function decodeCreateAgreement(data: string) {
+  try {
+    return abi.decodeFunctionData("createAgreement", data);
+  } catch {
+    check(false);
+    throw new Error("unreachable");
+  }
+}
+
 /** Independent decode of signed type-2 bytes. This checks the L2 execution ceiling.
  * Enforce additional Base fees and the current wallet mandate separately before submitting. */
 export function verifyBaseBullFundingEnvelope(
@@ -232,7 +245,7 @@ export function verifyBaseBullFundingEnvelope(
     expiry(nowSeconds) < t.expires_at_seconds &&
       tx.to?.toLowerCase() === t.contract,
   );
-  const decoded = abi.decodeFunctionData("createAgreement", tx.data);
+  const decoded = decodeCreateAgreement(tx.data);
   const q = decoded[1];
   const quote = {
     fee_wei: String(q[0]),
@@ -299,7 +312,7 @@ export function verifyBaseBullQuoteSteps(
   );
   const data = c.data.toLowerCase();
   check(data.length <= 8194);
-  const q = abi.decodeFunctionData("createAgreement", data)[1];
+  const q = decodeCreateAgreement(data)[1];
   const quote = {
     fee_wei: String(q[0]),
     expires_at_seconds: Number(q[1]),
