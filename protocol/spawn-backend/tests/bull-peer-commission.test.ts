@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { hash } from "../src/common";
 import { inspectGeneratedMediaBytes } from "../src/social/media-export";
 import { routeAgentConversations } from "../src/external-work/agent-conversation-http";
@@ -599,6 +599,32 @@ it.each([
       await expect(parent.receiveBounded(id, readOrder, async () => streamSource(sourceBytes, "video/mp4"))).rejects.toThrow("BULL_PEER_ARTIFACT_MISMATCH");
       await expect(parent.receiveBounded(id, readOrder, async () => streamSource(new Uint8Array(resultBytes.length), "video/mp4"))).rejects.toThrow("BULL_PEER_ARTIFACT_MISMATCH");
       expect(parentSql.db.prepare("SELECT applied FROM stage").get()).toEqual({ applied: 0 });
+
+      // The producer sends a prefix but never closes; its cancellation hook
+      // also never resolves. The consumer deadline must still reject promptly.
+      let cancelled = false;
+      vi.useFakeTimers();
+      try {
+        const stalled = parent.receiveBounded(id, readOrder, async () => ({
+          media_type: "video/mp4",
+          byte_length: resultBytes.byteLength,
+          body: new ReadableStream<Uint8Array>({
+            start(controller) { controller.enqueue(resultBytes.slice(0, 32)); },
+            cancel() { cancelled = true; return new Promise<void>(() => {}); },
+          }),
+        }));
+        const rejected = expect(stalled).rejects.toThrow("BULL_PEER_READ_TIMEOUT");
+        await vi.advanceTimersByTimeAsync(30_001);
+        await rejected;
+        expect(cancelled).toBe(true);
+        expect(parentSql.db.prepare("SELECT applied,artifact,receipt FROM stage").get()).toEqual({
+          applied: 0, artifact: null, receipt: null,
+        });
+        expect(parentSql.db.prepare("SELECT receipt FROM bull_peer_commissions").get()).toEqual({ receipt: null });
+        expect(parentSql.db.prepare("SELECT disposition FROM holds").get()).toEqual({ disposition: "held" });
+      } finally {
+        vi.useRealTimers();
+      }
     }
     await expect(
       receive(id, readOrder, async () => new Uint8Array()),
