@@ -184,6 +184,25 @@ describe("conversation HTTP mutation authority", () => {
       expect.objectContaining({ code: "CONVERSATION_CORRUPT", status: 500 }),
     );
   });
+  it("reports a valid-JSON wrong-shape stored conversation as CONVERSATION_CORRUPT", () => {
+    const f = fixture();
+    const opened = f.store.open(actor, {
+      idempotency_key: "seed",
+      target: { kind: "backroom", alias: "al1c3" },
+    });
+    for (const body of ["null", '"x"', "42", "true", "[]"]) {
+      f.sql.db
+        .prepare("UPDATE agent_conversations SET body=? WHERE id=?")
+        .run(body, opened.conversation_id);
+      expect(() => f.store.read(actor, opened.conversation_id)).toThrow(
+        expect.objectContaining({ code: "CONVERSATION_CORRUPT", status: 500 }),
+      );
+      expect(() => f.store.list(actor)).toThrow(
+        expect.objectContaining({ code: "CONVERSATION_CORRUPT", status: 500 }),
+      );
+    }
+  });
+
 
   it("persists an authorized open and preserves idempotency", async () => {
     const f = fixture(),
@@ -198,5 +217,34 @@ describe("conversation HTTP mutation authority", () => {
     expect(first?.status).toBe(200);
     expect(second?.status).toBe(200);
     expect(f.snapshot()).toBe(before);
+  });
+
+  it("maps malformed conversation inputs to DomainError 422", async () => {
+    const f = fixture();
+    await expect(
+      routeAgentConversations(
+        new Request("https://spawn.test/api/v1/external-work/conversations?cursor=bad!cursor"),
+        f.ports,
+      ),
+    ).rejects.toMatchObject({ code: "INVALID_EXTERNAL_REQUEST", status: 422 });
+    await expect(
+      routeAgentConversations(req("", {}), f.ports),
+    ).rejects.toMatchObject({ code: "INVALID_EXTERNAL_REQUEST", status: 422 });
+  });
+
+  it("rejects duplicate parameters even when the conversation cursor is valid", async () => {
+    const f = fixture();
+    const opened = f.store.open(actor, {
+      idempotency_key: "cursor-seed",
+      target: { kind: "backroom", alias: "al1c3" },
+    });
+    const url = new URL("https://spawn.test/api/v1/external-work/conversations");
+    url.searchParams.set("cursor", opened.conversation_id);
+    const valid = await routeAgentConversations(new Request(url), f.ports);
+    expect(valid?.status).toBe(200);
+    url.searchParams.append("cursor", opened.conversation_id);
+    await expect(
+      routeAgentConversations(new Request(url), f.ports),
+    ).rejects.toMatchObject({ code: "INVALID_EXTERNAL_REQUEST", status: 422 });
   });
 });

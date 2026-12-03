@@ -276,6 +276,18 @@ async function agreed(hire: any, proposalInput = proposal) {
   };
 }
 
+it("rejects malformed and duplicate Bull list cursors with DomainError 422", async () => {
+  await enroll();
+  expect((await call(servicePath + "?after=service.review")).offers).toEqual([]);
+  await expect(call(servicePath + "?after=bad!")).rejects.toMatchObject({
+    code: "INVALID_EXTERNAL_REQUEST",
+    status: 422,
+  });
+  await expect(
+    call(servicePath + "?after=service.review&after=service.review"),
+  ).rejects.toMatchObject({ code: "INVALID_EXTERNAL_REQUEST", status: 422 });
+});
+
 it("requires affirmative owner enrollment and keeps reenrollment, withdrawal and forks distinct", async () => {
   expect(await call(servicePath)).toEqual({ offers: [], next_cursor: null });
   await expect(
@@ -417,6 +429,30 @@ it("reports invalid stored hire JSON on read and repeated selection", async () =
     expect.objectContaining({ code: "BULL_HIRE_CORRUPT", status: 500 }),
   );
 });
+it("reports a valid-JSON wrong-shape stored hire as BULL_HIRE_CORRUPT", async () => {
+  await enroll();
+  const hire = await select();
+  for (const body of ["null", '"x"', "42", "true", "[]"]) {
+    sql.db
+      .prepare("UPDATE bull_service_hires SET body=? WHERE id=?")
+      .run(body, hire.hire_id);
+    expect(() => registry.read(requester, hire.hire_id)).toThrow(
+      expect.objectContaining({ code: "BULL_HIRE_CORRUPT", status: 500 }),
+    );
+    expect(() =>
+      registry.select(requester, {
+        origin_room_id: "origin",
+        work_order_id: "order1",
+        room_id: "engineering",
+        service_id: "service.review",
+        service_revision: hire.service_revision,
+      }),
+    ).toThrow(
+      expect.objectContaining({ code: "BULL_HIRE_CORRUPT", status: 500 }),
+    );
+  }
+});
+
 
 it("binds original terms at reserve, rechecks changes during approval, and recovers once after restart", async () => {
   await enroll();
@@ -825,4 +861,28 @@ it("distinguishes full and unknown hosted capacity and permits exact budget comp
   const unknown = await assessBullRoomCoverage(catalogue, reader, limits);
   expect(unknown.rooms[0].status).toBe("census_incomplete");
   expect(unknown.census?.complete).toBe(false);
+});
+
+it("returns 404 before parsing body for an unknown bull-service-hires action", async () => {
+  const req = new Request(
+    "https://spawn.test/api/v1/external-work/conversations/bull-service-hires/hire-1/unknown",
+    { method: "POST" },
+  );
+  await expect(
+    routeAgentConversations(req, {
+      enabled: true,
+      store: conversations,
+      authorize: async () => installation,
+      installation: async (p) => ({ ...p, bot_name: "Buyer" }),
+      directory: async () => [],
+      participant: async () => source!.participant,
+      bullServices: {
+        registry,
+        owner: async () => operator,
+        buyer: async () => requester,
+        read: (id) => journal.read(id),
+        reserve: (terms, approvals) => journal.reserve(terms, approvals),
+      },
+    }),
+  ).rejects.toMatchObject({ code: "NOT_FOUND", status: 404 });
 });

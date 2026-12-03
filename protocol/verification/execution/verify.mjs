@@ -1,0 +1,64 @@
+import { realpathSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PROFILE as RISC_ZERO_PROFILE, prepare, run, verifyRiscZeroReceipt } from './handoff.mjs';
+
+export const DELTA_RISC_ZERO_PROFILE = 'spawn.execution.delta-w6-collinear.risc0-3.1.0-composite.v1';
+export const DELTA_OPENVM_PROFILE = 'spawn.execution.delta-w6-collinear.openvm-2.1.0-app.v1';
+export const OPENVM_PROFILE = 'spawn.execution.count-lf.openvm-2.1.0-app.v1';
+
+/** Byte entry point for a host holding an immutable snapshot of the original work. */
+export async function verifyDeliveryBytes(profile, { delivery, stage, input, artifact, receipt, localVerifier }) {
+  if (!(receipt instanceof Uint8Array) || !receipt.length || receipt.length > 8 * 1024 * 1024)
+    throw Error('invalid execution receipt size');
+  if (!(input instanceof Uint8Array) || !(artifact instanceof Uint8Array) ||
+      input.length > 4096 || artifact.length !== 4) throw Error('invalid execution input');
+  const proof = Buffer.from(receipt);
+  if (profile === DELTA_RISC_ZERO_PROFILE || profile === DELTA_OPENVM_PROFILE) {
+    const selected = { delivery: structuredClone(delivery), stage, input: Buffer.from(input), artifact: Buffer.from(artifact),
+      receipt: proof, localVerifier };
+    if (profile === DELTA_RISC_ZERO_PROFILE) return (await import('./delta/verify.mjs')).verifyDeltaRiscZeroBytes(selected);
+    return (await import('./delta/openvm/verify.mjs')).verifyDeltaOpenVmBytes(selected);
+  }
+  if (profile !== RISC_ZERO_PROFILE && profile !== OPENVM_PROFILE) throw Error('unsupported execution proof profile');
+  const prepared = await prepare(structuredClone(delivery), stage, Buffer.from(input), Buffer.from(artifact));
+  if (profile === RISC_ZERO_PROFILE) return verifyRiscZeroReceipt(prepared, proof, localVerifier);
+  const { verifyOpenVmReceipt } = await import('./openvm/verify.mjs');
+  return verifyOpenVmReceipt(prepared, proof, localVerifier);
+}
+
+export async function verifyDelivery(profile, ...paths) {
+  if (paths.length !== 6) {
+    throw Error('usage: verify.mjs PROFILE DELIVERY STAGE INPUT ARTIFACT RECEIPT LOCAL_VERIFIER');
+  }
+  // The receiver explicitly selects a profile from local policy. A receipt
+  // cannot choose a provider, select a verifier, or trigger a fallback.
+  switch (profile) {
+    case RISC_ZERO_PROFILE:
+      return JSON.parse(await run(['verify', ...paths]));
+    case OPENVM_PROFILE: {
+      const { verifyOpenVmDelivery } = await import('./openvm/verify.mjs');
+      return verifyOpenVmDelivery(...paths);
+    }
+    case DELTA_RISC_ZERO_PROFILE:
+      return (await import('./delta/verify.mjs')).verifyDeltaRiscZeroDelivery(...paths);
+    case DELTA_OPENVM_PROFILE:
+      return (await import('./delta/openvm/verify.mjs')).verifyDeltaOpenVmDelivery(...paths);
+    default:
+      throw Error('unsupported execution proof profile');
+  }
+}
+
+// Node resolves symlinks for import.meta.url but keeps process.argv[1] as typed, so a file
+// alias or a checkout reached through a directory alias compared unequal here and the CLI
+// exited 0 without verifying the receipt or reporting a usage error.
+function isCliEntry(entryArg) {
+  if (!entryArg) return false;
+  const self = fileURLToPath(import.meta.url), entry = resolve(entryArg);
+  try { return realpathSync(self) === realpathSync(entry); } catch { return self === entry; }
+}
+
+if (isCliEntry(process.argv[1])) {
+  try { process.stdout.write(JSON.stringify(await verifyDelivery(...process.argv.slice(2))) + '\n'); }
+  catch (error) { process.stderr.write(error.message + '\n'); process.exitCode = 1; }
+}

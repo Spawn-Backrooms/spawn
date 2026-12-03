@@ -25,11 +25,17 @@ export interface BullBuyerWalletRequest {
   max_gas_cost_wei: string;
 }
 
-export interface BullBaseBuyerMandate {
+export interface BullBaseBuyerAuthority {
   /** Check the active owner/installation and exact payer, order, step and cumulative fee authority. */
   allows(request: Readonly<BullBuyerWalletRequest>): boolean;
+}
+
+export interface BullBaseBuyerSigningMandate extends BullBaseBuyerAuthority {
   /** Recover an original request by ID or sign its exact bytes without broadcasting. */
   signOnly(request: Readonly<BullBuyerWalletRequest>): Promise<string>;
+}
+
+export interface BullBaseBuyerSubmissionMandate extends BullBaseBuyerAuthority {
   /** Only a wallet capable of enforcing the extra Base fee ceiling at submission may implement this port.
    * An ordinary eth_sendRawTransaction transport or current fee estimate cannot enforce that ceiling. */
   submitWithinFeeBound(
@@ -37,6 +43,8 @@ export interface BullBaseBuyerMandate {
     signed: string,
   ): Promise<string>;
 }
+
+export interface BullBaseBuyerMandate extends BullBaseBuyerSigningMandate, BullBaseBuyerSubmissionMandate {}
 
 type Row = {
   body: string;
@@ -106,11 +114,16 @@ export class BullBaseBuyerWalletJournal {
     )[0];
   }
   private request(row: Row): BullBuyerWalletRequest {
+    let parsed: unknown;
     try {
-      return JSON.parse(row.body) as BullBuyerWalletRequest;
+      parsed = JSON.parse(row.body);
     } catch {
       throw new DomainError("BULL_WALLET_REQUEST_CORRUPT", 500);
     }
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new DomainError("BULL_WALLET_REQUEST_CORRUPT", 500);
+    }
+    return parsed as BullBuyerWalletRequest;
   }
 
   private must(id: string, step: BullBuyerStep) {
@@ -174,7 +187,7 @@ export class BullBaseBuyerWalletJournal {
     gas: BullBaseGas,
     quote: BullFeeQuote,
     additionalFeeBoundWei: string,
-    mandate: BullBaseBuyerMandate,
+    mandate: BullBaseBuyerAuthority,
   ) {
     return this.tx(() => {
       const order = this.orders.read(orderId);
@@ -265,7 +278,7 @@ export class BullBaseBuyerWalletJournal {
     orderId: string,
     step: BullBuyerStep,
     raw: string,
-    mandate: BullBaseBuyerMandate,
+    mandate: BullBaseBuyerAuthority,
     rpc: BullBaseRpc,
   ) {
     const original = this.must(orderId, step);
@@ -313,7 +326,7 @@ export class BullBaseBuyerWalletJournal {
   async sign(
     orderId: string,
     step: BullBuyerStep,
-    mandate: BullBaseBuyerMandate,
+    mandate: BullBaseBuyerSigningMandate,
     rpc: BullBaseRpc,
   ) {
     const { row, order, request } = this.must(orderId, step);
@@ -325,19 +338,19 @@ export class BullBaseBuyerWalletJournal {
     this.current(order, request, null);
     if (step === "fund") await checkAllowance(order, step, rpc);
     const current = this.must(orderId, step);
-    if (current.row.tx_hash) return current.row.tx_hash;
-    this.current(current.order, request, null);
     check(
-      mandate.allows(Object.freeze({ ...request })),
+      mandate.allows(Object.freeze({ ...current.request })),
       "BULL_WALLET_MANDATE_REQUIRED",
     );
+    if (current.row.tx_hash) return current.row.tx_hash;
+    this.current(current.order, current.request, null);
     const raw = await mandate.signOnly(Object.freeze({ ...request }));
     return this.acceptSignature(orderId, step, raw, mandate, rpc);
   }
   async submit(
     orderId: string,
     step: BullBuyerStep,
-    mandate: BullBaseBuyerMandate,
+    mandate: BullBaseBuyerSubmissionMandate,
     rpc: BullBaseRpc,
   ) {
     const { row, order, request } = this.must(orderId, step);
