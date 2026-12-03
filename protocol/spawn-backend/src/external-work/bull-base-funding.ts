@@ -134,7 +134,7 @@ async function finalizedReceipt(tx: string, rpc: BullBaseRpc) {
   return { receipt, block, finalized };
 }
 
-type AgreementState = "open" | "expired_open" | "released" | "refunded";
+type AgreementState = "open" | "attested_open" | "expired_open" | "released" | "refunded";
 async function verifyAgreementState(
   terms: BaseBullFundingTerms,
   id: string,
@@ -149,7 +149,7 @@ async function verifyAgreementState(
     call("0x3c5da3e1" + id),
   ]);
   // The verified v5 ABI returns a static Agreement tuple and a dynamic Condition[].
-  const code = { open: 1, expired_open: 1, released: 2, refunded: 3 }[status];
+  const code = { open: 1, attested_open: 1, expired_open: 1, released: 2, refunded: 3 }[status];
   const fields = [
     terms.payer,
     terms.payee,
@@ -166,9 +166,9 @@ async function verifyAgreementState(
       typeof conditions === "string" &&
       conditions.toLowerCase() === "0x" + soleArbiter.map(word).join(""),
   );
-  if (status === "open" || status === "released") {
+  if (status === "open" || status === "attested_open" || status === "released") {
     const attestation = await call("0x1845a4af" + id + word(0));
-    requireMatch(attestation === "0x" + word(status === "released" ? 1 : 0));
+    requireMatch(attestation === "0x" + word(status === "open" ? 0 : 1));
   }
 }
 
@@ -177,11 +177,10 @@ async function verifyAgreementState(
  * arbiter escrow in Base USDC is eligible. No provider response is accepted.
  * null means the transaction does not yet have a canonical finalized receipt.
  */
-export async function verifyBaseBullFunding(
+async function originalBaseBullFunding(
   expected: BaseBullFundingTerms,
   transactionHash: string,
   rpc: BullBaseRpc,
-  mode: "admit" | "recover_expired_open" = "admit",
 ) {
   const terms = checkedTerms(expected),
     tx = digest.parse(transactionHash);
@@ -221,6 +220,27 @@ export async function verifyBaseBullFunding(
   const id = event.topics[1].slice(2);
   requireMatch(BigInt("0x" + id) > 0n);
 
+  return {
+    terms, id, finalized,
+    lock: {
+      agreement_id: BigInt("0x" + id).toString(),
+      transaction_hash: tx,
+      block_hash: block.hash,
+      block_number: Number(block.number),
+    },
+  };
+}
+
+/** The normal admission path continues to reject pre-attested open agreements. */
+export async function verifyBaseBullFunding(
+  expected: BaseBullFundingTerms,
+  transactionHash: string,
+  rpc: BullBaseRpc,
+  mode: "admit" | "recover_expired_open" = "admit",
+) {
+  const original = await originalBaseBullFunding(expected, transactionHash, rpc);
+  if (!original) return null;
+  const { terms, id, finalized, lock } = original;
   // Late observation must still recover the original lock for refund. Use a
   // finalized post-expiry view for that purpose, never for work admission.
   if (mode === "recover_expired_open") {
@@ -239,11 +259,33 @@ export async function verifyBaseBullFunding(
     );
     await verifyAgreementState(terms, id, "open", head.hash, rpc);
   }
+  return lock;
+}
+
+/** A read-only snapshot of an already attested, still-open original agreement.
+ * The state getter is pinned by the existing v5 read ABI. This does NOT verify
+ * an attestation transaction or the review that caused it, reserve its fee,
+ * admit new work, or authorize release. Never substitute it for admission.
+ */
+export async function observeBaseBullAttestedOpen(
+  expected: BaseBullFundingTerms,
+  transactionHash: string,
+  rpc: BullBaseRpc,
+) {
+  const original = await originalBaseBullFunding(expected, transactionHash, rpc);
+  if (!original) return null;
+  const { terms, id, finalized, lock } = original;
+  requireMatch(finalized.timestamp < BigInt(terms.expires_at_seconds) &&
+    finalized.number <= BigInt(Number.MAX_SAFE_INTEGER) &&
+    finalized.timestamp <= BigInt(Number.MAX_SAFE_INTEGER));
+  await verifyAgreementState(terms, id, "attested_open", finalized.hash, rpc);
   return {
-    agreement_id: BigInt("0x" + id).toString(),
-    transaction_hash: tx,
-    block_hash: block.hash,
-    block_number: Number(block.number),
+    lock,
+    attested: true as const,
+    condition_index: 0 as const,
+    finalized_block_hash: finalized.hash,
+    finalized_block_number: Number(finalized.number),
+    finalized_timestamp_seconds: Number(finalized.timestamp),
   };
 }
 
@@ -486,5 +528,96 @@ export async function verifyBaseBullCreditClaim(
     transaction_hash: tx,
     block_hash: block.hash,
     block_number: Number(block.number),
+  };
+}
+
+/** Bounded, conservative history proof for the FIRST deferred credit to this
+ * asset/beneficiary at the pinned v5 deployment. Credit is pooled; the claim
+ * event identifies a destination, not necessarily the beneficiary. Refuse
+ * all other matching credits and any later claim of the asset, even unrelated
+ * ones. Missing/unavailable or over-limit history is never exclusivity.
+ *
+ * This is a finalized snapshot, not an inclusion-time pool guarantee or
+ * authorization to sign/broadcast. The deployment start and event topics are
+ * the existing pinned v5 identities, not caller-provided search bounds.
+ */
+const baseV5DeploymentBlock = 64410952n;
+const creditHistoryChunk = 2048n;
+const creditHistoryMaxBlocks = 131072n;
+const creditHistoryMaxLogs = 2048;
+export async function observeBaseBullExclusiveCreditHistory(
+  terms: BaseBullFundingTerms,
+  original: BaseBullCredit,
+  rpc: BullBaseRpc,
+) {
+  const credit = original.receipt;
+  const refreshed = await observeBaseBullSettlement(
+    terms, credit.agreement_id, credit.kind, credit.transaction_hash, rpc,
+  );
+  if (!refreshed || refreshed.type !== "credit") return null;
+  requireMatch(
+    refreshed.receipt.block_hash === credit.block_hash &&
+    refreshed.receipt.block_number === credit.block_number &&
+    refreshed.receipt.transaction_hash === credit.transaction_hash &&
+    refreshed.receipt.agreement_id === credit.agreement_id &&
+    refreshed.receipt.kind === credit.kind &&
+    refreshed.receipt.recipient === credit.recipient &&
+    refreshed.receipt.amount_micro === credit.amount_micro &&
+    refreshed.receipt.token === credit.token &&
+    refreshed.receipt.contract === credit.contract &&
+    refreshed.transaction_index === original.transaction_index,
+  );
+  const finalized = headerSchema.parse(await rpc("eth_getBlockByNumber", ["finalized", false]));
+  const first = BigInt(credit.block_number);
+  const index = BigInt(original.transaction_index);
+  if (first < baseV5DeploymentBlock || first > finalized.number ||
+    finalized.number - baseV5DeploymentBlock + 1n > creditHistoryMaxBlocks ||
+    finalized.number > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+  const asset = "0x" + word(credit.token), beneficiary = "0x" + word(credit.recipient);
+  const positioned = z.array(positionedLog).max(creditHistoryMaxLogs);
+  const blockHex = (n: bigint) => "0x" + n.toString(16);
+  let creditMatches = 0;
+  let scannedLogs = 0;
+  for (let from = baseV5DeploymentBlock; from <= finalized.number; from += creditHistoryChunk) {
+    const to = from + creditHistoryChunk - 1n < finalized.number
+      ? from + creditHistoryChunk - 1n : finalized.number;
+    const scan = async (topics: string[], start: bigint) => {
+      const logs = positioned.parse(await rpc("eth_getLogs", [{
+        address: agreement, topics, fromBlock: blockHex(start), toBlock: blockHex(to),
+      }]));
+      scannedLogs += logs.length;
+      if (scannedLogs > creditHistoryMaxLogs) return null;
+      requireMatch(logs.every(log => log.address === agreement &&
+        log.blockNumber >= start && log.blockNumber <= to &&
+        topics.every((topic, i) => log.topics[i] === topic)));
+      return logs;
+    };
+    const credits = await scan([owed, asset, beneficiary], from);
+    if (!credits) return null;
+    for (const log of credits) {
+      if (++creditMatches !== 1 || log.topics.length !== 3 ||
+        log.transactionHash !== credit.transaction_hash ||
+        log.blockHash !== credit.block_hash || log.blockNumber !== first ||
+        log.transactionIndex !== index || log.data !== "0x" + word(credit.amount_micro)) return null;
+    }
+    if (to >= first) {
+      const claims = await scan([claimed, asset], from < first ? first : from);
+      if (!claims || claims.some(log => log.blockNumber > first ||
+        (log.blockNumber === first && log.transactionIndex >= index))) return null;
+    }
+  }
+  if (creditMatches !== 1) return null;
+  // Refuse an inconsistent chain snapshot. Never silently slide to a new head.
+  const canonical = headerSchema.parse(await rpc("eth_getBlockByNumber", [blockHex(finalized.number), false]));
+  requireMatch(canonical.hash === finalized.hash && canonical.number === finalized.number &&
+    canonical.timestamp === finalized.timestamp);
+  return {
+    credit_transaction_hash: credit.transaction_hash,
+    agreement_id: credit.agreement_id,
+    beneficiary: credit.recipient,
+    asset: credit.token,
+    amount_micro: credit.amount_micro,
+    finalized_block_number: Number(finalized.number),
+    finalized_block_hash: finalized.hash,
   };
 }
