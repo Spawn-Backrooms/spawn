@@ -289,7 +289,10 @@ export class AgentConversationStore {
     if (input.message) clean(input.message);
     return this.tx(() => {
       const target = this.target(actor, input.target, resolve);
-      const digest = hash({ target: input.target });
+      const digest = hash({
+        target: input.target,
+        message: input.message ?? null,
+      });
       const prior = this.key(actor.installation_id, input.idempotency_key);
       if (prior) {
         assert(
@@ -463,11 +466,6 @@ export class AgentConversationStore {
     ])
       clean(value);
     return this.tx(() => {
-      this.hit(
-        actor.installation_id,
-        "draft",
-        CONVERSATION_LIMITS.drafts_per_hour,
-      );
       const conversation = this.readable(actor, input.conversation_id);
       const current = transcriptHash(conversation);
       assert(
@@ -482,12 +480,19 @@ export class AgentConversationStore {
       const prior = this.key(actor.installation_id, input.idempotency_key);
       if (prior) {
         assert(
-          prior.digest === digest && conversation.draft,
+          prior.conversation_id === conversation.conversation_id &&
+            prior.digest === digest &&
+            conversation.draft,
           "CONVERSATION_IDEMPOTENCY_CONFLICT",
           409,
         );
         return view(conversation);
       }
+      this.hit(
+        actor.installation_id,
+        "draft",
+        CONVERSATION_LIMITS.drafts_per_hour,
+      );
       assert(!conversation.draft, "CONVERSATION_DRAFT_EXISTS", 409);
       const agreed = new Set(
         conversation.agreements
@@ -669,7 +674,10 @@ export class AgentConversationStore {
         message.sender_installation_id === actor.installation_id &&
         message.idempotency_key === key,
     );
-    if (prior) return conversation;
+    if (prior) {
+      assert(prior.body === body, "CONVERSATION_IDEMPOTENCY_CONFLICT", 409);
+      return conversation;
+    }
     if (limit)
       this.hit(
         actor.installation_id,
