@@ -384,20 +384,22 @@ export async function assessBullRoomCoverage(
         const nativeId = native.get(edge.target)!;
         const scan =
           reader && "discover" in reader
-            ? await installedOffers(edge.target, reader)
+            ? await installedOffers(edge.target, reader).then((result) => ({
+                ...result,
+                offers: result.offers.filter(
+                  (o) =>
+                    o.room_source === "published_native_room" &&
+                    o.room_id === nativeId,
+                ),
+              }))
             : reader
               ? await publicOffers(nativeId, reader)
               : { offers: [], complete: true };
-        const offers = scan.offers.filter(
-          (o) =>
-            !("room_source" in o) ||
-            (o.room_source === "published_native_room" && o.room_id === nativeId),
-        );
         recipientStatus = !reader
           ? "directory_not_checked"
           : !scan.complete
             ? "census_incomplete"
-            : offers.length
+            : scan.offers.length
               ? "listed_native_offer"
               : "no_available_offer";
       }
