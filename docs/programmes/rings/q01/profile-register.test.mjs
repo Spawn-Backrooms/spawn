@@ -4,7 +4,7 @@ const register=JSON.parse(readFileSync(new URL('./profile-register.v1.json',impo
 const schema=JSON.parse(readFileSync(new URL('./profile-register.schema.json',import.meta.url),'utf8'));
 function cases(register,schema,validate){
  const at="2026-11-30T20:00:00Z",clone=()=>JSON.parse(JSON.stringify(register));const result=[];
- const test=(name,edit,valid)=>{const x=clone();edit(x);const r=validate(x,schema,at);if(r.valid!==valid||r.production_authorized!==false)throw Error(name+" expected "+valid+" got "+JSON.stringify(r));result.push(name);};
+ const test=(name,edit,valid,clock=at)=>{const x=clone();edit(x);const r=validate(x,schema,clock);if(r.valid!==valid||r.production_authorized!==false)throw Error(name+" expected "+valid+" got "+JSON.stringify(r));result.push(name);};
  test("baseline structurally valid; never authorized",()=>{},true);
  test("missing profile",x=>x.profiles.pop(),false);
  test("duplicate profile",x=>x.profiles.push(x.profiles[0]),false);
@@ -34,6 +34,33 @@ function cases(register,schema,validate){
  test("self-review cannot enable",x=>{ready(x);x.profiles[0].reviewer=x.profiles[0].implementation_owner;},false);
  test("revoked/stale activation receipt cannot accept",x=>{ready(x);x.evidence.find(e=>e.class==="activation").expires_at="2026-11-30T19:30:00Z";},false);
  test("unknown controller role cannot enable",x=>{ready(x);x.profiles[0].roles[0].binding="unassigned";},false);
+ test("native receipt cannot claim two profiles", x => {
+  const first = x.profiles[0], other = x.profiles[1];
+  first.stages.source = {state:"native_observed", ...ev(x, "source", "native_source")};
+  const copy = {...x.evidence[0], id:"second-source", profile:other.id};
+  x.evidence.push(copy);
+  other.stages.source = {state:"native_observed", revision:copy.revision, evidence_id:copy.id};
+ }, false);
+ test("calendar overflow in observation", x => {
+  observed(x); x.evidence[0].observed_at = "2026-02-31T00:00:00Z";
+ }, false);
+ test("calendar overflow in expiration", x => {
+  observed(x); x.evidence[0].expires_at = "2026-11-31T00:00:00Z";
+ }, false);
+ test("ambiguous validation clock", () => {}, false, "November 30, 2026");
+ test("a later observation within the same millisecond is rejected", x => {
+  observed(x); x.evidence[0].observed_at = "2026-11-30T20:00:00.0009Z";
+ }, false, "2026-11-30T20:00:00.0001Z");
+ test("equivalent observation and clock fractions precede a later exact expiry", x => {
+  observed(x); x.evidence[0].observed_at = "2026-11-30T20:00:00.0001000+00:00";
+  x.evidence[0].expires_at = "2026-11-30T20:00:00.0001000000000000000001Z";
+ }, true, "2026-11-30T20:00:00.0001Z");
+ test("unreferenced native evidence still requires its exact verdict", x => {
+  ev(x, "accept", "owner_acceptance", "not-a-release");
+ }, false);
+ test("valid unreferenced evidence is allowed", x => {
+  ev(x, "source", "public_source");
+ }, true);
  return result;
 }
 const result=cases(register,schema,validate);

@@ -1,3 +1,16 @@
+function utcTime(value) {
+ if (typeof value !== "string") return null;
+ const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d+))?(?:Z|\+00:00)$/.exec(value);
+ if (!match) return null;
+ const [, second, fraction = ""] = match;
+ const ms = Date.parse(second + "Z");
+ if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0, 19) !== second) return null;
+ // Fixed-width UTC seconds and fractions without trailing zeroes sort chronologically.
+ let end = fraction.length;
+ while (end > 0 && fraction[end - 1] === "0") end--;
+ return second + "." + fraction.slice(0, end);
+}
+
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -18,26 +31,41 @@ export function validate(data,schema,at=new Date().toISOString()){
  unique(data.declared_room_kinds,"room kinds");if(data.declared_room_kinds.length!==kinds.length||kinds.some(k=>!data.declared_room_kinds.includes(k)))fail("room kinds","incomplete declared-kind inventory");
  if(data.common.source_contract.commit!==data.baseline.commit)fail("source contract","pin mismatch");
  unique(data.evidence.map(e=>e.id),"evidence");const em=new Map(data.evidence.map(e=>[e.id,e]));
- const now=Date.parse(at);if(!Number.isFinite(now))fail("as_of","invalid validation clock");
+ const now=utcTime(at);if(now === null)fail("as_of","invalid validation clock");
+ const receiptRefs = [];
+ for (const e of data.evidence) {
+  const observed = utcTime(e.observed_at);
+  const expiry = e.expires_at === null ? null : utcTime(e.expires_at);
+  if (observed === null || observed > now ||
+      (e.expires_at !== null && (expiry === null || expiry <= now || expiry <= observed))) {
+   fail(e.id, "stale or invalid evidence");
+  }
+  const receipt = e.ref.startsWith("receipt:sha256:");
+  if (receipt) receiptRefs.push(e.ref);
+  if (e.class === "public_source") {
+   if (!/^[a-f0-9]{40}$/.test(e.revision) || !e.ref.match(new RegExp("/(?:blob|commit)/"+e.revision+"(?:/|$)"))) {
+    fail(e.id, "public evidence must pin its source revision");
+   }
+  } else if (e.class === "synthetic") {
+   if (!/^[a-f0-9]{40}$/.test(e.revision)) fail(e.id, "synthetic evidence requires a public source revision");
+  } else {
+   if (e.expires_at === null) fail(e.id, "current native evidence needs expiry");
+   if (!receipt) fail(e.id, "requires release-cleared native verdict");
+   if (!/^sha256:[a-f0-9]{64}$/.test(e.revision)) fail(e.id, "native evidence requires an opaque exact release identity");
+  }
+ }
+ unique(receiptRefs, "evidence receipts");
  const use={source:{observed:"public_source",native_observed:"native_source"},tested:{synthetic_pass:"synthetic",native_pass:"native_qualification"},serving:{serving:"serving"},enabled:{enabled:"activation",disabled:"activation"},accepted:{accepted:"owner_acceptance"}};
  const candidates=[];
  for(const p of data.profiles){
   unique(p.room_kinds,p.id+" room kinds");unique(p.roles.map(r=>r.role),p.id+" roles");unique(p.functions.map(f=>f.name),p.id+" functions");
-  const active=p.stages;const used=[];const scopes=[];const receiptRefs=[];
+  const active=p.stages;const used=[];const scopes=[];
   for(const [k,s] of Object.entries(active)){
    if(s.state==="unverified"){if(s.revision!==null||s.evidence_id!==null)fail(p.id+"."+k,"unverified stage carries a claim");continue;}
    const e=em.get(s.evidence_id);if(!e||!s.revision||e.profile!==p.id||e.class!==use[k][s.state]||e.revision!==s.revision){fail(p.id+"."+k,"missing or mismatched stage evidence");continue;}
-   const observed=Date.parse(e.observed_at),expiry=e.expires_at===null?null:Date.parse(e.expires_at);
-   if(!Number.isFinite(observed)||observed>now||(expiry!==null&&(!Number.isFinite(expiry)||expiry<=now||expiry<=observed)))fail(p.id+"."+k,"stale or invalid evidence");
-   if(["native_source","native_qualification","serving","activation","owner_acceptance"].includes(e.class)&&e.expires_at===null)fail(p.id+"."+k,"current native evidence needs expiry");
-   if(["native_source","native_qualification","serving","activation","owner_acceptance"].includes(e.class)&&!e.ref.startsWith("receipt:sha256:"))fail(p.id+"."+k,"requires release-cleared native verdict");
-   if(e.class==="public_source"&&(!/^[a-f0-9]{40}$/.test(e.revision)||!e.ref.match(new RegExp("/(?:blob|commit)/"+e.revision+"(?:/|$)"))))fail(p.id+"."+k,"public evidence must pin its source revision");
-   if(e.class==="synthetic"&&!/^[a-f0-9]{40}$/.test(e.revision))fail(p.id+"."+k,"synthetic evidence requires a public source revision");
-   if(["native_source","native_qualification","serving","activation","owner_acceptance"].includes(e.class)&&!/^sha256:[a-f0-9]{64}$/.test(e.revision))fail(p.id+"."+k,"native evidence requires an opaque exact release identity");
-   if(e.ref.startsWith("receipt:sha256:"))receiptRefs.push(e.ref);
    scopes.push(e.scope);used.push(s.evidence_id);
   }
-  unique(used,p.id+" stage evidence");unique(receiptRefs,p.id+" stage receipts");if(new Set(scopes).size>1)fail(p.id,"stage evidence scope mismatch");
+  unique(used,p.id+" stage evidence");if(new Set(scopes).size>1)fail(p.id,"stage evidence scope mismatch");
   const same=(a,b)=>active[a].revision!==null&&active[a].revision===active[b].revision;
   if(active.tested.state==="synthetic_pass"&&(active.source.state!=="observed"||!same("tested","source")))fail(p.id,"synthetic test revision is not observed public source");
   if(active.tested.state==="native_pass"&&(active.source.state!=="native_observed"||!same("tested","source")))fail(p.id,"native test requires exact native source verdict");
