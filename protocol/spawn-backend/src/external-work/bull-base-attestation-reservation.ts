@@ -108,7 +108,12 @@ export class BullBaseAttestationWalletJournal {
       check(mandate.allows(Object.freeze({...request})) === true, "BULL_WALLET_MANDATE_REQUIRED");
       check(typeof raw === "string" && raw.length <= 4098 && /^0x02(?:[0-9a-fA-F]{2})+$/.test(raw),
         "BULL_ATTESTATION_SIGNATURE_MISMATCH");
-      const signed = Transaction.from(raw);
+      let signed: Transaction;
+      try {
+        signed = Transaction.from(raw);
+      } catch {
+        check(false, "BULL_ATTESTATION_SIGNATURE_MISMATCH");
+      }
       check(signed.isSigned() && signed.serialized === raw.toLowerCase() && signed.hash &&
         signed.unsignedSerialized === request.unsigned_transaction && signed.from?.toLowerCase() === request.sender,
         "BULL_ATTESTATION_SIGNATURE_MISMATCH");

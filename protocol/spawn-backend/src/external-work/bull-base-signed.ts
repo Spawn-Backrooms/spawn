@@ -201,7 +201,12 @@ function signedEnvelope(t: BullSigningTerms, raw: string) {
       raw.length <= 8194 &&
       /^0x02(?:[0-9a-fA-F]{2})+$/.test(raw),
   );
-  const tx = Transaction.from(raw);
+  let tx: Transaction;
+  try {
+    tx = Transaction.from(raw);
+  } catch {
+    check(false);
+  }
   check(
     tx.type === 2 &&
       tx.chainId === BigInt(base.id) &&
@@ -232,7 +237,12 @@ export function verifyBaseBullFundingEnvelope(
     expiry(nowSeconds) < t.expires_at_seconds &&
       tx.to?.toLowerCase() === t.contract,
   );
-  const decoded = abi.decodeFunctionData("createAgreement", tx.data);
+  let decoded: ReturnType<typeof abi.decodeFunctionData>;
+  try {
+    decoded = abi.decodeFunctionData("createAgreement", tx.data);
+  } catch {
+    check(false);
+  }
   const q = decoded[1];
   const quote = {
     fee_wei: String(q[0]),

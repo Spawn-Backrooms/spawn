@@ -134,6 +134,7 @@ describe("deferred-credit sign-only wallet journal", () => {
       return payer.signTransaction(tx);
     }};
     await expect(credit.sign(id, altered, pool, f.rpc)).rejects.toThrow("BULL_CREDIT_SIGNATURE_MISMATCH");
+    await expect(credit.sign(id, {...mandate, signOnly: async () => "0x02ff"}, pool, f.rpc)).rejects.toThrow("BULL_CREDIT_SIGNATURE_MISMATCH");
     await expect(credit.sign(id, {...mandate, allows: () => allowed, signOnly: async r => {
       const raw = await mandate.signOnly(r); allowed = false; return raw;
     }}, pool, f.rpc)).rejects.toThrow("BULL_WALLET_MANDATE_REQUIRED");

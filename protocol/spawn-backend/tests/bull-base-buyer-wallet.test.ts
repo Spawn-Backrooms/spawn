@@ -396,6 +396,9 @@ describe("Base buyer mandate and original wallet requests", () => {
     await expect(
       journal.acceptSignature(id, "approve", bad, mandate, rpc),
     ).rejects.toThrow("BULL_BASE_SIGNING_MISMATCH");
+    await expect(
+      journal.acceptSignature(id, "approve", "0x02ff", mandate, rpc),
+    ).rejects.toThrow("BULL_BASE_SIGNING_MISMATCH");
     expect(journal.read(id, "approve")?.transaction_hash).toBeNull();
     await journal.sign(id, "approve", mandate, rpc);
     let allowed = true;

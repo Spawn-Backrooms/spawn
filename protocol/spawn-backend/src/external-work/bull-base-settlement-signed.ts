@@ -205,7 +205,12 @@ export function verifyBaseBullSettlementSignature(
   }, request.additional_fee_bound_wei, journal, nowSeconds);
   check(hash(request) === hash(expected));
   check(typeof raw === "string" && raw.length <= 4098 && /^0x02(?:[0-9a-fA-F]{2})+$/.test(raw));
-  const tx = Transaction.from(raw);
+  let tx: Transaction;
+  try {
+    tx = Transaction.from(raw);
+  } catch {
+    check(false);
+  }
   check(
     tx.isSigned() && tx.type === 2 && tx.chainId === BigInt(base.id) &&
     tx.serialized === raw.toLowerCase() && tx.unsignedSerialized === expected.unsigned_transaction &&

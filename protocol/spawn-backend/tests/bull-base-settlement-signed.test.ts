@@ -78,6 +78,7 @@ describe("direct Base settlement sign-only adapter", () => {
     expect(() => prepareBaseBullSettlementRequest(order, "refund", terminalGas, "0", { read: () => null, readAttestation: () => null }, expiry)).toThrow("BULL_ORIGINAL_BUYER_FEE_EVIDENCE_REQUIRED");
     const otherSigned = await wrong.signTransaction(tx);
     expect(() => verifyBaseBullSettlementSignature(order, req, otherSigned, journal, expiry)).toThrow();
+    expect(() => verifyBaseBullSettlementSignature(order, req, "0x02ff", journal, expiry)).toThrow("BULL_SETTLEMENT_SIGNING_MISMATCH");
   });
   it("requires the current independently accepted delivery and binds the arbiter, not the buyer", async () => {
     const { orders, order, journal, lock, approval } = await fixture();
