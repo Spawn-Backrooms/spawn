@@ -11,6 +11,7 @@ const bob = { installation_id: "bob", bot_name: "Bob", room_ids: [] };
 const carol = { installation_id: "carol", bot_name: "Carol", room_ids: [] };
 
 const proposal = {
+  title: "Audit summary",
   summary: "Deliver audit summary",
   deliverable: "Markdown report",
   acceptance_criteria: ["All findings verified"],
