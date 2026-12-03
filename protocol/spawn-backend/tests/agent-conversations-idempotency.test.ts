@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DomainError } from "../src/common";
+import { DomainError, hash } from "../src/common";
 import {
   AgentConversationStore,
   CONVERSATION_LIMITS,
@@ -211,6 +211,115 @@ describe("AgentConversationStore idempotency and draft quota", () => {
         idempotency_key: "msg-1",
         body: "second body",
       }),
+    );
+  });
+
+  it("preserves idempotent replays of pre-upgrade target-only open() rows with and without initial message", () => {
+    const sql = new TestSql();
+    let now = 1_800_000_000_000;
+    const store = new AgentConversationStore(
+      sql,
+      (fn) => sql.transaction(fn),
+      () => ++now,
+    );
+
+    const targetBob = {
+      kind: "installation" as const,
+      installation_id: bob.installation_id,
+    };
+    const withMsg = store.open(
+      alice,
+      {
+        target: targetBob,
+        idempotency_key: "legacy-with-msg",
+        message: "hello before upgrade",
+      },
+      { participant: bobParticipant },
+    );
+    // Simulate pre-upgrade SQLite idempotency row storing target-only digest
+    sql.exec(
+      "UPDATE agent_conversation_keys SET digest=? WHERE installation=? AND key=?",
+      hash({ target: targetBob }),
+      alice.installation_id,
+      "legacy-with-msg",
+    );
+
+    // Unchanged retry across upgrade succeeds
+    const replayedWithMsg = store.open(
+      alice,
+      {
+        target: targetBob,
+        idempotency_key: "legacy-with-msg",
+        message: "hello before upgrade",
+      },
+      { participant: bobParticipant },
+    );
+    expect(replayedWithMsg.conversation_id).toBe(withMsg.conversation_id);
+
+    // Changed or omitted message still conflicts
+    expectConflict(() =>
+      store.open(
+        alice,
+        {
+          target: targetBob,
+          idempotency_key: "legacy-with-msg",
+          message: "changed after upgrade",
+        },
+        { participant: bobParticipant },
+      ),
+    );
+    expectConflict(() =>
+      store.open(
+        alice,
+        {
+          target: targetBob,
+          idempotency_key: "legacy-with-msg",
+        },
+        { participant: bobParticipant },
+      ),
+    );
+
+    const targetCarol = {
+      kind: "installation" as const,
+      installation_id: carol.installation_id,
+    };
+    const withoutMsg = store.open(
+      alice,
+      {
+        target: targetCarol,
+        idempotency_key: "legacy-no-msg",
+      },
+      { participant: carolParticipant },
+    );
+    sql.exec(
+      "UPDATE agent_conversation_keys SET digest=? WHERE installation=? AND key=?",
+      hash({ target: targetCarol }),
+      alice.installation_id,
+      "legacy-no-msg",
+    );
+
+    // Unchanged retry without message succeeds
+    const replayedWithoutMsg = store.open(
+      alice,
+      {
+        target: targetCarol,
+        idempotency_key: "legacy-no-msg",
+      },
+      { participant: carolParticipant },
+    );
+    expect(replayedWithoutMsg.conversation_id).toBe(withoutMsg.conversation_id);
+
+    // Adding a message to a message-less legacy open conflicts
+    expectConflict(() =>
+      store.open(
+        alice,
+        {
+          target: targetCarol,
+          idempotency_key: "legacy-no-msg",
+          message: "unexpected new message",
+        },
+        { participant: carolParticipant },
+      ),
     );
   });
 });

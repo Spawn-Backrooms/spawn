@@ -289,18 +289,30 @@ export class AgentConversationStore {
     if (input.message) clean(input.message);
     return this.tx(() => {
       const target = this.target(actor, input.target, resolve);
+      const legacyDigest = hash({ target: input.target });
       const digest = hash({
         target: input.target,
         message: input.message ?? null,
       });
       const prior = this.key(actor.installation_id, input.idempotency_key);
       if (prior) {
+        const priorConversation = this.must(prior.conversation_id);
+        const priorOpenMessage = priorConversation.messages.find(
+          (message) =>
+            message.sender_installation_id === actor.installation_id &&
+            message.idempotency_key === input.idempotency_key + ":open",
+        );
+        const legacyMatches =
+          prior.digest === legacyDigest &&
+          (input.message
+            ? priorOpenMessage?.body === input.message
+            : !priorOpenMessage);
         assert(
-          prior.digest === digest,
+          prior.digest === digest || legacyMatches,
           "CONVERSATION_IDEMPOTENCY_CONFLICT",
           409,
         );
-        return view(this.must(prior.conversation_id));
+        return view(priorConversation);
       }
       const pairKey = this.pairKey(actor, target);
       const existing = rows<{ id: string }>(
