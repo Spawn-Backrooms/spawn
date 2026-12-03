@@ -32,6 +32,14 @@ function uint(value: string) {
  * histories are deliberately ineligible until a separate evidence adapter exists.
  * Use reserved maxima, not observed fees, so outstanding exposure is not freed.
  */
+function decodeTx(raw: string, code = "BULL_SETTLEMENT_SIGNING_MISMATCH") {
+  try {
+    return Transaction.from(raw);
+  } catch {
+    check(false, code);
+  }
+}
+
 export function readBaseBullBuyerFeeReservations(order: BullOrder, journal: BuyerJournal) {
   const { terms } = order;
   let held = 0n;
@@ -51,7 +59,7 @@ export function readBaseBullBuyerFeeReservations(order: BullOrder, journal: Buye
       request.max_gas_cost_wei === terms.max_gas_cost_wei,
       "BULL_ORIGINAL_BUYER_FEE_EVIDENCE_REQUIRED",
     );
-    const tx = Transaction.from(request.unsigned_transaction);
+    const tx = decodeTx(request.unsigned_transaction, "BULL_ORIGINAL_BUYER_FEE_EVIDENCE_REQUIRED");
     check(
       tx.type === 2 && tx.chainId === BigInt(base.id) &&
       !tx.isSigned() && tx.unsignedSerialized === request.unsigned_transaction &&
@@ -196,7 +204,7 @@ export function verifyBaseBullSettlementSignature(
   journal: TerminalJournal,
   nowSeconds: number,
 ) {
-  const unsigned = Transaction.from(request.unsigned_transaction);
+  const unsigned = decodeTx(request.unsigned_transaction);
   const expected = prepareBaseBullSettlementRequest(order, request.kind, {
     nonce: unsigned.nonce,
     gas_limit: unsigned.gasLimit.toString(),
@@ -205,7 +213,7 @@ export function verifyBaseBullSettlementSignature(
   }, request.additional_fee_bound_wei, journal, nowSeconds);
   check(hash(request) === hash(expected));
   check(typeof raw === "string" && raw.length <= 4098 && /^0x02(?:[0-9a-fA-F]{2})+$/.test(raw));
-  const tx = Transaction.from(raw);
+  const tx = decodeTx(raw);
   check(
     tx.isSigned() && tx.type === 2 && tx.chainId === BigInt(base.id) &&
     tx.serialized === raw.toLowerCase() && tx.unsignedSerialized === expected.unsigned_transaction &&

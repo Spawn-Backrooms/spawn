@@ -107,5 +107,9 @@ describe("direct Base settlement sign-only adapter", () => {
       { ...accepted, review: {...review, owner_id: accepted.approvals.buyer.owner_id} },
     ]) expect(() => prepareBaseBullSettlementRequest(bad, "release", terminalGas, "0", verified, now)).toThrow("BULL_ACCEPTED_DELIVERY_REQUIRED");
     expect(() => prepareBaseBullSettlementRequest(accepted, "release", terminalGas, "0", verified, terms.expires_at_seconds)).toThrow();
+    expect(() => verifyBaseBullSettlementSignature(accepted, req, "0x02ff", verified, now))
+      .toThrow("BULL_SETTLEMENT_SIGNING_MISMATCH");
+    expect(() => verifyBaseBullSettlementSignature(accepted, { ...req, unsigned_transaction: "0x02ff" }, buyerSigned, verified, now))
+      .toThrow("BULL_SETTLEMENT_SIGNING_MISMATCH");
   });
 });
