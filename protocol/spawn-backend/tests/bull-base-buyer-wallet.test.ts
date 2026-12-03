@@ -127,12 +127,14 @@ it("rejects signed repricing, substituted payable calls, appended calldata, and 
   ).toBe(Transaction.from(good).hash);
   const wrongSender = new Wallet("0x" + "63".repeat(32));
   const raw = [
+    "0x02ff",
     good + "00",
     await wrongSender.signTransaction(tx),
     await testPayer.signTransaction({ ...tx.toJSON(), chainId: 1 }),
     await testPayer.signTransaction({ ...tx.toJSON(), to: terms.arbiter }),
     await testPayer.signTransaction({ ...tx.toJSON(), value: tx.value + 1n }),
     await testPayer.signTransaction({ ...tx.toJSON(), data: tx.data + "00" }),
+    await testPayer.signTransaction({ ...tx.toJSON(), data: "0xdeadbeef" }),
     await testPayer.signTransaction({
       ...tx.toJSON(),
       accessList: [{ address: terms.token, storageKeys: [] }],
@@ -145,7 +147,7 @@ it("rejects signed repricing, substituted payable calls, appended calldata, and 
   for (const changed of raw)
     expect(() =>
       verifyBaseBullFundingEnvelope(terms, changed, BULL_BASE_FEE_SIGNER, now),
-    ).toThrow();
+    ).toThrow("BULL_BASE_SIGNING_MISMATCH");
   expect(() =>
     prepareBaseBullBuyerTransaction(
       terms,
