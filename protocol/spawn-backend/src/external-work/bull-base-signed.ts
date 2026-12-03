@@ -3,7 +3,7 @@ import { getBytes } from "ethers/utils";
 import { keccak256 } from "ethers/crypto";
 import { verifyMessage } from "ethers/hash";
 import { Transaction } from "ethers/transaction";
-import { assert } from "../common";
+import { assert, DomainError } from "../common";
 import { bullHireChains } from "./bull-hire";
 import type { BaseBullFundingTerms } from "./bull-base-funding";
 
@@ -127,9 +127,13 @@ function fundingCall(
       ],
     ),
   );
-  check(
-    verifyMessage(getBytes(quoteHash), q.signature).toLowerCase() === feeSigner,
-  );
+  let recovered: string;
+  try {
+    recovered = verifyMessage(getBytes(quoteHash), q.signature).toLowerCase();
+  } catch {
+    throw new DomainError("BULL_BASE_SIGNING_MISMATCH", 409);
+  }
+  check(recovered === feeSigner);
   return {
     to: t.contract,
     value: fee,
@@ -201,7 +205,12 @@ function signedEnvelope(t: BullSigningTerms, raw: string) {
       raw.length <= 8194 &&
       /^0x02(?:[0-9a-fA-F]{2})+$/.test(raw),
   );
-  const tx = Transaction.from(raw);
+  let tx: Transaction;
+  try {
+    tx = Transaction.from(raw);
+  } catch {
+    throw new DomainError("BULL_BASE_SIGNING_MISMATCH", 409);
+  }
   check(
     tx.type === 2 &&
       tx.chainId === BigInt(base.id) &&
@@ -232,7 +241,12 @@ export function verifyBaseBullFundingEnvelope(
     expiry(nowSeconds) < t.expires_at_seconds &&
       tx.to?.toLowerCase() === t.contract,
   );
-  const decoded = abi.decodeFunctionData("createAgreement", tx.data);
+  let decoded: ReturnType<typeof abi.decodeFunctionData>;
+  try {
+    decoded = abi.decodeFunctionData("createAgreement", tx.data);
+  } catch {
+    throw new DomainError("BULL_BASE_SIGNING_MISMATCH", 409);
+  }
   const q = decoded[1];
   const quote = {
     fee_wei: String(q[0]),
@@ -299,7 +313,12 @@ export function verifyBaseBullQuoteSteps(
   );
   const data = c.data.toLowerCase();
   check(data.length <= 8194);
-  const q = abi.decodeFunctionData("createAgreement", data)[1];
+  let q: ReturnType<typeof abi.decodeFunctionData>[1];
+  try {
+    q = abi.decodeFunctionData("createAgreement", data)[1];
+  } catch {
+    throw new DomainError("BULL_BASE_SIGNING_MISMATCH", 409);
+  }
   const quote = {
     fee_wei: String(q[0]),
     expires_at_seconds: Number(q[1]),
