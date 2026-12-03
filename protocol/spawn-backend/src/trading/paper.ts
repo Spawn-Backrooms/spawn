@@ -231,15 +231,17 @@ export function prepareDecision(
   };
   if (decision.action === "buy" || decision.action === "sell") {
     const quote = selectPaperAdmissionQuote(input, decision);
-    const failure = quote
-      ? admissionFailure(state, input, decision, quote)
-      : "SIZED_QUOTE_UNAVAILABLE";
-    if (failure)
-      attempt.decision = { ...decision, action: "refuse", reason: failure };
-    else {
+    const failure = quote && admissionFailure(state, input, decision, quote);
+    if (quote && !failure) {
       attempt.accepted_quote = copy(quote);
       attempt.reservation = reservationFor(attemptId, state.strategy, input, quote);
       state.reservations[attemptId] = copy(attempt.reservation);
+    } else {
+      attempt.decision = {
+        ...decision,
+        action: "refuse",
+        reason: failure ?? "SIZED_QUOTE_UNAVAILABLE",
+      };
     }
   }
   state.as_of_ms = at;

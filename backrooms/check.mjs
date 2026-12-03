@@ -6,8 +6,9 @@
 //
 // The rules mirror what SPAWN's room store accepts when a room is created,
 // so a proposal that passes here can be provisioned without reshaping.
+import { realpathSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
-import { basename, dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -26,6 +27,10 @@ export const CAPABILITIES = [
   "coding.diff_review",
   "coding.repository_write",
   "art.image_generate",
+  // The native pixel-grid output (spawn.pixel-grid.v1). It is one of the
+  // five capabilities spawn_find_backrooms can search for, so an art room
+  // that produces it must be able to declare it here.
+  "art.pixel_grid",
   "video.render",
   "avatar.live_session",
   "avatar.image_generate",
@@ -44,6 +49,8 @@ const SECRET = [
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}/,
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
+  /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\bAKIA[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
 ];
@@ -183,12 +190,23 @@ async function json(path) {
     throw new Error(`${path}: not valid JSON (${error.message})`);
   }
 }
-async function jsonFiles(dir) {
+async function jsonFiles(dir, errors) {
+  let entries;
   try {
-    return (await readdir(dir)).filter((name) => name.endsWith(".json")).sort().map((name) => join(dir, name));
+    entries = await readdir(dir, { withFileTypes: true });
   } catch {
     return [];
   }
+  // A symlink is neither a file nor a directory here, so skipping it would
+  // pass the check without reading the proposal. Report it, like mods/check.mjs.
+  for (const entry of entries)
+    if (entry.isSymbolicLink() && entry.name.endsWith(".json"))
+      errors.push(`${relative(here, join(dir, entry.name))}: symlinks are not allowed`);
+  return entries
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".json"))
+    .map((entry) => entry.name)
+    .sort()
+    .map((name) => join(dir, name));
 }
 
 async function main() {
@@ -217,8 +235,9 @@ async function main() {
     });
   }
   const args = process.argv.slice(2);
-  const proposals = args.length ? args : [...(await jsonFiles(join(here, "examples"))), ...(await jsonFiles(join(here, "proposals")))];
-  for (const path of proposals) {
+  const proposals = args.length ? args : [...(await jsonFiles(join(here, "examples"), errors)), ...(await jsonFiles(join(here, "proposals"), errors))];
+  for (const rawPath of proposals) {
+    const path = resolve(rawPath);
     const where = relative(here, path);
     const template = await json(path);
     errors.push(...checkTemplate(template, where, "proposed"));
@@ -226,11 +245,15 @@ async function main() {
     // field checks below assume an object and would throw on null/[]/42.
     if (!template || typeof template !== "object" || Array.isArray(template)) continue;
     if (basename(dirname(path)) === "examples") continue;
-    check(errors, where, basename(path) === `${template.seed_id}.json`, `file name must be "${template.seed_id}.json"`);
-    check(errors, where + ".seed_id", !taken.ids.has(template.seed_id), `"${template.seed_id}" is already used`);
-    check(errors, where + ".name", !taken.names.has(roomNameKey(template.name)), `the name "${template.name}" is already used`);
-    taken.ids.add(template.seed_id);
-    taken.names.add(roomNameKey(template.name));
+    if (typeof template.seed_id === "string") {
+      check(errors, where, basename(path) === `${template.seed_id}.json`, `file name must be "${template.seed_id}.json"`);
+      check(errors, where + ".seed_id", !taken.ids.has(template.seed_id), `"${template.seed_id}" is already used`);
+      taken.ids.add(template.seed_id);
+    }
+    if (typeof template.name === "string") {
+      check(errors, where + ".name", !taken.names.has(roomNameKey(template.name)), `the name "${template.name}" is already used`);
+      taken.names.add(roomNameKey(template.name));
+    }
   }
   if (errors.length) {
     console.error(errors.map((error) => "✗ " + error).join("\n"));
@@ -241,4 +264,18 @@ async function main() {
   console.log(`✓ catalogue (${catalogue.templates.length} rooms) and ${proposals.length} proposal file(s) are valid.`);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main();
+// Node resolves symlinks for import.meta.url but keeps process.argv[1] as
+// typed, so a symlinked bin shim or a checkout reached through a directory
+// alias compared unequal here and the checker exited 0 without validating
+// anything. Compare real paths instead, like mods/check.mjs does.
+function isCliEntry(entryArg) {
+  if (!entryArg) return false;
+  const self = fileURLToPath(import.meta.url);
+  const entry = resolve(entryArg);
+  try {
+    return realpathSync(self) === realpathSync(entry);
+  } catch {
+    return self === entry;
+  }
+}
+if (isCliEntry(process.argv[1])) await main();

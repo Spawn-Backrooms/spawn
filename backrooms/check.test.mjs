@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { checkTemplate, roomNameKey } from "./check.mjs";
 
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -156,6 +156,47 @@ test("video rooms need at least one shot", () => {
   );
 });
 
+function artTemplate(required, optional = []) {
+  return {
+    seed_id: "test-room",
+    template_version: 1,
+    name: "TEST-01",
+    description: "A test room.",
+    mapping_status: "proposed",
+    kind: "art",
+    purpose: "Draw sprites.",
+    input_brief: "Draw [reference].",
+    config: { kind: "art", style_notes: "Pixel art." },
+    roles: [{ role: "artist", instructions: "Draw." }],
+    contact_role: "artist",
+    output_sections: ["Frames"],
+    deliverable_brief: "A pixel grid.",
+    required_work_capabilities: required,
+    optional_work_capabilities: optional,
+  };
+}
+
+// art.pixel_grid is one of the five capabilities spawn_find_backrooms searches
+// for (agents/mcp-contract/spawn-mcp-tools.v1.json), so an art room that
+// produces the native pixel-grid output must be able to declare it.
+test("an art room can declare the art.pixel_grid capability", () => {
+  assert.deepEqual(
+    checkTemplate(artTemplate(["art.image_generate", "art.pixel_grid"]), "test", "proposed"),
+    [],
+  );
+  assert.deepEqual(
+    checkTemplate(artTemplate(["art.image_generate"], ["art.pixel_grid"]), "test", "proposed"),
+    [],
+  );
+});
+
+test("art.pixel_grid does not replace the art minimum and unknown capabilities are still rejected", () => {
+  const missingMinimum = checkTemplate(artTemplate(["art.pixel_grid"]), "test", "proposed");
+  assert.ok(missingMinimum.some((error) => error.includes('.required_work_capabilities') && error.includes('must require "art.image_generate"')));
+  const unknown = checkTemplate(artTemplate(["art.image_generate"], ["art.hologram"]), "test", "proposed");
+  assert.ok(unknown.some((error) => error.includes('unknown capability "art.hologram"')));
+});
+
 
 // A proposal whose JSON value is not an object must produce a validation
 // error, not an uncaught TypeError from the CLI's file-name checks.
@@ -206,4 +247,148 @@ test("a non-object catalogue entry or non-array catalogue.templates reports a va
   assert.equal(badTemplates.status, 1, badTemplates.stdout);
   assert.match(badTemplates.stderr, /templates: must be a list/);
   assert.doesNotMatch(badTemplates.stderr, /TypeError/);
+});
+
+test("checking an example file via relative filename from inside examples/ recognizes the examples directory", () => {
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-example-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    const sample = join(dir, "examples", "sample.json");
+    writeFileSync(sample, readFileSync(join(dir, "examples", "spool-21.json"), "utf8"));
+    const result = spawnSync(process.execPath, [join(dir, "check.mjs"), "sample.json"], {
+      cwd: join(dir, "examples"),
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /1 proposal file\(s\) are valid/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Node resolves symlinks for import.meta.url but keeps process.argv[1] as
+// typed, so the old entry check compared a link path with a real path and
+// silently skipped main(): the CLI exited 0 without validating anything.
+test("the checker runs through a symlinked script", () => {
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-link-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    const link = join(dir, "linked-check.mjs");
+    symlinkSync(join(dir, "check.mjs"), link);
+    const result = spawnSync(process.execPath, [link], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /6 rooms/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a directory ending in .json inside proposals/ is ignored instead of throwing EISDIR", () => {
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-dir-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    mkdirSync(join(dir, "proposals", "nested.json"));
+    const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /proposal file\(s\) are valid/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a symlinked proposal or example is reported instead of being skipped", () => {
+  for (const folder of ["proposals", "examples"]) {
+    const dir = mkdtempSync(join(tmpdir(), "backrooms-check-link-"));
+    try {
+      cpSync(here, dir, { recursive: true });
+      // The target is not a template, so reading it would fail the check too.
+      writeFileSync(join(dir, "not-a-template.txt"), JSON.stringify({ not: "a template" }));
+      symlinkSync(join(dir, "not-a-template.txt"), join(dir, folder, "linked-room.json"));
+      const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
+      assert.equal(result.status, 1, result.stdout);
+      assert.match(result.stderr, new RegExp(`${folder}/linked-room\\.json: symlinks are not allowed`));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
+test("invoking check.mjs through a symlinked directory alias still runs the CLI entrypoint", () => {
+  const root = mkdtempSync(join(tmpdir(), "backrooms-check-symlink-"));
+  try {
+    const realDir = join(root, "real");
+    const aliasDir = join(root, "alias");
+    cpSync(here, realDir, { recursive: true });
+    symlinkSync(realDir, aliasDir, "dir");
+    const sample = join(realDir, "examples", "sample.json");
+    writeFileSync(sample, readFileSync(join(realDir, "examples", "spool-21.json"), "utf8"));
+    const result = spawnSync(process.execPath, [join(aliasDir, "check.mjs"), "sample.json"], {
+      cwd: join(aliasDir, "examples"),
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /1 proposal file\(s\) are valid/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("proposals missing seed_id or name do not emit spurious undefined filename or duplicate errors", () => {
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-missing-id-"));
+  try {
+    mkdirSync(join(dir, "proposals"));
+    const first = join(dir, "proposals", "first.json");
+    const second = join(dir, "proposals", "second.json");
+    const broken = { ...researchTemplate(["Q?"]) };
+    delete broken.seed_id;
+    delete broken.name;
+    writeFileSync(first, JSON.stringify(broken));
+    writeFileSync(second, JSON.stringify(broken));
+    const result = spawnSync(process.execPath, [join(here, "check.mjs"), first, second], {
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /missing "seed_id"/);
+    assert.match(result.stderr, /missing "name"/);
+    assert.doesNotMatch(result.stderr, /undefined\.json/);
+    assert.doesNotMatch(result.stderr, /"undefined" is already used/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the checker runs through a symlinked directory alias", () => {
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-alias-"));
+  try {
+    const backrooms = join(dir, "backrooms");
+    cpSync(here, backrooms, { recursive: true });
+    symlinkSync(backrooms, join(dir, "alias"));
+    const result = spawnSync(process.execPath, [join(dir, "alias", "check.mjs")], {
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /6 rooms/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("fine-grained GitHub tokens and Bearer credentials are rejected like in mods/check.mjs", () => {
+  for (const secret of [
+    `github_pat_${"a".repeat(22)}_${"b".repeat(30)}`,
+    "Authorization: Bearer 0123456789abcdef",
+    "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.payload1234567890",
+  ]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.input_brief = `Draw [reference]. ${secret}`;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.input_brief: looks like it contains a secret"),
+      secret,
+    );
+  }
+  for (const prose of ["Standard-bearer of the old guild.", "The ring-bearer walks the conduit."]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.description = prose;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"), [], prose);
+  }
 });

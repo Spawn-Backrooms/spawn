@@ -8,6 +8,7 @@ directory that is deleted before it returns. The output is always one MP4
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import math
@@ -16,6 +17,7 @@ import shutil
 import socket
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
@@ -84,9 +86,70 @@ def resolve_public(host: str) -> list[str]:
         infos = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
     except OSError as error:
         raise PolicyError("IMPORT_FETCH_FAILED") from error
-    addresses = sorted({info[4][0] for info in infos})
+    # Keep the resolver's order without duplicates. getaddrinfo returns the
+    # RFC 6724 destination preference (for example, IPv6 answers last on a
+    # host with no IPv6 route), and pinned_target connects to the first one.
+    addresses = list(dict.fromkeys(info[4][0] for info in infos))
     assert_public_addresses(addresses)
     return addresses
+
+
+_getaddrinfo_guard_lock = threading.Lock()
+_getaddrinfo_guard_depth = 0
+_getaddrinfo_saved = None
+
+
+@contextlib.contextmanager
+def _public_dns_guard():
+    """Refuse non-public DNS answers for the duration of a platform fetch.
+
+    yt-dlp resolves hosts and follows redirects inside its own HTTP stack,
+    so the check-then-pin used for direct downloads cannot be applied to it.
+    While this guard is active, every ``socket.getaddrinfo`` answer is run
+    through the same public-address policy at connect time: a rebinding
+    answer or a redirect hop to a private address is refused when the
+    connection is attempted, not only when the format URLs were checked.
+    The patch is process-wide (yt-dlp downloads fragments on threads) and
+    refcounted, so overlapping fetches restore the original resolver once.
+    Fetches yt-dlp makes through libcurl (TLS impersonation) resolve outside
+    Python and are not covered; the entry host is still pre-resolved.
+    """
+    global _getaddrinfo_guard_depth, _getaddrinfo_saved
+    with _getaddrinfo_guard_lock:
+        if _getaddrinfo_guard_depth == 0:
+            _getaddrinfo_saved = socket.getaddrinfo
+            saved = _getaddrinfo_saved
+
+            def guarded(host, port, family=0, type=0, proto=0, flags=0):
+                infos = saved(host, port, family, type, proto, flags)
+                if host:
+                    assert_public_addresses([info[4][0] for info in infos])
+                return infos
+
+            socket.getaddrinfo = guarded
+        _getaddrinfo_guard_depth += 1
+    try:
+        yield
+    finally:
+        with _getaddrinfo_guard_lock:
+            _getaddrinfo_guard_depth -= 1
+            if _getaddrinfo_guard_depth == 0:
+                socket.getaddrinfo = _getaddrinfo_saved
+                _getaddrinfo_saved = None
+
+
+def pinned_target(url: str) -> tuple[str, str]:
+    """Resolve a URL's host once and return (IP-target URL, host).
+
+    Callers connect to the returned IP literal while sending the original
+    host as Host/SNI, so the address that was checked is the address that
+    is used — no DNS-rebinding window between check and connect.
+    """
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower().rstrip(".")
+    address = resolve_public(host)[0]
+    target = parsed._replace(netloc=f"[{address}]" if ":" in address else address).geturl()
+    return target, host
 
 
 def _fetch_direct(url: str, dest: Path) -> Path:
@@ -94,10 +157,7 @@ def _fetch_direct(url: str, dest: Path) -> Path:
     current = url
     for _hop in range(MAX_REDIRECTS + 1):
         classify_import_url(current)
-        parsed = urlparse(current)
-        host = parsed.hostname.lower().rstrip(".")
-        address = resolve_public(host)[0]
-        target = parsed._replace(netloc=f"[{address}]" if ":" in address else address).geturl()
+        target, host = pinned_target(current)
         with httpx.Client(follow_redirects=False, timeout=httpx.Timeout(30.0, read=120.0), trust_env=False) as client:
             request = client.build_request(
                 "GET",
@@ -120,8 +180,10 @@ def _fetch_direct(url: str, dest: Path) -> Path:
                 if response.status_code != 200:
                     raise PolicyError("IMPORT_FETCH_FAILED")
                 declared = response.headers.get("content-length")
-                if declared and declared.isascii() and declared.isdigit() and int(declared) > MAX_IMPORT_DOWNLOAD_BYTES:
-                    raise PolicyError("IMPORT_TOO_LARGE")
+                if declared and declared.isascii() and declared.isdigit():
+                    stripped = declared.lstrip("0") or "0"
+                    if len(stripped) > len(str(MAX_IMPORT_DOWNLOAD_BYTES)) or int(stripped) > MAX_IMPORT_DOWNLOAD_BYTES:
+                        raise PolicyError("IMPORT_TOO_LARGE")
                 count = 0
                 with dest.open("wb") as handle:
                     for chunk in response.iter_bytes():
@@ -191,9 +253,42 @@ def _validate_platform_media_url(media: object) -> str:
         raise PolicyError("IMPORT_FORMAT_UNSUPPORTED") from error
     if parsed.scheme != "https" or parsed.username or parsed.password or "@" in parsed.netloc or port not in (None, 443):
         raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
-    host = (parsed.hostname or "").lower().rstrip(".")
+    host = (parsed.hostname or "").lower()
+    if host.endswith("."):
+        host = host[:-1]
     assert_public_import_host(host)
     return host
+
+
+def _validate_platform_format_urls(chosen: dict) -> None:
+    resolve_public(_validate_platform_media_url(chosen.get("url")))
+    for field in ("manifest_url", "fragment_base_url"):
+        value = chosen.get(field)
+        if value is not None:
+            resolve_public(_validate_platform_media_url(value))
+    fragments = chosen.get("fragments")
+    if fragments is None:
+        return
+    if not isinstance(fragments, list):
+        raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
+    base = chosen.get("fragment_base_url")
+    for fragment in fragments:
+        if not isinstance(fragment, dict):
+            raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
+        if fragment.get("url") is not None:
+            resolve_public(_validate_platform_media_url(fragment.get("url")))
+        path = fragment.get("path")
+        if path is not None:
+            if not isinstance(path, str):
+                raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
+            if isinstance(base, str):
+                try:
+                    joined = urljoin(base, path)
+                except ValueError as error:
+                    raise PolicyError("IMPORT_FORMAT_UNSUPPORTED") from error
+                resolve_public(_validate_platform_media_url(joined))
+            else:
+                resolve_public(_validate_platform_media_url(path))
 
 
 def _fetch_platform(url: str, extractors: tuple[str, ...], root: Path, max_duration_ms: int) -> Path:
@@ -237,8 +332,12 @@ def _fetch_platform(url: str, extractors: tuple[str, ...], root: Path, max_durat
         "writeinfojson": False,
         "check_formats": False,
     }
+    # The entry host is resolved and checked before yt-dlp sees the URL, and
+    # the guard keeps checking every later resolution (redirect hops,
+    # manifests, fragments) at connect time.
+    resolve_public((urlparse(url).hostname or "").lower().rstrip("."))
     try:
-        with yt_dlp.YoutubeDL(options) as ydl:
+        with _public_dns_guard(), yt_dlp.YoutubeDL(options) as ydl:
             # Resolves short links with the same extractor list and picks formats. Nothing is downloaded yet.
             info = ydl.extract_info(url, download=False)
             check_platform_info(info, max_duration_ms)
@@ -248,8 +347,7 @@ def _fetch_platform(url: str, extractors: tuple[str, ...], root: Path, max_durat
             for chosen in raw_formats or [info]:
                 if not isinstance(chosen, dict):
                     raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
-                host = _validate_platform_media_url(chosen.get("url"))
-                resolve_public(host)
+                _validate_platform_format_urls(chosen)
             ydl.process_info(info)
     except PolicyError:
         raise
@@ -268,7 +366,7 @@ def _fetch_platform(url: str, extractors: tuple[str, ...], root: Path, max_durat
 def _probe(path: Path) -> dict:
     try:
         completed = subprocess.run(
-            ["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(path)],
+            ["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", "-protocol_whitelist", "file,pipe", str(path)],
             check=True,
             capture_output=True,
             timeout=120,
@@ -330,8 +428,16 @@ def video_bitrate_kbps(max_bytes: int, duration_ms: int, has_audio: bool) -> int
 
 
 def _ffmpeg(args: list[str]) -> None:
+    # Inputs are downloaded files, never URLs. Restrict nested protocols so a
+    # playlist/manifest cannot make ffmpeg fetch network segments (SSRF).
+    # Local file reads stay allowed (`file` is required for the local input
+    # paths themselves), so a detected playlist can still reference other
+    # local media files; that residual is accepted, not blocked here.
+    guarded = list(args)
+    at = guarded.index("-i") if "-i" in guarded else 0
+    guarded[at:at] = ["-protocol_whitelist", "file,pipe"]
     try:
-        subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", *args], check=True, capture_output=True, timeout=35 * 60)
+        subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", *guarded], check=True, capture_output=True, timeout=35 * 60)
     except subprocess.SubprocessError as error:
         raise PolicyError("IMPORT_FORMAT_UNSUPPORTED") from error
 
@@ -339,6 +445,15 @@ def _ffmpeg(args: list[str]) -> None:
 def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path:
     """Remux when the streams already fit; otherwise re-encode to a bitrate that fits the cap."""
     probe = _probe(source)
+    fmt = probe.get("format") if isinstance(probe, dict) else None
+    if isinstance(fmt, dict) and fmt.get("duration") is None:
+        # A WebM written while recording (browser MediaRecorder, live capture)
+        # has no Duration element and no index, so ffprobe reports none. A
+        # stream copy into a seekable Matroska file writes both; probe that.
+        indexed = root / "indexed.mkv"
+        _ffmpeg(["-i", str(source), "-map", "0:V", "-map", "0:a?", "-c", "copy", "-f", "matroska", str(indexed)])
+        source = indexed
+        probe = _probe(source)
     duration_ms = _duration_ms(probe)
     if duration_ms > max_duration_ms:
         raise PolicyError("IMPORT_TOO_LONG")
@@ -352,8 +467,12 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
     maps = ["-map", video_map] + (["-map", audio_map] if audio else [])
     common = ["-map_metadata", "-1", "-dn", "-sn", "-movflags", "+faststart", "-f", "mp4"]
     copied = root / "copy.mp4"
+    # A 10-bit (High 10) or 4:2:2/4:4:4 H.264 stream is still "h264", but
+    # browsers and phones do not decode it. Only 8-bit 4:2:0 is copied as is;
+    # anything else takes the re-encode below, which pins yuv420p.
     if (
         video.get("codec_name") == "h264"
+        and video.get("pix_fmt") in ("yuv420p", "yuvj420p")
         and (not audio or audio.get("codec_name") == "aac")
         and source.stat().st_size <= max_bytes
     ):
@@ -369,7 +488,13 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
         _ffmpeg(
             [
                 "-i", str(source), *maps,
-                "-vf", f"scale=-2:'min({height},ih)'",
+                # The tier caps the short side, so a portrait recording keeps 720x1280
+                # rather than 406x720. libx264 with yuv420p needs even sides: round an
+                # odd one down one row, and derive the other with -2.
+                "-vf", (
+                    f"scale=w='if(gte(iw,ih),-2,min({height},trunc(iw/2)*2))'"
+                    f":h='if(gte(iw,ih),min({height},trunc(ih/2)*2),-2)'"
+                ),
                 "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "main", "-pix_fmt", "yuv420p",
                 "-b:v", f"{attempt}k", "-maxrate", f"{int(attempt * 1.2)}k", "-bufsize", f"{attempt * 2}k",
                 *(["-c:a", "aac", "-b:a", f"{AUDIO_KBPS}k", "-ac", "2"] if audio else []),
@@ -399,6 +524,10 @@ def _sha256(path: Path) -> str:
 
 def _put_file(url: str, path: Path, size: int) -> None:
     assert_direct_source_url(url)
+    try:
+        target, host = pinned_target(url)
+    except PolicyError as error:
+        raise PolicyError("IMPORT_UPLOAD_FAILED") from error
 
     def body():
         with path.open("rb") as handle:
@@ -406,13 +535,15 @@ def _put_file(url: str, path: Path, size: int) -> None:
                 yield chunk
 
     try:
-        response = httpx.put(
-            url,
-            content=body(),
-            headers={"content-type": "video/mp4", "content-length": str(size)},
-            follow_redirects=False,
-            timeout=httpx.Timeout(30.0, write=600.0, read=120.0),
-        )
+        with httpx.Client(follow_redirects=False, timeout=httpx.Timeout(30.0, write=600.0, read=120.0), trust_env=False) as client:
+            request = client.build_request(
+                "PUT",
+                target,
+                content=body(),
+                headers={"content-type": "video/mp4", "content-length": str(size), "host": host},
+                extensions={"sni_hostname": host},
+            )
+            response = client.send(request)
     except httpx.HTTPError as error:
         raise PolicyError("IMPORT_UPLOAD_FAILED") from error
     if response.status_code not in (200, 201, 204):

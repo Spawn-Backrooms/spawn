@@ -68,7 +68,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/paper.ts",
-      "git_blob_sha1": "bfa14dda2931b6aa6a2b1ad3d39948c6fb12b9ef"
+      "git_blob_sha1": "4735c03ca3132c33dad0adb0c0c61a8abfc420cf"
     },
     {
       "path": "protocol/spawn-backend/src/trading/policy.ts",
@@ -164,9 +164,9 @@
     }
   ],
   "shared_common": {
-    "public_blob": "3707b4459feebc27e8970e8141c87cd7129c9998",
+    "public_blob": "ddf82823280cbe725587f5131ccccf9556abdb37",
     "native_blob": "50d60de17a7b7b8d3502191630246b71e0ee3e27",
-    "note": "Use existing public hash implementation; its undefined normalization differs. Run the complete public tests before accepting parity; do not replace public common.ts."
+    "note": "Public common.ts is retained at the recorded blob. Native canonical-hash parity is a separate review gate."
   },
   "offline_candidate": {
     "accounting_version": "risk-accounting.v2",

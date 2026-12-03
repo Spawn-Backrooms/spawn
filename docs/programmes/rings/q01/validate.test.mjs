@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -175,10 +177,115 @@ test('removing serving evidence cannot bypass the full reconciliation gate', () 
   assert.match(result.errors.join('\n'), /handoffs: missing records/);
 });
 
+test('the CLI still validates when it is reached through a symlinked directory', (t) => {
+  // Node resolves symlinks for import.meta.url but keeps process.argv[1] as typed, as for a
+  // macOS TMPDIR or a linked worktree, so a lexical entry check skipped the CLI body.
+  const home = mkdtempSync(join(tmpdir(), 'q01-validate-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  symlinkSync(directory, join(home, 'linked-q01'), 'dir');
+  const run = (...args) => spawnSync(process.execPath, [join(home, 'linked-q01', 'validate.mjs'), ...args], { encoding: 'utf8' });
+  const gate = run('--require-reconciled');
+  assert.equal(gate.status, 1, 'the reconciliation gate must still fail for this snapshot');
+  assert.equal(JSON.parse(gate.stdout).valid, false);
+  const baselineRun = run();
+  assert.equal(baselineRun.status, 0);
+  assert.equal(JSON.parse(baselineRun.stdout).summary.units, 60);
+  const missing = run('/nonexistent/projection.json');
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /Invalid projection/);
+  const usage = run('a.json', 'b.json');
+  assert.equal(usage.status, 2);
+  assert.match(usage.stderr, /Usage: node validate\.mjs/);
+});
+
 test('prototype property names cannot bypass additionalProperties: false', () => {
   const data = copy();
   data.constructor = { injected: true };
   data.toString = 'bogus';
   rejects(data, /\$\.constructor: unsupported field/);
   rejects(data, /\$\.toString: unsupported field/);
+});
+
+test('rolled-over or impossible UTC calendar timestamps are rejected in observed_window and pull requests', () => {
+  const rolledWindow = copy();
+  rolledWindow.observed_window.started_at = '2026-02-30T00:00:00Z';
+  rolledWindow.observed_window.ended_at = '2026-03-03T00:00:00Z';
+  rejects(rolledWindow, /observation window: invalid timestamp/);
+
+  const bogusPrTime = copy();
+  const repoWithPr = bogusPrTime.repositories.find((r) => r.prs.length > 0);
+  repoWithPr.prs[0].updated_at = '2026-99-99T99:99:99Z';
+  rejects(bogusPrTime, /invalid updated_at timestamp/);
+});
+
+test('UTC timestamps in years 0000-0099 are read as written, not as 1900-1999', () => {
+  for (const [started, ended] of [['0000-02-29T00:00:00Z', '0000-03-01T00:00:00Z'], ['0050-01-01T00:00:00Z', '0099-12-31T23:59:59Z']]) {
+    const data = copy();
+    data.observed_window.started_at = started;
+    data.observed_window.ended_at = ended;
+    assert.deepEqual(validateProjection(data).errors, []);
+  }
+
+  const reversed = copy();
+  reversed.observed_window.started_at = '0099-01-01T00:00:00Z';
+  reversed.observed_window.ended_at = '0050-01-01T00:00:00Z';
+  rejects(reversed, /observation window: invalid ordering/);
+
+  const prTime = copy();
+  const repoWithPr = prTime.repositories.find((r) => r.prs.length > 0);
+  repoWithPr.prs[0].updated_at = '0001-01-01T00:00:00Z';
+  assert.deepEqual(validateProjection(prTime).errors, []);
+  repoWithPr.prs[0].updated_at = '0001-02-29T00:00:00Z';
+  rejects(prTime, /invalid updated_at timestamp/);
+});
+
+test('duplicate handoff_ids inside a first_wave entry are rejected', () => {
+  const data = copy();
+  data.first_wave[0].handoff_ids.push(data.first_wave[0].handoff_ids[0]);
+  rejects(data, /preparation handoffs: duplicate value/);
+});
+
+test('sparse arrays with empty slots cannot bypass rule.items validation', () => {
+  const data = copy();
+  const sparse = new Array(2);
+  sparse[0] = data.scope_limits[0];
+  data.scope_limits = sparse;
+  rejects(data, /\$\.scope_limits\[1\]: wrong type/);
+});
+
+test('fulfilled residual_acceptance rejects whitespace-only and duplicate evidence_refs', () => {
+  const blank = structurallyReconciledFixture();
+  blank.historical_records[0].residual_acceptance.state = 'fulfilled';
+  blank.historical_records[0].residual_acceptance.evidence_refs = ['   '];
+  rejects(blank, /residual acceptance has no evidence/);
+
+  const dup = structurallyReconciledFixture();
+  dup.historical_records[0].residual_acceptance.state = 'fulfilled';
+  dup.historical_records[0].residual_acceptance.evidence_refs = ['ref-1', 'ref-1'];
+  rejects(dup, /residual acceptance evidence: duplicate value/);
+});
+
+test('the CLI rejects a projection file that is not valid UTF-8', (t) => {
+  // mods/check.mjs reads mod.json with a fatal decoder (#353); a lossy read here turned
+  // each invalid byte into U+FFFD inside a free-text field and reported a valid projection.
+  const home = mkdtempSync(join(tmpdir(), 'q01-utf8-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const bytes = readFileSync(join(directory, 'baseline.json'));
+  const title = Buffer.from('"title": "fix(');
+  const at = bytes.indexOf(title);
+  assert.ok(at > 0, 'the baseline has a pull request title');
+  const run = (name, data) => {
+    writeFileSync(join(home, name), data);
+    return spawnSync(process.execPath, [join(directory, 'validate.mjs'), join(home, name)], { encoding: 'utf8' });
+  };
+  for (const invalid of [[0xff], [0xc3], [0xed, 0xa0, 0x80], [0xc0, 0xaf]]) {
+    const at2 = at + title.length;
+    const result = run('invalid.json', Buffer.concat([bytes.subarray(0, at2), Buffer.from(invalid), bytes.subarray(at2)]));
+    assert.equal(result.status, 1, `bytes ${Buffer.from(invalid).toString('hex')}: ${result.stdout}`);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /^Invalid projection: not valid UTF-8\n$/);
+  }
+  const accented = run('accented.json', Buffer.concat([bytes.subarray(0, at + title.length), Buffer.from('caf\u00e9 '), bytes.subarray(at + title.length)]));
+  assert.equal(accented.status, 0, accented.stderr);
+  assert.equal(JSON.parse(accented.stdout).valid, true);
 });
