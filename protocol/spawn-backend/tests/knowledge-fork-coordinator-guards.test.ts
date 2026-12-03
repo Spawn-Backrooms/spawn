@@ -240,3 +240,143 @@ test("coordinateKnowledgeFork keeps unknown readSelected outcomes pending instea
   });
   expect(refusedInvalid).toBe(0);
 });
+
+test("verifiedKnowledgeForkPort refuses null release or null release.recipient without throwing TypeError", async () => {
+  const host: VerifiedForkHost = {
+    async readOriginal() {
+      return { state: "absent" };
+    },
+    async readManifest() {
+      return { state: "available", canonical: CANONICAL };
+    },
+    async authorize() {
+      throw new Error("should not authorize");
+    },
+    async readObject() {
+      throw new Error("should not readObject");
+    },
+    async reserveVerified() {
+      throw new Error("should not reserve");
+    },
+    now: () => "500",
+    async readSelected() {
+      return { state: "refused" };
+    },
+    async stageSelected() {
+      return "refused";
+    },
+    async commitInactive() {
+      return { state: "refused", reason: "invalid_selection" };
+    },
+    async refuseInvalid() {
+      return { state: "refused", reason: "invalid_selection" };
+    },
+  };
+
+  for (const badRelease of [
+    null,
+    {
+      schemaVersion: "backrooms.knowledge.release-selection.v1",
+      authority: "context_only",
+      releaseId: REQUEST.releaseId,
+      recipient: null,
+      childState: "inactive",
+      issuedAt: "100",
+      expiresAt: "1000",
+      selection: [{ selectionId: "sel_1" }],
+    },
+  ]) {
+    const codec: QualifiedReleaseCodec = {
+      decodeCanonicalKnowledgeReleaseSelection: () => badRelease as never,
+      async verifyReleasedObjectBytes() {
+        throw new Error("should not verify");
+      },
+    };
+    const port = verifiedKnowledgeForkPort(codec, host);
+    await expect(port.reserveOrRead(SCOPE, REQUEST)).resolves.toEqual({
+      state: "refused",
+      reason: "invalid_selection",
+    });
+  }
+});
+
+test("verifiedKnowledgeForkPort returns pending on null reservation and coordinateKnowledgeFork throws FORK_RESERVATION_INVALID", async () => {
+  const codec: QualifiedReleaseCodec = {
+    decodeCanonicalKnowledgeReleaseSelection() {
+      return {
+        schemaVersion: "backrooms.knowledge.release-selection.v1",
+        authority: "context_only",
+        releaseId: REQUEST.releaseId,
+        recipient: SCOPE,
+        childState: "inactive",
+        issuedAt: "100",
+        expiresAt: "1000",
+        selection: [{ selectionId: "sel_1" }],
+      };
+    },
+    async verifyReleasedObjectBytes() {
+      return {
+        selectionId: "sel_1",
+        sha256: OBJ_SHA,
+        sizeBytes: OBJ_BYTES.length,
+        bytes: OBJ_BYTES,
+      };
+    },
+  };
+
+  const host: VerifiedForkHost = {
+    async readOriginal() {
+      return { state: "absent" };
+    },
+    async readManifest() {
+      return { state: "available", canonical: CANONICAL };
+    },
+    async authorize() {
+      return { state: "current", fence: "fence_1" };
+    },
+    async readObject() {
+      return { state: "available", bytes: OBJ_BYTES, openings: null };
+    },
+    async reserveVerified() {
+      return { state: "reserved", reservation: null as never };
+    },
+    now: () => "500",
+    async readSelected() {
+      return { state: "refused" };
+    },
+    async stageSelected() {
+      return "refused";
+    },
+    async commitInactive() {
+      return { state: "refused", reason: "invalid_selection" };
+    },
+    async refuseInvalid() {
+      return { state: "refused", reason: "invalid_selection" };
+    },
+  };
+
+  await expect(verifiedKnowledgeForkPort(codec, host).reserveOrRead(SCOPE, REQUEST)).resolves.toEqual({
+    state: "pending",
+  });
+
+  const malformedPort: KnowledgeForkPort = {
+    async reserveOrRead() {
+      return { state: "reserved", reservation: null as never };
+    },
+    async readSelected() {
+      throw new Error("should not read");
+    },
+    async stageSelected() {
+      throw new Error("should not stage");
+    },
+    async commitInactive() {
+      throw new Error("should not commit");
+    },
+    async refuseInvalid() {
+      throw new Error("should not refuse");
+    },
+  };
+  await expect(coordinateKnowledgeFork(malformedPort, SCOPE, REQUEST)).rejects.toThrow(
+    "FORK_RESERVATION_INVALID",
+  );
+});

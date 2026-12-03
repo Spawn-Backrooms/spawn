@@ -74,8 +74,10 @@ function validObjects(objects: readonly ForkObject[]): boolean {
   }
   return true;
 }
-function sameScope(a: ForkScope, b: ForkScope): boolean {
-  return a.ownerId === b.ownerId && a.projectId === b.projectId;
+function sameScope(a: unknown, b: ForkScope): boolean {
+  if (!record(a) || !record(b)) return false;
+  const scopeA = a as Partial<ForkScope>;
+  return scopeA.ownerId === b.ownerId && scopeA.projectId === b.projectId;
 }
 type RefusalReason = Extract<ForkReply, {state:"refused"}>["reason"];
 function refused(reason: RefusalReason): ForkReply {
@@ -123,6 +125,8 @@ export async function coordinateKnowledgeFork(
     if (result.active !== false || !opaque(result.childId) || !opaque(result.operationId)) throw Error("FORK_CHILD_INVALID");
     return { state: "ready", operationId: result.operationId, childId: result.childId, active: false };
   }
+  if (!record(result) || result.state !== "reserved" || !record(result.reservation))
+    throw Error("FORK_RESERVATION_INVALID");
   const r = structuredClone(result.reservation);
   if (!sameScope(r.recipient, recipient) || r.releaseId !== original.releaseId ||
       r.manifestSha256 !== original.manifestSha256) return refused("changed_request");
@@ -247,7 +251,7 @@ export function verifiedKnowledgeForkPort(codec: QualifiedReleaseCodec, host: Ve
       let release: ReleaseHeader;
       try { release = codec.decodeCanonicalKnowledgeReleaseSelection(canonical); }
       catch { return invalid; }
-      if (release.schemaVersion !== 'backrooms.knowledge.release-selection.v1' || release.authority !== 'context_only' || release.childState !== 'inactive' || release.releaseId !== original.releaseId || !sameScope(release.recipient, recipient) || !inWindow(release, host.now()) || !Array.isArray(release.selection) || release.selection.length < 1 || release.selection.length > 128) return invalid;
+      if (!record(release) || release.schemaVersion !== 'backrooms.knowledge.release-selection.v1' || release.authority !== 'context_only' || release.childState !== 'inactive' || release.releaseId !== original.releaseId || !sameScope(release.recipient, recipient) || !inWindow(release, host.now()) || !Array.isArray(release.selection) || release.selection.length < 1 || release.selection.length > 128) return invalid;
       const ids: string[] = [];
       for (let i = 0; i < release.selection.length; i++) {
         if (!Object.hasOwn(release.selection, i)) return invalid;
@@ -287,7 +291,7 @@ export function verifiedKnowledgeForkPort(codec: QualifiedReleaseCodec, host: Ve
       // A newly returned reservation cannot silently replace verified pins.
       // The native transaction is responsible for preventing the bad allocation;
       // this guard refuses to stage any bytes on a mismatched returned reservation.
-      if (result.state === 'reserved' && (!sameScope(result.reservation.recipient, recipient) || result.reservation.releaseId !== original.releaseId || result.reservation.manifestSha256 !== original.manifestSha256 || !sameObjects(result.reservation.objects, objects))) return { state: 'pending' };
+      if (result.state === 'reserved' && (!record(result.reservation) || !sameScope(result.reservation.recipient, recipient) || result.reservation.releaseId !== original.releaseId || result.reservation.manifestSha256 !== original.manifestSha256 || !sameObjects(result.reservation.objects, objects))) return { state: 'pending' };
       return result;
     },
     readSelected: (r, o) => host.readSelected(r, o),
