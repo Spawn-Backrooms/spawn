@@ -1,0 +1,15 @@
+# Circle Web SDK artifact qualification
+
+The bounded probe executes the unchanged public `@circle-fin/w3s-pw-web-sdk` 1.1.11 JavaScript archive against a disposable DOM, synthetic iframe events, synthetic credentials and controlled timers. It checks the archive's exact npm SHA-512 integrity before extracting or executing any member. Download the public archive with `npm pack --ignore-scripts @circle-fin/w3s-pw-web-sdk@1.1.11` into a temporary directory, then run:
+
+```sh
+node protocol/verification/circle-web-sdk-evidence.mjs /absolute/path/circle-fin-w3s-pw-web-sdk-1.1.11.tgz
+```
+
+The package's runtime enums use `SIGN_MESSAGE`, `SIGN_TRANSACTION` and `COMPLETE`. A message completion carries `data.signature`; a transaction completion carries separate `data.signature`, `data.txHash` and `data.signedTransaction`. The runtime forwards the iframe result without validating a signature or supplying a challenge ID. The host must retain its original challenge correlation, authenticate the current owner and validate the exact original message or transaction against the enrolled wallet. A callback is not a Circle creation attestation. Error and silent-close events do not prove completion.
+
+The pinned runtime is a singleton. Constructing it again returns the prior instance without refreshing that returned instance's authentication. The probe reproduces this behavior and demonstrates that `updateConfigs` updates the current instance. The native UI must own one SDK instance, explicitly update its application/session configuration, serialize ceremonies, and fence callbacks by original challenge and current account/generation. Reconstructing the class on account switch is insufficient. These observations are specific to the pinned archive and must be requalified on an upgrade.
+
+The seven executed checks include wrong-origin rejection, exact challenge/auth handoff, both result envelopes, errors/close, the no-response timeout and singleton reconfiguration. The probe deliberately supplies an invalid signature to demonstrate that the SDK passes it through; it does not create or qualify an actual wallet signature. DOM events, credentials, callbacks and unrelated login dependencies are synthetic. No browser, Circle account, user, PIN, iframe service, API key, signing request or network transport is used. The report keeps actual-provider, browser, signature, native-mount and submission flags false. Real served-origin SDK ceremonies remain a separate acceptance gate.
+
+Primary references: [Circle Web SDK](https://developers.circle.com/sdks/user-controlled/web-sdk), [official SDK repository](https://github.com/circlefin/w3s-pw-web-sdk), and [npm 1.1.11 package](https://www.npmjs.com/package/@circle-fin/w3s-pw-web-sdk/v/1.1.11). The REST sign-message contract and the signing how-to disagree about idempotency/recovery fields; the archive callback probe does not settle that provider contract. Keep an ambiguous original signing POST held, without an automatic retry or replacement challenge.
