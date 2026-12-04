@@ -112,11 +112,15 @@ async function loadCatalog(read: typeof fetch) {
         );
         if (catalog.chain !== chain.key)
           throw new Error("Bull catalog chain mismatch");
-        supported = catalog.templates
-          .filter(
-            (t) => t.supported && !chain.unsupportedTemplates.includes(t.name),
-          )
-          .map((t) => t.name);
+        supported = [
+          ...new Set(
+            catalog.templates
+              .filter(
+                (t) => t.supported && !chain.unsupportedTemplates.includes(t.name),
+              )
+              .map((t) => t.name),
+          ),
+        ];
         unavailable = [
           ...new Set([
             ...chain.unsupportedTemplates,

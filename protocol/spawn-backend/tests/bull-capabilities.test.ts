@@ -57,6 +57,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
     chain: "solana",
     templates: [
       { name: "arbiter_escrow", supported: true },
+      { name: "arbiter_escrow", supported: true },
       { name: "after_deal", supported: true },
       { name: "price_trigger", supported: false },
     ],
