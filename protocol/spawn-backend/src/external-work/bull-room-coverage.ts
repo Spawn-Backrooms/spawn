@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { hash } from "../common";
+import { DomainError, hash } from "../common";
 import type { BullServiceRegistry } from "./bull-services";
 
 const name = z.string().min(1);
@@ -232,7 +232,15 @@ export async function assessBullRoomCoverage(
   reader?: BullCoverageReader | BullInstalledCoverageReader,
   limits: Partial<BullCoverageLimits> = {},
 ) {
-  const catalogue = bullCoverageCatalogue.parse(raw);
+  const parsed = bullCoverageCatalogue.safeParse(raw);
+  if (!parsed.success)
+    throw new DomainError(
+      "BULL_COVERAGE_CATALOGUE_INVALID",
+      422,
+      false,
+      parsed.error.issues[0]?.message ?? "BULL_COVERAGE_CATALOGUE_INVALID",
+    );
+  const catalogue = parsed.data;
   const budget = new CoverageBudget(limits);
   const rooms = [];
   const publicDirectory = new Map<string, Promise<PageScan<Offer>>>();
