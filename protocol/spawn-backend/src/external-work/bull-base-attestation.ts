@@ -214,6 +214,8 @@ export async function observeBaseBullAttestation(
       reserved.data === call.data &&
       reserved.accessList?.length === 0,
   );
+  const rawTx = await rpc("eth_getTransactionByHash", [txHash]);
+  if (rawTx === null) return null;
   const tx = parseCheck(
     baseBullTransaction.extend({
       blockNumber: baseBullQuantity,
@@ -226,7 +228,7 @@ export async function observeBaseBullAttestation(
       maxPriorityFeePerGas: baseBullQuantity,
       accessList: z.tuple([]),
     }),
-    await rpc("eth_getTransactionByHash", [txHash]),
+    rawTx,
   );
   check(
     tx.hash === txHash &&

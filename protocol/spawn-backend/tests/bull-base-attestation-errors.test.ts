@@ -30,14 +30,31 @@ describe("bull-base-attestation DomainError normalization", () => {
     );
   });
 
-  it("raises 409 BULL_ATTESTATION_MISMATCH instead of ZodError on malformed RPC transaction or log payloads", async () => {
+  it("returns null (retryable) when eth_getTransactionByHash returns null after receipt", async () => {
+    const x = attestationFixture();
+    const call = await prepareBaseBullAttestation(x.order, x.rpc);
+    const request = prepareBaseBullAttestationRequest(x.order, call, gas, "700", x.journal, x.now);
+    x.mine(x.pinned);
+
+    const missingTxRpc: typeof x.rpc = async (method, params) => {
+      if (method === "eth_getTransactionByHash" && params[0] === x.pinned) return null;
+      return x.rpc(method, params);
+    };
+    await expect(
+      observeBaseBullAttestation(x.order, request, x.pinned, missingTxRpc),
+    ).resolves.toBeNull();
+  });
+
+  it("raises 409 BULL_ATTESTATION_MISMATCH instead of ZodError on malformed non-null RPC transaction or log payloads", async () => {
     const x = attestationFixture();
     const call = await prepareBaseBullAttestation(x.order, x.rpc);
     const request = prepareBaseBullAttestationRequest(x.order, call, gas, "700", x.journal, x.now);
     x.mine(x.pinned);
 
     const badTxRpc: typeof x.rpc = async (method, params) => {
-      if (method === "eth_getTransactionByHash" && params[0] === x.pinned) return null;
+      if (method === "eth_getTransactionByHash" && params[0] === x.pinned) {
+        return { hash: "not-a-hash" };
+      }
       return x.rpc(method, params);
     };
     await expectMismatch(() => observeBaseBullAttestation(x.order, request, x.pinned, badTxRpc));
