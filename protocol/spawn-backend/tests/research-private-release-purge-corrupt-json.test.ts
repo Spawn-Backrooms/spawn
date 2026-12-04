@@ -115,4 +115,39 @@ describe("PrivateResearchDestination.purge corrupt JSON handling", () => {
     )[0] as { n: number };
     expect(remaining.n).toBe(1);
   });
+
+  it("preserves the batch limit and commits healthy cleanup when another offer has changed", () => {
+    const sql = new TestSql();
+    const transactionPorts = {
+      ...ports,
+      ownerPhase: (_subject: unknown, _addr: unknown, _op: string, fn: () => unknown) =>
+        sql.transaction(fn),
+    };
+    const setup = new PrivateResearchDestination(sql, stableHash, transactionPorts, () => 1000);
+    const other = makeOffer(6000, "room-other");
+    const expired = Array.from({ length: 33 }, (_, index) => makeOffer(4000 + index));
+    for (const { offer, text } of [other, ...expired]) {
+      setup.accept(offer, "owner-b");
+      setup.receive(offer, setup.permit(offer, "svc"), text, "svc");
+    }
+
+    const otherId = stableHash(other.offer);
+    const [row] = sql.exec<{ body: string }>(
+      "SELECT body FROM research_private_received_v1 WHERE id = ?", otherId,
+    );
+    const changed = JSON.parse(row.body);
+    changed.offer.recipient.room_id = "room-b";
+    changed.offer.expires_at_ms = 4000;
+    const changedBody = JSON.stringify(changed);
+    sql.exec("UPDATE research_private_received_v1 SET body = ? WHERE id = ?", changedBody, otherId);
+
+    const dest = new PrivateResearchDestination(sql, stableHash, transactionPorts, () => 5000);
+    const retained = () => Array.from(sql.exec(
+      "SELECT body, selected_text FROM research_private_received_v1 WHERE selected_text IS NOT NULL",
+    ));
+    expect(() => dest.purge(expired[0].offer.recipient, "owner-b")).toThrow("PRIVATE_RELEASE_CORRUPT");
+    expect(retained()).toHaveLength(2);
+    expect(() => dest.purge(expired[0].offer.recipient, "owner-b")).toThrow("PRIVATE_RELEASE_CORRUPT");
+    expect(retained()).toEqual([{ body: changedBody, selected_text: other.text }]);
+  });
 });
