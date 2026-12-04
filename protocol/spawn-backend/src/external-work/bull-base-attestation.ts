@@ -32,6 +32,11 @@ const digest = z
 function check(ok: unknown, code = "BULL_ATTESTATION_MISMATCH"): asserts ok {
   assert(ok, code, 409);
 }
+function parseCheck<S extends z.ZodType>(schema: S, value: unknown): z.infer<S> {
+  const parsed = schema.safeParse(value);
+  check(parsed.success);
+  return parsed.data;
+}
 function uint(value: string) {
   check(typeof value === "string" && /^(0|[1-9]\d{0,77})$/.test(value));
   const n = BigInt(value);
@@ -184,7 +189,7 @@ export async function observeBaseBullAttestation(
   const { request_id, ...body } = request;
   check(hash(body) === request_id);
   const call = boundCall(order, request);
-  const txHash = digest.parse(pinnedTxHash);
+  const txHash = parseCheck(digest, pinnedTxHash);
   const proof = await finalizedBaseBullReceipt(txHash, rpc);
   if (!proof) return null;
   const { block, receipt } = proof;
@@ -209,8 +214,8 @@ export async function observeBaseBullAttestation(
       reserved.data === call.data &&
       reserved.accessList?.length === 0,
   );
-  const tx = baseBullTransaction
-    .extend({
+  const tx = parseCheck(
+    baseBullTransaction.extend({
       blockNumber: baseBullQuantity,
       transactionIndex: baseBullQuantity,
       chainId: baseBullQuantity,
@@ -220,8 +225,9 @@ export async function observeBaseBullAttestation(
       maxFeePerGas: baseBullQuantity,
       maxPriorityFeePerGas: baseBullQuantity,
       accessList: z.tuple([]),
-    })
-    .parse(await rpc("eth_getTransactionByHash", [txHash]));
+    }),
+    await rpc("eth_getTransactionByHash", [txHash]),
+  );
   check(
     tx.hash === txHash &&
       tx.blockHash === block.hash &&
@@ -253,7 +259,8 @@ export async function observeBaseBullAttestation(
     { blockHash: parent.hash, requireCanonical: true },
   ]);
   check(prior === abi.encodeFunctionResult("attested", [false]));
-  const logs = z.array(baseBullPositionedLog).parse(
+  const logs = parseCheck(
+    z.array(baseBullPositionedLog),
     await rpc("eth_getLogs", [
       {
         blockHash: block.hash,
