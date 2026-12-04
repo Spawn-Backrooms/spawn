@@ -13,7 +13,7 @@ import {maps,W,H} from './layout.mjs';
   function step(s,action,seconds=MOVE_SECONDS) {
     if(action==='retry')return start();
     const d=dirs[action];
-    if(!d?.pop||seconds<0||seconds*0!==0)throw RangeError();
+    if(!d?.pop||typeof seconds!=='number'||seconds<0||seconds*0!==0)throw RangeError();
     if(s.phase!==PLAYING)return s;
     const n={...s,block:{...s.block},time:s.time+seconds};
     let [dx,dy]=d;
