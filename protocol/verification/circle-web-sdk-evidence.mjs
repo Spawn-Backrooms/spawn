@@ -126,7 +126,7 @@ check("provider error and silent close cannot be interpreted as completion", () 
   assert.equal(e.frames.length, 0);
   assert.equal(e.listeners.size, 0);
 });
-check("no-response timeout reports an error and does not redispatch", () => {
+check("fresh-instance no-response timeout reports an error and does not redispatch", () => {
   const e = environment(), callbacks = [], sdk = new e.SDK(settings("a"));
   sdk.execute(challenge, (...args) => callbacks.push(args));
   assert.equal(e.timers.length, 1);
