@@ -226,7 +226,8 @@ async function main() {
   if (
     catalogueParsed &&
     check(errors, catalogueWhere, !!catalogue && typeof catalogue === "object" && !Array.isArray(catalogue), "must be an object") &&
-    check(errors, `${catalogueWhere} templates`, Array.isArray(catalogue.templates), "must be a list")
+    check(errors, `${catalogueWhere} templates`, Array.isArray(catalogue.templates), "must be a list") &&
+    check(errors, `${catalogueWhere} templates`, catalogue.templates.length > 0, "must list at least one room")
   ) {
     catalogue.templates.forEach((template, i) => {
       errors.push(...checkTemplate(template, `${catalogueWhere} templates[${i}]`, "editable_proposed_default"));
