@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import bs58 from "bs58";
-import * as transport from "../../verification/bull-solana-deployment-rpc";
+import { createBullSolanaDeploymentReadPorts } from "../../verification/bull-solana-deployment-rpc";
 import { observeBullSolanaDeployment, type BullSolanaArchiveRpc } from "../src/external-work/bull-solana-archive";
 import { bullHireChains } from "../src/external-work/bull-hire";
 
@@ -12,9 +12,7 @@ type PortPair={
   diagnostics:()=>{calls:number;bytes:number;last_failure:string|null}[];
 };
 function ports(endpoints:readonly string[],fetchImpl:typeof fetch):PortPair{
-  const fn=Reflect.get(transport,"createBullSolanaDeploymentReadPorts") as (e:readonly string[],f:typeof fetch)=>PortPair;
-  expect(fn).toBeTypeOf("function");
-  return fn(endpoints,fetchImpl);
+  return createBullSolanaDeploymentReadPorts(endpoints,fetchImpl);
 }
 const endpoints=["https://reader-a.example/rpc/secret-a","https://reader-b.example/?key=secret-b"] as const;
 const genesis="5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
