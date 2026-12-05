@@ -13,10 +13,12 @@ const assign=x=>shape(x,['agenda_id','question_id','assignment_id'])&&Object.val
 const purposes=['research','review','specialist','verification'];
 const fields=['version','selection_id','approval_sha256','record_sha256','source','recipient','assignment','purpose','source_sha256','size_bytes','expires_at_ms'];
 const copy=x=>structuredClone(x);
-function offerShape(x){fail(shape(x,fields)&&x.version===V&&[x.selection_id,x.approval_sha256,x.record_sha256,x.source_sha256].every(dig)&&addr(x.source)&&addr(x.recipient)&&!scope(x.source,x.recipient)&&assign(x.assignment)&&purposes.includes(x.purpose)&&nat(x.size_bytes)&&x.size_bytes>0&&x.size_bytes<=MAX&&nat(x.expires_at_ms),'PRIVATE_RELEASE_OFFER');return copy(x);}
+const validOffer=x=>shape(x,fields)&&x.version===V&&[x.selection_id,x.approval_sha256,x.record_sha256,x.source_sha256].every(dig)&&addr(x.source)&&addr(x.recipient)&&!scope(x.source,x.recipient)&&assign(x.assignment)&&purposes.includes(x.purpose)&&nat(x.size_bytes)&&x.size_bytes>0&&x.size_bytes<=MAX&&nat(x.expires_at_ms);
+function offerShape(x){fail(validOffer(x),'PRIVATE_RELEASE_OFFER');return copy(x);}
 function same(a,b,hash){return hash(a)===hash(b);}
 const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&[Object.prototype,null].includes(Object.getPrototypeOf(x));
-function stored(body){let r;try{r=JSON.parse(body);}catch{fail(false,'PRIVATE_RELEASE_CORRUPT');}fail(plain(r),'PRIVATE_RELEASE_CORRUPT');return r;}
+function parseStored(body){try{const r=JSON.parse(body);return plain(r)?r:null;}catch{return null;}}
+function stored(body){const r=parseStored(body);fail(r,'PRIVATE_RELEASE_CORRUPT');return r;}
 function bytes(text,o,hash){fail(typeof text==='string'&&text.length<=MAX&&!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(text)&&new TextEncoder().encode(text).length===o.size_bytes&&hash(text)===o.source_sha256,'PRIVATE_RELEASE_BYTES');}
 function qualify(ports,o,now){fail(nat(now),'PRIVATE_RELEASE_EXPIRED');const q=ports.qualification(o,now);fail(shape(q,['policy_sha256','expires_at_ms'])&&dig(q.policy_sha256)&&nat(q.expires_at_ms)&&q.expires_at_ms>=o.expires_at_ms&&q.expires_at_ms>now,'PRIVATE_RELEASE_UNQUALIFIED');return q.policy_sha256;}
 /** Derive the offer from the retained, verified source selection, never a
@@ -45,7 +47,32 @@ export class PrivateResearchDestination {
   revoke(raw,subject){const o=offerShape(raw);return this.ports.ownerPhase(subject,o.recipient,'revoke',()=>{this.#init();const r=this.#load(o);fail(r);r.state='revoked';this.#save(r,null);return {offer_sha256:r.offer_sha256,state:'revoked'};});}
   // Logical expiry denies reads immediately. The production host must run a
   // bounded cleanup schedule and qualify actual physical storage retention.
-  purge(address,subject){fail(addr(address));return this.ports.ownerPhase(subject,address,'purge',()=>{this.#init();const t=this.now();fail(nat(t),'PRIVATE_RELEASE_EXPIRED');const rows=Array.from(this.sql.exec("SELECT id,body FROM research_private_received_v1 WHERE owner=? AND project=? AND json_extract(body,'$.offer.recipient.room_id')=? AND selected_text IS NOT NULL AND json_extract(body,'$.offer.expires_at_ms')<=? LIMIT 32",address.owner_id,address.project_id,address.room_id,t));for(const row of rows){const r=stored(row.body);fail(dig(r.offer_sha256)&&r.offer_sha256===row.id&&plain(r.offer)&&plain(r.offer.recipient)&&r.offer.recipient.owner_id===address.owner_id&&r.offer.recipient.project_id===address.project_id&&r.offer.recipient.room_id===address.room_id,'PRIVATE_RELEASE_CORRUPT');r.state='expired';this.#save(r,null);}return {purged:rows.length};});}
+  purge(address,subject){
+    fail(addr(address));
+    const {purged,corrupt}=this.ports.ownerPhase(subject,address,'purge',()=>{
+      this.#init();
+      const t=this.now();
+      fail(nat(t),'PRIVATE_RELEASE_EXPIRED');
+      const rows=Array.from(this.sql.exec('SELECT id,body FROM research_private_received_v1 WHERE owner=? AND project=? AND selected_text IS NOT NULL LIMIT ?',address.owner_id,address.project_id,LIMIT));
+      let purged=0,corrupt=false;
+      for(const row of rows){
+        const r=parseStored(row.body);
+        if(!r||!dig(row.id)||r.offer_sha256!==row.id||!validOffer(r.offer)||!scope(r.offer.recipient,address)||this.hash(r.offer)!==row.id){
+          corrupt=true;
+          continue;
+        }
+        if(r.offer.recipient.room_id===address.room_id&&r.offer.expires_at_ms<=t&&purged<32){
+          r.state='expired';
+          this.#save(r,null);
+          purged++;
+        }
+      }
+      return {purged,corrupt};
+    });
+    // Report corrupt rows after the owner phase commits the verified cleanup.
+    fail(!corrupt,'PRIVATE_RELEASE_CORRUPT');
+    return {purged};
+  }
 }
 
 /** Source issues once inside current native selection authority. A lost send
