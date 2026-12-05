@@ -37,6 +37,13 @@ const validStyle = {
   },
 };
 
+test("rejects a lone-surrogate mod name", () => {
+  const m = structuredClone(validStyle);
+  m.name = "Caption \ud800 Fixture";
+  const errors = checkManifest(m);
+  assert.ok(errors.some((e) => e.includes(".name:") && e.includes("well-formed")));
+});
+
 test("accepts valid color strings in all three fields", () => {
   assert.deepEqual(checkManifest(structuredClone(validStyle)), []);
 });
