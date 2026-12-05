@@ -197,6 +197,12 @@ describe("modelCatalogue authorization, deduplication, and options guards", () =
         alternative_model_ids: ["anthropic/claude", "anthropic/claude"],
       }).success,
     ).toBe(false);
+    expect(
+      modelRecommendationSchema.safeParse({
+        recommended_model_id: "",
+        alternative_model_ids: [],
+      }).success,
+    ).toBe(false);
 
     const baseDisplay = makeModel().display;
     expect(
@@ -226,6 +232,22 @@ describe("modelCatalogue authorization, deduplication, and options guards", () =
           { ...baseDisplay, available: true, unavailable_reason: null, generation_routes: [] },
           { ...baseDisplay, available: true, unavailable_reason: null, generation_routes: [] },
         ],
+      }).success,
+    ).toBe(false);
+    expect(
+      modelOptionsSchema.safeParse({
+        schema_version: "spawn.model-options.v1",
+        snapshot_sha256: "a".repeat(64),
+        observed_at: "2026-12-01T00:00:00Z",
+        models: [
+          { ...baseDisplay, available: true, unavailable_reason: null, generation_routes: [] },
+        ],
+        recommendations: {
+          text: {
+            recommended_model_id: "missing/model",
+            alternative_model_ids: ["also/missing"],
+          },
+        },
       }).success,
     ).toBe(false);
   });

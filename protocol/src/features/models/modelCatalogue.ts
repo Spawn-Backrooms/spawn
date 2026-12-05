@@ -54,8 +54,8 @@ export const catalogueSchema = z
 export type ModelCatalogue = z.infer<typeof catalogueSchema>;
 export const modelRecommendationSchema = z
   .object({
-    recommended_model_id: z.string().nullable(),
-    alternative_model_ids: z.array(z.string()).max(4),
+    recommended_model_id: z.string().min(1).nullable(),
+    alternative_model_ids: z.array(z.string().min(1)).max(4),
   })
   .superRefine((value, context) => {
     if (
@@ -115,6 +115,21 @@ export const modelOptionsSchema = z
         path: ["models"],
         message: "Duplicate model_selection_id in model options",
       });
+    }
+    const known = new Set(value.models.map((model) => model.model_selection_id));
+    for (const [key, recommendation] of Object.entries(value.recommendations ?? {})) {
+      const ids = [
+        ...(recommendation.recommended_model_id === null
+          ? []
+          : [recommendation.recommended_model_id]),
+        ...recommendation.alternative_model_ids,
+      ];
+      if (ids.some((id) => !known.has(id)))
+        context.addIssue({
+          code: "custom",
+          path: ["recommendations", key],
+          message: "Recommendation references a model that is not in model options",
+        });
     }
   });
 export type ModelOptions = z.infer<typeof modelOptionsSchema>;
