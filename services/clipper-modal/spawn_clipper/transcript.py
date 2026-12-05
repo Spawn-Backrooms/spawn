@@ -28,8 +28,16 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
         if not text:
             empty_segments += 1
             continue
-        start = _milliseconds(segment.get("start"))
-        end = _milliseconds(segment.get("end"))
+        raw_start, raw_end = segment.get("start"), segment.get("end")
+        start = _milliseconds(raw_start)
+        end = _milliseconds(raw_end)
+        if start == end and raw_start < raw_end and raw_end * 1000 <= duration_ms + 1e-6:
+            # A valid sub-millisecond segment can round to an empty interval;
+            # retain it as a 1 ms interval instead of refusing the transcript.
+            if end < duration_ms:
+                end += 1
+            else:
+                start -= 1
         if not 0 <= start < end <= duration_ms:
             raise PolicyError("TRANSCRIPT_TIMING_INVALID")
         if _text_units(text) > MAX_SEGMENT_CHARACTERS:
