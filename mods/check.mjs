@@ -38,6 +38,7 @@ const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
 function text(errors, at, value, max) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
+  if (!value.isWellFormed()) errors.push(`${at}: must be well-formed Unicode (no lone surrogates)`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
   // zod schemas SPAWN validates with: an emoji is one character, not two.
   if (Array.from(value).length > max) errors.push(`${at}: at most ${max} characters`);
