@@ -328,6 +328,26 @@ test("template name counts the 100-character limit on the untrimmed value", () =
   assert.ok(tooLong.some((error) => error.includes(".name") && error.includes("at most 100 characters")));
 });
 
+test("video shot_id counts the 160-character limit in characters, not UTF-16 units", () => {
+  // Same defect class as the template name fix: the check counted UTF-16
+  // code units, so a shot_id of 81 emoji (81 characters, 162 units) was
+  // rejected by a check that promises "1-160 non-blank characters".
+  assert.deepEqual(
+    checkTemplate(
+      videoTemplate([{ shot_id: "😀".repeat(160), description: "Shot.", duration_seconds: null }]),
+      "test",
+      "proposed",
+    ),
+    [],
+  );
+  const tooLong = checkTemplate(
+    videoTemplate([{ shot_id: "😀".repeat(161), description: "Shot.", duration_seconds: null }]),
+    "test",
+    "proposed",
+  );
+  assert.ok(tooLong.some((error) => error.includes(".config.shots[0].shot_id") && error.includes("1-160")));
+});
+
 test("a non-object catalogue entry or non-array catalogue.templates reports a validation error without TypeError", () => {
   const nullEntry = runChecker((catalogue) => {
     catalogue.templates.push(null);
