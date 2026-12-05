@@ -49,6 +49,16 @@ class TranscriptEvidenceTest(unittest.TestCase):
         self.assertEqual([s["text"] for s in value["segments"]], ["First.", "Second."])
         self.assertEqual(value["segments"][0]["end_ms"], 6000)
 
+    def test_sub_millisecond_segment_rounding_to_empty_interval_is_retained(self):
+        value = normalized({"segments": [
+            {"start": 0.0006, "end": 0.0014, "text": "Hi."},
+            {"start": 0.9996, "end": 1.0, "text": "End."},
+        ]}, duration_ms=1000)
+        self.assertEqual(
+            [(s["start_ms"], s["end_ms"]) for s in value["segments"]],
+            [(1, 2), (999, 1000)],
+        )
+
     def test_does_not_invent_partial_word_timing(self):
         raw = {"segments": [{"start": 0, "end": 2, "text": "Hello world", "words": [
             {"start": .1, "end": .4, "word": "Hello"},
