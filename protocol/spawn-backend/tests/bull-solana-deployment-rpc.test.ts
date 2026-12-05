@@ -67,8 +67,8 @@ describe("bounded operator-only Solana deployment RPC",()=>{
     expect(p.diagnostics().every(x=>x.calls>0&&x.bytes>0&&x.last_failure===null)).toBe(true);
     expect(JSON.stringify(p.diagnostics())).not.toContain("secret");
   });
-  it.each([["https://reader-a.example","https://reader-a.example./other"],["https://a.example"],["http://a.example","https://b.example"],["https://user:pass@a.example","https://b.example"],["https://a.example#fragment","https://b.example"]])
-  ("refuses unsafe or non-distinct endpoints without fetching: %j",async pair=>{
+  it.each([["https://reader-a.example","https://reader-a.example./other"],["https://a.example"],["http://a.example","https://b.example"],["https://user:pass@a.example","https://b.example"],["https://a.example#fragment","https://b.example"]].map(pair=>({pair})))
+  ("refuses unsafe or non-distinct endpoints without fetching: $pair",async ({pair})=>{
     const f=fixture();
     expect(()=>ports(pair,f.fetchImpl)).toThrow("SOLANA_RPC_ENDPOINT_INVALID");
     expect(f.requests).toEqual([]);
