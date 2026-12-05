@@ -104,6 +104,14 @@ test("catalogue with a distinct new room passes", () => {
   assert.match(result.stdout, /7 rooms/);
 });
 
+test("catalogue with no rooms fails", () => {
+  const result = runChecker((catalogue) => {
+    catalogue.templates = [];
+  });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /templates: must list at least one room/);
+});
+
 function researchTemplate(questions) {
   return {
     seed_id: "test-room",
