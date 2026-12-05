@@ -81,6 +81,8 @@ function exactKeys(errors, where, value, required, optional = []) {
 }
 function text(errors, where, value, max, { required = true } = {}) {
   if (!check(errors, where, typeof value === "string", "must be a string")) return;
+  // Lone surrogates are not well-formed Unicode and cannot be encoded.
+  check(errors, where, value.isWellFormed(), "must be well-formed Unicode (no lone surrogates)");
   if (required) check(errors, where, value.trim().length > 0, "must not be empty");
   check(errors, where, bytes(value) <= max, `must be at most ${max} bytes`);
   check(errors, where, !SECRET.some((pattern) => pattern.test(value)), "looks like it contains a secret");
@@ -118,7 +120,7 @@ function checkConfig(errors, where, kind, config) {
       config.shots.forEach((shot, i) => {
         const at = `${where}.shots[${i}]`;
         if (!exactKeys(errors, at, shot, ["shot_id", "description", "duration_seconds"])) return;
-        check(errors, at + ".shot_id", typeof shot.shot_id === "string" && shot.shot_id.trim().length >= 1 && shot.shot_id.length <= 160, "must be 1-160 non-blank characters");
+        check(errors, at + ".shot_id", typeof shot.shot_id === "string" && shot.shot_id.isWellFormed() && shot.shot_id.trim().length >= 1 && shot.shot_id.length <= 160, "must be 1-160 non-blank characters");
         check(errors, at + ".shot_id", !ids.has(shot.shot_id), "must be unique");
         ids.add(shot.shot_id);
         text(errors, at + ".description", shot.description, 4096);
