@@ -99,7 +99,9 @@ function checkConfig(errors, where, kind, config) {
     case "research":
       if (!exactKeys(errors, where, config, ["kind", "questions", "citation_policy"])) return;
       if (check(errors, where + ".questions", Array.isArray(config.questions) && config.questions.length >= 1 && config.questions.length <= 16, "must be a list of 1-16 questions"))
-        config.questions.forEach((question, i) => text(errors, `${where}.questions[${i}]`, question, 2048));
+        // Indexed loops, not forEach: a sparse array's holes must be reported, not skipped.
+        for (let i = 0; i < config.questions.length; i++)
+          text(errors, `${where}.questions[${i}]`, config.questions[i], 2048);
       check(errors, where + ".citation_policy", config.citation_policy === "provided_sources_only", 'must be "provided_sources_only"');
       break;
     case "art":
@@ -115,9 +117,10 @@ function checkConfig(errors, where, kind, config) {
         check(errors, where + ".workspace_mode", config.workspace_mode === "clips", 'must be "clips"');
       if (!check(errors, where + ".shots", Array.isArray(config.shots) && config.shots.length >= 1 && config.shots.length <= 32, "must be a list of 1-32 shots")) return;
       const ids = new Set();
-      config.shots.forEach((shot, i) => {
+      for (let i = 0; i < config.shots.length; i++) {
+        const shot = config.shots[i];
         const at = `${where}.shots[${i}]`;
-        if (!exactKeys(errors, at, shot, ["shot_id", "description", "duration_seconds"])) return;
+        if (!exactKeys(errors, at, shot, ["shot_id", "description", "duration_seconds"])) continue;
         check(errors, at + ".shot_id", typeof shot.shot_id === "string" && shot.shot_id.trim().length >= 1 && shot.shot_id.length <= 160, "must be 1-160 non-blank characters");
         check(errors, at + ".shot_id", !ids.has(shot.shot_id), "must be unique");
         ids.add(shot.shot_id);
@@ -125,7 +128,7 @@ function checkConfig(errors, where, kind, config) {
         check(errors, at + ".duration_seconds",
           shot.duration_seconds === null || (typeof shot.duration_seconds === "number" && shot.duration_seconds >= 0.1 && shot.duration_seconds <= 600),
           "must be null or between 0.1 and 600");
-      });
+      }
       break;
     }
     case "live_avatar":
@@ -158,18 +161,20 @@ export function checkTemplate(template, where, status) {
   if (check(errors, where + ".roles", Array.isArray(template.roles) && template.roles.length >= 1 && template.roles.length <= roles.length,
     `must list 1-${roles.length} roles from: ${roles.join(", ")}`)) {
     const seen = new Set();
-    template.roles.forEach((role, i) => {
+    for (let i = 0; i < template.roles.length; i++) {
+      const role = template.roles[i];
       const at = `${where}.roles[${i}]`;
-      if (!exactKeys(errors, at, role, ["role", "instructions"])) return;
+      if (!exactKeys(errors, at, role, ["role", "instructions"])) continue;
       check(errors, at + ".role", roles.includes(role.role), `must be one of ${roles.join(", ")} for a ${template.kind} room`);
       check(errors, at + ".role", !seen.has(role.role), "must not repeat");
       seen.add(role.role);
       text(errors, at + ".instructions", role.instructions, 16384);
-    });
+    }
     check(errors, where + ".contact_role", seen.has(template.contact_role), "must be one of the room's roles");
   }
   if (check(errors, where + ".output_sections", Array.isArray(template.output_sections) && template.output_sections.length >= 1 && template.output_sections.length <= 12, "must list 1-12 sections"))
-    template.output_sections.forEach((section, i) => text(errors, `${where}.output_sections[${i}]`, section, 200));
+    for (let i = 0; i < template.output_sections.length; i++)
+      text(errors, `${where}.output_sections[${i}]`, template.output_sections[i], 200);
   for (const field of ["required_work_capabilities", "optional_work_capabilities"]) {
     const list = template[field];
     if (!check(errors, `${where}.${field}`, Array.isArray(list) && new Set(list).size === list.length, "must be a list without duplicates")) continue;

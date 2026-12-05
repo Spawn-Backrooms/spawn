@@ -167,6 +167,23 @@ test("video rooms need at least one shot", () => {
   );
 });
 
+test("sparse list holes are reported instead of skipped", () => {
+  // forEach skips holes, so a length-1 sparse list used to satisfy the
+  // 1-or-more checks with no actual question, shot, role or section.
+  const questions = checkTemplate(researchTemplate(new Array(1)), "test", "proposed");
+  assert.ok(questions.some((error) => error.includes(".config.questions[0]")), JSON.stringify(questions));
+  const shots = checkTemplate(videoTemplate(new Array(1)), "test", "proposed");
+  assert.ok(shots.some((error) => error.includes(".config.shots[0]")), JSON.stringify(shots));
+  const roles = researchTemplate(["Only one question?"]);
+  roles.roles = new Array(1);
+  const roleErrors = checkTemplate(roles, "test", "proposed");
+  assert.ok(roleErrors.some((error) => error.includes(".roles[0]")), JSON.stringify(roleErrors));
+  const sections = researchTemplate(["Only one question?"]);
+  sections.output_sections = new Array(1);
+  const sectionErrors = checkTemplate(sections, "test", "proposed");
+  assert.ok(sectionErrors.some((error) => error.includes(".output_sections[0]")), JSON.stringify(sectionErrors));
+});
+
 function artTemplate(required, optional = []) {
   return {
     seed_id: "test-room",
