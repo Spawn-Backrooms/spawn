@@ -144,6 +144,22 @@ function videoTemplate(shots) {
   };
 }
 
+test("lone-surrogate template name is rejected", () => {
+  const template = researchTemplate(["Only one question?"]);
+  template.name = "TEST-\ud800";
+  const errors = checkTemplate(template, "test", "proposed");
+  assert.ok(errors.some((error) => error.includes(".name") && error.includes("well-formed")));
+});
+
+test("lone-surrogate shot_id is rejected", () => {
+  const errors = checkTemplate(
+    videoTemplate([{ shot_id: "shot-\ud800", description: "Only shot.", duration_seconds: null }]),
+    "test",
+    "proposed",
+  );
+  assert.ok(errors.some((error) => error.includes(".shot_id")));
+});
+
 test("research rooms need at least one question", () => {
   const errors = checkTemplate(researchTemplate([]), "test", "proposed");
   assert.ok(errors.some((error) => error.includes(".config.questions") && error.includes("1-16")));
