@@ -202,4 +202,27 @@ describe("leased social media serve: positions past the safe-integer range", () 
       contentRange: "bytes */16",
     });
   });
+
+  it("stays satisfiable when the digit string is longer than the header guard", async () => {
+    // The positions stay satisfiable however many digits they have: a long
+    // last-pos still selects the remainder and a long suffix-length still
+    // selects the whole snapshot, while a long first-pos is still 416.
+    const LONG = "9".repeat(200);
+    expect(await fetchMedia(`bytes=2-${LONG}`)).toEqual({
+      status: 206,
+      contentRange: "bytes 2-15/16",
+      contentLength: "14",
+      body: [...BYTES.slice(2)],
+    });
+    expect(await fetchMedia(`bytes=-${LONG}`)).toEqual({
+      status: 206,
+      contentRange: "bytes 0-15/16",
+      contentLength: "16",
+      body: [...BYTES],
+    });
+    expect(await fetchMedia(`bytes=${LONG}-`)).toMatchObject({
+      status: 416,
+      contentRange: "bytes */16",
+    });
+  });
 });
