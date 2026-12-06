@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.openai/
+*.log
+__pycache__/
+*.pyc
+web/assets/cluster-02-web.glb

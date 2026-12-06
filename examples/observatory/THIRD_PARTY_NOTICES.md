@@ -1,0 +1,55 @@
+# Third-party notices — SPAWN Observatory
+
+The authored viewer, procedural modeling code, architectural models and renders
+are contributed under the repository's [Apache-2.0 license](../../LICENSE).
+The files listed below retain their own notices and terms.
+
+## Browser runtime distributed in this example
+
+| Component | Version and source | Included notice | Adaptation |
+| --- | --- | --- | --- |
+| Three.js core, OrbitControls, GLTFLoader, RoomEnvironment, BufferGeometryUtils | `three@0.180.0`, [Three.js r180](https://github.com/mrdoob/three/tree/r180) | [MIT license](web/vendor/THREE-LICENSE.txt) | Bare Three.js imports and the geometry utility import point to adjacent vendored modules; other content is preserved |
+| Meshoptimizer decoder | 0.22, distributed in the pinned Three.js package at `examples/jsm/libs/meshopt_decoder.module.js` | [MIT license](web/vendor/MESHOPT-LICENSE.txt), copyright 2016–2024 Arseny Kapoulkine | Decoder content is unchanged |
+
+The Meshoptimizer notice was retrieved from the upstream
+[v0.22 license](https://github.com/zeux/meshoptimizer/blob/v0.22/LICENSE.md).
+Its SHA-256 is `d1bc307ff896c7fc65e3ff4823cc478194f7a5bc6436f99534ebede4d9e2017a`.
+A preserved copy in `third_party/meshoptimizer-0.22-LICENSE.txt` lets the vendoring
+script reproduce the runtime folder without fetching a license at build time.
+
+`npm run vendor:check` compares the committed runtime bytes with the pinned npm
+package after the documented import adaptations. It includes both license files.
+The decoder version differs from the asset compression tool's version; the
+delivered model is explicitly decoded and checked with this actual browser
+decoder by `npm run check`.
+
+## Authoring input
+
+The included `authoring/asset_work/fonts/DejaVuSansMono.ttf` retains its complete
+[DejaVu / Bitstream Vera notice](authoring/asset_work/fonts/DejaVu-LICENSE.txt).
+Retain that notice when redistributing the font or the authoring source pack.
+The font is an authoring input, not a browser-loaded web font.
+
+The supplied architectural concept PNG is preserved as an input to the SPAWN
+modeling work and is also used on modeled interior displays. Its bytes and the
+other source inputs are recorded in `authoring/source-inputs.json`; the modeled
+interpretation and inferred geometry are explained in `ASSET-AUTHORING.md`.
+No third-party model or stock-texture library is bundled.
+
+## Pinned development tools
+
+These packages are used to prepare assets and are not dynamically downloaded by
+the running viewer. Their packages retain their upstream license files when
+installed with `npm ci --ignore-scripts`; transitive versions and package license
+metadata are recorded in `package-lock.json`.
+
+| Direct package | Version | License |
+| --- | --- | --- |
+| `three` | 0.180.0 | MIT |
+| `@gltf-transform/core` | 4.2.1 | MIT |
+| `@gltf-transform/extensions` | 4.2.1 | MIT |
+| `@gltf-transform/functions` | 4.2.1 | MIT |
+| `meshoptimizer` | 0.24.0 | MIT |
+| `sharp` | 0.35.6 | Apache-2.0 |
+
+Blender is an external authoring tool and is not included in this distribution.

@@ -1,0 +1,27 @@
+{
+  "name": "@spawn/observatory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node --test scripts/check-package.test.mjs",
+    "vendor": "node scripts/vendor-runtime.mjs",
+    "vendor:check": "node scripts/vendor-runtime.mjs --check",
+    "assets:prepare": "node scripts/prepare-assets.mjs",
+    "assets:split": "node scripts/split-model.mjs"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.2.1",
+    "@gltf-transform/extensions": "4.2.1",
+    "@gltf-transform/functions": "4.2.1",
+    "meshoptimizer": "0.24.0",
+    "sharp": "0.35.6",
+    "three": "0.180.0"
+  }
+}

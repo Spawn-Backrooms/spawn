@@ -1,0 +1,39 @@
+name: observatory
+
+on:
+  pull_request:
+    paths:
+      - examples/observatory/**
+      - .github/workflows/observatory.yml
+  push:
+    branches: [main]
+    paths:
+      - examples/observatory/**
+      - .github/workflows/observatory.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: observatory-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: examples/observatory
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      # These checks intentionally run before installation: the committed viewer is self-contained.
+      - run: npm run check
+      - run: npm ci --ignore-scripts
+      - run: npm run vendor:check
+      - run: npm audit --audit-level=high

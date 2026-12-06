@@ -1,0 +1,124 @@
+# SPAWN Observatory
+
+An interactive architectural model of the SPAWN hive: four inspectable buildings, three work routes, three economic attachments, and a 24-second illustrative workflow.
+
+![SPAWN architectural cluster](web/assets/cluster-poster.jpg)
+
+**Status: experimental design prototype.** The viewer and procedural model sources are reviewable together. The architectural roles, work routes and economic attachments are illustrative; this example is not connected to live SPAWN jobs or payments.
+
+## Run from a clean checkout
+
+Use Node.js 24 or newer. From a checkout containing this example:
+
+```sh
+cd examples/observatory
+npm start
+```
+
+Open **http://127.0.0.1:4173/**. The committed runtime and model parts are sufficient: starting, checking and testing the viewer require no dependency installation. Use `PORT=4300 npm start` to choose another local port.
+
+```sh
+npm run check
+```
+
+`check` validates the delivered assets and contracts, including actual Meshopt decoding, local HTTP delivery and verified model reassembly. `npm test` runs just the HTTP and model-delivery subset during development. Neither command establishes visual correctness or GPU performance in a browser.
+
+
+## Explore
+
+- Select **SPLICE-01**, **DOME-01**, **PYRAMID-01**, or **TOWER-01** in the list, on a label, or in the scene.
+- Use **Focus building** to inspect the selected structure. **Iso**, **Front**, and **Top** frame the complete cluster. **Reset** restores the initial world view.
+- Inspect **IN**, **OUT**, **ECON**, and **GOV** to reveal the selected port, its authored coordinates, and attached relationships.
+- Toggle **Work**, **Economy**, **Ports**, and **Labels** independently.
+- Play, pause, restart, or scrub the illustrative workflow. It begins paused and stops at 24 seconds.
+- **Save view** downloads the scene as a PNG with an architectural-model caption.
+
+In the 3D view, drag or one-finger move orbits; scroll/pinch zooms; right drag or two-finger movement pans. The canvas also accepts arrow keys, plus/minus, and zero. **1–4** selects buildings, **F** focuses, **R** resets, and **Space** toggles playback while the world is focused. **Escape** closes details or help. Reduced-motion preferences make camera changes immediate and turn playback into explicit steps.
+
+## Rendering modes
+
+The primary view uses the actual GLB model through a pinned, locally bundled Three.js r180 runtime. All 624,394 source triangles are retained. This is a detailed model, so first load downloads approximately 21.3 MB of geometry and textures in addition to the runtime.
+
+The GLB is committed as three binary parts of at most 8 MiB, described by `web/assets/model-parts.json`. The loader verifies each part's length and SHA-256, assembles the original bytes, verifies the complete GLB hash, and passes that buffer to GLTFLoader. Part boundaries preserve all model data. This bounded-file delivery accommodates the publishing connector's 16 MiB request limit. Hash verification uses Web Crypto, so serve the 3D viewer over HTTPS or localhost.
+
+
+If WebGL is unavailable or the 3D model cannot load, an interactive diagram uses an orthographic render of those same buildings. Its port positions and curved connections are projected with the same camera. It supports building selection, port inspection, pan/zoom, focus/reset, filtering, playback, and PNG export. It is flat: front/top orientation and free orbit require the 3D mode. A visible notice identifies the diagram, with an explicit retry for 3D.
+
+The complete render and connection data are local assets. No CDN, remote font, analytics service, live job stream, wallet, or payment API is needed by the viewer. First load still requires network connectivity. There is no offline service-worker cache.
+
+## What the world means
+
+| Building | Proposed role | Architectural identity |
+| --- | --- | --- |
+| SPLICE-01 | Film / editorial room | Open studio, archive, desk, storyboard wall |
+| DOME-01 | Coordination chamber | Geodesic canopy and six-seat interior |
+| PYRAMID-01 | Policy terraces | Stepped stone terraces, upper chamber, cutaway bays |
+| TOWER-01 | Infrastructure stack | Staggered service rooms, spine, maintenance equipment |
+
+Roles are design assignments. The source models are authored reconstructions of the supplied visual direction, with inferred hidden geometry and scale. They are not pixel-identity certifications or surveyed buildings.
+
+**Green** routes indicate proposed work exchange from an OUT port to an IN port. **Copper** cable bundles indicate proposed ECON-to-ECON attachments. Cable thickness, strand count, marker count, and marker speed are schematic. They do not encode balances, transaction volume, custody, throughput, or observed events. The GOV port reserves a policy interface without granting authority.
+
+The demo stages are infrastructure handoff, editorial handoff, coordination, review handoff, and the final review point. The app owns one deterministic clock. Scrubbing to the same position yields the same route marker. It pauses when the tab is hidden. It has no automatic loop.
+
+## Asset preservation
+
+The optimized GLB is 21,328,124 bytes, reduced from 53,755,620 bytes. Meshopt compression and 16-bit position quantization preserve topology; no geometry simplification is applied. All 16 anchors and four building identities are retained. The maximum measured change in building bounds is approximately 0.103 mm in authoring units; this is not a full Hausdorff-distance claim. The theoretical maximum three-dimensional quantization rounding bound is approximately 0.287 mm, excluding floating-point arithmetic error.
+
+Five textures use lossless WebP, with decoded RGBA pixels checked against the originals. Original source material values, copper's zero emission, and practical-light properties remain in the optimized GLB. The browser applies neutral studio lighting, scales practical spill, and uses an unlit canonical `#4CFFA9` display material on circuit surfaces to prevent white clipping. The authored source masters remain unchanged.
+
+See `qa/asset-validation.json` for the checks and `INTERACTION-CONTRACT.md` for coordinate frames, visual encodings, renderer ownership, fallback behavior, and performance assumptions.
+
+## Source layout
+
+- `web/index.html`, `style.css`, `app.js`: accessible interface and application state.
+- `web/scene.js`: primary Three.js renderer and camera interaction.
+- `web/diagram.js`: Canvas2D diagram fallback.
+- `web/model-asset.js`: verified model-part download and exact GLB reassembly.
+- `web/assets/`: compressed model parts, delivery manifest, world contract, fallback projections, and architectural renders.
+- `web/vendor/`: locally bundled runtime and complete third-party notices.
+- `authoring/`: procedural sources, exact reference input, supplied font/license, and rebuild receipts.
+- `scripts/prepare-assets.mjs`: model compression and validation pipeline.
+- `scripts/render-diagram.py`: fallback render and camera projection pipeline.
+- `scripts/split-model.mjs`: deterministic binary-part packaging.
+- `scripts/vendor-runtime.mjs`: reproducible runtime copying and import-path adaptation.
+- `scripts/serve.mjs`, `check.mjs`, `check-package.test.mjs`: local preview and clean-clone verification.
+
+This is a buildless static site. Any static host can serve the contents of `web/` over HTTPS, including from a subdirectory. Opening `index.html` directly from a file URL is insufficient for module and model loading. This package contains no hosting account or deployment configuration.
+
+## Rebuild or change the assets
+
+[ASSET-AUTHORING.md](ASSET-AUTHORING.md) contains the complete procedural source inventory, Blender commands, validation commands and provenance. A clean source rebuild was exercised: all four masters and the cluster passed their geometry and anchor audits. The rebuilt cluster is geometrically consistent with the delivered revision but is not claimed to have an identical binary serialization.
+
+Install the pinned development tools only when preparing changed assets or verifying the vendored runtime:
+
+```sh
+npm ci --ignore-scripts
+npm run vendor:check
+npm audit
+```
+
+After the Blender build in the authoring guide has produced the source cluster, manifest, hero render and editable master:
+
+```sh
+npm run assets:prepare
+blender --background --factory-startup --python-exit-code 1 --python scripts/render-diagram.py
+npm run check
+```
+
+The preparation step defaults to `authoring/` as the source root. An alternative source pack can be supplied with `npm run assets:prepare -- /path/to/source-root`; that root must contain `spawn-family-02/`. Preparation writes the optimized GLB locally, then emits the committed binary parts. The unsplit GLB and generated Blender outputs are ignored. The diagram command defaults to the local author's master and matching world JSON; `-- --source … --world … --output …` provides explicit alternatives.
+
+Regeneration updates `web/assets/` and `qa/asset-validation.json`. Review the model, world metadata, diagram projections, delivery manifest and validation receipt as one set. A source rebuild alone does not replace the delivered viewer assets.
+
+`npm run vendor` recreates the local Three.js files from the lockfile installation and the preserved Meshoptimizer license. `npm run vendor:check` verifies those copies without changing them. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) identifies the runtime and authoring inputs.
+
+## Verification limits
+
+Geometry, anchors, material values, texture pixels, and decoder compatibility are validated programmatically. The provided preview browser reports WebGL disabled, so direct interactive visual verification of the 3D renderer is unavailable in that environment. The supported browser preview is used to verify the actual diagram fallback and interface. It does not establish 3D frame rate, mobile GPU performance, or physical touch-device behavior. Final observed checks are recorded in `qa/verification.md`. [Feature-branch integration verification](qa/integration-verification.md) records the published-source comparison and fresh package checks for this import.
+
+## Runtime references
+
+- [Three.js GLTFLoader](https://threejs.org/docs/pages/GLTFLoader.html)
+- [Three.js OrbitControls](https://threejs.org/docs/pages/OrbitControls.html)
+
+The authored viewer, procedural sources, models and renders are contributed under the repository's Apache-2.0 terms. Three.js, Meshoptimizer and DejaVu retain their separate included licenses.

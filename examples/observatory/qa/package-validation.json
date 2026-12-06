@@ -1,0 +1,58 @@
+{
+  "status": "PASS",
+  "scope": "Committed distribution; no browser or GPU verification",
+  "syntax": {
+    "modulesChecked": 17
+  },
+  "localReferences": {
+    "htmlIds": 60,
+    "appControlReferences": 84,
+    "optionalControls": [
+      "demo-detail",
+      "play-label"
+    ],
+    "moduleImports": 15,
+    "assets": 7
+  },
+  "asset": {
+    "bytes": 21328124,
+    "sha256": "e1257bc0e571653500bdd73780999f016aea67b9ac9d79499137be7c64f6d0b0",
+    "deliveryParts": 3,
+    "partChecksumsVerified": true,
+    "triangles": 624394,
+    "buildings": 4,
+    "anchors": 16,
+    "workRoutes": 3,
+    "economicLinks": 3,
+    "copperCables": 9,
+    "canonicalGreen": "#4CFFA9",
+    "copperEmissive": false
+  },
+  "playback": {
+    "durationSeconds": 24,
+    "stageCount": 7,
+    "routeWindowsMatch": true,
+    "illustrativeDisclosure": true
+  },
+  "decoder": {
+    "compressedBufferViews": 178,
+    "decodedBytes": 33016136,
+    "decodedViewsSHA256": "29ef56c15e23491815879c093a0031471717dc608b96a31c1be0a1684c8072c5",
+    "source": "Committed vendor/meshopt_decoder.module.js"
+  },
+  "httpPreview": {
+    "tests": 5,
+    "result": "PASS",
+    "checks": [
+      "real assets and MIME",
+      "HEAD metadata",
+      "malformed paths",
+      "traversal rejection",
+      "method rejection",
+      "directory isolation",
+      "symlink confinement",
+      "runtime model reassembly",
+      "corrupted part rejection"
+    ]
+  }
+}
