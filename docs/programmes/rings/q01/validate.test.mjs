@@ -59,6 +59,13 @@ test('cross-repository substitution rejects the canonical target', () => {
   rejects(data, /canonical issue repository mismatch/);
 });
 
+test('swapped core and rings trackers reject the canonical repositories', () => {
+  const data = copy();
+  [data.trackers.core, data.trackers.rings] = [data.trackers.rings, data.trackers.core];
+  rejects(data, /trackers\.core: canonical repository mismatch/);
+  rejects(data, /trackers\.rings: canonical repository mismatch/);
+});
+
 test('a qualification gate cannot become a circular implementation prerequisite', () => {
   const data = copy(); data.units.find((unit) => unit.id === 'Q01').depends_on.push('O07');
   rejects(data, /dependency cycle/);
