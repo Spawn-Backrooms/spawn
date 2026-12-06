@@ -83,7 +83,11 @@ def _face_safe_camera(base):
         def update_target(self, face_box):
             valid = _valid_face_box(face_box)
             super().update_target(valid)
-            if valid and abs(self.target_center_x - (valid[0] + valid[2] / 2)) < 1:
+            if valid is None:
+                # No accepted face this frame: do not keep enforcing (or
+                # recording as current evidence) the previous frame's face.
+                self._safe_face = None
+            elif abs(self.target_center_x - (valid[0] + valid[2] / 2)) < 1:
                 self._safe_face = valid
 
         def get_crop_box(self, force_snap=False):
