@@ -95,5 +95,17 @@ describe("model diagnostics projection", () => {
       modelSettlementSchema.safeParse({ ...valid, pricing_version: " \n " })
         .success,
     ).toBe(false);
+    expect(
+      modelSettlementSchema.safeParse({
+        ...valid,
+        provider_model: " openai/gpt-5",
+      }).success,
+    ).toBe(false);
+    expect(
+      modelSettlementSchema.safeParse({
+        ...valid,
+        pricing_version: "2026-12-01 ",
+      }).success,
+    ).toBe(false);
   });
 });
