@@ -36,6 +36,31 @@ other source inputs are recorded in `authoring/source-inputs.json`; the modeled
 interpretation and inferred geometry are explained in `ASSET-AUTHORING.md`.
 No third-party model or stock-texture library is bundled.
 
+## Additional user-supplied production reference
+
+`production-pack/v2.0/source/` preserves the supplied SPAWN Backrooms World
+Production Pack v2.0. Its [import manifest](production-pack/v2.0/import-manifest.json)
+records all original paths, sizes, hashes and two excluded Python cache files.
+The images, workbook and starter code are reference inputs and are not loaded
+or executed by the viewer. Original contents and notices are unchanged.
+
+The source archive does not supply an asset-by-asset artist and rights inventory.
+Production derivatives must record their source attribution and rights alongside
+their output hashes under [asset pipeline #843](https://github.com/Spawn-Backrooms/spawn/issues/843).
+This inventory is provenance evidence, not a separate certification of third-party
+rights. Three.js, Rust/wasm-bindgen, Blender, glTF Transform and KTX tools named by
+the reference retain their own terms; this import does not distribute their
+packages or binaries or add them to the viewer's dependency graph.
+
+## Historical user-supplied canvas
+
+`design-inputs/network-canvas.html` preserves the earlier supplied network-canvas
+demonstration as source evidence. Its provenance and exact digest are recorded
+in `design-inputs/README.md` and the coverage source pins. It is outside `web/`
+and is not loaded or executed by the viewer or by validation. Its external
+Three.js r162 import-map references remain original source text; this import
+does not distribute those external packages or add them to the runtime.
+
 ## Pinned development tools
 
 These packages are used to prepare assets and are not dynamically downloaded by

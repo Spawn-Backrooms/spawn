@@ -7,6 +7,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Matrix4, Quaternion, Vector3 } from '../web/vendor/three.module.js';
 import { MeshoptDecoder } from '../web/vendor/meshopt_decoder.module.js';
+import { checkProductionPack } from './check-production-pack.mjs';
+import { checkWorldCoverage } from './check-world-coverage.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const web = path.join(root, 'web');
@@ -257,6 +259,19 @@ for (const view of gltf.bufferViews) {
 assert.ok(views > 0, 'The shipped Meshopt decoder must decode the actual model');
 report.decoder = { compressedBufferViews: views, decodedBytes, decodedViewsSHA256: decodedHash.digest('hex'), source: 'Committed vendor/meshopt_decoder.module.js' };
 
+report.productionPack = await checkProductionPack(root);
+report.worldCoverage = await checkWorldCoverage();
+const coverageTests = spawnSync(process.execPath, ['--test', '--test-reporter=tap', path.join(root, 'scripts/check-world-coverage.test.mjs')], { encoding: 'utf8' });
+assert.equal(coverageTests.status, 0, `World coverage tests:\n${coverageTests.stdout}\n${coverageTests.stderr}`);
+const coverageTestCount = Number(coverageTests.stdout.match(/^# tests (\d+)$/m)?.[1]);
+assert.ok(coverageTestCount > 0, 'World coverage tests executed');
+report.worldCoverageTests = { tests: coverageTestCount, result: 'PASS', scope: 'Registered source coverage, identity separation, issue ownership and drift rejection; no installation or live qualification claim' };
+const contractTests = spawnSync(process.execPath, ['--test', '--test-reporter=tap', path.join(root, 'scripts/check-production-pack.test.mjs'), path.join(root, 'scripts/validate-room-asset.test.mjs')], { encoding: 'utf8' });
+assert.equal(contractTests.status, 0, `Reference and geometry contract tests:\n${contractTests.stdout}\n${contractTests.stderr}`);
+const contractTestCount = Number(contractTests.stdout.match(/^# tests (\d+)$/m)?.[1]);
+assert.ok(contractTestCount > 0, 'Reference and geometry contract tests executed');
+report.assetContractTests = { tests: contractTestCount, result: 'PASS', scope: 'Source preservation, scene graph, geometric sockets and triangle metadata; no renderer or production gate claim' };
+
 const serverTests = spawnSync(process.execPath, ['--test', path.join(root, 'scripts/check-package.test.mjs')], { encoding: 'utf8' });
 assert.equal(serverTests.status, 0, `HTTP preview smoke tests:\n${serverTests.stdout}\n${serverTests.stderr}`);
 report.httpPreview = { tests: 5, result: 'PASS', checks: ['real assets and MIME', 'HEAD metadata', 'malformed paths', 'traversal rejection', 'method rejection', 'directory isolation', 'symlink confinement', 'runtime model reassembly', 'corrupted part rejection'] };
@@ -264,5 +279,7 @@ report.httpPreview = { tests: 5, result: 'PASS', checks: ['real assets and MIME'
 const output = path.join(root, 'qa/package-validation.json');
 if (process.argv.includes('--write-report')) await writeFile(output, `${JSON.stringify(report, null, 2)}\n`);
 console.log(`PASS: ${triangles.toLocaleString('en-US')} triangles, ${anchors} anchors, ${views} Meshopt views, ${syntaxFiles.length} modules and 5 HTTP/asset smoke tests.`);
+console.log(`PASS: ${report.productionPack.preservedFiles} preserved production-pack files, ${report.productionPack.proposedAssets} asset proposals, ${report.productionPack.deliveredMasters} delivered master bindings and ${contractTestCount} reference/geometry regression tests.`);
+console.log(`PASS: source-pinned whole-world coverage and ${coverageTestCount} coverage regression tests.`);
 console.log('No browser, GPU, touch-device or live-economic behavior is asserted by these checks.');
 if (process.argv.includes('--write-report')) console.log('Wrote qa/package-validation.json');

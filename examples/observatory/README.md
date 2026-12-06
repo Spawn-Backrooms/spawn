@@ -21,7 +21,7 @@ Open **http://127.0.0.1:4173/**. The committed runtime and model parts are suffi
 npm run check
 ```
 
-`check` validates the delivered assets and contracts, including actual Meshopt decoding, local HTTP delivery and verified model reassembly. `npm test` runs just the HTTP and model-delivery subset during development. Neither command establishes visual correctness or GPU performance in a browser.
+`check` validates the delivered assets and contracts, including actual Meshopt decoding, local HTTP delivery, verified model reassembly, the production-pack source inventory, root-scoped geometry bindings and source-pinned world coverage. `npm run check:coverage` checks the register, source pins and readable matrix alone. `npm test` runs the geometry, inventory, coverage and HTTP/model-delivery regressions during development. These commands do not establish visual correctness or GPU performance in a browser.
 
 
 ## Explore
@@ -69,6 +69,14 @@ Five textures use lossless WebP, with decoded RGBA pixels checked against the or
 
 See `qa/asset-validation.json` for the checks and `INTERACTION-CONTRACT.md` for coordinate frames, visual encodings, renderer ownership, fallback behavior, and performance assumptions.
 
+## Production-pack context
+
+The supplied [SPAWN Backrooms production pack v2.0](production-pack/v2.0/README.md) is preserved as a versioned reference: 47 PNGs, 37 proposed asset entries, specifications, five room fixtures and starter source. All 66 retained files match the original bytes; two generated Python caches are excluded and accounted for. The pack contains no finished GLB, Blender, KTX2 or compiled WASM assets.
+
+The [asset registry](ASSET-REGISTRY.md) separates the four delivered architectural masters from those 37 proposals. The [reconciliation record](production-pack/v2.0/RECONCILIATION.md) maps missing deliverables, reproduced tool defects, proposed palette/engine changes and unverified gate claims to the existing implementation issues. The pack is not loaded or executed by the viewer. Its addition preserves the current appearance, geometry and illustrative behavior.
+
+The [world coverage register](WORLD-COVERAGE.md) keeps the complete public atlas of 100 blueprints, 325 stages and 101 directed requests in scope, alongside native targets, platform seeds, all production proposals and shared kits. Missing campus/district/topic memberships stay explicit and tracked in [#868](https://github.com/Spawn-Backrooms/spawn/issues/868). Source coverage does not establish installed or live availability. The first four-model viewer and five-place workflow are increments within that larger programme.
+
 ## Source layout
 
 - `web/index.html`, `style.css`, `app.js`: accessible interface and application state.
@@ -78,6 +86,12 @@ See `qa/asset-validation.json` for the checks and `INTERACTION-CONTRACT.md` for 
 - `web/assets/`: compressed model parts, delivery manifest, world contract, fallback projections, and architectural renders.
 - `web/vendor/`: locally bundled runtime and complete third-party notices.
 - `authoring/`: procedural sources, exact reference input, supplied font/license, and rebuild receipts.
+- `authoring/asset-registry.json`: delivered master bindings and separately identified asset proposals.
+- `coverage/sources.json`, `coverage/world-coverage.json`: reviewed source pins, complete registered-source coverage, issue ownership and unresolved grouping inputs.
+- `coverage/generate-world-coverage.mjs`, `scripts/check-world-coverage.mjs`: explicit register/matrix generation and read-only drift checks.
+- `design-inputs/network-canvas.html`: byte-preserved historical demonstration source, outside the served viewer; its named rooms, groups and links remain separate coverage cohorts.
+- `production-pack/v2.0/`: preserved additional reference pack, source inventory and reconciliation record.
+- `scripts/check-production-pack.mjs`, `scripts/validate-room-asset.mjs`: source preservation and scoped geometry validation.
 - `scripts/prepare-assets.mjs`: model compression and validation pipeline.
 - `scripts/render-diagram.py`: fallback render and camera projection pipeline.
 - `scripts/split-model.mjs`: deterministic binary-part packaging.

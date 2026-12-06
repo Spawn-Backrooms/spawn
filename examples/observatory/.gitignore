@@ -7,3 +7,7 @@ node_modules/
 __pycache__/
 *.pyc
 web/assets/cluster-02-web.glb
+
+# This is versioned world-source coverage data, not a test-coverage report.
+!coverage/
+!coverage/**

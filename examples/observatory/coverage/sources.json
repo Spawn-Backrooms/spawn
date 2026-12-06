@@ -1,0 +1,49 @@
+{
+  "format": "spawn-world-coverage-source-lock/v1",
+  "baselineCommit": "172331532817e1c0954b97fe589f0c026f03e518",
+  "policy": "Pins are reviewed inputs. Checks and regeneration never refresh pins. Change this file only alongside a reviewed source and semantic coverage diff.",
+  "files": [
+    {
+      "id": "atlas",
+      "path": "backrooms/catalogue/bull-atlas.v1.json",
+      "byteLength": 77598,
+      "sha256": "d082d0d3ba70e628c5e2f91ac42e6ecbf506febd22d2bb6ebd719afc0993ad0c"
+    },
+    {
+      "id": "platform",
+      "path": "backrooms/catalogue/platform-rooms.v1.json",
+      "byteLength": 10595,
+      "sha256": "ff2fedad3e59d93f3425316bc36fe95f13da028bb32241f4c4f461e98fd428f4"
+    },
+    {
+      "id": "assets",
+      "path": "examples/observatory/authoring/asset-registry.json",
+      "byteLength": 31049,
+      "sha256": "cb026a1992776d9983014b4ccfb407f39a8270d246cc55b46326f805d1a4079d"
+    },
+    {
+      "id": "catalogue",
+      "path": "examples/observatory/production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "byteLength": 4586,
+      "sha256": "309d354a9f46fa2aac4600bda1d999d41262932e5033621841b7b69ee9c1e1bc"
+    },
+    {
+      "id": "fixtures",
+      "path": "examples/observatory/production-pack/v2.0/source/04-RUST-WASM-AND-PROTOCOL/schemas/vertical-slice-gate3-manifests.json",
+      "byteLength": 7396,
+      "sha256": "c645b034bb8f0f203b570857fbeaf7850a9d4574dc16d223a48aab66c1db5c74"
+    },
+    {
+      "id": "import",
+      "path": "examples/observatory/production-pack/v2.0/import-manifest.json",
+      "byteLength": 17748,
+      "sha256": "ddfbbfd77b0a7600359d7f99d31ba179fdeceacd5aeae2ff6826999b38217ca3"
+    },
+    {
+      "id": "canvas",
+      "path": "examples/observatory/design-inputs/network-canvas.html",
+      "byteLength": 72131,
+      "sha256": "1594d3b7911481591548d1c7c16ea8db157d31206394608aa523f301432c298e"
+    }
+  ]
+}

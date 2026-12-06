@@ -1,0 +1,137 @@
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import {
+  buildCoverage, issueCatalog, loadCoverageInputs, parseSources, renderCoverageMarkdown,
+  repositoryRoot, validateSourceLock,
+} from '../coverage/generate-world-coverage.mjs';
+
+const assert = (condition, message) => { if (!condition) throw new Error(`world-coverage: ${message}`); };
+const text = value => typeof value === 'string' && value.trim().length > 0;
+
+function firstDifference(a, b, path = '$') {
+  if (a === b) return null;
+  if (a === null || b === null || typeof a !== typeof b) return path;
+  if (typeof a !== 'object') return path;
+  if (Array.isArray(a) !== Array.isArray(b)) return path;
+  if (Array.isArray(a)) {
+    if (a.length !== b.length) return `${path}.length`;
+    for (let i = 0; i < a.length; i++) { const found = firstDifference(a[i], b[i], `${path}[${i}]`); if (found) return found; }
+    return null;
+  }
+  const keys = Object.keys(a).sort(); const otherKeys = Object.keys(b).sort();
+  if (keys.length !== otherKeys.length || keys.some((key, i) => key !== otherKeys[i])) return `${path}.keys`;
+  for (const key of keys) { const found = firstDifference(a[key], b[key], `${path}.${key}`); if (found) return found; }
+  return null;
+}
+
+function validateOwnershipAndReferences(register) {
+  assert(register?.format === 'spawn-world-coverage/v1', 'invalid register format');
+  assert(register.issueCatalog && register.profiles && Array.isArray(register.gaps) && Array.isArray(register.records) && Array.isArray(register.relations), 'missing ownership or record collections');
+  const issue = (id, location) => {
+    assert(Number.isSafeInteger(id) && issueCatalog[id] && register.issueCatalog[id], `unowned or unknown issue ${id} at ${location}`);
+    assert(register.issueCatalog[id].url === issueCatalog[id].url && text(register.issueCatalog[id].title), `invalid issue link at ${location}`);
+  };
+  const ownerProfile = (id, location) => {
+    const profile = register.profiles[id];
+    assert(profile, `missing profile ${id} at ${location}`);
+    issue(profile.ownerIssue, `${location}.owner`);
+    assert(Array.isArray(profile.dependencies) && profile.dependencies.length > 0, `missing issue dependencies at ${location}`);
+    profile.dependencies.forEach(id => issue(id, `${location}.dependency`));
+    assert(Array.isArray(profile.requirements) && profile.requirements.length > 0 && profile.requirements.every(text), `missing requirements at ${location}`);
+  };
+  for (const id of Object.keys(register.profiles)) ownerProfile(id, `profiles.${id}`);
+  const gaps = new Map();
+  for (const gap of register.gaps) {
+    assert(text(gap.id) && !gaps.has(gap.id), `duplicate or missing gap ${gap.id}`);
+    issue(gap.ownerIssue, `gap.${gap.id}`);
+    assert(Array.isArray(gap.dependencies) && gap.dependencies.length > 0, `missing gap dependencies ${gap.id}`);
+    gap.dependencies.forEach(id => issue(id, `gap.${gap.id}.dependency`));
+    assert(['unavailable', 'partial'].includes(gap.status) && text(gap.description) && text(gap.effect), `unexplained unresolved gap ${gap.id}`);
+    gaps.set(gap.id, gap);
+  }
+  const records = new Map();
+  for (const record of register.records) {
+    assert(text(record.coverageId) && !records.has(record.coverageId), `missing or duplicate coverage identity ${record.coverageId}`);
+    assert(text(record.kind) && text(record.label) && record.source && text(record.source.id) && text(record.source.pointer), `missing source identity ${record.coverageId}`);
+    assert(/^[0-9a-f]{64}$/.test(record.source.sha256 || ''), `missing source hash ${record.coverageId}`);
+    ownerProfile(record.profileId, record.coverageId);
+    records.set(record.coverageId, record);
+  }
+  const inspectMappings = (object, location) => {
+    if (!object || typeof object !== 'object') return;
+    if (Object.hasOwn(object, 'gapId')) assert(gaps.has(object.gapId), `unowned unresolved mapping ${object.gapId} at ${location}`);
+    if (['unavailable', 'unknown', 'unmapped'].includes(object.status)) assert(text(object.gapId) && gaps.has(object.gapId), `unowned unresolved status at ${location}`);
+    if (Object.hasOwn(object, 'issueId')) issue(object.issueId, location);
+    for (const [key, value] of Object.entries(object)) {
+      // Source payloads retain their own domain fields; they do not create coverage ownership.
+      if (!['sourceRecord', 'specification'].includes(key)) inspectMappings(value, `${location}.${key}`);
+    }
+  };
+  for (const record of records.values()) {
+    inspectMappings(record, record.coverageId);
+    for (const id of record.dependencies || []) assert(records.has(id), `dangling dependency ${id} at ${record.coverageId}`);
+    if (record.kind === 'workflow-stage') {
+      assert(records.get(record.parent)?.kind === 'blueprint', `stage parent mismatch ${record.coverageId}`);
+      assert(Number.isSafeInteger(record.ordinal) && record.ordinal >= 0, `stage ordinal missing ${record.coverageId}`);
+    }
+    if (record.kind === 'directed-request') {
+      assert(records.get(record.from)?.kind === 'blueprint', `request source mismatch ${record.coverageId}`);
+      assert(['blueprint', 'native-directory-reference'].includes(records.get(record.to)?.kind), `request target mismatch ${record.coverageId}`);
+      assert(record.evidenceStatus === 'declared-request-only', `request evidence overclaim ${record.coverageId}`);
+    }
+  }
+  inspectMappings(register.denominators, 'denominators');
+  const seenRelations = new Set();
+  for (const relation of register.relations) {
+    assert(text(relation.id) && !seenRelations.has(relation.id), `duplicate or missing relation ${relation.id}`);
+    seenRelations.add(relation.id);
+    const from = records.get(relation.from); const to = records.get(relation.to);
+    assert(from && to && text(relation.evidence), `dangling or unexplained relation ${relation.id}`);
+    issue(relation.ownerIssue, relation.id);
+    const valid = (
+      (relation.type === 'same-label-reference' && ['platform-seed', 'native-art-proposal', 'source-fixture', 'historical-demo-room'].includes(from.kind) && ['blueprint', 'native-directory-reference'].includes(to.kind)) ||
+      (relation.type === 'proposed-visual-family' && from.kind === 'subject-district' && to.kind === 'shell-family') ||
+      (relation.type === 'fixture-uses-proposed-family' && from.kind === 'source-fixture' && ['shell-family', 'private-variant'].includes(to.kind)) ||
+      (relation.type === 'architectural-label-reference' && from.kind === 'delivered-architectural-master' && to.kind === 'blueprint')
+    );
+    assert(valid, `identity/family/variant conflation in relation ${relation.id}`);
+  }
+}
+
+export function validateWorldCoverage({ lock, bytes, register, markdown }) {
+  validateSourceLock(lock, bytes);
+  validateOwnershipAndReferences(register);
+  const expected = buildCoverage(parseSources(bytes), lock);
+  const difference = firstDifference(expected, register);
+  assert(!difference, `source or contract drift at ${difference}; review the source/coverage diff and regenerate explicitly`);
+  assert(typeof markdown === 'string' && markdown === renderCoverageMarkdown(expected), 'readable matrix is stale or missing');
+  return {
+    format: 'spawn-world-coverage-check/v1', status: 'pass',
+    sourceFiles: lock.files.length, records: register.records.length, relations: register.relations.length,
+    denominators: register.denominators,
+    openGaps: register.gaps.map(({ id, ownerIssue, status }) => ({ id, ownerIssue, status })),
+    evidence: 'Local source consistency and ownership only; no live-world, service or rendering qualification.',
+  };
+}
+
+export async function checkWorldCoverage(root = repositoryRoot) {
+  const input = await loadCoverageInputs(root);
+  const base = resolve(root, 'examples/observatory');
+  const [json, markdown] = await Promise.all([
+    readFile(resolve(base, 'coverage/world-coverage.json'), 'utf8'),
+    readFile(resolve(base, 'WORLD-COVERAGE.md'), 'utf8'),
+  ]);
+  return validateWorldCoverage({ ...input, register: JSON.parse(json), markdown });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  if (process.argv.length !== 2) throw new Error('Coverage check accepts no write/update flags.');
+  try {
+    const report = await checkWorldCoverage();
+    console.log(`World coverage: PASS (${report.sourceFiles} pinned sources; ${report.records} typed records; ${report.denominators.blueprints} blueprints; ${report.denominators.stages} stages; ${report.denominators.requests} directed requests).`);
+    console.log(`Open source/implementation gaps: ${report.openGaps.length}. This is a coverage check, not live-world qualification.`);
+  } catch (error) {
+    console.error(error.message); process.exitCode = 1;
+  }
+}

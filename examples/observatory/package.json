@@ -10,7 +10,9 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "check": "node scripts/check.mjs",
-    "test": "node --test scripts/check-package.test.mjs",
+    "test": "node --test scripts/*.test.mjs",
+    "check:production-pack": "node scripts/check-production-pack.mjs",
+    "check:coverage": "node scripts/check-world-coverage.mjs",
     "vendor": "node scripts/vendor-runtime.mjs",
     "vendor:check": "node scripts/vendor-runtime.mjs --check",
     "assets:prepare": "node scripts/prepare-assets.mjs",
