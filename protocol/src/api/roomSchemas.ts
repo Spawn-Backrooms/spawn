@@ -92,7 +92,20 @@ export const config = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("research"),
     questions: z
-      .array(z.string().trim().min(1))
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1)
+          // Same 2048 cap backrooms/check.mjs enforces for templates —
+          // but that cap is UTF-8 *bytes* (TextEncoder), while Zod's
+          // .max() counts UTF-16 code units, so the byte refine below
+          // is what actually aligns the two for non-ASCII text.
+          .max(2048)
+          .refine((value) => new TextEncoder().encode(value).length <= 2048, {
+            message: "Question must be at most 2048 bytes",
+          }),
+      )
       .min(1)
       .max(16)
       .superRefine((questions, ctx) => {
