@@ -11,6 +11,7 @@ let s=walk(start(),first);assert.equal(s.room,1,'first winding room connects eas
 s=walk(s,[...repeat('right',2),...repeat('up',4),...repeat('right',4)]);assert.deepEqual([s.x,s.y],[7,2]);
 let doomed=step(s,'wait',(4.1-s.time%4+4)%4);doomed=step(doomed,'right',dt);assert.equal(doomed.phase,DEAD,'raised spikes kill on entry');
 assert.deepEqual(step(doomed,'retry'),start(),'instant retry restores complete initial state');
+assert.equal(step({...start(),room:1,x:8,y:2,time:3.9},'wait',2.6).phase,DEAD,'waiting on spikes through a raised interval kills even if they lower before the wait ends');
 s=safe(s);assert.equal(active(s.time),false);s=walk(s,repeat('right',8));assert.equal(s.phase,PLAYING);
 s=walk(s,repeat('down',3));s=safe(s);s=walk(s,[...repeat('down',5),...repeat('right',2),...repeat('up',4),'right']);assert.equal(s.room,2,'both timed crossings lead to puzzle chamber');
 const puzzleEntry=structuredClone(s);
