@@ -42,6 +42,10 @@ function text(errors, at, value, max) {
   // zod schemas SPAWN validates with: an emoji is one character, not two.
   if (Array.from(value).length > max) errors.push(`${at}: at most ${max} characters`);
   if (/[<>]/.test(value)) errors.push(`${at}: no markup`);
+  // Name and description are catalogue display text, not prose: a control
+  // character (NUL, BEL, a newline) has no place in them and can corrupt
+  // or spoof the listing they are rendered into.
+  if (/[\u0000-\u001f\u007f-\u009f]/u.test(value)) errors.push(`${at}: no control characters`);
   if (SECRET.some((p) => p.test(value))) errors.push(`${at}: looks like it contains a secret`);
 }
 
@@ -105,6 +109,8 @@ async function manifests(errors) {
       continue;
     }
     if (entry.isDirectory()) out.push(join(here, entry.name, "mod.json"));
+    else if (entry.isFile() && entry.name.endsWith(".json"))
+      errors.push(`${entry.name}: mod manifests belong in mods/<id>/mod.json, not directly in mods/`);
   }
   return out.sort();
 }

@@ -59,6 +59,18 @@ for (const author of ["abc-", "a--b"]) {
   });
 }
 
+test("rejects control characters in name and description", () => {
+  for (const [field, value] of [["name", "Neon\u0007Karaoke"], ["description", "Line one\nLine two"], ["name", "Bad\u0000Name"]]) {
+    const m = structuredClone(validStyle);
+    m[field] = value;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(`.${field}:`) && e.includes("no control characters")),
+      `expected a control-character error for ${field}, got: ${JSON.stringify(errors)}`,
+    );
+  }
+});
+
 for (const field of ["text_color", "highlight_color", "outline_color"]) {
   test(`rejects a one-element color array in ${field}`, () => {
     const m = structuredClone(validStyle);
@@ -252,6 +264,24 @@ test("CLI default scan rejects broken symlinks and symlinked directories instead
     } finally {
       rmSync(outsideDir, { recursive: true, force: true });
     }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("CLI default scan rejects a manifest placed directly in mods/ instead of skipping it", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mods-check-stray-"));
+  try {
+    copyFileSync(join(here, "check.mjs"), join(dir, "check.mjs"));
+    const modDir = join(dir, validStyle.id);
+    mkdirSync(modDir);
+    writeFileSync(join(modDir, "mod.json"), JSON.stringify(validStyle));
+    writeFileSync(join(dir, "my-mod.json"), JSON.stringify(validStyle));
+    const result = spawnSync(process.execPath, [join(dir, "check.mjs")], {
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /my-mod\.json: mod manifests belong in mods\/<id>\/mod\.json/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

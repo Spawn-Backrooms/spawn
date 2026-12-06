@@ -99,8 +99,15 @@ function checkConfig(errors, where, kind, config) {
       break;
     case "research":
       if (!exactKeys(errors, where, config, ["kind", "questions", "citation_policy"])) return;
-      if (check(errors, where + ".questions", Array.isArray(config.questions) && config.questions.length >= 1 && config.questions.length <= 16, "must be a list of 1-16 questions"))
+      if (check(errors, where + ".questions", Array.isArray(config.questions) && config.questions.length >= 1 && config.questions.length <= 16, "must be a list of 1-16 questions")) {
+        // Questions identify research slots, so duplicates after trimming
+        // and NFC normalization (like shot ids) would ask the same
+        // question twice and waste a slot.
+        const questionKeys = config.questions.map((question) =>
+          typeof question === "string" ? question.trim().normalize("NFC") : question);
+        check(errors, where + ".questions", new Set(questionKeys).size === questionKeys.length, "must be a list without duplicates");
         config.questions.forEach((question, i) => text(errors, `${where}.questions[${i}]`, question, 2048));
+      }
       check(errors, where + ".citation_policy", config.citation_policy === "provided_sources_only", 'must be "provided_sources_only"');
       break;
     case "art":
