@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  creatorDefinition,
   creatorDefinitionRequiresV2,
   creatorProposal,
   creatorReview,
@@ -145,6 +146,17 @@ describe("creatorPipelineSchemas guards", () => {
       ],
     };
     expect(creatorRun.safeParse(dupRun).success).toBe(false);
+  });
+
+  it("rejects an empty or blank prompt in a creatorDefinition generate_video node", () => {
+    expect(creatorDefinition.safeParse(baseDefinition).success).toBe(true);
+    for (const prompt of ["", "   "]) {
+      const def = {
+        ...baseDefinition,
+        nodes: [{ ...baseGenerationNode, prompt }],
+      };
+      expect(creatorDefinition.safeParse(def).success).toBe(false);
+    }
   });
 
   it("creatorDefinitionRequiresV2 treats explicit input_mode: undefined as non-v2", () => {
