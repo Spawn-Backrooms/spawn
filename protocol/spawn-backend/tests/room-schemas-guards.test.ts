@@ -363,4 +363,41 @@ describe("roomSchemas artifact-kind, uniqueness, and numeric guards", () => {
     expect(config.safeParse(videoConfig(1)).success).toBe(true);
     expect(config.safeParse(videoConfig(32)).success).toBe(true);
   });
+
+  it("rejects research configs with zero or more than 16 questions, blank questions, or duplicate questions", () => {
+    const researchConfig = (questions: string[]) => ({
+      kind: "research" as const,
+      questions,
+      citation_policy: "provided_sources_only" as const,
+    });
+    // Same 1-16 bound backrooms/check.mjs enforces for templates.
+    expect(config.safeParse(researchConfig([])).success).toBe(false);
+    expect(
+      config.safeParse(
+        researchConfig(Array.from({ length: 17 }, (_, i) => `q${i + 1}`)),
+      ).success,
+    ).toBe(false);
+    expect(config.safeParse(researchConfig(["q1"])).success).toBe(true);
+    expect(
+      config.safeParse(
+        researchConfig(Array.from({ length: 16 }, (_, i) => `q${i + 1}`)),
+      ).success,
+    ).toBe(true);
+
+    // A question must not be empty or blank.
+    expect(config.safeParse(researchConfig([""])).success).toBe(false);
+    expect(config.safeParse(researchConfig(["   "])).success).toBe(false);
+    expect(config.safeParse(researchConfig(["q1", ""])).success).toBe(false);
+
+    // Duplicates, including padded or canonically-equivalent spellings
+    // (like shot ids), waste one of the 16 slots.
+    expect(config.safeParse(researchConfig(["q1", "q1"])).success).toBe(false);
+    expect(config.safeParse(researchConfig(["q1", " q1 "])).success).toBe(false);
+    expect(
+      config.safeParse(researchConfig(["Café?", "Café?"])).success,
+    ).toBe(false);
+    expect(
+      config.safeParse(researchConfig(["q1", "q2"])).success,
+    ).toBe(true);
+  });
 });
