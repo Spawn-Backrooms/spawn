@@ -44,6 +44,18 @@
       "path": "examples/observatory/design-inputs/network-canvas.html",
       "byteLength": 72131,
       "sha256": "1594d3b7911481591548d1c7c16ea8db157d31206394608aa523f301432c298e"
+    },
+    {
+      "id": "creative",
+      "path": "examples/observatory/fixtures/creative-work-v1/scenarios.json",
+      "byteLength": 1238038,
+      "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+    },
+    {
+      "id": "diagnostic",
+      "path": "examples/observatory/fixtures/world-contract-v1/pins.json",
+      "byteLength": 676,
+      "sha256": "49a79bd95649625c0633979e49e6aa2187d7cb925d21499764795da6be9b9147"
     }
   ]
 }

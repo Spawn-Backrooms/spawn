@@ -1,0 +1,24 @@
+{
+  "mode": "fixture",
+  "original_id": "creative:original:commission",
+  "task": "Restore the marked frame, integrate a ten-second shot board and deliver a three-second teaser.",
+  "source": {
+    "artifact_id": "creative:source-frame",
+    "revision": "1",
+    "sha256": "sha256:88bd40bd3ec7b6ba3168d814f47306c6a3d5a33b1b8395430248ad9b30fec5d8"
+  },
+  "mask": {
+    "artifact_id": "creative:edit-mask",
+    "revision": "1",
+    "sha256": "sha256:fd0002352fd4c20f22f22d2d05de6af7483c6840fa9added8b1eed192c5d597f"
+  },
+  "max_attempts_per_task": 2,
+  "max_review_cycles": 2,
+  "budget": {
+    "unit": "fixture-credit",
+    "scale": 0,
+    "atomic": "30"
+  },
+  "deadline": "2026-01-01T00:10:00.000Z",
+  "consent": "Synthetic fixture permission only; no live grant."
+}

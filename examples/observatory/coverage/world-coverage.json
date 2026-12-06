@@ -333,6 +333,37 @@
         "Review which interaction and composition requirements should carry forward to the effective world.",
         "Demonstration PRIVATE/OWNED/COLD labels and economic lines are illustration metadata, not evidence about a person, room, authority or real financial effect."
       ]
+    },
+    "creative": {
+      "ownerIssue": 842,
+      "dependencies": [
+        826,
+        828,
+        843,
+        849,
+        856,
+        861,
+        868
+      ],
+      "requirements": [
+        "Preserve five synthetic purpose-bearing places, all eight deterministic timelines and every canonical event identity.",
+        "Retain exact copied blueprint definitions and every ordered stage reference, contributor and evidence kind.",
+        "Keep fixture room instances, diagnostic test entities, installed native identities, assets and production campus membership separate.",
+        "Run the shared-contract artifact/review/recovery harness; fixture completion does not qualify production services or composed spatial acceptance."
+      ]
+    },
+    "diagnostic": {
+      "ownerIssue": 828,
+      "dependencies": [
+        826,
+        827,
+        868
+      ],
+      "requirements": [
+        "Retain the pinned contract-conformance input and validate it through check-world-contract.mjs.",
+        "Diagnostic room:a, room:b and blueprint:shared exercise identity collisions; they are not proposed world places or production roster additions.",
+        "Unit-test adversarial records remain test inputs, not requirement-bearing named campuses or Backrooms."
+      ]
     }
   },
   "gaps": [
@@ -427,13 +458,14 @@
       "dependencies": [
         826,
         828,
+        843,
         849,
         856,
         861
       ],
       "status": "unavailable",
-      "description": "The first effective journey requires a purposeful commissioning/work room. The five supplied fixture names do not supply that separate place or its reviewed identity; a private vault is not an implied commissioner.",
-      "effect": "Complete the commissioner-to-GRAIN-to-SPLICE-to-permitted-CLIPS-to-method journey with explicit place, artifact and review bindings."
+      "description": "The creative fixture now names a synthetic commissioning workroom. Its authoritative production room identity, campus membership and asset binding remain unavailable; neither that fixture nor a private vault establishes the production commissioner.",
+      "effect": "Bind the production commissioning place through SPLICE planning, GRAIN contribution return, SPLICE integration, permitted CLIPS output and method reuse."
     },
     {
       "id": "display-groupings",
@@ -455,8 +487,8 @@
         868
       ],
       "status": "partial",
-      "description": "Coverage is exhaustive for the seven pinned inputs, including the historical network-canvas demonstration, not an assertion that every historical document, proposal, private room, installation or future project source has been exported. Newly discovered places or relationships require a registered source and owner before completeness can be claimed.",
-      "effect": "The larger intended-world denominator is open. Historical claims and private membership must not be silently inferred."
+      "description": "Coverage is exhaustive for the nine pinned inputs, including the historical canvas, creative-work scenarios and explicitly excluded diagnostic conformance pins, not an assertion that every historical document, proposal, private room, installation or future project source has been exported. Newly discovered places or relationships require a registered source and owner before completeness can be claimed.",
+      "effect": "The larger intended-world denominator is open. Historical claims, diagnostic test identities and private membership must not be silently inferred."
     }
   ],
   "commonConformance": {
@@ -568,6 +600,21 @@
         500
       ],
       "backgroundCountMeaning": "Decorative demonstration instances, excluded from named-room and live-interactive-room counts."
+    },
+    "creativeFixture": {
+      "format": "creative-pack/1",
+      "mode": "fixture",
+      "corpusSha256": "sha256:24171933694851ad1a4020863636ebcf8247a20da1541a7b27bbb9c8695c4203",
+      "guard": "scripts/check-creative-fixture.mjs",
+      "ownerIssue": 842,
+      "meaning": "Purpose-bearing synthetic places, scenarios and blueprint-stage reuse. No installed room, campus or production asset binding is asserted."
+    },
+    "diagnosticConformance": {
+      "format": "observatory-contract-pins/v1",
+      "guard": "scripts/check-world-contract.mjs",
+      "ownerIssue": 828,
+      "excludedFromWorldPlaceCensus": true,
+      "reason": "Contract test identities are diagnostic-only; adversarial unit-test entities are not product roster requirements."
     }
   },
   "denominators": {
@@ -592,6 +639,12 @@
     "historicalP2PPairs": 21,
     "historicalEconomicPairs": 8,
     "historicalFirewallPairs": 4,
+    "creativeFixturePlaces": 5,
+    "creativeFixtureScenarios": 8,
+    "creativeFixtureWorkflows": 2,
+    "creativeFixtureStageReferences": 8,
+    "creativeFixtureEvents": 73,
+    "diagnosticSubregisters": 1,
     "workflowsByStageCount": {
       "3": 77,
       "4": 21,
@@ -24217,6 +24270,2659 @@
         "historical-room:BLACKBOX-02"
       ],
       "evidenceStatus": "demonstration-only"
+    },
+    {
+      "coverageId": "creative-place:creative:room:commissioner",
+      "kind": "creative-fixture-place",
+      "label": "Commissioning workroom",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/0/place_requirements/0",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "place_id": "creative:room:commissioner",
+        "purpose": "brief, bounded budget, source permission, final review",
+        "blueprint_id": null,
+        "asset_status": "unmapped",
+        "owner_issue": 842
+      },
+      "profileId": "creative",
+      "logicalRoomRef": {
+        "source_id": "creative-fixture-v1",
+        "kind": "room",
+        "id": "creative:room:commissioner"
+      },
+      "evidenceStatus": "synthetic-fixture-only",
+      "assetMapping": {
+        "status": "unmapped",
+        "gapId": "blueprint-asset-mapping",
+        "issueId": 843
+      },
+      "membership": {
+        "campus": {
+          "status": "unavailable",
+          "gapId": "campus-roster"
+        },
+        "district": {
+          "status": "unavailable",
+          "gapId": "district-membership"
+        },
+        "topic": {
+          "status": "unavailable",
+          "gapId": "topic-taxonomy"
+        }
+      },
+      "availability": {
+        "status": "fixture-only",
+        "issueId": 842
+      },
+      "dependencies": []
+    },
+    {
+      "coverageId": "creative-place:creative:room:grain",
+      "kind": "creative-fixture-place",
+      "label": "GRAIN-02 · fixture restoration workshop",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/0/place_requirements/1",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "place_id": "creative:room:grain",
+        "purpose": "original/mask/candidate comparison and exact patch review",
+        "blueprint_id": "GRAIN-02",
+        "asset_status": "production_workshop_required",
+        "owner_issue": 843
+      },
+      "profileId": "creative",
+      "logicalRoomRef": {
+        "source_id": "creative-fixture-v1",
+        "kind": "room",
+        "id": "creative:room:grain"
+      },
+      "evidenceStatus": "synthetic-fixture-only",
+      "assetMapping": {
+        "status": "unmapped",
+        "gapId": "blueprint-asset-mapping",
+        "issueId": 843
+      },
+      "membership": {
+        "campus": {
+          "status": "unavailable",
+          "gapId": "campus-roster"
+        },
+        "district": {
+          "status": "unavailable",
+          "gapId": "district-membership"
+        },
+        "topic": {
+          "status": "unavailable",
+          "gapId": "topic-taxonomy"
+        }
+      },
+      "availability": {
+        "status": "fixture-only",
+        "issueId": 842
+      },
+      "dependencies": [
+        "blueprint:GRAIN-02"
+      ]
+    },
+    {
+      "coverageId": "creative-place:creative:room:splice",
+      "kind": "creative-fixture-place",
+      "label": "SPLICE-01 · fixture shot planner",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/0/place_requirements/2",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "place_id": "creative:room:splice",
+        "purpose": "parallel contribution integration, board, animatic and scoped CLIPS handoff",
+        "blueprint_id": "SPLICE-01",
+        "asset_status": "preserved_master_candidate_requires_explicit_binding",
+        "owner_issue": 843
+      },
+      "profileId": "creative",
+      "logicalRoomRef": {
+        "source_id": "creative-fixture-v1",
+        "kind": "room",
+        "id": "creative:room:splice"
+      },
+      "evidenceStatus": "synthetic-fixture-only",
+      "assetMapping": {
+        "status": "unmapped",
+        "gapId": "blueprint-asset-mapping",
+        "issueId": 843
+      },
+      "membership": {
+        "campus": {
+          "status": "unavailable",
+          "gapId": "campus-roster"
+        },
+        "district": {
+          "status": "unavailable",
+          "gapId": "district-membership"
+        },
+        "topic": {
+          "status": "unavailable",
+          "gapId": "topic-taxonomy"
+        }
+      },
+      "availability": {
+        "status": "fixture-only",
+        "issueId": 842
+      },
+      "dependencies": [
+        "blueprint:SPLICE-01"
+      ]
+    },
+    {
+      "coverageId": "creative-place:creative:room:clips",
+      "kind": "creative-fixture-place",
+      "label": "CLIPS-00 · fixture output room",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/0/place_requirements/3",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "place_id": "creative:room:clips",
+        "purpose": "selected footage ranges, playable teaser and acceptance",
+        "blueprint_id": null,
+        "directory_role": "CLIPS-00",
+        "asset_status": "unmapped",
+        "owner_issue": 843
+      },
+      "profileId": "creative",
+      "logicalRoomRef": {
+        "source_id": "creative-fixture-v1",
+        "kind": "room",
+        "id": "creative:room:clips"
+      },
+      "evidenceStatus": "synthetic-fixture-only",
+      "assetMapping": {
+        "status": "unmapped",
+        "gapId": "blueprint-asset-mapping",
+        "issueId": 843
+      },
+      "membership": {
+        "campus": {
+          "status": "unavailable",
+          "gapId": "campus-roster"
+        },
+        "district": {
+          "status": "unavailable",
+          "gapId": "district-membership"
+        },
+        "topic": {
+          "status": "unavailable",
+          "gapId": "topic-taxonomy"
+        }
+      },
+      "availability": {
+        "status": "fixture-only",
+        "issueId": 842
+      },
+      "dependencies": []
+    },
+    {
+      "coverageId": "creative-place:creative:room:method-destination",
+      "kind": "creative-fixture-place",
+      "label": "Method destination · inactive fixture workspace",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/0/place_requirements/4",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "place_id": "creative:room:method-destination",
+        "purpose": "frozen release, inactive import and isolated local evaluation",
+        "blueprint_id": null,
+        "asset_status": "unmapped",
+        "owner_issue": 849
+      },
+      "profileId": "creative",
+      "logicalRoomRef": {
+        "source_id": "creative-fixture-v1",
+        "kind": "room",
+        "id": "creative:room:method-destination"
+      },
+      "evidenceStatus": "synthetic-fixture-only",
+      "assetMapping": {
+        "status": "unmapped",
+        "gapId": "blueprint-asset-mapping",
+        "issueId": 843
+      },
+      "membership": {
+        "campus": {
+          "status": "unavailable",
+          "gapId": "campus-roster"
+        },
+        "district": {
+          "status": "unavailable",
+          "gapId": "district-membership"
+        },
+        "topic": {
+          "status": "unavailable",
+          "gapId": "topic-taxonomy"
+        }
+      },
+      "availability": {
+        "status": "fixture-only",
+        "issueId": 842
+      },
+      "dependencies": []
+    },
+    {
+      "coverageId": "creative-workflow:SPLICE-01",
+      "kind": "creative-fixture-workflow",
+      "label": "SPLICE-01 fixture workflow",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/0/snapshot/entities/9",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow",
+          "id": "creative:workflow:SPLICE-01"
+        },
+        "revision": "1",
+        "label": "SPLICE-01 ordered workflow",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "blueprint",
+            "target": {
+              "source_id": "creative-atlas-v1",
+              "kind": "room_blueprint",
+              "id": "SPLICE-01"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:SPLICE-01",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "ordered_stage_ids": [
+            "creative:workflow:SPLICE-01:step-01",
+            "creative:workflow:SPLICE-01:step-02",
+            "creative:workflow:SPLICE-01:step-03",
+            "creative:workflow:SPLICE-01:step-04"
+          ],
+          "source_definition_hash": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef"
+        }
+      },
+      "profileId": "creative",
+      "dependencies": [
+        "blueprint:SPLICE-01"
+      ],
+      "evidenceStatus": "synthetic-fixture-only"
+    },
+    {
+      "coverageId": "creative-stage:SPLICE-01/step-01",
+      "kind": "creative-fixture-stage-reference",
+      "label": "SPLICE-01 / step-01 fixture reuse",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/0/snapshot/entities/10",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow_stage",
+          "id": "creative:workflow:SPLICE-01:step-01"
+        },
+        "revision": "1",
+        "label": "SPLICE-01 step-01",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:SPLICE-01"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:SPLICE-01:step-01",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "id": "step-01",
+          "contributor": "agent",
+          "evidence": "text",
+          "position": 0,
+          "definition_hash": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef"
+        }
+      },
+      "profileId": "creative",
+      "ordinal": 0,
+      "parent": "creative-workflow:SPLICE-01",
+      "dependencies": [
+        "creative-workflow:SPLICE-01",
+        "stage:SPLICE-01/step-01"
+      ],
+      "evidenceStatus": "synthetic-fixture-only"
+    },
+    {
+      "coverageId": "creative-stage:SPLICE-01/step-02",
+      "kind": "creative-fixture-stage-reference",
+      "label": "SPLICE-01 / step-02 fixture reuse",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/0/snapshot/entities/11",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow_stage",
+          "id": "creative:workflow:SPLICE-01:step-02"
+        },
+        "revision": "1",
+        "label": "SPLICE-01 step-02",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:SPLICE-01"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:SPLICE-01:step-02",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "id": "step-02",
+          "contributor": "agent",
+          "evidence": "text",
+          "position": 1,
+          "definition_hash": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef"
+        }
+      },
+      "profileId": "creative",
+      "ordinal": 1,
+      "parent": "creative-workflow:SPLICE-01",
+      "dependencies": [
+        "creative-workflow:SPLICE-01",
+        "stage:SPLICE-01/step-02"
+      ],
+      "evidenceStatus": "synthetic-fixture-only"
+    },
+    {
+      "coverageId": "creative-stage:SPLICE-01/step-03",
+      "kind": "creative-fixture-stage-reference",
+      "label": "SPLICE-01 / step-03 fixture reuse",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/0/snapshot/entities/12",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow_stage",
+          "id": "creative:workflow:SPLICE-01:step-03"
+        },
+        "revision": "1",
+        "label": "SPLICE-01 step-03",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:SPLICE-01"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:SPLICE-01:step-03",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "id": "step-03",
+          "contributor": "agent",
+          "evidence": "video",
+          "position": 2,
+          "definition_hash": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef"
+        }
+      },
+      "profileId": "creative",
+      "ordinal": 2,
+      "parent": "creative-workflow:SPLICE-01",
+      "dependencies": [
+        "creative-workflow:SPLICE-01",
+        "stage:SPLICE-01/step-03"
+      ],
+      "evidenceStatus": "synthetic-fixture-only"
+    },
+    {
+      "coverageId": "creative-stage:SPLICE-01/step-04",
+      "kind": "creative-fixture-stage-reference",
+      "label": "SPLICE-01 / step-04 fixture reuse",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/0/snapshot/entities/13",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow_stage",
+          "id": "creative:workflow:SPLICE-01:step-04"
+        },
+        "revision": "1",
+        "label": "SPLICE-01 step-04",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:SPLICE-01"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:SPLICE-01:step-04",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "id": "step-04",
+          "contributor": "human",
+          "evidence": "text",
+          "position": 3,
+          "definition_hash": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef"
+        }
+      },
+      "profileId": "creative",
+      "ordinal": 3,
+      "parent": "creative-workflow:SPLICE-01",
+      "dependencies": [
+        "creative-workflow:SPLICE-01",
+        "stage:SPLICE-01/step-04"
+      ],
+      "evidenceStatus": "synthetic-fixture-only"
+    },
+    {
+      "coverageId": "creative-workflow:GRAIN-02",
+      "kind": "creative-fixture-workflow",
+      "label": "GRAIN-02 fixture workflow",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/0/snapshot/entities/15",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow",
+          "id": "creative:workflow:GRAIN-02"
+        },
+        "revision": "1",
+        "label": "GRAIN-02 ordered workflow",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "blueprint",
+            "target": {
+              "source_id": "creative-atlas-v1",
+              "kind": "room_blueprint",
+              "id": "GRAIN-02"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:GRAIN-02",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "ordered_stage_ids": [
+            "creative:workflow:GRAIN-02:step-01",
+            "creative:workflow:GRAIN-02:step-02",
+            "creative:workflow:GRAIN-02:step-03",
+            "creative:workflow:GRAIN-02:step-04"
+          ],
+          "source_definition_hash": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293"
+        }
+      },
+      "profileId": "creative",
+      "dependencies": [
+        "blueprint:GRAIN-02"
+      ],
+      "evidenceStatus": "synthetic-fixture-only"
+    },
+    {
+      "coverageId": "creative-stage:GRAIN-02/step-01",
+      "kind": "creative-fixture-stage-reference",
+      "label": "GRAIN-02 / step-01 fixture reuse",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/0/snapshot/entities/16",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow_stage",
+          "id": "creative:workflow:GRAIN-02:step-01"
+        },
+        "revision": "1",
+        "label": "GRAIN-02 step-01",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:GRAIN-02"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:GRAIN-02:step-01",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "id": "step-01",
+          "contributor": "human",
+          "evidence": "text",
+          "position": 0,
+          "definition_hash": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293"
+        }
+      },
+      "profileId": "creative",
+      "ordinal": 0,
+      "parent": "creative-workflow:GRAIN-02",
+      "dependencies": [
+        "creative-workflow:GRAIN-02",
+        "stage:GRAIN-02/step-01"
+      ],
+      "evidenceStatus": "synthetic-fixture-only"
+    },
+    {
+      "coverageId": "creative-stage:GRAIN-02/step-02",
+      "kind": "creative-fixture-stage-reference",
+      "label": "GRAIN-02 / step-02 fixture reuse",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/0/snapshot/entities/17",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow_stage",
+          "id": "creative:workflow:GRAIN-02:step-02"
+        },
+        "revision": "1",
+        "label": "GRAIN-02 step-02",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:GRAIN-02"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:GRAIN-02:step-02",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "id": "step-02",
+          "contributor": "agent",
+          "evidence": "image",
+          "position": 1,
+          "definition_hash": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293"
+        }
+      },
+      "profileId": "creative",
+      "ordinal": 1,
+      "parent": "creative-workflow:GRAIN-02",
+      "dependencies": [
+        "creative-workflow:GRAIN-02",
+        "stage:GRAIN-02/step-02"
+      ],
+      "evidenceStatus": "synthetic-fixture-only"
+    },
+    {
+      "coverageId": "creative-stage:GRAIN-02/step-03",
+      "kind": "creative-fixture-stage-reference",
+      "label": "GRAIN-02 / step-03 fixture reuse",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/0/snapshot/entities/18",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow_stage",
+          "id": "creative:workflow:GRAIN-02:step-03"
+        },
+        "revision": "1",
+        "label": "GRAIN-02 step-03",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:GRAIN-02"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:GRAIN-02:step-03",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "id": "step-03",
+          "contributor": "agent",
+          "evidence": "record",
+          "position": 2,
+          "definition_hash": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293"
+        }
+      },
+      "profileId": "creative",
+      "ordinal": 2,
+      "parent": "creative-workflow:GRAIN-02",
+      "dependencies": [
+        "creative-workflow:GRAIN-02",
+        "stage:GRAIN-02/step-03"
+      ],
+      "evidenceStatus": "synthetic-fixture-only"
+    },
+    {
+      "coverageId": "creative-stage:GRAIN-02/step-04",
+      "kind": "creative-fixture-stage-reference",
+      "label": "GRAIN-02 / step-04 fixture reuse",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/0/snapshot/entities/19",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow_stage",
+          "id": "creative:workflow:GRAIN-02:step-04"
+        },
+        "revision": "1",
+        "label": "GRAIN-02 step-04",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:GRAIN-02"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:GRAIN-02:step-04",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "id": "step-04",
+          "contributor": "human",
+          "evidence": "text",
+          "position": 3,
+          "definition_hash": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293"
+        }
+      },
+      "profileId": "creative",
+      "ordinal": 3,
+      "parent": "creative-workflow:GRAIN-02",
+      "dependencies": [
+        "creative-workflow:GRAIN-02",
+        "stage:GRAIN-02/step-04"
+      ],
+      "evidenceStatus": "synthetic-fixture-only"
+    },
+    {
+      "coverageId": "creative-scenario:success",
+      "kind": "creative-fixture-scenario",
+      "label": "success",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/0",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "variant": "success",
+        "mode": "fixture",
+        "snapshot_id": "creative:snapshot:success:0",
+        "source_atlas": {
+          "path": "backrooms/catalogue/bull-atlas.v1.json",
+          "sha256": "sha256:d082d0d3ba70e628c5e2f91ac42e6ecbf506febd22d2bb6ebd719afc0993ad0c",
+          "blueprint_definition_hashes": {
+            "GRAIN-02": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293",
+            "SPLICE-01": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef"
+          }
+        },
+        "corpus_sha256": "sha256:24171933694851ad1a4020863636ebcf8247a20da1541a7b27bbb9c8695c4203",
+        "placeIds": [
+          "creative:room:commissioner",
+          "creative:room:grain",
+          "creative:room:splice",
+          "creative:room:clips",
+          "creative:room:method-destination"
+        ],
+        "eventRecords": [
+          {
+            "event_id": "creative:event:success:1",
+            "sequence": 1,
+            "occurred_at": "2026-01-01T00:00:04.000Z",
+            "recorded_at": "2026-01-01T00:00:05.000Z",
+            "sha256": "1087977186a97bbae31773cabd7ca6125c559bdee0fa2c934b53e40680ef243a",
+            "trace": {
+              "sequence": 1,
+              "meaning": "Commissioning brief is received by SPLICE; receipt does not establish completion.",
+              "occurred_at": "2026-01-01T00:00:04.000Z",
+              "recorded_at": "2026-01-01T00:00:05.000Z",
+              "quiet_until": "2026-01-01T00:00:08.000Z",
+              "event_id": "creative:event:success:1"
+            }
+          },
+          {
+            "event_id": "creative:event:success:2",
+            "sequence": 2,
+            "occurred_at": "2026-01-01T00:00:08.000Z",
+            "recorded_at": "2026-01-01T00:00:09.000Z",
+            "sha256": "0d7751cb80ca9047ab47a60571f4505ba242ada52f28a72786b8878eb5f123ce",
+            "trace": {
+              "sequence": 2,
+              "meaning": "SPLICE begins shot planning and issues independent restoration and coverage-audit tasks.",
+              "occurred_at": "2026-01-01T00:00:08.000Z",
+              "recorded_at": "2026-01-01T00:00:09.000Z",
+              "quiet_until": "2026-01-01T00:00:12.000Z",
+              "event_id": "creative:event:success:2"
+            }
+          },
+          {
+            "event_id": "creative:event:success:3",
+            "sequence": 3,
+            "occurred_at": "2026-01-01T00:00:12.000Z",
+            "recorded_at": "2026-01-01T00:00:13.000Z",
+            "sha256": "8cc4190e57f48e58949abdb243eb36adc915116c5f72c202709520210083ea1c",
+            "trace": {
+              "sequence": 3,
+              "meaning": "GRAIN and the coverage auditor begin distinct work in parallel.",
+              "occurred_at": "2026-01-01T00:00:12.000Z",
+              "recorded_at": "2026-01-01T00:00:13.000Z",
+              "quiet_until": "2026-01-01T00:00:16.000Z",
+              "event_id": "creative:event:success:3"
+            }
+          },
+          {
+            "event_id": "creative:event:success:4",
+            "sequence": 4,
+            "occurred_at": "2026-01-01T00:00:16.000Z",
+            "recorded_at": "2026-01-01T00:00:17.000Z",
+            "sha256": "a2b6d4a5104c7e29163d9db114792766d1e8c0a8aeda2347cf890986556fa454",
+            "trace": {
+              "sequence": 4,
+              "meaning": "The parallel coverage audit returns independently.",
+              "occurred_at": "2026-01-01T00:00:16.000Z",
+              "recorded_at": "2026-01-01T00:00:17.000Z",
+              "quiet_until": "2026-01-01T00:00:20.000Z",
+              "event_id": "creative:event:success:4"
+            }
+          },
+          {
+            "event_id": "creative:event:success:5",
+            "sequence": 5,
+            "occurred_at": "2026-01-01T00:00:20.000Z",
+            "recorded_at": "2026-01-01T00:00:21.000Z",
+            "sha256": "66e728531412060a581b46784c936443aefcae48d0436458c53148fb7a77045c",
+            "trace": {
+              "sequence": 5,
+              "meaning": "GRAIN returns candidate revision 1; receipt does not mean human acceptance.",
+              "occurred_at": "2026-01-01T00:00:20.000Z",
+              "recorded_at": "2026-01-01T00:00:21.000Z",
+              "quiet_until": "2026-01-01T00:00:24.000Z",
+              "event_id": "creative:event:success:5"
+            }
+          },
+          {
+            "event_id": "creative:event:success:6",
+            "sequence": 6,
+            "occurred_at": "2026-01-01T00:00:24.000Z",
+            "recorded_at": "2026-01-01T00:00:25.000Z",
+            "sha256": "3707fda58c0f0bc7a08ee30ff157b87b5da780464f6be84a088cbcd8344e3dec",
+            "trace": {
+              "sequence": 6,
+              "meaning": "The director requests correction of exact candidate revision 1.",
+              "occurred_at": "2026-01-01T00:00:24.000Z",
+              "recorded_at": "2026-01-01T00:00:25.000Z",
+              "quiet_until": "2026-01-01T00:00:28.000Z",
+              "event_id": "creative:event:success:6"
+            }
+          },
+          {
+            "event_id": "creative:event:success:7",
+            "sequence": 7,
+            "occurred_at": "2026-01-01T00:00:28.000Z",
+            "recorded_at": "2026-01-01T00:00:29.000Z",
+            "sha256": "7375c6ab95df627fa7ebcbeddbb19651abb769fd9268949482504b008855ff87",
+            "trace": {
+              "sequence": 7,
+              "meaning": "GRAIN returns a distinct candidate revision 2, still awaiting its own review.",
+              "occurred_at": "2026-01-01T00:00:28.000Z",
+              "recorded_at": "2026-01-01T00:00:29.000Z",
+              "quiet_until": "2026-01-01T00:00:32.000Z",
+              "event_id": "creative:event:success:7"
+            }
+          },
+          {
+            "event_id": "creative:event:success:8",
+            "sequence": 8,
+            "occurred_at": "2026-01-01T00:00:32.000Z",
+            "recorded_at": "2026-01-01T00:00:33.000Z",
+            "sha256": "083b50781ecb03eb7c06067b33c25391d110f130d2cef87646d9ffa254a60a24",
+            "trace": {
+              "sequence": 8,
+              "meaning": "The director accepts exact revision 2 and its mask-bound patch; the earlier approval is not reused.",
+              "occurred_at": "2026-01-01T00:00:32.000Z",
+              "recorded_at": "2026-01-01T00:00:33.000Z",
+              "quiet_until": "2026-01-01T00:00:36.000Z",
+              "event_id": "creative:event:success:8"
+            }
+          },
+          {
+            "event_id": "creative:event:success:9",
+            "sequence": 9,
+            "occurred_at": "2026-01-01T00:00:36.000Z",
+            "recorded_at": "2026-01-01T00:00:37.000Z",
+            "sha256": "fbbbb27aa2c2aeef0c1981a3c0ff9658dede540a788175a0bbd4ee592224a83b",
+            "trace": {
+              "sequence": 9,
+              "meaning": "SPLICE integrates both contributions into a distinct shot board and animatic.",
+              "occurred_at": "2026-01-01T00:00:36.000Z",
+              "recorded_at": "2026-01-01T00:00:37.000Z",
+              "quiet_until": "2026-01-01T00:00:40.000Z",
+              "event_id": "creative:event:success:9"
+            }
+          },
+          {
+            "event_id": "creative:event:success:10",
+            "sequence": 10,
+            "occurred_at": "2026-01-01T00:00:40.000Z",
+            "recorded_at": "2026-01-01T00:00:41.000Z",
+            "sha256": "b18be24b0c6ed7656a26391cf40cbed719fa22bef9ec7543bf68b37faa1058a9",
+            "trace": {
+              "sequence": 10,
+              "meaning": "The planner selects exact footage and permitted ranges for CLIPS.",
+              "occurred_at": "2026-01-01T00:00:40.000Z",
+              "recorded_at": "2026-01-01T00:00:41.000Z",
+              "quiet_until": "2026-01-01T00:00:44.000Z",
+              "event_id": "creative:event:success:10"
+            }
+          },
+          {
+            "event_id": "creative:event:success:11",
+            "sequence": 11,
+            "occurred_at": "2026-01-01T00:00:44.000Z",
+            "recorded_at": "2026-01-01T00:00:45.000Z",
+            "sha256": "6f256b9a97ccd80c1cb6b74a3435b1daff9601192d1a62cc01f8735695947cde",
+            "trace": {
+              "sequence": 11,
+              "meaning": "CLIPS begins the admitted synthetic output task.",
+              "occurred_at": "2026-01-01T00:00:44.000Z",
+              "recorded_at": "2026-01-01T00:00:45.000Z",
+              "quiet_until": "2026-01-01T00:00:48.000Z",
+              "event_id": "creative:event:success:11"
+            }
+          },
+          {
+            "event_id": "creative:event:success:12",
+            "sequence": 12,
+            "occurred_at": "2026-01-01T00:00:48.000Z",
+            "recorded_at": "2026-01-01T00:00:49.000Z",
+            "sha256": "5ef5efaadd0e27723cc407a63c2c821e9c017b38a420380d2af263423b55c8ec",
+            "trace": {
+              "sequence": 12,
+              "meaning": "CLIPS returns a playable teaser and descriptive captions; human review remains pending.",
+              "occurred_at": "2026-01-01T00:00:48.000Z",
+              "recorded_at": "2026-01-01T00:00:49.000Z",
+              "quiet_until": "2026-01-01T00:00:52.000Z",
+              "event_id": "creative:event:success:12"
+            }
+          },
+          {
+            "event_id": "creative:event:success:13",
+            "sequence": 13,
+            "occurred_at": "2026-01-01T00:00:52.000Z",
+            "recorded_at": "2026-01-01T00:00:53.000Z",
+            "sha256": "fd79445a3dce51f1ceb415aa761339c9ce265509d4d68e316174adca32fcc388",
+            "trace": {
+              "sequence": 13,
+              "meaning": "The commissioner accepts the exact teaser. Payment remains unsettled.",
+              "occurred_at": "2026-01-01T00:00:52.000Z",
+              "recorded_at": "2026-01-01T00:00:53.000Z",
+              "quiet_until": "2026-01-01T00:00:56.000Z",
+              "event_id": "creative:event:success:13"
+            }
+          },
+          {
+            "event_id": "creative:event:success:14",
+            "sequence": 14,
+            "occurred_at": "2026-01-01T00:00:56.000Z",
+            "recorded_at": "2026-01-01T00:00:57.000Z",
+            "sha256": "75c111289e83c61e7c3dfbf532ab8206c95a4f854b0ca31abf95699d3bc51d98",
+            "trace": {
+              "sequence": 14,
+              "meaning": "Independent fixture cost observations reconcile accrued obligations and remaining budget without claiming settlement.",
+              "occurred_at": "2026-01-01T00:00:56.000Z",
+              "recorded_at": "2026-01-01T00:00:57.000Z",
+              "quiet_until": "2026-01-01T00:01:00.000Z",
+              "event_id": "creative:event:success:14"
+            }
+          },
+          {
+            "event_id": "creative:event:success:15",
+            "sequence": 15,
+            "occurred_at": "2026-01-01T00:01:00.000Z",
+            "recorded_at": "2026-01-01T00:01:01.000Z",
+            "sha256": "ed7fb7fdae470f676ce25501920edf7a70ebbbca25b121be8f6492db5377f88a",
+            "trace": {
+              "sequence": 15,
+              "meaning": "The accepted restoration becomes a frozen method release with explicit rights and no inherited authority.",
+              "occurred_at": "2026-01-01T00:01:00.000Z",
+              "recorded_at": "2026-01-01T00:01:01.000Z",
+              "quiet_until": "2026-01-01T00:01:04.000Z",
+              "event_id": "creative:event:success:15"
+            }
+          },
+          {
+            "event_id": "creative:event:success:16",
+            "sequence": 16,
+            "occurred_at": "2026-01-01T00:01:04.000Z",
+            "recorded_at": "2026-01-01T00:01:05.000Z",
+            "sha256": "a940258dedb7cd1ad1d9b232903269b788069da85cc964aecce6ba877b18b553",
+            "trace": {
+              "sequence": 16,
+              "meaning": "The source live-access channel is severed; the frozen local bundle remains available.",
+              "occurred_at": "2026-01-01T00:01:04.000Z",
+              "recorded_at": "2026-01-01T00:01:05.000Z",
+              "quiet_until": "2026-01-01T00:01:08.000Z",
+              "event_id": "creative:event:success:16"
+            }
+          },
+          {
+            "event_id": "creative:event:success:17",
+            "sequence": 17,
+            "occurred_at": "2026-01-01T00:01:08.000Z",
+            "recorded_at": "2026-01-01T00:01:09.000Z",
+            "sha256": "244bf9dc4912868097dfed7c539fd19b3a0d94526d9a6fcf8148e0893d70d8b1",
+            "trace": {
+              "sequence": 17,
+              "meaning": "The inactive destination imports the frozen recipe and evaluates it on a new original without inherited authority.",
+              "occurred_at": "2026-01-01T00:01:08.000Z",
+              "recorded_at": "2026-01-01T00:01:09.000Z",
+              "quiet_until": "2026-01-01T00:01:12.000Z",
+              "event_id": "creative:event:success:17"
+            }
+          }
+        ],
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "accepted",
+          "final_output": "creative:teaser",
+          "method_imported": true,
+          "payment_settled": false,
+          "retained_obligation_atomic": "15",
+          "completed_journey": true,
+          "no_new_original_on_recovery": true
+        }
+      },
+      "profileId": "creative",
+      "dependencies": [
+        "creative-place:creative:room:commissioner",
+        "creative-place:creative:room:grain",
+        "creative-place:creative:room:splice",
+        "creative-place:creative:room:clips",
+        "creative-place:creative:room:method-destination",
+        "creative-workflow:SPLICE-01",
+        "creative-stage:SPLICE-01/step-01",
+        "creative-stage:SPLICE-01/step-02",
+        "creative-stage:SPLICE-01/step-03",
+        "creative-stage:SPLICE-01/step-04",
+        "creative-workflow:GRAIN-02",
+        "creative-stage:GRAIN-02/step-01",
+        "creative-stage:GRAIN-02/step-02",
+        "creative-stage:GRAIN-02/step-03",
+        "creative-stage:GRAIN-02/step-04"
+      ],
+      "evidenceStatus": "synthetic-fixture-only"
+    },
+    {
+      "coverageId": "creative-scenario:receiver-offline",
+      "kind": "creative-fixture-scenario",
+      "label": "receiver-offline",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/1",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "variant": "receiver-offline",
+        "mode": "fixture",
+        "snapshot_id": "creative:snapshot:receiver-offline:0",
+        "source_atlas": {
+          "path": "backrooms/catalogue/bull-atlas.v1.json",
+          "sha256": "sha256:d082d0d3ba70e628c5e2f91ac42e6ecbf506febd22d2bb6ebd719afc0993ad0c",
+          "blueprint_definition_hashes": {
+            "GRAIN-02": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293",
+            "SPLICE-01": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef"
+          }
+        },
+        "corpus_sha256": "sha256:24171933694851ad1a4020863636ebcf8247a20da1541a7b27bbb9c8695c4203",
+        "placeIds": [
+          "creative:room:commissioner",
+          "creative:room:grain",
+          "creative:room:splice",
+          "creative:room:clips",
+          "creative:room:method-destination"
+        ],
+        "eventRecords": [
+          {
+            "event_id": "creative:event:receiver-offline:1",
+            "sequence": 1,
+            "occurred_at": "2026-01-01T00:00:04.000Z",
+            "recorded_at": "2026-01-01T00:00:05.000Z",
+            "sha256": "3acc94898b4887b8d4142e3107c7cfa851dccad9a91617cce4eac5cd3d2d053c",
+            "trace": {
+              "sequence": 1,
+              "meaning": "Commissioning brief is received by SPLICE; receipt does not establish completion.",
+              "occurred_at": "2026-01-01T00:00:04.000Z",
+              "recorded_at": "2026-01-01T00:00:05.000Z",
+              "quiet_until": "2026-01-01T00:00:08.000Z",
+              "event_id": "creative:event:receiver-offline:1"
+            }
+          },
+          {
+            "event_id": "creative:event:receiver-offline:2",
+            "sequence": 2,
+            "occurred_at": "2026-01-01T00:00:08.000Z",
+            "recorded_at": "2026-01-01T00:00:09.000Z",
+            "sha256": "5d8ef7ae6e7169f611f48f5897ead4393b047892278a1f84231c1db1aba65f20",
+            "trace": {
+              "sequence": 2,
+              "meaning": "SPLICE begins shot planning and issues independent restoration and coverage-audit tasks.",
+              "occurred_at": "2026-01-01T00:00:08.000Z",
+              "recorded_at": "2026-01-01T00:00:09.000Z",
+              "quiet_until": "2026-01-01T00:00:12.000Z",
+              "event_id": "creative:event:receiver-offline:2"
+            }
+          },
+          {
+            "event_id": "creative:event:receiver-offline:3",
+            "sequence": 3,
+            "occurred_at": "2026-01-01T00:00:12.000Z",
+            "recorded_at": "2026-01-01T00:00:13.000Z",
+            "sha256": "89ad5900f3e8ac37eefec6f48e6a5f439da20cb0b648a083616fb9c90ff9bbb9",
+            "trace": {
+              "sequence": 3,
+              "meaning": "GRAIN remains disconnected. Queue is visible; no handling or return is fabricated.",
+              "occurred_at": "2026-01-01T00:00:12.000Z",
+              "recorded_at": "2026-01-01T00:00:13.000Z",
+              "quiet_until": "2026-01-01T00:00:16.000Z",
+              "event_id": "creative:event:receiver-offline:3"
+            }
+          }
+        ],
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "queued",
+          "final_output": null,
+          "method_imported": false,
+          "payment_settled": false,
+          "retained_obligation_atomic": "0",
+          "completed_journey": false,
+          "no_new_original_on_recovery": true
+        }
+      },
+      "profileId": "creative",
+      "dependencies": [
+        "creative-place:creative:room:commissioner",
+        "creative-place:creative:room:grain",
+        "creative-place:creative:room:splice",
+        "creative-place:creative:room:clips",
+        "creative-place:creative:room:method-destination",
+        "creative-workflow:SPLICE-01",
+        "creative-stage:SPLICE-01/step-01",
+        "creative-stage:SPLICE-01/step-02",
+        "creative-stage:SPLICE-01/step-03",
+        "creative-stage:SPLICE-01/step-04",
+        "creative-workflow:GRAIN-02",
+        "creative-stage:GRAIN-02/step-01",
+        "creative-stage:GRAIN-02/step-02",
+        "creative-stage:GRAIN-02/step-03",
+        "creative-stage:GRAIN-02/step-04"
+      ],
+      "evidenceStatus": "synthetic-fixture-only"
+    },
+    {
+      "coverageId": "creative-scenario:use-time-refusal",
+      "kind": "creative-fixture-scenario",
+      "label": "use-time-refusal",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/2",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "variant": "use-time-refusal",
+        "mode": "fixture",
+        "snapshot_id": "creative:snapshot:use-time-refusal:0",
+        "source_atlas": {
+          "path": "backrooms/catalogue/bull-atlas.v1.json",
+          "sha256": "sha256:d082d0d3ba70e628c5e2f91ac42e6ecbf506febd22d2bb6ebd719afc0993ad0c",
+          "blueprint_definition_hashes": {
+            "GRAIN-02": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293",
+            "SPLICE-01": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef"
+          }
+        },
+        "corpus_sha256": "sha256:24171933694851ad1a4020863636ebcf8247a20da1541a7b27bbb9c8695c4203",
+        "placeIds": [
+          "creative:room:commissioner",
+          "creative:room:grain",
+          "creative:room:splice",
+          "creative:room:clips",
+          "creative:room:method-destination"
+        ],
+        "eventRecords": [
+          {
+            "event_id": "creative:event:use-time-refusal:1",
+            "sequence": 1,
+            "occurred_at": "2026-01-01T00:00:04.000Z",
+            "recorded_at": "2026-01-01T00:00:05.000Z",
+            "sha256": "7b09539e29919af63e078332faee423b1f19816a351417cc004c03f955b155b9",
+            "trace": {
+              "sequence": 1,
+              "meaning": "Commissioning brief is received by SPLICE; receipt does not establish completion.",
+              "occurred_at": "2026-01-01T00:00:04.000Z",
+              "recorded_at": "2026-01-01T00:00:05.000Z",
+              "quiet_until": "2026-01-01T00:00:08.000Z",
+              "event_id": "creative:event:use-time-refusal:1"
+            }
+          },
+          {
+            "event_id": "creative:event:use-time-refusal:2",
+            "sequence": 2,
+            "occurred_at": "2026-01-01T00:00:08.000Z",
+            "recorded_at": "2026-01-01T00:00:09.000Z",
+            "sha256": "8f1593507964bc84f14cc7d50d4f2ecffbd2a65e7051f7a585f74afceded0170",
+            "trace": {
+              "sequence": 2,
+              "meaning": "SPLICE begins shot planning and issues independent restoration and coverage-audit tasks.",
+              "occurred_at": "2026-01-01T00:00:08.000Z",
+              "recorded_at": "2026-01-01T00:00:09.000Z",
+              "quiet_until": "2026-01-01T00:00:12.000Z",
+              "event_id": "creative:event:use-time-refusal:2"
+            }
+          },
+          {
+            "event_id": "creative:event:use-time-refusal:3",
+            "sequence": 3,
+            "occurred_at": "2026-01-01T00:00:12.000Z",
+            "recorded_at": "2026-01-01T00:00:13.000Z",
+            "sha256": "978a18a3c87c3d2c1bcc78d24f1386019bc90144fafe00d6c77c6a54730c4b1c",
+            "trace": {
+              "sequence": 3,
+              "meaning": "Use-time permission is refused before GRAIN starts work.",
+              "occurred_at": "2026-01-01T00:00:12.000Z",
+              "recorded_at": "2026-01-01T00:00:13.000Z",
+              "quiet_until": "2026-01-01T00:00:16.000Z",
+              "event_id": "creative:event:use-time-refusal:3"
+            }
+          }
+        ],
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "refused",
+          "final_output": null,
+          "method_imported": false,
+          "payment_settled": false,
+          "retained_obligation_atomic": "0",
+          "completed_journey": false,
+          "no_new_original_on_recovery": true
+        }
+      },
+      "profileId": "creative",
+      "dependencies": [
+        "creative-place:creative:room:commissioner",
+        "creative-place:creative:room:grain",
+        "creative-place:creative:room:splice",
+        "creative-place:creative:room:clips",
+        "creative-place:creative:room:method-destination",
+        "creative-workflow:SPLICE-01",
+        "creative-stage:SPLICE-01/step-01",
+        "creative-stage:SPLICE-01/step-02",
+        "creative-stage:SPLICE-01/step-03",
+        "creative-stage:SPLICE-01/step-04",
+        "creative-workflow:GRAIN-02",
+        "creative-stage:GRAIN-02/step-01",
+        "creative-stage:GRAIN-02/step-02",
+        "creative-stage:GRAIN-02/step-03",
+        "creative-stage:GRAIN-02/step-04"
+      ],
+      "evidenceStatus": "synthetic-fixture-only"
+    },
+    {
+      "coverageId": "creative-scenario:cancelled-obligation",
+      "kind": "creative-fixture-scenario",
+      "label": "cancelled-obligation",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/3",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "variant": "cancelled-obligation",
+        "mode": "fixture",
+        "snapshot_id": "creative:snapshot:cancelled-obligation:0",
+        "source_atlas": {
+          "path": "backrooms/catalogue/bull-atlas.v1.json",
+          "sha256": "sha256:d082d0d3ba70e628c5e2f91ac42e6ecbf506febd22d2bb6ebd719afc0993ad0c",
+          "blueprint_definition_hashes": {
+            "GRAIN-02": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293",
+            "SPLICE-01": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef"
+          }
+        },
+        "corpus_sha256": "sha256:24171933694851ad1a4020863636ebcf8247a20da1541a7b27bbb9c8695c4203",
+        "placeIds": [
+          "creative:room:commissioner",
+          "creative:room:grain",
+          "creative:room:splice",
+          "creative:room:clips",
+          "creative:room:method-destination"
+        ],
+        "eventRecords": [
+          {
+            "event_id": "creative:event:cancelled-obligation:1",
+            "sequence": 1,
+            "occurred_at": "2026-01-01T00:00:04.000Z",
+            "recorded_at": "2026-01-01T00:00:05.000Z",
+            "sha256": "5ba43a84c3461fe5e56ca7ba8f706974d75ee425b2e3db25a8b3b3d619091ff8",
+            "trace": {
+              "sequence": 1,
+              "meaning": "Commissioning brief is received by SPLICE; receipt does not establish completion.",
+              "occurred_at": "2026-01-01T00:00:04.000Z",
+              "recorded_at": "2026-01-01T00:00:05.000Z",
+              "quiet_until": "2026-01-01T00:00:08.000Z",
+              "event_id": "creative:event:cancelled-obligation:1"
+            }
+          },
+          {
+            "event_id": "creative:event:cancelled-obligation:2",
+            "sequence": 2,
+            "occurred_at": "2026-01-01T00:00:08.000Z",
+            "recorded_at": "2026-01-01T00:00:09.000Z",
+            "sha256": "b42a8a41fd63f2e0aef9398a324ce5d0997f26da90202b3ddc7ea7c7359d6781",
+            "trace": {
+              "sequence": 2,
+              "meaning": "SPLICE begins shot planning and issues independent restoration and coverage-audit tasks.",
+              "occurred_at": "2026-01-01T00:00:08.000Z",
+              "recorded_at": "2026-01-01T00:00:09.000Z",
+              "quiet_until": "2026-01-01T00:00:12.000Z",
+              "event_id": "creative:event:cancelled-obligation:2"
+            }
+          },
+          {
+            "event_id": "creative:event:cancelled-obligation:3",
+            "sequence": 3,
+            "occurred_at": "2026-01-01T00:00:12.000Z",
+            "recorded_at": "2026-01-01T00:00:13.000Z",
+            "sha256": "686f144d35e9961b9a3264dac7cd384cb44b485d6f5de296aa9edf1f07feb63b",
+            "trace": {
+              "sequence": 3,
+              "meaning": "GRAIN and the coverage auditor begin distinct work in parallel.",
+              "occurred_at": "2026-01-01T00:00:12.000Z",
+              "recorded_at": "2026-01-01T00:00:13.000Z",
+              "quiet_until": "2026-01-01T00:00:16.000Z",
+              "event_id": "creative:event:cancelled-obligation:3"
+            }
+          },
+          {
+            "event_id": "creative:event:cancelled-obligation:4",
+            "sequence": 4,
+            "occurred_at": "2026-01-01T00:00:16.000Z",
+            "recorded_at": "2026-01-01T00:00:17.000Z",
+            "sha256": "401062fe43506a1da44814c3e533bbc06058efe639eedf42d74be1d0670d034e",
+            "trace": {
+              "sequence": 4,
+              "meaning": "A retained cost observation records work already accrued.",
+              "occurred_at": "2026-01-01T00:00:16.000Z",
+              "recorded_at": "2026-01-01T00:00:17.000Z",
+              "quiet_until": "2026-01-01T00:00:20.000Z",
+              "event_id": "creative:event:cancelled-obligation:4"
+            }
+          },
+          {
+            "event_id": "creative:event:cancelled-obligation:5",
+            "sequence": 5,
+            "occurred_at": "2026-01-01T00:00:20.000Z",
+            "recorded_at": "2026-01-01T00:00:21.000Z",
+            "sha256": "40a622524146f3267c6ee8d28a839b758e948b034ef48410f323232dbd3cf80b",
+            "trace": {
+              "sequence": 5,
+              "meaning": "Explicit cancellation stops the original task; the accrued obligation remains.",
+              "occurred_at": "2026-01-01T00:00:20.000Z",
+              "recorded_at": "2026-01-01T00:00:21.000Z",
+              "quiet_until": "2026-01-01T00:00:24.000Z",
+              "event_id": "creative:event:cancelled-obligation:5"
+            }
+          }
+        ],
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "cancelled",
+          "final_output": null,
+          "method_imported": false,
+          "payment_settled": false,
+          "retained_obligation_atomic": "3",
+          "completed_journey": false,
+          "no_new_original_on_recovery": true
+        }
+      },
+      "profileId": "creative",
+      "dependencies": [
+        "creative-place:creative:room:commissioner",
+        "creative-place:creative:room:grain",
+        "creative-place:creative:room:splice",
+        "creative-place:creative:room:clips",
+        "creative-place:creative:room:method-destination",
+        "creative-workflow:SPLICE-01",
+        "creative-stage:SPLICE-01/step-01",
+        "creative-stage:SPLICE-01/step-02",
+        "creative-stage:SPLICE-01/step-03",
+        "creative-stage:SPLICE-01/step-04",
+        "creative-workflow:GRAIN-02",
+        "creative-stage:GRAIN-02/step-01",
+        "creative-stage:GRAIN-02/step-02",
+        "creative-stage:GRAIN-02/step-03",
+        "creative-stage:GRAIN-02/step-04"
+      ],
+      "evidenceStatus": "synthetic-fixture-only"
+    },
+    {
+      "coverageId": "creative-scenario:corrupted-return",
+      "kind": "creative-fixture-scenario",
+      "label": "corrupted-return",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/4",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "variant": "corrupted-return",
+        "mode": "fixture",
+        "snapshot_id": "creative:snapshot:corrupted-return:0",
+        "source_atlas": {
+          "path": "backrooms/catalogue/bull-atlas.v1.json",
+          "sha256": "sha256:d082d0d3ba70e628c5e2f91ac42e6ecbf506febd22d2bb6ebd719afc0993ad0c",
+          "blueprint_definition_hashes": {
+            "GRAIN-02": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293",
+            "SPLICE-01": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef"
+          }
+        },
+        "corpus_sha256": "sha256:24171933694851ad1a4020863636ebcf8247a20da1541a7b27bbb9c8695c4203",
+        "placeIds": [
+          "creative:room:commissioner",
+          "creative:room:grain",
+          "creative:room:splice",
+          "creative:room:clips",
+          "creative:room:method-destination"
+        ],
+        "eventRecords": [
+          {
+            "event_id": "creative:event:corrupted-return:1",
+            "sequence": 1,
+            "occurred_at": "2026-01-01T00:00:04.000Z",
+            "recorded_at": "2026-01-01T00:00:05.000Z",
+            "sha256": "0c79cb9cee42e891880ad7713801d93d8a19dcb18d66f245480def5754df42b3",
+            "trace": {
+              "sequence": 1,
+              "meaning": "Commissioning brief is received by SPLICE; receipt does not establish completion.",
+              "occurred_at": "2026-01-01T00:00:04.000Z",
+              "recorded_at": "2026-01-01T00:00:05.000Z",
+              "quiet_until": "2026-01-01T00:00:08.000Z",
+              "event_id": "creative:event:corrupted-return:1"
+            }
+          },
+          {
+            "event_id": "creative:event:corrupted-return:2",
+            "sequence": 2,
+            "occurred_at": "2026-01-01T00:00:08.000Z",
+            "recorded_at": "2026-01-01T00:00:09.000Z",
+            "sha256": "09ab539226b8d1f2ecc9413affd1d5a8c62704560e17305f63a1f2fb3412a563",
+            "trace": {
+              "sequence": 2,
+              "meaning": "SPLICE begins shot planning and issues independent restoration and coverage-audit tasks.",
+              "occurred_at": "2026-01-01T00:00:08.000Z",
+              "recorded_at": "2026-01-01T00:00:09.000Z",
+              "quiet_until": "2026-01-01T00:00:12.000Z",
+              "event_id": "creative:event:corrupted-return:2"
+            }
+          },
+          {
+            "event_id": "creative:event:corrupted-return:3",
+            "sequence": 3,
+            "occurred_at": "2026-01-01T00:00:12.000Z",
+            "recorded_at": "2026-01-01T00:00:13.000Z",
+            "sha256": "c4cf8aa0b8a80d7fda7921a72c25ced2a94b32113ec796834d14273d8033c720",
+            "trace": {
+              "sequence": 3,
+              "meaning": "GRAIN and the coverage auditor begin distinct work in parallel.",
+              "occurred_at": "2026-01-01T00:00:12.000Z",
+              "recorded_at": "2026-01-01T00:00:13.000Z",
+              "quiet_until": "2026-01-01T00:00:16.000Z",
+              "event_id": "creative:event:corrupted-return:3"
+            }
+          },
+          {
+            "event_id": "creative:event:corrupted-return:4",
+            "sequence": 4,
+            "occurred_at": "2026-01-01T00:00:16.000Z",
+            "recorded_at": "2026-01-01T00:00:17.000Z",
+            "sha256": "aa68d724d7f5b0d1076a6b9b0d99bcbf4549c1ad6c3708c779242036e3265fd4",
+            "trace": {
+              "sequence": 4,
+              "meaning": "A returned packet fails the byte digest check; no artifact or review is accepted.",
+              "occurred_at": "2026-01-01T00:00:16.000Z",
+              "recorded_at": "2026-01-01T00:00:17.000Z",
+              "quiet_until": "2026-01-01T00:00:20.000Z",
+              "event_id": "creative:event:corrupted-return:4"
+            }
+          }
+        ],
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "failed",
+          "final_output": null,
+          "method_imported": false,
+          "payment_settled": false,
+          "retained_obligation_atomic": "0",
+          "completed_journey": false,
+          "no_new_original_on_recovery": true
+        }
+      },
+      "profileId": "creative",
+      "dependencies": [
+        "creative-place:creative:room:commissioner",
+        "creative-place:creative:room:grain",
+        "creative-place:creative:room:splice",
+        "creative-place:creative:room:clips",
+        "creative-place:creative:room:method-destination",
+        "creative-workflow:SPLICE-01",
+        "creative-stage:SPLICE-01/step-01",
+        "creative-stage:SPLICE-01/step-02",
+        "creative-stage:SPLICE-01/step-03",
+        "creative-stage:SPLICE-01/step-04",
+        "creative-workflow:GRAIN-02",
+        "creative-stage:GRAIN-02/step-01",
+        "creative-stage:GRAIN-02/step-02",
+        "creative-stage:GRAIN-02/step-03",
+        "creative-stage:GRAIN-02/step-04"
+      ],
+      "evidenceStatus": "synthetic-fixture-only"
+    },
+    {
+      "coverageId": "creative-scenario:lost-response",
+      "kind": "creative-fixture-scenario",
+      "label": "lost-response",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/5",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "variant": "lost-response",
+        "mode": "fixture",
+        "snapshot_id": "creative:snapshot:lost-response:0",
+        "source_atlas": {
+          "path": "backrooms/catalogue/bull-atlas.v1.json",
+          "sha256": "sha256:d082d0d3ba70e628c5e2f91ac42e6ecbf506febd22d2bb6ebd719afc0993ad0c",
+          "blueprint_definition_hashes": {
+            "GRAIN-02": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293",
+            "SPLICE-01": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef"
+          }
+        },
+        "corpus_sha256": "sha256:24171933694851ad1a4020863636ebcf8247a20da1541a7b27bbb9c8695c4203",
+        "placeIds": [
+          "creative:room:commissioner",
+          "creative:room:grain",
+          "creative:room:splice",
+          "creative:room:clips",
+          "creative:room:method-destination"
+        ],
+        "eventRecords": [
+          {
+            "event_id": "creative:event:lost-response:1",
+            "sequence": 1,
+            "occurred_at": "2026-01-01T00:00:04.000Z",
+            "recorded_at": "2026-01-01T00:00:05.000Z",
+            "sha256": "d1256bd4ebe5213aaebf665fdfd8b2f5b1ece0f7ccfa438607c7b43aea58b392",
+            "trace": {
+              "sequence": 1,
+              "meaning": "Commissioning brief is received by SPLICE; receipt does not establish completion.",
+              "occurred_at": "2026-01-01T00:00:04.000Z",
+              "recorded_at": "2026-01-01T00:00:05.000Z",
+              "quiet_until": "2026-01-01T00:00:08.000Z",
+              "event_id": "creative:event:lost-response:1"
+            }
+          },
+          {
+            "event_id": "creative:event:lost-response:2",
+            "sequence": 2,
+            "occurred_at": "2026-01-01T00:00:08.000Z",
+            "recorded_at": "2026-01-01T00:00:09.000Z",
+            "sha256": "2a7e6b44d89c1209017280e3576bb0c5c7069897624c6c3adebf019c05f82713",
+            "trace": {
+              "sequence": 2,
+              "meaning": "SPLICE begins shot planning and issues independent restoration and coverage-audit tasks.",
+              "occurred_at": "2026-01-01T00:00:08.000Z",
+              "recorded_at": "2026-01-01T00:00:09.000Z",
+              "quiet_until": "2026-01-01T00:00:12.000Z",
+              "event_id": "creative:event:lost-response:2"
+            }
+          },
+          {
+            "event_id": "creative:event:lost-response:3",
+            "sequence": 3,
+            "occurred_at": "2026-01-01T00:00:12.000Z",
+            "recorded_at": "2026-01-01T00:00:13.000Z",
+            "sha256": "831778c9a0bf5a57df51cc0f773029054e7ad44e9e9ce9086e6b2f601694e2bd",
+            "trace": {
+              "sequence": 3,
+              "meaning": "GRAIN and the coverage auditor begin distinct work in parallel.",
+              "occurred_at": "2026-01-01T00:00:12.000Z",
+              "recorded_at": "2026-01-01T00:00:13.000Z",
+              "quiet_until": "2026-01-01T00:00:16.000Z",
+              "event_id": "creative:event:lost-response:3"
+            }
+          },
+          {
+            "event_id": "creative:event:lost-response:4",
+            "sequence": 4,
+            "occurred_at": "2026-01-01T00:00:16.000Z",
+            "recorded_at": "2026-01-01T00:00:17.000Z",
+            "sha256": "6ee39589b68f9e5d72a66181c0b495ee703e06c25dc7972e40ef07b49d9c2e6a",
+            "trace": {
+              "sequence": 4,
+              "meaning": "The handling response is lost. The original stays unknown and is not relaunched.",
+              "occurred_at": "2026-01-01T00:00:16.000Z",
+              "recorded_at": "2026-01-01T00:00:17.000Z",
+              "quiet_until": "2026-01-01T00:00:20.000Z",
+              "event_id": "creative:event:lost-response:4"
+            }
+          },
+          {
+            "event_id": "creative:event:lost-response:5",
+            "sequence": 5,
+            "occurred_at": "2026-01-01T00:00:13.000Z",
+            "recorded_at": "2026-01-01T00:00:21.000Z",
+            "sha256": "5760bb8b6918061592fec9dd14eb088ddd770ce824f9a36ea1cefefd5f0b12ca",
+            "trace": {
+              "sequence": 5,
+              "meaning": "A later retained observation recovers the same execution original.",
+              "occurred_at": "2026-01-01T00:00:13.000Z",
+              "recorded_at": "2026-01-01T00:00:21.000Z",
+              "quiet_until": "2026-01-01T00:00:24.000Z",
+              "event_id": "creative:event:lost-response:5"
+            }
+          },
+          {
+            "event_id": "creative:event:lost-response:6",
+            "sequence": 6,
+            "occurred_at": "2026-01-01T00:00:24.000Z",
+            "recorded_at": "2026-01-01T00:00:25.000Z",
+            "sha256": "1ccf005bda9e328dfbb0252f353af65b65a6736a422216d410adfddf66c9e4ef",
+            "trace": {
+              "sequence": 6,
+              "meaning": "The parallel coverage audit returns independently.",
+              "occurred_at": "2026-01-01T00:00:24.000Z",
+              "recorded_at": "2026-01-01T00:00:25.000Z",
+              "quiet_until": "2026-01-01T00:00:28.000Z",
+              "event_id": "creative:event:lost-response:6"
+            }
+          },
+          {
+            "event_id": "creative:event:lost-response:7",
+            "sequence": 7,
+            "occurred_at": "2026-01-01T00:00:28.000Z",
+            "recorded_at": "2026-01-01T00:00:29.000Z",
+            "sha256": "49eb4f995935da43ae4db727abec2aa653045bc4db3e58bb6753c5f78df27b5a",
+            "trace": {
+              "sequence": 7,
+              "meaning": "GRAIN returns candidate revision 1; receipt does not mean human acceptance.",
+              "occurred_at": "2026-01-01T00:00:28.000Z",
+              "recorded_at": "2026-01-01T00:00:29.000Z",
+              "quiet_until": "2026-01-01T00:00:32.000Z",
+              "event_id": "creative:event:lost-response:7"
+            }
+          },
+          {
+            "event_id": "creative:event:lost-response:8",
+            "sequence": 8,
+            "occurred_at": "2026-01-01T00:00:32.000Z",
+            "recorded_at": "2026-01-01T00:00:33.000Z",
+            "sha256": "b9c8aa574575b8090a6cc489e413b8983334fb0a6b4a6d373e2cc6418915998b",
+            "trace": {
+              "sequence": 8,
+              "meaning": "The director requests correction of exact candidate revision 1.",
+              "occurred_at": "2026-01-01T00:00:32.000Z",
+              "recorded_at": "2026-01-01T00:00:33.000Z",
+              "quiet_until": "2026-01-01T00:00:36.000Z",
+              "event_id": "creative:event:lost-response:8"
+            }
+          },
+          {
+            "event_id": "creative:event:lost-response:9",
+            "sequence": 9,
+            "occurred_at": "2026-01-01T00:00:36.000Z",
+            "recorded_at": "2026-01-01T00:00:37.000Z",
+            "sha256": "c0357568e6947c19dc404328e9e22750350b4aa7eb27c62968374bd55ee8f6eb",
+            "trace": {
+              "sequence": 9,
+              "meaning": "GRAIN returns a distinct candidate revision 2, still awaiting its own review.",
+              "occurred_at": "2026-01-01T00:00:36.000Z",
+              "recorded_at": "2026-01-01T00:00:37.000Z",
+              "quiet_until": "2026-01-01T00:00:40.000Z",
+              "event_id": "creative:event:lost-response:9"
+            }
+          },
+          {
+            "event_id": "creative:event:lost-response:10",
+            "sequence": 10,
+            "occurred_at": "2026-01-01T00:00:40.000Z",
+            "recorded_at": "2026-01-01T00:00:41.000Z",
+            "sha256": "6e1732bab5e6eb3983bda7e56165f1421689c5c48fac6f2874b681fa1daf5e95",
+            "trace": {
+              "sequence": 10,
+              "meaning": "The director accepts exact revision 2 and its mask-bound patch; the earlier approval is not reused.",
+              "occurred_at": "2026-01-01T00:00:40.000Z",
+              "recorded_at": "2026-01-01T00:00:41.000Z",
+              "quiet_until": "2026-01-01T00:00:44.000Z",
+              "event_id": "creative:event:lost-response:10"
+            }
+          },
+          {
+            "event_id": "creative:event:lost-response:11",
+            "sequence": 11,
+            "occurred_at": "2026-01-01T00:00:44.000Z",
+            "recorded_at": "2026-01-01T00:00:45.000Z",
+            "sha256": "4d250af49b48daf1c14d6f770aeae2b129378c5c78465b927388a8bd89fc7209",
+            "trace": {
+              "sequence": 11,
+              "meaning": "SPLICE integrates both contributions into a distinct shot board and animatic.",
+              "occurred_at": "2026-01-01T00:00:44.000Z",
+              "recorded_at": "2026-01-01T00:00:45.000Z",
+              "quiet_until": "2026-01-01T00:00:48.000Z",
+              "event_id": "creative:event:lost-response:11"
+            }
+          },
+          {
+            "event_id": "creative:event:lost-response:12",
+            "sequence": 12,
+            "occurred_at": "2026-01-01T00:00:48.000Z",
+            "recorded_at": "2026-01-01T00:00:49.000Z",
+            "sha256": "9837cec23a57d357f1f8a9c09f9b68941a325482241cbd98a71fc8868ea31c05",
+            "trace": {
+              "sequence": 12,
+              "meaning": "The planner selects exact footage and permitted ranges for CLIPS.",
+              "occurred_at": "2026-01-01T00:00:48.000Z",
+              "recorded_at": "2026-01-01T00:00:49.000Z",
+              "quiet_until": "2026-01-01T00:00:52.000Z",
+              "event_id": "creative:event:lost-response:12"
+            }
+          },
+          {
+            "event_id": "creative:event:lost-response:13",
+            "sequence": 13,
+            "occurred_at": "2026-01-01T00:00:52.000Z",
+            "recorded_at": "2026-01-01T00:00:53.000Z",
+            "sha256": "50decf313b787ec11ce919c5f60b5d9c6331a5c54871e0f112f319b0549b1038",
+            "trace": {
+              "sequence": 13,
+              "meaning": "CLIPS begins the admitted synthetic output task.",
+              "occurred_at": "2026-01-01T00:00:52.000Z",
+              "recorded_at": "2026-01-01T00:00:53.000Z",
+              "quiet_until": "2026-01-01T00:00:56.000Z",
+              "event_id": "creative:event:lost-response:13"
+            }
+          },
+          {
+            "event_id": "creative:event:lost-response:14",
+            "sequence": 14,
+            "occurred_at": "2026-01-01T00:00:56.000Z",
+            "recorded_at": "2026-01-01T00:00:57.000Z",
+            "sha256": "491a9cd949ee65c8158ee1a44e99805325ccd473342761f2c011f423b9cd8b81",
+            "trace": {
+              "sequence": 14,
+              "meaning": "CLIPS returns a playable teaser and descriptive captions; human review remains pending.",
+              "occurred_at": "2026-01-01T00:00:56.000Z",
+              "recorded_at": "2026-01-01T00:00:57.000Z",
+              "quiet_until": "2026-01-01T00:01:00.000Z",
+              "event_id": "creative:event:lost-response:14"
+            }
+          },
+          {
+            "event_id": "creative:event:lost-response:15",
+            "sequence": 15,
+            "occurred_at": "2026-01-01T00:01:00.000Z",
+            "recorded_at": "2026-01-01T00:01:01.000Z",
+            "sha256": "ce5ad9c064b7c3a4f34f259ac39f6eacf07c9b4fc784624e01d74b1aeabbbdbb",
+            "trace": {
+              "sequence": 15,
+              "meaning": "The commissioner accepts the exact teaser. Payment remains unsettled.",
+              "occurred_at": "2026-01-01T00:01:00.000Z",
+              "recorded_at": "2026-01-01T00:01:01.000Z",
+              "quiet_until": "2026-01-01T00:01:04.000Z",
+              "event_id": "creative:event:lost-response:15"
+            }
+          },
+          {
+            "event_id": "creative:event:lost-response:16",
+            "sequence": 16,
+            "occurred_at": "2026-01-01T00:01:04.000Z",
+            "recorded_at": "2026-01-01T00:01:05.000Z",
+            "sha256": "3b0f88f1b1a58b1ebaa4cd8eeaa3fedec59a85d8c3778839f6c19ed626be198c",
+            "trace": {
+              "sequence": 16,
+              "meaning": "Independent fixture cost observations reconcile accrued obligations and remaining budget without claiming settlement.",
+              "occurred_at": "2026-01-01T00:01:04.000Z",
+              "recorded_at": "2026-01-01T00:01:05.000Z",
+              "quiet_until": "2026-01-01T00:01:08.000Z",
+              "event_id": "creative:event:lost-response:16"
+            }
+          },
+          {
+            "event_id": "creative:event:lost-response:17",
+            "sequence": 17,
+            "occurred_at": "2026-01-01T00:01:08.000Z",
+            "recorded_at": "2026-01-01T00:01:09.000Z",
+            "sha256": "fbd91cac909863ab52a9794a358ec274caf09e02877e7496fc046eeeb68305f3",
+            "trace": {
+              "sequence": 17,
+              "meaning": "The accepted restoration becomes a frozen method release with explicit rights and no inherited authority.",
+              "occurred_at": "2026-01-01T00:01:08.000Z",
+              "recorded_at": "2026-01-01T00:01:09.000Z",
+              "quiet_until": "2026-01-01T00:01:12.000Z",
+              "event_id": "creative:event:lost-response:17"
+            }
+          },
+          {
+            "event_id": "creative:event:lost-response:18",
+            "sequence": 18,
+            "occurred_at": "2026-01-01T00:01:12.000Z",
+            "recorded_at": "2026-01-01T00:01:13.000Z",
+            "sha256": "42a4a3a43e1348b9423d5f6fd66837cfb6c34cad4e06e024eb0ad1ae482fb2aa",
+            "trace": {
+              "sequence": 18,
+              "meaning": "The source live-access channel is severed; the frozen local bundle remains available.",
+              "occurred_at": "2026-01-01T00:01:12.000Z",
+              "recorded_at": "2026-01-01T00:01:13.000Z",
+              "quiet_until": "2026-01-01T00:01:16.000Z",
+              "event_id": "creative:event:lost-response:18"
+            }
+          },
+          {
+            "event_id": "creative:event:lost-response:19",
+            "sequence": 19,
+            "occurred_at": "2026-01-01T00:01:16.000Z",
+            "recorded_at": "2026-01-01T00:01:17.000Z",
+            "sha256": "4845cc8df3a1e9468a96ad07850f0f2c8924bfb0c33b324a62ca97edd4f65c3b",
+            "trace": {
+              "sequence": 19,
+              "meaning": "The inactive destination imports the frozen recipe and evaluates it on a new original without inherited authority.",
+              "occurred_at": "2026-01-01T00:01:16.000Z",
+              "recorded_at": "2026-01-01T00:01:17.000Z",
+              "quiet_until": "2026-01-01T00:01:20.000Z",
+              "event_id": "creative:event:lost-response:19"
+            }
+          }
+        ],
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "accepted",
+          "final_output": "creative:teaser",
+          "method_imported": true,
+          "payment_settled": false,
+          "retained_obligation_atomic": "15",
+          "completed_journey": true,
+          "no_new_original_on_recovery": true
+        }
+      },
+      "profileId": "creative",
+      "dependencies": [
+        "creative-place:creative:room:commissioner",
+        "creative-place:creative:room:grain",
+        "creative-place:creative:room:splice",
+        "creative-place:creative:room:clips",
+        "creative-place:creative:room:method-destination",
+        "creative-workflow:SPLICE-01",
+        "creative-stage:SPLICE-01/step-01",
+        "creative-stage:SPLICE-01/step-02",
+        "creative-stage:SPLICE-01/step-03",
+        "creative-stage:SPLICE-01/step-04",
+        "creative-workflow:GRAIN-02",
+        "creative-stage:GRAIN-02/step-01",
+        "creative-stage:GRAIN-02/step-02",
+        "creative-stage:GRAIN-02/step-03",
+        "creative-stage:GRAIN-02/step-04"
+      ],
+      "evidenceStatus": "synthetic-fixture-only"
+    },
+    {
+      "coverageId": "creative-scenario:unknown-reconciliation",
+      "kind": "creative-fixture-scenario",
+      "label": "unknown-reconciliation",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/6",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "variant": "unknown-reconciliation",
+        "mode": "fixture",
+        "snapshot_id": "creative:snapshot:unknown-reconciliation:0",
+        "source_atlas": {
+          "path": "backrooms/catalogue/bull-atlas.v1.json",
+          "sha256": "sha256:d082d0d3ba70e628c5e2f91ac42e6ecbf506febd22d2bb6ebd719afc0993ad0c",
+          "blueprint_definition_hashes": {
+            "GRAIN-02": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293",
+            "SPLICE-01": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef"
+          }
+        },
+        "corpus_sha256": "sha256:24171933694851ad1a4020863636ebcf8247a20da1541a7b27bbb9c8695c4203",
+        "placeIds": [
+          "creative:room:commissioner",
+          "creative:room:grain",
+          "creative:room:splice",
+          "creative:room:clips",
+          "creative:room:method-destination"
+        ],
+        "eventRecords": [
+          {
+            "event_id": "creative:event:unknown-reconciliation:1",
+            "sequence": 1,
+            "occurred_at": "2026-01-01T00:00:04.000Z",
+            "recorded_at": "2026-01-01T00:00:05.000Z",
+            "sha256": "db2a18a5e75c20be4f283376a6f2b901a19be71be263a6c3d618c0e0d24a411a",
+            "trace": {
+              "sequence": 1,
+              "meaning": "Commissioning brief is received by SPLICE; receipt does not establish completion.",
+              "occurred_at": "2026-01-01T00:00:04.000Z",
+              "recorded_at": "2026-01-01T00:00:05.000Z",
+              "quiet_until": "2026-01-01T00:00:08.000Z",
+              "event_id": "creative:event:unknown-reconciliation:1"
+            }
+          },
+          {
+            "event_id": "creative:event:unknown-reconciliation:2",
+            "sequence": 2,
+            "occurred_at": "2026-01-01T00:00:08.000Z",
+            "recorded_at": "2026-01-01T00:00:09.000Z",
+            "sha256": "da37cc882d0cbccfee1f5ecd1f7009c60e58f47463d39ed82f70f3d14d21de20",
+            "trace": {
+              "sequence": 2,
+              "meaning": "SPLICE begins shot planning and issues independent restoration and coverage-audit tasks.",
+              "occurred_at": "2026-01-01T00:00:08.000Z",
+              "recorded_at": "2026-01-01T00:00:09.000Z",
+              "quiet_until": "2026-01-01T00:00:12.000Z",
+              "event_id": "creative:event:unknown-reconciliation:2"
+            }
+          },
+          {
+            "event_id": "creative:event:unknown-reconciliation:3",
+            "sequence": 3,
+            "occurred_at": "2026-01-01T00:00:12.000Z",
+            "recorded_at": "2026-01-01T00:00:13.000Z",
+            "sha256": "283d59d298c008ccfab742b298f916c68f3e769a63f044d4f233e573fe0172aa",
+            "trace": {
+              "sequence": 3,
+              "meaning": "GRAIN and the coverage auditor begin distinct work in parallel.",
+              "occurred_at": "2026-01-01T00:00:12.000Z",
+              "recorded_at": "2026-01-01T00:00:13.000Z",
+              "quiet_until": "2026-01-01T00:00:16.000Z",
+              "event_id": "creative:event:unknown-reconciliation:3"
+            }
+          },
+          {
+            "event_id": "creative:event:unknown-reconciliation:4",
+            "sequence": 4,
+            "occurred_at": "2026-01-01T00:00:16.000Z",
+            "recorded_at": "2026-01-01T00:00:17.000Z",
+            "sha256": "52e370f50442e1bca0b915d4271376aa3aca9eb33c68d04940bb0f363f46491f",
+            "trace": {
+              "sequence": 4,
+              "meaning": "The handling response is lost. The original stays unknown and is not relaunched.",
+              "occurred_at": "2026-01-01T00:00:16.000Z",
+              "recorded_at": "2026-01-01T00:00:17.000Z",
+              "quiet_until": "2026-01-01T00:00:20.000Z",
+              "event_id": "creative:event:unknown-reconciliation:4"
+            }
+          },
+          {
+            "event_id": "creative:event:unknown-reconciliation:5",
+            "sequence": 5,
+            "occurred_at": "2026-01-01T00:00:20.000Z",
+            "recorded_at": "2026-01-01T00:00:21.000Z",
+            "sha256": "2c4d8f1ee3ca3e94d9384b5b0e01f9d170ddef743d9b60deb7aaf5863f7bce41",
+            "trace": {
+              "sequence": 5,
+              "meaning": "The source still cannot reconcile the original. No output, child or successful packet is invented.",
+              "occurred_at": "2026-01-01T00:00:20.000Z",
+              "recorded_at": "2026-01-01T00:00:21.000Z",
+              "quiet_until": "2026-01-01T00:00:24.000Z",
+              "event_id": "creative:event:unknown-reconciliation:5"
+            }
+          }
+        ],
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "unknown",
+          "final_output": null,
+          "method_imported": false,
+          "payment_settled": false,
+          "retained_obligation_atomic": "0",
+          "completed_journey": false,
+          "no_new_original_on_recovery": true
+        }
+      },
+      "profileId": "creative",
+      "dependencies": [
+        "creative-place:creative:room:commissioner",
+        "creative-place:creative:room:grain",
+        "creative-place:creative:room:splice",
+        "creative-place:creative:room:clips",
+        "creative-place:creative:room:method-destination",
+        "creative-workflow:SPLICE-01",
+        "creative-stage:SPLICE-01/step-01",
+        "creative-stage:SPLICE-01/step-02",
+        "creative-stage:SPLICE-01/step-03",
+        "creative-stage:SPLICE-01/step-04",
+        "creative-workflow:GRAIN-02",
+        "creative-stage:GRAIN-02/step-01",
+        "creative-stage:GRAIN-02/step-02",
+        "creative-stage:GRAIN-02/step-03",
+        "creative-stage:GRAIN-02/step-04"
+      ],
+      "evidenceStatus": "synthetic-fixture-only"
+    },
+    {
+      "coverageId": "creative-scenario:method-import-severed",
+      "kind": "creative-fixture-scenario",
+      "label": "method-import-severed",
+      "source": {
+        "id": "creative",
+        "pointer": "/scenarios/7",
+        "sha256": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29"
+      },
+      "sourceRecord": {
+        "variant": "method-import-severed",
+        "mode": "fixture",
+        "snapshot_id": "creative:snapshot:method-import-severed:0",
+        "source_atlas": {
+          "path": "backrooms/catalogue/bull-atlas.v1.json",
+          "sha256": "sha256:d082d0d3ba70e628c5e2f91ac42e6ecbf506febd22d2bb6ebd719afc0993ad0c",
+          "blueprint_definition_hashes": {
+            "GRAIN-02": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293",
+            "SPLICE-01": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef"
+          }
+        },
+        "corpus_sha256": "sha256:24171933694851ad1a4020863636ebcf8247a20da1541a7b27bbb9c8695c4203",
+        "placeIds": [
+          "creative:room:commissioner",
+          "creative:room:grain",
+          "creative:room:splice",
+          "creative:room:clips",
+          "creative:room:method-destination"
+        ],
+        "eventRecords": [
+          {
+            "event_id": "creative:event:method-import-severed:1",
+            "sequence": 1,
+            "occurred_at": "2026-01-01T00:00:04.000Z",
+            "recorded_at": "2026-01-01T00:00:05.000Z",
+            "sha256": "04a18eba4073d82e5594e1c8e8425f1c41902f96c9e258e878709e472df4b306",
+            "trace": {
+              "sequence": 1,
+              "meaning": "Commissioning brief is received by SPLICE; receipt does not establish completion.",
+              "occurred_at": "2026-01-01T00:00:04.000Z",
+              "recorded_at": "2026-01-01T00:00:05.000Z",
+              "quiet_until": "2026-01-01T00:00:08.000Z",
+              "event_id": "creative:event:method-import-severed:1"
+            }
+          },
+          {
+            "event_id": "creative:event:method-import-severed:2",
+            "sequence": 2,
+            "occurred_at": "2026-01-01T00:00:08.000Z",
+            "recorded_at": "2026-01-01T00:00:09.000Z",
+            "sha256": "2ca44a70756b1d8ddf281f0b92ba738eb50be0867dfcb1deac9de6325de559b7",
+            "trace": {
+              "sequence": 2,
+              "meaning": "SPLICE begins shot planning and issues independent restoration and coverage-audit tasks.",
+              "occurred_at": "2026-01-01T00:00:08.000Z",
+              "recorded_at": "2026-01-01T00:00:09.000Z",
+              "quiet_until": "2026-01-01T00:00:12.000Z",
+              "event_id": "creative:event:method-import-severed:2"
+            }
+          },
+          {
+            "event_id": "creative:event:method-import-severed:3",
+            "sequence": 3,
+            "occurred_at": "2026-01-01T00:00:12.000Z",
+            "recorded_at": "2026-01-01T00:00:13.000Z",
+            "sha256": "96935af0e599247cd3806f5cc538afcf0aa440f74baaa783a41eb8d2ca7b112d",
+            "trace": {
+              "sequence": 3,
+              "meaning": "GRAIN and the coverage auditor begin distinct work in parallel.",
+              "occurred_at": "2026-01-01T00:00:12.000Z",
+              "recorded_at": "2026-01-01T00:00:13.000Z",
+              "quiet_until": "2026-01-01T00:00:16.000Z",
+              "event_id": "creative:event:method-import-severed:3"
+            }
+          },
+          {
+            "event_id": "creative:event:method-import-severed:4",
+            "sequence": 4,
+            "occurred_at": "2026-01-01T00:00:16.000Z",
+            "recorded_at": "2026-01-01T00:00:17.000Z",
+            "sha256": "f03ed89ba615acfbde4ce71a9132148b8ab343e3d16be49738d96da97a96d9f1",
+            "trace": {
+              "sequence": 4,
+              "meaning": "The parallel coverage audit returns independently.",
+              "occurred_at": "2026-01-01T00:00:16.000Z",
+              "recorded_at": "2026-01-01T00:00:17.000Z",
+              "quiet_until": "2026-01-01T00:00:20.000Z",
+              "event_id": "creative:event:method-import-severed:4"
+            }
+          },
+          {
+            "event_id": "creative:event:method-import-severed:5",
+            "sequence": 5,
+            "occurred_at": "2026-01-01T00:00:20.000Z",
+            "recorded_at": "2026-01-01T00:00:21.000Z",
+            "sha256": "89ab6c3d908577b7d0d30f2186ab90438ba575c81aa0ddcd1908eec8f3a192db",
+            "trace": {
+              "sequence": 5,
+              "meaning": "GRAIN returns candidate revision 1; receipt does not mean human acceptance.",
+              "occurred_at": "2026-01-01T00:00:20.000Z",
+              "recorded_at": "2026-01-01T00:00:21.000Z",
+              "quiet_until": "2026-01-01T00:00:24.000Z",
+              "event_id": "creative:event:method-import-severed:5"
+            }
+          },
+          {
+            "event_id": "creative:event:method-import-severed:6",
+            "sequence": 6,
+            "occurred_at": "2026-01-01T00:00:24.000Z",
+            "recorded_at": "2026-01-01T00:00:25.000Z",
+            "sha256": "8c3cfb41dea6d7ea40e9e9edff6940a92e7c5acae11172ae927e721ba90461ba",
+            "trace": {
+              "sequence": 6,
+              "meaning": "The director requests correction of exact candidate revision 1.",
+              "occurred_at": "2026-01-01T00:00:24.000Z",
+              "recorded_at": "2026-01-01T00:00:25.000Z",
+              "quiet_until": "2026-01-01T00:00:28.000Z",
+              "event_id": "creative:event:method-import-severed:6"
+            }
+          },
+          {
+            "event_id": "creative:event:method-import-severed:7",
+            "sequence": 7,
+            "occurred_at": "2026-01-01T00:00:28.000Z",
+            "recorded_at": "2026-01-01T00:00:29.000Z",
+            "sha256": "53a1f43133203fff000896a1c1269e9062ea3166438b7b354b826c33db62b9f0",
+            "trace": {
+              "sequence": 7,
+              "meaning": "GRAIN returns a distinct candidate revision 2, still awaiting its own review.",
+              "occurred_at": "2026-01-01T00:00:28.000Z",
+              "recorded_at": "2026-01-01T00:00:29.000Z",
+              "quiet_until": "2026-01-01T00:00:32.000Z",
+              "event_id": "creative:event:method-import-severed:7"
+            }
+          },
+          {
+            "event_id": "creative:event:method-import-severed:8",
+            "sequence": 8,
+            "occurred_at": "2026-01-01T00:00:32.000Z",
+            "recorded_at": "2026-01-01T00:00:33.000Z",
+            "sha256": "3c59d4c9e2581f5bcc6f810aa94c156aadcc1042f2c02e9edbad4998190a067a",
+            "trace": {
+              "sequence": 8,
+              "meaning": "The director accepts exact revision 2 and its mask-bound patch; the earlier approval is not reused.",
+              "occurred_at": "2026-01-01T00:00:32.000Z",
+              "recorded_at": "2026-01-01T00:00:33.000Z",
+              "quiet_until": "2026-01-01T00:00:36.000Z",
+              "event_id": "creative:event:method-import-severed:8"
+            }
+          },
+          {
+            "event_id": "creative:event:method-import-severed:9",
+            "sequence": 9,
+            "occurred_at": "2026-01-01T00:00:36.000Z",
+            "recorded_at": "2026-01-01T00:00:37.000Z",
+            "sha256": "cb45a3e46f8089abcee679d17019bdd85349f1528933e8cbf72f102cb7ef290e",
+            "trace": {
+              "sequence": 9,
+              "meaning": "SPLICE integrates both contributions into a distinct shot board and animatic.",
+              "occurred_at": "2026-01-01T00:00:36.000Z",
+              "recorded_at": "2026-01-01T00:00:37.000Z",
+              "quiet_until": "2026-01-01T00:00:40.000Z",
+              "event_id": "creative:event:method-import-severed:9"
+            }
+          },
+          {
+            "event_id": "creative:event:method-import-severed:10",
+            "sequence": 10,
+            "occurred_at": "2026-01-01T00:00:40.000Z",
+            "recorded_at": "2026-01-01T00:00:41.000Z",
+            "sha256": "817eb88eee6f261a6cd19981de284e486714f8bd190ba71905741b01671908c6",
+            "trace": {
+              "sequence": 10,
+              "meaning": "The planner selects exact footage and permitted ranges for CLIPS.",
+              "occurred_at": "2026-01-01T00:00:40.000Z",
+              "recorded_at": "2026-01-01T00:00:41.000Z",
+              "quiet_until": "2026-01-01T00:00:44.000Z",
+              "event_id": "creative:event:method-import-severed:10"
+            }
+          },
+          {
+            "event_id": "creative:event:method-import-severed:11",
+            "sequence": 11,
+            "occurred_at": "2026-01-01T00:00:44.000Z",
+            "recorded_at": "2026-01-01T00:00:45.000Z",
+            "sha256": "4eac0d05ec6f1334e3854b9fae939b18d280ef4684205bfa00caadb00b33cdd4",
+            "trace": {
+              "sequence": 11,
+              "meaning": "CLIPS begins the admitted synthetic output task.",
+              "occurred_at": "2026-01-01T00:00:44.000Z",
+              "recorded_at": "2026-01-01T00:00:45.000Z",
+              "quiet_until": "2026-01-01T00:00:48.000Z",
+              "event_id": "creative:event:method-import-severed:11"
+            }
+          },
+          {
+            "event_id": "creative:event:method-import-severed:12",
+            "sequence": 12,
+            "occurred_at": "2026-01-01T00:00:48.000Z",
+            "recorded_at": "2026-01-01T00:00:49.000Z",
+            "sha256": "ad74872130326c3165e68bada309362715fe7e11cfc023b4146981d355ecd549",
+            "trace": {
+              "sequence": 12,
+              "meaning": "CLIPS returns a playable teaser and descriptive captions; human review remains pending.",
+              "occurred_at": "2026-01-01T00:00:48.000Z",
+              "recorded_at": "2026-01-01T00:00:49.000Z",
+              "quiet_until": "2026-01-01T00:00:52.000Z",
+              "event_id": "creative:event:method-import-severed:12"
+            }
+          },
+          {
+            "event_id": "creative:event:method-import-severed:13",
+            "sequence": 13,
+            "occurred_at": "2026-01-01T00:00:52.000Z",
+            "recorded_at": "2026-01-01T00:00:53.000Z",
+            "sha256": "741294e53a2a79d6ec364f7f651706495d0d3cedb3467df75260be2b25d53b7f",
+            "trace": {
+              "sequence": 13,
+              "meaning": "The commissioner accepts the exact teaser. Payment remains unsettled.",
+              "occurred_at": "2026-01-01T00:00:52.000Z",
+              "recorded_at": "2026-01-01T00:00:53.000Z",
+              "quiet_until": "2026-01-01T00:00:56.000Z",
+              "event_id": "creative:event:method-import-severed:13"
+            }
+          },
+          {
+            "event_id": "creative:event:method-import-severed:14",
+            "sequence": 14,
+            "occurred_at": "2026-01-01T00:00:56.000Z",
+            "recorded_at": "2026-01-01T00:00:57.000Z",
+            "sha256": "d083e0bf87cf0c81a7bfc6142dc3437d973cd3752ccdb1677f01ce68fa13d10a",
+            "trace": {
+              "sequence": 14,
+              "meaning": "Independent fixture cost observations reconcile accrued obligations and remaining budget without claiming settlement.",
+              "occurred_at": "2026-01-01T00:00:56.000Z",
+              "recorded_at": "2026-01-01T00:00:57.000Z",
+              "quiet_until": "2026-01-01T00:01:00.000Z",
+              "event_id": "creative:event:method-import-severed:14"
+            }
+          },
+          {
+            "event_id": "creative:event:method-import-severed:15",
+            "sequence": 15,
+            "occurred_at": "2026-01-01T00:01:00.000Z",
+            "recorded_at": "2026-01-01T00:01:01.000Z",
+            "sha256": "91053f3d539a0c51351942ddb9ea7b11dc9e5fa494705db5b097cd8b15b2bdff",
+            "trace": {
+              "sequence": 15,
+              "meaning": "The accepted restoration becomes a frozen method release with explicit rights and no inherited authority.",
+              "occurred_at": "2026-01-01T00:01:00.000Z",
+              "recorded_at": "2026-01-01T00:01:01.000Z",
+              "quiet_until": "2026-01-01T00:01:04.000Z",
+              "event_id": "creative:event:method-import-severed:15"
+            }
+          },
+          {
+            "event_id": "creative:event:method-import-severed:16",
+            "sequence": 16,
+            "occurred_at": "2026-01-01T00:01:04.000Z",
+            "recorded_at": "2026-01-01T00:01:05.000Z",
+            "sha256": "00a26ca33801d0b5baebc335a8237efcf5d2f762dd505cbb9782ba0b75295d90",
+            "trace": {
+              "sequence": 16,
+              "meaning": "The source live-access channel is severed; the frozen local bundle remains available.",
+              "occurred_at": "2026-01-01T00:01:04.000Z",
+              "recorded_at": "2026-01-01T00:01:05.000Z",
+              "quiet_until": "2026-01-01T00:01:08.000Z",
+              "event_id": "creative:event:method-import-severed:16"
+            }
+          },
+          {
+            "event_id": "creative:event:method-import-severed:17",
+            "sequence": 17,
+            "occurred_at": "2026-01-01T00:01:08.000Z",
+            "recorded_at": "2026-01-01T00:01:09.000Z",
+            "sha256": "1d9ed0aa57560795e97e920ef53fa1ed75fa841ea6a7c03f5c72d5b5b73e897e",
+            "trace": {
+              "sequence": 17,
+              "meaning": "The inactive destination imports the frozen recipe and evaluates it on a new original without inherited authority.",
+              "occurred_at": "2026-01-01T00:01:08.000Z",
+              "recorded_at": "2026-01-01T00:01:09.000Z",
+              "quiet_until": "2026-01-01T00:01:12.000Z",
+              "event_id": "creative:event:method-import-severed:17"
+            }
+          }
+        ],
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "accepted",
+          "final_output": "creative:teaser",
+          "method_imported": true,
+          "payment_settled": false,
+          "retained_obligation_atomic": "15",
+          "completed_journey": true,
+          "no_new_original_on_recovery": true
+        }
+      },
+      "profileId": "creative",
+      "dependencies": [
+        "creative-place:creative:room:commissioner",
+        "creative-place:creative:room:grain",
+        "creative-place:creative:room:splice",
+        "creative-place:creative:room:clips",
+        "creative-place:creative:room:method-destination",
+        "creative-workflow:SPLICE-01",
+        "creative-stage:SPLICE-01/step-01",
+        "creative-stage:SPLICE-01/step-02",
+        "creative-stage:SPLICE-01/step-03",
+        "creative-stage:SPLICE-01/step-04",
+        "creative-workflow:GRAIN-02",
+        "creative-stage:GRAIN-02/step-01",
+        "creative-stage:GRAIN-02/step-02",
+        "creative-stage:GRAIN-02/step-03",
+        "creative-stage:GRAIN-02/step-04"
+      ],
+      "evidenceStatus": "synthetic-fixture-only"
+    },
+    {
+      "coverageId": "diagnostic:world-contract-v1",
+      "kind": "contract-conformance-input",
+      "label": "World-contract diagnostic fixtures",
+      "source": {
+        "id": "diagnostic",
+        "pointer": "/",
+        "sha256": "49a79bd95649625c0633979e49e6aa2187d7cb925d21499764795da6be9b9147"
+      },
+      "sourceRecord": {
+        "format": "observatory-contract-pins/v1",
+        "baseline_commit": "edb8cf250ac7003b630d1f606ce3bcce4937f767",
+        "inputs": [
+          {
+            "path": "web/assets/world.json",
+            "sha256": "3b2c6e41eca96bd055c26c18bcfe4baa806e4637166ec963f41279c3aa747152"
+          },
+          {
+            "path": "web/assets/diagram-projection.json",
+            "sha256": "7b060194a4f0c6451d888bb96489f0619b896567049010e4ed26af578402fec5"
+          },
+          {
+            "path": "fixtures/world-contract-v1/synthetic-initial.json",
+            "sha256": "ea2bb20e591388c032400f14627f27e019cac93d175719f7a18106eaf27b1793"
+          }
+        ],
+        "synthetic_canonical_sha256": "3609c79be0249b941b2189ce080b269de0d70722f04eadf4e0dc871367f25b5f"
+      },
+      "profileId": "diagnostic",
+      "evidenceStatus": "diagnostic-conformance-only",
+      "excludedFromWorldPlaceCensus": true,
+      "exclusionReason": "Synthetic room:a, room:b and blueprint:shared exercise contract identity boundaries. They are diagnostic inputs, not planned campuses, Backrooms or installed services.",
+      "guard": {
+        "path": "scripts/check-world-contract.mjs",
+        "issueId": 828
+      }
     }
   ],
   "relations": [
@@ -24498,6 +27204,102 @@
       "to": "native:CLIPS-00",
       "type": "same-label-reference",
       "evidence": "Historical demonstration label only; source identities, state and effects remain separate.",
+      "ownerIssue": 828
+    },
+    {
+      "id": "creative-fixture-blueprint-reference/creative-place:creative:room:grain/blueprint:GRAIN-02",
+      "from": "creative-place:creative:room:grain",
+      "to": "blueprint:GRAIN-02",
+      "type": "creative-fixture-blueprint-reference",
+      "evidence": "Explicit synthetic fixture instance copies this exact blueprint definition; no native installation or asset binding is inferred.",
+      "ownerIssue": 828
+    },
+    {
+      "id": "creative-fixture-blueprint-reference/creative-place:creative:room:splice/blueprint:SPLICE-01",
+      "from": "creative-place:creative:room:splice",
+      "to": "blueprint:SPLICE-01",
+      "type": "creative-fixture-blueprint-reference",
+      "evidence": "Explicit synthetic fixture instance copies this exact blueprint definition; no native installation or asset binding is inferred.",
+      "ownerIssue": 828
+    },
+    {
+      "id": "creative-fixture-blueprint-reference/creative-workflow:SPLICE-01/blueprint:SPLICE-01",
+      "from": "creative-workflow:SPLICE-01",
+      "to": "blueprint:SPLICE-01",
+      "type": "creative-fixture-blueprint-reference",
+      "evidence": "Exact definition hash and complete ordered stage reuse; synthetic execution observations do not qualify native workflow stages.",
+      "ownerIssue": 828
+    },
+    {
+      "id": "creative-fixture-stage-reference/creative-stage:SPLICE-01/step-01/stage:SPLICE-01/step-01",
+      "from": "creative-stage:SPLICE-01/step-01",
+      "to": "stage:SPLICE-01/step-01",
+      "type": "creative-fixture-stage-reference",
+      "evidence": "Exact source stage identity, order, contributor and evidence kind preserved in every creative timeline.",
+      "ownerIssue": 828
+    },
+    {
+      "id": "creative-fixture-stage-reference/creative-stage:SPLICE-01/step-02/stage:SPLICE-01/step-02",
+      "from": "creative-stage:SPLICE-01/step-02",
+      "to": "stage:SPLICE-01/step-02",
+      "type": "creative-fixture-stage-reference",
+      "evidence": "Exact source stage identity, order, contributor and evidence kind preserved in every creative timeline.",
+      "ownerIssue": 828
+    },
+    {
+      "id": "creative-fixture-stage-reference/creative-stage:SPLICE-01/step-03/stage:SPLICE-01/step-03",
+      "from": "creative-stage:SPLICE-01/step-03",
+      "to": "stage:SPLICE-01/step-03",
+      "type": "creative-fixture-stage-reference",
+      "evidence": "Exact source stage identity, order, contributor and evidence kind preserved in every creative timeline.",
+      "ownerIssue": 828
+    },
+    {
+      "id": "creative-fixture-stage-reference/creative-stage:SPLICE-01/step-04/stage:SPLICE-01/step-04",
+      "from": "creative-stage:SPLICE-01/step-04",
+      "to": "stage:SPLICE-01/step-04",
+      "type": "creative-fixture-stage-reference",
+      "evidence": "Exact source stage identity, order, contributor and evidence kind preserved in every creative timeline.",
+      "ownerIssue": 828
+    },
+    {
+      "id": "creative-fixture-blueprint-reference/creative-workflow:GRAIN-02/blueprint:GRAIN-02",
+      "from": "creative-workflow:GRAIN-02",
+      "to": "blueprint:GRAIN-02",
+      "type": "creative-fixture-blueprint-reference",
+      "evidence": "Exact definition hash and complete ordered stage reuse; synthetic execution observations do not qualify native workflow stages.",
+      "ownerIssue": 828
+    },
+    {
+      "id": "creative-fixture-stage-reference/creative-stage:GRAIN-02/step-01/stage:GRAIN-02/step-01",
+      "from": "creative-stage:GRAIN-02/step-01",
+      "to": "stage:GRAIN-02/step-01",
+      "type": "creative-fixture-stage-reference",
+      "evidence": "Exact source stage identity, order, contributor and evidence kind preserved in every creative timeline.",
+      "ownerIssue": 828
+    },
+    {
+      "id": "creative-fixture-stage-reference/creative-stage:GRAIN-02/step-02/stage:GRAIN-02/step-02",
+      "from": "creative-stage:GRAIN-02/step-02",
+      "to": "stage:GRAIN-02/step-02",
+      "type": "creative-fixture-stage-reference",
+      "evidence": "Exact source stage identity, order, contributor and evidence kind preserved in every creative timeline.",
+      "ownerIssue": 828
+    },
+    {
+      "id": "creative-fixture-stage-reference/creative-stage:GRAIN-02/step-03/stage:GRAIN-02/step-03",
+      "from": "creative-stage:GRAIN-02/step-03",
+      "to": "stage:GRAIN-02/step-03",
+      "type": "creative-fixture-stage-reference",
+      "evidence": "Exact source stage identity, order, contributor and evidence kind preserved in every creative timeline.",
+      "ownerIssue": 828
+    },
+    {
+      "id": "creative-fixture-stage-reference/creative-stage:GRAIN-02/step-04/stage:GRAIN-02/step-04",
+      "from": "creative-stage:GRAIN-02/step-04",
+      "to": "stage:GRAIN-02/step-04",
+      "type": "creative-fixture-stage-reference",
+      "evidence": "Exact source stage identity, order, contributor and evidence kind preserved in every creative timeline.",
       "ownerIssue": 828
     }
   ]

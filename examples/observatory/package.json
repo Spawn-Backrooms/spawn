@@ -1,6 +1,6 @@
 {
   "name": "@spawn/observatory",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
@@ -16,7 +16,10 @@
     "vendor": "node scripts/vendor-runtime.mjs",
     "vendor:check": "node scripts/vendor-runtime.mjs --check",
     "assets:prepare": "node scripts/prepare-assets.mjs",
-    "assets:split": "node scripts/split-model.mjs"
+    "assets:split": "node scripts/split-model.mjs",
+    "check:contract": "node scripts/check-world-contract.mjs",
+    "check:fixture": "node scripts/check-creative-fixture.mjs",
+    "check:ownership": "node scripts/check-ownership.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "4.2.1",
@@ -25,5 +28,11 @@
     "meshoptimizer": "0.24.0",
     "sharp": "0.35.6",
     "three": "0.180.0"
+  },
+  "exports": {
+    "./contract": {
+      "types": "./web/contracts/types.d.ts",
+      "default": "./web/contracts/index.js"
+    }
   }
 }

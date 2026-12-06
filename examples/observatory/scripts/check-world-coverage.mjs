@@ -80,6 +80,9 @@ function validateOwnershipAndReferences(register) {
       assert(['blueprint', 'native-directory-reference'].includes(records.get(record.to)?.kind), `request target mismatch ${record.coverageId}`);
       assert(record.evidenceStatus === 'declared-request-only', `request evidence overclaim ${record.coverageId}`);
     }
+    if (record.kind.startsWith('creative-fixture-')) assert(record.evidenceStatus === 'synthetic-fixture-only' && register.profiles[record.profileId].ownerIssue === 842, `creative fixture evidence/ownership overclaim ${record.coverageId}`);
+    if (record.kind === 'creative-fixture-stage-reference') assert(records.get(record.parent)?.kind === 'creative-fixture-workflow' && Number.isSafeInteger(record.ordinal), `creative stage parent mismatch ${record.coverageId}`);
+    if (record.kind === 'contract-conformance-input') assert(record.excludedFromWorldPlaceCensus === true && record.evidenceStatus === 'diagnostic-conformance-only' && register.profiles[record.profileId].ownerIssue === 828, `diagnostic fixture census overclaim ${record.coverageId}`);
   }
   inspectMappings(register.denominators, 'denominators');
   const seenRelations = new Set();
@@ -93,7 +96,9 @@ function validateOwnershipAndReferences(register) {
       (relation.type === 'same-label-reference' && ['platform-seed', 'native-art-proposal', 'source-fixture', 'historical-demo-room'].includes(from.kind) && ['blueprint', 'native-directory-reference'].includes(to.kind)) ||
       (relation.type === 'proposed-visual-family' && from.kind === 'subject-district' && to.kind === 'shell-family') ||
       (relation.type === 'fixture-uses-proposed-family' && from.kind === 'source-fixture' && ['shell-family', 'private-variant'].includes(to.kind)) ||
-      (relation.type === 'architectural-label-reference' && from.kind === 'delivered-architectural-master' && to.kind === 'blueprint')
+      (relation.type === 'architectural-label-reference' && from.kind === 'delivered-architectural-master' && to.kind === 'blueprint') ||
+      (relation.type === 'creative-fixture-blueprint-reference' && ['creative-fixture-place', 'creative-fixture-workflow'].includes(from.kind) && to.kind === 'blueprint') ||
+      (relation.type === 'creative-fixture-stage-reference' && from.kind === 'creative-fixture-stage-reference' && to.kind === 'workflow-stage')
     );
     assert(valid, `identity/family/variant conflation in relation ${relation.id}`);
   }

@@ -1,5 +1,6 @@
 // Exact orthographic projection of the authored architecture for devices where
 // WebGL is unavailable. Camera movement here is pan/zoom, never 3D orbit.
+import { joinIllustrativeDiagram } from './contracts/world-selectors.js';
 const GREEN = '#4cffa9';
 const COPPER = '#b47b4d';
 const ROUTE_WINDOWS = [[0.08, 0.28], [0.28, 0.50], [0.58, 0.80]];
@@ -531,6 +532,7 @@ export async function createDiagram({
     });
     [projection, architecturalImage] = await Promise.all([projectionPromise, loadImage(imageUrl)]);
     if (!(projection.width > 0 && projection.height > 0 && projection.buildings?.length)) throw new Error('The architectural projection is incomplete.');
+    projection = joinIllustrativeDiagram(data, projection);
     for (const building of projection.buildings) buildings.set(building.id, building);
     if (data?.buildings?.length && data.buildings.some(building => !buildings.has(building.id))) throw new Error('The diagram is missing an architectural model.');
     onProgress(0.9);

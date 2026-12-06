@@ -1,3 +1,7 @@
+import { adaptIllustrativeWorld, illustrativeAssetRef } from './adapters/illustrative.js';
+import { applySnapshot } from './contracts/world-state.js';
+import { resolveSelection, selectIllustrativeWorld } from './contracts/world-selectors.js';
+
 const $ = (id) => document.getElementById(id);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -24,6 +28,7 @@ const state = {
   time: 0, playing: false, ready: false, mode: '3d',
 };
 let data;
+let worldState;
 let scene;
 let loadAttempt = 0;
 let clockFrame = 0;
@@ -69,6 +74,8 @@ function openInspector(open, focus = false) {
 }
 
 function setSelected(id, { showDetails = false, announceChange = true } = {}) {
+  const selected = worldState && resolveSelection(worldState, { visibility_scope_ref: worldState.snapshot.visibility_scope_ref, ref: illustrativeAssetRef(id), port: state.port });
+  if (!selected) return;
   const building = data?.buildings.find((b) => b.id === id);
   if (!building) return;
   state.selected = id;
@@ -391,8 +398,8 @@ async function boot() {
     if (!data) {
       const response = await fetch('./assets/world.json');
       if (!response.ok) throw new Error('World manifest unavailable');
-      data = await response.json();
-      if (!Array.isArray(data.buildings) || data.buildings.length !== 4 || !Array.isArray(data.workRoutes)) throw new Error('World manifest is invalid');
+      worldState = applySnapshot(null, adaptIllustrativeWorld(await response.json()));
+      data = selectIllustrativeWorld(worldState);
       restoreURL();
       buildLabels();
       renderInspector();

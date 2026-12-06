@@ -1,0 +1,75 @@
+{
+  "schema_version": "creative-media-verification/1",
+  "mode": "fixture",
+  "checked_at": "2026-12-06T23:01:22.179Z",
+  "corpus_sha256": "sha256:24171933694851ad1a4020863636ebcf8247a20da1541a7b27bbb9c8695c4203",
+  "toolchain": {
+    "path": "generate-corpus.mjs",
+    "node": "v24.22.3",
+    "ffmpeg": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "reproducibility": "PNG/JSON bytes are deterministic. WebM bytes are deterministic with the recorded FFmpeg/libvpx toolchain; verify manifest changes for a different encoder."
+  },
+  "rebuild": {
+    "performed": true,
+    "separate_temporary_directory": true,
+    "artifacts_compared": 19,
+    "all_bytes_identical": true,
+    "manifest_bytes_identical": true
+  },
+  "decode": {
+    "command": "ffmpeg -hide_banner -v error -i <file> -f null -",
+    "probe_command": "ffprobe -v error -count_frames -show_entries stream=codec_name,width,height,nb_read_frames:format=duration -of json <file>",
+    "files": [
+      {
+        "path": "artifacts/source-footage.webm",
+        "sha256": "sha256:20f50fd2f0350e0272b0900905055aebbdb5edc47d1dc9428a228527d5211681",
+        "codec": "vp9",
+        "width": 320,
+        "height": 180,
+        "decoded_frames": 100,
+        "duration_ms": 10000,
+        "exit_code": 0,
+        "stderr": ""
+      },
+      {
+        "path": "artifacts/animatic.webm",
+        "sha256": "sha256:625b266769254e1d20d2cc48c9ffd8ed07c7b48b6c4f4627edfec69a0b058280",
+        "codec": "vp9",
+        "width": 320,
+        "height": 180,
+        "decoded_frames": 100,
+        "duration_ms": 10000,
+        "exit_code": 0,
+        "stderr": ""
+      },
+      {
+        "path": "artifacts/teaser.webm",
+        "sha256": "sha256:6c2e9452c4afc47e51e39c5da0563a91ad6d1b18c38abde580c366036b8ca736",
+        "codec": "vp9",
+        "width": 320,
+        "height": 180,
+        "decoded_frames": 30,
+        "duration_ms": 3000,
+        "exit_code": 0,
+        "stderr": ""
+      }
+    ]
+  },
+  "derivation": {
+    "command": "ffmpeg -i <source> -vf trim=start=2:end=5,setpts=PTS-STARTPTS -an -fps_mode passthrough -pix_fmt yuv420p -f rawvideo pipe:1; compare all bytes with decoded teaser",
+    "source_sha256": "sha256:625b266769254e1d20d2cc48c9ffd8ed07c7b48b6c4f4627edfec69a0b058280",
+    "output_sha256": "sha256:6c2e9452c4afc47e51e39c5da0563a91ad6d1b18c38abde580c366036b8ca736",
+    "selection_sha256": "sha256:d6f35e57c75c8baf2c6354668f8686697d53aabc881b6de62c9790b16b64623f",
+    "start_ms": 2000,
+    "end_ms": 5000,
+    "pixel_format": "yuv420p",
+    "decoded_bytes": 2592000,
+    "decoded_source_slice_sha256": "sha256:ab4914c745ddf7204ed4e406abd1d16691ff911068125ab6e802c545f7e2d514",
+    "decoded_output_sha256": "sha256:ab4914c745ddf7204ed4e406abd1d16691ff911068125ab6e802c545f7e2d514",
+    "equal": true
+  },
+  "limitations": [
+    "Retained local codec decoding, exact decoded range derivation and reproducibility evidence; browser playback and composed-interface acceptance remain separate.",
+    "Ordinary checks require no FFmpeg."
+  ]
+}

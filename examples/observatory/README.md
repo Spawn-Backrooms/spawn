@@ -21,7 +21,21 @@ Open **http://127.0.0.1:4173/**. The committed runtime and model parts are suffi
 npm run check
 ```
 
-`check` validates the delivered assets and contracts, including actual Meshopt decoding, local HTTP delivery, verified model reassembly, the production-pack source inventory, root-scoped geometry bindings and source-pinned world coverage. `npm run check:coverage` checks the register, source pins and readable matrix alone. `npm test` runs the geometry, inventory, coverage and HTTP/model-delivery regressions during development. These commands do not establish visual correctness or GPU performance in a browser.
+`check` validates the delivered assets and contracts, including actual Meshopt decoding, local HTTP delivery, verified model reassembly, the production-pack source inventory, root-scoped geometry bindings, source-pinned world coverage, package ownership, atomic world state and the complete creative-work fixture. `npm run check:coverage` checks the register, source pins and readable matrix alone. `npm test` runs the contract, fixture, ownership, geometry, inventory, coverage and HTTP/model-delivery regressions during development. These commands do not establish visual correctness or GPU performance in a browser.
+
+## Shared world contract and creative fixture
+
+The [versioned world contract](WORLD-CONTRACT.md) keeps architectural assets, blueprints, installed rooms, service revisions and visual representations distinct. The existing viewer now receives its DOM, 3D and diagram data through one validated normalized projection. Its four authored buildings, sixteen ports, geometry and illustrative appearance remain preserved.
+
+The [creative-work fixture](fixtures/creative-work-v1/README.md) provides the next implementation input: five purposeful synthetic places, exact GRAIN/SPLICE workflow stages, eight deterministic success/failure timelines, real bundled image/video artifacts and a local frozen-method evaluation. It runs through the same state contract and preserves fixture disclosure. Its new places and artifact inspectors are not yet mounted into the spatial viewer.
+
+```sh
+npm run check:contract
+npm run check:fixture
+node scripts/check-creative-fixture.mjs --scenario success --cursor 9
+```
+
+[OWNERSHIP.md](OWNERSHIP.md) records current change direction, path classification, retention checks and the pending public-canonical/native adoption decision. [DECISIONS.md](DECISIONS.md) keeps approved direction, proposals and unresolved inputs separate. Neither local conformance nor a synthetic decision creates native execution or financial authority.
 
 
 ## Explore
@@ -83,6 +97,10 @@ The [world coverage register](WORLD-COVERAGE.md) keeps the complete public atlas
 - `web/scene.js`: primary Three.js renderer and camera interaction.
 - `web/diagram.js`: Canvas2D diagram fallback.
 - `web/model-asset.js`: verified model-part download and exact GLB reassembly.
+- `web/contracts/`, `web/adapters/`: versioned records, normalized state, shared selectors and explicit illustrative/synthetic adapters.
+- `fixtures/creative-work-v1/`: complete deterministic work journey, source-pinned workflow stages, generated media and expected projections.
+- `fixtures/world-contract-v1/`: diagnostic conformance data and immutable source pins; not an additional production room roster.
+- `ownership/`: classified paths, source decisions and immutable-baseline retention evidence.
 - `web/assets/`: compressed model parts, delivery manifest, world contract, fallback projections, and architectural renders.
 - `web/vendor/`: locally bundled runtime and complete third-party notices.
 - `authoring/`: procedural sources, exact reference input, supplied font/license, and rebuild receipts.

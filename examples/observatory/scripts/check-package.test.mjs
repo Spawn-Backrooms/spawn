@@ -37,6 +37,13 @@ test('clean-clone HTTP preview serves the real entry point, modules and model pa
   const manifest = JSON.parse(await readFile(new URL('../web/assets/model-parts.json', import.meta.url), 'utf8'));
   for (const [url, type] of [
     ['/app.js', 'text/javascript'],
+    ['/contracts/index.js', 'text/javascript'],
+    ['/contracts/world-contract.js', 'text/javascript'],
+    ['/contracts/world-state.js', 'text/javascript'],
+    ['/contracts/world-selectors.js', 'text/javascript'],
+    ['/contracts/sha256.js', 'text/javascript'],
+    ['/contracts/world-snapshot.schema.json', 'application/json'],
+    ['/adapters/illustrative.js', 'text/javascript'],
     ['/assets/world.json', 'application/json'],
     ['/assets/model-parts.json', 'application/json'],
     [`/assets/${manifest.parts[0].file}`, 'application/octet-stream'],

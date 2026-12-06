@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { resolve, dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
 import test from 'node:test';
 import {
   buildCoverage, loadCoverageInputs, packageRoot, parseHistoricalCanvas, parseSources,
@@ -25,7 +26,7 @@ const reject = (change, expected = /world-coverage|source-lock|source-scope/) =>
 test('full pinned source census passes with separate identities and owned unknowns', async () => {
   const result = await checkWorldCoverage();
   assert.equal(result.status, 'pass');
-  assert.equal(result.sourceFiles, 7);
+  assert.equal(result.sourceFiles, 9);
   assert.equal(result.denominators.blueprints, 100);
   assert.equal(result.denominators.stages, 325);
   assert.equal(result.denominators.requests, 101);
@@ -40,6 +41,14 @@ test('full pinned source census passes with separate identities and owned unknow
   assert.equal(result.denominators.historicalEconomicPairs, 8);
   assert.equal(result.denominators.historicalFirewallPairs, 4);
   assert.equal(original.sourceMetadata.historicalCanvas.executed, false);
+  assert.equal(result.denominators.creativeFixturePlaces, 5);
+  assert.equal(result.denominators.creativeFixtureScenarios, 8);
+  assert.equal(result.denominators.creativeFixtureWorkflows, 2);
+  assert.equal(result.denominators.creativeFixtureStageReferences, 8);
+  assert.equal(result.denominators.creativeFixtureEvents, 73);
+  assert.equal(result.denominators.diagnosticSubregisters, 1);
+  assert.equal(original.gaps.find(g=>g.id==='commissioning-place').status,'unavailable');
+  assert.equal(original.sourceMetadata.diagnosticConformance.excludedFromWorldPlaceCensus,true);
 });
 
 test('deterministic regeneration preserves pins and the complete readable register', () => {
@@ -96,6 +105,7 @@ test('reviewed source-pin edit still requires semantic regeneration', () => reje
   c.bytes.atlas = Buffer.from(JSON.stringify(atlas));
   const pin = c.lock.files.find(f => f.id === 'atlas');
   pin.sha256 = sha256(c.bytes.atlas); pin.byteLength = c.bytes.atlas.length;
+  reviseCreativePin(c, source => source.scenarios.forEach(scenario => { scenario.source_atlas.sha256 = `sha256:${pin.sha256}`; }));
 }, /source or contract drift/));
 test('source lock cannot change a path or duplicate a source', () => {
   reject(c => { c.lock.files[0].path = '../outside.json'; }, /wrong path/);
@@ -162,3 +172,43 @@ test('fresh source projection refuses dangling declared endpoints and duplicated
   assert.throws(() => buildCoverage(duplicate, sourceInput.lock), /duplicate identity/);
 });
 test('readable matrix omissions fail without writing generated files', () => reject(c => { c.markdown = c.markdown.replace('EMBER-51', 'OMITTED-51'); }, /readable matrix is stale/));
+
+test('creative place and scenario coverage rows cannot disappear',()=>{
+  reject(c=>{c.register.records=c.register.records.filter(r=>r.coverageId!=='creative-place:creative:room:commissioner');},/dangling dependency/);
+  reject(c=>{c.register.records=c.register.records.filter(r=>r.coverageId!=='creative-scenario:receiver-offline');},/source or contract drift/);
+});
+
+function reviseCreativePin(context,change){
+  const source=JSON.parse(context.bytes.creative);change(source);context.bytes.creative=Buffer.from(JSON.stringify(source));
+  const pin=context.lock.files.find(p=>p.id==='creative');pin.sha256=sha256(context.bytes.creative);pin.byteLength=context.bytes.creative.length;
+}
+test('a reviewed source pin cannot silently drop a place, timeline or ordered stage reference',()=>{
+  reject(c=>reviseCreativePin(c,s=>{s.scenarios[0].place_requirements.pop();}),/creative-coverage: dropped/);
+  reject(c=>reviseCreativePin(c,s=>{s.scenarios.splice(1,1);}),/creative-coverage: dropped/);
+  reject(c=>reviseCreativePin(c,s=>{s.scenarios[0].snapshot.entities.find(e=>e.ref.kind==='workflow').payload.ordered_stage_ids.pop();}),/creative-coverage: dropped\/reordered stage/);
+});
+test('creative copied stages must retain contributor, evidence, definition and order',()=>{
+  reject(c=>reviseCreativePin(c,s=>{s.scenarios[0].snapshot.entities.find(e=>e.ref.kind==='workflow_stage').payload.evidence='invented';}),/creative-coverage: missing or altered stage/);
+  reject(c=>reviseCreativePin(c,s=>{s.scenarios[0].snapshot.entities.find(e=>e.ref.kind==='workflow').payload.ordered_stage_ids.reverse();}),/creative-coverage: dropped\/reordered stage/);
+});
+test('creative fixture records cannot become installed-room or native-identity evidence',()=>{
+  reject(c=>{record(c,'creative-fixture-place').evidenceStatus='installed-native';},/creative fixture evidence/);
+  reject(c=>{c.register.relations.find(r=>r.type==='creative-fixture-blueprint-reference').type='same-installed-room';},/conflation/);
+});
+test('diagnostic input exclusion stays explicit and owned without expanding the world roster',()=>{
+  reject(c=>{record(c,'contract-conformance-input').excludedFromWorldPlaceCensus=false;},/diagnostic fixture census/);
+  assert.equal(original.records.filter(r=>r.kind==='contract-conformance-input').length,1);
+  assert.equal(original.records.some(r=>r.kind==='creative-fixture-place' && ['room:a','room:b'].includes(r.logicalRoomRef.id)),false);
+});
+test('the coverage loader verifies bytes behind the linked diagnostic subregister',async()=>{
+  const root=await mkdtemp(join(tmpdir(),'spawn-coverage-diagnostic-'));
+  try{
+    const put=async(path,bytes)=>{const absolute=resolve(root,path);await mkdir(dirname(absolute),{recursive:true});await writeFile(absolute,bytes);};
+    await put('examples/observatory/coverage/sources.json',JSON.stringify(sourceInput.lock));
+    for(const pin of sourceInput.lock.files)await put(pin.path,sourceInput.bytes[pin.id]);
+    const diagnostic=JSON.parse(sourceInput.bytes.diagnostic);
+    for(const pin of diagnostic.inputs)await put(`examples/observatory/${pin.path}`,await readFile(resolve(packageRoot,pin.path)));
+    await put('examples/observatory/fixtures/world-contract-v1/synthetic-initial.json',Buffer.from('{}\n'));
+    await assert.rejects(()=>loadCoverageInputs(root),/diagnostic-coverage: linked conformance input is stale/);
+  }finally{await rm(root,{recursive:true,force:true});}
+});

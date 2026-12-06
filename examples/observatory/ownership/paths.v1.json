@@ -1,0 +1,247 @@
+{
+  "schema_version": "observatory-ownership/v1",
+  "repository": "Spawn-Backrooms/spawn",
+  "package_path": "examples/observatory",
+  "effective_scope": "public feature-branch contribution under the existing managed export contribution process",
+  "source_revision": "edb8cf250ac7003b630d1f606ce3bcce4937f767",
+  "coordination_issues": [
+    35,
+    826,
+    827
+  ],
+  "canonical_proposal": {
+    "class": "public-canonical-pins",
+    "status": "pending-coordinator-acceptance",
+    "approval_receipt": null,
+    "target": "Spawn-Backrooms/spawn main, after review and merge",
+    "required_followthrough": "Record maintainer acceptance under #35/#827, update the authoritative native public-export manifest/overlay and exact consumer pins, then retain native export/adoption evidence under #861/#864."
+  },
+  "source_conventions": [
+    {
+      "path": "docs/porting-contributions.md",
+      "meaning": "Reviewed public changes must be retained or ported before a guarded export. A proposed public-canonical transfer does not establish native acceptance."
+    },
+    {
+      "path": "docs/oss-contribution-map.md",
+      "meaning": "Examples remain private-canonical managed exports until the staged ownership migration is accepted."
+    },
+    {
+      "path": "docs/cloudflare-builds.md",
+      "meaning": "Public CI is read-only and does not deploy private SPAWN."
+    }
+  ],
+  "rules": [
+    {
+      "match": "file",
+      "path": "examples/observatory/.gitignore",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Package source, contribution, provenance or versioned contract documentation."
+    },
+    {
+      "match": "file",
+      "path": "examples/observatory/ASSET-AUTHORING.md",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Package source, contribution, provenance or versioned contract documentation."
+    },
+    {
+      "match": "file",
+      "path": "examples/observatory/ASSET-REGISTRY.md",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Package source, contribution, provenance or versioned contract documentation."
+    },
+    {
+      "match": "file",
+      "path": "examples/observatory/DECISIONS.md",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Package source, contribution, provenance or versioned contract documentation."
+    },
+    {
+      "match": "file",
+      "path": "examples/observatory/INTERACTION-CONTRACT.md",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Package source, contribution, provenance or versioned contract documentation."
+    },
+    {
+      "match": "file",
+      "path": "examples/observatory/OWNERSHIP.md",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Package source, contribution, provenance or versioned contract documentation."
+    },
+    {
+      "match": "file",
+      "path": "examples/observatory/README.md",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Package source, contribution, provenance or versioned contract documentation."
+    },
+    {
+      "match": "file",
+      "path": "examples/observatory/THIRD_PARTY_NOTICES.md",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Package source, contribution, provenance or versioned contract documentation."
+    },
+    {
+      "match": "file",
+      "path": "examples/observatory/WORLD-CONTRACT.md",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Package source, contribution, provenance or versioned contract documentation."
+    },
+    {
+      "match": "file",
+      "path": "examples/observatory/WORLD-COVERAGE.md",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Package source, contribution, provenance or versioned contract documentation."
+    },
+    {
+      "match": "file",
+      "path": "examples/observatory/package.json",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Package metadata and reproducible dependency pin."
+    },
+    {
+      "match": "file",
+      "path": "examples/observatory/package-lock.json",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Package metadata and reproducible dependency pin."
+    },
+    {
+      "match": "directory",
+      "path": "examples/observatory/authoring",
+      "current_class": "private-managed-export",
+      "owner_role": "Asset authors and visual reviewers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Reproducible masters, exact source inventories, asset registry and derivation inputs."
+    },
+    {
+      "match": "directory",
+      "path": "examples/observatory/coverage",
+      "current_class": "private-managed-export",
+      "owner_role": "World source and coverage maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Pinned world-source accounting, typed coverage records and explicit owned gaps."
+    },
+    {
+      "match": "directory",
+      "path": "examples/observatory/design-inputs",
+      "current_class": "private-managed-export",
+      "owner_role": "Source reconciliation maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Authorized historical design references and their source boundaries."
+    },
+    {
+      "match": "directory",
+      "path": "examples/observatory/production-pack",
+      "current_class": "private-managed-export",
+      "owner_role": "Source and asset maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Byte-preserved source import, inventory and independently evaluated reconciliation."
+    },
+    {
+      "match": "directory",
+      "path": "examples/observatory/qa",
+      "current_class": "private-managed-export",
+      "owner_role": "Package and acceptance reviewers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Versioned receipts that distinguish local, browser, native and release evidence."
+    },
+    {
+      "match": "directory",
+      "path": "examples/observatory/scripts",
+      "current_class": "private-managed-export",
+      "owner_role": "Package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Credential-free checks, build/serve helpers and regression suites."
+    },
+    {
+      "match": "directory",
+      "path": "examples/observatory/third_party",
+      "current_class": "private-managed-export",
+      "owner_role": "Package and provenance maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Retained third-party license and attribution records."
+    },
+    {
+      "match": "directory",
+      "path": "examples/observatory/web",
+      "current_class": "private-managed-export",
+      "owner_role": "Projection and rendering maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Standalone viewer, browser contract/adapters, semantic selectors, assets and pinned vendor runtime."
+    },
+    {
+      "match": "directory",
+      "path": "examples/observatory/contracts",
+      "current_class": "private-managed-export",
+      "owner_role": "Projection contract maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Reserved explicit portable contract family; current implementation lives in web/contracts."
+    },
+    {
+      "match": "directory",
+      "path": "examples/observatory/fixtures",
+      "current_class": "private-managed-export",
+      "owner_role": "Fixture and domain maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Redistributable synthetic journeys, artifacts, expected projections and failure cases."
+    },
+    {
+      "match": "directory",
+      "path": "examples/observatory/ownership",
+      "current_class": "private-managed-export",
+      "owner_role": "Package ownership coordinator",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Path classification, source decisions, baseline and export-retention evidence."
+    },
+    {
+      "match": "file",
+      "path": ".github/workflows/observatory.yml",
+      "current_class": "reviewed-public-overlay",
+      "owner_role": "Repository CI and package maintainers",
+      "change_direction": "Reviewed public PR → exact private public-export/overlay workflow → guarded re-export",
+      "purpose": "Credential-free package, fixture and source-integrity CI."
+    }
+  ],
+  "native_boundary": {
+    "public": "Versioned presentation contract and synthetic/illustrative adapters; no native endpoint registrations, credentials or mutable runtime authority.",
+    "native": "Domain services retain identity, grants, source events, execution, funds, provider configuration and deployment ownership.",
+    "unsupported": "Unavailable capability and unknown source are explicit data; no placeholder descriptor enables a tool."
+  },
+  "excluded_local_build_products": [
+    "node_modules",
+    "Python __pycache__ and .pyc",
+    "reassembled web/assets/cluster-02-web.glb"
+  ],
+  "review_routing": {
+    "architecture": "architecture/visual reviewer",
+    "authority": "source-service and disclosure owner",
+    "finance": "economic source owner",
+    "release": "native host/release owner"
+  },
+  "later_acceptance_issues": [
+    861,
+    864
+  ]
+}

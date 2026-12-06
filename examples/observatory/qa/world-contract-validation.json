@@ -1,0 +1,64 @@
+{
+  "format": "observatory-world-contract-verification/v1",
+  "status": "PASS",
+  "baseline_commit": "edb8cf250ac7003b630d1f606ce3bcce4937f767",
+  "package_version": "0.2.0",
+  "command": "node scripts/check.mjs --write-report",
+  "scope": "Local source, shared projection contracts, deterministic artifacts/workflow fixtures and HTTP delivery",
+  "contract": {
+    "status": "PASS",
+    "scope": "Local presentation contracts and synthetic fixtures; no native authority or live source qualification",
+    "schemaVersion": "spawn-observatory.world/v1",
+    "eventVersion": "spawn-observatory.event/v1",
+    "inputsPinned": 3,
+    "preservedAssets": 4,
+    "preservedPorts": 16,
+    "syntheticEntities": 19,
+    "syntheticRelationships": 6,
+    "syntheticRepresentations": 2,
+    "modes": [
+      "illustrative",
+      "fixture"
+    ],
+    "legacyCanonicalSHA256": "d19dd4f2079f2ba7c0912619b796475f7f5885a24ed91c1a15e9408c07e8ba9d",
+    "syntheticCanonicalSHA256": "3609c79be0249b941b2189ce080b269de0d70722f04eadf4e0dc871367f25b5f"
+  },
+  "tests": {
+    "world_contract": 37,
+    "ownership": 16,
+    "creative_fixture": 28,
+    "coverage": 37,
+    "source_and_geometry": 36,
+    "http_and_model_delivery": 5,
+    "total": 159
+  },
+  "coverage": {
+    "sources": 9,
+    "records": 681,
+    "relations": 47,
+    "profiles": 14,
+    "owned_gaps": 10
+  },
+  "creative_fixture": {
+    "scenarios": 8,
+    "events": 73,
+    "replay_restart_cursors": 81,
+    "artifacts": 19,
+    "artifact_bytes": 42864
+  },
+  "review_receipts": [
+    "qa/world-contract-review.json",
+    "qa/creative-fixture-review.json",
+    "qa/world-schema-validation.json"
+  ],
+  "browser_attempt": "qa/world-contract-browser-attempt.json",
+  "ownership_status": "Current managed-export direction retained; proposed public-canonical adoption awaits coordinator acceptance",
+  "remaining": [
+    "Spatial and accessible mounting of the five-place journey and its artifact inspectors (#849/#861)",
+    "Expanded production assets and explicit asset-to-room mappings (#843)",
+    "Authoritative campus/district/topic/role/facility exports (#826/#830)",
+    "Real browser/GPU/physical-mobile evidence (#809/#845/#861)",
+    "Native adapters, scoped live observations and separately qualified actions (#829-#840/#856)",
+    "Native ownership/adoption and staged release (#827/#864)"
+  ]
+}

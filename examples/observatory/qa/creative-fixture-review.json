@@ -1,0 +1,126 @@
+{
+  "schema_version": "observatory-creative-fixture-review/v1",
+  "status": "pass",
+  "reviewer": "independent observatory ownership/schema agent",
+  "base_commit": "edb8cf250ac7003b630d1f606ce3bcce4937f767",
+  "evidence_level": "independent-local-source-and-artifact-review",
+  "open_findings": [],
+  "resolved_findings": [
+    {
+      "id": "fixture-teaser-source-range",
+      "issue": "The original generator rerendered the plate instead of consuming the declared animatic bytes, and a different permitted same-duration range passed the checker with unchanged teaser bytes.",
+      "correction": "The generator reads the exact pinned animatic and selected range, creates a lossless VP9 teaser, and retains source/selection/output and decoded-frame derivation bindings.",
+      "verification": "Independent FFmpeg full-stream decoding and frame-index slicing found every selected YUV frame byte-identical to the teaser; the original rehashed 1000\u20134000 ms range reproduction now fails FIXTURE_TEASER_DERIVATION."
+    }
+  ],
+  "tests": {
+    "command": "node --test examples/observatory/scripts/check-creative-fixture.test.mjs",
+    "passed": 28,
+    "failed": 0,
+    "skipped": 0
+  },
+  "artifact_review": {
+    "artifacts": 19,
+    "bytes": 42864,
+    "corpus_sha256": "sha256:24171933694851ad1a4020863636ebcf8247a20da1541a7b27bbb9c8695c4203",
+    "all_manifest_digests_and_sizes_verified": true,
+    "independent_image_decoder": "Pillow",
+    "outside_mask_preserved": true,
+    "candidate_changed_pixels": {
+      "candidate-1": 220,
+      "corrected-master": 400
+    },
+    "frozen_patch_composition_matches_accepted_pixels": true
+  },
+  "media_review": {
+    "decode_command": "ffmpeg -hide_banner -v error -i <file> -f null -",
+    "probe_command": "ffprobe -v error -count_frames -show_entries stream=codec_name,width,height,nb_read_frames:format=duration -of json <file>",
+    "raw_decode_command": "ffmpeg -hide_banner -v error -i <file> -an -fps_mode passthrough -pix_fmt yuv420p -f rawvideo pipe:1",
+    "source_frames": 100,
+    "animatic_frames": 100,
+    "teaser_frames": 30,
+    "source_duration_ms": 10000,
+    "animatic_duration_ms": 10000,
+    "teaser_duration_ms": 3000,
+    "selected_range_ms": [
+      2000,
+      5000
+    ],
+    "independent_comparison": "Decode full animatic and teaser separately; take animatic frames 20 through 49 at 10 fps and compare all 2592000 YUV420p bytes.",
+    "decoded_bytes_compared": 2592000,
+    "decoded_source_slice_sha256": "sha256:ab4914c745ddf7204ed4e406abd1d16691ff911068125ab6e802c545f7e2d514",
+    "decoded_teaser_sha256": "sha256:ab4914c745ddf7204ed4e406abd1d16691ff911068125ab6e802c545f7e2d514",
+    "identical": true,
+    "wrong_same_duration_range_rejected": "FIXTURE_TEASER_DERIVATION"
+  },
+  "source_review": [
+    "Five-purpose causal flow preserves SPLICE commissioning GRAIN and subsequent contribution integration before the CLIPS handoff.",
+    "Review binds exact candidate identity/revision/digest and distinguishes synthetic human review from software-agent participation.",
+    "Specialist contribution remains distinct from the integrated board/animatic and accepted teaser.",
+    "Failure/refusal/offline/cancellation/unknown states produce no invented output or method lineage; original recovery adds no new launch.",
+    "Frozen recipe has explicit selected objects, local execution, severed live source access and no inherited authority.",
+    "Fixture mode and exact-unit unsettled obligations remain visible through replay, restart and shared selectors."
+  ],
+  "input_sha256": {
+    "examples/observatory/fixtures/creative-work-v1/generate-corpus.mjs": "e177fdc7052c0d3073900939470553ec97421e511e0e79a0332ae9d57a7185e0",
+    "examples/observatory/fixtures/creative-work-v1/scenario.mjs": "9a02fbc5bdac5306457f5a027a2432f1c8bbd62879efb3ba1d8d21028ba9e997",
+    "examples/observatory/fixtures/creative-work-v1/media.mjs": "183c80fccbb21d52eeed0b472c03df8a43b41cd1254fd3b166b7e5d99cec8ceb",
+    "examples/observatory/fixtures/creative-work-v1/verify-media.mjs": "7c87d5a8f5f0247e0f6b6917f17607e4b4d87394d73db8075f118b16a86ba69d",
+    "examples/observatory/fixtures/creative-work-v1/corpus.json": "24171933694851ad1a4020863636ebcf8247a20da1541a7b27bbb9c8695c4203",
+    "examples/observatory/fixtures/creative-work-v1/scenarios.json": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29",
+    "examples/observatory/fixtures/creative-work-v1/expected-projections.json": "df07089c8dfc08724dc91b291fff19f85cbcf559538e2206186be7d1476b955e",
+    "examples/observatory/fixtures/creative-work-v1/media-verification.json": "a4e49031bb36a63374fbdab4a45365568b6202f00a56f782383236144f9c68b3",
+    "examples/observatory/scripts/check-creative-fixture.mjs": "403ba54eb0f4c928a9effb25e29069d34331824105aeee553b3668d5af5c2a60",
+    "examples/observatory/scripts/check-creative-fixture.test.mjs": "aed99187b591935ee75820c9e3d17879854c49944d2c10dbc5ba871e03aea558",
+    "examples/observatory/web/contracts/world-contract.js": "251542e110ac27ecd352b9f2ec34c730a95ba7ed0e10ed713b99f2c3c3b2b759",
+    "examples/observatory/web/contracts/world-state.js": "94ab71566edb35f5b967f4e85bf6ca050e750b33b405fee2d2dfbd670045c657",
+    "examples/observatory/web/contracts/world-selectors.js": "ced2273ffb2d49e312d4711023eb278c81dd77cb93b3adaaa198ca285f5a31e8",
+    "examples/observatory/web/contracts/sha256.js": "0f431cd1d3d3986788c33776e3e424bb09b8c4bca8af96adf14f7a351028a879"
+  },
+  "limitations": [
+    "This is synthetic local fixture evidence, not a native service, paid model call, job execution or financial settlement.",
+    "The reused method is a bounded frozen patch on bundled synthetic input; no general restoration quality is established.",
+    "Composed browser playback, useful spatial interiors, accessibility/device acceptance and native adoption remain later implementation work."
+  ],
+  "follow_up_validation": {
+    "reason": "Core assertJson now measures actual UTF-8 serialized bytes; revalidated the complete fixture suite against the updated dependency.",
+    "command": "node --test examples/observatory/scripts/check-creative-fixture.test.mjs",
+    "passed": 28,
+    "failed": 0,
+    "changed_review_inputs": [
+      "examples/observatory/web/contracts/world-contract.js"
+    ],
+    "added_dependency_pin": "examples/observatory/web/contracts/sha256.js",
+    "artifact_inputs_unchanged": true
+  },
+  "authority_cohort_follow_up": {
+    "reason": "Authority intervals now require their source_record evidence class to match the owning edge source cohort; this is runtime semantic validation and does not change the structural schemas or declarations.",
+    "changed_review_inputs": [
+      "examples/observatory/web/contracts/world-contract.js"
+    ],
+    "core_sha256": "251542e110ac27ecd352b9f2ec34c730a95ba7ed0e10ed713b99f2c3c3b2b759",
+    "structural_schemas_and_types_unchanged": true,
+    "runtime_regression": {
+      "argv": [
+        "node",
+        "--test",
+        "--test-name-pattern=source-observed authority intervals",
+        "examples/observatory/scripts/check-world-contract.test.mjs"
+      ],
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "fixture_regression": {
+      "argv": [
+        "node",
+        "--test",
+        "examples/observatory/scripts/check-creative-fixture.test.mjs"
+      ],
+      "passed": 28,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "artifact_inputs_unchanged": true
+  }
+}

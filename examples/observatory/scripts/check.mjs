@@ -9,6 +9,9 @@ import { Matrix4, Quaternion, Vector3 } from '../web/vendor/three.module.js';
 import { MeshoptDecoder } from '../web/vendor/meshopt_decoder.module.js';
 import { checkProductionPack } from './check-production-pack.mjs';
 import { checkWorldCoverage } from './check-world-coverage.mjs';
+import { checkOwnership } from './check-ownership.mjs';
+import { checkWorldContract } from './check-world-contract.mjs';
+import { checkCreativeFixture } from './check-creative-fixture.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const web = path.join(root, 'web');
@@ -261,6 +264,14 @@ report.decoder = { compressedBufferViews: views, decodedBytes, decodedViewsSHA25
 
 report.productionPack = await checkProductionPack(root);
 report.worldCoverage = await checkWorldCoverage();
+report.ownership = await checkOwnership();
+report.worldContract = await checkWorldContract();
+report.creativeFixture = checkCreativeFixture();
+const worldTests = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...['check-world-contract.test.mjs', 'check-ownership.test.mjs', 'check-creative-fixture.test.mjs'].map(name => path.join(root, 'scripts', name))], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+assert.equal(worldTests.status, 0, `World contract, ownership and fixture tests:\n${worldTests.stdout}\n${worldTests.stderr}`);
+const worldTestCount = Number(worldTests.stdout.match(/^# tests (\d+)$/m)?.[1]);
+assert.ok(worldTestCount > 0, 'World contract tests executed');
+report.worldContractTests = { tests: worldTestCount, result: 'PASS', scope: 'Shared projection, atomic scope/revision handling, public ownership guard and deterministic creative artifacts/events' };
 const coverageTests = spawnSync(process.execPath, ['--test', '--test-reporter=tap', path.join(root, 'scripts/check-world-coverage.test.mjs')], { encoding: 'utf8' });
 assert.equal(coverageTests.status, 0, `World coverage tests:\n${coverageTests.stdout}\n${coverageTests.stderr}`);
 const coverageTestCount = Number(coverageTests.stdout.match(/^# tests (\d+)$/m)?.[1]);
@@ -281,5 +292,6 @@ if (process.argv.includes('--write-report')) await writeFile(output, `${JSON.str
 console.log(`PASS: ${triangles.toLocaleString('en-US')} triangles, ${anchors} anchors, ${views} Meshopt views, ${syntaxFiles.length} modules and 5 HTTP/asset smoke tests.`);
 console.log(`PASS: ${report.productionPack.preservedFiles} preserved production-pack files, ${report.productionPack.proposedAssets} asset proposals, ${report.productionPack.deliveredMasters} delivered master bindings and ${contractTestCount} reference/geometry regression tests.`);
 console.log(`PASS: source-pinned whole-world coverage and ${coverageTestCount} coverage regression tests.`);
+console.log(`PASS: shared world contract, package ownership and complete creative fixture with ${worldTestCount} regression tests.`);
 console.log('No browser, GPU, touch-device or live-economic behavior is asserted by these checks.');
 if (process.argv.includes('--write-report')) console.log('Wrote qa/package-validation.json');

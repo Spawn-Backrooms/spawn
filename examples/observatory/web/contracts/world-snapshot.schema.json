@@ -1,0 +1,3077 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spawn-observatory:world-snapshot:v1",
+  "title": "SPAWN Observatory WorldSnapshotV1",
+  "$comment": "This is an offline structural schema identifier, not a fetchable endpoint. Use with the dependency-free runtime validator. Runtime validation additionally enforces cross-record source/cohort ownership, unique scoped identities, canonical identity/link equality, graph references, service revision binding, authority chronology, capability eligibility and bounded plain JSON (16 MiB serialized size, depth 24 and node budget). A structurally valid record grants no authority and proves no deployed capability.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "mode",
+    "snapshot_id",
+    "as_of",
+    "visibility_scope_ref",
+    "completeness",
+    "source_revisions",
+    "entities",
+    "edges",
+    "asset_bindings",
+    "capabilities"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "spawn-observatory.world/v1"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "illustrative",
+        "fixture",
+        "observed",
+        "mixed"
+      ]
+    },
+    "snapshot_id": {
+      "$ref": "#/$defs/text"
+    },
+    "as_of": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "visibility_scope_ref": {
+      "$ref": "#/$defs/scope"
+    },
+    "completeness": {
+      "$ref": "#/$defs/completeness"
+    },
+    "source_revisions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "items": {
+        "$ref": "#/$defs/sourceRevision"
+      }
+    },
+    "entities": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 20000,
+      "items": {
+        "$ref": "#/$defs/entity"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 40000,
+      "items": {
+        "$ref": "#/$defs/edge"
+      }
+    },
+    "asset_bindings": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 40000,
+      "items": {
+        "$ref": "#/$defs/assetBinding"
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 1024,
+      "items": {
+        "$ref": "#/$defs/capability"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "illustrative"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source_revisions": {
+            "items": {
+              "properties": {
+                "evidence_class": {
+                  "const": "illustrative"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "fixture"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source_revisions": {
+            "items": {
+              "properties": {
+                "evidence_class": {
+                  "const": "synthetic"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "observed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source_revisions": {
+            "items": {
+              "properties": {
+                "evidence_class": {
+                  "const": "source_observed"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "mixed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source_revisions": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "evidence_class": {
+                          "const": "illustrative"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "evidence_class": {
+                          "const": "synthetic"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "evidence_class": {
+                          "const": "illustrative"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "evidence_class": {
+                          "const": "source_observed"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "allOf": [
+                  {
+                    "contains": {
+                      "properties": {
+                        "evidence_class": {
+                          "const": "synthetic"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "contains": {
+                      "properties": {
+                        "evidence_class": {
+                          "const": "source_observed"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z(?![\\s\\S])",
+      "$comment": "The runtime additionally rejects impossible calendar dates and noncanonical UTC timestamps; schema pattern alone does not establish calendar validity."
+    },
+    "safeInteger": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "availability": {
+      "type": "string",
+      "enum": [
+        "available",
+        "unavailable",
+        "redacted",
+        "unknown"
+      ]
+    },
+    "freshness": {
+      "type": "string",
+      "enum": [
+        "current",
+        "stale",
+        "unknown"
+      ]
+    },
+    "completeness": {
+      "type": "string",
+      "enum": [
+        "complete",
+        "partial",
+        "unknown"
+      ]
+    },
+    "scope": {
+      "type": "object",
+      "required": [
+        "id",
+        "revision"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/text"
+        },
+        "revision": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "entityRef": {
+      "type": "object",
+      "required": [
+        "source_id",
+        "kind",
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "$ref": "#/$defs/text"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "assembly",
+            "visual_asset",
+            "campus",
+            "district",
+            "room_family",
+            "visual_variant",
+            "template",
+            "room_blueprint",
+            "room",
+            "shared_facility",
+            "owner",
+            "project",
+            "installation",
+            "service",
+            "participant",
+            "workflow",
+            "workflow_stage",
+            "job",
+            "artifact",
+            "review",
+            "method_release",
+            "obligation",
+            "account"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "edgeRef": {
+      "type": "object",
+      "required": [
+        "source_id",
+        "kind",
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "$ref": "#/$defs/text"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "capability_offer",
+            "permitted_contact",
+            "observed_exchange",
+            "work_dependency",
+            "method_lineage",
+            "economic_movement"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "bindingRef": {
+      "type": "object",
+      "required": [
+        "source_id",
+        "kind",
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "$ref": "#/$defs/text"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "asset_binding"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "sourceRecord": {
+      "type": "object",
+      "required": [
+        "source_id",
+        "record_id",
+        "revision"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "$ref": "#/$defs/text"
+        },
+        "record_id": {
+          "$ref": "#/$defs/text"
+        },
+        "revision": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": [
+        "class",
+        "verification",
+        "records"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "class": {
+          "type": "string",
+          "enum": [
+            "illustrative",
+            "synthetic",
+            "source_observed",
+            "derived"
+          ]
+        },
+        "verification": {
+          "type": "string",
+          "enum": [
+            "unverified",
+            "source_asserted",
+            "independently_verified",
+            "failed"
+          ]
+        },
+        "records": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/$defs/sourceRecord"
+          }
+        }
+      }
+    },
+    "sourceRevision": {
+      "type": "object",
+      "required": [
+        "source_id",
+        "revision",
+        "cursor",
+        "evidence_class",
+        "availability",
+        "freshness"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "$ref": "#/$defs/text"
+        },
+        "revision": {
+          "$ref": "#/$defs/text"
+        },
+        "cursor": {
+          "type": "object",
+          "required": [
+            "sequence",
+            "token"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "sequence": {
+              "$ref": "#/$defs/safeInteger"
+            },
+            "token": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        "evidence_class": {
+          "type": "string",
+          "enum": [
+            "illustrative",
+            "synthetic",
+            "source_observed"
+          ]
+        },
+        "availability": {
+          "$ref": "#/$defs/availability"
+        },
+        "freshness": {
+          "$ref": "#/$defs/freshness"
+        }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "required": [
+        "visual_asset_id",
+        "blueprint_id",
+        "room_id",
+        "project_ref",
+        "installation_ref",
+        "service_id",
+        "service_revision"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "visual_asset_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "blueprint_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "room_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "project_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "installation_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "service_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "service_revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "axes": {
+      "type": "object",
+      "required": [
+        "ownership",
+        "visibility",
+        "lifecycle",
+        "connectivity",
+        "action_authority"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ownership": {
+          "type": "string",
+          "enum": [
+            "known",
+            "unknown",
+            "not_applicable"
+          ]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": [
+            "public",
+            "scoped",
+            "redacted",
+            "unknown"
+          ]
+        },
+        "lifecycle": {
+          "type": "string",
+          "enum": [
+            "active",
+            "inactive",
+            "withdrawn",
+            "retired",
+            "unknown",
+            "not_applicable"
+          ]
+        },
+        "connectivity": {
+          "type": "string",
+          "enum": [
+            "connected",
+            "disconnected",
+            "unknown",
+            "not_applicable"
+          ]
+        },
+        "action_authority": {
+          "type": "string",
+          "enum": [
+            "unavailable",
+            "external_review",
+            "not_applicable"
+          ]
+        }
+      }
+    },
+    "amount": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "value",
+            "unit",
+            "scale"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "known"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^(?:0|[1-9][0-9]{0,77})(?![\\s\\S])"
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9._:/-]{0,95}(?![\\s\\S])"
+            },
+            "scale": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 18
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unknown"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "not_applicable"
+            }
+          }
+        }
+      ]
+    },
+    "authorityInterval": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "not_before",
+            "not_after",
+            "source_record"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "known"
+            },
+            "not_before": {
+              "$ref": "#/$defs/timestamp"
+            },
+            "not_after": {
+              "$ref": "#/$defs/timestamp"
+            },
+            "source_record": {
+              "$ref": "#/$defs/sourceRecord"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unknown"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "not_applicable"
+            }
+          }
+        }
+      ]
+    },
+    "executionOriginal": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "id"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "known"
+            },
+            "id": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unknown"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "not_applicable"
+            }
+          }
+        }
+      ]
+    },
+    "attachment": {
+      "type": "object",
+      "required": [
+        "source",
+        "target"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "IN",
+                "OUT",
+                "ECON",
+                "GOV"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "IN",
+                "OUT",
+                "ECON",
+                "GOV"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "capability": {
+      "type": "object",
+      "required": [
+        "key",
+        "source_id",
+        "availability",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "enum": [
+            "inspect",
+            "replay",
+            "export",
+            "review_handoff"
+          ]
+        },
+        "source_id": {
+          "$ref": "#/$defs/text"
+        },
+        "availability": {
+          "type": "string",
+          "enum": [
+            "available",
+            "unavailable"
+          ]
+        },
+        "reason": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "entityLink": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "owner"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "owner"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "project"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "project"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "installation"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "installation"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "blueprint"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "room_blueprint"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "room"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "room"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "service"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "service"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "workflow"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "workflow"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "stage"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "workflow_stage"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "artifact"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "artifact"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "review"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "review"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "method"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "method_release"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "participant"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "participant"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "account"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "account"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "dependency"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "job",
+                    "workflow",
+                    "workflow_stage",
+                    "artifact",
+                    "room"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "derived_from"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "artifact",
+                    "method_release"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "campus"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "campus"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "district"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "district"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "family"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "room_family"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "variant"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "visual_variant"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "template"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "template"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "role",
+            "target"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "facility"
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "shared_facility"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "entity": {
+      "type": "object",
+      "required": [
+        "ref",
+        "revision",
+        "label",
+        "identity",
+        "links",
+        "evidence",
+        "availability",
+        "freshness",
+        "completeness",
+        "axes",
+        "payload"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/entityRef"
+        },
+        "revision": {
+          "$ref": "#/$defs/text"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 4096
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "identity": {
+          "$ref": "#/$defs/identity"
+        },
+        "links": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 2048,
+          "items": {
+            "$ref": "#/$defs/entityLink"
+          },
+          "uniqueItems": true
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "availability": {
+          "$ref": "#/$defs/availability"
+        },
+        "freshness": {
+          "$ref": "#/$defs/freshness"
+        },
+        "completeness": {
+          "$ref": "#/$defs/completeness"
+        },
+        "axes": {
+          "$ref": "#/$defs/axes"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": true,
+          "$comment": "Source-owned JSON payload. Domain-specific validation, finite JSON values, total byte/node/depth limits and evidence meaning are enforced by the runtime or source adapter."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "availability": {
+                "const": "redacted"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "label": {
+                "type": "null"
+              },
+              "identity": {
+                "type": "object",
+                "required": [
+                  "visual_asset_id",
+                  "blueprint_id",
+                  "room_id",
+                  "project_ref",
+                  "installation_ref",
+                  "service_id",
+                  "service_revision"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "visual_asset_id": {
+                    "type": "null"
+                  },
+                  "blueprint_id": {
+                    "type": "null"
+                  },
+                  "room_id": {
+                    "type": "null"
+                  },
+                  "project_ref": {
+                    "type": "null"
+                  },
+                  "installation_ref": {
+                    "type": "null"
+                  },
+                  "service_id": {
+                    "type": "null"
+                  },
+                  "service_revision": {
+                    "type": "null"
+                  }
+                }
+              },
+              "links": {
+                "maxItems": 0
+              },
+              "payload": {
+                "maxProperties": 0
+              },
+              "evidence": {
+                "properties": {
+                  "records": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              "axes": {
+                "properties": {
+                  "visibility": {
+                    "const": "redacted"
+                  },
+                  "ownership": {
+                    "const": "unknown"
+                  },
+                  "action_authority": {
+                    "const": "unavailable"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "availability": {
+                "const": "available"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "properties": {
+                  "records": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "ref": {
+                "properties": {
+                  "kind": {
+                    "const": "visual_asset"
+                  }
+                }
+              },
+              "availability": {
+                "not": {
+                  "const": "redacted"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "identity": {
+                "properties": {
+                  "visual_asset_id": {
+                    "$ref": "#/$defs/text"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "ref": {
+                "properties": {
+                  "kind": {
+                    "const": "room_blueprint"
+                  }
+                }
+              },
+              "availability": {
+                "not": {
+                  "const": "redacted"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "identity": {
+                "properties": {
+                  "blueprint_id": {
+                    "$ref": "#/$defs/text"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "ref": {
+                "properties": {
+                  "kind": {
+                    "const": "room"
+                  }
+                }
+              },
+              "availability": {
+                "not": {
+                  "const": "redacted"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "identity": {
+                "properties": {
+                  "room_id": {
+                    "$ref": "#/$defs/text"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "ref": {
+                "properties": {
+                  "kind": {
+                    "const": "project"
+                  }
+                }
+              },
+              "availability": {
+                "not": {
+                  "const": "redacted"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "identity": {
+                "properties": {
+                  "project_ref": {
+                    "$ref": "#/$defs/text"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "ref": {
+                "properties": {
+                  "kind": {
+                    "const": "installation"
+                  }
+                }
+              },
+              "availability": {
+                "not": {
+                  "const": "redacted"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "identity": {
+                "properties": {
+                  "installation_ref": {
+                    "$ref": "#/$defs/text"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "ref": {
+                "properties": {
+                  "kind": {
+                    "const": "service"
+                  }
+                }
+              },
+              "availability": {
+                "not": {
+                  "const": "redacted"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "identity": {
+                "properties": {
+                  "service_id": {
+                    "$ref": "#/$defs/text"
+                  },
+                  "service_revision": {
+                    "$ref": "#/$defs/text"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "axes": {
+                "properties": {
+                  "ownership": {
+                    "const": "known"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "links": {
+                "contains": {
+                  "properties": {
+                    "role": {
+                      "const": "owner"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "ref": {
+                "properties": {
+                  "kind": {
+                    "not": {
+                      "const": "visual_asset"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "identity": {
+                "properties": {
+                  "visual_asset_id": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "ref": {
+                "properties": {
+                  "kind": {
+                    "not": {
+                      "const": "service"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "identity": {
+                "properties": {
+                  "service_revision": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "edgeBase": {
+      "type": "object",
+      "required": [
+        "ref",
+        "revision",
+        "source",
+        "target",
+        "evidence",
+        "availability",
+        "freshness",
+        "completeness",
+        "attachment",
+        "semantics"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/edgeRef"
+        },
+        "revision": {
+          "$ref": "#/$defs/text"
+        },
+        "source": {
+          "$ref": "#/$defs/entityRef"
+        },
+        "target": {
+          "$ref": "#/$defs/entityRef"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "availability": {
+          "type": "string",
+          "enum": [
+            "available",
+            "unavailable",
+            "unknown"
+          ]
+        },
+        "freshness": {
+          "$ref": "#/$defs/freshness"
+        },
+        "completeness": {
+          "$ref": "#/$defs/completeness"
+        },
+        "attachment": {
+          "$ref": "#/$defs/attachment"
+        },
+        "semantics": {
+          "type": "object"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "availability": {
+                "const": "available"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "properties": {
+                  "records": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "properties": {
+                  "source": {
+                    "properties": {
+                      "kind": {
+                        "const": "visual_asset"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "target": {
+                    "properties": {
+                      "kind": {
+                        "const": "visual_asset"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "properties": {
+                  "class": {
+                    "const": "illustrative"
+                  }
+                }
+              },
+              "semantics": {
+                "properties": {
+                  "state": {
+                    "const": "proposed"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "capability_offer": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/edgeBase"
+        },
+        {
+          "properties": {
+            "ref": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "capability_offer"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "source": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "room",
+                    "installation"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "service"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "semantics": {
+              "type": "object",
+              "required": [
+                "state",
+                "service_revision"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "available",
+                    "withdrawn",
+                    "unknown"
+                  ]
+                },
+                "service_revision": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "permitted_contact": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/edgeBase"
+        },
+        {
+          "properties": {
+            "ref": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "permitted_contact"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "source": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "room",
+                    "participant",
+                    "installation",
+                    "service"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "room",
+                    "participant",
+                    "installation",
+                    "service"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "semantics": {
+              "type": "object",
+              "required": [
+                "state",
+                "message_class",
+                "authority_interval"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "permitted",
+                    "denied",
+                    "unknown"
+                  ]
+                },
+                "message_class": {
+                  "$ref": "#/$defs/text"
+                },
+                "authority_interval": {
+                  "$ref": "#/$defs/authorityInterval"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "observed_exchange": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/edgeBase"
+        },
+        {
+          "properties": {
+            "ref": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "observed_exchange"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "source": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "room",
+                    "participant",
+                    "installation",
+                    "service",
+                    "job",
+                    "artifact"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "room",
+                    "participant",
+                    "installation",
+                    "service",
+                    "job",
+                    "artifact"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "semantics": {
+              "type": "object",
+              "required": [
+                "state",
+                "message_class",
+                "authority_interval",
+                "execution_original"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "proposed",
+                    "queued",
+                    "sent",
+                    "accepted",
+                    "refused",
+                    "cancelled",
+                    "failed",
+                    "unknown"
+                  ]
+                },
+                "message_class": {
+                  "$ref": "#/$defs/text"
+                },
+                "authority_interval": {
+                  "$ref": "#/$defs/authorityInterval"
+                },
+                "execution_original": {
+                  "$ref": "#/$defs/executionOriginal"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "work_dependency": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/edgeBase"
+        },
+        {
+          "properties": {
+            "ref": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "work_dependency"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "source": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "room",
+                    "job",
+                    "workflow",
+                    "workflow_stage",
+                    "artifact",
+                    "visual_asset"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "room",
+                    "job",
+                    "workflow",
+                    "workflow_stage",
+                    "artifact",
+                    "visual_asset"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "semantics": {
+              "type": "object",
+              "required": [
+                "state",
+                "dependency_kind"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "proposed",
+                    "pending",
+                    "satisfied",
+                    "failed",
+                    "cancelled",
+                    "unknown"
+                  ]
+                },
+                "dependency_kind": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "method_lineage": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/edgeBase"
+        },
+        {
+          "properties": {
+            "ref": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "method_lineage"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "source": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "method_release",
+                    "artifact"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "method_release",
+                    "artifact",
+                    "room"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "semantics": {
+              "type": "object",
+              "required": [
+                "relation",
+                "rights"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "relation": {
+                  "type": "string",
+                  "enum": [
+                    "release",
+                    "fork",
+                    "derived_from"
+                  ]
+                },
+                "rights": {
+                  "type": "string",
+                  "enum": [
+                    "available",
+                    "unavailable",
+                    "unknown"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "economic_movement": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/edgeBase"
+        },
+        {
+          "properties": {
+            "ref": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "economic_movement"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "source": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "account",
+                    "obligation",
+                    "room",
+                    "job",
+                    "visual_asset"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "target": {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "account",
+                    "obligation",
+                    "room",
+                    "job",
+                    "visual_asset"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            "semantics": {
+              "type": "object",
+              "required": [
+                "state",
+                "amount",
+                "ledger",
+                "finality"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "proposed",
+                    "observed",
+                    "reconciled",
+                    "unknown"
+                  ]
+                },
+                "amount": {
+                  "$ref": "#/$defs/amount"
+                },
+                "ledger": {
+                  "type": "string",
+                  "enum": [
+                    "prepaid",
+                    "commercial",
+                    "treasury",
+                    "cost",
+                    "unknown"
+                  ]
+                },
+                "finality": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "final",
+                    "unknown",
+                    "not_applicable"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "edge": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/capability_offer"
+        },
+        {
+          "$ref": "#/$defs/permitted_contact"
+        },
+        {
+          "$ref": "#/$defs/observed_exchange"
+        },
+        {
+          "$ref": "#/$defs/work_dependency"
+        },
+        {
+          "$ref": "#/$defs/method_lineage"
+        },
+        {
+          "$ref": "#/$defs/economic_movement"
+        }
+      ]
+    },
+    "assetBinding": {
+      "type": "object",
+      "required": [
+        "ref",
+        "revision",
+        "visual_asset",
+        "subject",
+        "status",
+        "representation_role",
+        "evidence"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/bindingRef"
+        },
+        "revision": {
+          "$ref": "#/$defs/text"
+        },
+        "visual_asset": {
+          "type": "object",
+          "required": [
+            "source_id",
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "source_id": {
+              "$ref": "#/$defs/text"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "visual_asset"
+              ]
+            },
+            "id": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "source_id",
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "source_id": {
+                  "$ref": "#/$defs/text"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "room",
+                    "room_blueprint",
+                    "shared_facility",
+                    "room_family",
+                    "visual_variant",
+                    "template"
+                  ]
+                },
+                "id": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "bound",
+            "unavailable"
+          ]
+        },
+        "representation_role": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "bound"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "subject": {
+                "type": "object",
+                "required": [
+                  "source_id",
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "source_id": {
+                    "$ref": "#/$defs/text"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "room",
+                      "room_blueprint",
+                      "shared_facility",
+                      "room_family",
+                      "visual_variant",
+                      "template"
+                    ]
+                  },
+                  "id": {
+                    "$ref": "#/$defs/text"
+                  }
+                }
+              },
+              "representation_role": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "subject": {
+                "type": "null"
+              },
+              "representation_role": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

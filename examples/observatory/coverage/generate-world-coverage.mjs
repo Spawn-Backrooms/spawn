@@ -13,6 +13,8 @@ export const sourcePaths = Object.freeze({
   fixtures: 'examples/observatory/production-pack/v2.0/source/04-RUST-WASM-AND-PROTOCOL/schemas/vertical-slice-gate3-manifests.json',
   import: 'examples/observatory/production-pack/v2.0/import-manifest.json',
   canvas: 'examples/observatory/design-inputs/network-canvas.html',
+  creative: 'examples/observatory/fixtures/creative-work-v1/scenarios.json',
+  diagnostic: 'examples/observatory/fixtures/world-contract-v1/pins.json',
 });
 
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -122,6 +124,17 @@ export const profiles = {
     'Review which interaction and composition requirements should carry forward to the effective world.',
     'Demonstration PRIVATE/OWNED/COLD labels and economic lines are illustration metadata, not evidence about a person, room, authority or real financial effect.',
   ]),
+  creative: profile(842, [826, 828, 843, 849, 856, 861, 868], [
+    'Preserve five synthetic purpose-bearing places, all eight deterministic timelines and every canonical event identity.',
+    'Retain exact copied blueprint definitions and every ordered stage reference, contributor and evidence kind.',
+    'Keep fixture room instances, diagnostic test entities, installed native identities, assets and production campus membership separate.',
+    'Run the shared-contract artifact/review/recovery harness; fixture completion does not qualify production services or composed spatial acceptance.',
+  ]),
+  diagnostic: profile(828, [826, 827, 868], [
+    'Retain the pinned contract-conformance input and validate it through check-world-contract.mjs.',
+    'Diagnostic room:a, room:b and blueprint:shared exercise identity collisions; they are not proposed world places or production roster additions.',
+    'Unit-test adversarial records remain test inputs, not requirement-bearing named campuses or Backrooms.',
+  ]),
 };
 
 export const gaps = [
@@ -132,9 +145,9 @@ export const gaps = [
   { id: 'blueprint-asset-mapping', ownerIssue: 843, dependencies: [828, 830, 844, 849], status: 'unavailable', description: 'A reviewed production family/work-wing/variant/asset mapping for all 100 blueprints is missing. Same labels do not prove identical geometry or purpose.', effect: 'Per-room assets remain unmapped even when a similar fixture or bundled master exists.' },
   { id: 'live-directory-and-service', ownerIssue: 405, dependencies: [829, 830, 832, 406], status: 'unavailable', description: 'These public contracts and fixtures do not prove current installation, viewer-permitted availability, offer qualification or accepted work.', effect: 'Coverage records are not live observations, authorizations or completed services.' },
   { id: 'shared-facility-topology', ownerIssue: 844, dependencies: [826, 828, 830, 843], status: 'unavailable', description: 'Twelve shared kit proposals do not establish named shared campus facilities, their membership or permitted cross-campus relationships.', effect: 'Shared facility roster and relationships require explicit source records; shared kits remain a separate cohort.' },
-  { id: 'commissioning-place', ownerIssue: 842, dependencies: [826, 828, 849, 856, 861], status: 'unavailable', description: 'The first effective journey requires a purposeful commissioning/work room. The five supplied fixture names do not supply that separate place or its reviewed identity; a private vault is not an implied commissioner.', effect: 'Complete the commissioner-to-GRAIN-to-SPLICE-to-permitted-CLIPS-to-method journey with explicit place, artifact and review bindings.' },
+  { id: 'commissioning-place', ownerIssue: 842, dependencies: [826, 828, 843, 849, 856, 861], status: 'unavailable', description: 'The creative fixture now names a synthetic commissioning workroom. Its authoritative production room identity, campus membership and asset binding remain unavailable; neither that fixture nor a private vault establishes the production commissioner.', effect: 'Bind the production commissioning place through SPLICE planning, GRAIN contribution return, SPLICE integration, permitted CLIPS output and method reuse.' },
   { id: 'display-groupings', ownerIssue: 844, dependencies: [826, 828, 830], status: 'partial', description: 'central_native (Central Native District) and launchpad are proposed display groupings in addition to ten subject districts. Neither establishes an authoritative campus or shared ownership.', effect: 'Preserve the distinct source labels while qualifying membership and world navigation separately.' },
-  { id: 'source-scope', ownerIssue: 826, dependencies: [830, 868], status: 'partial', description: 'Coverage is exhaustive for the seven pinned inputs, including the historical network-canvas demonstration, not an assertion that every historical document, proposal, private room, installation or future project source has been exported. Newly discovered places or relationships require a registered source and owner before completeness can be claimed.', effect: 'The larger intended-world denominator is open. Historical claims and private membership must not be silently inferred.' },
+  { id: 'source-scope', ownerIssue: 826, dependencies: [830, 868], status: 'partial', description: 'Coverage is exhaustive for the nine pinned inputs, including the historical canvas, creative-work scenarios and explicitly excluded diagnostic conformance pins, not an assertion that every historical document, proposal, private room, installation or future project source has been exported. Newly discovered places or relationships require a registered source and owner before completeness can be claimed.', effect: 'The larger intended-world denominator is open. Historical claims, diagnostic test identities and private membership must not be silently inferred.' },
 ];
 
 const districtLabels = {
@@ -225,7 +238,13 @@ export async function loadCoverageInputs(root = repositoryRoot) {
   // Only fixed in-repository source paths are read; lock contents cannot select another path.
   const bytes = Object.fromEntries(await Promise.all(Object.entries(sourcePaths).map(async ([id, path]) => [id, await readFile(resolve(root, path))])));
   validateSourceLock(lock, bytes);
-  return { lock, bytes, sources: parseSources(bytes) };
+  const sources = parseSources(bytes);
+  validateDiagnosticCoverage(sources.diagnostic);
+  for (const path of diagnosticPaths) {
+    const pin = sources.diagnostic.inputs.find(input => input.path === path);
+    if (sha256(await readFile(resolve(base, path))) !== pin.sha256) throw new Error('diagnostic-coverage: linked conformance input is stale');
+  }
+  return { lock, bytes, sources };
 }
 
 export function validateCatalogueInventory(paths) {
@@ -246,8 +265,49 @@ function unique(items, key, kind) {
   return seen;
 }
 
+const creativePlaces = ['commissioner', 'splice', 'grain', 'clips', 'method-destination'].map(id => `creative:room:${id}`);
+const creativeScenarios = ['success', 'receiver-offline', 'use-time-refusal', 'cancelled-obligation', 'corrupted-return', 'lost-response', 'unknown-reconciliation', 'method-import-severed'];
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const diagnosticPaths = ['web/assets/world.json', 'web/assets/diagram-projection.json', 'fixtures/world-contract-v1/synthetic-initial.json'];
+export function validateDiagnosticCoverage(diagnostic) {
+  if (diagnostic?.format !== 'observatory-contract-pins/v1' || !Array.isArray(diagnostic.inputs) || !same(diagnostic.inputs.map(i => i.path), diagnosticPaths) || diagnostic.inputs.some(i => !/^[0-9a-f]{64}$/.test(i.sha256)) || !/^[0-9a-f]{64}$/.test(diagnostic.synthetic_canonical_sha256)) throw new Error('diagnostic-coverage: invalid conformance subregister');
+}
+
+/** This independent source guard does not execute fixture authoring code. */
+export function validateCreativeCoverage(creative, atlas, atlasHash) {
+  if (creative?.schema_version !== 'creative-pack/1' || creative.mode !== 'fixture') throw new Error('creative-coverage: wrong fixture schema/mode');
+  unique(creative.scenarios, 'variant', 'creative scenario');
+  if (!same(creative.scenarios.map(s => s.variant), creativeScenarios)) throw new Error('creative-coverage: dropped, reordered or unexpected scenario');
+  const first = creative.scenarios[0];
+  for (const scenario of creative.scenarios) {
+    if (scenario.mode !== 'fixture' || scenario.snapshot?.mode !== 'fixture' || scenario.source_atlas?.sha256 !== `sha256:${atlasHash}` || scenario.corpus_sha256 !== first.corpus_sha256 || !/^sha256:[0-9a-f]{64}$/.test(scenario.corpus_sha256)) throw new Error('creative-coverage: fixture/source identity drift');
+    unique(scenario.place_requirements, 'place_id', 'creative place');
+    if (!same(scenario.place_requirements.map(p => p.place_id).sort(), [...creativePlaces].sort()) || !same(scenario.place_requirements, first.place_requirements)) throw new Error('creative-coverage: dropped, reordered or changed purpose-bearing place');
+    const entities = scenario.snapshot.entities;
+    const rooms = entities.filter(e => e.ref.kind === 'room');
+    if (!same(rooms.map(e => e.ref.id).sort(), [...creativePlaces].sort()) || rooms.some(e => e.identity.room_id !== e.ref.id || e.payload.mode !== 'fixture' || e.payload.installed !== false || e.payload.live_registration !== false)) throw new Error('creative-coverage: fixture places cannot be dropped or promoted into installed rooms');
+    if (!same(entities.filter(e => e.ref.kind === 'room_blueprint').map(e => e.ref.id), ['SPLICE-01', 'GRAIN-02'])) throw new Error('creative-coverage: blueprint reuse inventory changed');
+    for (const id of ['SPLICE-01', 'GRAIN-02']) {
+      const original = atlas.rooms.find(r => r.id === id);
+      const blueprint = entities.find(e => e.ref.kind === 'room_blueprint' && e.ref.id === id);
+      if (!original || !blueprint || !['definition_hash', 'input', 'deliverable', 'acceptance', 'stages'].every(k => same(blueprint.payload[k], original[k])) || scenario.source_atlas.blueprint_definition_hashes[id] !== original.definition_hash) throw new Error(`creative-coverage: altered blueprint copy ${id}`);
+      const workflow = entities.find(e => e.ref.kind === 'workflow' && e.ref.id === `creative:workflow:${id}`);
+      const stages = original.stages.map(stage => `creative:workflow:${id}:${stage.id}`);
+      if (!workflow || !same(workflow.payload.ordered_stage_ids, stages) || workflow.payload.source_definition_hash !== original.definition_hash) throw new Error(`creative-coverage: dropped/reordered stage reference ${id}`);
+      for (const [ordinal, stage] of original.stages.entries()) {
+        const copied = entities.find(e => e.ref.kind === 'workflow_stage' && e.ref.id === stages[ordinal]);
+        if (!copied || copied.payload.position !== ordinal || copied.payload.definition_hash !== original.definition_hash || !['id', 'contributor', 'evidence'].every(k => copied.payload[k] === stage[k]) || !copied.links.some(l => l.role === 'workflow' && l.target.id === workflow.ref.id)) throw new Error(`creative-coverage: missing or altered stage ${id}/${stage.id}`);
+      }
+    }
+    if (entities.filter(e => e.ref.kind === 'workflow').length !== 2 || entities.filter(e => e.ref.kind === 'workflow_stage').length !== 8) throw new Error('creative-coverage: unexpected workflow/stage reuse');
+    unique(scenario.events, 'event_id', 'creative event');
+    if (!scenario.events.length || scenario.events.length !== scenario.trace.length || scenario.events.some((event, i) => event.sequence !== i + 1 || event.event_id !== scenario.trace[i].event_id)) throw new Error('creative-coverage: event/trace drift');
+  }
+  return first;
+}
+
 export function buildCoverage(sources, lock) {
-  const { atlas, platform, assets, catalogue, fixtures, canvas } = sources;
+  const { atlas, platform, assets, catalogue, fixtures, canvas, creative, diagnostic } = sources;
   if (lock.baselineCommit !== assets.baselineSourceCommit) throw new Error('source-lock: baseline commit differs from the preserved master registry');
   const blueprintIds = unique(atlas.rooms, 'id', 'blueprint');
   const nativeIds = unique(atlas.native_targets, 'id', 'native');
@@ -262,6 +322,8 @@ export function buildCoverage(sources, lock) {
   if ([...blueprintIds].some(id => nativeIds.has(id))) throw new Error('source identities: blueprint and native labels overlap; explicit reconciliation required');
   if (assets.proposedAssets.length !== catalogue.length) throw new Error('asset proposal and catalogue inventories differ');
   const pins = Object.fromEntries(lock.files.map(file => [file.id, file]));
+  const creativeBaseline = validateCreativeCoverage(creative, atlas, pins.atlas.sha256);
+  validateDiagnosticCoverage(diagnostic);
   const source = (id, pointer) => ({ id, pointer, sha256: pins[id].sha256 });
   const records = [];
   const add = (coverageId, kind, label, input, pointer, sourceRecord, profileId, extra = {}) => {
@@ -272,7 +334,7 @@ export function buildCoverage(sources, lock) {
   const unresolvedMembership = () => ({ campus: unknown('campus-roster'), district: unknown('district-membership'), topic: unknown('topic-taxonomy') });
   const relations = [];
   const relate = (from, to, type, evidence) => relations.push({ id: `${type}/${from}/${to}`, from, to, type, evidence, ownerIssue: 828 });
-  const stats = { blueprints: 0, stages: 0, requests: 0, blueprintTargetRequests: 0, nativeTargetRequests: 0, nativeReferences: 0, platformSeeds: 0, subjectDistricts: 0, displayGroupings: 0, shellFamilies: 0, privateVariants: 0, sharedKits: 0, nativeArtProposals: 0, launchpadTemplates: 0, sourceFixtures: 0, deliveredMasters: 0, historicalRooms: 0, historicalGroups: 0, historicalP2PPairs: 0, historicalEconomicPairs: 0, historicalFirewallPairs: 0, workflowsByStageCount: {} };
+  const stats = { blueprints: 0, stages: 0, requests: 0, blueprintTargetRequests: 0, nativeTargetRequests: 0, nativeReferences: 0, platformSeeds: 0, subjectDistricts: 0, displayGroupings: 0, shellFamilies: 0, privateVariants: 0, sharedKits: 0, nativeArtProposals: 0, launchpadTemplates: 0, sourceFixtures: 0, deliveredMasters: 0, historicalRooms: 0, historicalGroups: 0, historicalP2PPairs: 0, historicalEconomicPairs: 0, historicalFirewallPairs: 0, creativeFixturePlaces: 0, creativeFixtureScenarios: 0, creativeFixtureWorkflows: 0, creativeFixtureStageReferences: 0, creativeFixtureEvents: 0, diagnosticSubregisters: 0, workflowsByStageCount: {} };
 
   atlas.rooms.forEach((room, i) => {
     const id = `blueprint:${room.id}`;
@@ -400,6 +462,50 @@ export function buildCoverage(sources, lock) {
       }); stats[counter]++;
     });
   }
+  creativeBaseline.place_requirements.forEach((place, index) => {
+    const room = creativeBaseline.snapshot.entities.find(e => e.ref.kind === 'room' && e.ref.id === place.place_id);
+    const id = `creative-place:${place.place_id}`;
+    add(id, 'creative-fixture-place', room.label, 'creative', `/scenarios/0/place_requirements/${index}`, place, 'creative', {
+      logicalRoomRef: copy(room.ref), evidenceStatus: 'synthetic-fixture-only', assetMapping: unresolvedAssets(),
+      membership: unresolvedMembership(), availability: { status: 'fixture-only', issueId: 842 },
+      dependencies: place.blueprint_id ? [`blueprint:${place.blueprint_id}`] : [],
+    }); stats.creativeFixturePlaces++;
+    if (place.blueprint_id) relate(id, `blueprint:${place.blueprint_id}`, 'creative-fixture-blueprint-reference', 'Explicit synthetic fixture instance copies this exact blueprint definition; no native installation or asset binding is inferred.');
+  });
+  for (const blueprintId of ['SPLICE-01', 'GRAIN-02']) {
+    const workflowIndex = creativeBaseline.snapshot.entities.findIndex(e => e.ref.kind === 'workflow' && e.ref.id === `creative:workflow:${blueprintId}`);
+    const workflow = creativeBaseline.snapshot.entities[workflowIndex];
+    const id = `creative-workflow:${blueprintId}`;
+    add(id, 'creative-fixture-workflow', `${blueprintId} fixture workflow`, 'creative', `/scenarios/0/snapshot/entities/${workflowIndex}`, workflow, 'creative', {
+      dependencies: [`blueprint:${blueprintId}`], evidenceStatus: 'synthetic-fixture-only',
+    }); stats.creativeFixtureWorkflows++;
+    relate(id, `blueprint:${blueprintId}`, 'creative-fixture-blueprint-reference', 'Exact definition hash and complete ordered stage reuse; synthetic execution observations do not qualify native workflow stages.');
+    const original = atlas.rooms.find(r => r.id === blueprintId);
+    original.stages.forEach((stage, ordinal) => {
+      const index = creativeBaseline.snapshot.entities.findIndex(e => e.ref.kind === 'workflow_stage' && e.ref.id === workflow.payload.ordered_stage_ids[ordinal]);
+      const reused = creativeBaseline.snapshot.entities[index]; const stageId = `creative-stage:${blueprintId}/${stage.id}`;
+      add(stageId, 'creative-fixture-stage-reference', `${blueprintId} / ${stage.id} fixture reuse`, 'creative', `/scenarios/0/snapshot/entities/${index}`, reused, 'creative', {
+        ordinal, parent: id, dependencies: [id, `stage:${blueprintId}/${stage.id}`], evidenceStatus: 'synthetic-fixture-only',
+      }); stats.creativeFixtureStageReferences++;
+      relate(stageId, `stage:${blueprintId}/${stage.id}`, 'creative-fixture-stage-reference', 'Exact source stage identity, order, contributor and evidence kind preserved in every creative timeline.');
+    });
+  }
+  const creativeDependencies = records.filter(r => ['creative-fixture-place', 'creative-fixture-workflow', 'creative-fixture-stage-reference'].includes(r.kind)).map(r => r.coverageId);
+  creative.scenarios.forEach((scenario, index) => {
+    add(`creative-scenario:${scenario.variant}`, 'creative-fixture-scenario', scenario.variant, 'creative', `/scenarios/${index}`, {
+      variant: scenario.variant, mode: scenario.mode, snapshot_id: scenario.snapshot.snapshot_id,
+      source_atlas: copy(scenario.source_atlas), corpus_sha256: scenario.corpus_sha256,
+      placeIds: scenario.place_requirements.map(p => p.place_id),
+      eventRecords: scenario.events.map((event, i) => ({ event_id: event.event_id, sequence: event.sequence, occurred_at: event.occurred_at, recorded_at: event.recorded_at, sha256: sha256(Buffer.from(JSON.stringify(event))), trace: copy(scenario.trace[i]) })),
+      expected: copy(scenario.expected),
+    }, 'creative', { dependencies: creativeDependencies, evidenceStatus: 'synthetic-fixture-only' });
+    stats.creativeFixtureScenarios++; stats.creativeFixtureEvents += scenario.events.length;
+  });
+  add('diagnostic:world-contract-v1', 'contract-conformance-input', 'World-contract diagnostic fixtures', 'diagnostic', '/', diagnostic, 'diagnostic', {
+    evidenceStatus: 'diagnostic-conformance-only', excludedFromWorldPlaceCensus: true,
+    exclusionReason: 'Synthetic room:a, room:b and blueprint:shared exercise contract identity boundaries. They are diagnostic inputs, not planned campuses, Backrooms or installed services.',
+    guard: { path: 'scripts/check-world-contract.mjs', issueId: 828 },
+  }); stats.diagnosticSubregisters++;
   unique(records, 'coverageId', 'coverage');
   unique(relations, 'id', 'relation');
   return {
@@ -421,6 +527,8 @@ export function buildCoverage(sources, lock) {
       fixtures: { sliceName: fixtures.slice_name, schemaVersion: fixtures.schema_version, proposedBackgroundInstanceCount: fixtures.background_instanced_rooms, backgroundCountMeaning: 'Load proposal, not distinct interactive rooms or a measured performance result.' },
       assets: { format: assets.format, coordinateConvention: copy(assets.coordinateConvention), modelDelivery: copy(assets.modelDelivery) },
       historicalCanvas: { parsedDeclarations: ['HERO_LAYOUT', 'P2P_PAIRS', 'ECON_PAIRS', 'literal createFirewall calls'], executed: false, proposedBackgroundInstanceCount: canvas.backgroundInstances, laterBackgroundIncrements: copy(canvas.laterBackgroundIncrements), backgroundCountMeaning: 'Decorative demonstration instances, excluded from named-room and live-interactive-room counts.' },
+      creativeFixture: { format: creative.schema_version, mode: creative.mode, corpusSha256: creativeBaseline.corpus_sha256, guard: 'scripts/check-creative-fixture.mjs', ownerIssue: 842, meaning: 'Purpose-bearing synthetic places, scenarios and blueprint-stage reuse. No installed room, campus or production asset binding is asserted.' },
+      diagnosticConformance: { format: diagnostic.format, guard: 'scripts/check-world-contract.mjs', ownerIssue: 828, excludedFromWorldPlaceCensus: true, reason: 'Contract test identities are diagnostic-only; adversarial unit-test entities are not product roster requirements.' },
     },
     denominators: {
       ...stats, namedCampuses: { status: 'unknown', gapId: 'campus-roster', count: null },
@@ -456,6 +564,9 @@ export function renderCoverageMarkdown(register) {
     `| Source fixtures / delivered masters | ${d.sourceFixtures} / ${d.deliveredMasters} | Fixture inputs and illustrative bundled geometry remain distinct |`,
     `| Historical demo rooms / groups | ${d.historicalRooms} / ${d.historicalGroups} | Pinned earlier canvas illustration; no actual private topology inferred |`,
     `| Historical P2P / economic / firewall lines | ${d.historicalP2PPairs} / ${d.historicalEconomicPairs} / ${d.historicalFirewallPairs} | Demonstrations, separate from the 101 atlas requests and all actual effects |`,
+    `| Creative fixture places / scenarios | ${d.creativeFixturePlaces} / ${d.creativeFixtureScenarios} | Synthetic purpose-bearing places and complete scenario variants; no installed-room claim |`,
+    `| Creative workflow / stage references / events | ${d.creativeFixtureWorkflows} / ${d.creativeFixtureStageReferences} / ${d.creativeFixtureEvents} | Exact copied GRAIN/SPLICE workflows and declared canonical fixture events; not additional atlas stages or native exchanges |`,
+    `| Diagnostic conformance subregisters | ${d.diagnosticSubregisters} | Explicitly excluded from the world-place census; checked under #828 |`,
     '| Named campuses / named shared facilities / topics / installed rooms | Unknown | Open source gaps; unknown is not zero |', '',
     '**Do not add these overlapping cohorts into a total room count.** Same-label relations preserve separate identities. In particular, GRAIN restoration, the SPLICE fixture and master, a native CLIPS reference, and private/cold state are not interchangeable. The atlas does not provide a separate purpose field: this register preserves the input, deliverable and acceptance it actually exports.', '',
     'Five architectural zones do not cap workflow length. All three-, four- and five-stage workflows retain order, contributor and evidence. The five lenses, four navigation scales, six independent state dimensions, accessible fallback and retained acceptance evidence are required through the common profiles; their presence in this file is not a passed qualification.', '',
@@ -487,10 +598,18 @@ export function renderCoverageMarkdown(register) {
     'This earlier HTML is preserved only as a design input and is never executed by the coverage check. Its PRIVATE, OWNED and COLD labels describe fictional demonstration configuration. Five CLUSTER groups are display neighborhoods, not five actual campuses. The 250 decorative background instances are excluded from every named-room denominator.', '',
     '| Coverage ID | Kind | Exact source group or ordered endpoints | Owner |', '| --- | --- | --- | --- |',
     ...register.records.filter(r => r.kind.startsWith('historical-demo-')).map(r => `| ${cell(r.coverageId)} | ${r.kind} | ${cell(r.group || (r.from ? `${r.from} → ${r.to}` : r.members.join(', ')))} | ${issueLink(register.profiles[r.profileId].ownerIssue)} |`), '',
+    '## Creative-work fixture coverage', '',
+    'The [creative fixture](fixtures/creative-work-v1/README.md) has five synthetic purpose-bearing places, eight scenario timelines and complete copies of the GRAIN-02 and SPLICE-01 blueprint stages. Each timeline retains every event ID, order, occurrence/recording time and content digest. Its synthetic room identities are distinct from native room IDs and from production campus/asset mappings. The commissioning-place and live-directory gaps above remain open.', '',
+    '| Coverage ID | Kind / source identity | Dependencies | Owner |', '| --- | --- | --- | --- |',
+    ...register.records.filter(r => r.kind.startsWith('creative-fixture-')).map(r => `| ${cell(r.coverageId)} | ${r.kind}: ${cell(r.label)} | ${cell(r.dependencies.join(', '))} | ${issueLink(register.profiles[r.profileId].ownerIssue)} |`), '',
+    '## Diagnostic conformance exclusion', '',
+    'The [world-contract pins](fixtures/world-contract-v1/pins.json) register the immutable synthetic contract test snapshot and its compatibility inputs. The coverage loader verifies their exact hashes; `check-world-contract.mjs` verifies their semantics. Diagnostic `room:a`, `room:b`, `blueprint:shared` and adversarial test records are not additional intended world places. Their source and exclusion have an owner rather than silently entering the campus roster.', '',
+    '| Coverage ID | Classification | Owner / guard |', '| --- | --- | --- |',
+    ...register.records.filter(r => r.kind === 'contract-conformance-input').map(r => `| ${cell(r.coverageId)} | ${cell(r.exclusionReason)} | ${issueLink(828)} / \`${r.guard.path}\` |`), '',
     '## Source scope, updates and release use', '',
     '| Pinned input | Purpose |', '| --- | --- |',
     ...Object.entries(sourcePaths).map(([id, path]) => `| ${id}: \`${path}\` | Exact SHA-256 and byte length in sources.json |`), '',
-    'The guard rejects stale source bytes, duplicate/dropped records, changed definition hashes, changed/reordered stage or request semantics, wrong native room IDs, dangling relationships, missing owners, unresolved mappings without an owned gap, stale generated Markdown, and new or missing catalogue JSON files that have not been explicitly registered. It uses only local source bytes and Node built-ins. CI performs no writes, dependency installs or provider calls for this guard.', '',
+    'The guard rejects stale source bytes, duplicate/dropped records, changed definition hashes, changed/reordered stage or request semantics, wrong native room IDs, dangling relationships, missing owners, unresolved mappings without an owned gap, dropped creative places/scenarios/stage references, stale diagnostic subregister inputs, stale generated Markdown, and new or missing catalogue JSON files that have not been explicitly registered. It uses only local source bytes and Node built-ins. CI performs no writes, dependency installs or provider calls for this guard.', '',
     'An intentional source revision requires a reviewed source-pin diff, regenerated coverage and its semantic diff. Add any newly discovered named campus, Backroom, facility or relationship as a versioned source with an owner. The source-scope gap stays open until the wider authoritative roster and required exports are reconciled; an unchanged registered set cannot certify unknown sources.', '',
     'Implementation PRs identify their coverage IDs, linked owner issues, asset/contract/evidence changes and explicit deferred acceptance. Completion follows retained acceptance evidence; rows, shells, fixtures and passing drift checks do not close implementation or release issues.', '',
   ];

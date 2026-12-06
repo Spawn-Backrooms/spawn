@@ -2,7 +2,7 @@
   "status": "PASS",
   "scope": "Committed distribution; no browser or GPU verification",
   "syntax": {
-    "modulesChecked": 23
+    "modulesChecked": 36
   },
   "localReferences": {
     "htmlIds": 60,
@@ -11,7 +11,7 @@
       "demo-detail",
       "play-label"
     ],
-    "moduleImports": 15,
+    "moduleImports": 31,
     "assets": 7
   },
   "asset": {
@@ -281,9 +281,9 @@
   "worldCoverage": {
     "format": "spawn-world-coverage-check/v1",
     "status": "pass",
-    "sourceFiles": 7,
-    "records": 657,
-    "relations": 35,
+    "sourceFiles": 9,
+    "records": 681,
+    "relations": 47,
     "denominators": {
       "blueprints": 100,
       "stages": 325,
@@ -306,6 +306,12 @@
       "historicalP2PPairs": 21,
       "historicalEconomicPairs": 8,
       "historicalFirewallPairs": 4,
+      "creativeFixturePlaces": 5,
+      "creativeFixtureScenarios": 8,
+      "creativeFixtureWorkflows": 2,
+      "creativeFixtureStageReferences": 8,
+      "creativeFixtureEvents": 73,
+      "diagnosticSubregisters": 1,
       "workflowsByStageCount": {
         "3": 77,
         "4": 21,
@@ -387,8 +393,238 @@
     ],
     "evidence": "Local source consistency and ownership only; no live-world, service or rendering qualification."
   },
+  "ownership": {
+    "classified_files": 207,
+    "path_rules": 24,
+    "decisions": 31,
+    "unresolved": 9,
+    "baseline_files": 148,
+    "baseline_commit": "edb8cf250ac7003b630d1f606ce3bcce4937f767",
+    "canonical_proposal": "pending-coordinator-acceptance"
+  },
+  "worldContract": {
+    "status": "PASS",
+    "scope": "Local presentation contracts and synthetic fixtures; no native authority or live source qualification",
+    "schemaVersion": "spawn-observatory.world/v1",
+    "eventVersion": "spawn-observatory.event/v1",
+    "inputsPinned": 3,
+    "preservedAssets": 4,
+    "preservedPorts": 16,
+    "syntheticEntities": 19,
+    "syntheticRelationships": 6,
+    "syntheticRepresentations": 2,
+    "modes": [
+      "illustrative",
+      "fixture"
+    ],
+    "legacyCanonicalSHA256": "d19dd4f2079f2ba7c0912619b796475f7f5885a24ed91c1a15e9408c07e8ba9d",
+    "syntheticCanonicalSHA256": "3609c79be0249b941b2189ce080b269de0d70722f04eadf4e0dc871367f25b5f"
+  },
+  "creativeFixture": {
+    "mode": "fixture",
+    "passed": true,
+    "scenarios": [
+      {
+        "variant": "success",
+        "mode": "fixture",
+        "events": 17,
+        "entities": 57,
+        "edges": 8,
+        "projection_sha256": "sha256:fb048d28649c573f53495ba03d86530f622e7ca71860677df954bbdc7fbabe2b",
+        "replay_cursors": 18,
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "accepted",
+          "final_output": "creative:teaser",
+          "method_imported": true,
+          "payment_settled": false,
+          "retained_obligation_atomic": "15",
+          "completed_journey": true,
+          "no_new_original_on_recovery": true
+        }
+      },
+      {
+        "variant": "receiver-offline",
+        "mode": "fixture",
+        "events": 3,
+        "entities": 34,
+        "edges": 4,
+        "projection_sha256": "sha256:959c71bc40bcb7bff73c6ebaf12b3717ab243e555777d518d35301e44049cc87",
+        "replay_cursors": 4,
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "queued",
+          "final_output": null,
+          "method_imported": false,
+          "payment_settled": false,
+          "retained_obligation_atomic": "0",
+          "completed_journey": false,
+          "no_new_original_on_recovery": true
+        }
+      },
+      {
+        "variant": "use-time-refusal",
+        "mode": "fixture",
+        "events": 3,
+        "entities": 34,
+        "edges": 4,
+        "projection_sha256": "sha256:3b9e582c1d5fe096c87e9de792a1f3cbaaf5598d1b3c5178e48acc9d852fc257",
+        "replay_cursors": 4,
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "refused",
+          "final_output": null,
+          "method_imported": false,
+          "payment_settled": false,
+          "retained_obligation_atomic": "0",
+          "completed_journey": false,
+          "no_new_original_on_recovery": true
+        }
+      },
+      {
+        "variant": "cancelled-obligation",
+        "mode": "fixture",
+        "events": 5,
+        "entities": 35,
+        "edges": 4,
+        "projection_sha256": "sha256:9f18495b9cb5e1a0968540145cad0ecedfa35203f645494d27b82d2c6f1914de",
+        "replay_cursors": 6,
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "cancelled",
+          "final_output": null,
+          "method_imported": false,
+          "payment_settled": false,
+          "retained_obligation_atomic": "3",
+          "completed_journey": false,
+          "no_new_original_on_recovery": true
+        }
+      },
+      {
+        "variant": "corrupted-return",
+        "mode": "fixture",
+        "events": 4,
+        "entities": 34,
+        "edges": 5,
+        "projection_sha256": "sha256:390fd69cc3ca20a6be5a3f541e9b272258e10a7ac9eff0f723c9e8be4fa6f9cf",
+        "replay_cursors": 5,
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "failed",
+          "final_output": null,
+          "method_imported": false,
+          "payment_settled": false,
+          "retained_obligation_atomic": "0",
+          "completed_journey": false,
+          "no_new_original_on_recovery": true
+        }
+      },
+      {
+        "variant": "lost-response",
+        "mode": "fixture",
+        "events": 19,
+        "entities": 57,
+        "edges": 8,
+        "projection_sha256": "sha256:88dc47404fe2556e5a70a26f231cfd498eb25046719cd71e4441318280907b4f",
+        "replay_cursors": 20,
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "accepted",
+          "final_output": "creative:teaser",
+          "method_imported": true,
+          "payment_settled": false,
+          "retained_obligation_atomic": "15",
+          "completed_journey": true,
+          "no_new_original_on_recovery": true
+        }
+      },
+      {
+        "variant": "unknown-reconciliation",
+        "mode": "fixture",
+        "events": 5,
+        "entities": 34,
+        "edges": 4,
+        "projection_sha256": "sha256:81aff7447b9375df131336eefb99bc59bbcbe209511f5b960cf9983b91f07200",
+        "replay_cursors": 6,
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "unknown",
+          "final_output": null,
+          "method_imported": false,
+          "payment_settled": false,
+          "retained_obligation_atomic": "0",
+          "completed_journey": false,
+          "no_new_original_on_recovery": true
+        }
+      },
+      {
+        "variant": "method-import-severed",
+        "mode": "fixture",
+        "events": 17,
+        "entities": 57,
+        "edges": 8,
+        "projection_sha256": "sha256:0a1bd8a1c78a1b953457b062f5749eb6364f29bee428f5b31573c2a87f46233f",
+        "replay_cursors": 18,
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "accepted",
+          "final_output": "creative:teaser",
+          "method_imported": true,
+          "payment_settled": false,
+          "retained_obligation_atomic": "15",
+          "completed_journey": true,
+          "no_new_original_on_recovery": true
+        }
+      }
+    ],
+    "artifact_count": 19,
+    "artifact_bytes": 42864,
+    "method_evaluation": {
+      "mode": "fixture",
+      "source_live_access": "severed",
+      "output_sha256": "sha256:5a1370a0bd7b7920c09740bf97cf10bdf9c1b27a61474837381abc85a3453ccd",
+      "passed": true
+    }
+  },
+  "worldContractTests": {
+    "tests": 81,
+    "result": "PASS",
+    "scope": "Shared projection, atomic scope/revision handling, public ownership guard and deterministic creative artifacts/events"
+  },
   "worldCoverageTests": {
-    "tests": 31,
+    "tests": 37,
     "result": "PASS",
     "scope": "Registered source coverage, identity separation, issue ownership and drift rejection; no installation or live qualification claim"
   },
