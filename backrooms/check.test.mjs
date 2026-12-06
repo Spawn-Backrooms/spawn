@@ -607,3 +607,17 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
     assert.deepEqual(checkTemplate(template, "test", "proposed"), [], prose);
   }
 });
+
+test("a proposal nested in a subdirectory is reported instead of skipped", () => {
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-nested-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    mkdirSync(join(dir, "proposals", "nested"));
+    writeFileSync(join(dir, "proposals", "nested", "room.json"), "{}");
+    const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /proposals\/nested: subdirectories are not checked/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
