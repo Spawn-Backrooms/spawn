@@ -172,6 +172,12 @@ test("research questions must not repeat", () => {
   assert.deepEqual(checkTemplate(researchTemplate(["First question?", "Second question?"]), "test", "proposed"), []);
 });
 
+test("research questions must not repeat after trimming or NFC normalization", () => {
+  const errors = checkTemplate(researchTemplate(["What is X?", " What is X? ", "Café?", "Café?"]), "test", "proposed");
+  assert.equal(errors.filter((error) => error.includes(".config.questions") && error.includes("without duplicates")).length, 1);
+  assert.deepEqual(checkTemplate(researchTemplate(["What is X?", "What is Y?"]), "test", "proposed"), []);
+});
+
 test("video rooms need at least one shot", () => {
   const errors = checkTemplate(
     videoTemplate([]),
