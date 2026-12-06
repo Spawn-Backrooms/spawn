@@ -91,7 +91,28 @@ export const config = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("research"),
-    questions: z.array(s),
+    questions: z
+      .array(z.string().trim().min(1))
+      .min(1)
+      .max(16)
+      .superRefine((questions, ctx) => {
+        // Questions compare after NFC normalization, like shot ids:
+        // composed/decomposed spellings of the same question are one
+        // question, and backrooms/check.mjs rejects the same list
+        // (1-16, no duplicates) for templates.
+        const seen = new Set<string>();
+        for (let i = 0; i < questions.length; i++) {
+          const key = questions[i]!.normalize("NFC");
+          if (seen.has(key)) {
+            ctx.addIssue({
+              code: "custom",
+              path: [i],
+              message: "Duplicate question in questions",
+            });
+          }
+          seen.add(key);
+        }
+      }),
     citation_policy: z.literal("provided_sources_only"),
   }),
   z.object({
