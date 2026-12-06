@@ -87,11 +87,11 @@
       "properties": {
         "core": {
           "type": "string",
-          "pattern": "^https://github\\.com/Spawn-Backrooms/(?:spawn|backroom-rings)/(?:issues|pull|blob)/[^\\s]+$"
+          "pattern": "^https://github\\.com/Spawn-Backrooms/spawn/(?:issues|pull|blob)/[^\\s]+$"
         },
         "rings": {
           "type": "string",
-          "pattern": "^https://github\\.com/Spawn-Backrooms/(?:spawn|backroom-rings)/(?:issues|pull|blob)/[^\\s]+$"
+          "pattern": "^https://github\\.com/Spawn-Backrooms/backroom-rings/(?:issues|pull|blob)/[^\\s]+$"
         }
       }
     },

@@ -73,6 +73,8 @@ export function validateProjection(data, { requireReconciled = false } = {}) {
   unique(data.handoffs.map((handoff) => handoff.id), 'handoffs');
   check(data.handoffs.length === schema.$defs.handoffId.enum.length && schema.$defs.handoffId.enum.every((id) => handoffs.has(id)), 'handoffs: incomplete mandatory set');
   unique(data.repositories.map((repository) => repository.repository), 'repositories');
+  check(/^https:\/\/github\.com\/Spawn-Backrooms\/spawn\/(?:issues|pull|blob)\//.test(data.trackers.core), 'trackers.core: canonical repository mismatch');
+  check(/^https:\/\/github\.com\/Spawn-Backrooms\/backroom-rings\/(?:issues|pull|blob)\//.test(data.trackers.rings), 'trackers.rings: canonical repository mismatch');
   check(data.repositories.length === 2, 'repositories: incomplete or unexpected set');
   for (const repository of data.repositories) {
     unique(repository.prs.map((pr) => pr.number), `${repository.repository} pull requests`);

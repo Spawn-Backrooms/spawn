@@ -73,7 +73,7 @@ node --test docs/programmes/rings/q01/validate.test.mjs
 node docs/programmes/rings/q01/validate.mjs --require-reconciled
 ```
 
-The first command validates projection integrity. For this snapshot it returns success with 60 units, 123 historical records, 123 unresolved historical records, five unresolved handoffs and 60 unassigned programme owners. The focused suite has 23 tests.
+The first command validates projection integrity. For this snapshot it returns success with 60 units, 123 historical records, 123 unresolved historical records, five unresolved handoffs and 60 unassigned programme owners. The focused suite has 32 tests.
 
 **The third command must exit with status 1 for this snapshot.** It rejects full Q01 reconciliation while requirements, owners, residual acceptance or handoffs remain unresolved. Setting `completion.q01` to `reconciled` cannot bypass that check. Programme completion and release readiness remain `unassessed` even if a future snapshot reconciles Q01's records.
 
