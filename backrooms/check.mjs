@@ -277,7 +277,15 @@ async function main() {
     // A non-object JSON value is already reported by checkTemplate. The
     // field checks below assume an object and would throw on null/[]/42.
     if (!template || typeof template !== "object" || Array.isArray(template)) continue;
-    if (basename(dirname(path)) === "examples") continue;
+    // Only this checker's own examples/ directory is exempt from the
+    // proposal filename/uniqueness rules; an unrelated directory that
+    // happens to be named "examples" must not skip them. Compare real
+    // paths so a symlinked directory alias still recognises examples/.
+    let inExamples = false;
+    try {
+      inExamples = realpathSync(dirname(path)) === realpathSync(join(here, "examples"));
+    } catch { /* unreadable paths were already reported above */ }
+    if (inExamples) continue;
     if (typeof template.seed_id === "string") {
       check(errors, where, basename(path) === `${template.seed_id}.json`, `file name must be "${template.seed_id}.json"`);
       check(errors, where + ".seed_id", !taken.ids.has(template.seed_id), `"${template.seed_id}" is already used`);
