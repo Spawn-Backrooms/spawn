@@ -3,6 +3,7 @@ import {
   artifact,
   config,
   room,
+  taskLink,
   workflow,
 } from "../../src/api/roomSchemas";
 
@@ -99,6 +100,18 @@ const baseStep = (step_id: string, role_id: string) => ({
   error_code: null,
 });
 
+const baseTaskLink = {
+  task_id: "task-1",
+  run_id: "run-1",
+  role_id: "role-1",
+  agent_id: "agent-1",
+  agent_version: 1,
+  workflow_id: null,
+  state: "succeeded" as const,
+  artifact_ids: [],
+  created_at: "2026-12-01T00:00:00Z",
+};
+
 const baseWorkflow = {
   workflow_id: "wf-1",
   room_id: "room-1",
@@ -175,6 +188,27 @@ describe("roomSchemas artifact-kind, uniqueness, and numeric guards", () => {
       capabilities: [baseRoom.capabilities[0], baseRoom.capabilities[0]],
     });
     expect(dupCap.success).toBe(false);
+
+    expect(taskLink.safeParse(baseTaskLink).success).toBe(true);
+
+    const dupTaskLink = room.safeParse({
+      ...baseRoom,
+      linked_tasks: [baseTaskLink, baseTaskLink],
+    });
+    expect(dupTaskLink.success).toBe(false);
+    if (!dupTaskLink.success) {
+      expect(dupTaskLink.error.issues[0]?.path).toEqual([
+        "linked_tasks",
+        1,
+        "task_id",
+      ]);
+    }
+
+    const sameTaskOtherRun = room.safeParse({
+      ...baseRoom,
+      linked_tasks: [baseTaskLink, { ...baseTaskLink, run_id: "run-2" }],
+    });
+    expect(sameTaskOtherRun.success).toBe(true);
 
     const dupStep = workflow.safeParse({
       ...baseWorkflow,
