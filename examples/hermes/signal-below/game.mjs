@@ -7,6 +7,7 @@ import {maps,W,H} from './layout.mjs';
   const hints=['Follow the conduit.','Cross dim spikes.','Block to plate. Collect key.'];
   const start=()=>({phase:PLAYING,room:0,x:2,y:6,block:{x:8,y:7},hasKey:false,time:0,moveAt:0,message:hints[0]});
   const active=t=>(t%4+4)%4<2.25;
+  const activeDuring=(from,to)=>to-from>=1.75||active(to)||Math.floor((to-2.25)/4)>Math.floor((from-2.25)/4);
   const powered=s=>s.block.x===plate[0]&&s.block.y===plate[1];
   const hazard=(r,x,y)=>r===1&&spikes.some(p=>p[0]===x&&p[1]===y);
   const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0],wait:[0,0]};
@@ -34,7 +35,7 @@ import {maps,W,H} from './layout.mjs';
     n.room=r;n.x=x;n.y=y;
     if(r===2&&powered(n)&&!n.hasKey)n.message='Key: upper right.';
     if(r===2&&x===keyAt[0]&&y===keyAt[1]&&powered(n)){n.hasKey=true;n.message='Key found. Go east.';}
-    if(hazard(r,x,y)&&active(n.time)){n.phase=DEAD;n.message='Spikes! Retry.';}
+    if(hazard(r,x,y)&&(active(n.time)||((x===s.x&&y===s.y&&r===s.room)&&activeDuring(s.time,n.time)))){n.phase=DEAD;n.message='Spikes! Retry.';}
     if(r===2&&x===exit[0]&&y===exit[1]&&n.hasKey){n.phase=WON;n.message='Signal restored!';}
     return n;
   }
