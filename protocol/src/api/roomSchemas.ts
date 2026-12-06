@@ -345,6 +345,23 @@ export const room = z
       "capabilities",
       "name",
     );
+    // A task link names one run of one task: the same task+run linked
+    // twice is the same link twice, so reject it like every other
+    // duplicate id in this room. The same task with a different run is
+    // a different link and stays allowed.
+    const linkedTaskKeys = new Set<string>();
+    for (let i = 0; i < value.linked_tasks.length; i++) {
+      const link = value.linked_tasks[i]!;
+      const key = `${link.task_id}:${link.run_id}`;
+      if (linkedTaskKeys.has(key)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["linked_tasks", i, "task_id"],
+          message: "Duplicate task link in linked_tasks",
+        });
+      }
+      linkedTaskKeys.add(key);
+    }
     for (let i = 0; i < value.artifacts.length; i++) {
       if (value.artifacts[i]!.room_id !== value.room_id) {
         ctx.addIssue({
