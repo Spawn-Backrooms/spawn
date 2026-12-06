@@ -45,6 +45,19 @@ class FaceSafeCameraTests(unittest.TestCase):
         self.assertGreaterEqual(x1, 0)
         self.assertEqual(x2, x1 + 600)
 
+    def test_no_face_frame_clears_previous_safe_face(self):
+        camera = _face_safe_camera(_StubCamera)()
+        camera.update_target((1200, 100, 200, 200))
+        camera.get_crop_box()
+        self.assertEqual(camera._safe_face, (1200.0, 100.0, 200.0, 200.0))
+
+        camera.update_target(None)
+        self.assertIsNone(camera._safe_face)
+        camera.get_crop_box()
+        self.assertEqual(
+            camera._spawn_faces, [(1200.0, 100.0, 200.0, 200.0), None]
+        )
+
     def test_ignores_non_positive_width_or_height_face_boxes(self):
         for bad_box in ((700, 100, -100, 200), (700, 100, 0, 200), (700, 100, 200, 0), (700, 100, 200, -50)):
             camera = _face_safe_camera(_StubCamera)()
