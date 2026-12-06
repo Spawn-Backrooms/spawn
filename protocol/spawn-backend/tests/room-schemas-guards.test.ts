@@ -100,6 +100,8 @@ const baseStep = (step_id: string, role_id: string) => ({
   error_code: null,
 });
 
+// Shared taskLink fixture for this file: #766's taskLink tests use these
+// same values, so keep a single baseTaskLink here rather than one per PR.
 const baseTaskLink = {
   task_id: "task-1",
   run_id: "run-1",
@@ -107,8 +109,8 @@ const baseTaskLink = {
   agent_id: "agent-1",
   agent_version: 1,
   workflow_id: null,
-  state: "succeeded" as const,
-  artifact_ids: [],
+  state: "queued" as const,
+  artifact_ids: ["art-1", "art-2"],
   created_at: "2026-12-01T00:00:00Z",
 };
 
@@ -209,6 +211,27 @@ describe("roomSchemas artifact-kind, uniqueness, and numeric guards", () => {
       linked_tasks: [baseTaskLink, { ...baseTaskLink, run_id: "run-2" }],
     });
     expect(sameTaskOtherRun.success).toBe(true);
+
+    // `:` is legal inside an id, so distinct pairs whose joined
+    // `task_id:run_id` strings collide must still be accepted.
+    const colonPairs = room.safeParse({
+      ...baseRoom,
+      linked_tasks: [
+        { ...baseTaskLink, task_id: "a:b", run_id: "c" },
+        { ...baseTaskLink, task_id: "a", run_id: "b:c" },
+      ],
+    });
+    expect(colonPairs.success).toBe(true);
+
+    // ...while the same colon pair twice is still a duplicate.
+    const colonDup = room.safeParse({
+      ...baseRoom,
+      linked_tasks: [
+        { ...baseTaskLink, task_id: "a:b", run_id: "c" },
+        { ...baseTaskLink, task_id: "a:b", run_id: "c" },
+      ],
+    });
+    expect(colonDup.success).toBe(false);
 
     const dupStep = workflow.safeParse({
       ...baseWorkflow,
