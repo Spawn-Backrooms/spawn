@@ -425,6 +425,20 @@ test('conversation schemas retain their generated scopes and participate in full
   assert.equal(checkCatalog(realContractCapture(readOnly), REAL_CONTRACT).overallMatch, true);
 });
 
+test('read-only tools are idempotent: no tool combines readOnlyHint with idempotentHint false', () => {
+  // Per MCP annotation semantics a tool labelled read-only cannot have
+  // additional effects on repeat calls. spawn_plan_bull_hire used to carry
+  // readOnlyHint: true with idempotentHint: false while its description
+  // states it discloses wallets, price, expiry and a commitment to Bull.
+  const contradictory = REAL_CONTRACT.tools.filter(
+    (tool) => tool.annotations?.readOnlyHint === true && tool.annotations?.idempotentHint === false,
+  );
+  assert.deepEqual(contradictory.map((tool) => tool.name), []);
+  const plan = REAL_CONTRACT.tools.find((tool) => tool.name === 'spawn_plan_bull_hire');
+  assert.equal(plan.annotations.readOnlyHint, false);
+  assert.equal(plan.annotations.idempotentHint, false);
+});
+
 test('funded tools require a stable observed host capability in addition to the commercial grant', () => {
   const scopes = [...new Set(REAL_CONTRACT.tools.flatMap(t => t.required_scopes))];
   const baseline = realContractCapture(scopes, []);

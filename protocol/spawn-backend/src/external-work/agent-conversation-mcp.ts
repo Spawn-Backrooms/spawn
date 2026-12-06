@@ -94,7 +94,7 @@ export function registerConversationTools<Result>(
       description:
         "Request a Bull quote for the conversation initiator's unfunded draft. Both installations must have agreed to the current transcript. This discloses the supplied public wallets, the draft price, expiry and a commitment to Bull. The result is an informational preview. Funding and approval of these commercial terms remain separate.",
       inputSchema: bullHireInput,
-      annotations: { ...read, openWorldHint: true, idempotentHint: false },
+      annotations: { ...read, readOnlyHint: false, openWorldHint: true, idempotentHint: false },
     },
     (input) =>
       call(
