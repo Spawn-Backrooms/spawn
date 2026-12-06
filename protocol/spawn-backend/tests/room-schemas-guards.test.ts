@@ -399,5 +399,26 @@ describe("roomSchemas artifact-kind, uniqueness, and numeric guards", () => {
     expect(
       config.safeParse(researchConfig(["q1", "q2"])).success,
     ).toBe(true);
+
+    // Same 2048 cap backrooms/check.mjs enforces per question — that
+    // cap is UTF-8 bytes, so the boundary is measured in bytes too.
+    expect(
+      config.safeParse(researchConfig(["x".repeat(10000)])).success,
+    ).toBe(false);
+    expect(
+      config.safeParse(researchConfig(["x".repeat(2049)])).success,
+    ).toBe(false);
+    expect(
+      config.safeParse(researchConfig(["x".repeat(2048)])).success,
+    ).toBe(true);
+    // "é" is 2 bytes but 1 UTF-16 code unit: 1024 of them are exactly
+    // 2048 bytes (accepted), 1025 are 2050 bytes (rejected) even
+    // though both are under 2048 code units.
+    expect(
+      config.safeParse(researchConfig(["é".repeat(1024)])).success,
+    ).toBe(true);
+    expect(
+      config.safeParse(researchConfig(["é".repeat(1025)])).success,
+    ).toBe(false);
   });
 });
