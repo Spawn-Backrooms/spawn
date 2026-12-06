@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canonical, hash, noSecrets, remoteDomainError } from "../src/common";
+import { canonical, hash, noSecrets, publicErrorFields, remoteDomainError } from "../src/common";
 
 describe("common.ts guards", () => {
   it("noSecrets rejects hyphenated sk- API keys, RFC 6750 Bearer tokens, and non-string values", () => {
@@ -36,6 +36,11 @@ describe("common.ts guards", () => {
     );
     expect(withoutDetails.code).toBe("BETA_TOKEN_REQUIRED");
     expect(withoutDetails.retryable).toBe(false);
+    expect(withoutDetails.envelope).toEqual({ retryable: true });
+    expect(publicErrorFields(withoutDetails)).toEqual({
+      message: "BETA_TOKEN_REQUIRED",
+      retryable: true,
+    });
 
     const padded = remoteDomainError(
       402,
