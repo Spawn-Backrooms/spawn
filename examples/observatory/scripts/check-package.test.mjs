@@ -33,6 +33,7 @@ test('clean-clone HTTP preview serves the real entry point, modules and model pa
   const index = await request(server, '/?building=dome-01');
   assert.equal(index.status, 200);
   assert.match(index.headers['content-type'], /^text\/html/);
+  assert.equal(index.headers['cache-control'], 'no-store');
   assert.match(index.body.toString(), /SPAWN/);
   const manifest = JSON.parse(await readFile(new URL('../web/assets/model-parts.json', import.meta.url), 'utf8'));
   for (const [url, type] of [
@@ -64,6 +65,34 @@ test('clean-clone HTTP preview serves the real entry point, modules and model pa
     const info = await stat(new URL(`../web${url}`, import.meta.url));
     assert.equal(Number(result.headers['content-length']), info.size, url);
     assert.equal(result.headers['x-content-type-options'], 'nosniff');
+    assert.equal(result.headers['cache-control'], 'no-store');
+  }
+});
+
+test('native lifecycle fixture permits cached documents while assets and failures remain no-store', async t => {
+  const ordinary = await listen(t);
+  const lifecycle = await listen(t, { cacheableDocuments: true });
+  for (const method of ['GET', 'HEAD']) {
+    for (const url of ['/', '/journey.html', '/atlas.html']) {
+      const [normal, cacheable] = await Promise.all([request(ordinary, url, method), request(lifecycle, url, method)]);
+      assert.equal(normal.status, 200); assert.equal(cacheable.status, 200);
+      assert.equal(normal.headers['cache-control'], 'no-store');
+      assert.equal(cacheable.headers['cache-control'], 'private, max-age=0, must-revalidate');
+      assert.deepEqual(cacheable.body, normal.body, 'The fixture changes only the document cache header');
+      assert.equal(cacheable.headers['content-length'], normal.headers['content-length']);
+    }
+  }
+  for (const [url, method, status] of [
+    ['/journey/app.js', 'GET', 200],
+    ['/fixtures/creative-work-v1/scenarios.json', 'HEAD', 200],
+    ['/assets/diagram-model.jpg', 'HEAD', 200],
+    ['/missing.html', 'GET', 404],
+    ['/%2e%2e/index.html', 'GET', 403],
+    ['/journey.html', 'POST', 405],
+  ]) {
+    const result = await request(lifecycle, url, method);
+    assert.equal(result.status, status, url);
+    assert.equal(result.headers['cache-control'], 'no-store', url);
   }
 });
 

@@ -83,7 +83,7 @@ function restoreRoute() {
     // renderAll reconstructs the inspector controls. Resolve a current return
     // target for route restoration, including pageshow followed by popstate.
     const previous = returnId ? $(returnId) : returnArtifact ? $('journey-detail').querySelector(`[data-artifact="${CSS.escape(returnArtifact)}"]`) : null;
-    const selected = state.comparison ? $('compare-restoration') : $('journey-detail').querySelector(`[data-artifact="${CSS.escape(state.selectedArtifact)}"]`);
+    const selected = state.comparison ? $('journey-detail').querySelector('#compare-restoration') : $('journey-detail').querySelector(`[data-artifact="${CSS.escape(state.selectedArtifact)}"]`);
     returnFocus = previous && !$('artifact-dialog').contains(previous) ? previous : selected || $('journey-detail');
   }
   routeRestoring = false; persistRoute();

@@ -23,7 +23,8 @@ const TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-export async function createPreviewServer({ root = WEB_ROOT } = {}) {
+export async function createPreviewServer({ root = WEB_ROOT, cacheableDocuments = false } = {}) {
+  if (typeof cacheableDocuments !== 'boolean') throw new TypeError('cacheableDocuments must be a boolean');
   const base = await realpath(root);
   return http.createServer(async (request, response) => {
     response.setHeader('X-Content-Type-Options', 'nosniff');
@@ -57,6 +58,11 @@ export async function createPreviewServer({ root = WEB_ROOT } = {}) {
       if (!resolved.startsWith(`${base}${path.sep}`)) return fail(403, 'Path not served');
       const info = await stat(resolved);
       if (!info.isFile()) return fail(404, 'Not found');
+      // Native BFCache qualification uses a separate fixture server. The CLI
+      // and default preview still send no-store; assets and errors always do.
+      if (cacheableDocuments && path.extname(resolved).toLowerCase() === '.html') {
+        response.setHeader('Cache-Control', 'private, max-age=0, must-revalidate');
+      }
       response.writeHead(200, {
         'Content-Type': TYPES[path.extname(resolved).toLowerCase()] || 'application/octet-stream',
         'Content-Length': info.size,
