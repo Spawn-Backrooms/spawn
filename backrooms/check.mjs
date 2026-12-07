@@ -101,8 +101,10 @@ export function roomNameKey(name) {
   // toLowerCase is not Unicode full case folding: "STRASSE" and "straße"
   // lower to different strings, a word-final sigma lowers to ς while Σ
   // lowers to σ, and the Latin ligatures and long s do not lower at all.
-  // Fold those so case variants of one name share a key: "FFI-04" and
-  // "ﬃ-04" are one name.
+  // Fold exactly those equivalences so case variants of one name share
+  // a key: "FFI-04" and "ﬃ-04" are one name. This is deliberately not
+  // complete Unicode case folding (for example Armenian և is not folded
+  // to եւ); it covers the Latin/Greek equivalences above only.
   return String(name).trim().normalize("NFC").toLowerCase()
     .replaceAll("ß", "ss").replaceAll("ς", "σ").replaceAll("ſ", "s")
     .replaceAll("ﬀ", "ff").replaceAll("ﬁ", "fi").replaceAll("ﬂ", "fl")
