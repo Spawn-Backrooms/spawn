@@ -206,6 +206,7 @@ function jpeg(bytes: Uint8Array): Measurement {
   let frames = 0;
   let scans = 0;
   let components = 0;
+  let componentIds: number[] = [];
   let width = 0;
   let height = 0;
   let markers = 0;
@@ -241,7 +242,32 @@ function jpeg(bytes: Uint8Array): Measurement {
       requireValue(
         [1, 3, 4].includes(components) && length === 8 + 3 * components,
       );
+      for (let i = 0; i < components; i++) {
+        const sampling = bytes[payload + 7 + 3 * i];
+        requireValue(
+          [1, 2, 3, 4].includes(sampling >> 4) &&
+            [1, 2, 3, 4].includes(sampling & 0x0f) &&
+            bytes[payload + 8 + 3 * i] <= 3,
+        );
+      }
+      componentIds = Array.from(
+        { length: components },
+        (_, i) => bytes[payload + 6 + 3 * i],
+      );
       imageDimensions(width, height);
+    }
+    if (marker === 0xdb) {
+      // A DQT segment carries one or more quantization tables, each a
+      // precision/identifier byte (precision 0 or 1, identifier 0 to 3)
+      // followed by 64 entries of that precision.
+      let at = payload;
+      requireValue(length > 2);
+      while (at < offset + length) {
+        const precision = bytes[at] >> 4;
+        requireValue(precision <= 1 && (bytes[at] & 0x0f) <= 3);
+        at += 1 + 64 * (precision + 1);
+      }
+      requireValue(at === offset + length);
     }
     offset += length;
     if (marker === 0xda) {
@@ -251,6 +277,15 @@ function jpeg(bytes: Uint8Array): Measurement {
           count > 0 &&
           count <= components &&
           length === 6 + 2 * count,
+      );
+      // Each scan selector must name a distinct frame component.
+      const selectors = Array.from(
+        { length: count },
+        (_, i) => bytes[payload + 1 + 2 * i],
+      );
+      requireValue(
+        new Set(selectors).size === count &&
+          selectors.every((id) => componentIds.includes(id)),
       );
       scans++;
       let entropy = 0;
@@ -1006,7 +1041,7 @@ export const inspectGeneratedMediaBytes = measure;
  * leave the field ignored rather than answering 416 to satisfiable ranges. */
 function selectedRange(header: string, size: number) {
   if (!/^bytes=[^,]*$/.test(header)) return undefined;
-  const match = header.length <= 128 && /^bytes=(\d*)-(\d*)$/.exec(header);
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header);
   if (!match || (!match[1] && !match[2])) return null;
   // Positions are any digit string (RFC 9110 section 14.1.1). A value past the
   // safe-integer range is still past the snapshot size, which is a safe integer:
