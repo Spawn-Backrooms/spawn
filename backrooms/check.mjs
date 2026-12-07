@@ -15,6 +15,38 @@ const here = dirname(fileURLToPath(import.meta.url));
 // JSON text is UTF-8 (RFC 8259). A lossy decode would turn invalid bytes into U+FFFD and pass them.
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
+/** Parse JSON, rejecting duplicate object keys at any depth.
+ * JSON.parse keeps only the last duplicate, so a template carrying two
+ * "kind" (or "seed_id", or nested config) fields would be validated as the
+ * second value while a reader that keeps the first sees a different room.
+ * Same guard mods/check.mjs applies to mod manifests. */
+export function parseManifestJson(text) {
+  const value = JSON.parse(text);
+  const stack = [];
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      let end = i + 1;
+      while (text[end] !== '"') end += text[end] === "\\" ? 2 : 1;
+      const top = stack[stack.length - 1];
+      if (top?.object && top.expectingKey) {
+        const key = JSON.parse(text.slice(i, end + 1));
+        if (top.keys.has(key)) throw new Error(`duplicate key "${key}"`);
+        top.keys.add(key);
+        top.expectingKey = false;
+      }
+      i = end;
+    } else if (ch === "{") stack.push({ object: true, keys: new Set(), expectingKey: true });
+    else if (ch === "[") stack.push({ object: false });
+    else if (ch === "}" || ch === "]") stack.pop();
+    else if (ch === ",") {
+      const top = stack[stack.length - 1];
+      if (top?.object) top.expectingKey = true;
+    }
+  }
+  return value;
+}
+
 export const ROLES_BY_KIND = {
   coding: ["builder", "reviewer"],
   research: ["researcher", "synthesizer"],
@@ -53,7 +85,7 @@ const SECRET = [
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
-  /\bAKIA[0-9A-Z]{16}\b/,
+  /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
 ];
 const TEMPLATE_KEYS = [
@@ -165,6 +197,8 @@ export function checkTemplate(template, where, status) {
   if (!check(errors, where + ".kind", !!roles, `must be one of ${Object.keys(ROLES_BY_KIND).join(", ")}`)) return errors;
   text(errors, where + ".purpose", template.purpose, 4096);
   text(errors, where + ".input_brief", template.input_brief, 16384);
+  if (typeof template.input_brief === "string")
+    check(errors, where + ".input_brief", /\[[^\[\]\n]*\S[^\[\]\n]*\]/.test(template.input_brief), "must contain at least one [placeholder]");
   text(errors, where + ".deliverable_brief", template.deliverable_brief, 16384);
   checkConfig(errors, where + ".config", template.kind, template.config);
   if (check(errors, where + ".roles", Array.isArray(template.roles) && template.roles.length >= 1 && template.roles.length <= roles.length,
@@ -209,7 +243,7 @@ export function checkTemplate(template, where, status) {
 
 async function json(path) {
   try {
-    return JSON.parse(utf8.decode(await readFile(path)));
+    return parseManifestJson(utf8.decode(await readFile(path)));
   } catch (error) {
     throw new Error(`not valid JSON (${error.message})`);
   }
@@ -223,9 +257,14 @@ async function jsonFiles(dir, errors) {
   }
   // A symlink is neither a file nor a directory here, so skipping it would
   // pass the check without reading the proposal. Report it, like mods/check.mjs.
-  for (const entry of entries)
+  for (const entry of entries) {
     if (entry.isSymbolicLink() && entry.name.endsWith(".json"))
       errors.push(`${relative(here, join(dir, entry.name))}: symlinks are not allowed`);
+    // A proposal in a subdirectory is never collected below, so skipping the
+    // directory would pass the check without reading it. Report it instead.
+    else if (entry.isDirectory())
+      errors.push(`${relative(here, join(dir, entry.name))}: subdirectories are not checked; put proposal files directly in ${basename(dir)}/`);
+  }
   return entries
     .filter((entry) => entry.isFile() && entry.name.endsWith(".json"))
     .map((entry) => entry.name)
@@ -292,9 +331,12 @@ async function main() {
     // A non-object JSON value is already reported by checkTemplate. The
     // field checks below assume an object and would throw on null/[]/42.
     if (!template || typeof template !== "object" || Array.isArray(template)) continue;
-    if (basename(dirname(path)) === "examples") continue;
+    // Examples skip the file-name check, but their seed_id and name are
+    // taken: a proposal that copies an example verbatim would otherwise
+    // pass as a new room, even though README requires seed_id "not be taken".
+    const isExample = basename(dirname(path)) === "examples";
     if (typeof template.seed_id === "string") {
-      check(errors, where, basename(path) === `${template.seed_id}.json`, `file name must be "${template.seed_id}.json"`);
+      if (!isExample) check(errors, where, basename(path) === `${template.seed_id}.json`, `file name must be "${template.seed_id}.json"`);
       check(errors, where + ".seed_id", !taken.ids.has(template.seed_id), `"${template.seed_id}" is already used`);
       taken.ids.add(template.seed_id);
     }

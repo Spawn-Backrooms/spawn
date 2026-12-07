@@ -48,12 +48,18 @@ export function remoteDomainError(
       : undefined;
   const retryable =
     typeof error?.retryable === "boolean" ? error.retryable : undefined;
+  const internalRetryable = betaInternalRetryable(code, retryable);
   return new DomainError(
     code,
     status,
-    betaInternalRetryable(code, retryable),
+    internalRetryable,
     message,
-    details ? { retryable, details } : undefined,
+    // Keep the public envelope when the caller-facing retryable flag
+    // differs from the internal one, even without details to carry it. An
+    // error that sent no flag has nothing public to keep.
+    details || (retryable !== undefined && retryable !== internalRetryable)
+      ? { retryable, ...(details ? { details } : {}) }
+      : undefined,
   );
 }
 function betaInternalRetryable(code: string, retryable: boolean | undefined) {
@@ -168,7 +174,7 @@ export function noSecrets(s: string): boolean {
   // backrooms checkers already refuse, so an unlabeled Stripe, GitHub or
   // AWS credential cannot pass here just because no "api_key=" label or
   // Bearer prefix precedes it.
-  return !/(?:\bBearer\s+[A-Za-z0-9._~+/-]{12,}=*|\bsk-[A-Za-z0-9_-]{12,}|\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{20,}|\bAKIA[0-9A-Z]{16}\b|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:api[_ -]?key|access[_ -]?token|password)\s*[:=]\s*\S{8,})/i.test(
+  return !/(?:\bBearer\s+[A-Za-z0-9._~+/-]{12,}=*|\bsk-[A-Za-z0-9_-]{12,}|\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{20,}|\b(?:AKIA|ASIA)[0-9A-Z]{16}\b|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:api[_ -]?key|access[_ -]?token|password)\s*[:=]\s*\S{8,})/i.test(
     s,
   );
 }
