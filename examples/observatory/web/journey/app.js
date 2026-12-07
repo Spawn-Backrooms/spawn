@@ -331,9 +331,18 @@ function clearPreview() {
   $('artifact-preview').replaceChildren(); $('artifact-related').replaceChildren();
   objectURLs.forEach(url => URL.revokeObjectURL(url)); objectURLs = [];
 }
+function restoreArtifactFocus() {
+  const dialog = $('artifact-dialog');
+  if (dialog.open) return;
+  const focus = returnFocus?.isConnected && !dialog.contains(returnFocus) ? returnFocus : $('journey-detail');
+  focus.focus({ preventScroll: true });
+}
 function closeArtifact(persist = true) {
   clearPreview(); const wasOpen = $('artifact-dialog').open; if (wasOpen) $('artifact-dialog').close();
   state.selectedArtifact = null; state.comparison = false; if (persist) persistRoute();
+  // Native close queues its event. Restore the current external control now,
+  // before that event, because route recovery replaces the original opener.
+  if (wasOpen && !routeRestoring) restoreArtifactFocus();
 }
 function makeURL(bytes, type) { const url = URL.createObjectURL(new Blob([bytes], { type })); objectURLs.push(url); return url; }
 function canCompare() {
@@ -457,7 +466,11 @@ function wire() {
   for (const name of ['atlas', 'events', 'coverage']) $(`close-${name}`).addEventListener('click', () => $(`${name}-dialog`).close());
   $('close-artifact').addEventListener('click', () => closeArtifact());
   $('artifact-dialog').addEventListener('cancel', event => { event.preventDefault(); closeArtifact(); });
-  $('artifact-dialog').addEventListener('close', () => { if ($('artifact-dialog').open) return; clearPreview(); state.selectedArtifact = null; state.comparison = false; if (!routeRestoring) persistRoute(); const focus = returnFocus?.isConnected ? returnFocus : $('journey-detail'); focus?.focus({ preventScroll: true }); });
+  $('artifact-dialog').addEventListener('close', () => {
+    if ($('artifact-dialog').open) return;
+    clearPreview(); state.selectedArtifact = null; state.comparison = false;
+    if (!routeRestoring) { persistRoute(); restoreArtifactFocus(); }
+  });
   $('retry-journey').addEventListener('click', boot);
   document.addEventListener('keydown', () => { document.documentElement.dataset.input = 'keyboard'; }, true);
   document.addEventListener('pointerdown', () => { document.documentElement.dataset.input = 'pointer'; }, true);
