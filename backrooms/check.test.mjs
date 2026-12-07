@@ -212,6 +212,32 @@ test("template text rejects control characters but keeps prose whitespace", () =
   assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
 });
 
+test("template text rejects bidi controls and lone surrogates", () => {
+  // mods/check.mjs (#931) rejects the bidi embedding, override and isolate
+  // controls in display text because they spoof the listing; template text
+  // is rendered in listings the same way, so it needs the same guard here.
+  const template = researchTemplate(["Only one question?"]);
+  template.name = "TEST\u202e-01";
+  template.description = "Lyrics \u2066first\u2069 then the chorus.";
+  template.config.questions = ["What is \u202aX\u202c?"];
+  const errors = checkTemplate(template, "test", "proposed");
+  assert.equal(errors.filter((error) => error.includes("must not contain control characters")).length, 3);
+  template.name = "TEST-01";
+  template.description = "A test room.";
+  template.config.questions = ["Only one question?"];
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+  // A lone surrogate is stored as U+FFFD, a different name than validated.
+  template.name = "TEST\ud800-01";
+  assert.ok(
+    checkTemplate(template, "test", "proposed").some((error) => error.includes("must not contain lone surrogates")),
+  );
+  template.name = "TEST-01";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+  // Right-to-left text itself is fine; only the invisible direction controls are refused.
+  template.name = "TEST \u05e7\u05e8\u05d9\u05d5\u05e7\u05d9";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
 test("research rooms need at least one question", () => {
   const errors = checkTemplate(researchTemplate([]), "test", "proposed");
   assert.ok(errors.some((error) => error.includes(".config.questions") && error.includes("1-16")));
@@ -474,7 +500,7 @@ test("video shot_id rejects control characters and lone surrogates", () => {
   // The prose fields reject these through text(); a shot id is checked
   // inline, so it needs the same guards here.
   const shot = (shot_id) => ({ shot_id, description: "Shot.", duration_seconds: null });
-  for (const bad of ["s1\u0000x", "s1\u001b[31mx", "s1\u007fx", "s1\ud800x", "s1\udc00x"]) {
+  for (const bad of ["s1\u0000x", "s1\u001b[31mx", "s1\u007fx", "s1\ud800x", "s1\udc00x", "s1\u202ex", "s1\u2066x"]) {
     const errors = checkTemplate(videoTemplate([shot(bad)]), "test", "proposed");
     assert.ok(
       errors.some((error) => error.includes(".config.shots[0].shot_id")),
