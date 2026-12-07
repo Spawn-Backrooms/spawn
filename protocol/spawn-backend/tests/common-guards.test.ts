@@ -42,6 +42,12 @@ describe("common.ts guards", () => {
       message: "BETA_TOKEN_REQUIRED",
       retryable: true,
     });
+    const unflagged = remoteDomainError(
+      404,
+      { code: "NOT_FOUND" },
+      "REMOTE_ERROR",
+    );
+    expect(unflagged.envelope).toBeUndefined();
 
     const padded = remoteDomainError(
       402,

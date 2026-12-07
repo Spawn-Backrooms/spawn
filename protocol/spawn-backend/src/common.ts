@@ -55,8 +55,9 @@ export function remoteDomainError(
     internalRetryable,
     message,
     // Keep the public envelope when the caller-facing retryable flag
-    // differs from the internal one, even without details to carry it.
-    details || retryable !== internalRetryable
+    // differs from the internal one, even without details to carry it. An
+    // error that sent no flag has nothing public to keep.
+    details || (retryable !== undefined && retryable !== internalRetryable)
       ? { retryable, ...(details ? { details } : {}) }
       : undefined,
   );
