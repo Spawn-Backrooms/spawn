@@ -201,6 +201,17 @@ function videoTemplate(shots) {
   };
 }
 
+test("template text must not contain lone surrogates", () => {
+  const template = researchTemplate(["Only one question?"]);
+  template.name = "Neon\ud800Room";
+  template.description = "Neon\udc00Room";
+  const errors = checkTemplate(template, "test", "proposed");
+  assert.equal(errors.filter((error) => error.includes("lone surrogates")).length, 2);
+  template.name = "Neon Room";
+  template.description = "A test room.";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
 test("research rooms need at least one question", () => {
   const errors = checkTemplate(researchTemplate([]), "test", "proposed");
   assert.ok(errors.some((error) => error.includes(".config.questions") && error.includes("1-16")));
