@@ -54,6 +54,39 @@ describe("providerDisplaySchema string, modality, and path invariants", () => {
     }
   });
 
+  it("rejects padded ids, names, and price dimensions", () => {
+    expect(
+      providerDisplaySchema.safeParse({
+        ...baseDisplay(),
+        model_selection_id: " vendor/model-v1",
+      }).success,
+    ).toBe(false);
+    expect(
+      providerDisplaySchema.safeParse({ ...baseDisplay(), name: "Model v1 " })
+        .success,
+    ).toBe(false);
+    expect(
+      providerDisplaySchema.safeParse({
+        ...baseDisplay(),
+        additional_price_dimensions: ["request", " request"],
+        additional_prices: [
+          {
+            dimension: "request",
+            unit: "request",
+            usd_per_unit: "0.01",
+            status: "known" as const,
+          },
+          {
+            dimension: " request",
+            unit: null,
+            usd_per_unit: null,
+            status: "price_unavailable" as const,
+          },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+
   it("preserves empty output_modalities compatibility while rejecting blank dimensions", () => {
     expect(
       providerDisplaySchema.safeParse({
