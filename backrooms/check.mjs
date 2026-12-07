@@ -166,7 +166,7 @@ export function checkTemplate(template, where, status) {
   text(errors, where + ".purpose", template.purpose, 4096);
   text(errors, where + ".input_brief", template.input_brief, 16384);
   if (typeof template.input_brief === "string")
-    check(errors, where + ".input_brief", /\[[^\[\]\n]+\]/.test(template.input_brief), "must contain at least one [placeholder]");
+    check(errors, where + ".input_brief", /\[[^\[\]\n]*\S[^\[\]\n]*\]/.test(template.input_brief), "must contain at least one [placeholder]");
   text(errors, where + ".deliverable_brief", template.deliverable_brief, 16384);
   checkConfig(errors, where + ".config", template.kind, template.config);
   if (check(errors, where + ".roles", Array.isArray(template.roles) && template.roles.length >= 1 && template.roles.length <= roles.length,

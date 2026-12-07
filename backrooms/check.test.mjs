@@ -229,6 +229,16 @@ test("input_brief must contain at least one [placeholder]", () => {
   assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
 });
 
+test("a whitespace-only bracket is not a [placeholder]", () => {
+  const template = researchTemplate(["Only one question?"]);
+  template.input_brief = "Ask [ ].";
+  const errors = checkTemplate(template, "test", "proposed");
+  assert.ok(errors.some((error) => error.includes(".input_brief") && error.includes("must contain at least one [placeholder]")));
+  // A named field with surrounding spaces still counts.
+  template.input_brief = "Ask [ question ].";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
 test("a non-string input_brief reports only the type error", () => {
   const template = researchTemplate(["Only one question?"]);
   template.input_brief = 42;
