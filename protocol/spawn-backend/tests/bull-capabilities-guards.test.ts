@@ -224,6 +224,18 @@ describe("readBullCapabilities cache isolation and duplicate registry guards", (
     );
     expect(result.bridge_pairs).toHaveLength(2);
   });
+
+  it("rejects a self-pair in cross-chain bridge pairs", async () => {
+    const registry = makeTwoChainRegistry([
+      { a: "solana", b: "solana", status: "live", assets: "USDC only" },
+    ]);
+    await expect(
+      readBullCapabilities(makeFixture({ "/api/v1": registry }).read),
+    ).rejects.toMatchObject({
+      code: "BULL_CAPABILITIES_UNAVAILABLE",
+      status: 502,
+    });
+  });
 });
 
 function makeTwoChainRegistry(

@@ -175,6 +175,9 @@ async function loadCatalog(read: typeof fetch) {
 
   const seenBridgePairs = new Set<string>();
   for (const pair of registry.connectivity.crossChain) {
+    if (pair.a === pair.b) {
+      throw new Error("Duplicate Bull bridge pair");
+    }
     const key = `${pair.a}\u0000${pair.b}`;
     if (seenBridgePairs.has(key)) {
       throw new Error("Duplicate Bull bridge pair");
