@@ -191,6 +191,19 @@ test('--all fails on a host folder it would otherwise skip without checking', ()
   assert.equal(danglingFolder.status, 1, danglingFolder.stdout);
   assert.match(danglingFolder.stderr, /connector_entry_symlink:new-host/);
 
+  const deviceFolder = scanTree((connectors) => {
+    symlinkSync('/dev/null', join(connectors, 'new-host'));
+  });
+  assert.equal(deviceFolder.status, 1, deviceFolder.stdout);
+  assert.match(deviceFolder.stderr, /connector_entry_symlink:new-host/);
+
+  const fifoFolder = scanTree((connectors, root) => {
+    execFileSync('mkfifo', [join(root, 'pipe')]);
+    symlinkSync(join(root, 'pipe'), join(connectors, 'new-host'));
+  });
+  assert.equal(fifoFolder.status, 1, fifoFolder.stdout);
+  assert.match(fifoFolder.stderr, /connector_entry_symlink:new-host/);
+
   const linkedFile = scanTree((connectors, root) => {
     writeFileSync(join(root, 'shared.md'), '# shared\n');
     symlinkSync(join(root, 'shared.md'), join(connectors, 'README.md'));
