@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 1,
+  "version": "spawn-grain-cluster-r3.1",
+  "seed": 72634,
+  "blender": "4.3.2",
+  "reconstructionStatus": "new reconstruction from immutable approved references; owner visual review pending",
+  "axes": {
+    "up": "+Y",
+    "right": "+X",
+    "front": "+Z",
+    "units": "meters"
+  },
+  "sourceFile": "build_assets.py",
+  "grain": {
+    "name": "GRAIN_R3_restoration_room",
+    "bounds": {
+      "min": [
+        -6.0920000076293945,
+        -0.6200000047683716,
+        -4.074999809265137
+      ],
+      "max": [
+        6.739999771118164,
+        6.090000152587891,
+        4.175000190734863
+      ],
+      "size": [
+        12.831999778747559,
+        6.710000157356262,
+        8.25
+      ]
+    },
+    "mesh_nodes": 14,
+    "triangles": 24076,
+    "materials": [
+      "Archive_case_oxide",
+      "Archive_paper_ivory",
+      "Concrete_dark_service_recess",
+      "Concrete_neutral_formwork",
+      "Copper_natural_nonemissive",
+      "Desk_warm_birch",
+      "Equipment_dark_screen",
+      "Floor_graphite_aggregate",
+      "Glass_thin_clear_slate_alpha",
+      "Metal_anodized_charcoal",
+      "Practical_warm_amber",
+      "SPAWN_green_4CFFA9_practical",
+      "Screen_green_low_luminance",
+      "Steel_brushed_edge"
+    ],
+    "origin": "local root (0,0,0), finished floor at Y=0, front +Z",
+    "anchors": {
+      "GRAIN_R3_IN": [
+        -6.045,
+        3.2,
+        -2.55
+      ],
+      "GRAIN_R3_OUT": [
+        6.045,
+        4.4,
+        -2.85
+      ],
+      "GRAIN_R3_ECON": [
+        5.15,
+        -0.535,
+        -1.6
+      ],
+      "GRAIN_R3_GOV": [
+        4.85,
+        6.055,
+        -2.55
+      ]
+    }
+  },
+  "clusterRoots": [
+    {
+      "name": "CLUSTER_R3_cantilever_archive",
+      "bounds": {
+        "min": [
+          -4.349999904632568,
+          -0.6000000238418579,
+          -3.049999952316284
+        ],
+        "max": [
+          4.050000190734863,
+          5.474999904632568,
+          3.8499999046325684
+        ],
+        "size": [
+          8.400000095367432,
+          6.074999928474426,
+          6.8999998569488525
+        ]
+      },
+      "mesh_nodes": 11,
+      "triangles": 4648,
+      "materials": [
+        "Archive_case_oxide",
+        "Concrete_dark_service_recess",
+        "Concrete_neutral_formwork",
+        "Copper_natural_nonemissive",
+        "Desk_warm_birch",
+        "Equipment_dark_screen",
+        "Glass_thin_clear_slate_alpha",
+        "Metal_anodized_charcoal",
+        "Practical_warm_amber",
+        "Screen_green_low_luminance",
+        "Steel_brushed_edge"
+      ],
+      "origin": "local root (0,0,0), finished floor at Y=0, front +Z"
+    },
+    {
+      "name": "CLUSTER_R3_service_spine",
+      "bounds": {
+        "min": [
+          -2.625,
+          -0.5,
+          -2.549999952316284
+        ],
+        "max": [
+          3.1500000953674316,
+          8.52750015258789,
+          2.240000009536743
+        ],
+        "size": [
+          5.775000095367432,
+          9.02750015258789,
+          4.789999961853027
+        ]
+      },
+      "mesh_nodes": 7,
+      "triangles": 5796,
+      "materials": [
+        "Concrete_dark_service_recess",
+        "Concrete_neutral_formwork",
+        "Copper_natural_nonemissive",
+        "Equipment_dark_screen",
+        "Metal_anodized_charcoal",
+        "Practical_warm_amber",
+        "Steel_brushed_edge"
+      ],
+      "origin": "local root (0,0,0), finished floor at Y=0, front +Z"
+    },
+    {
+      "name": "CLUSTER_R3_offset_duplex",
+      "bounds": {
+        "min": [
+          -3.240000009536743,
+          -0.3799999952316284,
+          -3.7200000286102295
+        ],
+        "max": [
+          4.025000095367432,
+          6.864999771118164,
+          2.75
+        ],
+        "size": [
+          7.265000104904175,
+          7.2449997663497925,
+          6.4700000286102295
+        ]
+      },
+      "mesh_nodes": 10,
+      "triangles": 4068,
+      "materials": [
+        "Concrete_dark_service_recess",
+        "Concrete_neutral_formwork",
+        "Copper_natural_nonemissive",
+        "Desk_warm_birch",
+        "Equipment_dark_screen",
+        "Glass_thin_clear_slate_alpha",
+        "Metal_anodized_charcoal",
+        "Practical_warm_amber",
+        "SPAWN_green_4CFFA9_practical",
+        "Screen_green_low_luminance"
+      ],
+      "origin": "local root (0,0,0), finished floor at Y=0, front +Z"
+    },
+    {
+      "name": "CLUSTER_R3_review_lantern",
+      "bounds": {
+        "min": [
+          -3.5999999046325684,
+          -1.725000023841858,
+          -3.25
+        ],
+        "max": [
+          2.9749999046325684,
+          4.65500020980835,
+          2.75
+        ],
+        "size": [
+          6.574999809265137,
+          6.3800002336502075,
+          6.0
+        ]
+      },
+      "mesh_nodes": 9,
+      "triangles": 3892,
+      "materials": [
+        "Concrete_dark_service_recess",
+        "Concrete_neutral_formwork",
+        "Desk_warm_birch",
+        "Equipment_dark_screen",
+        "Glass_thin_clear_slate_alpha",
+        "Metal_anodized_charcoal",
+        "Practical_warm_amber",
+        "Screen_green_low_luminance",
+        "Steel_brushed_edge"
+      ],
+      "origin": "local root (0,0,0), finished floor at Y=0, front +Z"
+    },
+    {
+      "name": "CLUSTER_R3_split_transfer_hall",
+      "bounds": {
+        "min": [
+          -4.789999961853027,
+          -1.7000000476837158,
+          -3.049999952316284
+        ],
+        "max": [
+          4.789999961853027,
+          5.175000190734863,
+          2.694999933242798
+        ],
+        "size": [
+          9.579999923706055,
+          6.875000238418579,
+          5.744999885559082
+        ]
+      },
+      "mesh_nodes": 9,
+      "triangles": 3192,
+      "materials": [
+        "Concrete_dark_service_recess",
+        "Concrete_neutral_formwork",
+        "Copper_natural_nonemissive",
+        "Desk_warm_birch",
+        "Equipment_dark_screen",
+        "Glass_thin_clear_slate_alpha",
+        "Metal_anodized_charcoal",
+        "SPAWN_green_4CFFA9_practical",
+        "Screen_green_low_luminance"
+      ],
+      "origin": "local root (0,0,0), finished floor at Y=0, front +Z"
+    },
+    {
+      "name": "CLUSTER_R3_solid_utility_stack",
+      "bounds": {
+        "min": [
+          -3.6500000953674316,
+          -0.4000000059604645,
+          -2.450000047683716
+        ],
+        "max": [
+          2.865000009536743,
+          6.304999828338623,
+          3.0
+        ],
+        "size": [
+          6.515000104904175,
+          6.7049998342990875,
+          5.450000047683716
+        ]
+      },
+      "mesh_nodes": 6,
+      "triangles": 1248,
+      "materials": [
+        "Concrete_dark_service_recess",
+        "Concrete_neutral_formwork",
+        "Copper_natural_nonemissive",
+        "Equipment_dark_screen",
+        "Metal_anodized_charcoal",
+        "Practical_warm_amber"
+      ],
+      "origin": "local root (0,0,0), finished floor at Y=0, front +Z"
+    }
+  ],
+  "referenceFiles": {
+    "approved-room.webp": "external immutable baseline",
+    "approved-world.jpg": "external immutable baseline"
+  },
+  "materials": {
+    "emissiveGreen": "#4CFFA9",
+    "copperEmission": 0,
+    "glazing": "thin alpha 0.115, roughness 0.18; no opaque backing card behind GRAIN windows"
+  },
+  "files": {
+    "build_assets.py": {
+      "bytes": 34760,
+      "sha256": "02441a3c533cee383e206d9a53167c98989717bdfea8dd910ee22001c404456e"
+    },
+    "grain-room-r3.glb": {
+      "bytes": 2810956,
+      "sha256": "bf749c4050210a7aecdc34c7bc731f59825921e07f6421a898be20f58c48bfa7"
+    },
+    "cluster-kit-r3.glb": {
+      "bytes": 2741232,
+      "sha256": "5b1eb98a0ab8977e7556c04b61f29ea0b8e05740ee7ead800db77ce31e0944ff"
+    },
+    "concrete-neutral-r3.png": {
+      "bytes": 370385,
+      "sha256": "b61968874ff9296511e25e1a8ff61f77abadb0c8f0c478e89aaa77cd06fc848b"
+    },
+    "concrete-dark-r3.png": {
+      "bytes": 355026,
+      "sha256": "aea3da79dda95041cae866c6f3a999415d5e9408a8cafe923e747b9cbf21b1d3"
+    },
+    "concrete-normal-r3.png": {
+      "bytes": 413306,
+      "sha256": "0ff7ed19082ddb764c1c54ee186ec373f607bbf41bd21ef90c56c1a92d5c7451"
+    }
+  }
+}

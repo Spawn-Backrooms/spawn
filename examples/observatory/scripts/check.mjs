@@ -15,6 +15,7 @@ import { checkCreativeFixture } from './check-creative-fixture.mjs';
 import { checkJourney } from './check-journey.mjs';
 import { checkCatalogAssets } from './check-catalog-assets.mjs';
 import { checkCatalogMapping } from './check-catalog-mapping.mjs';
+import { checkReferencePackage } from './check-reference-package.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const web = path.join(root, 'web');
@@ -307,6 +308,13 @@ assert.equal(contractTests.status, 0, `Reference and geometry contract tests:\n$
 const contractTestCount = Number(contractTests.stdout.match(/^# tests (\d+)$/m)?.[1]);
 assert.ok(contractTestCount > 0, 'Reference and geometry contract tests executed');
 report.assetContractTests = { tests: contractTestCount, result: 'PASS', scope: 'Source preservation, scene graph, geometric sockets and triangle metadata; no renderer or production gate claim' };
+
+report.referencePackage = await checkReferencePackage(web);
+const referenceTests = spawnSync(process.execPath, ['--test', '--test-reporter=tap', path.join(root, 'scripts/check-reference-integrity.test.mjs'), path.join(root, 'scripts/check-reference-freeze.test.mjs')], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+assert.equal(referenceTests.status, 0, `Reference scene, preservation and scoped-evidence tests:\n${referenceTests.stdout}\n${referenceTests.stderr}`);
+const referenceTestCount = Number(referenceTests.stdout.match(/^# tests (\d+)$/m)?.[1]);
+assert.ok(referenceTestCount > 0, 'Reference integrity tests executed');
+report.referenceTests = { tests: referenceTestCount, result: 'PASS', scope: 'Exact scene/asset/camera hashes, retained originals, independent render/browser evidence and no production approval' };
 
 const serverTests = spawnSync(process.execPath, ['--test', path.join(root, 'scripts/check-package.test.mjs')], { encoding: 'utf8' });
 assert.equal(serverTests.status, 0, `HTTP preview smoke tests:\n${serverTests.stdout}\n${serverTests.stderr}`);

@@ -145,6 +145,14 @@
     },
     {
       "match": "directory",
+      "path": "examples/observatory/source/reference-r3",
+      "current_class": "private-managed-export",
+      "owner_role": "Asset authors and visual reviewers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Reproducible GRAIN rebuild source, pinned render adapters, model masters and exact render adaptation receipts."
+    },
+    {
+      "match": "directory",
       "path": "examples/observatory/coverage",
       "current_class": "private-managed-export",
       "owner_role": "World source and coverage maintainers",

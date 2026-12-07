@@ -1,0 +1,79 @@
+{
+  "format": "spawn-reference-assets/v1",
+  "id": "grain-cluster-r3",
+  "sceneId": "scene-r3",
+  "productionApproved": false,
+  "installed": false,
+  "files": [
+    {
+      "id": "scene-r3",
+      "url": "reference/scene-r3.json",
+      "bytes": 101087,
+      "sha256": "7d9b89f8a3e2e52bec1b190ab5708e30403c4c3b10d966849cb4c6d128048172",
+      "mimeType": "application/json",
+      "role": "scene"
+    },
+    {
+      "id": "grain-model",
+      "url": "assets/reference-r3/grain-room-r3.glb",
+      "bytes": 2810956,
+      "sha256": "bf749c4050210a7aecdc34c7bc731f59825921e07f6421a898be20f58c48bfa7",
+      "mimeType": "model/gltf-binary",
+      "role": "model"
+    },
+    {
+      "id": "cluster-kit",
+      "url": "assets/reference-r3/cluster-kit-r3.glb",
+      "bytes": 2741232,
+      "sha256": "5b1eb98a0ab8977e7556c04b61f29ea0b8e05740ee7ead800db77ce31e0944ff",
+      "mimeType": "model/gltf-binary",
+      "role": "model"
+    },
+    {
+      "id": "masters-part01",
+      "url": "assets/cluster-02-web.part01.bin",
+      "bytes": 8388608,
+      "sha256": "4267e96c608210ad843ff2a2dacc978cfbeb5d13e43772346336e43d6621f0b4",
+      "mimeType": "application/octet-stream",
+      "role": "model-part"
+    },
+    {
+      "id": "masters-part02",
+      "url": "assets/cluster-02-web.part02.bin",
+      "bytes": 8388608,
+      "sha256": "bee42cd825b5815a2f2155c0f9a62df487ac8c83524cf3ce5b0a0d6fc04c896b",
+      "mimeType": "application/octet-stream",
+      "role": "model-part"
+    },
+    {
+      "id": "masters-part03",
+      "url": "assets/cluster-02-web.part03.bin",
+      "bytes": 4550908,
+      "sha256": "ef97934e7dde77fec9af4a52c7b53156fa1de0f6e2973c718e54228c408919b9",
+      "mimeType": "application/octet-stream",
+      "role": "model-part"
+    },
+    {
+      "id": "ref-room",
+      "url": "reference/approved-room.webp",
+      "bytes": 157242,
+      "sha256": "c0d0ed0a2322126fa99104f33989c542c5d4ba945687f7c781694d12bb766c79",
+      "mimeType": "image/webp",
+      "role": "ref-room"
+    },
+    {
+      "id": "ref-world",
+      "url": "reference/approved-world.jpg",
+      "bytes": 509261,
+      "sha256": "b0f434b8804c4967f6d27c76ac888911f00e4cbe42cfbd4d03c451b4480ec78b",
+      "mimeType": "image/jpeg",
+      "role": "ref-world"
+    }
+  ],
+  "cameraDigests": {
+    "world": "324884b930cc4c6a2fa8a5d7a53eb168c26bed460c3c8a8450a5f97d2a9a2e06",
+    "room": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
+    "interior": "f6fdc9589a67f5aace5fa48dc6b224942ce575d538e2e3d2367ae7fc9aad414f",
+    "neutral": "c460c1e91c334142395fa63702e77f9a73fa6fc052838526cb094cb3d79094e5"
+  }
+}

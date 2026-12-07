@@ -25,7 +25,11 @@
     "check:atlas-browser": "node scripts/check-atlas-browser.mjs",
     "check:catalog-assets": "node scripts/check-catalog-assets.mjs",
     "check:catalog-mapping": "node scripts/check-catalog-mapping.mjs",
-    "check:catalog-browser": "node scripts/check-catalog-browser.mjs"
+    "check:catalog-browser": "node scripts/check-catalog-browser.mjs",
+    "check:reference": "node scripts/check-reference-package.mjs",
+    "check:reference-browser": "node scripts/check-reference-browser.mjs",
+    "test:reference": "node --test scripts/check-reference-integrity.test.mjs scripts/check-reference-freeze.test.mjs",
+    "freeze:reference": "node scripts/freeze-reference-package.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "4.2.1",

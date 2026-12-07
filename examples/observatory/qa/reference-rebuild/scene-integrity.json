@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "renderInputDigest": "098ed0e8ab266bc35ca7cc506f6d249e6d4afd67964ce12714cc6790257999fb",
+  "cameraDigests": {
+    "world": "324884b930cc4c6a2fa8a5d7a53eb168c26bed460c3c8a8450a5f97d2a9a2e06",
+    "room": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
+    "interior": "f6fdc9589a67f5aace5fa48dc6b224942ce575d538e2e3d2367ae7fc9aad414f",
+    "neutral": "c460c1e91c334142395fa63702e77f9a73fa6fc052838526cb094cb3d79094e5"
+  },
+  "assets": [
+    "grain",
+    "kit",
+    "masters"
+  ],
+  "instances": 78,
+  "routes": 39,
+  "approvedReferences": "Exact pinned bytes",
+  "originalMasters": "Exact reassembled bytes"
+}

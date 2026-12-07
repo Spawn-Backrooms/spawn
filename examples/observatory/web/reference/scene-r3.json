@@ -1,0 +1,6297 @@
+{
+  "format": "spawn-reference-scene/v1",
+  "id": "grain-cluster-r3",
+  "revision": 3,
+  "title": "GRAIN / occupied room and suspended cluster",
+  "coordinateSystem": "glTF-Y-up",
+  "units": "meters",
+  "evidence": "Authored comparison candidate; no live activity, production acceptance or installed room claim.",
+  "renderPipeline": {
+    "blenderVersion": "4.3.2",
+    "engine": "Cycles CPU",
+    "denoising": false,
+    "width": 1920,
+    "samples": {
+      "world": 64,
+      "room": 64,
+      "interior": 256,
+      "neutral": 64
+    },
+    "viewTransform": "AgX - Medium High Contrast",
+    "output": "JPEG quality 94",
+    "fog": "Quadratic camera-depth compositor mist using shared fog color; browser uses FogExp2.",
+    "rendererSHA256": "169036a04d1dd5d46abe7657b96d54dac0db7b122bf0fca1871af3a22357f39e",
+    "masterDecoderSHA256": "d961f74a8082ddb5bbb388b3d490b26a26f524071c19c15100238b29f135bbca",
+    "masterImageAdapterSHA256": "b355c4f1fd30706b75c685dc23d7118d1770f933d63bbf56964cbdcac33829dc",
+    "limitation": "CPU proofs and WebGL use different lighting engines. They share exact source geometry, transforms, sampled connections and fixed cameras; browser captures are qualified separately."
+  },
+  "dependencies": [
+    "grain-model",
+    "cluster-kit",
+    "masters-part01",
+    "masters-part02",
+    "masters-part03",
+    "ref-room",
+    "ref-world"
+  ],
+  "assets": [
+    {
+      "id": "grain",
+      "type": "glb",
+      "dependencyId": "grain-model"
+    },
+    {
+      "id": "kit",
+      "type": "glb",
+      "dependencyId": "cluster-kit"
+    },
+    {
+      "id": "masters",
+      "type": "glb-parts",
+      "parts": [
+        "masters-part01",
+        "masters-part02",
+        "masters-part03"
+      ],
+      "bytes": 21328124,
+      "sha256": "e1257bc0e571653500bdd73780999f016aea67b9ac9d79499137be7c64f6d0b0"
+    }
+  ],
+  "instances": [
+    {
+      "id": "grain-restoration-primary",
+      "assetId": "grain",
+      "node": "GRAIN_R3_restoration_room",
+      "position": [
+        -24,
+        0,
+        28
+      ],
+      "rotation": [
+        0,
+        0.12,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "original-splice-01",
+      "assetId": "masters",
+      "node": "INSTANCE_splice-01",
+      "position": [
+        -29,
+        -6,
+        13
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "original-dome-01",
+      "assetId": "masters",
+      "node": "INSTANCE_dome-01",
+      "position": [
+        -13,
+        6,
+        28
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "original-pyramid-01",
+      "assetId": "masters",
+      "node": "INSTANCE_pyramid-01",
+      "position": [
+        -39,
+        5,
+        35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "original-tower-01",
+      "assetId": "masters",
+      "node": "INSTANCE_tower-01",
+      "position": [
+        -26,
+        -3,
+        29
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "near-left-high",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_cantilever_archive",
+      "position": [
+        -24,
+        19,
+        35
+      ],
+      "rotation": [
+        0,
+        0.1,
+        0
+      ],
+      "scale": [
+        1.35,
+        1.35,
+        1.35
+      ]
+    },
+    {
+      "id": "near-left-shoulder",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_service_spine",
+      "position": [
+        -38,
+        6,
+        27
+      ],
+      "rotation": [
+        0,
+        -0.1,
+        0
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ]
+    },
+    {
+      "id": "near-right-low",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_split_transfer_hall",
+      "position": [
+        25,
+        -1,
+        34
+      ],
+      "rotation": [
+        0,
+        -0.16,
+        0
+      ],
+      "scale": [
+        1.45,
+        1.45,
+        1.45
+      ]
+    },
+    {
+      "id": "near-right-high",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_offset_duplex",
+      "position": [
+        31,
+        22,
+        34
+      ],
+      "rotation": [
+        0,
+        -0.2,
+        0
+      ],
+      "scale": [
+        1.35,
+        1.35,
+        1.35
+      ]
+    },
+    {
+      "id": "near-right-service",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_solid_utility_stack",
+      "position": [
+        39,
+        7,
+        27
+      ],
+      "rotation": [
+        0,
+        0.25,
+        0
+      ],
+      "scale": [
+        1.1,
+        1.1,
+        1.1
+      ]
+    },
+    {
+      "id": "near-left-under",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_solid_utility_stack",
+      "position": [
+        -25,
+        -10,
+        24
+      ],
+      "rotation": [
+        0,
+        0.12,
+        0
+      ],
+      "scale": [
+        1.18,
+        1.18,
+        1.18
+      ]
+    },
+    {
+      "id": "near-left-edge",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_review_lantern",
+      "position": [
+        -30,
+        -5,
+        31
+      ],
+      "rotation": [
+        0,
+        0.1,
+        0
+      ],
+      "scale": [
+        0.94,
+        0.94,
+        0.94
+      ]
+    },
+    {
+      "id": "near-left-back",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_split_transfer_hall",
+      "position": [
+        -40,
+        1,
+        5
+      ],
+      "rotation": [
+        0,
+        0.05,
+        0
+      ],
+      "scale": [
+        0.92,
+        0.92,
+        0.92
+      ]
+    },
+    {
+      "id": "near-left-crown",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_service_spine",
+      "position": [
+        -36,
+        14,
+        9
+      ],
+      "rotation": [
+        0,
+        -0.16,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    },
+    {
+      "id": "near-left-archive",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_cantilever_archive",
+      "position": [
+        -14,
+        -2,
+        23
+      ],
+      "rotation": [
+        0,
+        -0.2,
+        0
+      ],
+      "scale": [
+        0.86,
+        0.86,
+        0.86
+      ]
+    },
+    {
+      "id": "upper-left-spine-01",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_service_spine",
+      "position": [
+        -53.46,
+        25.88,
+        -38.56
+      ],
+      "rotation": [
+        0,
+        -0.18,
+        0
+      ],
+      "scale": [
+        1.86,
+        1.86,
+        1.86
+      ]
+    },
+    {
+      "id": "upper-left-hall-02",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_split_transfer_hall",
+      "position": [
+        -47.22,
+        29.0,
+        -36.22
+      ],
+      "rotation": [
+        0,
+        0.15,
+        0
+      ],
+      "scale": [
+        1.86,
+        1.86,
+        1.86
+      ]
+    },
+    {
+      "id": "upper-left-utility-03",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_solid_utility_stack",
+      "position": [
+        -55.8,
+        34.46,
+        -37.0
+      ],
+      "rotation": [
+        0,
+        0.0,
+        0
+      ],
+      "scale": [
+        1.6275,
+        1.6275,
+        1.6275
+      ]
+    },
+    {
+      "id": "upper-left-archive-04",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_cantilever_archive",
+      "position": [
+        -44.1,
+        36.02,
+        -37.78
+      ],
+      "rotation": [
+        0,
+        -0.15,
+        0
+      ],
+      "scale": [
+        1.705,
+        1.705,
+        1.705
+      ]
+    },
+    {
+      "id": "upper-left-duplex-05",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_offset_duplex",
+      "position": [
+        -50.34,
+        39.92,
+        -40.9
+      ],
+      "rotation": [
+        0,
+        0.27,
+        0
+      ],
+      "scale": [
+        1.55,
+        1.55,
+        1.55
+      ]
+    },
+    {
+      "id": "upper-left-lantern-06",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_review_lantern",
+      "position": [
+        -40.2,
+        29.78,
+        -33.1
+      ],
+      "rotation": [
+        0,
+        -0.08,
+        0
+      ],
+      "scale": [
+        1.4725,
+        1.4725,
+        1.4725
+      ]
+    },
+    {
+      "id": "upper-left-utility-07",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_solid_utility_stack",
+      "position": [
+        -45.66,
+        21.98,
+        -38.56
+      ],
+      "rotation": [
+        0,
+        0.1,
+        0
+      ],
+      "scale": [
+        1.7825,
+        1.7825,
+        1.7825
+      ]
+    },
+    {
+      "id": "upper-left-spine-08",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_service_spine",
+      "position": [
+        -52.68,
+        17.3,
+        -34.66
+      ],
+      "rotation": [
+        0,
+        -0.12,
+        0
+      ],
+      "scale": [
+        1.3175,
+        1.3175,
+        1.3175
+      ]
+    },
+    {
+      "id": "upper-left-archive-09",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_cantilever_archive",
+      "position": [
+        -57.36,
+        29.78,
+        -31.54
+      ],
+      "rotation": [
+        0,
+        0.22,
+        0
+      ],
+      "scale": [
+        1.209,
+        1.209,
+        1.209
+      ]
+    },
+    {
+      "id": "upper-left-utility-10",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_solid_utility_stack",
+      "position": [
+        -39.42,
+        42.26,
+        -40.9
+      ],
+      "rotation": [
+        0,
+        0.0,
+        0
+      ],
+      "scale": [
+        1.3175,
+        1.3175,
+        1.3175
+      ]
+    },
+    {
+      "id": "upper-left-hall-11",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_split_transfer_hall",
+      "position": [
+        -51.12,
+        24.32,
+        -29.2
+      ],
+      "rotation": [
+        0,
+        -0.12,
+        0
+      ],
+      "scale": [
+        1.3175,
+        1.3175,
+        1.3175
+      ]
+    },
+    {
+      "id": "upper-left-duplex-12",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_offset_duplex",
+      "position": [
+        -48.0,
+        47.72,
+        -43.24
+      ],
+      "rotation": [
+        0,
+        0.18,
+        0
+      ],
+      "scale": [
+        1.271,
+        1.271,
+        1.271
+      ]
+    },
+    {
+      "id": "upper-right-utility-01",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_solid_utility_stack",
+      "position": [
+        43.0,
+        25.0,
+        -31.0
+      ],
+      "rotation": [
+        0,
+        0.04,
+        0
+      ],
+      "scale": [
+        2.015,
+        2.015,
+        2.015
+      ]
+    },
+    {
+      "id": "upper-right-hall-02",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_split_transfer_hall",
+      "position": [
+        35.98,
+        25.78,
+        -27.88
+      ],
+      "rotation": [
+        0,
+        -0.22,
+        0
+      ],
+      "scale": [
+        1.891,
+        1.891,
+        1.891
+      ]
+    },
+    {
+      "id": "upper-right-spine-03",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_service_spine",
+      "position": [
+        49.24,
+        28.12,
+        -33.34
+      ],
+      "rotation": [
+        0,
+        0.12,
+        0
+      ],
+      "scale": [
+        2.201,
+        2.201,
+        2.201
+      ]
+    },
+    {
+      "id": "upper-right-archive-04",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_cantilever_archive",
+      "position": [
+        39.88,
+        35.14,
+        -31.0
+      ],
+      "rotation": [
+        0,
+        0.12,
+        0
+      ],
+      "scale": [
+        1.829,
+        1.829,
+        1.829
+      ]
+    },
+    {
+      "id": "upper-right-lantern-05",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_review_lantern",
+      "position": [
+        49.24,
+        18.76,
+        -27.1
+      ],
+      "rotation": [
+        0,
+        -0.13,
+        0
+      ],
+      "scale": [
+        1.674,
+        1.674,
+        1.674
+      ]
+    },
+    {
+      "id": "upper-right-duplex-06",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_offset_duplex",
+      "position": [
+        55.48,
+        25.0,
+        -31.78
+      ],
+      "rotation": [
+        0,
+        -0.16,
+        0
+      ],
+      "scale": [
+        1.6275,
+        1.6275,
+        1.6275
+      ]
+    },
+    {
+      "id": "upper-right-utility-07",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_solid_utility_stack",
+      "position": [
+        40.66,
+        17.2,
+        -31.0
+      ],
+      "rotation": [
+        0,
+        0.0,
+        0
+      ],
+      "scale": [
+        1.705,
+        1.705,
+        1.705
+      ]
+    },
+    {
+      "id": "upper-right-hall-08",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_split_transfer_hall",
+      "position": [
+        35.2,
+        41.38,
+        -34.9
+      ],
+      "rotation": [
+        0,
+        0.2,
+        0
+      ],
+      "scale": [
+        1.488,
+        1.488,
+        1.488
+      ]
+    },
+    {
+      "id": "upper-right-spine-09",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_service_spine",
+      "position": [
+        55.48,
+        37.48,
+        -35.68
+      ],
+      "rotation": [
+        0,
+        -0.15,
+        0
+      ],
+      "scale": [
+        1.6275,
+        1.6275,
+        1.6275
+      ]
+    },
+    {
+      "id": "upper-right-archive-10",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_cantilever_archive",
+      "position": [
+        43.78,
+        45.28,
+        -35.68
+      ],
+      "rotation": [
+        0,
+        0.17,
+        0
+      ],
+      "scale": [
+        1.333,
+        1.333,
+        1.333
+      ]
+    },
+    {
+      "id": "upper-right-lantern-11",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_review_lantern",
+      "position": [
+        31.3,
+        20.32,
+        -23.2
+      ],
+      "rotation": [
+        0,
+        0.23,
+        0
+      ],
+      "scale": [
+        1.271,
+        1.271,
+        1.271
+      ]
+    },
+    {
+      "id": "upper-right-duplex-12",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_offset_duplex",
+      "position": [
+        46.9,
+        10.96,
+        -31.0
+      ],
+      "rotation": [
+        0,
+        -0.14,
+        0
+      ],
+      "scale": [
+        1.333,
+        1.333,
+        1.333
+      ]
+    },
+    {
+      "id": "upper-right-utility-13",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_solid_utility_stack",
+      "position": [
+        59.38,
+        32.02,
+        -38.02
+      ],
+      "rotation": [
+        0,
+        0.05,
+        0
+      ],
+      "scale": [
+        1.271,
+        1.271,
+        1.271
+      ]
+    },
+    {
+      "id": "upper-right-hall-14",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_split_transfer_hall",
+      "position": [
+        38.32,
+        30.46,
+        -38.8
+      ],
+      "rotation": [
+        0,
+        0.3,
+        0
+      ],
+      "scale": [
+        1.395,
+        1.395,
+        1.395
+      ]
+    },
+    {
+      "id": "lower-right-hall-01",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_split_transfer_hall",
+      "position": [
+        37.66,
+        -24.0,
+        9.12
+      ],
+      "rotation": [
+        0,
+        -0.22,
+        0
+      ],
+      "scale": [
+        1.705,
+        1.705,
+        1.705
+      ]
+    },
+    {
+      "id": "lower-right-spine-02",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_service_spine",
+      "position": [
+        44.68,
+        -20.88,
+        5.22
+      ],
+      "rotation": [
+        0,
+        0.17,
+        0
+      ],
+      "scale": [
+        1.86,
+        1.86,
+        1.86
+      ]
+    },
+    {
+      "id": "lower-right-duplex-03",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_offset_duplex",
+      "position": [
+        32.2,
+        -29.46,
+        6.0
+      ],
+      "rotation": [
+        0,
+        0.06,
+        0
+      ],
+      "scale": [
+        1.7825,
+        1.7825,
+        1.7825
+      ]
+    },
+    {
+      "id": "lower-right-utility-04",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_solid_utility_stack",
+      "position": [
+        40.0,
+        -31.8,
+        3.66
+      ],
+      "rotation": [
+        0,
+        0.1,
+        0
+      ],
+      "scale": [
+        2.17,
+        2.17,
+        2.17
+      ]
+    },
+    {
+      "id": "lower-right-archive-05",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_cantilever_archive",
+      "position": [
+        48.58,
+        -27.9,
+        8.34
+      ],
+      "rotation": [
+        0,
+        -0.2,
+        0
+      ],
+      "scale": [
+        1.705,
+        1.705,
+        1.705
+      ]
+    },
+    {
+      "id": "lower-right-lantern-06",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_review_lantern",
+      "position": [
+        34.54,
+        -16.98,
+        8.34
+      ],
+      "rotation": [
+        0,
+        0.05,
+        0
+      ],
+      "scale": [
+        1.55,
+        1.55,
+        1.55
+      ]
+    },
+    {
+      "id": "lower-right-utility-07",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_solid_utility_stack",
+      "position": [
+        43.9,
+        -10.74,
+        2.88
+      ],
+      "rotation": [
+        0,
+        -0.2,
+        0
+      ],
+      "scale": [
+        1.4725,
+        1.4725,
+        1.4725
+      ]
+    },
+    {
+      "id": "lower-right-hall-08",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_split_transfer_hall",
+      "position": [
+        42.34,
+        -38.04,
+        10.68
+      ],
+      "rotation": [
+        0,
+        0.14,
+        0
+      ],
+      "scale": [
+        1.426,
+        1.426,
+        1.426
+      ]
+    },
+    {
+      "id": "lower-right-spine-09",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_service_spine",
+      "position": [
+        30.64,
+        -38.04,
+        3.66
+      ],
+      "rotation": [
+        0,
+        0.25,
+        0
+      ],
+      "scale": [
+        1.364,
+        1.364,
+        1.364
+      ]
+    },
+    {
+      "id": "lower-right-archive-10",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_cantilever_archive",
+      "position": [
+        50.92,
+        -18.54,
+        1.32
+      ],
+      "rotation": [
+        0,
+        0.0,
+        0
+      ],
+      "scale": [
+        1.395,
+        1.395,
+        1.395
+      ]
+    },
+    {
+      "id": "upper-right-dome",
+      "assetId": "masters",
+      "node": "INSTANCE_dome-01",
+      "position": [
+        43,
+        39,
+        -31
+      ],
+      "rotation": [
+        0,
+        0.12,
+        0
+      ],
+      "scale": [
+        0.88,
+        0.88,
+        0.88
+      ]
+    },
+    {
+      "id": "upper-left-pyramid",
+      "assetId": "masters",
+      "node": "INSTANCE_pyramid-01",
+      "position": [
+        -58,
+        47,
+        -40
+      ],
+      "rotation": [
+        0,
+        -0.1,
+        0
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    {
+      "id": "lower-right-tower",
+      "assetId": "masters",
+      "node": "INSTANCE_tower-01",
+      "position": [
+        58,
+        -9,
+        17
+      ],
+      "rotation": [
+        0,
+        0.1,
+        0
+      ],
+      "scale": [
+        0.87,
+        0.87,
+        0.87
+      ]
+    },
+    {
+      "id": "deep-center-1",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_solid_utility_stack",
+      "position": [
+        -3.8106,
+        -25.0068,
+        -94.1273
+      ],
+      "rotation": [
+        0,
+        -0.104,
+        0
+      ],
+      "scale": [
+        0.918,
+        0.918,
+        0.918
+      ]
+    },
+    {
+      "id": "deep-center-2",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_service_spine",
+      "position": [
+        -6.0996,
+        -26.4487,
+        -97.0228
+      ],
+      "rotation": [
+        0,
+        0.081,
+        0
+      ],
+      "scale": [
+        0.942,
+        0.942,
+        0.942
+      ]
+    },
+    {
+      "id": "deep-center-3",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_split_transfer_hall",
+      "position": [
+        -7.4316,
+        -28.8407,
+        -96.6823
+      ],
+      "rotation": [
+        0,
+        -0.189,
+        0
+      ],
+      "scale": [
+        0.971,
+        0.971,
+        0.971
+      ]
+    },
+    {
+      "id": "deep-center-4",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_cantilever_archive",
+      "position": [
+        0.439,
+        -27.2105,
+        -94.3512
+      ],
+      "rotation": [
+        0,
+        -0.044,
+        0
+      ],
+      "scale": [
+        0.916,
+        0.916,
+        0.916
+      ]
+    },
+    {
+      "id": "deep-center-5",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_offset_duplex",
+      "position": [
+        -8.9943,
+        -24.9893,
+        -98.1345
+      ],
+      "rotation": [
+        0,
+        -0.037,
+        0
+      ],
+      "scale": [
+        0.809,
+        0.809,
+        0.809
+      ]
+    },
+    {
+      "id": "deep-center-6",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_review_lantern",
+      "position": [
+        -7.8099,
+        -26.8818,
+        -94.506
+      ],
+      "rotation": [
+        0,
+        -0.136,
+        0
+      ],
+      "scale": [
+        0.728,
+        0.728,
+        0.728
+      ]
+    },
+    {
+      "id": "deep-left-1",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_solid_utility_stack",
+      "position": [
+        -77.0008,
+        0.0453,
+        -127.5447
+      ],
+      "rotation": [
+        0,
+        -0.244,
+        0
+      ],
+      "scale": [
+        0.711,
+        0.711,
+        0.711
+      ]
+    },
+    {
+      "id": "deep-left-2",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_service_spine",
+      "position": [
+        -77.6574,
+        2.0038,
+        -125.0012
+      ],
+      "rotation": [
+        0,
+        0.068,
+        0
+      ],
+      "scale": [
+        0.696,
+        0.696,
+        0.696
+      ]
+    },
+    {
+      "id": "deep-left-3",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_split_transfer_hall",
+      "position": [
+        -69.7841,
+        -0.5162,
+        -124.2094
+      ],
+      "rotation": [
+        0,
+        -0.176,
+        0
+      ],
+      "scale": [
+        0.552,
+        0.552,
+        0.552
+      ]
+    },
+    {
+      "id": "deep-left-4",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_cantilever_archive",
+      "position": [
+        -72.0845,
+        2.9804,
+        -124.9509
+      ],
+      "rotation": [
+        0,
+        -0.064,
+        0
+      ],
+      "scale": [
+        0.551,
+        0.551,
+        0.551
+      ]
+    },
+    {
+      "id": "deep-left-5",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_offset_duplex",
+      "position": [
+        -75.1495,
+        1.4683,
+        -125.1132
+      ],
+      "rotation": [
+        0,
+        0.155,
+        0
+      ],
+      "scale": [
+        0.524,
+        0.524,
+        0.524
+      ]
+    },
+    {
+      "id": "deep-left-6",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_review_lantern",
+      "position": [
+        -77.0034,
+        3.4551,
+        -122.7567
+      ],
+      "rotation": [
+        0,
+        -0.046,
+        0
+      ],
+      "scale": [
+        0.646,
+        0.646,
+        0.646
+      ]
+    },
+    {
+      "id": "deep-right-1",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_solid_utility_stack",
+      "position": [
+        61.6752,
+        -12.2715,
+        -152.8853
+      ],
+      "rotation": [
+        0,
+        0.006,
+        0
+      ],
+      "scale": [
+        0.532,
+        0.532,
+        0.532
+      ]
+    },
+    {
+      "id": "deep-right-2",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_service_spine",
+      "position": [
+        56.5428,
+        -17.9376,
+        -153.1117
+      ],
+      "rotation": [
+        0,
+        0.046,
+        0
+      ],
+      "scale": [
+        0.438,
+        0.438,
+        0.438
+      ]
+    },
+    {
+      "id": "deep-right-3",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_split_transfer_hall",
+      "position": [
+        59.7471,
+        -18.0368,
+        -148.1093
+      ],
+      "rotation": [
+        0,
+        -0.252,
+        0
+      ],
+      "scale": [
+        0.522,
+        0.522,
+        0.522
+      ]
+    },
+    {
+      "id": "deep-right-4",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_cantilever_archive",
+      "position": [
+        59.3465,
+        -11.354,
+        -149.8394
+      ],
+      "rotation": [
+        0,
+        -0.256,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "deep-right-5",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_offset_duplex",
+      "position": [
+        64.0219,
+        -15.7221,
+        -148.3547
+      ],
+      "rotation": [
+        0,
+        -0.054,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "deep-right-6",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_review_lantern",
+      "position": [
+        62.4491,
+        -15.4535,
+        -148.8972
+      ],
+      "rotation": [
+        0,
+        0.074,
+        0
+      ],
+      "scale": [
+        0.548,
+        0.548,
+        0.548
+      ]
+    },
+    {
+      "id": "deep-high-1",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_solid_utility_stack",
+      "position": [
+        -3.7332,
+        48.4483,
+        -156.8262
+      ],
+      "rotation": [
+        0,
+        -0.239,
+        0
+      ],
+      "scale": [
+        0.52,
+        0.52,
+        0.52
+      ]
+    },
+    {
+      "id": "deep-high-2",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_service_spine",
+      "position": [
+        5.1713,
+        48.0438,
+        -156.9285
+      ],
+      "rotation": [
+        0,
+        0.117,
+        0
+      ],
+      "scale": [
+        0.499,
+        0.499,
+        0.499
+      ]
+    },
+    {
+      "id": "deep-high-3",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_split_transfer_hall",
+      "position": [
+        5.3811,
+        46.8155,
+        -155.114
+      ],
+      "rotation": [
+        0,
+        0.018,
+        0
+      ],
+      "scale": [
+        0.519,
+        0.519,
+        0.519
+      ]
+    },
+    {
+      "id": "deep-high-4",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_cantilever_archive",
+      "position": [
+        -2.4558,
+        48.2796,
+        -152.9372
+      ],
+      "rotation": [
+        0,
+        0.286,
+        0
+      ],
+      "scale": [
+        0.523,
+        0.523,
+        0.523
+      ]
+    },
+    {
+      "id": "deep-high-5",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_offset_duplex",
+      "position": [
+        -4.0256,
+        45.4613,
+        -156.5333
+      ],
+      "rotation": [
+        0,
+        0.046,
+        0
+      ],
+      "scale": [
+        0.432,
+        0.432,
+        0.432
+      ]
+    },
+    {
+      "id": "deep-high-6",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_review_lantern",
+      "position": [
+        5.7368,
+        47.1691,
+        -156.7941
+      ],
+      "rotation": [
+        0,
+        -0.264,
+        0
+      ],
+      "scale": [
+        0.549,
+        0.549,
+        0.549
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "id": "grain-to-right",
+      "kind": "work",
+      "points": [
+        [
+          -18.33965,
+          4.4,
+          24.44684
+        ],
+        [
+          29.1,
+          28,
+          -23.8
+        ]
+      ],
+      "radius": 0.05075,
+      "color": "#4CFFA9"
+    },
+    {
+      "id": "grain-to-left",
+      "kind": "work",
+      "points": [
+        [
+          -30.30679,
+          3.2,
+          26.192
+        ],
+        [
+          -41.8,
+          31,
+          -30.4
+        ]
+      ],
+      "radius": 0.05075,
+      "color": "#4CFFA9"
+    },
+    {
+      "id": "left-to-right",
+      "kind": "work",
+      "points": [
+        [
+          -38.2,
+          34,
+          -31.4
+        ],
+        [
+          33.5,
+          31,
+          -25.5
+        ]
+      ],
+      "radius": 0.05075,
+      "color": "#4CFFA9"
+    },
+    {
+      "id": "left-to-right-second",
+      "kind": "work",
+      "points": [
+        [
+          -39,
+          36,
+          -31
+        ],
+        [
+          33.5,
+          33,
+          -25.5
+        ]
+      ],
+      "radius": 0.0406,
+      "color": "#4CFFA9"
+    },
+    {
+      "id": "right-to-lower",
+      "kind": "work",
+      "points": [
+        [
+          47.1,
+          24,
+          -25.8
+        ],
+        [
+          33.2,
+          -13.8,
+          10.6
+        ]
+      ],
+      "radius": 0.05075,
+      "color": "#4CFFA9"
+    },
+    {
+      "id": "grain-to-lower",
+      "kind": "work",
+      "points": [
+        [
+          -18.33965,
+          4.4,
+          24.44684
+        ],
+        [
+          31.8,
+          -20.3,
+          10.5
+        ]
+      ],
+      "radius": 0.05075,
+      "color": "#4CFFA9"
+    },
+    {
+      "id": "near-right-to-upper",
+      "kind": "work",
+      "points": [
+        [
+          18.1,
+          2.4,
+          37
+        ],
+        [
+          30.8,
+          29.5,
+          -24.4
+        ]
+      ],
+      "radius": 0.05075,
+      "color": "#4CFFA9"
+    },
+    {
+      "id": "near-high-to-left",
+      "kind": "work",
+      "points": [
+        [
+          -18.7,
+          21.4,
+          37.5
+        ],
+        [
+          -39.5,
+          32.8,
+          -31.8
+        ]
+      ],
+      "radius": 0.05075,
+      "color": "#4CFFA9"
+    },
+    {
+      "id": "near-right-to-deep",
+      "kind": "work",
+      "points": [
+        [
+          31.1,
+          -21,
+          10
+        ],
+        [
+          -6.1,
+          -23,
+          -89
+        ]
+      ],
+      "radius": 0.03625,
+      "color": "#4CFFA9"
+    },
+    {
+      "id": "grain-to-deep",
+      "kind": "work",
+      "points": [
+        [
+          -21.8,
+          -0.4,
+          26
+        ],
+        [
+          -6.1,
+          -23,
+          -89
+        ]
+      ],
+      "radius": 0.03625,
+      "color": "#4CFFA9"
+    },
+    {
+      "id": "left-internal-a",
+      "kind": "work",
+      "points": [
+        [
+          -54.7,
+          29,
+          -33.5
+        ],
+        [
+          -42,
+          41.5,
+          -34
+        ]
+      ],
+      "radius": 0.05075,
+      "color": "#4CFFA9"
+    },
+    {
+      "id": "left-internal-b",
+      "kind": "work",
+      "points": [
+        [
+          -46,
+          18.5,
+          -25.3
+        ],
+        [
+          -42,
+          41.5,
+          -34
+        ]
+      ],
+      "radius": 0.03915,
+      "color": "#4CFFA9"
+    },
+    {
+      "id": "right-internal-a",
+      "kind": "work",
+      "points": [
+        [
+          34,
+          27,
+          -25
+        ],
+        [
+          49.7,
+          36,
+          -29.5
+        ]
+      ],
+      "radius": 0.05075,
+      "color": "#4CFFA9"
+    },
+    {
+      "id": "right-internal-b",
+      "kind": "work",
+      "points": [
+        [
+          35,
+          46,
+          -32
+        ],
+        [
+          49.7,
+          36,
+          -29.5
+        ]
+      ],
+      "radius": 0.05075,
+      "color": "#4CFFA9"
+    },
+    {
+      "id": "lower-internal-a",
+      "kind": "work",
+      "points": [
+        [
+          28,
+          -22,
+          8
+        ],
+        [
+          47,
+          -18,
+          11
+        ]
+      ],
+      "radius": 0.05075,
+      "color": "#4CFFA9"
+    },
+    {
+      "id": "econ-grain-right-1",
+      "kind": "economy",
+      "points": [
+        [
+          -19.07858,
+          -0.535,
+          25.79499
+        ],
+        [
+          -17.54487,
+          -0.93511,
+          24.2389
+        ],
+        [
+          -16.01117,
+          -1.3239,
+          22.6828
+        ],
+        [
+          -14.47746,
+          -1.69013,
+          21.12671
+        ],
+        [
+          -12.94376,
+          -2.02283,
+          19.57062
+        ],
+        [
+          -11.41005,
+          -2.31129,
+          18.01452
+        ],
+        [
+          -9.87635,
+          -2.54528,
+          16.45843
+        ],
+        [
+          -8.34264,
+          -2.71506,
+          14.90234
+        ],
+        [
+          -6.80893,
+          -2.81153,
+          13.34624
+        ],
+        [
+          -5.27523,
+          -2.82628,
+          11.79015
+        ],
+        [
+          -3.74152,
+          -2.7517,
+          10.23406
+        ],
+        [
+          -2.20782,
+          -2.58102,
+          8.67796
+        ],
+        [
+          -0.67411,
+          -2.30843,
+          7.12187
+        ],
+        [
+          0.85959,
+          -1.92907,
+          5.56578
+        ],
+        [
+          2.3933,
+          -1.43911,
+          4.00968
+        ],
+        [
+          3.927,
+          -0.83581,
+          2.45359
+        ],
+        [
+          5.46071,
+          -0.1175,
+          0.89749
+        ],
+        [
+          6.99442,
+          0.71638,
+          -0.6586
+        ],
+        [
+          8.52812,
+          1.66526,
+          -2.21469
+        ],
+        [
+          10.06183,
+          2.7275,
+          -3.77079
+        ],
+        [
+          11.59553,
+          3.90032,
+          -5.32688
+        ],
+        [
+          13.12924,
+          5.17991,
+          -6.88297
+        ],
+        [
+          14.66294,
+          6.56143,
+          -8.43907
+        ],
+        [
+          16.19665,
+          8.03903,
+          -9.99516
+        ],
+        [
+          17.73035,
+          9.60597,
+          -11.55125
+        ],
+        [
+          19.26406,
+          11.25462,
+          -13.10735
+        ],
+        [
+          20.79777,
+          12.97659,
+          -14.66344
+        ],
+        [
+          22.33147,
+          14.76277,
+          -16.21953
+        ],
+        [
+          23.86518,
+          16.60342,
+          -17.77563
+        ],
+        [
+          25.39888,
+          18.4883,
+          -19.33172
+        ],
+        [
+          26.93259,
+          20.40673,
+          -20.88781
+        ],
+        [
+          28.46629,
+          22.3477,
+          -22.44391
+        ],
+        [
+          30.0,
+          24.3,
+          -24.0
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-grain-right-2",
+      "kind": "economy",
+      "points": [
+        [
+          -19.01858,
+          -0.475,
+          25.85499
+        ],
+        [
+          -17.48487,
+          -0.95353,
+          24.2989
+        ],
+        [
+          -15.95117,
+          -1.41997,
+          22.7428
+        ],
+        [
+          -14.41746,
+          -1.86236,
+          21.18671
+        ],
+        [
+          -12.88376,
+          -2.26897,
+          19.63062
+        ],
+        [
+          -11.35005,
+          -2.62841,
+          18.07452
+        ],
+        [
+          -9.81635,
+          -2.92974,
+          16.51843
+        ],
+        [
+          -8.28264,
+          -3.16258,
+          14.96234
+        ],
+        [
+          -6.74894,
+          -3.31722,
+          13.40624
+        ],
+        [
+          -5.21523,
+          -3.38469,
+          11.85015
+        ],
+        [
+          -3.68152,
+          -3.35687,
+          10.29406
+        ],
+        [
+          -2.14782,
+          -3.22656,
+          8.73796
+        ],
+        [
+          -0.61411,
+          -2.98753,
+          7.18187
+        ],
+        [
+          0.91959,
+          -2.63462,
+          5.62578
+        ],
+        [
+          2.4533,
+          -2.16374,
+          4.06968
+        ],
+        [
+          3.987,
+          -1.57196,
+          2.51359
+        ],
+        [
+          5.52071,
+          -0.8575,
+          0.95749
+        ],
+        [
+          7.05442,
+          -0.01977,
+          -0.5986
+        ],
+        [
+          8.58812,
+          0.94064,
+          -2.15469
+        ],
+        [
+          10.12183,
+          2.02194,
+          -3.71079
+        ],
+        [
+          11.65553,
+          3.22122,
+          -5.26688
+        ],
+        [
+          13.18924,
+          4.53438,
+          -6.82297
+        ],
+        [
+          14.72294,
+          5.95625,
+          -8.37907
+        ],
+        [
+          16.25665,
+          7.48062,
+          -9.93516
+        ],
+        [
+          17.79035,
+          9.10028,
+          -11.49125
+        ],
+        [
+          19.32406,
+          10.80711,
+          -13.04735
+        ],
+        [
+          20.85777,
+          12.59214,
+          -14.60344
+        ],
+        [
+          22.39147,
+          14.44565,
+          -16.15953
+        ],
+        [
+          23.92518,
+          16.35728,
+          -17.71563
+        ],
+        [
+          25.45888,
+          18.31607,
+          -19.27172
+        ],
+        [
+          26.99259,
+          20.31066,
+          -20.82781
+        ],
+        [
+          28.52629,
+          22.32929,
+          -22.38391
+        ],
+        [
+          30.06,
+          24.36,
+          -23.94
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-grain-right-3",
+      "kind": "economy",
+      "points": [
+        [
+          -18.95858,
+          -0.415,
+          25.91499
+        ],
+        [
+          -17.42487,
+          -0.97194,
+          24.3589
+        ],
+        [
+          -15.89117,
+          -1.51604,
+          22.8028
+        ],
+        [
+          -14.35746,
+          -2.03459,
+          21.24671
+        ],
+        [
+          -12.82376,
+          -2.51512,
+          19.69062
+        ],
+        [
+          -11.29005,
+          -2.94553,
+          18.13452
+        ],
+        [
+          -9.75635,
+          -3.31419,
+          16.57843
+        ],
+        [
+          -8.22264,
+          -3.61009,
+          15.02234
+        ],
+        [
+          -6.68893,
+          -3.8229,
+          13.46624
+        ],
+        [
+          -5.15523,
+          -3.9431,
+          11.91015
+        ],
+        [
+          -3.62152,
+          -3.96205,
+          10.35406
+        ],
+        [
+          -2.08782,
+          -3.8721,
+          8.79796
+        ],
+        [
+          -0.55411,
+          -3.66664,
+          7.24187
+        ],
+        [
+          0.97959,
+          -3.34017,
+          5.68578
+        ],
+        [
+          2.5133,
+          -2.88837,
+          4.12968
+        ],
+        [
+          4.047,
+          -2.30811,
+          2.57359
+        ],
+        [
+          5.58071,
+          -1.5975,
+          1.0175
+        ],
+        [
+          7.11442,
+          -0.75592,
+          -0.5386
+        ],
+        [
+          8.64812,
+          0.21601,
+          -2.09469
+        ],
+        [
+          10.18183,
+          1.31639,
+          -3.65079
+        ],
+        [
+          11.71553,
+          2.54211,
+          -5.20688
+        ],
+        [
+          13.24924,
+          3.88884,
+          -6.76297
+        ],
+        [
+          14.78294,
+          5.35108,
+          -8.31907
+        ],
+        [
+          16.31665,
+          6.92221,
+          -9.87516
+        ],
+        [
+          17.85036,
+          8.5946,
+          -11.43125
+        ],
+        [
+          19.38406,
+          10.3596,
+          -12.98735
+        ],
+        [
+          20.91777,
+          12.20768,
+          -14.54344
+        ],
+        [
+          22.45147,
+          14.12854,
+          -16.09953
+        ],
+        [
+          23.98518,
+          16.11113,
+          -17.65563
+        ],
+        [
+          25.51888,
+          18.14385,
+          -19.21172
+        ],
+        [
+          27.05259,
+          20.21458,
+          -20.76781
+        ],
+        [
+          28.58629,
+          22.31087,
+          -22.32391
+        ],
+        [
+          30.12,
+          24.42,
+          -23.88
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-grain-right-4",
+      "kind": "economy",
+      "points": [
+        [
+          -18.89858,
+          -0.355,
+          25.97499
+        ],
+        [
+          -17.36487,
+          -0.99035,
+          24.4189
+        ],
+        [
+          -15.83117,
+          -1.61211,
+          22.8628
+        ],
+        [
+          -14.29746,
+          -2.20682,
+          21.30671
+        ],
+        [
+          -12.76376,
+          -2.76127,
+          19.75062
+        ],
+        [
+          -11.23005,
+          -3.26264,
+          18.19452
+        ],
+        [
+          -9.69635,
+          -3.69865,
+          16.63843
+        ],
+        [
+          -8.16264,
+          -4.05761,
+          15.08234
+        ],
+        [
+          -6.62894,
+          -4.32859,
+          13.52624
+        ],
+        [
+          -5.09523,
+          -4.50151,
+          11.97015
+        ],
+        [
+          -3.56152,
+          -4.56722,
+          10.41406
+        ],
+        [
+          -2.02782,
+          -4.51763,
+          8.85796
+        ],
+        [
+          -0.49411,
+          -4.34574,
+          7.30187
+        ],
+        [
+          1.03959,
+          -4.04572,
+          5.74578
+        ],
+        [
+          2.5733,
+          -3.613,
+          4.18968
+        ],
+        [
+          4.107,
+          -3.04425,
+          2.63359
+        ],
+        [
+          5.64071,
+          -2.3375,
+          1.07749
+        ],
+        [
+          7.17442,
+          -1.49207,
+          -0.4786
+        ],
+        [
+          8.70812,
+          -0.50862,
+          -2.03469
+        ],
+        [
+          10.24183,
+          0.61084,
+          -3.59079
+        ],
+        [
+          11.77553,
+          1.86301,
+          -5.14688
+        ],
+        [
+          13.30924,
+          3.2433,
+          -6.70297
+        ],
+        [
+          14.84294,
+          4.7459,
+          -8.25907
+        ],
+        [
+          16.37665,
+          6.36381,
+          -9.81516
+        ],
+        [
+          17.91035,
+          8.08891,
+          -11.37125
+        ],
+        [
+          19.44406,
+          9.91208,
+          -12.92735
+        ],
+        [
+          20.97777,
+          11.82323,
+          -14.48344
+        ],
+        [
+          22.51147,
+          13.81142,
+          -16.03953
+        ],
+        [
+          24.04518,
+          15.86498,
+          -17.59563
+        ],
+        [
+          25.57888,
+          17.97162,
+          -19.15172
+        ],
+        [
+          27.11259,
+          20.11851,
+          -20.70781
+        ],
+        [
+          28.64629,
+          22.29246,
+          -22.26391
+        ],
+        [
+          30.18,
+          24.48,
+          -23.82
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-left-right-1",
+      "kind": "economy",
+      "points": [
+        [
+          -39.2,
+          29.8,
+          -32.5
+        ],
+        [
+          -36.90625,
+          28.64056,
+          -32.29062
+        ],
+        [
+          -34.6125,
+          27.49151,
+          -32.08125
+        ],
+        [
+          -32.31875,
+          26.36312,
+          -31.87187
+        ],
+        [
+          -30.025,
+          25.26548,
+          -31.6625
+        ],
+        [
+          -27.73125,
+          24.20839,
+          -31.45312
+        ],
+        [
+          -25.4375,
+          23.20123,
+          -31.24375
+        ],
+        [
+          -23.14375,
+          22.25292,
+          -31.03438
+        ],
+        [
+          -20.85,
+          21.37183,
+          -30.825
+        ],
+        [
+          -18.55625,
+          20.56564,
+          -30.61563
+        ],
+        [
+          -16.2625,
+          19.84133,
+          -30.40625
+        ],
+        [
+          -13.96875,
+          19.20512,
+          -30.19687
+        ],
+        [
+          -11.675,
+          18.66233,
+          -29.9875
+        ],
+        [
+          -9.38125,
+          18.21741,
+          -29.77813
+        ],
+        [
+          -7.0875,
+          17.87386,
+          -29.56875
+        ],
+        [
+          -4.79375,
+          17.63422,
+          -29.35938
+        ],
+        [
+          -2.5,
+          17.5,
+          -29.15
+        ],
+        [
+          -0.20625,
+          17.47172,
+          -28.94063
+        ],
+        [
+          2.0875,
+          17.54886,
+          -28.73125
+        ],
+        [
+          4.38125,
+          17.72991,
+          -28.52188
+        ],
+        [
+          6.675,
+          18.01233,
+          -28.3125
+        ],
+        [
+          8.96875,
+          18.39262,
+          -28.10313
+        ],
+        [
+          11.2625,
+          18.86633,
+          -27.89375
+        ],
+        [
+          13.55625,
+          19.42814,
+          -27.68437
+        ],
+        [
+          15.85,
+          20.07183,
+          -27.475
+        ],
+        [
+          18.14375,
+          20.79042,
+          -27.26562
+        ],
+        [
+          20.4375,
+          21.57623,
+          -27.05625
+        ],
+        [
+          22.73125,
+          22.42089,
+          -26.84688
+        ],
+        [
+          25.025,
+          23.31548,
+          -26.6375
+        ],
+        [
+          27.31875,
+          24.25062,
+          -26.42813
+        ],
+        [
+          29.6125,
+          25.21651,
+          -26.21875
+        ],
+        [
+          31.90625,
+          26.20306,
+          -26.00938
+        ],
+        [
+          34.2,
+          27.2,
+          -25.8
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-left-right-2",
+      "kind": "economy",
+      "points": [
+        [
+          -39.14,
+          29.86,
+          -32.44
+        ],
+        [
+          -36.84625,
+          28.62215,
+          -32.23062
+        ],
+        [
+          -34.5525,
+          27.39543,
+          -32.02125
+        ],
+        [
+          -32.25875,
+          26.19089,
+          -31.81188
+        ],
+        [
+          -29.965,
+          25.01934,
+          -31.6025
+        ],
+        [
+          -27.67125,
+          23.89127,
+          -31.39312
+        ],
+        [
+          -25.3775,
+          22.81677,
+          -31.18375
+        ],
+        [
+          -23.08375,
+          21.80541,
+          -30.97438
+        ],
+        [
+          -20.79,
+          20.86614,
+          -30.765
+        ],
+        [
+          -18.49625,
+          20.00723,
+          -30.55562
+        ],
+        [
+          -16.2025,
+          19.23616,
+          -30.34625
+        ],
+        [
+          -13.90875,
+          18.55958,
+          -30.13688
+        ],
+        [
+          -11.615,
+          17.98322,
+          -29.9275
+        ],
+        [
+          -9.32125,
+          17.51185,
+          -29.71812
+        ],
+        [
+          -7.0275,
+          17.14923,
+          -29.50875
+        ],
+        [
+          -4.73375,
+          16.89807,
+          -29.29938
+        ],
+        [
+          -2.44,
+          16.76,
+          -29.09
+        ],
+        [
+          -0.14625,
+          16.73557,
+          -28.88063
+        ],
+        [
+          2.1475,
+          16.82423,
+          -28.67125
+        ],
+        [
+          4.44125,
+          17.02435,
+          -28.46187
+        ],
+        [
+          6.735,
+          17.33322,
+          -28.2525
+        ],
+        [
+          9.02875,
+          17.74708,
+          -28.04313
+        ],
+        [
+          11.3225,
+          18.26116,
+          -27.83375
+        ],
+        [
+          13.61625,
+          18.86973,
+          -27.62438
+        ],
+        [
+          15.91,
+          19.56614,
+          -27.415
+        ],
+        [
+          18.20375,
+          20.34291,
+          -27.20562
+        ],
+        [
+          20.4975,
+          21.19177,
+          -26.99625
+        ],
+        [
+          22.79125,
+          22.10377,
+          -26.78688
+        ],
+        [
+          25.085,
+          23.06934,
+          -26.5775
+        ],
+        [
+          27.37875,
+          24.07839,
+          -26.36812
+        ],
+        [
+          29.6725,
+          25.12043,
+          -26.15875
+        ],
+        [
+          31.96625,
+          26.18465,
+          -25.94938
+        ],
+        [
+          34.26,
+          27.26,
+          -25.74
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-left-right-3",
+      "kind": "economy",
+      "points": [
+        [
+          -39.08,
+          29.92,
+          -32.38
+        ],
+        [
+          -36.78625,
+          28.60373,
+          -32.17063
+        ],
+        [
+          -34.4925,
+          27.29936,
+          -31.96125
+        ],
+        [
+          -32.19875,
+          26.01866,
+          -31.75188
+        ],
+        [
+          -29.905,
+          24.77319,
+          -31.5425
+        ],
+        [
+          -27.61125,
+          23.57415,
+          -31.33313
+        ],
+        [
+          -25.3175,
+          22.43232,
+          -31.12375
+        ],
+        [
+          -23.02375,
+          21.35789,
+          -30.91438
+        ],
+        [
+          -20.73,
+          20.36045,
+          -30.705
+        ],
+        [
+          -18.43625,
+          19.44882,
+          -30.49563
+        ],
+        [
+          -16.1425,
+          18.63098,
+          -30.28625
+        ],
+        [
+          -13.84875,
+          17.91404,
+          -30.07688
+        ],
+        [
+          -11.555,
+          17.30412,
+          -29.8675
+        ],
+        [
+          -9.26125,
+          16.8063,
+          -29.65812
+        ],
+        [
+          -6.9675,
+          16.42461,
+          -29.44875
+        ],
+        [
+          -4.67375,
+          16.16192,
+          -29.23938
+        ],
+        [
+          -2.38,
+          16.02,
+          -29.03
+        ],
+        [
+          -0.08625,
+          15.99942,
+          -28.82062
+        ],
+        [
+          2.2075,
+          16.09961,
+          -28.61125
+        ],
+        [
+          4.50125,
+          16.3188,
+          -28.40188
+        ],
+        [
+          6.795,
+          16.65412,
+          -28.1925
+        ],
+        [
+          9.08875,
+          17.10154,
+          -27.98313
+        ],
+        [
+          11.3825,
+          17.65598,
+          -27.77375
+        ],
+        [
+          13.67625,
+          18.31132,
+          -27.56437
+        ],
+        [
+          15.97,
+          19.06045,
+          -27.355
+        ],
+        [
+          18.26375,
+          19.89539,
+          -27.14563
+        ],
+        [
+          20.5575,
+          20.80732,
+          -26.93625
+        ],
+        [
+          22.85125,
+          21.78665,
+          -26.72687
+        ],
+        [
+          25.145,
+          22.82319,
+          -26.5175
+        ],
+        [
+          27.43875,
+          23.90616,
+          -26.30813
+        ],
+        [
+          29.7325,
+          25.02436,
+          -26.09875
+        ],
+        [
+          32.02625,
+          26.16623,
+          -25.88938
+        ],
+        [
+          34.32,
+          27.32,
+          -25.68
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-left-right-4",
+      "kind": "economy",
+      "points": [
+        [
+          -39.02,
+          29.98,
+          -32.32
+        ],
+        [
+          -36.72625,
+          28.58532,
+          -32.11062
+        ],
+        [
+          -34.4325,
+          27.20329,
+          -31.90125
+        ],
+        [
+          -32.13875,
+          25.84644,
+          -31.69187
+        ],
+        [
+          -29.845,
+          24.52704,
+          -31.4825
+        ],
+        [
+          -27.55125,
+          23.25703,
+          -31.27313
+        ],
+        [
+          -25.2575,
+          22.04786,
+          -31.06375
+        ],
+        [
+          -22.96375,
+          20.91038,
+          -30.85438
+        ],
+        [
+          -20.67,
+          19.85477,
+          -30.645
+        ],
+        [
+          -18.37625,
+          18.89041,
+          -30.43563
+        ],
+        [
+          -16.0825,
+          18.02581,
+          -30.22625
+        ],
+        [
+          -13.78875,
+          17.26851,
+          -30.01687
+        ],
+        [
+          -11.495,
+          16.62501,
+          -29.8075
+        ],
+        [
+          -9.20125,
+          16.10075,
+          -29.59813
+        ],
+        [
+          -6.9075,
+          15.69998,
+          -29.38875
+        ],
+        [
+          -4.61375,
+          15.42577,
+          -29.17938
+        ],
+        [
+          -2.32,
+          15.28,
+          -28.97
+        ],
+        [
+          -0.02625,
+          15.26327,
+          -28.76063
+        ],
+        [
+          2.2675,
+          15.37498,
+          -28.55125
+        ],
+        [
+          4.56125,
+          15.61325,
+          -28.34188
+        ],
+        [
+          6.855,
+          15.97501,
+          -28.1325
+        ],
+        [
+          9.14875,
+          16.45601,
+          -27.92312
+        ],
+        [
+          11.4425,
+          17.05081,
+          -27.71375
+        ],
+        [
+          13.73625,
+          17.75291,
+          -27.50437
+        ],
+        [
+          16.03,
+          18.55477,
+          -27.295
+        ],
+        [
+          18.32375,
+          19.44788,
+          -27.08563
+        ],
+        [
+          20.6175,
+          20.42286,
+          -26.87625
+        ],
+        [
+          22.91125,
+          21.46953,
+          -26.66688
+        ],
+        [
+          25.205,
+          22.57704,
+          -26.4575
+        ],
+        [
+          27.49875,
+          23.73394,
+          -26.24813
+        ],
+        [
+          29.7925,
+          24.92829,
+          -26.03875
+        ],
+        [
+          32.08625,
+          26.14782,
+          -25.82938
+        ],
+        [
+          34.38,
+          27.38,
+          -25.62
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-grain-lower-1",
+      "kind": "economy",
+      "points": [
+        [
+          -19.07858,
+          -0.535,
+          25.79499
+        ],
+        [
+          -17.473,
+          -2.48,
+          25.34202
+        ],
+        [
+          -15.86742,
+          -4.41274,
+          24.88905
+        ],
+        [
+          -14.26184,
+          -6.32104,
+          24.43608
+        ],
+        [
+          -12.65626,
+          -8.19301,
+          23.98312
+        ],
+        [
+          -11.05068,
+          -10.01706,
+          23.53015
+        ],
+        [
+          -9.4451,
+          -11.7821,
+          23.07718
+        ],
+        [
+          -7.83952,
+          -13.47758,
+          22.62421
+        ],
+        [
+          -6.23393,
+          -15.09364,
+          22.17124
+        ],
+        [
+          -4.62835,
+          -16.62117,
+          21.71827
+        ],
+        [
+          -3.02277,
+          -18.05192,
+          21.26531
+        ],
+        [
+          -1.41719,
+          -19.37857,
+          20.81234
+        ],
+        [
+          0.18839,
+          -20.59481,
+          20.35937
+        ],
+        [
+          1.79397,
+          -21.69538,
+          19.9064
+        ],
+        [
+          3.39955,
+          -22.67615,
+          19.45343
+        ],
+        [
+          5.00513,
+          -23.53412,
+          19.00046
+        ],
+        [
+          6.61071,
+          -24.2675,
+          18.54749
+        ],
+        [
+          8.21629,
+          -24.87568,
+          18.09453
+        ],
+        [
+          9.82187,
+          -25.35927,
+          17.64156
+        ],
+        [
+          11.42745,
+          -25.72007,
+          17.18859
+        ],
+        [
+          13.03303,
+          -25.96106,
+          16.73562
+        ],
+        [
+          14.63861,
+          -26.08638,
+          16.28265
+        ],
+        [
+          16.24419,
+          -26.10129,
+          15.82968
+        ],
+        [
+          17.84977,
+          -26.0121,
+          15.37672
+        ],
+        [
+          19.45535,
+          -25.82614,
+          14.92375
+        ],
+        [
+          21.06094,
+          -25.55164,
+          14.47078
+        ],
+        [
+          22.66652,
+          -25.19773,
+          14.01781
+        ],
+        [
+          24.2721,
+          -24.77425,
+          13.56484
+        ],
+        [
+          25.87768,
+          -24.29176,
+          13.11187
+        ],
+        [
+          27.48326,
+          -23.76136,
+          12.65891
+        ],
+        [
+          29.08884,
+          -23.19461,
+          12.20594
+        ],
+        [
+          30.69442,
+          -22.60344,
+          11.75297
+        ],
+        [
+          32.3,
+          -22.0,
+          11.3
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-grain-lower-2",
+      "kind": "economy",
+      "points": [
+        [
+          -19.01858,
+          -0.475,
+          25.85499
+        ],
+        [
+          -17.413,
+          -2.49842,
+          25.40202
+        ],
+        [
+          -15.80742,
+          -4.50881,
+          24.94905
+        ],
+        [
+          -14.20184,
+          -6.49327,
+          24.49608
+        ],
+        [
+          -12.59626,
+          -8.43916,
+          24.04312
+        ],
+        [
+          -10.99068,
+          -10.33418,
+          23.59015
+        ],
+        [
+          -9.3851,
+          -12.16656,
+          23.13718
+        ],
+        [
+          -7.77952,
+          -13.9251,
+          22.68421
+        ],
+        [
+          -6.17394,
+          -15.59932,
+          22.23124
+        ],
+        [
+          -4.56835,
+          -17.17958,
+          21.77827
+        ],
+        [
+          -2.96277,
+          -18.65709,
+          21.32531
+        ],
+        [
+          -1.35719,
+          -20.02411,
+          20.87234
+        ],
+        [
+          0.24839,
+          -21.27391,
+          20.41937
+        ],
+        [
+          1.85397,
+          -22.40093,
+          19.9664
+        ],
+        [
+          3.45955,
+          -23.40077,
+          19.51343
+        ],
+        [
+          5.06513,
+          -24.27027,
+          19.06046
+        ],
+        [
+          6.67071,
+          -25.0075,
+          18.6075
+        ],
+        [
+          8.27629,
+          -25.61183,
+          18.15453
+        ],
+        [
+          9.88187,
+          -26.0839,
+          17.70156
+        ],
+        [
+          11.48745,
+          -26.42562,
+          17.24859
+        ],
+        [
+          13.09303,
+          -26.64016,
+          16.79562
+        ],
+        [
+          14.69861,
+          -26.73192,
+          16.34265
+        ],
+        [
+          16.30419,
+          -26.70647,
+          15.88968
+        ],
+        [
+          17.90977,
+          -26.57051,
+          15.43672
+        ],
+        [
+          19.51535,
+          -26.33182,
+          14.98375
+        ],
+        [
+          21.12094,
+          -25.99916,
+          14.53078
+        ],
+        [
+          22.72652,
+          -25.58218,
+          14.07781
+        ],
+        [
+          24.3321,
+          -25.09137,
+          13.62484
+        ],
+        [
+          25.93768,
+          -24.53791,
+          13.17187
+        ],
+        [
+          27.54326,
+          -23.93358,
+          12.71891
+        ],
+        [
+          29.14884,
+          -23.29068,
+          12.26594
+        ],
+        [
+          30.75442,
+          -22.62186,
+          11.81297
+        ],
+        [
+          32.36,
+          -21.94,
+          11.36
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-grain-lower-3",
+      "kind": "economy",
+      "points": [
+        [
+          -18.95858,
+          -0.415,
+          25.91499
+        ],
+        [
+          -17.353,
+          -2.51683,
+          25.46202
+        ],
+        [
+          -15.74742,
+          -4.60488,
+          25.00905
+        ],
+        [
+          -14.14184,
+          -6.6655,
+          24.55608
+        ],
+        [
+          -12.53626,
+          -8.6853,
+          24.10312
+        ],
+        [
+          -10.93068,
+          -10.6513,
+          23.65015
+        ],
+        [
+          -9.3251,
+          -12.55101,
+          23.19718
+        ],
+        [
+          -7.71952,
+          -14.37261,
+          22.74421
+        ],
+        [
+          -6.11393,
+          -16.10501,
+          22.29124
+        ],
+        [
+          -4.50835,
+          -17.73798,
+          21.83827
+        ],
+        [
+          -2.90277,
+          -19.26227,
+          21.38531
+        ],
+        [
+          -1.29719,
+          -20.66964,
+          20.93234
+        ],
+        [
+          0.30839,
+          -21.95302,
+          20.47937
+        ],
+        [
+          1.91397,
+          -23.10649,
+          20.0264
+        ],
+        [
+          3.51955,
+          -24.1254,
+          19.57343
+        ],
+        [
+          5.12513,
+          -25.00642,
+          19.12046
+        ],
+        [
+          6.73071,
+          -25.7475,
+          18.66749
+        ],
+        [
+          8.33629,
+          -26.34798,
+          18.21453
+        ],
+        [
+          9.94187,
+          -26.80853,
+          17.76156
+        ],
+        [
+          11.54745,
+          -27.13117,
+          17.30859
+        ],
+        [
+          13.15303,
+          -27.31927,
+          16.85562
+        ],
+        [
+          14.75861,
+          -27.37746,
+          16.40265
+        ],
+        [
+          16.36419,
+          -27.31164,
+          15.94968
+        ],
+        [
+          17.96977,
+          -27.12892,
+          15.49672
+        ],
+        [
+          19.57535,
+          -26.83751,
+          15.04375
+        ],
+        [
+          21.18094,
+          -26.44667,
+          14.59078
+        ],
+        [
+          22.78652,
+          -25.96664,
+          14.13781
+        ],
+        [
+          24.3921,
+          -25.40849,
+          13.68484
+        ],
+        [
+          25.99768,
+          -24.78405,
+          13.23187
+        ],
+        [
+          27.60326,
+          -24.10581,
+          12.77891
+        ],
+        [
+          29.20884,
+          -23.38676,
+          12.32594
+        ],
+        [
+          30.81442,
+          -22.64027,
+          11.87297
+        ],
+        [
+          32.42,
+          -21.88,
+          11.42
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-grain-lower-4",
+      "kind": "economy",
+      "points": [
+        [
+          -18.89858,
+          -0.355,
+          25.97499
+        ],
+        [
+          -17.293,
+          -2.53525,
+          25.52202
+        ],
+        [
+          -15.68742,
+          -4.70095,
+          25.06905
+        ],
+        [
+          -14.08184,
+          -6.83773,
+          24.61608
+        ],
+        [
+          -12.47626,
+          -8.93145,
+          24.16312
+        ],
+        [
+          -10.87068,
+          -10.96842,
+          23.71015
+        ],
+        [
+          -9.2651,
+          -12.93547,
+          23.25718
+        ],
+        [
+          -7.65952,
+          -14.82013,
+          22.80421
+        ],
+        [
+          -6.05394,
+          -16.61069,
+          22.35124
+        ],
+        [
+          -4.44835,
+          -18.29639,
+          21.89827
+        ],
+        [
+          -2.84277,
+          -19.86744,
+          21.44531
+        ],
+        [
+          -1.23719,
+          -21.31518,
+          20.99234
+        ],
+        [
+          0.36839,
+          -22.63212,
+          20.53937
+        ],
+        [
+          1.97397,
+          -23.81204,
+          20.0864
+        ],
+        [
+          3.57955,
+          -24.85003,
+          19.63343
+        ],
+        [
+          5.18513,
+          -25.74256,
+          19.18046
+        ],
+        [
+          6.79071,
+          -26.4875,
+          18.72749
+        ],
+        [
+          8.39629,
+          -27.08413,
+          18.27453
+        ],
+        [
+          10.00187,
+          -27.53316,
+          17.82156
+        ],
+        [
+          11.60745,
+          -27.83672,
+          17.36859
+        ],
+        [
+          13.21303,
+          -27.99837,
+          16.91562
+        ],
+        [
+          14.81861,
+          -28.02299,
+          16.46265
+        ],
+        [
+          16.42419,
+          -27.91682,
+          16.00968
+        ],
+        [
+          18.02977,
+          -27.68733,
+          15.55672
+        ],
+        [
+          19.63536,
+          -27.34319,
+          15.10375
+        ],
+        [
+          21.24094,
+          -26.89419,
+          14.65078
+        ],
+        [
+          22.84652,
+          -26.35109,
+          14.19781
+        ],
+        [
+          24.4521,
+          -25.7256,
+          13.74484
+        ],
+        [
+          26.05768,
+          -25.0302,
+          13.29187
+        ],
+        [
+          27.66326,
+          -24.27804,
+          12.83891
+        ],
+        [
+          29.26884,
+          -23.48283,
+          12.38594
+        ],
+        [
+          30.87442,
+          -22.65868,
+          11.93297
+        ],
+        [
+          32.48,
+          -21.82,
+          11.48
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-grain-lower-5",
+      "kind": "economy",
+      "points": [
+        [
+          -18.83858,
+          -0.295,
+          26.03499
+        ],
+        [
+          -17.233,
+          -2.55366,
+          25.58202
+        ],
+        [
+          -15.62742,
+          -4.79703,
+          25.12905
+        ],
+        [
+          -14.02184,
+          -7.00996,
+          24.67608
+        ],
+        [
+          -12.41626,
+          -9.1776,
+          24.22312
+        ],
+        [
+          -10.81068,
+          -11.28553,
+          23.77015
+        ],
+        [
+          -9.2051,
+          -13.31993,
+          23.31718
+        ],
+        [
+          -7.59952,
+          -15.26764,
+          22.86421
+        ],
+        [
+          -5.99394,
+          -17.11638,
+          22.41124
+        ],
+        [
+          -4.38835,
+          -18.8548,
+          21.95827
+        ],
+        [
+          -2.78277,
+          -20.47262,
+          21.50531
+        ],
+        [
+          -1.17719,
+          -21.96072,
+          21.05234
+        ],
+        [
+          0.42839,
+          -23.31122,
+          20.59937
+        ],
+        [
+          2.03397,
+          -24.51759,
+          20.1464
+        ],
+        [
+          3.63955,
+          -25.57466,
+          19.69343
+        ],
+        [
+          5.24513,
+          -26.47871,
+          19.24046
+        ],
+        [
+          6.85071,
+          -27.2275,
+          18.78749
+        ],
+        [
+          8.45629,
+          -27.82027,
+          18.33453
+        ],
+        [
+          10.06187,
+          -28.25778,
+          17.88156
+        ],
+        [
+          11.66745,
+          -28.54228,
+          17.42859
+        ],
+        [
+          13.27303,
+          -28.67747,
+          16.97562
+        ],
+        [
+          14.87861,
+          -28.66853,
+          16.52265
+        ],
+        [
+          16.48419,
+          -28.522,
+          16.06968
+        ],
+        [
+          18.08977,
+          -28.24574,
+          15.61672
+        ],
+        [
+          19.69535,
+          -27.84888,
+          15.16375
+        ],
+        [
+          21.30094,
+          -27.3417,
+          14.71078
+        ],
+        [
+          22.90652,
+          -26.73555,
+          14.25781
+        ],
+        [
+          24.5121,
+          -26.04272,
+          13.80484
+        ],
+        [
+          26.11768,
+          -25.27635,
+          13.35187
+        ],
+        [
+          27.72326,
+          -24.45027,
+          12.89891
+        ],
+        [
+          29.32884,
+          -23.5789,
+          12.44594
+        ],
+        [
+          30.93442,
+          -22.6771,
+          11.99297
+        ],
+        [
+          32.54,
+          -21.76,
+          11.54
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-right-lower-1",
+      "kind": "economy",
+      "points": [
+        [
+          46.2,
+          22.0,
+          -24.0
+        ],
+        [
+          45.89688,
+          19.86785,
+          -22.91875
+        ],
+        [
+          45.59375,
+          17.74419,
+          -21.8375
+        ],
+        [
+          45.29063,
+          15.63744,
+          -20.75625
+        ],
+        [
+          44.9875,
+          13.55585,
+          -19.675
+        ],
+        [
+          44.68438,
+          11.50743,
+          -18.59375
+        ],
+        [
+          44.38125,
+          9.49987,
+          -17.5125
+        ],
+        [
+          44.07812,
+          7.54046,
+          -16.43125
+        ],
+        [
+          43.775,
+          5.63604,
+          -15.35
+        ],
+        [
+          43.47188,
+          3.79291,
+          -14.26875
+        ],
+        [
+          43.16875,
+          2.01677,
+          -13.1875
+        ],
+        [
+          42.86563,
+          0.31271,
+          -12.10625
+        ],
+        [
+          42.5625,
+          -1.31492,
+          -11.025
+        ],
+        [
+          42.25938,
+          -2.86246,
+          -9.94375
+        ],
+        [
+          41.95625,
+          -4.32707,
+          -8.8625
+        ],
+        [
+          41.65313,
+          -5.70666,
+          -7.78125
+        ],
+        [
+          41.35,
+          -7.0,
+          -6.7
+        ],
+        [
+          41.04688,
+          -8.20666,
+          -5.61875
+        ],
+        [
+          40.74375,
+          -9.32707,
+          -4.5375
+        ],
+        [
+          40.44062,
+          -10.36246,
+          -3.45625
+        ],
+        [
+          40.1375,
+          -11.31492,
+          -2.375
+        ],
+        [
+          39.83438,
+          -12.18729,
+          -1.29375
+        ],
+        [
+          39.53125,
+          -12.98323,
+          -0.2125
+        ],
+        [
+          39.22812,
+          -13.70709,
+          0.86875
+        ],
+        [
+          38.925,
+          -14.36396,
+          1.95
+        ],
+        [
+          38.62188,
+          -14.95954,
+          3.03125
+        ],
+        [
+          38.31875,
+          -15.50013,
+          4.1125
+        ],
+        [
+          38.01562,
+          -15.99257,
+          5.19375
+        ],
+        [
+          37.7125,
+          -16.44415,
+          6.275
+        ],
+        [
+          37.40937,
+          -16.86256,
+          7.35625
+        ],
+        [
+          37.10625,
+          -17.25581,
+          8.4375
+        ],
+        [
+          36.80313,
+          -17.63215,
+          9.51875
+        ],
+        [
+          36.5,
+          -18.0,
+          10.6
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-right-lower-2",
+      "kind": "economy",
+      "points": [
+        [
+          46.26,
+          22.06,
+          -23.94
+        ],
+        [
+          45.95688,
+          19.84943,
+          -22.85875
+        ],
+        [
+          45.65375,
+          17.64811,
+          -21.7775
+        ],
+        [
+          45.35063,
+          15.46521,
+          -20.69625
+        ],
+        [
+          45.0475,
+          13.3097,
+          -19.615
+        ],
+        [
+          44.74438,
+          11.19031,
+          -18.53375
+        ],
+        [
+          44.44125,
+          9.11541,
+          -17.4525
+        ],
+        [
+          44.13813,
+          7.09295,
+          -16.37125
+        ],
+        [
+          43.835,
+          5.13035,
+          -15.29
+        ],
+        [
+          43.53187,
+          3.2345,
+          -14.20875
+        ],
+        [
+          43.22875,
+          1.4116,
+          -13.1275
+        ],
+        [
+          42.92563,
+          -0.33283,
+          -12.04625
+        ],
+        [
+          42.6225,
+          -1.99402,
+          -10.965
+        ],
+        [
+          42.31938,
+          -3.56802,
+          -9.88375
+        ],
+        [
+          42.01625,
+          -5.0517,
+          -8.8025
+        ],
+        [
+          41.71313,
+          -6.44281,
+          -7.72125
+        ],
+        [
+          41.41,
+          -7.74,
+          -6.64
+        ],
+        [
+          41.10688,
+          -8.94281,
+          -5.55875
+        ],
+        [
+          40.80375,
+          -10.0517,
+          -4.4775
+        ],
+        [
+          40.50063,
+          -11.06802,
+          -3.39625
+        ],
+        [
+          40.1975,
+          -11.99402,
+          -2.315
+        ],
+        [
+          39.89438,
+          -12.83283,
+          -1.23375
+        ],
+        [
+          39.59125,
+          -13.5884,
+          -0.1525
+        ],
+        [
+          39.28813,
+          -14.2655,
+          0.92875
+        ],
+        [
+          38.985,
+          -14.86965,
+          2.01
+        ],
+        [
+          38.68188,
+          -15.40705,
+          3.09125
+        ],
+        [
+          38.37875,
+          -15.88459,
+          4.1725
+        ],
+        [
+          38.07563,
+          -16.30969,
+          5.25375
+        ],
+        [
+          37.7725,
+          -16.6903,
+          6.335
+        ],
+        [
+          37.46937,
+          -17.03479,
+          7.41625
+        ],
+        [
+          37.16625,
+          -17.35189,
+          8.4975
+        ],
+        [
+          36.86313,
+          -17.65057,
+          9.57875
+        ],
+        [
+          36.56,
+          -17.94,
+          10.66
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-right-lower-3",
+      "kind": "economy",
+      "points": [
+        [
+          46.32,
+          22.12,
+          -23.88
+        ],
+        [
+          46.01687,
+          19.83102,
+          -22.79875
+        ],
+        [
+          45.71375,
+          17.55204,
+          -21.7175
+        ],
+        [
+          45.41062,
+          15.29298,
+          -20.63625
+        ],
+        [
+          45.1075,
+          13.06356,
+          -19.555
+        ],
+        [
+          44.80438,
+          10.87319,
+          -18.47375
+        ],
+        [
+          44.50125,
+          8.73096,
+          -17.3925
+        ],
+        [
+          44.19812,
+          6.64543,
+          -16.31125
+        ],
+        [
+          43.895,
+          4.62467,
+          -15.23
+        ],
+        [
+          43.59187,
+          2.67609,
+          -14.14875
+        ],
+        [
+          43.28875,
+          0.80642,
+          -13.0675
+        ],
+        [
+          42.98562,
+          -0.97837,
+          -11.98625
+        ],
+        [
+          42.6825,
+          -2.67312,
+          -10.905
+        ],
+        [
+          42.37937,
+          -4.27357,
+          -9.82375
+        ],
+        [
+          42.07625,
+          -5.77632,
+          -8.7425
+        ],
+        [
+          41.77313,
+          -7.17896,
+          -7.66125
+        ],
+        [
+          41.47,
+          -8.48,
+          -6.58
+        ],
+        [
+          41.16687,
+          -9.67896,
+          -5.49875
+        ],
+        [
+          40.86375,
+          -10.77632,
+          -4.4175
+        ],
+        [
+          40.56063,
+          -11.77357,
+          -3.33625
+        ],
+        [
+          40.2575,
+          -12.67312,
+          -2.255
+        ],
+        [
+          39.95437,
+          -13.47837,
+          -1.17375
+        ],
+        [
+          39.65125,
+          -14.19358,
+          -0.0925
+        ],
+        [
+          39.34812,
+          -14.82391,
+          0.98875
+        ],
+        [
+          39.045,
+          -15.37533,
+          2.07
+        ],
+        [
+          38.74187,
+          -15.85457,
+          3.15125
+        ],
+        [
+          38.43875,
+          -16.26904,
+          4.2325
+        ],
+        [
+          38.13562,
+          -16.62681,
+          5.31375
+        ],
+        [
+          37.8325,
+          -16.93644,
+          6.395
+        ],
+        [
+          37.52938,
+          -17.20702,
+          7.47625
+        ],
+        [
+          37.22625,
+          -17.44796,
+          8.5575
+        ],
+        [
+          36.92312,
+          -17.66898,
+          9.63875
+        ],
+        [
+          36.62,
+          -17.88,
+          10.72
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-right-lower-4",
+      "kind": "economy",
+      "points": [
+        [
+          46.38,
+          22.18,
+          -23.82
+        ],
+        [
+          46.07688,
+          19.8126,
+          -22.73875
+        ],
+        [
+          45.77375,
+          17.45597,
+          -21.6575
+        ],
+        [
+          45.47062,
+          15.12075,
+          -20.57625
+        ],
+        [
+          45.1675,
+          12.81741,
+          -19.495
+        ],
+        [
+          44.86438,
+          10.55608,
+          -18.41375
+        ],
+        [
+          44.56125,
+          8.3465,
+          -17.3325
+        ],
+        [
+          44.25812,
+          6.19792,
+          -16.25125
+        ],
+        [
+          43.955,
+          4.11898,
+          -15.17
+        ],
+        [
+          43.65188,
+          2.11768,
+          -14.08875
+        ],
+        [
+          43.34875,
+          0.20125,
+          -13.0075
+        ],
+        [
+          43.04563,
+          -1.6239,
+          -11.92625
+        ],
+        [
+          42.7425,
+          -3.35223,
+          -10.845
+        ],
+        [
+          42.43937,
+          -4.97912,
+          -9.76375
+        ],
+        [
+          42.13625,
+          -6.50095,
+          -8.6825
+        ],
+        [
+          41.83313,
+          -7.91511,
+          -7.60125
+        ],
+        [
+          41.53,
+          -9.22,
+          -6.52
+        ],
+        [
+          41.22687,
+          -10.41511,
+          -5.43875
+        ],
+        [
+          40.92375,
+          -11.50095,
+          -4.3575
+        ],
+        [
+          40.62063,
+          -12.47912,
+          -3.27625
+        ],
+        [
+          40.3175,
+          -13.35223,
+          -2.195
+        ],
+        [
+          40.01438,
+          -14.1239,
+          -1.11375
+        ],
+        [
+          39.71125,
+          -14.79875,
+          -0.0325
+        ],
+        [
+          39.40812,
+          -15.38232,
+          1.04875
+        ],
+        [
+          39.105,
+          -15.88102,
+          2.13
+        ],
+        [
+          38.80188,
+          -16.30208,
+          3.21125
+        ],
+        [
+          38.49875,
+          -16.6535,
+          4.2925
+        ],
+        [
+          38.19562,
+          -16.94392,
+          5.37375
+        ],
+        [
+          37.8925,
+          -17.18259,
+          6.455
+        ],
+        [
+          37.58938,
+          -17.37925,
+          7.53625
+        ],
+        [
+          37.28625,
+          -17.54403,
+          8.6175
+        ],
+        [
+          36.98313,
+          -17.6874,
+          9.69875
+        ],
+        [
+          36.68,
+          -17.82,
+          10.78
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-near-high-1",
+      "kind": "economy",
+      "points": [
+        [
+          -21.0,
+          18.5,
+          38.0
+        ],
+        [
+          -19.43125,
+          17.66983,
+          38.0
+        ],
+        [
+          -17.8625,
+          16.8491,
+          38.0
+        ],
+        [
+          -16.29375,
+          16.04715,
+          38.0
+        ],
+        [
+          -14.725,
+          15.27317,
+          38.0
+        ],
+        [
+          -13.15625,
+          14.53603,
+          38.0
+        ],
+        [
+          -11.5875,
+          13.8443,
+          38.0
+        ],
+        [
+          -10.01875,
+          13.20607,
+          38.0
+        ],
+        [
+          -8.45,
+          12.62893,
+          38.0
+        ],
+        [
+          -6.88125,
+          12.1199,
+          38.0
+        ],
+        [
+          -5.3125,
+          11.6853,
+          38.0
+        ],
+        [
+          -3.74375,
+          11.33079,
+          38.0
+        ],
+        [
+          -2.175,
+          11.0612,
+          38.0
+        ],
+        [
+          -0.60625,
+          10.8806,
+          38.0
+        ],
+        [
+          0.9625,
+          10.79215,
+          38.0
+        ],
+        [
+          2.53125,
+          10.79815,
+          38.0
+        ],
+        [
+          4.1,
+          10.9,
+          38.0
+        ],
+        [
+          5.66875,
+          11.09815,
+          38.0
+        ],
+        [
+          7.2375,
+          11.39215,
+          38.0
+        ],
+        [
+          8.80625,
+          11.7806,
+          38.0
+        ],
+        [
+          10.375,
+          12.2612,
+          38.0
+        ],
+        [
+          11.94375,
+          12.83079,
+          38.0
+        ],
+        [
+          13.5125,
+          13.4853,
+          38.0
+        ],
+        [
+          15.08125,
+          14.2199,
+          38.0
+        ],
+        [
+          16.65,
+          15.02893,
+          38.0
+        ],
+        [
+          18.21875,
+          15.90607,
+          38.0
+        ],
+        [
+          19.7875,
+          16.8443,
+          38.0
+        ],
+        [
+          21.35625,
+          17.83603,
+          38.0
+        ],
+        [
+          22.925,
+          18.87317,
+          38.0
+        ],
+        [
+          24.49375,
+          19.94715,
+          38.0
+        ],
+        [
+          26.0625,
+          21.0491,
+          38.0
+        ],
+        [
+          27.63125,
+          22.16983,
+          38.0
+        ],
+        [
+          29.2,
+          23.3,
+          38.0
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-near-high-2",
+      "kind": "economy",
+      "points": [
+        [
+          -20.94,
+          18.56,
+          38.06
+        ],
+        [
+          -19.37125,
+          17.65141,
+          38.06
+        ],
+        [
+          -17.8025,
+          16.75302,
+          38.06
+        ],
+        [
+          -16.23375,
+          15.87493,
+          38.06
+        ],
+        [
+          -14.665,
+          15.02702,
+          38.06
+        ],
+        [
+          -13.09625,
+          14.21892,
+          38.06
+        ],
+        [
+          -11.5275,
+          13.45984,
+          38.06
+        ],
+        [
+          -9.95875,
+          12.75855,
+          38.06
+        ],
+        [
+          -8.39,
+          12.12325,
+          38.06
+        ],
+        [
+          -6.82125,
+          11.56149,
+          38.06
+        ],
+        [
+          -5.2525,
+          11.08013,
+          38.06
+        ],
+        [
+          -3.68375,
+          10.68525,
+          38.06
+        ],
+        [
+          -2.115,
+          10.3821,
+          38.06
+        ],
+        [
+          -0.54625,
+          10.17504,
+          38.06
+        ],
+        [
+          1.0225,
+          10.06752,
+          38.06
+        ],
+        [
+          2.59125,
+          10.062,
+          38.06
+        ],
+        [
+          4.16,
+          10.16,
+          38.06
+        ],
+        [
+          5.72875,
+          10.362,
+          38.06
+        ],
+        [
+          7.2975,
+          10.66752,
+          38.06
+        ],
+        [
+          8.86625,
+          11.07504,
+          38.06
+        ],
+        [
+          10.435,
+          11.5821,
+          38.06
+        ],
+        [
+          12.00375,
+          12.18525,
+          38.06
+        ],
+        [
+          13.5725,
+          12.88013,
+          38.06
+        ],
+        [
+          15.14125,
+          13.66149,
+          38.06
+        ],
+        [
+          16.71,
+          14.52325,
+          38.06
+        ],
+        [
+          18.27875,
+          15.45855,
+          38.06
+        ],
+        [
+          19.8475,
+          16.45984,
+          38.06
+        ],
+        [
+          21.41625,
+          17.51892,
+          38.06
+        ],
+        [
+          22.985,
+          18.62702,
+          38.06
+        ],
+        [
+          24.55375,
+          19.77493,
+          38.06
+        ],
+        [
+          26.1225,
+          20.95302,
+          38.06
+        ],
+        [
+          27.69125,
+          22.15141,
+          38.06
+        ],
+        [
+          29.26,
+          23.36,
+          38.06
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-near-high-3",
+      "kind": "economy",
+      "points": [
+        [
+          -20.88,
+          18.62,
+          38.12
+        ],
+        [
+          -19.31125,
+          17.633,
+          38.12
+        ],
+        [
+          -17.7425,
+          16.65695,
+          38.12
+        ],
+        [
+          -16.17375,
+          15.7027,
+          38.12
+        ],
+        [
+          -14.605,
+          14.78087,
+          38.12
+        ],
+        [
+          -13.03625,
+          13.9018,
+          38.12
+        ],
+        [
+          -11.4675,
+          13.07539,
+          38.12
+        ],
+        [
+          -9.89875,
+          12.31104,
+          38.12
+        ],
+        [
+          -8.33,
+          11.61756,
+          38.12
+        ],
+        [
+          -6.76125,
+          11.00308,
+          38.12
+        ],
+        [
+          -5.1925,
+          10.47495,
+          38.12
+        ],
+        [
+          -3.62375,
+          10.03971,
+          38.12
+        ],
+        [
+          -2.055,
+          9.703,
+          38.12
+        ],
+        [
+          -0.48625,
+          9.46949,
+          38.12
+        ],
+        [
+          1.0825,
+          9.34289,
+          38.12
+        ],
+        [
+          2.65125,
+          9.32586,
+          38.12
+        ],
+        [
+          4.22,
+          9.42,
+          38.12
+        ],
+        [
+          5.78875,
+          9.62586,
+          38.12
+        ],
+        [
+          7.3575,
+          9.94289,
+          38.12
+        ],
+        [
+          8.92625,
+          10.36949,
+          38.12
+        ],
+        [
+          10.495,
+          10.903,
+          38.12
+        ],
+        [
+          12.06375,
+          11.53971,
+          38.12
+        ],
+        [
+          13.6325,
+          12.27495,
+          38.12
+        ],
+        [
+          15.20125,
+          13.10308,
+          38.12
+        ],
+        [
+          16.77,
+          14.01756,
+          38.12
+        ],
+        [
+          18.33875,
+          15.01104,
+          38.12
+        ],
+        [
+          19.9075,
+          16.07539,
+          38.12
+        ],
+        [
+          21.47625,
+          17.2018,
+          38.12
+        ],
+        [
+          23.045,
+          18.38087,
+          38.12
+        ],
+        [
+          24.61375,
+          19.6027,
+          38.12
+        ],
+        [
+          26.1825,
+          20.85695,
+          38.12
+        ],
+        [
+          27.75125,
+          22.133,
+          38.12
+        ],
+        [
+          29.32,
+          23.42,
+          38.12
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-near-high-4",
+      "kind": "economy",
+      "points": [
+        [
+          -20.82,
+          18.68,
+          38.18
+        ],
+        [
+          -19.25125,
+          17.61459,
+          38.18
+        ],
+        [
+          -17.6825,
+          16.56088,
+          38.18
+        ],
+        [
+          -16.11375,
+          15.53047,
+          38.18
+        ],
+        [
+          -14.545,
+          14.53473,
+          38.18
+        ],
+        [
+          -12.97625,
+          13.58468,
+          38.18
+        ],
+        [
+          -11.4075,
+          12.69093,
+          38.18
+        ],
+        [
+          -9.83875,
+          11.86352,
+          38.18
+        ],
+        [
+          -8.27,
+          11.11188,
+          38.18
+        ],
+        [
+          -6.70125,
+          10.44467,
+          38.18
+        ],
+        [
+          -5.1325,
+          9.86978,
+          38.18
+        ],
+        [
+          -3.56375,
+          9.39418,
+          38.18
+        ],
+        [
+          -1.995,
+          9.02389,
+          38.18
+        ],
+        [
+          -0.42625,
+          8.76394,
+          38.18
+        ],
+        [
+          1.1425,
+          8.61826,
+          38.18
+        ],
+        [
+          2.71125,
+          8.58971,
+          38.18
+        ],
+        [
+          4.28,
+          8.68,
+          38.18
+        ],
+        [
+          5.84875,
+          8.88971,
+          38.18
+        ],
+        [
+          7.4175,
+          9.21826,
+          38.18
+        ],
+        [
+          8.98625,
+          9.66394,
+          38.18
+        ],
+        [
+          10.555,
+          10.22389,
+          38.18
+        ],
+        [
+          12.12375,
+          10.89418,
+          38.18
+        ],
+        [
+          13.6925,
+          11.66978,
+          38.18
+        ],
+        [
+          15.26125,
+          12.54467,
+          38.18
+        ],
+        [
+          16.83,
+          13.51188,
+          38.18
+        ],
+        [
+          18.39875,
+          14.56352,
+          38.18
+        ],
+        [
+          19.9675,
+          15.69093,
+          38.18
+        ],
+        [
+          21.53625,
+          16.88468,
+          38.18
+        ],
+        [
+          23.105,
+          18.13473,
+          38.18
+        ],
+        [
+          24.67375,
+          19.43047,
+          38.18
+        ],
+        [
+          26.2425,
+          20.76088,
+          38.18
+        ],
+        [
+          27.81125,
+          22.11459,
+          38.18
+        ],
+        [
+          29.38,
+          23.48,
+          38.18
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-near-right-1",
+      "kind": "economy",
+      "points": [
+        [
+          24.0,
+          -2.0,
+          36.0
+        ],
+        [
+          23.0625,
+          -4.05974,
+          32.09375
+        ],
+        [
+          22.125,
+          -6.10626,
+          28.1875
+        ],
+        [
+          21.1875,
+          -8.12649,
+          24.28125
+        ],
+        [
+          20.25,
+          -10.10757,
+          20.375
+        ],
+        [
+          19.3125,
+          -12.03705,
+          16.46875
+        ],
+        [
+          18.375,
+          -13.90298,
+          12.5625
+        ],
+        [
+          17.4375,
+          -15.69401,
+          8.65625
+        ],
+        [
+          16.5,
+          -17.39949,
+          4.75
+        ],
+        [
+          15.5625,
+          -19.00965,
+          0.84375
+        ],
+        [
+          14.625,
+          -20.51557,
+          -3.0625
+        ],
+        [
+          13.6875,
+          -21.9094,
+          -6.96875
+        ],
+        [
+          12.75,
+          -23.18431,
+          -10.875
+        ],
+        [
+          11.8125,
+          -24.33466,
+          -14.78125
+        ],
+        [
+          10.875,
+          -25.35599,
+          -18.6875
+        ],
+        [
+          9.9375,
+          -26.24509,
+          -22.59375
+        ],
+        [
+          9.0,
+          -27.0,
+          -26.5
+        ],
+        [
+          8.0625,
+          -27.62009,
+          -30.40625
+        ],
+        [
+          7.125,
+          -28.10599,
+          -34.3125
+        ],
+        [
+          6.1875,
+          -28.45966,
+          -38.21875
+        ],
+        [
+          5.25,
+          -28.68431,
+          -42.125
+        ],
+        [
+          4.3125,
+          -28.7844,
+          -46.03125
+        ],
+        [
+          3.375,
+          -28.76557,
+          -49.9375
+        ],
+        [
+          2.4375,
+          -28.63465,
+          -53.84375
+        ],
+        [
+          1.5,
+          -28.39949,
+          -57.75
+        ],
+        [
+          0.5625,
+          -28.06901,
+          -61.65625
+        ],
+        [
+          -0.375,
+          -27.65298,
+          -65.5625
+        ],
+        [
+          -1.3125,
+          -27.16205,
+          -69.46875
+        ],
+        [
+          -2.25,
+          -26.60757,
+          -73.375
+        ],
+        [
+          -3.1875,
+          -26.00149,
+          -77.28125
+        ],
+        [
+          -4.125,
+          -25.35626,
+          -81.1875
+        ],
+        [
+          -5.0625,
+          -24.68474,
+          -85.09375
+        ],
+        [
+          -6.0,
+          -24.0,
+          -89.0
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-near-right-2",
+      "kind": "economy",
+      "points": [
+        [
+          24.06,
+          -1.94,
+          36.06
+        ],
+        [
+          23.1225,
+          -4.07815,
+          32.15375
+        ],
+        [
+          22.185,
+          -6.20234,
+          28.2475
+        ],
+        [
+          21.2475,
+          -8.29871,
+          24.34125
+        ],
+        [
+          20.31,
+          -10.35371,
+          20.435
+        ],
+        [
+          19.3725,
+          -12.35417,
+          16.52875
+        ],
+        [
+          18.435,
+          -14.28744,
+          12.6225
+        ],
+        [
+          17.4975,
+          -16.14152,
+          8.71625
+        ],
+        [
+          16.56,
+          -17.90518,
+          4.81
+        ],
+        [
+          15.6225,
+          -19.56805,
+          0.90375
+        ],
+        [
+          14.685,
+          -21.12075,
+          -3.0025
+        ],
+        [
+          13.7475,
+          -22.55493,
+          -6.90875
+        ],
+        [
+          12.81,
+          -23.86342,
+          -10.815
+        ],
+        [
+          11.8725,
+          -25.04022,
+          -14.72125
+        ],
+        [
+          10.935,
+          -26.08062,
+          -18.6275
+        ],
+        [
+          9.9975,
+          -26.98123,
+          -22.53375
+        ],
+        [
+          9.06,
+          -27.74,
+          -26.44
+        ],
+        [
+          8.1225,
+          -28.35623,
+          -30.34625
+        ],
+        [
+          7.185,
+          -28.83062,
+          -34.2525
+        ],
+        [
+          6.2475,
+          -29.16522,
+          -38.15875
+        ],
+        [
+          5.31,
+          -29.36342,
+          -42.065
+        ],
+        [
+          4.3725,
+          -29.42993,
+          -45.97125
+        ],
+        [
+          3.435,
+          -29.37075,
+          -49.8775
+        ],
+        [
+          2.4975,
+          -29.19305,
+          -53.78375
+        ],
+        [
+          1.56,
+          -28.90518,
+          -57.69
+        ],
+        [
+          0.6225,
+          -28.51652,
+          -61.59625
+        ],
+        [
+          -0.315,
+          -28.03744,
+          -65.5025
+        ],
+        [
+          -1.2525,
+          -27.47917,
+          -69.40875
+        ],
+        [
+          -2.19,
+          -26.85371,
+          -73.315
+        ],
+        [
+          -3.1275,
+          -26.17371,
+          -77.22125
+        ],
+        [
+          -4.065,
+          -25.45234,
+          -81.1275
+        ],
+        [
+          -5.0025,
+          -24.70315,
+          -85.03375
+        ],
+        [
+          -5.94,
+          -23.94,
+          -88.94
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    },
+    {
+      "id": "econ-near-right-3",
+      "kind": "economy",
+      "points": [
+        [
+          24.12,
+          -1.88,
+          36.12
+        ],
+        [
+          23.1825,
+          -4.09657,
+          32.21375
+        ],
+        [
+          22.245,
+          -6.29841,
+          28.3075
+        ],
+        [
+          21.3075,
+          -8.47094,
+          24.40125
+        ],
+        [
+          20.37,
+          -10.59986,
+          20.495
+        ],
+        [
+          19.4325,
+          -12.67129,
+          16.58875
+        ],
+        [
+          18.495,
+          -14.6719,
+          12.6825
+        ],
+        [
+          17.5575,
+          -16.58904,
+          8.77625
+        ],
+        [
+          16.62,
+          -18.41087,
+          4.87
+        ],
+        [
+          15.6825,
+          -20.12646,
+          0.96375
+        ],
+        [
+          14.745,
+          -21.72593,
+          -2.9425
+        ],
+        [
+          13.8075,
+          -23.20047,
+          -6.84875
+        ],
+        [
+          12.87,
+          -24.54252,
+          -10.755
+        ],
+        [
+          11.9325,
+          -25.74577,
+          -14.66125
+        ],
+        [
+          10.995,
+          -26.80525,
+          -18.5675
+        ],
+        [
+          10.0575,
+          -27.71738,
+          -22.47375
+        ],
+        [
+          9.12,
+          -28.48,
+          -26.38
+        ],
+        [
+          8.1825,
+          -29.09238,
+          -30.28625
+        ],
+        [
+          7.245,
+          -29.55525,
+          -34.1925
+        ],
+        [
+          6.3075,
+          -29.87077,
+          -38.09875
+        ],
+        [
+          5.37,
+          -30.04252,
+          -42.005
+        ],
+        [
+          4.4325,
+          -30.07547,
+          -45.91125
+        ],
+        [
+          3.495,
+          -29.97593,
+          -49.8175
+        ],
+        [
+          2.5575,
+          -29.75146,
+          -53.72375
+        ],
+        [
+          1.62,
+          -29.41087,
+          -57.63
+        ],
+        [
+          0.6825,
+          -28.96404,
+          -61.53625
+        ],
+        [
+          -0.255,
+          -28.4219,
+          -65.4425
+        ],
+        [
+          -1.1925,
+          -27.79629,
+          -69.34875
+        ],
+        [
+          -2.13,
+          -27.09986,
+          -73.255
+        ],
+        [
+          -3.0675,
+          -26.34594,
+          -77.16125
+        ],
+        [
+          -4.005,
+          -25.54841,
+          -81.0675
+        ],
+        [
+          -4.9425,
+          -24.72157,
+          -84.97375
+        ],
+        [
+          -5.88,
+          -23.88,
+          -88.88
+        ]
+      ],
+      "radius": 0.056,
+      "color": "#A86F46"
+    }
+  ],
+  "lights": [
+    {
+      "id": "grain-warm-workbench",
+      "type": "point",
+      "position": [
+        -26.84571,
+        4.35,
+        27.78915
+      ],
+      "color": "#FFD09A",
+      "intensity": 65,
+      "distance": 13,
+      "decay": 2
+    },
+    {
+      "id": "grain-warm-review",
+      "type": "point",
+      "position": [
+        -21.45884,
+        4.35,
+        26.93816
+      ],
+      "color": "#FFD3A3",
+      "intensity": 42,
+      "distance": 11,
+      "decay": 2
+    },
+    {
+      "id": "grain-green-practical",
+      "type": "point",
+      "position": [
+        -28.06908,
+        4.35,
+        31.00876
+      ],
+      "color": "#4CFFA9",
+      "intensity": 10,
+      "distance": 6,
+      "decay": 2
+    },
+    {
+      "id": "upper-left-warm-room",
+      "type": "point",
+      "position": [
+        -38.2,
+        33.0,
+        -32.7
+      ],
+      "color": "#FFD09A",
+      "intensity": 28,
+      "distance": 9,
+      "decay": 2
+    },
+    {
+      "id": "upper-right-warm-room",
+      "type": "point",
+      "position": [
+        27.7,
+        22.4,
+        -20.6
+      ],
+      "color": "#FFD09A",
+      "intensity": 26,
+      "distance": 9,
+      "decay": 2
+    }
+  ],
+  "eventPlanes": [
+    {
+      "id": "review-plane-near",
+      "position": [
+        -15,
+        5,
+        25
+      ],
+      "rotation": [
+        0,
+        0.12,
+        0
+      ],
+      "size": [
+        2.1,
+        4.4
+      ],
+      "color": "#FF514D",
+      "opacity": 0.1
+    },
+    {
+      "id": "review-plane-right",
+      "position": [
+        29.7,
+        30,
+        -24.1
+      ],
+      "rotation": [
+        0,
+        -0.24,
+        0
+      ],
+      "size": [
+        2.2,
+        5.2
+      ],
+      "color": "#FF514D",
+      "opacity": 0.1
+    },
+    {
+      "id": "review-plane-lower",
+      "position": [
+        31.7,
+        -18,
+        11.5
+      ],
+      "rotation": [
+        0,
+        0.12,
+        0
+      ],
+      "size": [
+        1.9,
+        4.0
+      ],
+      "color": "#FF514D",
+      "opacity": 0.1
+    }
+  ],
+  "lighting": {
+    "background": "#081217",
+    "fogColor": "#101C22",
+    "fogDensity": 0.0024,
+    "ambient": 0.85,
+    "key": {
+      "color": "#DDE5E6",
+      "intensity": 3.1,
+      "position": [
+        40,
+        95,
+        70
+      ]
+    },
+    "fill": {
+      "color": "#6F919C",
+      "intensity": 1.6,
+      "position": [
+        -65,
+        30,
+        60
+      ]
+    },
+    "exposure": 1.15
+  },
+  "cameras": {
+    "world": {
+      "position": [
+        20,
+        24,
+        87
+      ],
+      "target": [
+        0,
+        6,
+        -27
+      ],
+      "fov": 48,
+      "near": 0.2,
+      "far": 500,
+      "aspect": 1.7777777777777777
+    },
+    "room": {
+      "position": [
+        0,
+        10,
+        66
+      ],
+      "target": [
+        0,
+        10,
+        -48
+      ],
+      "fov": 62,
+      "near": 0.1,
+      "far": 450,
+      "aspect": 1.7777777777777777
+    },
+    "interior": {
+      "position": [
+        -23.94397,
+        2.45,
+        32.22367
+      ],
+      "target": [
+        -25.6533,
+        1.85,
+        25.98342
+      ],
+      "fov": 72,
+      "near": 0.04,
+      "far": 400,
+      "aspect": 1.7777777777777777,
+      "lighting": {
+        "fogDensity": 0.0005,
+        "ambient": 1.15,
+        "exposure": 1.2
+      }
+    },
+    "neutral": {
+      "position": [
+        -6.71363,
+        11,
+        46.06049
+      ],
+      "target": [
+        -24.0,
+        2.5,
+        28.0
+      ],
+      "fov": 43,
+      "near": 0.1,
+      "far": 450,
+      "aspect": 1.7777777777777777,
+      "lighting": {
+        "background": "#414B50",
+        "fogDensity": 0,
+        "ambient": 2.0,
+        "exposure": 1.0,
+        "key": {
+          "color": "#FFFFFF",
+          "intensity": 4.0,
+          "position": [
+            -6,
+            35,
+            62
+          ]
+        },
+        "fill": {
+          "color": "#D5DFE5",
+          "intensity": 2.4,
+          "position": [
+            -50,
+            20,
+            38
+          ]
+        }
+      }
+    }
+  },
+  "preservation": {
+    "masters": "Original source GLB bytes and material values are unchanged; explicit parent-wrapper placements only.",
+    "approvedReferences": "Exact supplied world and room reference bytes are hard-pinned.",
+    "existingViews": "Architecture, atlas, journey and model workshop remain independently available."
+  }
+}

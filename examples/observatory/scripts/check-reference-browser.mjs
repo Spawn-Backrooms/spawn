@@ -1,0 +1,232 @@
+// Copyright 2026 SPAWN. SPDX-License-Identifier: Apache-2.0
+// Actual Chromium qualification. Failures and unavailable WebGL remain failures.
+import assert from 'node:assert/strict';
+import { readFile, mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createPreviewServer } from './serve.mjs';
+import { checkReferencePackage, readWebFile } from './check-reference-package.mjs';
+import { CAMERA_VIEWS, sha256Hex } from '../web/reference/integrity.js';
+
+const root = fileURLToPath(new URL('../', import.meta.url)), web = path.join(root, 'web');
+const output = process.env.OBSERVATORY_REFERENCE_OUTPUT ? path.resolve(process.env.OBSERVATORY_REFERENCE_OUTPUT) : await mkdtemp(path.join(os.tmpdir(), 'observatory-reference-browser-'));
+await mkdir(output, { recursive: true });
+const record = { format: 'spawn-reference-browser-qualification/v1', status: 'RUNNING', startedAt: new Date().toISOString(),
+  source: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
+  workingTreeChanged: Boolean(execFileSync('git', ['status', '--porcelain', '--', '.'], { cwd: root, encoding: 'utf8' }).trim()),
+  scope: 'Actual headless Chromium, software WebGL, fixed exported-geometry cameras, viewport emulation and synthetic integrity failures',
+  physicalDevice: false, hardwareGPU: false, formalAccessibilityConformance: false, nativeSources: false, productionApproved: false, installed: false,
+  cases: [], screenshots: [], pageErrors: [], externalRequests: [], browserStarted: false };
+const contexts = [], servers = [];
+let browser, origin, cacheOrigin, expected, scene, manifest, proofRecord, browserRecord, activePage;
+const decodeJSON = data => JSON.parse(new TextDecoder().decode(data));
+const state = page => page.evaluate(() => window.spawnReference.getState());
+const stats = page => page.evaluate(() => window.spawnReference.getStats());
+function near(actual, wanted, label) { assert.equal(actual.length, wanted.length, label); assert.ok(actual.every((v, i) => Number.isFinite(v) && Math.abs(v - wanted[i]) <= 1e-6), `${label}: ${JSON.stringify(actual)} versus ${JSON.stringify(wanted)}`); }
+async function check(name, run) {
+  const start = Date.now();
+  try { const evidence = await run(); record.cases.push({ name, status: 'PASS', durationMs: Date.now() - start, evidence }); console.log(`PASS ${name}`); }
+  catch (error) { record.cases.push({ name, status: 'FAIL', durationMs: Date.now() - start, error: String(error.stack || error) }); console.error(`FAIL ${name}: ${error.message}`); if (activePage && !activePage.isClosed()) try { await screenshot(activePage, `failure-${record.cases.length}`); } catch { /* Retain original failure. */ } }
+}
+async function context(options = {}) {
+  const value = await browser.newContext({ viewport: { width: 1440, height: 1000 }, ...options }); contexts.push(value);
+  value.on('page', page => page.on('pageerror', error => record.pageErrors.push(String(error.message))));
+  value.on('request', request => {
+    const url = new URL(request.url()); if (![origin, cacheOrigin].includes(url.origin) && !['data:', 'blob:'].includes(url.protocol)) record.externalRequests.push(`${request.method()} ${url.origin}${url.pathname}`);
+  }); return value;
+}
+async function open(ctx, query = '', base = origin) {
+  const page = await ctx.newPage(); activePage = page; page.setDefaultTimeout(25000);
+  await page.goto(`${base}/reference.html${query}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => ['ready', 'error'].includes(window.spawnReference?.getState().status), null, { timeout: 90000 });
+  assert.equal((await state(page)).status, 'ready'); return page;
+}
+async function rendered(page, view, after = -1) {
+  await page.waitForFunction(({ view, after }) => {
+    const state = window.spawnReference?.getState(), stats = window.spawnReference?.getStats();
+    const host = document.getElementById('reference-world');
+    return state?.status === 'ready' && state.renderer === '3d' && stats?.frame?.view === view && stats.renderCount > after && stats.canvasCount === 1 && host?.dataset.ready === 'true' && host.dataset.camera === view;
+  }, { view, after }, { timeout: 90000 });
+}
+async function imagesReady(page, view = null) {
+  const expectedView = view || (await state(page)).view;
+  await page.waitForFunction(view => window.spawnReference?.getState().status === 'ready' && window.spawnReference.getState().view === view && ['reference-image', 'candidate-image'].every(id => { const image = document.getElementById(id); return image.complete && image.naturalWidth > 0; }), expectedView);
+}
+async function chooseView(page, view) {
+  const before = (await stats(page)).renderCount; await page.locator(`button[data-view="${view}"]`).click();
+  await page.waitForFunction(view => window.spawnReference.getState().status === 'ready' && window.spawnReference.getState().view === view, view);
+  if ((await state(page)).renderer === '3d') await rendered(page, view, before); else await imagesReady(page, view);
+  assert.equal((await state(page)).cameraDigest, expected.cameraDigests[view]);
+  assert.equal(await page.locator(`button[data-view="${view}"]`).getAttribute('aria-pressed'), 'true');
+}
+async function screenshot(page, name) {
+  const file = `${name}.png`, target = path.join(output, file); await page.screenshot({ path: target, fullPage: true });
+  const payload = await readFile(target); record.screenshots.push({ file, bytes: payload.length, sha256: await sha256Hex(payload), viewport: page.viewportSize(), state: await state(page), frame: (await stats(page)).frame });
+}
+async function assertIdentity(page) {
+  const value = await state(page); assert.equal(value.renderInputDigest, expected.renderInputDigest); assert.equal(value.browserInputDigest, expected.browserInputDigest);
+  assert.equal(value.productionApproved, false); assert.equal(value.installed, false);
+  assert.equal(value.entrySourceVerified, true); assert.equal(value.hostDocumentVerified, false);
+  const labels = { pending: 'Visual acceptance pending', 'changes-requested': 'Visual changes requested', accepted: 'Recorded visual review accepted' };
+  assert.equal(await page.locator('#approval-status').innerText(), labels[expected.visualStatus]);
+}
+async function assertActiveImages(page, view) {
+  await imagesReady(page, view);
+  const proof = proofRecord.images.find(row => row.view === view), reference = manifest.files.find(row => row.role === (view === 'world' ? 'ref-world' : 'ref-room'));
+  const actual = await page.evaluate(async () => {
+    const result = {};
+    for (const id of ['candidate-image', 'reference-image']) {
+      const image = document.getElementById(id), data = await (await fetch(image.currentSrc || image.src)).arrayBuffer();
+      result[id] = { bytes: data.byteLength, sha256: Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)), x => x.toString(16).padStart(2, '0')).join(''), width: image.naturalWidth, height: image.naturalHeight };
+    } return result;
+  });
+  for (const [id, row] of [['candidate-image', proof], ['reference-image', reference]]) { assert.equal(actual[id].bytes, row.bytes); assert.equal(actual[id].sha256, row.sha256, `${view} active ${id} bytes`); }
+  return actual;
+}
+try {
+  expected = await checkReferencePackage(web); record.package = expected;
+  manifest = decodeJSON(await readWebFile(web, 'reference/asset-manifest.json')); scene = decodeJSON(await readWebFile(web, 'reference/scene-r3.json')); proofRecord = decodeJSON(await readWebFile(web, 'reference/review-images.json')); browserRecord = decodeJSON(await readWebFile(web, 'reference/browser-inputs.json'));
+  for (const cacheableDocuments of [false, true]) {
+    const server = await createPreviewServer({ root: web, cacheableDocuments }); servers.push(server);
+    await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+    const url = `http://127.0.0.1:${server.address().port}`; if (cacheableDocuments) cacheOrigin = url; else origin = url;
+  }
+  const headers = await Promise.all([origin, cacheOrigin].map(async base => (await fetch(`${base}/reference.html`, { method: 'HEAD' })).headers.get('cache-control')));
+  assert.deepEqual(headers, ['no-store', 'private, max-age=0, must-revalidate']);
+  record.lifecycleFixture = { defaultDocument: headers[0], cachedDocument: headers[1], actualTrustedEventsRequired: true, productionHostHeadersQualified: false };
+  assert.ok(process.env.OBSERVATORY_PLAYWRIGHT_MODULE, 'Set OBSERVATORY_PLAYWRIGHT_MODULE to the pinned Playwright 1.62.1 index.mjs');
+  const { chromium } = await import(pathToFileURL(path.resolve(process.env.OBSERVATORY_PLAYWRIGHT_MODULE)).href);
+  browser = await chromium.launch({ headless: true, channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'],
+    ...(process.env.OBSERVATORY_CHROMIUM_EXECUTABLE ? { executablePath: process.env.OBSERVATORY_CHROMIUM_EXECUTABLE } : {}),
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'], timeout: 30000 });
+  record.browserStarted = true; record.browser = await browser.version(); record.node = process.version;
+  const desktop = await context(), page = await open(desktop); activePage = page;
+
+  await check('actual WebGL mounts the exact scene and preserved masters', async () => {
+    await rendered(page, 'world'); await assertIdentity(page);
+    const value = await stats(page); assert.equal(value.instanceCount, scene.instances.length);
+    assert.deepEqual([...value.assetIds].sort(), [...new Set(scene.instances.map(instance => instance.assetId))].sort());
+    assert.ok(value.verifiedAssetIds.includes('masters'));
+    assert.equal(value.frame.routes.routeCount, scene.routes.length);
+    assert.equal(value.frame.routes.pointCount, scene.routes.reduce((sum, route) => sum + route.points.length, 0));
+    assert.ok(value.frame.routes.maxCenterError < 1e-4, 'Rendered route ring centers must retain the exact declared polyline samples');
+    const gl = await page.locator('#reference-world canvas').evaluate(canvas => { const gl = canvas.getContext('webgl2') || canvas.getContext('webgl'); const ext = gl?.getExtension('WEBGL_debug_renderer_info'); return gl ? { version: gl.getParameter(gl.VERSION), renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) } : null; });
+    assert.ok(gl); record.softwareWebGL = gl; return value;
+  });
+  await check('all four fixed cameras render exact transforms and retain their bindings', async () => {
+    await page.locator('button[data-mode="candidate"]').click(); const result = [];
+    for (const view of CAMERA_VIEWS) {
+      await chooseView(page, view); const value = await stats(page);
+      near(value.frame.camera.position, scene.cameras[view].position, `${view} position`); near(value.frame.camera.target, scene.cameras[view].target, `${view} target`);
+      assert.equal(value.frame.camera.fov, scene.cameras[view].fov); await screenshot(page, `reference-3d-${view}`); result.push(value.frame);
+    } return result;
+  });
+  await check('world and room comparisons retain unchanged approved references beside actual geometry', async () => {
+    await page.locator('button[data-mode="compare"]').click();
+    for (const view of ['world', 'room']) {
+      await chooseView(page, view); await assertActiveImages(page, view); assert.equal(await page.locator('#reference-image').isVisible(), true);
+      assert.equal(await page.locator('#reference-world canvas').isVisible(), true); await screenshot(page, `reference-comparison-${view}`);
+    }
+  });
+  await check('keyboard camera controls and reset restore the fixed camera without changing source identity', async () => {
+    await page.locator('button[data-mode="candidate"]').click(); await chooseView(page, 'room');
+    const canvas = page.locator('#reference-world canvas'), before = (await stats(page)).renderCount;
+    await canvas.focus(); await page.keyboard.press('ArrowRight'); await rendered(page, 'room', before);
+    assert.notDeepEqual((await stats(page)).frame.camera.position, scene.cameras.room.position);
+    const after = (await stats(page)).renderCount; await page.keyboard.press('0'); await rendered(page, 'room', after);
+    near((await stats(page)).frame.camera.position, scene.cameras.room.position, 'reset position');
+    await page.locator('button[data-view="interior"]').focus(); await page.keyboard.press('Enter'); await rendered(page, 'interior');
+    assert.equal((await state(page)).view, 'interior'); await assertIdentity(page);
+  });
+  await check('view modes and independent link layers retain readable controls and route state', async () => {
+    for (const mode of ['reference', 'candidate', 'compare']) { await page.locator(`button[data-mode="${mode}"]`).click(); assert.equal((await state(page)).mode, mode); }
+    await page.locator('#layer-work').uncheck(); await page.locator('#layer-economy').uncheck();
+    await page.waitForFunction(() => { const layers = window.spawnReference.getStats().frame?.layers; return layers && !layers.work && !layers.economy; });
+    assert.equal(new URL(page.url()).searchParams.get('work'), '0'); assert.equal(new URL(page.url()).searchParams.get('economy'), '0');
+    await page.locator('#layer-work').check(); await page.locator('#layer-economy').check();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+  });
+  await check('explicit exported-render mode verifies and displays all four exact proof images', async () => {
+    const ctx = await context(), proof = await open(ctx, '?renderer=proof');
+    for (const view of CAMERA_VIEWS) { await chooseView(proof, view); await assertActiveImages(proof, view); assert.equal((await state(proof)).renderer, 'proof'); assert.equal((await stats(proof)).canvasCount, 0); assert.equal(await proof.locator('#candidate-image').isVisible(), true); }
+    await assertIdentity(proof); await screenshot(proof, 'reference-proof-neutral'); await ctx.close(); activePage = page;
+  });
+  for (const navigation of ['cached-back', 'reload']) await check(`native ${navigation} preserves the exact comparison in both renderer modes`, async () => {
+    const results = [];
+    for (const renderer of ['scene', 'proof']) {
+      const ctx = await context({ reducedMotion: 'reduce' });
+      await ctx.addInitScript(() => {
+        window.__referenceLifecycle = { id: `${performance.timeOrigin}:${Math.random()}`, shows: [], hides: [] };
+        addEventListener('pageshow', event => window.__referenceLifecycle.shows.push({ persisted: event.persisted, trusted: event.isTrusted }));
+        addEventListener('pagehide', event => window.__referenceLifecycle.hides.push({ persisted: event.persisted, trusted: event.isTrusted }));
+      });
+      const base = navigation === 'cached-back' ? cacheOrigin : origin;
+      const p = await open(ctx, `?view=interior&mode=candidate&renderer=${renderer}`, base); if (renderer === 'scene') await rendered(p, 'interior');
+      const before = await state(p), originalURL = p.url(), documentID = await p.evaluate(() => window.__referenceLifecycle.id);
+      if (navigation === 'cached-back') { await p.goto(base + '/index.html?reference-lifecycle-check', { waitUntil: 'domcontentloaded' }); await p.goBack({ waitUntil: 'commit' }); }
+      else await p.reload({ waitUntil: 'domcontentloaded' });
+      await p.waitForFunction(() => window.spawnReference?.getState().status === 'ready' && window.__referenceLifecycle.shows.length > 0, null, { timeout: 90000 });
+      const lifecycle = await p.evaluate(() => ({ ...window.__referenceLifecycle, navigationType: performance.getEntriesByType('navigation')[0]?.type, notRestored: performance.getEntriesByType('navigation')[0]?.notRestoredReasons?.toJSON?.() || null }));
+      if (navigation === 'cached-back') {
+        assert.equal(lifecycle.id, documentID, `The same document must return: ${JSON.stringify(lifecycle.notRestored)}`);
+        assert.ok(lifecycle.hides.some(event => event.persisted && event.trusted)); assert.ok(lifecycle.shows.some(event => event.persisted && event.trusted));
+      } else { assert.notEqual(lifecycle.id, documentID); assert.equal(lifecycle.navigationType, 'reload'); assert.ok(lifecycle.shows.some(event => !event.persisted && event.trusted)); }
+      if (renderer === 'scene') await rendered(p, 'interior'); else await imagesReady(p);
+      const after = await state(p); for (const key of ['view', 'mode', 'renderer', 'renderInputDigest', 'cameraDigest', 'browserInputDigest']) assert.equal(after[key], before[key], `${navigation} ${key}`);
+      assert.equal(p.url(), originalURL); await screenshot(p, `reference-${navigation}-${renderer}`); results.push({ renderer, lifecycle, state: after });
+      await ctx.close(); activePage = page;
+    } return results;
+  });
+  await check('portrait reduced-motion viewport retains keyboard access and the actual 3D comparison', async () => {
+    const ctx = await context({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }), p = await open(ctx);
+    await rendered(p, 'world'); assert.equal(await p.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), true);
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+    const control = p.locator('button[data-view="room"]'); await control.focus(); await p.keyboard.press('Enter'); await rendered(p, 'room');
+    assert.equal(await control.getAttribute('aria-pressed'), 'true'); await screenshot(p, 'reference-portrait-comparison'); await ctx.close(); activePage = page;
+  });
+  await check('unavailable WebGL gives verified proof fallback without claiming an interactive render', async () => {
+    const ctx = await context(); await ctx.addInitScript(() => { const original = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (type, ...args) { return ['webgl', 'webgl2', 'experimental-webgl'].includes(type) ? null : original.call(this, type, ...args); }; });
+    const p = await open(ctx); await imagesReady(p); assert.equal((await state(p)).renderer, 'proof'); assert.equal((await stats(p)).canvasCount, 0);
+    assert.equal(await p.locator('#candidate-image').isVisible(), true); await screenshot(p, 'reference-webgl-unavailable'); await ctx.close(); activePage = page;
+  });
+  await check('actual context loss releases the canvas and restores focus to the verified fallback control', async () => {
+    const ctx = await context(), p = await open(ctx); await rendered(p, 'world'); await p.locator('#reference-world canvas').focus();
+    const lost = await p.locator('#reference-world canvas').evaluate(canvas => { const gl = canvas.getContext('webgl2') || canvas.getContext('webgl'); const extension = gl?.getExtension('WEBGL_lose_context'); if (!extension) return false; extension.loseContext(); return true; });
+    assert.equal(lost, true, 'The test requires a genuine WebGL context-loss event');
+    await p.waitForFunction(() => window.spawnReference.getState().renderer === 'proof' && window.spawnReference.getStats().canvasCount === 0);
+    await imagesReady(p); assert.equal(await p.evaluate(() => document.activeElement.id), 'show-proof');
+    assert.equal(await p.locator('#candidate-image').isVisible(), true); await assertIdentity(p);
+    await screenshot(p, 'reference-context-loss'); await ctx.close(); activePage = page;
+  });
+  for (const [label, file] of [
+    ['scene JSON', manifest.files.find(file => file.role === 'scene')],
+    ['model', manifest.files.find(file => file.role === 'model')],
+    ['approved reference', manifest.files.find(file => file.role === 'ref-world')],
+    ['render proof', proofRecord.images[0]],
+    ['frozen HTML source', browserRecord.files.find(file => file.role === 'entry-source')],
+  ]) await check(`corrupt ${label} is rejected before geometry or images are exposed`, async () => {
+    assert.ok(file); const ctx = await context(); let intercepted = 0;
+    await ctx.route(`${origin}/${file.url}`, async route => {
+      const response = await route.fetch(), body = new Uint8Array(await response.body()); body[Math.min(24, body.length - 1)] ^= 1; intercepted++;
+      await route.fulfill({ response, body: Buffer.from(body) });
+    });
+    const p = await ctx.newPage(); activePage = p; await p.goto(origin + '/reference.html', { waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => window.spawnReference?.getState().status === 'error', null, { timeout: 90000 }); assert.ok(intercepted > 0);
+    assert.equal(await p.locator('#package-error').isVisible(), true); assert.equal(await p.locator('#candidate-image').isVisible(), false); assert.equal(await p.locator('#reference-world canvas').count(), 0);
+    assert.equal(await p.locator('#grain-download').getAttribute('href'), null); assert.equal((await state(p)).productionApproved, false); await ctx.close(); activePage = page;
+  });
+  await check('no uncaught page errors or outbound service requests', async () => { assert.deepEqual(record.pageErrors, []); assert.deepEqual(record.externalRequests, []); });
+} catch (error) {
+  record.fatalError = String(error.stack || error); console.error(record.fatalError);
+} finally {
+  for (const ctx of contexts) try { await ctx.close(); } catch { /* Already closed. */ }
+  try { await browser?.close(); } catch { /* Preserve original result. */ }
+  for (const server of servers) await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); });
+  record.finishedAt = new Date().toISOString(); record.passed = record.cases.filter(item => item.status === 'PASS').length; record.failed = record.cases.filter(item => item.status === 'FAIL').length;
+  record.status = record.fatalError || record.failed || !record.browserStarted ? 'FAIL' : 'PASS';
+  await writeFile(path.join(output, 'reference-browser.json'), JSON.stringify(record, null, 2) + '\n');
+  console.log(JSON.stringify({ status: record.status, passed: record.passed, failed: record.failed, screenshots: record.screenshots.length, output }));
+  if (record.status !== 'PASS') process.exitCode = 1;
+}

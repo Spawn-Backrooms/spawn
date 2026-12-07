@@ -1,0 +1,37 @@
+{
+  "status": "pass",
+  "tool": "Blender 4.3.2",
+  "method": "fresh background Blender process, separate output directory, byte equality",
+  "results": [
+    {
+      "file": "grain-room-r3.glb",
+      "identical": true,
+      "sha256": "bf749c4050210a7aecdc34c7bc731f59825921e07f6421a898be20f58c48bfa7",
+      "bytes": 2810956
+    },
+    {
+      "file": "cluster-kit-r3.glb",
+      "identical": true,
+      "sha256": "5b1eb98a0ab8977e7556c04b61f29ea0b8e05740ee7ead800db77ce31e0944ff",
+      "bytes": 2741232
+    },
+    {
+      "file": "concrete-neutral-r3.png",
+      "identical": true,
+      "sha256": "b61968874ff9296511e25e1a8ff61f77abadb0c8f0c478e89aaa77cd06fc848b",
+      "bytes": 370385
+    },
+    {
+      "file": "concrete-dark-r3.png",
+      "identical": true,
+      "sha256": "aea3da79dda95041cae866c6f3a999415d5e9408a8cafe923e747b9cbf21b1d3",
+      "bytes": 355026
+    },
+    {
+      "file": "concrete-normal-r3.png",
+      "identical": true,
+      "sha256": "0ff7ed19082ddb764c1c54ee186ec373f607bbf41bd21ef90c56c1a92d5c7451",
+      "bytes": 413306
+    }
+  ]
+}
