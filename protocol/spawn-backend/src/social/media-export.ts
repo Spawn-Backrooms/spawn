@@ -295,6 +295,8 @@ function png(bytes: Uint8Array): Measurement {
   let color = 0;
   let depth = 0;
   let palette = false;
+  let paletteEntries = 0;
+  let transparency = false;
   let imageData = 0;
   let dataStarted = false;
   let dataEnded = false;
@@ -354,6 +356,19 @@ function png(bytes: Uint8Array): Measurement {
             (color !== 3 || length / 3 <= 2 ** depth),
         );
         palette = true;
+        paletteEntries = length / 3;
+      } else if (type === "tRNS") {
+        // PNG forbids tRNS for the alpha color types 4 and 6. For the other
+        // types it has a fixed length (palette entries for type 3) and must
+        // appear once, before the first IDAT.
+        requireValue(
+          !transparency &&
+            !dataStarted &&
+            ((color === 0 && length === 2) ||
+              (color === 2 && length === 6) ||
+              (color === 3 && palette && length > 0 && length <= paletteEntries)),
+        );
+        transparency = true;
       } else if (type === "IDAT") {
         requireValue(!dataEnded && (color !== 3 || palette));
         dataStarted = true;
