@@ -88,7 +88,9 @@ A scope replacement removes the prior entities, relationships, mappings, source 
 
 The illustrative adapter checks the canonical manifest digest before attributing the original source pin. Geometry, node bindings and all sixteen port transforms round-trip unchanged. The diagram joins exact building IDs and directed route endpoints against the shared view, then verifies its canonical projection digest. Its baked architectural image is appropriate only for this complete public authored assembly; it is not a mechanism for redacting private geometry. A different scoped world must supply its own permitted rendering projection under the future gateway/renderer work.
 
-`selectWorld` retains fixture mode and evidence axes for future spatial, semantic, inspector and export consumers. The five-place creative journey currently runs through the JSON harness in [fixtures/creative-work-v1](fixtures/creative-work-v1/README.md); its new rooms and artifacts are not yet mounted into the four-building spatial viewer.
+`selectWorld` retains fixture mode and evidence axes for spatial, semantic, inspector and export consumers. The five-place creative journey is mounted at `web/journey.html` through [fixtures/creative-work-v1](fixtures/creative-work-v1/README.md), with exact artifact revisions and the same checkpoint projection across its scene, diagram and inspection panels. The original four-master viewer remains a separate route.
+
+The full public blueprint explorer at `web/atlas.html` uses a bounded catalogue projection in `web/atlas/projection.js`. It preserves the atlas's 100 definitions, eight exact native target references and 101 **declared request definitions**, then joins the independently pinned public catalog's districts, topics, proposed roles and ordered actions. These declarations do not become `observed_exchange` records or installed `room` entities. The existing world/event schema remains unchanged; future observed native records must enter through their proper source and disclosure contracts.
 
 ## Verification and limits
 

@@ -1,0 +1,36 @@
+{
+  "format": "observatory-atlas-source-review/v1",
+  "status": "PASS_SOURCE_REVIEW",
+  "reviewer": "AL1C3 root; source-admission implementation authored by delegated source lane",
+  "scope": "Restricted public-bundle extraction, exact definition/metadata joins, coverage scope and bounded runtime loading; excludes root-authored UI from independence",
+  "reviewed_inputs": {
+    "scripts/extract-public-catalog.mjs": "42201136a0fd7d656102b57330e0168e1613f3a443c916a0c7e1996144c6ee12",
+    "web/atlas/catalog.js": "22a9ab5d1c50242d316403a5b32ed2467b8d00191f8d7b8a0a04bde9352ba4ab",
+    "coverage/generate-world-coverage.mjs": "00abfc643eec8d1fa27ccb834a118f1728f89afbc467801559b84d0060bab369",
+    "scripts/check-world-coverage.mjs": "93dda2e6ef19ef86e46061d054927c8d1d1274ace437201a4639e654d93fdbcb",
+    "scripts/check-atlas-catalog.test.mjs": "f7cd8b56a40a3bd96eb5b81c1567c2ecc8728d2ccc2d94cdb61a9c01d0cd0f5d",
+    "scripts/check-world-coverage.test.mjs": "929f45682f245e3e104bdc36d2a44630701b343eaf5b820848eec622a4e09f5c"
+  },
+  "executed_validation": {
+    "command": "node scripts/check.mjs --write-report",
+    "result": "PASS",
+    "total_tests": 226,
+    "atlas_tests": 27,
+    "coverage_tests": 43,
+    "world_contract_tests": 81,
+    "journey_tests": 34,
+    "source_geometry_tests": 36,
+    "http_tests": 5
+  },
+  "findings": [],
+  "observed_invariants": [
+    "No eval, vm or dynamic import of the public bundle; restricted literals and an exact reviewed expansion are parsed as data.",
+    "All 100 reconstructed full definition hashes and exact atlas fields match the already pinned source.",
+    "All nine historical source-pin entries are retained; new public inputs have separate pins.",
+    "District/topic resolution is limited to blueprint definitions; installed residents, named campuses and live availability remain unestablished.",
+    "The loader uses a fixed same-origin credential-free URL, bounded streaming, exact source digest, MIME and redirect checks."
+  ],
+  "browser_execution": false,
+  "physical_device": false,
+  "formal_accessibility_conformance": false
+}

@@ -8,6 +8,7 @@ import {
   renderCoverageMarkdown, sha256, validateCatalogueInventory,
 } from '../coverage/generate-world-coverage.mjs';
 import { checkWorldCoverage, validateWorldCoverage } from './check-world-coverage.mjs';
+import { publicCatalogEvidencePaths } from './extract-public-catalog.mjs';
 
 const sourceInput = await loadCoverageInputs();
 const original = JSON.parse(await readFile(resolve(packageRoot, 'coverage/world-coverage.json'), 'utf8'));
@@ -26,7 +27,7 @@ const reject = (change, expected = /world-coverage|source-lock|source-scope/) =>
 test('full pinned source census passes with separate identities and owned unknowns', async () => {
   const result = await checkWorldCoverage();
   assert.equal(result.status, 'pass');
-  assert.equal(result.sourceFiles, 9);
+  assert.equal(result.sourceFiles, 12);
   assert.equal(result.denominators.blueprints, 100);
   assert.equal(result.denominators.stages, 325);
   assert.equal(result.denominators.requests, 101);
@@ -35,6 +36,13 @@ test('full pinned source census passes with separate identities and owned unknow
   assert.deepEqual(result.denominators.workflowsByStageCount, { 3: 77, 4: 21, 5: 2 });
   assert.equal(result.denominators.namedCampuses.count, null);
   assert.equal(result.denominators.installedRooms.count, null);
+  assert.equal(result.denominators.catalogDistricts, 10);
+  assert.equal(result.denominators.topics.count, 31);
+  assert.equal(result.denominators.proposedAgentRoles, 184);
+  assert.equal(result.denominators.proposedHumanRoles, 97);
+  assert.equal(result.denominators.proposedStageRoleBindings, 325);
+  assert.equal(result.openGaps.length, 8);
+  assert.deepEqual(result.resolvedGaps.map(gap=>gap.id), ['district-membership','topic-taxonomy']);
   assert.equal(result.denominators.historicalRooms, 21);
   assert.equal(result.denominators.historicalGroups, 5);
   assert.equal(result.denominators.historicalP2PPairs, 21);
@@ -69,7 +77,7 @@ test('dropped workflow stage fails even if aggregate counts are unchanged', () =
 test('reordered stages fail despite unchanged identities and counts', () => reject(c => { record(c, 'blueprint').sourceRecord.stages.reverse(); }, /source or contract drift/));
 test('rewritten stage contributor/evidence and lost standalone stage fail', () => {
   for (const field of ['contributor', 'evidence']) reject(c => { record(c, 'workflow-stage').sourceRecord[field] = 'invented'; }, /source or contract drift/);
-  reject(c => { c.register.records.splice(c.register.records.findIndex(r => r.kind === 'workflow-stage'), 1); }, /source or contract drift/);
+  reject(c => { c.register.records.splice(c.register.records.findIndex(r => r.kind === 'workflow-stage'), 1); }, /dangling dependency/);
 });
 test('five-stage room cannot be reduced to a four-step interior', () => reject(c => {
   const room = c.register.records.find(r => r.coverageId === 'blueprint:EMBER-51');
@@ -106,7 +114,7 @@ test('reviewed source-pin edit still requires semantic regeneration', () => reje
   const pin = c.lock.files.find(f => f.id === 'atlas');
   pin.sha256 = sha256(c.bytes.atlas); pin.byteLength = c.bytes.atlas.length;
   reviseCreativePin(c, source => source.scenarios.forEach(scenario => { scenario.source_atlas.sha256 = `sha256:${pin.sha256}`; }));
-}, /source or contract drift/));
+}, /full definition hash or atlas projection mismatch/));
 test('source lock cannot change a path or duplicate a source', () => {
   reject(c => { c.lock.files[0].path = '../outside.json'; }, /wrong path/);
   reject(c => { c.lock.files[0] = structuredClone(c.lock.files[1]); }, /duplicate/);
@@ -166,7 +174,7 @@ test('historical parser refuses executable expressions in literal declarations',
 test('fresh source projection refuses dangling declared endpoints and duplicated identities', () => {
   const sources = parseSources(sourceInput.bytes);
   sources.atlas.rooms[0].exchanges[0].target = 'MISSING-ROOM';
-  assert.throws(() => buildCoverage(sources, sourceInput.lock), /dangling target/);
+  assert.throws(() => buildCoverage(sources, sourceInput.lock), /full definition hash or atlas projection mismatch/);
   const duplicate = parseSources(sourceInput.bytes);
   duplicate.atlas.rooms.push(structuredClone(duplicate.atlas.rooms[0]));
   assert.throws(() => buildCoverage(duplicate, sourceInput.lock), /duplicate identity/);
@@ -206,9 +214,52 @@ test('the coverage loader verifies bytes behind the linked diagnostic subregiste
     const put=async(path,bytes)=>{const absolute=resolve(root,path);await mkdir(dirname(absolute),{recursive:true});await writeFile(absolute,bytes);};
     await put('examples/observatory/coverage/sources.json',JSON.stringify(sourceInput.lock));
     for(const pin of sourceInput.lock.files)await put(pin.path,sourceInput.bytes[pin.id]);
+    for(const path of publicCatalogEvidencePaths)await put(`examples/observatory/${path}`,await readFile(resolve(packageRoot,path)));
     const diagnostic=JSON.parse(sourceInput.bytes.diagnostic);
     for(const pin of diagnostic.inputs)await put(`examples/observatory/${pin.path}`,await readFile(resolve(packageRoot,pin.path)));
     await put('examples/observatory/fixtures/world-contract-v1/synthetic-initial.json',Buffer.from('{}\n'));
     await assert.rejects(()=>loadCoverageInputs(root),/diagnostic-coverage: linked conformance input is stale/);
   }finally{await rm(root,{recursive:true,force:true});}
+});
+
+test('public metadata augments every blueprint without promoting installation or campus authority',()=>{
+  const rows=new Map(original.records.map(row=>[row.coverageId,row]));
+  for(const blueprint of original.records.filter(row=>row.kind==='blueprint')){
+    assert.equal(rows.get(blueprint.membership.district.coverageId).kind,'catalog-subject-district');
+    assert.equal(rows.get(blueprint.membership.topic.coverageId).kind,'catalog-topic');
+    assert.equal(rows.get(blueprint.catalogDefinition).definitionHash,blueprint.sourceRecord.definition_hash);
+    assert.equal(blueprint.membership.campus.status,'unavailable');
+    assert.equal(blueprint.availability.status,'unavailable');
+    assert.equal(blueprint.residentBindings.status,'unavailable');
+  }
+  assert.equal(original.records.filter(row=>row.kind==='proposed-blueprint-role').length,281);
+  assert.equal(original.records.filter(row=>row.kind==='proposed-stage-role-binding').length,325);
+});
+test('taxonomy, role and stage-binding records cannot disappear or become installed identities',()=>{
+  for(const kind of ['catalog-subject-district','catalog-topic','proposed-blueprint-role','proposed-stage-role-binding']){
+    reject(c=>{c.register.records.splice(c.register.records.findIndex(r=>r.kind===kind),1);},/dangling|source or contract drift/);
+  }
+  reject(c=>{record(c,'proposed-blueprint-role').evidenceStatus='installed-resident';},/proposed role overclaim/);
+  reject(c=>{record(c,'catalog-subject-district').evidenceStatus='campus-owner';},/catalog classification overclaim/);
+});
+test('same subject labels cannot collapse catalog districts into visual asset families',()=>{
+  reject(c=>{c.register.relations.find(r=>r.type==='same-subject-label').type='same-installed-room';},/conflation/);
+  reject(c=>{record(c,'blueprint').membership.district.coverageId='district:film_visual_art';},/source or contract drift/);
+});
+test('proposed contributor binding cannot move to another blueprint or stage ordinal',()=>{
+  reject(c=>{record(c,'proposed-stage-role-binding').role='proposed-role:GRAIN-02/restoration-editor';},/proposed stage role mismatch|dangling/);
+  reject(c=>{record(c,'proposed-stage-role-binding').ordinal=8;},/proposed stage role mismatch/);
+});
+test('reviewed metadata pin cannot alter source taxonomy or a proposed instruction',()=>{
+  for(const change of [source=>{source.blueprints[0].districtId='visual';},source=>{source.blueprints[0].residents[0].instruction='A replacement instruction.';}]){
+    reject(c=>{
+      const data=JSON.parse(c.bytes.catalogMetadata);change(data);c.bytes.catalogMetadata=Buffer.from(JSON.stringify(data));
+      const pin=c.lock.files.find(p=>p.id==='catalogMetadata');pin.byteLength=c.bytes.catalogMetadata.length;pin.sha256=sha256(c.bytes.catalogMetadata);
+    },/metadata derivation mismatch/);
+  }
+});
+test('blueprint-only resolution cannot erase broader source gap scope',()=>{
+  reject(c=>{const gap=c.register.gaps.find(g=>g.id==='district-membership');gap.resolutionScope='all-installed-campuses';},/unscoped gap resolution/);
+  reject(c=>{c.register.gaps.find(g=>g.id==='resident-role-bindings').status='resolved-blueprint-scope';},/unscoped gap resolution/);
+  reject(c=>{c.register.denominators.installedRooms={status:'known',count:100};},/source or contract drift/);
 });

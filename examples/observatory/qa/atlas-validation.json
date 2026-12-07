@@ -1,0 +1,156 @@
+{
+  "format": "observatory-atlas-validation/v1",
+  "status": "PASS_SOURCE_BROWSER_PENDING",
+  "baseline_commit": "3cd6e49376272c770f841eba9fdd1fee7f599c67",
+  "node": "v24.22.3",
+  "source_validation": {
+    "command": "node scripts/check.mjs --write-report",
+    "result": "PASS",
+    "total_tests": 226,
+    "atlas_tests": 27,
+    "coverage_tests": 43,
+    "world_contract_tests": 81,
+    "journey_tests": 34,
+    "source_geometry_tests": 36,
+    "http_tests": 5
+  },
+  "coverage": {
+    "format": "spawn-world-coverage-check/v1",
+    "status": "pass",
+    "sourceFiles": 12,
+    "records": 1428,
+    "relations": 1319,
+    "denominators": {
+      "blueprints": 100,
+      "stages": 325,
+      "requests": 101,
+      "blueprintTargetRequests": 78,
+      "nativeTargetRequests": 23,
+      "nativeReferences": 8,
+      "platformSeeds": 6,
+      "subjectDistricts": 10,
+      "displayGroupings": 2,
+      "shellFamilies": 10,
+      "privateVariants": 1,
+      "sharedKits": 12,
+      "nativeArtProposals": 11,
+      "launchpadTemplates": 3,
+      "sourceFixtures": 5,
+      "deliveredMasters": 4,
+      "historicalRooms": 21,
+      "historicalGroups": 5,
+      "historicalP2PPairs": 21,
+      "historicalEconomicPairs": 8,
+      "historicalFirewallPairs": 4,
+      "creativeFixturePlaces": 5,
+      "creativeFixtureScenarios": 8,
+      "creativeFixtureWorkflows": 2,
+      "creativeFixtureStageReferences": 8,
+      "creativeFixtureEvents": 73,
+      "diagnosticSubregisters": 1,
+      "workflowsByStageCount": {
+        "3": 77,
+        "4": 21,
+        "5": 2
+      },
+      "catalogDistricts": 10,
+      "catalogDefinitions": 100,
+      "proposedAgentRoles": 184,
+      "proposedHumanRoles": 97,
+      "proposedStageRoleBindings": 325,
+      "namedCampuses": {
+        "status": "unknown",
+        "gapId": "campus-roster",
+        "count": null
+      },
+      "namedSharedFacilities": {
+        "status": "unknown",
+        "gapId": "shared-facility-topology",
+        "count": null
+      },
+      "topics": {
+        "status": "source-defined-blueprint-taxonomy",
+        "count": 31,
+        "sourceId": "catalogMetadata",
+        "scope": "public-blueprint-definitions"
+      },
+      "installedRooms": {
+        "status": "unknown",
+        "gapId": "live-directory-and-service",
+        "count": null
+      },
+      "interpretation": "Cohorts overlap by explicit relation; never sum them into a total room count. Registered-source completeness is not intended-world completion."
+    },
+    "openGaps": [
+      {
+        "id": "campus-roster",
+        "ownerIssue": 826,
+        "status": "unavailable"
+      },
+      {
+        "id": "resident-role-bindings",
+        "ownerIssue": 832,
+        "status": "partial"
+      },
+      {
+        "id": "blueprint-asset-mapping",
+        "ownerIssue": 843,
+        "status": "unavailable"
+      },
+      {
+        "id": "live-directory-and-service",
+        "ownerIssue": 405,
+        "status": "unavailable"
+      },
+      {
+        "id": "shared-facility-topology",
+        "ownerIssue": 844,
+        "status": "unavailable"
+      },
+      {
+        "id": "commissioning-place",
+        "ownerIssue": 842,
+        "status": "unavailable"
+      },
+      {
+        "id": "display-groupings",
+        "ownerIssue": 844,
+        "status": "partial"
+      },
+      {
+        "id": "source-scope",
+        "ownerIssue": 826,
+        "status": "partial"
+      }
+    ],
+    "resolvedGaps": [
+      {
+        "id": "district-membership",
+        "ownerIssue": 830,
+        "status": "resolved-blueprint-scope",
+        "resolutionScope": "public-blueprint-definitions"
+      },
+      {
+        "id": "topic-taxonomy",
+        "ownerIssue": 826,
+        "status": "resolved-blueprint-scope",
+        "resolutionScope": "public-blueprint-definitions"
+      }
+    ],
+    "evidence": "Local source consistency and ownership only; no live-world, service or rendering qualification."
+  },
+  "runtime_scope": "100 public blueprint definitions,8 exact native references,101 directed request declarations; proposed stable geometry and source-backed editorial classifications",
+  "browser_qualification": {
+    "status": "PENDING_HOSTED_RUN",
+    "runner": "scripts/check-atlas-browser.mjs",
+    "authored_grouped_cases": 14,
+    "local_attempt": "FAIL before browser startup; configured Chromium wrapper points to an absent binary; zero cases executed",
+    "source_assertions_are_browser_pass": false
+  },
+  "release": {
+    "production_assets_accepted": false,
+    "native_installations_qualified": false,
+    "physical_devices_qualified": false,
+    "ownership_transfer_accepted": false
+  }
+}

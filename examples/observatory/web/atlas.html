@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080e11">
+  <meta name="description" content="Explore SPAWN's complete public blueprint atlas, ordered workflows and declared requests. Inspect the source behind every definition.">
+  <title>Blueprint world — SPAWN Observatory</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./atlas/atlas.css">
+</head>
+<body class="atlas-page">
+  <a class="skip-link" href="#atlas-results">Skip to definitions</a>
+  <header class="atlas-header">
+    <a class="brand" href="./index.html" aria-label="SPAWN Observatory architecture"><span class="brand-word">SPAWN</span><span class="brand-divider" aria-hidden="true">//</span><span class="brand-section">Observatory</span></a>
+    <nav class="atlas-experiences" aria-label="Observatory views"><a href="./atlas.html" aria-current="page">Blueprint world</a><a href="./journey.html">Creative journey</a><a href="./index.html">Architecture</a></nav>
+    <span class="atlas-source-badge">Public definitions</span>
+  </header>
+  <main class="atlas-workspace" aria-label="Complete public blueprint atlas">
+    <aside class="atlas-sidebar" aria-label="Find a definition">
+      <div class="atlas-intro"><p class="eyebrow">A world of possible work</p><h1>Find your place.</h1><p>Explore the work, its contributors and the requests that connect it.</p></div>
+      <form id="atlas-filters" class="atlas-search" role="search" aria-label="Filter blueprint definitions">
+        <label for="atlas-query">Search the atlas</label>
+        <div class="atlas-search-field"><input id="atlas-query" type="search" placeholder="Name, purpose, topic…" autocomplete="off" maxlength="160"><button id="atlas-clear-query" type="button" aria-label="Clear search" hidden>×</button></div>
+        <div class="atlas-filter-pair"><label>Record type<select id="atlas-kind"><option value="all">All records</option><option value="blueprint">Blueprints</option><option value="native-reference">Native references</option></select></label><label>Workflow<select id="atlas-stage-count"><option value="all">All lengths</option><option value="3">3 stages</option><option value="4">4 stages</option><option value="5">5 stages</option></select></label></div>
+        <details class="atlas-more-filters"><summary>Contributor &amp; evidence</summary><div class="atlas-filter-pair"><label>Contributor<select id="atlas-contributor"><option value="all">Any contributor</option><option value="agent">Agent</option><option value="human">Human</option></select></label><label>Evidence<select id="atlas-evidence"><option value="all">Any evidence</option><option value="text">Text</option><option value="record">Record</option><option value="image">Image</option><option value="video">Video</option></select></label></div></details>
+      </form>
+      <div class="atlas-district-heading"><span class="eyebrow">Catalog districts</span><button id="atlas-all-districts" type="button" class="atlas-text-button">Show all</button></div>
+      <nav id="atlas-districts" class="atlas-districts" aria-label="Catalog districts"></nav>
+      <div class="atlas-result-heading"><p id="atlas-result-count" role="status">Loading definitions…</p><button id="atlas-reset-filters" type="button" class="atlas-text-button" hidden>Reset</button></div>
+      <nav id="atlas-results" class="atlas-results" aria-label="Matching definitions" tabindex="-1"></nav>
+      <div id="atlas-empty" class="atlas-empty" hidden><strong>No matching definitions.</strong><p>Try another phrase or clear a filter. The source roster remains available.</p></div>
+      <p class="atlas-sidebar-note">Districts classify blueprints. Campus ownership and installed availability require separate evidence.</p>
+    </aside>
+    <section class="atlas-stage" aria-label="Spatial blueprint atlas">
+      <div class="atlas-stage-heading"><div><p class="eyebrow" id="atlas-scale-label">World overview</p><p id="atlas-stage-context">100 blueprints · 8 native target references</p></div><span id="atlas-render-mode" class="atlas-mode-chip">Diagram</span></div>
+      <div id="atlas-world" tabindex="0" aria-label="Proposed spatial arrangement. Use the matching definitions list for complete keyboard navigation."></div>
+      <div id="atlas-diagram" aria-label="Directed blueprint diagram"></div>
+      <div id="atlas-labels" class="atlas-labels" aria-label="Spatial selection"></div>
+      <div id="atlas-loading" class="atlas-loading" role="status"><span aria-hidden="true">S</span><strong>Opening the wider world</strong><p>Checking the published definitions and catalog.</p></div>
+      <div id="atlas-error" class="atlas-error" role="alert" hidden><strong>The atlas could not be verified.</strong><p id="atlas-error-message">The pinned sources are unavailable.</p><button id="atlas-retry" class="button" type="button">Retry atlas</button><a href="./journey.html">Open creative journey</a></div>
+      <div id="atlas-selection-notice" class="atlas-selection-notice" hidden><span id="atlas-selection-notice-text"></span><button id="atlas-reveal" type="button">Show in results</button></div>
+      <div class="atlas-stage-footer"><div><p>Proposed layout · abstract blueprint envelopes</p><p id="atlas-request-count">101 declared requests retained</p></div><div class="atlas-view-controls" role="group" aria-label="Atlas view"><button id="atlas-overview" type="button">World</button><button id="atlas-neighborhood" type="button" disabled>District</button><button id="atlas-top" type="button" aria-pressed="false">Top</button><button id="atlas-zoom-out" type="button" aria-label="Zoom out">−</button><button id="atlas-zoom-in" type="button" aria-label="Zoom in">+</button><button id="atlas-toggle-diagram" type="button" aria-pressed="false">Diagram</button></div></div>
+    </section>
+    <aside id="atlas-inspector" class="atlas-inspector" aria-label="Definition inspection" aria-busy="true">
+      <div class="atlas-inspector-heading"><p class="eyebrow" id="atlas-selected-kind">Blueprint definition</p><h2 id="atlas-selected-title" tabindex="-1">The complete atlas.</h2><p id="atlas-selected-topic">Choose a definition to inspect its work.</p><button id="atlas-focus" type="button" class="button button-primary" disabled>Focus definition <span aria-hidden="true">↗</span></button></div>
+      <nav id="atlas-detail-tabs" class="atlas-detail-tabs" aria-label="Definition sections"><a href="#atlas-purpose">Purpose</a><a href="#atlas-workflow">Workflow</a><a href="#atlas-requests">Requests</a><a href="#atlas-source">Source</a></nav>
+      <div id="atlas-detail" class="atlas-detail" tabindex="-1"></div>
+      <div class="atlas-inspector-footer"><span class="atlas-status-dot" aria-hidden="true"></span>Published definitions · read-only<a href="https://github.com/Spawn-Backrooms/spawn/issues/868" target="_blank" rel="noopener noreferrer">Coverage ↗</a></div>
+    </aside>
+    <footer class="atlas-cohort"><p><strong>100</strong> blueprints <span>325 ordered stages</span></p><p><strong>101</strong> declared requests <span>78 blueprint targets · 23 native targets</span></p><p><strong>8</strong> native target references <span>Availability unverified</span></p></footer>
+  </main>
+  <div id="atlas-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+  <noscript><p class="atlas-noscript">JavaScript is needed to explore the atlas. <a href="https://github.com/Spawn-Backrooms/spawn/blob/feat/spawn-observatory/examples/observatory/WORLD-COVERAGE.md">Read the complete coverage register.</a></p></noscript>
+  <script type="module" src="./atlas/app.js"></script>
+</body>
+</html>

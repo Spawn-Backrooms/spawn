@@ -1,4 +1,4 @@
-# Creative journey — Observatory 0.3.0
+# Creative journey and blueprint world — Observatory 0.4.0
 
 The fixture journey is mounted at `web/journey.html`, linked from the original architectural viewer. It uses the same versioned snapshot/event reducers and selectors, with on-demand artifact inspection and explicit fixture provenance. The original four-master model, world manifest and diagram remain unchanged.
 
@@ -82,4 +82,25 @@ The local execution environment allowed official Chromium package extraction but
 
 ## Scope still tracked
 
-The broader programme remains open: #843 production family assets and explicit installation bindings; #849 interiors across the whole atlas and general media adapters; #851/#852/#853 complete accessible and physical-device acceptance; #826/#830 authoritative campus, topic, resident and facility mappings; #829–#840 native observation/disclosure adapters; #856 qualified actions; #827 ownership acceptance; and #861/#864 composed native qualification, adoption and release. The coverage register's ten owned gaps remain open.
+The broader programme remains open: #843 production family assets and explicit installation bindings; #849 interiors across the whole atlas and general media adapters; #851/#852/#853 complete accessible and physical-device acceptance; #826/#830 authoritative campus, installed resident and facility mappings; #829–#840 native observation/disclosure adapters; #856 qualified actions; #827 ownership acceptance; and #861/#864 composed native qualification, adoption and release. The register preserves all ten historical gap records: district membership and topic taxonomy are now resolved for blueprint definitions through the admitted public catalog, while eight gaps remain open.
+
+## Complete blueprint world
+
+`web/atlas.html` provides the wider source-backed world. The default spatial view and explicit `?renderer=diagram` route share one immutable catalogue projection, comprising all **100 definitions, 325 ordered stages, 101 directed request declarations and eight exact native target references**. Typed keys join existing coverage records. A native reference is never converted into a blueprint, production asset or installed service because its label is familiar.
+
+The recovered public site catalog supplies **ten editorial districts, 31 topics, 184 proposed agent roles and 97 proposed human roles**. All 100 full-definition hashes match the existing atlas; every stage retains the role, action, contributor and evidence classification from its sources. The admission checker parses a restricted data-only subset of the retained public bundle, never executes it, and rejects source drift or inconsistent joins.
+
+The proposed `atlas-archipelago/v1` manifest fixes 108 typed-identity anchors. Camera selection, searching, filters and source ordering never repack those coordinates. Overview labels emphasize districts; district attention reveals the group's definitions; definition attention exposes all stages and incoming/outgoing requests. Search includes identity, purpose, deliverable, topic and declared capability. Contributor, evidence and workflow-length filters preserve separate whole-cohort and matching-result counts.
+
+Selected definitions remain inspectable when a filter excludes them. **Show in results** explicitly clears filters; selection does not silently rewrite the query. Request navigation retains exact endpoints and moves to the selected definition. Deep links record typed selection, attention scale, filters, renderer and layout revision; unsupported layout revisions fail visibly. The list supports Arrow Up/Down, Home/End and Enter. Camera changes are immediate, including reduced-motion and keyboard interactions.
+
+The 3D envelopes and native reference beacons are abstract, proposed navigation geometry under #843/#844. They do not complete production interiors or establish campus ownership. The native reference group is the atlas's eight target records, distinct from the public site's eleven displayed Native Backrooms and the production pack's eleven art proposals.
+
+Qualification commands:
+
+```sh
+node --test scripts/check-atlas-world.test.mjs scripts/check-atlas-navigation.test.mjs
+node scripts/check-atlas-browser.mjs
+```
+
+The browser runner uses `OBSERVATORY_PLAYWRIGHT_MODULE` for the pinned Playwright installation and `OBSERVATORY_ATLAS_OUTPUT` for retained results. It records its actual checkout, source hashes, executed cases, graphics backend and screenshots; a failed browser launch is a failed qualification. The new atlas evidence is kept separately from the previously qualified five-place fixture run.

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parsePublicCatalog, validatePublicCatalog, validatePublicCatalogEvidence } from '../scripts/extract-public-catalog.mjs';
 
 export const packageRoot = fileURLToPath(new URL('../', import.meta.url));
 export const repositoryRoot = resolve(packageRoot, '../..');
@@ -15,6 +16,9 @@ export const sourcePaths = Object.freeze({
   canvas: 'examples/observatory/design-inputs/network-canvas.html',
   creative: 'examples/observatory/fixtures/creative-work-v1/scenarios.json',
   diagnostic: 'examples/observatory/fixtures/world-contract-v1/pins.json',
+  publicCatalog: 'examples/observatory/coverage/sources/public-catalog/catalog-BMntsbsg.js',
+  catalogMetadata: 'examples/observatory/web/fixtures/atlas-metadata.v1.json',
+  catalogReceipt: 'examples/observatory/coverage/sources/public-catalog/source-receipt.json',
 });
 
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -65,7 +69,7 @@ export const profiles = {
     'Preserve the exact definition hash, visitor input, deliverable and acceptance text.',
     'Preserve all ordered stages, contributor kinds, evidence kinds and declared directed requests.',
     'Bind a reviewed visual family, work-wing, artifacts and acceptance evidence without merging identities.',
-    'Apply the common world conformance requirements; report missing campus/topic/role mappings explicitly.',
+    'Retain source-defined district/topic and proposed role mappings; report missing campus and installed participant bindings explicitly.',
     'Service enrollment, live availability and work acceptance require separate current source evidence.',
   ]),
   stage: profile(832, [849, 850, 856, 861], [
@@ -135,19 +139,42 @@ export const profiles = {
     'Diagnostic room:a, room:b and blueprint:shared exercise identity collisions; they are not proposed world places or production roster additions.',
     'Unit-test adversarial records remain test inputs, not requirement-bearing named campuses or Backrooms.',
   ]),
+  catalog_district: profile(830, [826, 828, 844, 851, 868], [
+    'Preserve the public catalog subject ID, label, description and complete blueprint membership.',
+    'Subject classification does not establish a campus owner, installed-room membership or asset binding.',
+    'Keep the catalog district identity distinct from same-label art-family proposals.',
+  ]),
+  catalog_topic: profile(826, [828, 830, 844, 868], [
+    'Preserve all public topic IDs, labels, containing subject districts and blueprint assignments.',
+    'Public blueprint classification does not establish private installation topics or controlling owners.',
+  ]),
+  catalog_definition: profile(830, [826, 828, 832, 843, 844, 849, 868], [
+    'Preserve the complete public blueprint metadata, capability, method, requirements and proposed role/workflow definitions.',
+    'Reproduce the limited atlas projection and every full-definition hash without executing the public bundle.',
+    'Treat declared native capabilities and roles as blueprint requirements, never current installed capability or participant evidence.',
+  ]),
+  proposed_role: profile(832, [828, 830, 849, 850, 861, 868], [
+    'Preserve each blueprint-scoped role ID, name, kind, native role and exact instruction text where supplied.',
+    'A proposed role is not an installed resident, a person identity, a specialist qualification or permission to execute.',
+  ]),
+  stage_role_binding: profile(832, [828, 830, 849, 850, 856, 861, 868], [
+    'Preserve the exact blueprint stage ID, ordinal, proposed role ID, action text and manual evidence requirement.',
+    'Bind to the existing atlas stage with matching contributor and evidence kind; retain all three-, four- and five-stage workflows.',
+    'An authored action and proposed contributor binding do not prove actual execution or acceptance.',
+  ]),
 };
 
 export const gaps = [
   { id: 'campus-roster', ownerIssue: 826, dependencies: [828, 830], status: 'unavailable', description: 'No authoritative named campus roster or campus ownership/membership export is present in the registered public sources. Ten subject districts are not ten asserted campus owners.', effect: 'Campus count and complete campus placement remain unknown; no complete-world claim.' },
-  { id: 'district-membership', ownerIssue: 830, dependencies: [826, 828, 844], status: 'unavailable', description: 'The public atlas has no district membership. Fixture-declared districts and visual-family labels do not assign all blueprint members.', effect: 'Every atlas blueprint retains unknown district membership until a reviewed authoritative export is added.' },
-  { id: 'topic-taxonomy', ownerIssue: 826, dependencies: [828, 830], status: 'unavailable', description: 'The referenced 31-topic taxonomy and per-blueprint topic assignments are absent from the registered exports.', effect: 'Topic count is a historical requirement, not a reproduced roster; topic membership remains unavailable.' },
-  { id: 'resident-role-bindings', ownerIssue: 832, dependencies: [828, 830, 850], status: 'unavailable', description: 'Atlas stage contributor kinds do not export named resident identities or complete specialist/role bindings. Platform-seed roles are retained only for those seeds.', effect: 'No invented resident, specialist provenance or installed roster.' },
+  { id: 'district-membership', ownerIssue: 830, dependencies: [826, 828, 844], status: 'resolved-blueprint-scope', description: 'The pinned publicly served catalog supplies ten subject districts and exact membership for all 100 matching blueprint definitions.', effect: 'Blueprint district classification is resolved. Installed-room membership and campus ownership still require current source evidence under the live-directory and campus-roster gaps.', resolutionSource: 'catalogMetadata', resolutionScope: 'public-blueprint-definitions' },
+  { id: 'topic-taxonomy', ownerIssue: 826, dependencies: [828, 830], status: 'resolved-blueprint-scope', description: 'The pinned publicly served catalog supplies all 31 topics, their containing districts and exact topic assignments for every matching blueprint.', effect: 'Blueprint topic taxonomy is resolved. No topic assignment for a private or installed room is inferred.', resolutionSource: 'catalogMetadata', resolutionScope: 'public-blueprint-definitions' },
+  { id: 'resident-role-bindings', ownerIssue: 832, dependencies: [828, 830, 850], status: 'partial', description: 'The public catalog now preserves 184 agent and 97 human proposed roles and all 325 role-linked workflow stages. Actual installed resident identities and specialist provenance are not exported.', effect: 'Use proposed role definitions to explain blueprint work; retain unavailable actual participant identity, installation assignment and qualification.' },
   { id: 'blueprint-asset-mapping', ownerIssue: 843, dependencies: [828, 830, 844, 849], status: 'unavailable', description: 'A reviewed production family/work-wing/variant/asset mapping for all 100 blueprints is missing. Same labels do not prove identical geometry or purpose.', effect: 'Per-room assets remain unmapped even when a similar fixture or bundled master exists.' },
   { id: 'live-directory-and-service', ownerIssue: 405, dependencies: [829, 830, 832, 406], status: 'unavailable', description: 'These public contracts and fixtures do not prove current installation, viewer-permitted availability, offer qualification or accepted work.', effect: 'Coverage records are not live observations, authorizations or completed services.' },
   { id: 'shared-facility-topology', ownerIssue: 844, dependencies: [826, 828, 830, 843], status: 'unavailable', description: 'Twelve shared kit proposals do not establish named shared campus facilities, their membership or permitted cross-campus relationships.', effect: 'Shared facility roster and relationships require explicit source records; shared kits remain a separate cohort.' },
   { id: 'commissioning-place', ownerIssue: 842, dependencies: [826, 828, 843, 849, 856, 861], status: 'unavailable', description: 'The creative fixture now names a synthetic commissioning workroom. Its authoritative production room identity, campus membership and asset binding remain unavailable; neither that fixture nor a private vault establishes the production commissioner.', effect: 'Bind the production commissioning place through SPLICE planning, GRAIN contribution return, SPLICE integration, permitted CLIPS output and method reuse.' },
   { id: 'display-groupings', ownerIssue: 844, dependencies: [826, 828, 830], status: 'partial', description: 'central_native (Central Native District) and launchpad are proposed display groupings in addition to ten subject districts. Neither establishes an authoritative campus or shared ownership.', effect: 'Preserve the distinct source labels while qualifying membership and world navigation separately.' },
-  { id: 'source-scope', ownerIssue: 826, dependencies: [830, 868], status: 'partial', description: 'Coverage is exhaustive for the nine pinned inputs, including the historical canvas, creative-work scenarios and explicitly excluded diagnostic conformance pins, not an assertion that every historical document, proposal, private room, installation or future project source has been exported. Newly discovered places or relationships require a registered source and owner before completeness can be claimed.', effect: 'The larger intended-world denominator is open. Historical claims, diagnostic test identities and private membership must not be silently inferred.' },
+  { id: 'source-scope', ownerIssue: 826, dependencies: [830, 868], status: 'partial', description: 'Coverage is exhaustive for the registered inputs, now including the publicly served blueprint catalog and its reviewed metadata derivation, historical canvas, creative-work scenarios and explicitly excluded diagnostic conformance pins. This does not assert that every historical document, proposal, private room, installation or future project source has been exported.', effect: 'The larger intended-world denominator is open. Newly discovered places require a registered source and owner; private membership and diagnostic test identities must not be silently inferred.' },
 ];
 
 const districtLabels = {
@@ -191,7 +218,7 @@ export function parseCsv(text) {
 export function parseSources(bytes) {
   return Object.fromEntries(Object.keys(sourcePaths).map(id => {
     const text = bytes[id].toString('utf8');
-    return [id, id === 'catalogue' ? parseCsv(text) : id === 'canvas' ? parseHistoricalCanvas(text) : JSON.parse(text)];
+    return [id, id === 'catalogue' ? parseCsv(text) : id === 'canvas' ? parseHistoricalCanvas(text) : id === 'publicCatalog' ? parsePublicCatalog(text) : JSON.parse(text)];
   }));
 }
 
@@ -239,6 +266,9 @@ export async function loadCoverageInputs(root = repositoryRoot) {
   const bytes = Object.fromEntries(await Promise.all(Object.entries(sourcePaths).map(async ([id, path]) => [id, await readFile(resolve(root, path))])));
   validateSourceLock(lock, bytes);
   const sources = parseSources(bytes);
+  await validatePublicCatalogEvidence(sources.catalogReceipt, base);
+  if (sha256(bytes.publicCatalog) !== sources.catalogMetadata.source.assetSha256 || bytes.publicCatalog.length !== sources.catalogMetadata.source.assetBytes) throw new Error('public-catalog: metadata bundle pin mismatch');
+  validatePublicCatalog(sources.publicCatalog, sources.catalogMetadata, sources.atlas, sources.catalogReceipt);
   validateDiagnosticCoverage(sources.diagnostic);
   for (const path of diagnosticPaths) {
     const pin = sources.diagnostic.inputs.find(input => input.path === path);
@@ -307,7 +337,7 @@ export function validateCreativeCoverage(creative, atlas, atlasHash) {
 }
 
 export function buildCoverage(sources, lock) {
-  const { atlas, platform, assets, catalogue, fixtures, canvas, creative, diagnostic } = sources;
+  const { atlas, platform, assets, catalogue, fixtures, canvas, creative, diagnostic, publicCatalog, catalogMetadata, catalogReceipt } = sources;
   if (lock.baselineCommit !== assets.baselineSourceCommit) throw new Error('source-lock: baseline commit differs from the preserved master registry');
   const blueprintIds = unique(atlas.rooms, 'id', 'blueprint');
   const nativeIds = unique(atlas.native_targets, 'id', 'native');
@@ -322,6 +352,8 @@ export function buildCoverage(sources, lock) {
   if ([...blueprintIds].some(id => nativeIds.has(id))) throw new Error('source identities: blueprint and native labels overlap; explicit reconciliation required');
   if (assets.proposedAssets.length !== catalogue.length) throw new Error('asset proposal and catalogue inventories differ');
   const pins = Object.fromEntries(lock.files.map(file => [file.id, file]));
+  if (pins.publicCatalog.sha256 !== catalogMetadata.source.assetSha256 || pins.publicCatalog.byteLength !== catalogMetadata.source.assetBytes) throw new Error('public-catalog: registered bundle pin mismatch');
+  const catalogValidation = validatePublicCatalog(publicCatalog, catalogMetadata, atlas, catalogReceipt);
   const creativeBaseline = validateCreativeCoverage(creative, atlas, pins.atlas.sha256);
   validateDiagnosticCoverage(diagnostic);
   const source = (id, pointer) => ({ id, pointer, sha256: pins[id].sha256 });
@@ -331,18 +363,25 @@ export function buildCoverage(sources, lock) {
     records.push(row); return row;
   };
   const unresolvedAssets = () => ({ status: 'unmapped', gapId: 'blueprint-asset-mapping', issueId: 843 });
-  const unresolvedMembership = () => ({ campus: unknown('campus-roster'), district: unknown('district-membership'), topic: unknown('topic-taxonomy') });
+  const unresolvedMembership = () => ({ campus: unknown('campus-roster'), district: unknown('live-directory-and-service'), topic: unknown('source-scope') });
   const relations = [];
-  const relate = (from, to, type, evidence) => relations.push({ id: `${type}/${from}/${to}`, from, to, type, evidence, ownerIssue: 828 });
+  const relate = (from, to, type, evidence, ownerIssue = 828) => relations.push({ id: `${type}/${from}/${to}`, from, to, type, evidence, ownerIssue });
   const stats = { blueprints: 0, stages: 0, requests: 0, blueprintTargetRequests: 0, nativeTargetRequests: 0, nativeReferences: 0, platformSeeds: 0, subjectDistricts: 0, displayGroupings: 0, shellFamilies: 0, privateVariants: 0, sharedKits: 0, nativeArtProposals: 0, launchpadTemplates: 0, sourceFixtures: 0, deliveredMasters: 0, historicalRooms: 0, historicalGroups: 0, historicalP2PPairs: 0, historicalEconomicPairs: 0, historicalFirewallPairs: 0, creativeFixturePlaces: 0, creativeFixtureScenarios: 0, creativeFixtureWorkflows: 0, creativeFixtureStageReferences: 0, creativeFixtureEvents: 0, diagnosticSubregisters: 0, workflowsByStageCount: {} };
+  Object.assign(stats, { catalogDistricts: 0, catalogDefinitions: 0, proposedAgentRoles: 0, proposedHumanRoles: 0, proposedStageRoleBindings: 0 });
 
   atlas.rooms.forEach((room, i) => {
     const id = `blueprint:${room.id}`;
     if (!/^sha256:[0-9a-f]{64}$/.test(room.definition_hash || '') || !['input', 'deliverable', 'acceptance'].every(field => positiveText(room[field]))) throw new Error(`blueprint: invalid semantic record ${room.id}`);
     unique(room.stages, 'id', `stages ${room.id}`);
     if (!room.stages.length || !Array.isArray(room.exchanges)) throw new Error(`blueprint: invalid workflow ${room.id}`);
+    const metadataIndex = catalogMetadata.blueprints.findIndex(record => record.id === room.id);
+    const metadata = catalogMetadata.blueprints[metadataIndex];
     add(id, 'blueprint', room.id, 'atlas', `/rooms/${i}`, room, 'blueprint', {
-      assetMapping: unresolvedAssets(), membership: unresolvedMembership(),
+      assetMapping: unresolvedAssets(), membership: {
+        campus: unknown('campus-roster'),
+        district: { status: 'source-defined-blueprint', coverageId: `catalog-district:${metadata.districtId}`, source: source('catalogMetadata', `/blueprints/${metadataIndex}/districtId`) },
+        topic: { status: 'source-defined-blueprint', coverageId: `topic:${metadata.topicId}`, source: source('catalogMetadata', `/blueprints/${metadataIndex}/topicId`) },
+      }, catalogDefinition: `catalog-definition:${room.id}`,
       residentBindings: unknown('resident-role-bindings'), availability: unknown('live-directory-and-service'),
     });
     stats.blueprints++;
@@ -350,7 +389,7 @@ export function buildCoverage(sources, lock) {
     room.stages.forEach((stage, j) => {
       if (!positiveText(stage.contributor) || !positiveText(stage.evidence)) throw new Error(`stage: missing contributor/evidence ${room.id}/${stage.id}`);
       add(`stage:${room.id}/${stage.id}`, 'workflow-stage', `${room.id} / ${stage.id}`, 'atlas', `/rooms/${i}/stages/${j}`, stage, 'stage', {
-        ordinal: j, parent: id, dependencies: [id], assetMapping: unresolvedAssets(),
+        ordinal: j, parent: id, dependencies: [id], assetMapping: unresolvedAssets(), proposedRoleBinding: `stage-role:${room.id}/${stage.id}`,
       }); stats.stages++;
     });
     room.exchanges.forEach((request, j) => {
@@ -376,6 +415,49 @@ export function buildCoverage(sources, lock) {
     }); stats.platformSeeds++;
     if (nativeIds.has(record.name)) relate(id, `native:${record.name}`, 'same-label-reference', 'Exact seed name equals the atlas native label; this is not an instance binding.');
   });
+  catalogMetadata.districts.forEach((district, i) => {
+    const id = `catalog-district:${district.id}`;
+    const members = catalogMetadata.blueprints.filter(room => room.districtId === district.id).map(room => `blueprint:${room.id}`);
+    add(id, 'catalog-subject-district', district.label, 'catalogMetadata', `/districts/${i}`, district, 'catalog_district', {
+      members, dependencies: members, evidenceStatus: 'public-blueprint-classification', campus: unknown('campus-roster'), sharedFacilities: unknown('shared-facility-topology'),
+    }); stats.catalogDistricts++;
+  });
+  catalogMetadata.topics.forEach((topic, i) => {
+    const id = `topic:${topic.id}`; const district = `catalog-district:${topic.districtId}`;
+    const members = catalogMetadata.blueprints.filter(room => room.topicId === topic.id).map(room => `blueprint:${room.id}`);
+    add(id, 'catalog-topic', topic.label, 'catalogMetadata', `/topics/${i}`, topic, 'catalog_topic', {
+      district, members, dependencies: [district, ...members], evidenceStatus: 'public-blueprint-classification',
+    });
+    relate(id, district, 'topic-in-subject-district', 'Exact published blueprint taxonomy. No installed-room or campus-owner relationship is asserted.', 826);
+  });
+  catalogMetadata.blueprints.forEach((definition, i) => {
+    const parent = `blueprint:${definition.id}`; const id = `catalog-definition:${definition.id}`;
+    const district = `catalog-district:${definition.districtId}`; const topic = `topic:${definition.topicId}`;
+    const definitionHash = atlas.rooms.find(room => room.id === definition.id).definition_hash;
+    add(id, 'public-blueprint-definition', definition.id, 'catalogMetadata', `/blueprints/${i}`, definition, 'catalog_definition', {
+      parent, definitionHash, district, topic, dependencies: [parent, district, topic], evidenceStatus: 'public-blueprint-definition',
+      assetMapping: unresolvedAssets(), installedParticipants: unknown('resident-role-bindings'), availability: unknown('live-directory-and-service'),
+    }); stats.catalogDefinitions++;
+    relate(id, parent, 'exact-definition-metadata', 'Every full definition hash and limited atlas field matches the original pinned atlas; this preserves one blueprint identity.', 830);
+    relate(parent, district, 'blueprint-subject-membership', 'Exact district ID in the published matching blueprint definition; it establishes subject classification only.', 830);
+    relate(parent, topic, 'blueprint-topic-membership', 'Exact topic ID in the published matching blueprint definition; it establishes blueprint topic classification only.', 826);
+    definition.residents.forEach((role, j) => {
+      const roleId = `proposed-role:${definition.id}/${role.id}`;
+      add(roleId, 'proposed-blueprint-role', `${definition.id} / ${role.name}`, 'catalogMetadata', `/blueprints/${i}/residents/${j}`, role, 'proposed_role', {
+        parent, definitionHash, dependencies: [id], evidenceStatus: 'proposed-role-definition', installedIdentity: unknown('resident-role-bindings'),
+      }); stats[role.kind === 'agent' ? 'proposedAgentRoles' : 'proposedHumanRoles']++;
+      relate(roleId, parent, 'proposed-role-for-blueprint', 'Blueprint-scoped proposed contributor definition; no actual person, installed agent, grant or accepted work is identified.', 832);
+    });
+    definition.workflow.forEach((step, j) => {
+      const binding = `stage-role:${definition.id}/${step.id}`;
+      const stage = `stage:${definition.id}/${step.id}`; const role = `proposed-role:${definition.id}/${step.roleId}`;
+      add(binding, 'proposed-stage-role-binding', `${definition.id} / ${step.id} / ${step.roleId}`, 'catalogMetadata', `/blueprints/${i}/workflow/${j}`, step, 'stage_role_binding', {
+        parent, stage, role, ordinal: j, definitionHash, dependencies: [id, stage, role], evidenceStatus: 'proposed-role-binding',
+      }); stats.proposedStageRoleBindings++;
+      relate(binding, stage, 'proposed-binding-for-stage', 'Exact source stage order/action, with contributor kind and manual evidence matching the existing atlas stage.', 832);
+      relate(binding, role, 'proposed-binding-to-role', 'Authored contributor assignment in the blueprint; actual task assignment, work and review require separate evidence.', 832);
+    });
+  });
   assets.proposedAssets.forEach((asset, i) => {
     const id = `asset-proposal:${asset.sourceAssetId}`;
     const csvIndex = catalogue.findIndex(row => row.asset_id === asset.sourceAssetId);
@@ -398,10 +480,13 @@ export function buildCoverage(sources, lock) {
       const districtId = `district:${asset.districtLabel}`;
       if (!districtLabels[asset.districtLabel]) throw new Error(`district: unclassified subject ${asset.districtLabel}`);
       add(districtId, 'subject-district', districtLabels[asset.districtLabel], 'assets', `/proposedAssets/${i}/districtLabel`, asset.districtLabel, 'district', {
-        proposedFamily: id, dependencies: [id], membership: { status: 'unavailable', gapId: 'district-membership', members: null },
+        proposedFamily: id, dependencies: [id], membership: { status: 'visual-family-proposal-only', gapId: 'blueprint-asset-mapping', members: null },
         campus: unknown('campus-roster'), sharedFacilities: unknown('shared-facility-topology'),
       }); stats.subjectDistricts++;
       relate(districtId, id, 'proposed-visual-family', 'Source asset districtLabel describes a shell proposal, not authoritative blueprint membership.');
+      const catalogDistrict = catalogMetadata.districts.find(district => district.label === districtLabels[asset.districtLabel]);
+      if (!catalogDistrict) throw new Error(`public-catalog: unmatched art subject label ${asset.districtLabel}`);
+      relate(`catalog-district:${catalogDistrict.id}`, districtId, 'same-subject-label', 'Exact subject label agrees across sources. Catalog identity and art-family proposal remain separate; this does not approve production geometry.', 826);
     }
     if (kind === 'native-art-proposal' && nativeIds.has(label)) relate(id, `native:${label}`, 'same-label-reference', 'Explicit pack proposal label matches the atlas target label; no installed geometry or identity binding is asserted.');
   });
@@ -529,11 +614,12 @@ export function buildCoverage(sources, lock) {
       historicalCanvas: { parsedDeclarations: ['HERO_LAYOUT', 'P2P_PAIRS', 'ECON_PAIRS', 'literal createFirewall calls'], executed: false, proposedBackgroundInstanceCount: canvas.backgroundInstances, laterBackgroundIncrements: copy(canvas.laterBackgroundIncrements), backgroundCountMeaning: 'Decorative demonstration instances, excluded from named-room and live-interactive-room counts.' },
       creativeFixture: { format: creative.schema_version, mode: creative.mode, corpusSha256: creativeBaseline.corpus_sha256, guard: 'scripts/check-creative-fixture.mjs', ownerIssue: 842, meaning: 'Purpose-bearing synthetic places, scenarios and blueprint-stage reuse. No installed room, campus or production asset binding is asserted.' },
       diagnosticConformance: { format: diagnostic.format, guard: 'scripts/check-world-contract.mjs', ownerIssue: 828, excludedFromWorldPlaceCensus: true, reason: 'Contract test identities are diagnostic-only; adversarial unit-test entities are not product roster requirements.' },
+      publicCatalog: { source: copy(catalogMetadata.source), admissionReceipt: 'coverage/sources/public-catalog/source-receipt.json', guard: 'scripts/extract-public-catalog.mjs', validation: catalogValidation, ownerIssues: [826, 830, 832, 868], meaning: 'Public blueprint definitions and subject classification; named campus owners, installed residents and current service authority remain unestablished.' },
     },
     denominators: {
       ...stats, namedCampuses: { status: 'unknown', gapId: 'campus-roster', count: null },
       namedSharedFacilities: { status: 'unknown', gapId: 'shared-facility-topology', count: null },
-      topics: { status: 'unknown', gapId: 'topic-taxonomy', count: null },
+      topics: { status: 'source-defined-blueprint-taxonomy', count: catalogMetadata.topics.length, sourceId: 'catalogMetadata', scope: 'public-blueprint-definitions' },
       installedRooms: { status: 'unknown', gapId: 'live-directory-and-service', count: null },
       interpretation: 'Cohorts overlap by explicit relation; never sum them into a total room count. Registered-source completeness is not intended-world completion.',
     },
@@ -557,6 +643,9 @@ export function renderCoverageMarkdown(register) {
     `| Directed requests | ${d.requests} | ${d.blueprintTargetRequests} target blueprints; ${d.nativeTargetRequests} target native references |`,
     `| Native directory references | ${d.nativeReferences} | Exact label **and** room_id; availability unverified |`,
     `| Platform seeds | ${d.platformSeeds} | Full editable definitions; idle/private/no automatic runs preserved |`,
+    `| Public catalog subject districts / topics | ${d.catalogDistricts} / ${d.topics.count} | Exact public blueprint classification; complete assignments for all ${d.catalogDefinitions} definitions |`,
+    `| Proposed agent / human roles | ${d.proposedAgentRoles} / ${d.proposedHumanRoles} | Blueprint-scoped definitions, not actual installed participants |`,
+    `| Proposed stage-to-role bindings | ${d.proposedStageRoleBindings} | Exact stage order, contributor role and action text; no execution claim |`,
     `| Subject districts / shell families | ${d.subjectDistricts} / ${d.shellFamilies} | Editorial subjects and visual proposals, not campus owners |`,
     `| Additional display groupings | ${d.displayGroupings} | Central Native District and launchpad proposals, not campuses |`,
     `| Shared kits / private variants | ${d.sharedKits} / ${d.privateVariants} | Separate asset cohorts; no shared-facility topology inferred |`,
@@ -567,15 +656,25 @@ export function renderCoverageMarkdown(register) {
     `| Creative fixture places / scenarios | ${d.creativeFixturePlaces} / ${d.creativeFixtureScenarios} | Synthetic purpose-bearing places and complete scenario variants; no installed-room claim |`,
     `| Creative workflow / stage references / events | ${d.creativeFixtureWorkflows} / ${d.creativeFixtureStageReferences} / ${d.creativeFixtureEvents} | Exact copied GRAIN/SPLICE workflows and declared canonical fixture events; not additional atlas stages or native exchanges |`,
     `| Diagnostic conformance subregisters | ${d.diagnosticSubregisters} | Explicitly excluded from the world-place census; checked under #828 |`,
-    '| Named campuses / named shared facilities / topics / installed rooms | Unknown | Open source gaps; unknown is not zero |', '',
+    '| Named campuses / named shared facilities / installed rooms | Unknown | Open source gaps; unknown is not zero |', '',
     '**Do not add these overlapping cohorts into a total room count.** Same-label relations preserve separate identities. In particular, GRAIN restoration, the SPLICE fixture and master, a native CLIPS reference, and private/cold state are not interchangeable. The atlas does not provide a separate purpose field: this register preserves the input, deliverable and acceptance it actually exports.', '',
     'Five architectural zones do not cap workflow length. All three-, four- and five-stage workflows retain order, contributor and evidence. The five lenses, four navigation scales, six independent state dimensions, accessible fallback and retained acceptance evidence are required through the common profiles; their presence in this file is not a passed qualification.', '',
-    '## Explicit unresolved work', '', '| Gap | Owner / dependencies | Effect on readiness |', '| --- | --- | --- |',
+    '## Gap status and scoped resolutions', '',
+    `${register.gaps.filter(gap => gap.status !== 'resolved-blueprint-scope').length} gaps remain open. Two source gaps are resolved only for public blueprint classification. Their retained rows explain the boundary; implementation issues remain open until their own acceptance is demonstrated.`, '',
+    '| Gap | Owner / dependencies | Effect on readiness |', '| --- | --- | --- |',
     ...register.gaps.map(gap => `| ${cell(gap.id)} (${gap.status}): ${cell(gap.description)} | ${[gap.ownerIssue, ...gap.dependencies].map(issueLink).join(', ')} | ${cell(gap.effect)} |`), '',
     '## Implementation profiles', '',
     'Each row names one profile. Its owner and dependencies are the implementation/evidence responsibility for that row, including each individual stage and request. Specific source requirements are retained in the row’s full `sourceRecord`; stage and request rows also name their parent/endpoint dependencies.', '',
     '| Profile | Owner / dependencies | Required behavior |', '| --- | --- | --- |',
     ...Object.entries(register.profiles).map(([id, p]) => `| ${id} | ${[p.ownerIssue, ...p.dependencies].map(issueLink).join(', ')} | ${p.requirements.map(cell).join(' ')} |`), '',
+    '## Public catalog taxonomy and proposed contributors', '',
+    'The [retained public catalog source](coverage/sources/public-catalog/README.md) supplies ten subject districts, 31 topics and complete blueprint classifications. All 100 full-definition hashes match the existing atlas. The data-only parser never executes the public bundle. Declared capabilities, role instructions and workflow actions remain proposed blueprint requirements; installed identities and current authority require separate evidence.', '',
+    '| Coverage ID | Kind / label | Exact blueprint membership | Owner |', '| --- | --- | --- | --- |',
+    ...register.records.filter(r => ['catalog-subject-district', 'catalog-topic'].includes(r.kind)).map(r => `| ${cell(r.coverageId)} | ${r.kind}: ${cell(r.label)} | ${cell(r.members.join(', '))} | ${issueLink(register.profiles[r.profileId].ownerIssue)} |`), '',
+    '| Proposed role ID | Blueprint-scoped name / kind | Declared native role | Owner |', '| --- | --- | --- | --- |',
+    ...register.records.filter(r => r.kind === 'proposed-blueprint-role').map(r => `| ${cell(r.coverageId)} | ${cell(r.sourceRecord.name)} / ${cell(r.sourceRecord.kind)} | ${cell(r.sourceRecord.nativeRole || 'Not declared')} | ${issueLink(832)} |`), '',
+    '| Stage binding | Proposed role | Exact authored action | Owner |', '| --- | --- | --- | --- |',
+    ...register.records.filter(r => r.kind === 'proposed-stage-role-binding').map(r => `| ${cell(r.stage)} | ${cell(r.role)} | ${cell(r.sourceRecord.action)} | ${issueLink(832)} |`), '',
     '## Subject districts and shared assets', '',
     '| Coverage ID | Kind / label | Required asset or mapping | Profile / owner |', '| --- | --- | --- | --- |',
     ...register.records.filter(r => ['subject-district', 'proposed-display-group', 'shared-kit', 'shell-family', 'private-variant'].includes(r.kind)).map(r => `| ${cell(r.coverageId)} | ${r.kind}: ${cell(r.label)} | ${cell(r.proposedFamily || r.assetMapping?.proposalId || 'Source-backed membership unavailable')} | ${r.profileId} / ${issueLink(register.profiles[r.profileId].ownerIssue)} |`), '',
@@ -584,11 +683,11 @@ export function renderCoverageMarkdown(register) {
     '| Coverage ID | Kind / label | Source identity or asset state | Profile / owner |', '| --- | --- | --- | --- |',
     ...register.records.filter(r => ['native-directory-reference', 'platform-seed', 'native-art-proposal', 'launchpad-template', 'source-fixture', 'delivered-architectural-master'].includes(r.kind)).map(r => `| ${cell(r.coverageId)} | ${r.kind}: ${cell(r.label)} | ${cell(r.sourceRecord.room_id || r.sourceRecord.seed_id || r.assetMapping?.status)} | ${r.profileId} / ${issueLink(register.profiles[r.profileId].ownerIssue)} |`), '',
     '## Complete blueprint, stage and handoff matrix', '',
-    'All blueprints currently have unavailable authoritative campus/district/topic membership and unmapped production assets. Owners are source/catalogue '+issueLink(830)+', taxonomy '+issueLink(826)+', assets '+issueLink(843)+', interiors '+issueLink(849)+', workflow '+issueLink(832)+' and directed work '+issueLink(406)+'. The blueprint profile lists the complete dependencies. Stage order and directed-request order are shown exactly as exported; declared text does not prove a completed transfer.', '',
-    '| Blueprint / definition hash | Input → deliverable | Acceptance | Ordered stages (contributor / evidence) | Directed requests in source order |', '| --- | --- | --- | --- | --- |',
+    'All blueprints have source-backed subject district/topic assignments and proposed role/workflow bindings. Authoritative campus ownership and production assets remain unresolved. Owners are source/catalogue '+issueLink(830)+', taxonomy '+issueLink(826)+', assets '+issueLink(843)+', interiors '+issueLink(849)+', workflow '+issueLink(832)+' and directed work '+issueLink(406)+'. Stage and request order are preserved; declared text does not prove a completed transfer.', '',
+    '| Blueprint / definition hash | Subject / topic | Input → deliverable | Acceptance | Ordered stages (contributor / evidence) | Directed requests in source order |', '| --- | --- | --- | --- | --- | --- |',
     ...register.records.filter(r => r.kind === 'blueprint').map(r => {
       const s = r.sourceRecord;
-      return `| ${cell(s.id)} · ${cell(s.definition_hash)} | ${cell(s.input)} → ${cell(s.deliverable)} | ${cell(s.acceptance)} | ${s.stages.map(stage => `${cell(stage.id)} (${cell(stage.contributor)} / ${cell(stage.evidence)})`).join('; ')} | ${s.exchanges.map((e, i) => `${i + 1}. → ${cell(e.target)}: ${cell(e.request)}`).join('; ')} |`;
+      return `| ${cell(s.id)} · ${cell(s.definition_hash)} | ${cell(r.membership.district.coverageId)} / ${cell(r.membership.topic.coverageId)} | ${cell(s.input)} → ${cell(s.deliverable)} | ${cell(s.acceptance)} | ${s.stages.map(stage => `${cell(stage.id)} (${cell(stage.contributor)} / ${cell(stage.evidence)})`).join('; ')} | ${s.exchanges.map((e, i) => `${i + 1}. → ${cell(e.target)}: ${cell(e.request)}`).join('; ')} |`;
     }), '',
     '## Cross-source relations', '',
     'Every relation has an explicit type and evidence limit. None confers installed identity, accepted work, service authority or campus membership.', '',

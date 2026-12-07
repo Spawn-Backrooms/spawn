@@ -85,11 +85,12 @@
       "id": "campus-and-topic-export",
       "state": "unresolved",
       "owner_issue": 826,
-      "consequence": "Named campuses, memberships, 31-topic taxonomy, role assignments and provisioned shared facilities need reviewed authoritative exports. Numeric suffixes and family labels cannot fill the gaps.",
-      "demonstration": "A reviewed public export resolves individual gap records; until then count and membership remain unavailable.",
+      "consequence": "The admitted public catalog resolves all 100 blueprint district/topic assignments and proposed role/workflow bindings. Named campuses, controlling memberships, installed resident identities and provisioned shared facilities still require authoritative exports.",
+      "demonstration": "The public-catalog admission and coverage checks reproduce all 100 existing definition hashes, 31 topics, 281 proposed roles and 325 role-stage bindings. These are blueprint definitions; eight source gaps remain open.",
       "sources": [
         "examples/observatory/design-inputs/README.md",
-        "examples/observatory/WORLD-COVERAGE.md"
+        "examples/observatory/WORLD-COVERAGE.md",
+        "examples/observatory/web/fixtures/atlas-metadata.v1.json"
       ],
       "affected_paths": [
         "examples/observatory/coverage",
@@ -475,6 +476,24 @@
         "examples/observatory/web/journey",
         "examples/observatory/web/journey.html",
         "examples/observatory/scripts/check-journey.mjs"
+      ]
+    },
+    {
+      "id": "atlas-spatial-representation",
+      "state": "proposed",
+      "owner_issue": 844,
+      "consequence": "Use fixed typed-identity anchors for 100 public blueprint definitions and eight exact native references, grouped by verified editorial district metadata. Abstract envelopes and reference beacons remain proposed geometry; campus ownership, installed services and production asset bindings remain separate.",
+      "demonstration": "One immutable catalogue projection drives spatial, diagram, search and inspection surfaces; declared requests retain exact direction and never become observed exchanges. Source/layout tests and a separate actual-browser qualification record the demonstrated scope.",
+      "sources": [
+        "examples/observatory/JOURNEY.md",
+        "examples/observatory/WORLD-COVERAGE.md",
+        "https://github.com/Spawn-Backrooms/spawn/issues/844"
+      ],
+      "affected_paths": [
+        "examples/observatory/web/atlas",
+        "examples/observatory/web/atlas.html",
+        "examples/observatory/scripts/check-atlas-world.test.mjs",
+        "examples/observatory/scripts/check-atlas-browser.mjs"
       ]
     }
   ]

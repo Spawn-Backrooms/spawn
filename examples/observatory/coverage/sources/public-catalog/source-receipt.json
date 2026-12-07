@@ -1,0 +1,62 @@
+{
+  "format": "spawn-observatory.public-catalog-source/v1",
+  "source": {
+    "url": "https://spawnbackrooms.com/backrooms",
+    "sha256": "4b953fb2703758a34eb2c206d3be34188a7b34582e3e38ed09e47a5faba0f9b0",
+    "assetUrl": "https://spawnbackrooms.com/assets/catalog-BMntsbsg.js",
+    "assetSha256": "a1d17b32a38019e963c33e837e7ecbc6f12b9d2f5a40e7303b0753917cd9b2ce",
+    "assetBytes": 163770,
+    "classification": "Public blueprint definitions and editorial subject taxonomy; not installed-room, resident-identity or campus-owner evidence."
+  },
+  "retrieval": {
+    "method": "unauthenticated HTTP GET",
+    "status": 200,
+    "redirected": false,
+    "catalogContentType": "text/javascript",
+    "htmlContentType": "text/html",
+    "discovery": "Rendered public /backrooms HTML names the district keys and counts and preloads the public catalog asset. Direct HTTP retrieval supplies the original HTML and catalog bytes. The separately retained rendered HTML is not the original HTTP document.",
+    "independentCatalogRetrieval": "Firecrawl rawHtml of the catalog was byte-identical to direct HTTP response."
+  },
+  "files": [
+    {
+      "path": "coverage/sources/public-catalog/backrooms-http.html",
+      "byteLength": 5368,
+      "sha256": "4b953fb2703758a34eb2c206d3be34188a7b34582e3e38ed09e47a5faba0f9b0"
+    },
+    {
+      "path": "coverage/sources/public-catalog/backrooms-rendered.html",
+      "byteLength": 38985,
+      "sha256": "af463775938c05aa6464bf1d1b05ef4cfb2fbddf6c7ad86fea0e11fc35498f80"
+    },
+    {
+      "path": "coverage/sources/public-catalog/backrooms-rendered-raw.html",
+      "byteLength": 78744,
+      "sha256": "a2cbc9d2dc5605d8675a7573917fbfdbb87a5379cd3f7414126550453e2d91f5"
+    },
+    {
+      "path": "coverage/sources/public-catalog/audit-extractor.py",
+      "byteLength": 8706,
+      "sha256": "96ec0a38e0b4447cec02e8274ac31ef2e8626d7e05cb3f46f5f84c0216ce3fe5"
+    }
+  ],
+  "extraction": {
+    "validator": "scripts/extract-public-catalog.mjs",
+    "method": "Restricted literal parsing; no JavaScript bundle execution. Reproduce the explicit role-instruction expansion as data transformation; compare all100 full-definition canonical hashes and exact atlas fields.",
+    "historicalAuditExtractor": "coverage/sources/public-catalog/audit-extractor.py",
+    "historicalAuditNote": "Retained original audit script with its original scratch path assumptions. The Node validator is the in-repository read-only reproduction entry point."
+  },
+  "scope": {
+    "blueprints": 100,
+    "subjectDistricts": 10,
+    "topics": 31,
+    "proposedAgentRoles": 184,
+    "proposedHumanRoles": 97,
+    "workflowStageRoleBindings": 325,
+    "declaredRequests": 101,
+    "nativeReferenceTargets": 8,
+    "installedRooms": "unestablished",
+    "installedResidents": "unestablished",
+    "controllingCampusOwners": "unestablished",
+    "namedSharedFacilities": "unestablished"
+  }
+}

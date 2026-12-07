@@ -1,0 +1,162 @@
+{
+  "format": "observatory-atlas-ui-source-review/v1",
+  "status": "PASS_SCOPED_SOURCE_REVIEW",
+  "recorded_at": "2026-12-07T02:48:12.593053+00:00",
+  "reviewer": {
+    "agent": "atlas_scene",
+    "independent_scope": [
+      "web/atlas/app.js",
+      "web/atlas/diagram.js",
+      "web/atlas/atlas.css",
+      "web/atlas.html",
+      "web/atlas/projection.js",
+      "web/atlas/layout.js",
+      "web/atlas/catalog.js"
+    ],
+    "authored_files_excluded": [
+      "web/atlas/scene.js"
+    ],
+    "independence_note": "The reviewer authored the Three.js scene. This receipt does not independently approve its geometry, rendering, lifecycle or performance. The zoom direction mismatch was inspected only as an integration contract finding; the root agent applied that correction."
+  },
+  "candidate": {
+    "base_commit": "3cd6e49376272c770f841eba9fdd1fee7f599c67",
+    "working_tree_candidate": true,
+    "identity": "The exact file digests below identify the reviewed candidate; the base commit alone does not identify these additions."
+  },
+  "inputs": {
+    "web/atlas/app.js": {
+      "sha256": "e1bade5f90aae3610187a530df23b6c2d9ed87afda4687f23361221c14236d66",
+      "bytes": 31499
+    },
+    "web/atlas/diagram.js": {
+      "sha256": "794f96cdae2ceeb8f28dcc1c6f3e4b701369be7fd21d97c837207ec20c3412d0",
+      "bytes": 7463
+    },
+    "web/atlas/atlas.css": {
+      "sha256": "c828065c216c033c54c7b59a6a1f88b144100d24164f896a9e6a56a00efae1f1",
+      "bytes": 17010
+    },
+    "web/atlas.html": {
+      "sha256": "ab94d91c40e1f35417be32d95febb48b754049788c4127915f7d69691fd4274a",
+      "bytes": 7790
+    },
+    "web/atlas/projection.js": {
+      "sha256": "7d4b4359301f007157eaf662b6eb68fb67474705f1e00bca830eb9b5b05da3b6",
+      "bytes": 13224
+    },
+    "web/atlas/layout.js": {
+      "sha256": "4b99ee55e5e5b43582ee97011a440a137df907e4e75298271878b2eb3876fbfa",
+      "bytes": 17241
+    },
+    "web/atlas/catalog.js": {
+      "sha256": "22a9ab5d1c50242d316403a5b32ed2467b8d00191f8d7b8a0a04bde9352ba4ab",
+      "bytes": 2359
+    },
+    "web/fixtures/bull-atlas.v1.json": {
+      "sha256": "d082d0d3ba70e628c5e2f91ac42e6ecbf506febd22d2bb6ebd719afc0993ad0c",
+      "bytes": 77598
+    },
+    "web/fixtures/atlas-metadata.v1.json": {
+      "sha256": "4ce5e867a7b788e53c2ddc2fe8e635c5225e1a3f088158ba6eb04bfb4639215b",
+      "bytes": 211980
+    }
+  },
+  "reviewed_boundaries": [
+    "Exact pinned atlas and metadata are the only catalogue inputs; native references, blueprints and request definitions retain distinct typed identities.",
+    "Public district/topic metadata and proposed roles do not establish named campuses, installed residents, service availability or authority.",
+    "Source text uses textContent, source links come from pinned metadata, and local catalogue requests omit credentials and reject redirects.",
+    "Filtering preserves the source roster and committed anchors; selected context outside matching results is explicitly identified.",
+    "Typed selection, route parsing/writing, renderer import epochs, source load generations, graphics fallback and page lifecycle were inspected in source.",
+    "Keyboard result navigation, section focus, mobile/short-height layout rules and collision-aware labels were inspected in source; their observed browser behavior requires separate qualification."
+  ],
+  "executed_probes": [
+    {
+      "name": "coverage_identity_and_projection_denominators",
+      "method": "Read-only inline Node ES module importing createAtlasProjection and comparing every node/request coverageId with coverage/world-coverage.json.",
+      "result": "PASS",
+      "node_coverage_joins": 108,
+      "request_coverage_joins": 101,
+      "missing_coverage_ids": [],
+      "counts": {
+        "blueprints": 100,
+        "native_references": 8,
+        "ordered_stages": 325,
+        "directed_request_definitions": 101,
+        "blueprint_target_requests": 78,
+        "native_target_requests": 23,
+        "district_memberships": 100,
+        "topic_memberships": 100,
+        "editorial_districts": 10,
+        "topics": 31,
+        "proposed_agent_roles": 184,
+        "proposed_human_roles": 97,
+        "named_campuses": null,
+        "installed_rooms": null
+      }
+    },
+    {
+      "name": "directed_diagram_endpoints",
+      "method": "Read-only inline Node ES module calling requestPath for every declared source/target pair and measuring start/end distance outside each rendered 6-by-5 node rectangle.",
+      "result": "PASS",
+      "paths_inspected": 101,
+      "all_coordinates_finite": true,
+      "minimum_start_clearance_svg_units": 0.8706679563451817,
+      "minimum_end_clearance_svg_units": 0.8674702136263791,
+      "limitation": "Geometric source probe; does not establish raster visibility, visual readability or accessible presentation."
+    },
+    {
+      "name": "reciprocal_declaration_example",
+      "method": "Read-only inline Node ES module counted reciprocal pairs and compared quadratic midpoint positions for the COUNTERFOIL-29/NIGHTWIRE-32 request pair.",
+      "result": "PASS",
+      "reciprocal_pairs_in_source": 11,
+      "example_request_ids": [
+        "request:COUNTERFOIL-29/1",
+        "request:NIGHTWIRE-32/1"
+      ],
+      "example_midpoint_separation_svg_units": 7.148403163410749,
+      "limitation": "The midpoint comparison was executed for this one pair; the total pair count is not a claim of eleven independently rendered visual reviews."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ATLAS-UI-01",
+      "status": "resolved-in-source",
+      "severity": "medium",
+      "area": "shared zoom contract",
+      "before": "The app sent factor1.25 for zoom-in and the diagram zoomed in, while the scene divided camera.zoom by the factor.",
+      "after": "The root agent changed scene zoom to multiply by the factor, matching the shared control contract.",
+      "verification": "Read current multiplication statement. Scene authorship is excluded from independent approval; actual renderer behavior belongs to the browser qualification."
+    },
+    {
+      "id": "ATLAS-UI-02",
+      "status": "resolved-in-source",
+      "severity": "medium",
+      "area": "short desktop sidebar",
+      "before": "Minimum-content sidebar sections could overflow a short desktop grid row, while body overflow was hidden and the sidebar had no scroll recovery.",
+      "after": "The sidebar has min-height0, overflow-y:auto and contained overscroll; non-result sections retain their content sizing.",
+      "verification": "Read current CSS. The 720px-height browser case is owned by the separate qualification runner; this reviewer did not execute it."
+    },
+    {
+      "id": "ATLAS-UI-03",
+      "status": "resolved-in-source",
+      "severity": "medium",
+      "area": "offscreen selected identity",
+      "before": "The selected label was clamped into view with only a hover tooltip explaining its displaced position.",
+      "after": "The selected label shows Recenter plus a direction, uses a dashed border/distinct treatment, and exposes an explicit accessible label. The marker is appended before remeasurement and final clamping.",
+      "verification": "Read current renderLabels and matching CSS. Selection receives first placement priority, and the appended marker width/height are measured before the collision/clamp calculation. Actual touch and screenshot behavior require the separate browser qualification."
+    }
+  ],
+  "open_findings_in_reviewed_source_scope": [],
+  "qualification_limits": {
+    "browser_executed_by_this_reviewer": false,
+    "screenshots_inspected_by_this_reviewer": false,
+    "physical_device": false,
+    "hardware_gpu": false,
+    "formal_accessibility_conformance": false,
+    "native_integration_or_actions": false,
+    "production_asset_acceptance": false,
+    "source_discovery_and_extraction_audit": "Owned by the separate source auditor; this receipt reviews the pinned browser catalogue loader and projection, not the complete public-source extraction process.",
+    "pending_observation": "Use the independent exact-candidate browser receipt for the zoom controls, short desktop reachability, offscreen recentering, history/focus, fallback, portrait layout and screenshots."
+  },
+  "counting_note": "These are bounded source-review probes. Their records and geometry comparisons are not added to the main source test count or browser case total."
+}

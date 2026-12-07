@@ -19,6 +19,8 @@ Open **http://127.0.0.1:4173/**. The committed runtime and model parts are suffi
 
 Choose **Creative journey**, or open **http://127.0.0.1:4173/journey.html** for the five-place fixture. **http://127.0.0.1:4173/journey.html?renderer=diagram** opens the abstract diagram and semantic inspector without loading WebGL. [Journey guide](JOURNEY.md).
 
+Choose **Blueprint world**, or open **http://127.0.0.1:4173/atlas.html**, for all 100 blueprint definitions, ten source-backed editorial districts, 31 topics, eight exact native target references and 101 declared requests. `atlas.html?renderer=diagram` opens the same definitions without loading WebGL. Its proposed layout uses fixed typed-identity anchors; search, filters, navigation and graphics fallback share one catalogue projection. The public catalog supplies proposed roles and ordered workflow actions, while campus ownership, installed residents and production asset bindings remain explicit gaps.
+
 ```sh
 npm run check
 ```
@@ -94,7 +96,7 @@ The supplied [SPAWN Backrooms production pack v2.0](production-pack/v2.0/README.
 
 The [asset registry](ASSET-REGISTRY.md) separates the four delivered architectural masters from those 37 proposals. The [reconciliation record](production-pack/v2.0/RECONCILIATION.md) maps missing deliverables, reproduced tool defects, proposed palette/engine changes and unverified gate claims to the existing implementation issues. The pack is not loaded or executed by the viewer. Its addition preserves the current appearance, geometry and illustrative behavior.
 
-The [world coverage register](WORLD-COVERAGE.md) keeps the complete public atlas of 100 blueprints, 325 stages and 101 directed requests in scope, alongside native targets, platform seeds, all production proposals and shared kits. Missing campus/district/topic memberships stay explicit and tracked in [#868](https://github.com/Spawn-Backrooms/spawn/issues/868). Source coverage does not establish installed or live availability. The first four-model viewer and five-place workflow are increments within that larger programme.
+The [world coverage register](WORLD-COVERAGE.md) keeps the complete public atlas of 100 blueprints, 325 stages and 101 directed requests in scope, alongside native targets, platform seeds, all production proposals and shared kits. The newly admitted public catalog resolves district and topic classification for all 100 blueprint definitions and supplies proposed role bindings. Campus ownership, installed residents, shared facilities and live availability stay explicit and tracked in [#868](https://github.com/Spawn-Backrooms/spawn/issues/868). The four-master viewer, five-place fixture journey and complete blueprint world are distinct views within the larger programme.
 
 ## Source layout
 

@@ -47,7 +47,8 @@ function validateOwnershipAndReferences(register) {
     issue(gap.ownerIssue, `gap.${gap.id}`);
     assert(Array.isArray(gap.dependencies) && gap.dependencies.length > 0, `missing gap dependencies ${gap.id}`);
     gap.dependencies.forEach(id => issue(id, `gap.${gap.id}.dependency`));
-    assert(['unavailable', 'partial'].includes(gap.status) && text(gap.description) && text(gap.effect), `unexplained unresolved gap ${gap.id}`);
+    assert(['unavailable', 'partial', 'resolved-blueprint-scope'].includes(gap.status) && text(gap.description) && text(gap.effect), `unexplained unresolved gap ${gap.id}`);
+    if (gap.status === 'resolved-blueprint-scope') assert(gap.resolutionSource === 'catalogMetadata' && gap.resolutionScope === 'public-blueprint-definitions', `unscoped gap resolution ${gap.id}`);
     gaps.set(gap.id, gap);
   }
   const records = new Map();
@@ -83,6 +84,10 @@ function validateOwnershipAndReferences(register) {
     if (record.kind.startsWith('creative-fixture-')) assert(record.evidenceStatus === 'synthetic-fixture-only' && register.profiles[record.profileId].ownerIssue === 842, `creative fixture evidence/ownership overclaim ${record.coverageId}`);
     if (record.kind === 'creative-fixture-stage-reference') assert(records.get(record.parent)?.kind === 'creative-fixture-workflow' && Number.isSafeInteger(record.ordinal), `creative stage parent mismatch ${record.coverageId}`);
     if (record.kind === 'contract-conformance-input') assert(record.excludedFromWorldPlaceCensus === true && record.evidenceStatus === 'diagnostic-conformance-only' && register.profiles[record.profileId].ownerIssue === 828, `diagnostic fixture census overclaim ${record.coverageId}`);
+    if (['catalog-subject-district', 'catalog-topic'].includes(record.kind)) assert(record.evidenceStatus === 'public-blueprint-classification', `catalog classification overclaim ${record.coverageId}`);
+    if (record.kind === 'public-blueprint-definition') assert(record.evidenceStatus === 'public-blueprint-definition' && records.get(record.parent)?.kind === 'blueprint', `catalog definition overclaim ${record.coverageId}`);
+    if (record.kind === 'proposed-blueprint-role') assert(record.evidenceStatus === 'proposed-role-definition' && records.get(record.parent)?.kind === 'blueprint', `proposed role overclaim ${record.coverageId}`);
+    if (record.kind === 'proposed-stage-role-binding') assert(record.evidenceStatus === 'proposed-role-binding' && records.get(record.stage)?.kind === 'workflow-stage' && records.get(record.role)?.kind === 'proposed-blueprint-role' && records.get(record.stage).parent === record.parent && records.get(record.role).parent === record.parent && record.ordinal === records.get(record.stage).ordinal, `proposed stage role mismatch ${record.coverageId}`);
   }
   inspectMappings(register.denominators, 'denominators');
   const seenRelations = new Set();
@@ -98,7 +103,15 @@ function validateOwnershipAndReferences(register) {
       (relation.type === 'fixture-uses-proposed-family' && from.kind === 'source-fixture' && ['shell-family', 'private-variant'].includes(to.kind)) ||
       (relation.type === 'architectural-label-reference' && from.kind === 'delivered-architectural-master' && to.kind === 'blueprint') ||
       (relation.type === 'creative-fixture-blueprint-reference' && ['creative-fixture-place', 'creative-fixture-workflow'].includes(from.kind) && to.kind === 'blueprint') ||
-      (relation.type === 'creative-fixture-stage-reference' && from.kind === 'creative-fixture-stage-reference' && to.kind === 'workflow-stage')
+      (relation.type === 'creative-fixture-stage-reference' && from.kind === 'creative-fixture-stage-reference' && to.kind === 'workflow-stage') ||
+      (relation.type === 'topic-in-subject-district' && from.kind === 'catalog-topic' && to.kind === 'catalog-subject-district') ||
+      (relation.type === 'exact-definition-metadata' && from.kind === 'public-blueprint-definition' && to.kind === 'blueprint') ||
+      (relation.type === 'blueprint-subject-membership' && from.kind === 'blueprint' && to.kind === 'catalog-subject-district') ||
+      (relation.type === 'blueprint-topic-membership' && from.kind === 'blueprint' && to.kind === 'catalog-topic') ||
+      (relation.type === 'proposed-role-for-blueprint' && from.kind === 'proposed-blueprint-role' && to.kind === 'blueprint') ||
+      (relation.type === 'proposed-binding-for-stage' && from.kind === 'proposed-stage-role-binding' && to.kind === 'workflow-stage') ||
+      (relation.type === 'proposed-binding-to-role' && from.kind === 'proposed-stage-role-binding' && to.kind === 'proposed-blueprint-role') ||
+      (relation.type === 'same-subject-label' && from.kind === 'catalog-subject-district' && to.kind === 'subject-district')
     );
     assert(valid, `identity/family/variant conflation in relation ${relation.id}`);
   }
@@ -115,7 +128,8 @@ export function validateWorldCoverage({ lock, bytes, register, markdown }) {
     format: 'spawn-world-coverage-check/v1', status: 'pass',
     sourceFiles: lock.files.length, records: register.records.length, relations: register.relations.length,
     denominators: register.denominators,
-    openGaps: register.gaps.map(({ id, ownerIssue, status }) => ({ id, ownerIssue, status })),
+    openGaps: register.gaps.filter(gap => gap.status !== 'resolved-blueprint-scope').map(({ id, ownerIssue, status }) => ({ id, ownerIssue, status })),
+    resolvedGaps: register.gaps.filter(gap => gap.status === 'resolved-blueprint-scope').map(({ id, ownerIssue, status, resolutionScope }) => ({ id, ownerIssue, status, resolutionScope })),
     evidence: 'Local source consistency and ownership only; no live-world, service or rendering qualification.',
   };
 }

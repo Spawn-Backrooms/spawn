@@ -274,6 +274,11 @@ assert.equal(journeyTests.status, 0, `Journey delivery, preview, atlas and layou
 const journeyTestCount = Number(journeyTests.stdout.match(/^# tests (\d+)$/m)?.[1]);
 assert.ok(journeyTestCount > 0, 'Journey tests executed');
 report.journeyTests = { tests: journeyTestCount, result: 'PASS', scope: 'Pinned browser delivery, current-cursor media access, complete atlas and proposed layout; browser interaction qualified separately' };
+const atlasTests = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...['check-atlas-world.test.mjs', 'check-atlas-navigation.test.mjs', 'check-atlas-catalog.test.mjs'].map(name => path.join(root, 'scripts', name))], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+assert.equal(atlasTests.status, 0, `Atlas projection, public classification and stable navigation tests:\n${atlasTests.stdout}\n${atlasTests.stderr}`);
+const atlasTestCount = Number(atlasTests.stdout.match(/^# tests (\d+)$/m)?.[1]);
+assert.ok(atlasTestCount > 0, 'Atlas world tests executed');
+report.atlasWorldTests = { tests: atlasTestCount, result: 'PASS', scope: 'Exact public source joins, typed definitions/native references/request declarations, fixed proposed placement and directed diagram geometry; browser interaction qualified separately' };
 const worldTests = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...['check-world-contract.test.mjs', 'check-ownership.test.mjs', 'check-creative-fixture.test.mjs'].map(name => path.join(root, 'scripts', name))], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
 assert.equal(worldTests.status, 0, `World contract, ownership and fixture tests:\n${worldTests.stdout}\n${worldTests.stderr}`);
 const worldTestCount = Number(worldTests.stdout.match(/^# tests (\d+)$/m)?.[1]);
@@ -301,5 +306,6 @@ console.log(`PASS: ${report.productionPack.preservedFiles} preserved production-
 console.log(`PASS: source-pinned whole-world coverage and ${coverageTestCount} coverage regression tests.`);
 console.log(`PASS: shared world contract, package ownership and complete creative fixture with ${worldTestCount} regression tests.`);
 console.log(`PASS: five-place journey delivery, media boundaries, full atlas and proposed layout with ${journeyTestCount} regression tests.`);
+console.log(`PASS: district-aware atlas projection, fixed anchors and directed navigation with ${atlasTestCount} regression tests.`);
 console.log('No browser, GPU, touch-device or live-economic behavior is asserted by these checks.');
 if (process.argv.includes('--write-report')) console.log('Wrote qa/package-validation.json');

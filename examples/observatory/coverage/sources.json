@@ -56,6 +56,24 @@
       "path": "examples/observatory/fixtures/world-contract-v1/pins.json",
       "byteLength": 676,
       "sha256": "49a79bd95649625c0633979e49e6aa2187d7cb925d21499764795da6be9b9147"
+    },
+    {
+      "id": "publicCatalog",
+      "path": "examples/observatory/coverage/sources/public-catalog/catalog-BMntsbsg.js",
+      "byteLength": 163770,
+      "sha256": "a1d17b32a38019e963c33e837e7ecbc6f12b9d2f5a40e7303b0753917cd9b2ce"
+    },
+    {
+      "id": "catalogMetadata",
+      "path": "examples/observatory/web/fixtures/atlas-metadata.v1.json",
+      "byteLength": 211980,
+      "sha256": "4ce5e867a7b788e53c2ddc2fe8e635c5225e1a3f088158ba6eb04bfb4639215b"
+    },
+    {
+      "id": "catalogReceipt",
+      "path": "examples/observatory/coverage/sources/public-catalog/source-receipt.json",
+      "byteLength": 2902,
+      "sha256": "e3bdbf93a30205e8a344257628e66eb89fa702cf572e3b06eda39083eaefc4c2"
     }
   ]
 }

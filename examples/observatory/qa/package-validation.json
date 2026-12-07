@@ -2,7 +2,7 @@
   "status": "PASS",
   "scope": "Committed distribution; no browser or GPU verification",
   "syntax": {
-    "modulesChecked": 50
+    "modulesChecked": 61
   },
   "localReferences": {
     "htmlIds": 60,
@@ -11,8 +11,8 @@
       "demo-detail",
       "play-label"
     ],
-    "moduleImports": 46,
-    "assets": 8
+    "moduleImports": 60,
+    "assets": 9
   },
   "asset": {
     "bytes": 21328124,
@@ -281,9 +281,9 @@
   "worldCoverage": {
     "format": "spawn-world-coverage-check/v1",
     "status": "pass",
-    "sourceFiles": 9,
-    "records": 681,
-    "relations": 47,
+    "sourceFiles": 12,
+    "records": 1428,
+    "relations": 1319,
     "denominators": {
       "blueprints": 100,
       "stages": 325,
@@ -317,6 +317,11 @@
         "4": 21,
         "5": 2
       },
+      "catalogDistricts": 10,
+      "catalogDefinitions": 100,
+      "proposedAgentRoles": 184,
+      "proposedHumanRoles": 97,
+      "proposedStageRoleBindings": 325,
       "namedCampuses": {
         "status": "unknown",
         "gapId": "campus-roster",
@@ -328,9 +333,10 @@
         "count": null
       },
       "topics": {
-        "status": "unknown",
-        "gapId": "topic-taxonomy",
-        "count": null
+        "status": "source-defined-blueprint-taxonomy",
+        "count": 31,
+        "sourceId": "catalogMetadata",
+        "scope": "public-blueprint-definitions"
       },
       "installedRooms": {
         "status": "unknown",
@@ -346,19 +352,9 @@
         "status": "unavailable"
       },
       {
-        "id": "district-membership",
-        "ownerIssue": 830,
-        "status": "unavailable"
-      },
-      {
-        "id": "topic-taxonomy",
-        "ownerIssue": 826,
-        "status": "unavailable"
-      },
-      {
         "id": "resident-role-bindings",
         "ownerIssue": 832,
-        "status": "unavailable"
+        "status": "partial"
       },
       {
         "id": "blueprint-asset-mapping",
@@ -391,12 +387,26 @@
         "status": "partial"
       }
     ],
+    "resolvedGaps": [
+      {
+        "id": "district-membership",
+        "ownerIssue": 830,
+        "status": "resolved-blueprint-scope",
+        "resolutionScope": "public-blueprint-definitions"
+      },
+      {
+        "id": "topic-taxonomy",
+        "ownerIssue": 826,
+        "status": "resolved-blueprint-scope",
+        "resolutionScope": "public-blueprint-definitions"
+      }
+    ],
     "evidence": "Local source consistency and ownership only; no live-world, service or rendering qualification."
   },
   "ownership": {
-    "classified_files": 262,
+    "classified_files": 287,
     "path_rules": 25,
-    "decisions": 32,
+    "decisions": 33,
     "unresolved": 9,
     "baseline_files": 148,
     "baseline_commit": "edb8cf250ac7003b630d1f606ce3bcce4937f767",
@@ -641,13 +651,18 @@
     "result": "PASS",
     "scope": "Pinned browser delivery, current-cursor media access, complete atlas and proposed layout; browser interaction qualified separately"
   },
+  "atlasWorldTests": {
+    "tests": 27,
+    "result": "PASS",
+    "scope": "Exact public source joins, typed definitions/native references/request declarations, fixed proposed placement and directed diagram geometry; browser interaction qualified separately"
+  },
   "worldContractTests": {
     "tests": 81,
     "result": "PASS",
     "scope": "Shared projection, atomic scope/revision handling, public ownership guard and deterministic creative artifacts/events"
   },
   "worldCoverageTests": {
-    "tests": 37,
+    "tests": 43,
     "result": "PASS",
     "scope": "Registered source coverage, identity separation, issue ownership and drift rejection; no installation or live qualification claim"
   },
