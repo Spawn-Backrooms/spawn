@@ -98,7 +98,11 @@ const bytes = (value) => new TextEncoder().encode(value).length;
 /** Room names compare case-insensitively after trimming and NFC normalization:
  * canonically equivalent spellings (composed or decomposed "Café") are one name. */
 export function roomNameKey(name) {
-  return String(name).trim().normalize("NFC").toLowerCase().normalize("NFC");
+  // toLowerCase is not case folding: "STRASSE" and "straße" lower to
+  // different strings, and a word-final sigma lowers to ς while Σ lowers
+  // to σ. Fold those so case variants of one name share a key.
+  return String(name).trim().normalize("NFC").toLowerCase()
+    .replaceAll("ß", "ss").replaceAll("ς", "σ").normalize("NFC");
 }
 
 function check(errors, where, condition, message) {
