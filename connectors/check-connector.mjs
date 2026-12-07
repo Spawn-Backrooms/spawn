@@ -300,7 +300,7 @@ async function discoverConnectorFiles(connectorsDir) {
     // symlinked folder or a missing or non-regular manifest fails the scan.
     if (entry.isSymbolicLink()) {
       const target = await statPath(join(connectorsDir, entry.name)).catch(() => undefined);
-      if (target?.isDirectory()) throw new Error(`connector_entry_symlink:${entry.name}`);
+      if (!target || target.isDirectory()) throw new Error(`connector_entry_symlink:${entry.name}`);
       continue;
     }
     if (!entry.isDirectory()) continue;
