@@ -156,8 +156,16 @@ export const artifact = z.object({
     workflow_id: s.nullable(),
     agent_id: s.nullable(),
     agent_version: pos.nullable(),
-    context_ids: z.array(id),
-    input_artifact_ids: z.array(id),
+    context_ids: z
+      .array(id)
+      .refine((ids) => new Set(ids).size === ids.length, {
+        message: "Duplicate context_id in artifact.provenance.context_ids",
+      }),
+    input_artifact_ids: z
+      .array(id)
+      .refine((ids) => new Set(ids).size === ids.length, {
+        message: "Duplicate artifact_id in artifact.provenance.input_artifact_ids",
+      }),
     execution_mode: z.enum(["none", "injected_test", "live"]),
   }),
   created_at: s,
