@@ -13,13 +13,16 @@ import { TestSql } from "./sql";
 // spawn_read_bull_order appends /bull-order, so "bull-services" must not
 // reach it either: GET /conversations/bull-services/bull-order matches the
 // Bull services discovery route and returns an offers listing (200) instead
-// of the 404 a missing order deserves.
+// of the 404 a missing order deserves. The same holds for
+// "bull-service-hires": GET /conversations/bull-service-hires/bull-order is
+// caught by the same bull-(?:services|service-hires) prefix and lands in the
+// hire-read branch instead of the order route's 404.
 const principal = {
   owner_id: "owner", project_id: "project", bot_id: "bot", installation_id: "sender",
   grant_id: "sender", grant_epoch: 1, room_ids: [], job_ids: [], expires_at_ms: 1900000000000,
   scopes: ["conversations:read", "conversations:write"],
 } as ExternalPrincipal;
-const reserved = ["targets", "bull-capabilities", "bull-services"];
+const reserved = ["targets", "bull-capabilities", "bull-services", "bull-service-hires"];
 
 function host() {
   const sql = new TestSql();
@@ -89,6 +92,18 @@ describe("spawn_read_bull_order route", () => {
     const h = host();
     try {
       await expect(h.readBullOrder({ conversation_id: "bull-services" })).rejects.toBeInstanceOf(z.ZodError);
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      h.sql.db.close();
+    }
+  });
+
+  it("refuses bull-service-hires as a conversation id and makes no request", async () => {
+    const fetch = vi.fn(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetch);
+    const h = host();
+    try {
+      await expect(h.readBullOrder({ conversation_id: "bull-service-hires" })).rejects.toBeInstanceOf(z.ZodError);
       expect(fetch).not.toHaveBeenCalled();
     } finally {
       h.sql.db.close();

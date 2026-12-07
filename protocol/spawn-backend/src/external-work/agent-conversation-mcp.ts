@@ -46,12 +46,14 @@ const TOOL_SCOPES: Readonly<Record<string, readonly string[]>> = {
 };
 
 // GET /conversations/targets and /conversations/bull-capabilities are other
-// routes. Stored conversation ids never take these names. "bull-services" is
-// a route prefix too: GET /conversations/bull-services/bull-order matches
-// the Bull services discovery route, so it must not reach a tool that
-// appends a suffix to the conversation id.
+// routes. Stored conversation ids never take these names. "bull-services" and
+// "bull-service-hires" are route prefixes too: GET
+// /conversations/bull-services/bull-order matches the Bull services discovery
+// route, and GET /conversations/bull-service-hires/bull-order lands in the
+// hire-read branch, so neither must reach a tool that appends a suffix to
+// the conversation id.
 const conversationId = idSchema.refine(
-  (id) => id !== "targets" && id !== "bull-capabilities" && id !== "bull-services",
+  (id) => id !== "targets" && id !== "bull-capabilities" && id !== "bull-services" && id !== "bull-service-hires",
 );
 
 export function registerConversationTools<Result>(
