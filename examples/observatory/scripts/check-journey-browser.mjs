@@ -32,6 +32,7 @@ let browser;
 let server;
 let origin;
 let activePage;
+let sharedPage;
 const contexts = [];
 const scenarios = JSON.parse(await readFile(path.join(root, 'fixtures/creative-work-v1/scenarios.json'), 'utf8')).scenarios;
 const atlas = JSON.parse(await readFile(path.join(root, 'web/fixtures/bull-atlas.v1.json'), 'utf8'));
@@ -64,9 +65,20 @@ async function check(name, run) {
     console.log(`PASS ${name}`);
     return true;
   } catch (error) {
-    record.cases.push({ name, status: 'FAIL', duration_ms: Math.round(performance.now() - started), error: String(error?.stack || error).slice(0, 6000) });
+    const failure = { name, status: 'FAIL', duration_ms: Math.round(performance.now() - started), error: String(error?.stack || error).slice(0, 6000) };
+    record.cases.push(failure);
     console.error(`FAIL ${name}: ${error.message}`);
     try { await screenshot(activePage, `failure-${name}`); } catch { /* Preserve the original failure. */ }
+    // A failed isolated case must not retain a modal/context and block unrelated
+    // cases. Dismiss via the real keyboard handler; never mutate application state.
+    try {
+      if (activePage && activePage !== sharedPage && !activePage.isClosed()) await activePage.context().close();
+      if (sharedPage && !sharedPage.isClosed()) {
+        activePage = sharedPage;
+        for (let attempt = 0; attempt < 5 && await sharedPage.locator('dialog[open]').count(); attempt++) await sharedPage.keyboard.press('Escape');
+        assert.equal(await sharedPage.locator('dialog[open]').count(), 0, 'Failure cleanup must dismiss open modals');
+      }
+    } catch (cleanupError) { failure.cleanup_error = String(cleanupError.message).slice(0, 1000); }
     return false;
   }
 }
@@ -90,7 +102,6 @@ async function open(contextValue, query = '') {
   await page.goto(`${origin}/journey.html${query}`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.spawnJourney?.getState().mode === 'fixture');
   await page.locator('#journey-load').waitFor({ state: 'hidden' });
-  assert.equal(await page.locator('.fixture-badge').innerText(), 'Fixture world');
   return page;
 }
 const state = page => page.evaluate(() => window.spawnJourney.getState());
@@ -147,8 +158,21 @@ async function assertArtifactImages(page, expected) {
     const images = [...document.querySelectorAll('#artifact-preview img')];
     return images.length === count && images.every(image => image.complete && image.naturalWidth === 320 && image.naturalHeight === 180);
   }, expected);
+  for (let index = 0; index < expected; index++) assert.equal(await page.locator('#artifact-preview img').nth(index).isVisible(), true, 'Decoded images must also be visibly presented');
   const descriptions = await page.locator('#artifact-preview img').evaluateAll(images => images.map(image => image.alt));
   assert.ok(descriptions.every(value => value.length > 12), 'All preview images need meaningful semantic descriptions');
+}
+async function waitForRenderIdle(page) {
+  let previous = null, unchanged = 0;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const stats = await page.evaluate(() => window.spawnJourney.getStats());
+    assert.ok(stats?.renderCount > 0, 'Entered-room screenshot requires an actual render');
+    unchanged = stats.renderCount === previous ? unchanged + 1 : 0;
+    if (unchanged >= 3) return;
+    previous = stats.renderCount;
+    await delay(100);
+  }
+  throw new Error('The entered room did not settle for its evidence screenshot');
 }
 
 try {
@@ -176,7 +200,14 @@ try {
   record.browser = await browser.version();
   const desktop = await context();
   const page = await open(desktop);
-  const initialized = await check('desktop actual WebGL and initial inputs', async () => {
+  sharedPage = page;
+  await check('desktop actual WebGL and initial inputs', async () => {
+    const badge = page.locator('.fixture-badge');
+    assert.equal(await badge.isVisible(), true, 'Fixture provenance must be visible');
+    // innerText includes CSS text-transform. Preserve the exact semantic label
+    // while accepting the deliberate uppercase visual treatment.
+    assert.equal((await badge.textContent()).trim(), 'Fixture world');
+    assert.equal((await badge.innerText()).trim().toLowerCase(), 'fixture world');
     await page.waitForFunction(() => window.spawnJourney.getState().renderer === '3d' && window.spawnJourney.getStats()?.renderCount > 0);
     const stats = await page.evaluate(() => window.spawnJourney.getStats());
     record.software_webgl = stats.webgl;
@@ -188,7 +219,8 @@ try {
     await screenshot(page, 'journey-desktop');
     return { renderer: stats.webgl, actual_render_count: stats.renderCount };
   });
-  if (!initialized) throw new Error('Desktop fixture initialization did not qualify');
+  // A WebGL-specific failure remains a failed case, while the already loaded
+  // semantic interface can still supply independent evidence below.
 
   await check('all eight scenarios and all replay checkpoints match shared state', async () => {
     for (const scenario of scenarios) {
@@ -254,9 +286,10 @@ try {
     assert.equal(await outputLink.count(), 1, 'The selected task must link its artifact_id independently of the shared archive');
     await outputLink.click();
     await page.waitForFunction(() => document.querySelector('#artifact-preview pre')?.textContent.includes('fixture'));
+    await page.locator('#artifact-preview pre').waitFor({ state: 'visible' });
     assert.equal((await state(page)).selectedArtifact, ARTIFACT('coverage-audit'));
     const expected = JSON.parse(await readFile(path.join(root, 'fixtures/creative-work-v1/artifacts/coverage-audit.json'), 'utf8'));
-    assert.deepEqual(JSON.parse(await page.locator('#artifact-preview pre').innerText()), expected);
+    assert.deepEqual(JSON.parse(await page.locator('#artifact-preview pre').textContent()), expected);
     await closeArtifact(page);
   });
 
@@ -270,11 +303,12 @@ try {
       assert.equal(room.axes.lifecycle, 'inactive');
       for (const zone of ['work', 'memory']) {
         await selectZone(page, zone);
-        const sourceChannel = await page.locator('#journey-detail').evaluate(detail => [...detail.querySelectorAll('dt')].find(term => term.textContent === 'Source channel')?.nextElementSibling?.textContent);
-        assert.equal(sourceChannel, 'severed');
+        const sourceChannel = page.locator('#journey-detail .facts > div').filter({ has: page.getByText('Source channel', { exact: true }) }).locator('dd');
+        await sourceChannel.waitFor({ state: 'visible' });
+        assert.equal((await sourceChannel.innerText()).trim(), 'severed');
       }
       const detail = await page.locator('#journey-detail').innerText();
-      assert.match(detail, /Live source required/); assert.match(detail, /Inherited authority/); assert.match(detail, /None/);
+      assert.match(detail, /Live source required/i); assert.match(detail, /Inherited authority/i); assert.match(detail, /None/i);
       assert.ok(detail.includes('creative:method:restoration:v1'));
     }
   });
@@ -347,6 +381,11 @@ try {
     await page.waitForFunction(() => window.spawnJourney?.getState().selectedRoom === 'creative:room:grain');
     await page.locator('#enter-room').click();
     assert.equal((await state(page)).interior, true);
+    if ((await state(page)).renderer === '3d') {
+      await page.waitForFunction(() => window.spawnJourney.getStats()?.enteredRoom === 'creative:room:grain');
+      await waitForRenderIdle(page);
+      await screenshot(page, 'journey-grain-interior');
+    }
     await page.locator('#enter-room').click();
     assert.equal((await state(page)).interior, false);
     assert.equal((await state(page)).selectedRoom, ROOM('grain'));
@@ -380,7 +419,13 @@ try {
         assert.deepEqual(ids, blueprint.stages.map(stage => stage.id));
         const text = await page.locator('#atlas-detail').innerText();
         assert.ok(text.includes(blueprint.definition_hash));
-        for (const stage of blueprint.stages) { assert.ok(text.includes(stage.contributor)); assert.ok(text.includes(stage.evidence)); }
+        for (const stage of blueprint.stages) {
+          const row = page.locator(`#atlas-detail ${selector('stage', stage.id)}`);
+          await row.scrollIntoViewIfNeeded();
+          assert.equal(await row.isVisible(), true, `${blueprint.id} ${stage.id} must be visible`);
+          const stageText = await row.innerText();
+          for (const value of [stage.id, stage.contributor, stage.evidence]) assert.ok(stageText.includes(value));
+        }
       }
     }
     assert.deepEqual(atlas.rooms.filter(room => room.stages.length === 5).map(room => room.id).sort(), ['EMBER-51', 'PETTY-25']);
@@ -391,6 +436,7 @@ try {
     await selectScenario(page, 'success'); await seek(page, 8);
     await selectRoom(page, 'grain'); await selectJob(page, 'restoration');
     const before = await projection(page);
+    await page.waitForFunction(() => window.spawnJourney.getState().renderer === '3d');
     await page.locator('#toggle-diagram').click();
     await page.waitForFunction(() => window.spawnJourney.getState().renderer === 'diagram');
     assert.deepEqual(await projection(page), before);
@@ -460,7 +506,7 @@ try {
         ? { status: 403, contentType: 'text/plain', body: 'Preview unavailable' }
         : { status: 200, contentType: 'text/html', body: '<script>window.__unsafe_preview_executed=true</script>' }));
       await selectArtifact(mediaPage, 'corrected-master');
-      await mediaPage.waitForFunction(() => /unavailable|failed|could not|verify|mismatch/i.test(document.getElementById('artifact-preview').textContent));
+      await mediaPage.locator('#artifact-preview').getByText(/unavailable|failed|could not|verify|mismatch/i).first().waitFor({ state: 'visible' });
       assert.equal(await mediaPage.evaluate(() => Boolean(window.__unsafe_preview_executed)), false);
       assert.equal(await mediaPage.locator('#artifact-preview iframe,#artifact-preview object,#artifact-preview embed,#artifact-preview script').count(), 0);
       assert.ok((await mediaPage.locator('#artifact-metadata').innerText()).includes(ARTIFACT('corrected-master')));
@@ -542,8 +588,9 @@ try {
   record.finished_at = new Date().toISOString();
   record.passed = record.cases.filter(item => item.status === 'PASS').length;
   record.failed = record.cases.filter(item => item.status === 'FAIL').length;
+  record.fatal_failures = record.fatal_error ? 1 : 0;
   record.status = record.browser_started && !record.fatal_error && record.failed === 0 && record.cases.length > 0 ? 'PASS' : 'FAIL';
   await writeFile(path.join(output, 'journey-browser.json'), `${JSON.stringify(record, null, 2)}\n`);
-  console.log(JSON.stringify({ status: record.status, cases_passed: record.passed, cases_failed: record.failed, parity_checkpoints: record.parity_checkpoints, output }));
+  console.log(JSON.stringify({ status: record.status, cases_passed: record.passed, cases_failed: record.failed, fatal_failures: record.fatal_failures, parity_checkpoints: record.parity_checkpoints, output }));
   if (record.status !== 'PASS') process.exitCode = 1;
 }

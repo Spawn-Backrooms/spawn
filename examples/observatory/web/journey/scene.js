@@ -365,14 +365,14 @@ function buildJourneyScene({
       const selected = id === selectedRoom;
       object.border.material.color.setHex(selected ? GREEN : id === hoveredRoom ? 0xe3c19c : COPPER);
       object.border.material.opacity = selected ? 1 : 0.66;
-      if (object.title) object.title.material.opacity = enteredRoom || selected ? 1 : 0.90;
+      if (object.title) { object.title.visible = enteredRoom === id; object.title.material.opacity = 1; }
       for (const [zone, station] of object.stations) {
         station.rim.material = selected && zone === selectedZone ? palette.green : palette.copper;
-        if (station.label) { station.label.visible = enteredRoom === id || selected; station.label.material.opacity = selectedZone && selectedZone !== zone ? 0.72 : 1; }
+        if (station.label) { station.label.visible = enteredRoom === id; station.label.material.opacity = selectedZone && selectedZone !== zone ? 0.72 : 1; }
       }
       for (const [port, objectPort] of object.ports) {
         objectPort.marker.material = selected && selectedPort === port ? palette.green : palette.copper;
-        if (objectPort.label) objectPort.label.visible = enteredRoom === id || selected;
+        if (objectPort.label) objectPort.label.visible = enteredRoom === id;
       }
     }
     for (const route of routeObjects) {
@@ -465,8 +465,15 @@ function buildJourneyScene({
     camera.updateMatrixWorld();
     return Object.fromEntries(ROOM_IDS.map(id => {
       const layout = JOURNEY_LAYOUT[id], visible = roomObjects.get(id).group.visible;
+      // Overview names sit beyond the slab, leaving its central work surface
+      // visible. The northern archive uses the open space behind its wall;
+      // the other names use their separate front aprons. Detail controls keep
+      // their original exact world anchors and identity throughout.
+      const nameAnchor = id === 'creative:room:method-destination'
+        ? [0, 3.5, -layout.bounds.depth / 2 - 1.6]
+        : [0, 0.18, layout.bounds.depth / 2 + 1.2];
       return [id, {
-        ...project(localToWorld(id, [0, 0.10, 0]), visible),
+        ...project(localToWorld(id, nameAnchor), visible),
         zones: Object.fromEntries(ZONE_IDS.map(zone => [zone, project(localToWorld(id, layout.zoneAnchors[zone]), visible)])),
         ports: Object.fromEntries(PORT_IDS.map(port => [port, project(localToWorld(id, layout.ports[port].position), visible)])),
       }];

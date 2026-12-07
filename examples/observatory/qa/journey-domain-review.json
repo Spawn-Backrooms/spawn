@@ -37,8 +37,8 @@
       "bytes": 2246
     },
     "web/journey/scene.js": {
-      "sha256": "sha256:a80c4b5acb47d0493905b69477b910ebf5af9f265a01dab76d46c310f02db6e4",
-      "bytes": 35112
+      "sha256": "sha256:aadbdc9a0db85c040aad5c0dcc70f8f1cb4c3c70fb4d775667e683f3d55f5f35",
+      "bytes": 35572
     },
     "web/journey/layout.js": {
       "sha256": "sha256:6e1619a41b16895fa80a52ac59cf1c37e3e2f9bc3fd7f7dfa90ea0efa6d2babb",
@@ -118,5 +118,23 @@
   "limitations": [
     "Source review and targeted pure-data probes do not constitute browser, visual, physical-device, GPU-performance or formal accessibility qualification.",
     "Independent fixture/media review must be supplied separately because this reviewer authored those components."
-  ]
+  ],
+  "visual_followup": {
+    "status": "pending-hosted-screenshot-inspection",
+    "source_delta_reviewed": true,
+    "from_scene_sha256": "sha256:a80c4b5acb47d0493905b69477b910ebf5af9f265a01dab76d46c310f02db6e4",
+    "to_scene_sha256": "sha256:aadbdc9a0db85c040aad5c0dcc70f8f1cb4c3c70fb4d775667e683f3d55f5f35",
+    "implemented_changes": [
+      "Physical room/zone/port label sprites are shown only in the entered room.",
+      "Overview room-name projection points move outside work surfaces; exact zone/port anchors and semantic selections remain unchanged."
+    ],
+    "verification_scope": "Inspected the exact source diff and reversed these changes to reproduce the previous reviewed SHA-256. No other scene source changes were present. The existing seven domain findings remain resolved.",
+    "not_claimed": [
+      "Overview label occlusion/readability acceptance",
+      "Interior label legibility acceptance",
+      "Visual closure of the two pending P2 presentation findings",
+      "New browser pass"
+    ],
+    "required_followup": "Inspect new hosted overview and interior captures at the exact new head before closing visual findings."
+  }
 }
