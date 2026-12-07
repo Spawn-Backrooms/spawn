@@ -18,7 +18,7 @@ const record = { format: 'spawn-reference-browser-qualification/v1', status: 'RU
   workingTreeChanged: Boolean(execFileSync('git', ['status', '--porcelain', '--', '.'], { cwd: root, encoding: 'utf8' }).trim()),
   scope: 'Actual headless Chromium, software WebGL, fixed exported-geometry cameras, viewport emulation and synthetic integrity failures',
   physicalDevice: false, hardwareGPU: false, formalAccessibilityConformance: false, nativeSources: false, productionApproved: false, installed: false,
-  cases: [], screenshots: [], pageErrors: [], externalRequests: [], browserStarted: false };
+  cases: [], screenshots: [], gpuWaits: [], captureTimings: [], cleanupErrors: [], pageErrors: [], externalRequests: [], browserStarted: false };
 const contexts = [], servers = [];
 let browser, origin, cacheOrigin, expected, scene, manifest, proofRecord, browserRecord, activePage;
 const decodeJSON = data => JSON.parse(new TextDecoder().decode(data));
@@ -26,9 +26,14 @@ const state = page => page.evaluate(() => window.spawnReference.getState());
 const stats = page => page.evaluate(() => window.spawnReference.getStats());
 function near(actual, wanted, label) { assert.equal(actual.length, wanted.length, label); assert.ok(actual.every((v, i) => Number.isFinite(v) && Math.abs(v - wanted[i]) <= 1e-6), `${label}: ${JSON.stringify(actual)} versus ${JSON.stringify(wanted)}`); }
 async function check(name, run) {
-  const start = Date.now();
+  const start = Date.now(), firstContext = contexts.length, previousPage = activePage;
   try { const evidence = await run(); record.cases.push({ name, status: 'PASS', durationMs: Date.now() - start, evidence }); console.log(`PASS ${name}`); }
   catch (error) { record.cases.push({ name, status: 'FAIL', durationMs: Date.now() - start, error: String(error.stack || error) }); console.error(`FAIL ${name}: ${error.message}`); if (activePage && !activePage.isClosed()) try { await screenshot(activePage, `failure-${record.cases.length}`); } catch { /* Retain original failure. */ } }
+  finally {
+    // Preserve the diagnostic above before releasing contexts from a failed case.
+    for (const ctx of contexts.slice(firstContext)) try { await ctx.close(); } catch (error) { record.cleanupErrors.push({ case: name, error: String(error.message || error) }); }
+    activePage = previousPage && !previousPage.isClosed() ? previousPage : undefined;
+  }
 }
 async function context(options = {}) {
   const value = await browser.newContext({ viewport: { width: 1440, height: 1000 }, ...options }); contexts.push(value);
@@ -43,12 +48,66 @@ async function open(ctx, query = '', base = origin) {
   await page.waitForFunction(() => ['ready', 'error'].includes(window.spawnReference?.getState().status), null, { timeout: 90000 });
   assert.equal((await state(page)).status, 'ready'); return page;
 }
-async function rendered(page, view, after = -1) {
-  await page.waitForFunction(({ view, after }) => {
-    const state = window.spawnReference?.getState(), stats = window.spawnReference?.getStats();
-    const host = document.getElementById('reference-world');
-    return state?.status === 'ready' && state.renderer === '3d' && stats?.frame?.view === view && stats.renderCount > after && stats.canvasCount === 1 && host?.dataset.ready === 'true' && host.dataset.camera === view;
-  }, { view, after }, { timeout: 90000 });
+function remaining(deadline) {
+  const value = deadline - Date.now();
+  assert.ok(value > 0, 'The shared 90000ms render/GPU readiness deadline expired'); return value;
+}
+async function rendered(page, view, after = -1, deadline = Date.now() + 90000) {
+  const started = Date.now(), entry = { view, after, deadlineMs: 90000, status: 'RUNNING' }; record.gpuWaits.push(entry);
+  let timer, gpuStarted;
+  try {
+    await page.waitForFunction(({ view, after }) => {
+      const state = window.spawnReference?.getState(), stats = window.spawnReference?.getStats();
+      const host = document.getElementById('reference-world');
+      return state?.status === 'ready' && state.renderer === '3d' && stats?.frame?.view === view && stats.renderCount > after && stats.canvasCount === 1 && host?.dataset.ready === 'true' && host.dataset.camera === view;
+    }, { view, after }, { timeout: remaining(deadline) });
+    entry.jsReadyMs = Date.now() - started; gpuStarted = Date.now();
+    const timeoutMs = remaining(deadline);
+    const completion = page.evaluate(async ({ view, timeoutMs }) => {
+      const started = performance.now(), deadline = started + timeoutMs;
+      const host = document.getElementById('reference-world'), canvas = host?.querySelector('canvas');
+      if (!canvas || canvas.getBoundingClientRect().width <= 0 || canvas.getBoundingClientRect().height <= 0) throw new Error('GPU readiness requires the existing visible scene canvas');
+      const gl = canvas.getContext('webgl2');
+      if (!gl || typeof gl.fenceSync !== 'function') throw new Error('GPU readiness requires the existing WebGL2 context');
+      const snapshot = () => {
+        if (gl.isContextLost()) throw new Error('WebGL context lost while waiting for GPU completion');
+        const state = window.spawnReference.getState(), stats = window.spawnReference.getStats();
+        if (!canvas.isConnected || host.querySelector('canvas') !== canvas || stats.canvasCount !== 1 || state.status !== 'ready' || state.renderer !== '3d' || state.view !== view || stats.frame?.view !== view || host.dataset.ready !== 'true' || host.dataset.camera !== view) throw new Error('The qualified visible frame changed while waiting for GPU completion');
+        return { view, mode: state.mode, renderInputDigest: state.renderInputDigest, browserInputDigest: state.browserInputDigest, cameraDigest: state.cameraDigest,
+          frameCount: stats.renderCount, canvas: { width: canvas.width, height: canvas.height }, camera: stats.frame.camera, layers: stats.frame.layers };
+      };
+      let sync, identity, signature, fences = 0;
+      try {
+        while (true) {
+          if (performance.now() >= deadline) throw new Error('GPU completion exceeded the shared render-ready deadline');
+          const current = snapshot(), currentSignature = JSON.stringify(current);
+          if (currentSignature !== signature) {
+            if (sync) gl.deleteSync(sync);
+            identity = current; signature = currentSignature;
+            sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); fences++;
+            if (!sync) throw new Error('WebGL failed to create the frame completion fence');
+            gl.flush();
+          }
+          const result = gl.clientWaitSync(sync, 0, 0);
+          if (result === gl.WAIT_FAILED) throw new Error('WebGL frame completion fence returned WAIT_FAILED');
+          if (result === gl.ALREADY_SIGNALED || result === gl.CONDITION_SATISFIED) {
+            const latest = snapshot();
+            if (JSON.stringify(latest) === signature) return { durationMs: performance.now() - started, fences, frame: identity };
+            continue;
+          }
+          if (result !== gl.TIMEOUT_EXPIRED) throw new Error('WebGL frame completion fence returned an unknown status');
+          await new Promise(resolve => setTimeout(resolve, 16));
+        }
+      } finally { if (sync) gl.deleteSync(sync); }
+    }, { view, timeoutMs });
+    // page.evaluate has no default operation timeout. The Node deadline also
+    // bounds a blocked renderer, independently of the cooperative browser poll.
+    const completed = await Promise.race([completion, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('The shared 90000ms render/GPU readiness deadline expired')), remaining(deadline)); })]);
+    entry.status = 'PASS'; entry.gpuWaitMs = completed.durationMs; entry.fences = completed.fences; entry.frame = completed.frame;
+    console.log(`GPU_READY ${view} frame=${completed.frame.frameCount} waitMs=${Math.round(completed.durationMs)} fences=${completed.fences}`);
+  } catch (error) {
+    entry.status = 'FAIL'; entry.error = String(error.message || error); entry.gpuWaitMs = gpuStarted ? Date.now() - gpuStarted : null; throw error;
+  } finally { clearTimeout(timer); entry.totalMs = Date.now() - started; }
 }
 async function imagesReady(page, view = null) {
   const expectedView = view || (await state(page)).view;
@@ -61,8 +120,24 @@ async function chooseView(page, view) {
   assert.equal((await state(page)).cameraDigest, expected.cameraDigests[view]);
   assert.equal(await page.locator(`button[data-view="${view}"]`).getAttribute('aria-pressed'), 'true');
 }
+async function chooseMode(page, mode) {
+  const current = await state(page), before = (await stats(page)).renderCount;
+  const changed = current.mode !== mode;
+  if (changed) await page.locator(`button[data-mode="${mode}"]`).click();
+  const deadline = Date.now() + 90000;
+  await page.waitForFunction(mode => { const state = window.spawnReference?.getState(); return state?.status === 'ready' && state.mode === mode; }, mode, { timeout: remaining(deadline) });
+  const selected = await state(page);
+  if (selected.renderer === '3d' && mode !== 'reference') await rendered(page, selected.view, changed ? before : -1, deadline);
+  else await page.waitForFunction(() => ['reference-image', 'candidate-image'].every(id => { const image = document.getElementById(id); return image.complete && image.naturalWidth > 0; }), null, { timeout: Math.min(25000, remaining(deadline)) });
+  assert.equal((await state(page)).mode, mode);
+}
 async function screenshot(page, name) {
-  const file = `${name}.png`, target = path.join(output, file); await page.screenshot({ path: target, fullPage: true });
+  const file = `${name}.png`, target = path.join(output, file), started = Date.now();
+  const timing = { name, timeoutMs: 25000, status: 'RUNNING' }; record.captureTimings.push(timing);
+  console.log(`CAPTURE_START ${name} timeoutMs=25000`);
+  try { await page.screenshot({ path: target, fullPage: true, timeout: 25000 }); timing.status = 'PASS'; }
+  catch (error) { timing.status = 'FAIL'; timing.error = String(error.message || error); throw error; }
+  finally { timing.durationMs = Date.now() - started; console.log(`CAPTURE_${timing.status} ${name} durationMs=${timing.durationMs}`); }
   const payload = await readFile(target); record.screenshots.push({ file, bytes: payload.length, sha256: await sha256Hex(payload), viewport: page.viewportSize(), state: await state(page), frame: (await stats(page)).frame });
 }
 async function assertIdentity(page) {
@@ -116,7 +191,7 @@ try {
     assert.ok(gl); record.softwareWebGL = gl; return value;
   });
   await check('all four fixed cameras render exact transforms and retain their bindings', async () => {
-    await page.locator('button[data-mode="candidate"]').click(); const result = [];
+    await chooseMode(page, 'candidate'); const result = [];
     for (const view of CAMERA_VIEWS) {
       await chooseView(page, view); const value = await stats(page);
       near(value.frame.camera.position, scene.cameras[view].position, `${view} position`); near(value.frame.camera.target, scene.cameras[view].target, `${view} target`);
@@ -146,14 +221,14 @@ try {
     return layout;
   });
   await check('world and room comparisons retain unchanged approved references beside actual geometry', async () => {
-    await page.locator('button[data-mode="compare"]').click();
+    await chooseMode(page, 'compare');
     for (const view of ['world', 'room']) {
       await chooseView(page, view); await assertActiveImages(page, view); assert.equal(await page.locator('#reference-image').isVisible(), true);
       assert.equal(await page.locator('#reference-world canvas').isVisible(), true); await screenshot(page, `reference-comparison-${view}`);
     }
   });
   await check('keyboard camera controls and reset restore the fixed camera without changing source identity', async () => {
-    await page.locator('button[data-mode="candidate"]').click(); await chooseView(page, 'room');
+    await chooseMode(page, 'candidate'); await chooseView(page, 'room');
     const canvas = page.locator('#reference-world canvas'), before = (await stats(page)).renderCount;
     await canvas.focus(); await page.keyboard.press('ArrowRight'); await rendered(page, 'room', before);
     assert.notDeepEqual((await stats(page)).frame.camera.position, scene.cameras.room.position);
@@ -163,7 +238,7 @@ try {
     assert.equal((await state(page)).view, 'interior'); await assertIdentity(page);
   });
   await check('view modes and independent link layers retain readable controls and route state', async () => {
-    for (const mode of ['reference', 'candidate', 'compare']) { await page.locator(`button[data-mode="${mode}"]`).click(); assert.equal((await state(page)).mode, mode); }
+    for (const mode of ['reference', 'candidate', 'compare']) { await chooseMode(page, mode); assert.equal((await state(page)).mode, mode); }
     await page.locator('#layer-work').uncheck(); await page.locator('#layer-economy').uncheck();
     await page.waitForFunction(() => { const layers = window.spawnReference.getStats().frame?.layers; return layers && !layers.work && !layers.economy; });
     assert.equal(new URL(page.url()).searchParams.get('work'), '0'); assert.equal(new URL(page.url()).searchParams.get('economy'), '0');
@@ -247,8 +322,8 @@ try {
   try { await browser?.close(); } catch { /* Preserve original result. */ }
   for (const server of servers) await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); });
   record.finishedAt = new Date().toISOString(); record.passed = record.cases.filter(item => item.status === 'PASS').length; record.failed = record.cases.filter(item => item.status === 'FAIL').length;
-  record.status = record.fatalError || record.failed || !record.browserStarted ? 'FAIL' : 'PASS';
+  record.status = record.fatalError || record.failed || record.cleanupErrors.length || !record.browserStarted ? 'FAIL' : 'PASS';
   await writeFile(path.join(output, 'reference-browser.json'), JSON.stringify(record, null, 2) + '\n');
-  console.log(JSON.stringify({ status: record.status, passed: record.passed, failed: record.failed, screenshots: record.screenshots.length, output }));
+  console.log(JSON.stringify({ status: record.status, passed: record.passed, failed: record.failed, cleanupFailures: record.cleanupErrors.length, screenshots: record.screenshots.length, output }));
   if (record.status !== 'PASS') process.exitCode = 1;
 }

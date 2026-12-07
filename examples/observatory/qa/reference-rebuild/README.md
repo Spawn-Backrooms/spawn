@@ -51,6 +51,8 @@ Cached-return qualification uses a separate local document-cache fixture and req
 
 The runner records exact source identity, input digests, current render mode, fixed camera/instance/route measurements, screenshots and individual outcomes. The production review page and publication remain distinct from this local hosted-CI browser evidence. Software rendering and responsive viewport emulation do not establish physical touch-device, hardware-GPU, formal assistive-technology or native production acceptance.
 
+The [browser timing record](browser-timing.md) retains two failed screenshot/dispatch attempts and explains the harness correction: explicit GPU completion within the existing render deadline, sequenced mode changes, separate timing evidence and per-check context cleanup. All 18 functional/evidence groups and the existing capture/interaction limits remain required. A submitted draw command alone does not establish a completed GPU frame.
+
 ## Publication
 
 Publish source through the existing draft PR, preserving its history. Add immutable Git blobs, construct one tree on the current base tree, create one signed-off child commit, and advance the feature branch with an expected-head lease. Never replace the branch with an older recovered snapshot. Existing original assets and the three committed cached-Back/focus fixes remain unchanged.
