@@ -1,0 +1,645 @@
+{
+  "format": "observatory-atlas-browser/v1",
+  "status": "PASS",
+  "scope": "Actual headless Chromium; pinned public catalogue definitions and proposed layout; software WebGL and viewport emulation",
+  "started_at": "2026-12-07T05:03:01.979Z",
+  "node": "v24.22.3",
+  "head": "d294dce59d954369d8fb7a9dbf06cb35e9d7ce72",
+  "working_tree_changed": false,
+  "browser_started": true,
+  "physical_device": false,
+  "hardware_gpu": false,
+  "installed_native_sources": false,
+  "live_actions": false,
+  "formal_accessibility_conformance": false,
+  "inputs": {
+    "web/atlas/app.js": "c0be006ba0bfe6aa778e705d58792da7d5ddf4d6db14eb453c40465722d253cd",
+    "web/atlas/atlas.css": "07ca24d4631e39cb5cd7ff42538c80c4e30a4c0d158a0dd12ee5663b96c1fb67",
+    "web/atlas/catalog.js": "22a9ab5d1c50242d316403a5b32ed2467b8d00191f8d7b8a0a04bde9352ba4ab",
+    "web/atlas/diagram.js": "794f96cdae2ceeb8f28dcc1c6f3e4b701369be7fd21d97c837207ec20c3412d0",
+    "web/atlas/layout.js": "4b99ee55e5e5b43582ee97011a440a137df907e4e75298271878b2eb3876fbfa",
+    "web/atlas/projection.js": "7d4b4359301f007157eaf662b6eb68fb67474705f1e00bca830eb9b5b05da3b6",
+    "web/atlas/scene.js": "54a9bb051551fa3133d41877b5448fb23730e9ed044d5599b637dbf09886d78c",
+    "web/contracts/index.js": "74eed7d5eeca30edbcf016b8e75a2ebef48f567d16c44a8bfd694ccea20a9fdc",
+    "web/contracts/sha256.js": "0f431cd1d3d3986788c33776e3e424bb09b8c4bca8af96adf14f7a351028a879",
+    "web/contracts/types.d.ts": "1b7cea9b5a4de2e0c15c296ea7da39bd461a34398ab81207247f48faf37adc80",
+    "web/contracts/world-contract.js": "251542e110ac27ecd352b9f2ec34c730a95ba7ed0e10ed713b99f2c3c3b2b759",
+    "web/contracts/world-event.schema.json": "22c09c3d8938ad309ebf94f5f3f83a62adaaf2b404a6abe008c09e680dd6503f",
+    "web/contracts/world-selectors.js": "ced2273ffb2d49e312d4711023eb278c81dd77cb93b3adaaa198ca285f5a31e8",
+    "web/contracts/world-snapshot.schema.json": "ba713301d85cb029d21021500e1ee9eb8e6e3a6b87cb3b82625ac1fcec59369e",
+    "web/contracts/world-state.js": "94ab71566edb35f5b967f4e85bf6ca050e750b33b405fee2d2dfbd670045c657",
+    "web/vendor/BufferGeometryUtils.js": "248b3e8420bd3de805ca01845c1b0cc62aa2766f3c56bdcead265e306f8e715c",
+    "web/vendor/GLTFLoader.js": "2904f2823e23d5bc1d64512bf4c0d777ac44d728d47c34a9e3d48ce8ef6b761d",
+    "web/vendor/MESHOPT-LICENSE.txt": "d1bc307ff896c7fc65e3ff4823cc478194f7a5bc6436f99534ebede4d9e2017a",
+    "web/vendor/OrbitControls.js": "06864a0fcb647730bfbc690b6c25a121199d716a3e299a40158509cbd247c3bf",
+    "web/vendor/RoomEnvironment.js": "faf5469bea1b9961e4b82d1da6a1671ec16137b6cc5b482a6d75a64a05bdc903",
+    "web/vendor/THREE-LICENSE.txt": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601",
+    "web/vendor/meshopt_decoder.module.js": "784315b6959c85459eab77f51776158cc381d7e7d77b919ff7c4935f088a7c5c",
+    "web/vendor/three.core.js": "eb077d2417f61d3e6d9264c317cabc4ea35769ed6b0ab533067292a550784c20",
+    "web/vendor/three.module.js": "c8211c69345d2e9949dc7a8ac969380497aa0600a5a8ac6a459c8cd02dd9cb8a",
+    "web/atlas.html": "62cba8c875217ac94c45b316664915a77a29f412c9ad831f111c4991ef2406d4",
+    "web/style.css": "0c155bd3d61a612a97dea6df0741ef4c0a74807213ad6525bfa4cb2653fb8d33",
+    "web/journey/atlas.js": "deaa3eadb64263c7c5979b05685f07d9ce26e6616e25a3412376d13ca08eab1b",
+    "web/fixtures/bull-atlas.v1.json": "d082d0d3ba70e628c5e2f91ac42e6ecbf506febd22d2bb6ebd719afc0993ad0c",
+    "web/fixtures/atlas-metadata.v1.json": "4ce5e867a7b788e53c2ddc2fe8e635c5225e1a3f088158ba6eb04bfb4639215b",
+    "web/catalog/pins.js": "b287f01a8546a6d30bbd4ab520da37e4ae4920aa57d2218f0375bbbe712bb5b6",
+    "web/catalog/loader.js": "c556fa5084971d1c786018dee93242e482d85741a19f10869cddd7af0ce10b11",
+    "web/catalog/blueprint-use.js": "43554de414db656d77d52630ce75dfd7aa912a2e9d7ee36b4a18a87346644e3b",
+    "web/catalog/blueprint-use.v1.json": "d36982f9f5f05c8b0cfb8824dec0a0d20e5729d9e4cb2562faae352fb781bdb1",
+    "scripts/serve.mjs": "eeb5ac7940763c0e11d54b93b00621c2b3ba02e42061885f3bd3fe62eed15d57",
+    "scripts/check-atlas-browser.mjs": "7d62b481433b696f6fd09841eaad2effb2078e67182edebabb295ded753fe101"
+  },
+  "cases": [
+    {
+      "name": "desktop renders the complete proposed atlas in actual software WebGL",
+      "status": "PASS",
+      "duration_ms": 1802,
+      "detail": {
+        "source": {
+          "blueprints": 100,
+          "nativeReferences": 8,
+          "stages": 325,
+          "requests": 101,
+          "blueprintRequests": 78,
+          "nativeRequests": 23,
+          "districtMemberships": 100,
+          "topicMemberships": 100,
+          "editorialDistricts": 10,
+          "topics": 31,
+          "proposedAgentRoles": 184,
+          "proposedHumanRoles": 97,
+          "namedCampuses": null,
+          "installedRooms": null
+        },
+        "scene": {
+          "renderer": "Three.js r180",
+          "representation": "proposed-blueprint-envelopes",
+          "layoutVersion": "atlas-archipelago/v1",
+          "webgl": {
+            "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+            "renderer": "WebKit WebGL",
+            "vendor": "WebKit",
+            "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "unmaskedVendor": "Google Inc. (Google)"
+          },
+          "sourceNodes": 108,
+          "blueprintNodes": 100,
+          "nativeReferences": 8,
+          "visibleNodes": 108,
+          "declaredRequests": 101,
+          "selectedRequests": 5,
+          "renderedRequests": 5,
+          "selectedId": "blueprint:SPLICE-01",
+          "attention": {
+            "kind": "world",
+            "id": null
+          },
+          "view": "isometric",
+          "zoom": 1,
+          "renderCount": 2,
+          "lastRenderMs": 0.7,
+          "drawCalls": 21,
+          "triangles": 20604,
+          "geometries": 9,
+          "textures": 0,
+          "pixelRatio": 1,
+          "continuousAnimation": false,
+          "contextLost": false,
+          "disposed": false,
+          "installed": false
+        },
+        "labels": {
+          "layer": {
+            "left": 270,
+            "top": 72,
+            "right": 1090,
+            "bottom": 932
+          },
+          "labels": [
+            {
+              "id": "blueprint:SPLICE-01",
+              "selected": true,
+              "fontSize": "12px",
+              "left": 494,
+              "top": 477,
+              "right": 580.8125,
+              "bottom": 511
+            },
+            {
+              "id": "district:stage",
+              "selected": false,
+              "fontSize": "11px",
+              "left": 639,
+              "top": 489,
+              "right": 757.21875,
+              "bottom": 523
+            },
+            {
+              "id": "district:evidence",
+              "selected": false,
+              "fontSize": "11px",
+              "left": 712,
+              "top": 532,
+              "right": 854.40625,
+              "bottom": 566
+            },
+            {
+              "id": "district:learning",
+              "selected": false,
+              "fontSize": "11px",
+              "left": 687,
+              "top": 630,
+              "right": 829.921875,
+              "bottom": 664
+            },
+            {
+              "id": "district:food",
+              "selected": false,
+              "fontSize": "11px",
+              "left": 485,
+              "top": 605,
+              "right": 599.890625,
+              "bottom": 639
+            },
+            {
+              "id": "district:places",
+              "selected": false,
+              "fontSize": "11px",
+              "left": 419,
+              "top": 523,
+              "right": 530.421875,
+              "bottom": 557
+            },
+            {
+              "id": "district:sport",
+              "selected": false,
+              "fontSize": "11px",
+              "left": 425,
+              "top": 436,
+              "right": 526.4375,
+              "bottom": 470
+            },
+            {
+              "id": "district:engineering",
+              "selected": false,
+              "fontSize": "11px",
+              "left": 545,
+              "top": 393,
+              "right": 694.640625,
+              "bottom": 427
+            },
+            {
+              "id": "district:commerce",
+              "selected": false,
+              "fontSize": "11px",
+              "left": 724,
+              "top": 436,
+              "right": 868.734375,
+              "bottom": 470
+            },
+            {
+              "id": "native-references",
+              "selected": false,
+              "fontSize": "11px",
+              "left": 864,
+              "top": 556,
+              "right": 986.234375,
+              "bottom": 590
+            }
+          ],
+          "minimumGap": 7
+        }
+      }
+    },
+    {
+      "name": "all 100 rendered blueprint inspectors preserve every ordered stage and exact declaration",
+      "status": "PASS",
+      "duration_ms": 10223,
+      "detail": {
+        "blueprints": 100,
+        "stages": 325,
+        "unique_request_declarations": 101,
+        "classification": "Source definitions and proposed roles; no execution acceptance claim"
+      }
+    },
+    {
+      "name": "native references preserve exact room identities and directed blueprint handoffs",
+      "status": "PASS",
+      "duration_ms": 1228,
+      "detail": {
+        "native_references": 8,
+        "clips_incoming_declarations": 4
+      }
+    },
+    {
+      "name": "district search and workflow filters preserve the complete cohort and fixed anchors",
+      "status": "PASS",
+      "duration_ms": 3960,
+      "detail": {
+        "district_counts": {
+          "visual": 14,
+          "stage": 12,
+          "evidence": 9,
+          "learning": 10,
+          "play": 10,
+          "food": 8,
+          "places": 9,
+          "sport": 5,
+          "engineering": 11,
+          "commerce": 12
+        },
+        "source_positions_unchanged": true
+      }
+    },
+    {
+      "name": "a selected definition outside filters stays inspectable and can be revealed",
+      "status": "PASS",
+      "duration_ms": 1024
+    },
+    {
+      "name": "keyboard selection history and typed deep links retain identity and layout",
+      "status": "PASS",
+      "duration_ms": 945
+    },
+    {
+      "name": "zoom controls move closer and farther consistently in WebGL and diagram views",
+      "status": "PASS",
+      "duration_ms": 2791
+    },
+    {
+      "name": "explicit diagram route avoids WebGL imports and retains directed request geometry",
+      "status": "PASS",
+      "duration_ms": 1240,
+      "detail": {
+        "rendered_declarations": 5,
+        "no_webgl_imports": true,
+        "edges": [
+          {
+            "id": "request:BEATMAP-21/1",
+            "sourceId": "blueprint:BEATMAP-21",
+            "targetId": "blueprint:SPLICE-01",
+            "length": 23.309524536132812,
+            "start": [
+              -103.18460845947266,
+              -53.44618606567383
+            ],
+            "end": [
+              -103.18460845947266,
+              -30.553815841674805
+            ],
+            "marker": "url(#atlas-request-arrow)",
+            "markerPaint": "rgb(76, 255, 169)"
+          },
+          {
+            "id": "request:CHIMERA-00/2",
+            "sourceId": "blueprint:CHIMERA-00",
+            "targetId": "blueprint:SPLICE-01",
+            "length": 169.7772216796875,
+            "start": [
+              42.98176574707031,
+              69.96578979492188
+            ],
+            "end": [
+              -97.92595672607422,
+              -24.583166122436523
+            ],
+            "marker": "url(#atlas-request-arrow)",
+            "markerPaint": "rgb(76, 255, 169)"
+          },
+          {
+            "id": "request:GRAIN-02/1",
+            "sourceId": "blueprint:GRAIN-02",
+            "targetId": "blueprint:SPLICE-01",
+            "length": 38.38357162475586,
+            "start": [
+              -70.09642028808594,
+              -54.84389114379883
+            ],
+            "end": [
+              -99.32330322265625,
+              -30.407772064208984
+            ],
+            "marker": "url(#atlas-request-arrow)",
+            "markerPaint": "rgb(76, 255, 169)"
+          },
+          {
+            "id": "request:RUSHES-03/1",
+            "sourceId": "blueprint:RUSHES-03",
+            "targetId": "blueprint:SPLICE-01",
+            "length": 9.496417045593262,
+            "start": [
+              -94.19294738769531,
+              -36.47188186645508
+            ],
+            "end": [
+              -100.87353515625,
+              -30.558025360107422
+            ],
+            "marker": "url(#atlas-request-arrow)",
+            "markerPaint": "rgb(76, 255, 169)"
+          },
+          {
+            "id": "request:SPLICE-01/1",
+            "sourceId": "blueprint:SPLICE-01",
+            "targetId": "native:CLIPS-00",
+            "length": 240.1699676513672,
+            "start": [
+              -97.83902740478516,
+              -28.2669734954834
+            ],
+            "end": [
+              128.8628387451172,
+              -107.36727905273438
+            ],
+            "marker": "url(#atlas-request-arrow)",
+            "markerPaint": "rgb(76, 255, 169)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "graphics failure keeps the complete semantic atlas and exact workflows usable",
+      "status": "PASS",
+      "duration_ms": 1094
+    },
+    {
+      "name": "initial source failure rejects replacement metadata and Retry restores verified content",
+      "status": "PASS",
+      "duration_ms": 527
+    },
+    {
+      "name": "unsupported saved layouts and aliased node IDs never select replacement identities",
+      "status": "PASS",
+      "duration_ms": 718
+    },
+    {
+      "name": "portrait reduced-motion layout retains separated labels and keyboard source inspection",
+      "status": "PASS",
+      "duration_ms": 2000,
+      "detail": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "initial_labels": {
+          "layer": {
+            "left": 0,
+            "top": 104,
+            "right": 390,
+            "bottom": 592.515625
+          },
+          "labels": [
+            {
+              "id": "blueprint:SPLICE-01",
+              "selected": true,
+              "fontSize": "11px",
+              "left": 86,
+              "top": 344,
+              "right": 167.421875,
+              "bottom": 380
+            },
+            {
+              "id": "district:learning",
+              "selected": false,
+              "fontSize": "11px",
+              "left": 161,
+              "top": 410,
+              "right": 303.921875,
+              "bottom": 446
+            },
+            {
+              "id": "district:engineering",
+              "selected": false,
+              "fontSize": "11px",
+              "left": 91,
+              "top": 298,
+              "right": 240.640625,
+              "bottom": 334
+            }
+          ],
+          "minimumGap": 10
+        },
+        "final_labels": {
+          "layer": {
+            "left": 0,
+            "top": -252,
+            "right": 390,
+            "bottom": 236.515625
+          },
+          "labels": [
+            {
+              "id": "district:visual",
+              "selected": false,
+              "fontSize": "11px",
+              "left": 76,
+              "top": -17,
+              "right": 196.265625,
+              "bottom": 19
+            },
+            {
+              "id": "native-references",
+              "selected": false,
+              "fontSize": "11px",
+              "left": 251,
+              "top": 19,
+              "right": 373.234375,
+              "bottom": 55
+            },
+            {
+              "id": "blueprint:EMBER-51",
+              "selected": true,
+              "fontSize": "11px",
+              "left": 83,
+              "top": 47,
+              "right": 157.8125,
+              "bottom": 83
+            }
+          ],
+          "minimumGap": 28
+        },
+        "dimensions": {
+          "width": 390,
+          "scrollWidth": 390
+        }
+      }
+    },
+    {
+      "name": "short desktop viewport keeps all results and the source footer reachable",
+      "status": "PASS",
+      "duration_ms": 593,
+      "detail": {
+        "viewport": {
+          "width": 1440,
+          "height": 720
+        },
+        "final_result_bounds": {
+          "x": 12,
+          "y": 523.78125,
+          "width": 245,
+          "height": 60
+        },
+        "source_note_bounds": {
+          "x": 0,
+          "y": 588.78125,
+          "width": 269,
+          "height": 63
+        }
+      }
+    },
+    {
+      "name": "read-only qualification has no unhandled errors outbound services or mutating requests",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "screenshots": [
+    "atlas-desktop-overview.png",
+    "atlas-definition-workflow.png",
+    "atlas-native-reference.png",
+    "atlas-district.png",
+    "atlas-offscreen-selection.png",
+    "atlas-diagram.png",
+    "atlas-graphics-fallback.png",
+    "atlas-portrait-reduced-motion.png",
+    "atlas-short-desktop.png"
+  ],
+  "viewports": [
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "reducedMotion": "reduce",
+      "isMobile": true,
+      "hasTouch": true
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 720
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    }
+  ],
+  "page_errors": [],
+  "external_requests": [],
+  "mutating_requests": [],
+  "ui_checked_blueprints": 100,
+  "ui_checked_stages": 325,
+  "ui_checked_request_declarations": 101,
+  "ui_checked_native_references": 8,
+  "playwright": "1.62.1",
+  "browser": "151.0.7922.34",
+  "software_webgl": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "renderer": "WebKit WebGL",
+    "vendor": "WebKit",
+    "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "unmaskedVendor": "Google Inc. (Google)"
+  },
+  "finished_at": "2026-12-07T05:03:31.030Z",
+  "passed": 14,
+  "failed": 0,
+  "fatal_failures": 0
+}

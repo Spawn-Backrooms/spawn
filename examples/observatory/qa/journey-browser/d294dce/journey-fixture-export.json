@@ -1,0 +1,2328 @@
+{
+  "format": "spawn-observatory.fixture-view/v1",
+  "mode": "fixture",
+  "scenario": "cancelled-obligation",
+  "cursor": 5,
+  "selection": {
+    "room": "creative:room:grain",
+    "zone": "work",
+    "port": "GOV",
+    "task": "creative:original:restoration",
+    "artifact": null
+  },
+  "representation": "proposed-fixture-architecture",
+  "world": {
+    "schema_version": "spawn-observatory.world/v1",
+    "mode": "fixture",
+    "snapshot_id": "creative:snapshot:cancelled-obligation:0",
+    "visibility_scope_ref": {
+      "id": "creative:scope:viewer",
+      "revision": "1"
+    },
+    "as_of": "2026-01-01T00:00:21.000Z",
+    "completeness": "complete",
+    "source_revisions": [
+      {
+        "source_id": "creative-fixture-v1",
+        "revision": "r5",
+        "cursor": {
+          "sequence": 5,
+          "token": "creative:cancelled-obligation:5"
+        },
+        "evidence_class": "synthetic",
+        "availability": "available",
+        "freshness": "current"
+      },
+      {
+        "source_id": "creative-atlas-v1",
+        "revision": "atlas-pinned-1",
+        "cursor": {
+          "sequence": 0,
+          "token": "atlas:0"
+        },
+        "evidence_class": "synthetic",
+        "availability": "available",
+        "freshness": "current"
+      }
+    ],
+    "entities": [
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "owner",
+          "id": "creative:owner:studio"
+        },
+        "revision": "1",
+        "label": "Synthetic studio owner",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:owner:studio",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "controlling_identity": "creative:principal:studio"
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "owner",
+          "id": "creative:owner:craft"
+        },
+        "revision": "1",
+        "label": "Synthetic craft owner",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:owner:craft",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "controlling_identity": "creative:principal:craft"
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "owner",
+          "id": "creative:owner:delivery"
+        },
+        "revision": "1",
+        "label": "Synthetic delivery owner",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:owner:delivery",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "controlling_identity": "creative:principal:delivery"
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "room",
+          "id": "creative:room:commissioner"
+        },
+        "revision": "1",
+        "label": "Commissioning workroom",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": "creative:room:commissioner",
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "owner",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "owner",
+              "id": "creative:owner:studio"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:room:commissioner",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "known",
+          "visibility": "scoped",
+          "lifecycle": "active",
+          "connectivity": "connected",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "purpose": "commissioner",
+          "installed": false,
+          "live_registration": false,
+          "method_import_status": "not_applicable",
+          "source_access": "fixture_only",
+          "inherited_authority": []
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "room",
+          "id": "creative:room:splice"
+        },
+        "revision": "1",
+        "label": "SPLICE-01 · fixture shot planner",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": "SPLICE-01",
+          "room_id": "creative:room:splice",
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "owner",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "owner",
+              "id": "creative:owner:studio"
+            }
+          },
+          {
+            "role": "blueprint",
+            "target": {
+              "source_id": "creative-atlas-v1",
+              "kind": "room_blueprint",
+              "id": "SPLICE-01"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:room:splice",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "known",
+          "visibility": "scoped",
+          "lifecycle": "active",
+          "connectivity": "connected",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "purpose": "splice",
+          "installed": false,
+          "live_registration": false,
+          "method_import_status": "not_applicable",
+          "source_access": "fixture_only",
+          "inherited_authority": []
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "room",
+          "id": "creative:room:grain"
+        },
+        "revision": "1",
+        "label": "GRAIN-02 · fixture restoration workshop",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": "GRAIN-02",
+          "room_id": "creative:room:grain",
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "owner",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "owner",
+              "id": "creative:owner:craft"
+            }
+          },
+          {
+            "role": "blueprint",
+            "target": {
+              "source_id": "creative-atlas-v1",
+              "kind": "room_blueprint",
+              "id": "GRAIN-02"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:room:grain",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "known",
+          "visibility": "scoped",
+          "lifecycle": "active",
+          "connectivity": "connected",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "purpose": "grain",
+          "installed": false,
+          "live_registration": false,
+          "method_import_status": "not_applicable",
+          "source_access": "fixture_only",
+          "inherited_authority": []
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "room",
+          "id": "creative:room:clips"
+        },
+        "revision": "1",
+        "label": "CLIPS-00 · fixture output room",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": "creative:room:clips",
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "owner",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "owner",
+              "id": "creative:owner:delivery"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:room:clips",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "known",
+          "visibility": "scoped",
+          "lifecycle": "active",
+          "connectivity": "connected",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "purpose": "clips",
+          "installed": false,
+          "live_registration": false,
+          "method_import_status": "not_applicable",
+          "source_access": "fixture_only",
+          "inherited_authority": []
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "room",
+          "id": "creative:room:method-destination"
+        },
+        "revision": "1",
+        "label": "Method destination · inactive fixture workspace",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": "creative:room:method-destination",
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "owner",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "owner",
+              "id": "creative:owner:studio"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:room:method-destination",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "known",
+          "visibility": "scoped",
+          "lifecycle": "inactive",
+          "connectivity": "connected",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "purpose": "method-destination",
+          "installed": false,
+          "live_registration": false,
+          "method_import_status": "not_imported",
+          "source_access": "fixture_only",
+          "inherited_authority": []
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-atlas-v1",
+          "kind": "room_blueprint",
+          "id": "SPLICE-01"
+        },
+        "revision": "1",
+        "label": "SPLICE-01",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": "SPLICE-01",
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-atlas-v1",
+              "record_id": "SPLICE-01",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "definition_hash": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef",
+          "input": "Give the crew a ten-second scene and one impossible cut.",
+          "deliverable": "Numbered shot board with edit reasons, coverage gaps and the director’s accepted cut.",
+          "acceptance": "Every accepted shot has an edit reason. Both sides of the test cut resolve to shots on the board.",
+          "stages": [
+            {
+              "id": "step-01",
+              "contributor": "agent",
+              "evidence": "text"
+            },
+            {
+              "id": "step-02",
+              "contributor": "agent",
+              "evidence": "text"
+            },
+            {
+              "id": "step-03",
+              "contributor": "agent",
+              "evidence": "video"
+            },
+            {
+              "id": "step-04",
+              "contributor": "human",
+              "evidence": "text"
+            }
+          ]
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow",
+          "id": "creative:workflow:SPLICE-01"
+        },
+        "revision": "1",
+        "label": "SPLICE-01 ordered workflow",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "blueprint",
+            "target": {
+              "source_id": "creative-atlas-v1",
+              "kind": "room_blueprint",
+              "id": "SPLICE-01"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:SPLICE-01",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "ordered_stage_ids": [
+            "creative:workflow:SPLICE-01:step-01",
+            "creative:workflow:SPLICE-01:step-02",
+            "creative:workflow:SPLICE-01:step-03",
+            "creative:workflow:SPLICE-01:step-04"
+          ],
+          "source_definition_hash": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef"
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow_stage",
+          "id": "creative:workflow:SPLICE-01:step-01"
+        },
+        "revision": "1",
+        "label": "SPLICE-01 step-01",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:SPLICE-01"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:SPLICE-01:step-01",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "id": "step-01",
+          "contributor": "agent",
+          "evidence": "text",
+          "position": 0,
+          "definition_hash": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef"
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow_stage",
+          "id": "creative:workflow:SPLICE-01:step-02"
+        },
+        "revision": "1",
+        "label": "SPLICE-01 step-02",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:SPLICE-01"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:SPLICE-01:step-02",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "id": "step-02",
+          "contributor": "agent",
+          "evidence": "text",
+          "position": 1,
+          "definition_hash": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef"
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow_stage",
+          "id": "creative:workflow:SPLICE-01:step-03"
+        },
+        "revision": "1",
+        "label": "SPLICE-01 step-03",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:SPLICE-01"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:SPLICE-01:step-03",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "id": "step-03",
+          "contributor": "agent",
+          "evidence": "video",
+          "position": 2,
+          "definition_hash": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef"
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow_stage",
+          "id": "creative:workflow:SPLICE-01:step-04"
+        },
+        "revision": "1",
+        "label": "SPLICE-01 step-04",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:SPLICE-01"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:SPLICE-01:step-04",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "id": "step-04",
+          "contributor": "human",
+          "evidence": "text",
+          "position": 3,
+          "definition_hash": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef"
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-atlas-v1",
+          "kind": "room_blueprint",
+          "id": "GRAIN-02"
+        },
+        "revision": "1",
+        "label": "GRAIN-02",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": "GRAIN-02",
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-atlas-v1",
+              "record_id": "GRAIN-02",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "definition_hash": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293",
+          "input": "Mark the one patch you want fixed on a photograph you control.",
+          "deliverable": "Original checksum, edit mask, lossless master and accepted patch settings.",
+          "acceptance": "Changed pixels in the lossless master fall inside the approved mask. The owner signs off on the patch.",
+          "stages": [
+            {
+              "id": "step-01",
+              "contributor": "human",
+              "evidence": "text"
+            },
+            {
+              "id": "step-02",
+              "contributor": "agent",
+              "evidence": "image"
+            },
+            {
+              "id": "step-03",
+              "contributor": "agent",
+              "evidence": "record"
+            },
+            {
+              "id": "step-04",
+              "contributor": "human",
+              "evidence": "text"
+            }
+          ]
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow",
+          "id": "creative:workflow:GRAIN-02"
+        },
+        "revision": "1",
+        "label": "GRAIN-02 ordered workflow",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "blueprint",
+            "target": {
+              "source_id": "creative-atlas-v1",
+              "kind": "room_blueprint",
+              "id": "GRAIN-02"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:GRAIN-02",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "ordered_stage_ids": [
+            "creative:workflow:GRAIN-02:step-01",
+            "creative:workflow:GRAIN-02:step-02",
+            "creative:workflow:GRAIN-02:step-03",
+            "creative:workflow:GRAIN-02:step-04"
+          ],
+          "source_definition_hash": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293"
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow_stage",
+          "id": "creative:workflow:GRAIN-02:step-01"
+        },
+        "revision": "1",
+        "label": "GRAIN-02 step-01",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:GRAIN-02"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:GRAIN-02:step-01",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "id": "step-01",
+          "contributor": "human",
+          "evidence": "text",
+          "position": 0,
+          "definition_hash": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293"
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow_stage",
+          "id": "creative:workflow:GRAIN-02:step-02"
+        },
+        "revision": "1",
+        "label": "GRAIN-02 step-02",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:GRAIN-02"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:GRAIN-02:step-02",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "id": "step-02",
+          "contributor": "agent",
+          "evidence": "image",
+          "position": 1,
+          "definition_hash": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293"
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow_stage",
+          "id": "creative:workflow:GRAIN-02:step-03"
+        },
+        "revision": "1",
+        "label": "GRAIN-02 step-03",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:GRAIN-02"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:GRAIN-02:step-03",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "id": "step-03",
+          "contributor": "agent",
+          "evidence": "record",
+          "position": 2,
+          "definition_hash": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293"
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "workflow_stage",
+          "id": "creative:workflow:GRAIN-02:step-04"
+        },
+        "revision": "1",
+        "label": "GRAIN-02 step-04",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:GRAIN-02"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:workflow:GRAIN-02:step-04",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "id": "step-04",
+          "contributor": "human",
+          "evidence": "text",
+          "position": 3,
+          "definition_hash": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293"
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "participant",
+          "id": "creative:human:commissioner"
+        },
+        "revision": "1",
+        "label": "Synthetic commissioner",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:human:commissioner",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "participant_kind": "human",
+          "assigned_role": "commissioner",
+          "real_person": false
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "participant",
+          "id": "creative:human:director"
+        },
+        "revision": "1",
+        "label": "Synthetic director",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:human:director",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "participant_kind": "human",
+          "assigned_role": "reviewer",
+          "real_person": false
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "participant",
+          "id": "creative:agent:restorer"
+        },
+        "revision": "1",
+        "label": "Synthetic restorer",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:agent:restorer",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "participant_kind": "software_agent",
+          "assigned_role": "restoration",
+          "real_person": false
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "participant",
+          "id": "creative:agent:planner"
+        },
+        "revision": "1",
+        "label": "Synthetic planner",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:agent:planner",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "participant_kind": "software_agent",
+          "assigned_role": "shot_planning",
+          "real_person": false
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "participant",
+          "id": "creative:agent:auditor"
+        },
+        "revision": "1",
+        "label": "Synthetic auditor",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:agent:auditor",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "participant_kind": "software_agent",
+          "assigned_role": "coverage_review",
+          "real_person": false
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "participant",
+          "id": "creative:agent:clipper"
+        },
+        "revision": "1",
+        "label": "Synthetic clipper",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:agent:clipper",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "participant_kind": "software_agent",
+          "assigned_role": "video_clipping",
+          "real_person": false
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "account",
+          "id": "creative:account:cost"
+        },
+        "revision": "1",
+        "label": "Synthetic cost account",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:account:cost",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "unit": "fixture-credit",
+          "scale": 0,
+          "production_value": false,
+          "budget_atomic": "30"
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "artifact",
+          "id": "creative:source-frame"
+        },
+        "revision": "1",
+        "label": "Synthetic stone panel with copper ring and green strip. A narrow dark scratch crosses the approved central patch.",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:source-frame",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "artifact_id": "creative:source-frame",
+          "revision": "1",
+          "path": "artifacts/source-frame.png",
+          "sha256": "sha256:88bd40bd3ec7b6ba3168d814f47306c6a3d5a33b1b8395430248ad9b30fec5d8",
+          "bytes": 1827,
+          "license": "Apache-2.0",
+          "attribution": "Copyright 2026 SPAWN",
+          "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+          "permitted_transformations": [
+            "inspect",
+            "copy",
+            "redistribute",
+            "derive"
+          ],
+          "media_type": "image/png",
+          "width": 320,
+          "height": 180,
+          "description": "Synthetic stone panel with copper ring and green strip. A narrow dark scratch crosses the approved central patch.",
+          "causal_inputs": []
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "artifact",
+          "id": "creative:edit-mask"
+        },
+        "revision": "1",
+        "label": "White rectangular editable region at x136 y48, width32 height80. Black pixels are outside the approved edit.",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "derived_from",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "artifact",
+              "id": "creative:source-frame"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:edit-mask",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "artifact_id": "creative:edit-mask",
+          "revision": "1",
+          "path": "artifacts/edit-mask.png",
+          "sha256": "sha256:fd0002352fd4c20f22f22d2d05de6af7483c6840fa9added8b1eed192c5d597f",
+          "bytes": 682,
+          "license": "Apache-2.0",
+          "attribution": "Copyright 2026 SPAWN",
+          "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+          "permitted_transformations": [
+            "inspect",
+            "copy",
+            "redistribute",
+            "derive"
+          ],
+          "media_type": "image/png",
+          "width": 320,
+          "height": 180,
+          "description": "White rectangular editable region at x136 y48, width32 height80. Black pixels are outside the approved edit.",
+          "causal_inputs": [
+            {
+              "artifact_id": "creative:source-frame",
+              "revision": "1",
+              "sha256": "sha256:88bd40bd3ec7b6ba3168d814f47306c6a3d5a33b1b8395430248ad9b30fec5d8"
+            }
+          ]
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "artifact",
+          "id": "creative:brief"
+        },
+        "revision": "1",
+        "label": "Bounded synthetic commissioning brief.",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "derived_from",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "artifact",
+              "id": "creative:source-frame"
+            }
+          },
+          {
+            "role": "derived_from",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "artifact",
+              "id": "creative:edit-mask"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:brief",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "artifact_id": "creative:brief",
+          "revision": "1",
+          "path": "artifacts/brief.json",
+          "sha256": "sha256:3f726c6d5386ce8302a36f386a5787168bfb96cbf4f3360a02fdb4612b934878",
+          "bytes": 768,
+          "license": "Apache-2.0",
+          "attribution": "Copyright 2026 SPAWN",
+          "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+          "permitted_transformations": [
+            "inspect",
+            "copy",
+            "redistribute",
+            "derive"
+          ],
+          "media_type": "application/json",
+          "description": "Bounded synthetic commissioning brief.",
+          "causal_inputs": [
+            {
+              "artifact_id": "creative:source-frame",
+              "revision": "1",
+              "sha256": "sha256:88bd40bd3ec7b6ba3168d814f47306c6a3d5a33b1b8395430248ad9b30fec5d8"
+            },
+            {
+              "artifact_id": "creative:edit-mask",
+              "revision": "1",
+              "sha256": "sha256:fd0002352fd4c20f22f22d2d05de6af7483c6840fa9added8b1eed192c5d597f"
+            }
+          ]
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "artifact",
+          "id": "creative:source-footage"
+        },
+        "revision": "1",
+        "label": "Ten-second synthetic source footage. No audio or people.",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "derived_from",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "artifact",
+              "id": "creative:source-frame"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:source-footage",
+              "revision": "1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "artifact_id": "creative:source-footage",
+          "revision": "1",
+          "path": "artifacts/source-footage.webm",
+          "sha256": "sha256:20f50fd2f0350e0272b0900905055aebbdb5edc47d1dc9428a228527d5211681",
+          "bytes": 6196,
+          "license": "Apache-2.0",
+          "attribution": "Copyright 2026 SPAWN",
+          "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+          "permitted_transformations": [
+            "inspect",
+            "copy",
+            "redistribute",
+            "derive"
+          ],
+          "media_type": "video/webm",
+          "width": 320,
+          "height": 180,
+          "duration_ms": 10000,
+          "frame_rate": 10,
+          "codec": "V_VP9",
+          "description": "Ten-second synthetic source footage. No audio or people.",
+          "causal_inputs": [
+            {
+              "artifact_id": "creative:source-frame",
+              "revision": "1",
+              "sha256": "sha256:88bd40bd3ec7b6ba3168d814f47306c6a3d5a33b1b8395430248ad9b30fec5d8"
+            }
+          ]
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "job",
+          "id": "creative:original:commission"
+        },
+        "revision": "2",
+        "label": "Synthetic commission task",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "room",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "room",
+              "id": "creative:room:splice"
+            }
+          },
+          {
+            "role": "artifact",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "artifact",
+              "id": "creative:brief"
+            }
+          },
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:SPLICE-01"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:event:cancelled-obligation:2",
+              "revision": "r2"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "original_id": "creative:original:commission",
+          "status": "handling",
+          "receipt_status": "received",
+          "queue_status": "dequeued",
+          "handling_status": "running",
+          "contribution_status": "none",
+          "human_review": "pending",
+          "payment_status": "none",
+          "attempt": 1,
+          "max_attempts": 2,
+          "review_cycle": 0,
+          "max_review_cycles": 2,
+          "deadline": "2026-01-01T00:10:00.000Z",
+          "budget_atomic": "30",
+          "unit": "fixture-credit",
+          "scale": 0
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "job",
+          "id": "creative:original:restoration"
+        },
+        "revision": "4",
+        "label": "Synthetic restoration task",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "room",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "room",
+              "id": "creative:room:grain"
+            }
+          },
+          {
+            "role": "artifact",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "artifact",
+              "id": "creative:brief"
+            }
+          },
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:GRAIN-02"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:event:cancelled-obligation:5",
+              "revision": "r5"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "original_id": "creative:original:restoration",
+          "status": "cancelled",
+          "receipt_status": "received",
+          "queue_status": "dequeued",
+          "handling_status": "stopped",
+          "contribution_status": "none",
+          "human_review": "pending",
+          "payment_status": "unsettled",
+          "attempt": 1,
+          "max_attempts": 2,
+          "review_cycle": 0,
+          "max_review_cycles": 2,
+          "deadline": "2026-01-01T00:10:00.000Z",
+          "budget_atomic": "30",
+          "unit": "fixture-credit",
+          "scale": 0,
+          "cancellation": "explicit"
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "job",
+          "id": "creative:original:coverage-audit"
+        },
+        "revision": "2",
+        "label": "Synthetic coverage-audit task",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "room",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "room",
+              "id": "creative:room:splice"
+            }
+          },
+          {
+            "role": "artifact",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "artifact",
+              "id": "creative:brief"
+            }
+          },
+          {
+            "role": "workflow",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "workflow",
+              "id": "creative:workflow:SPLICE-01"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:event:cancelled-obligation:3",
+              "revision": "r3"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "original_id": "creative:original:coverage-audit",
+          "status": "handling",
+          "receipt_status": "received",
+          "queue_status": "dequeued",
+          "handling_status": "running",
+          "contribution_status": "none",
+          "human_review": "pending",
+          "payment_status": "none",
+          "attempt": 1,
+          "max_attempts": 2,
+          "review_cycle": 0,
+          "max_review_cycles": 2,
+          "deadline": "2026-01-01T00:10:00.000Z",
+          "budget_atomic": "30",
+          "unit": "fixture-credit",
+          "scale": 0
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "obligation",
+          "id": "creative:obligation:restoration"
+        },
+        "revision": "1",
+        "label": "Accrued restoration obligation",
+        "identity": {
+          "visual_asset_id": null,
+          "blueprint_id": null,
+          "room_id": null,
+          "project_ref": null,
+          "installation_ref": null,
+          "service_id": null,
+          "service_revision": null
+        },
+        "links": [
+          {
+            "role": "account",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "account",
+              "id": "creative:account:cost"
+            }
+          },
+          {
+            "role": "dependency",
+            "target": {
+              "source_id": "creative-fixture-v1",
+              "kind": "job",
+              "id": "creative:original:restoration"
+            }
+          }
+        ],
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:event:cancelled-obligation:4",
+              "revision": "r4"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "axes": {
+          "ownership": "not_applicable",
+          "visibility": "scoped",
+          "lifecycle": "not_applicable",
+          "connectivity": "not_applicable",
+          "action_authority": "unavailable"
+        },
+        "payload": {
+          "mode": "fixture",
+          "original_id": "creative:original:restoration",
+          "atomic": "3",
+          "unit": "fixture-credit",
+          "scale": 0,
+          "settlement": "unsettled",
+          "custody": "not_applicable"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "observed_exchange",
+          "id": "creative:edge:commission"
+        },
+        "revision": "1",
+        "source": {
+          "source_id": "creative-fixture-v1",
+          "kind": "room",
+          "id": "creative:room:commissioner"
+        },
+        "target": {
+          "source_id": "creative-fixture-v1",
+          "kind": "room",
+          "id": "creative:room:splice"
+        },
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:event:cancelled-obligation:1",
+              "revision": "r1"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "attachment": {
+          "source": "OUT",
+          "target": "IN"
+        },
+        "semantics": {
+          "message_class": "fixture-work-record",
+          "execution_original": {
+            "status": "known",
+            "id": "creative:original:commission"
+          },
+          "authority_interval": {
+            "status": "not_applicable"
+          },
+          "state": "accepted"
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "observed_exchange",
+          "id": "creative:edge:restoration-request"
+        },
+        "revision": "3",
+        "source": {
+          "source_id": "creative-fixture-v1",
+          "kind": "room",
+          "id": "creative:room:splice"
+        },
+        "target": {
+          "source_id": "creative-fixture-v1",
+          "kind": "room",
+          "id": "creative:room:grain"
+        },
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:event:cancelled-obligation:5",
+              "revision": "r5"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "attachment": {
+          "source": "OUT",
+          "target": "IN"
+        },
+        "semantics": {
+          "message_class": "fixture-work-record",
+          "execution_original": {
+            "status": "known",
+            "id": "creative:original:restoration"
+          },
+          "authority_interval": {
+            "status": "not_applicable"
+          },
+          "state": "cancelled"
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "work_dependency",
+          "id": "creative:edge:restoration-dependency"
+        },
+        "revision": "1",
+        "source": {
+          "source_id": "creative-fixture-v1",
+          "kind": "job",
+          "id": "creative:original:commission"
+        },
+        "target": {
+          "source_id": "creative-fixture-v1",
+          "kind": "job",
+          "id": "creative:original:restoration"
+        },
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:event:cancelled-obligation:2",
+              "revision": "r2"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "attachment": {
+          "source": null,
+          "target": null
+        },
+        "semantics": {
+          "state": "pending",
+          "dependency_kind": "accepted_specialist_contribution"
+        }
+      },
+      {
+        "ref": {
+          "source_id": "creative-fixture-v1",
+          "kind": "work_dependency",
+          "id": "creative:edge:coverage-dependency"
+        },
+        "revision": "1",
+        "source": {
+          "source_id": "creative-fixture-v1",
+          "kind": "job",
+          "id": "creative:original:commission"
+        },
+        "target": {
+          "source_id": "creative-fixture-v1",
+          "kind": "job",
+          "id": "creative:original:coverage-audit"
+        },
+        "evidence": {
+          "class": "synthetic",
+          "verification": "source_asserted",
+          "records": [
+            {
+              "source_id": "creative-fixture-v1",
+              "record_id": "creative:event:cancelled-obligation:2",
+              "revision": "r2"
+            }
+          ]
+        },
+        "availability": "available",
+        "freshness": "current",
+        "completeness": "complete",
+        "attachment": {
+          "source": null,
+          "target": null
+        },
+        "semantics": {
+          "state": "pending",
+          "dependency_kind": "shot_coverage_audit"
+        }
+      }
+    ],
+    "asset_bindings": [],
+    "capabilities": []
+  }
+}

@@ -648,13 +648,29 @@ try {
     assert.ok(last && last.y >= 0 && last.y + last.height <= 722, 'The last keyboard result must enter the short viewport');
     await page.keyboard.press('Enter'); await page.waitForFunction(id => window.__observatoryCatalog.getState().sourceAssetId === id
       && document.getElementById('catalog-loading').hidden, ids.at(-1));
+    await waitProof(page);
     await page.locator('.catalog-sidebar-note').scrollIntoViewIfNeeded(); const note = await page.locator('.catalog-sidebar-note').boundingBox();
     assert.ok(note && note.y >= 0 && note.y + note.height <= 722);
     await page.locator('#catalog-download').scrollIntoViewIfNeeded(); const download = await page.locator('#catalog-download').boundingBox();
     assert.ok(download && download.y >= 0 && download.y + download.height <= 722);
+    const proofLayout = await page.evaluate(() => {
+      const bounds = selector => {
+        const rect = document.querySelector(selector).getBoundingClientRect();
+        return { top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left, width: rect.width, height: rect.height };
+      };
+      return { poster: bounds('#catalog-poster'), image: bounds('#catalog-proof'),
+        caption: bounds('#catalog-proof-note'), footer: bounds('.catalog-stage-footer') };
+    });
+    for (const [name, bounds] of Object.entries(proofLayout)) assert.ok(bounds.width > 0 && bounds.height > 0, `${name} must have a visible layout box`);
+    assert.ok(proofLayout.image.top >= proofLayout.poster.top - 1
+      && proofLayout.image.bottom <= proofLayout.poster.bottom + 1, 'The proof image must fit the reserved poster area');
+    assert.ok(proofLayout.image.bottom + 8 <= proofLayout.caption.top, 'The proof image and its caption must have a clear vertical gap');
+    assert.ok(proofLayout.caption.top >= proofLayout.poster.top - 1
+      && proofLayout.caption.bottom <= proofLayout.poster.bottom + 1, 'The caption must fit its reserved poster area');
+    assert.ok(proofLayout.caption.bottom + 8 <= proofLayout.footer.top, 'The proof caption must remain separate from the render note and view controls');
     const dimensions = await page.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
     assert.ok(dimensions.scrollWidth <= dimensions.width + 1); await screenshot(page, 'catalog-short-desktop');
-    return { viewport: { width: 1440, height: 720 }, final_result_bounds: last, source_note_bounds: note, download_bounds: download };
+    return { viewport: { width: 1440, height: 720 }, final_result_bounds: last, source_note_bounds: note, download_bounds: download, proof_layout: proofLayout };
   });
 
   await check('the complete read-only browser run has no unhandled errors or source drift', async () => {
