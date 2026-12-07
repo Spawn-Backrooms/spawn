@@ -2,24 +2,24 @@
   "format": "spawn-reference-render-receipt/v1",
   "view": "world",
   "inputs": {
-    "scene": "7d9b89f8a3e2e52bec1b190ab5708e30403c4c3b10d966849cb4c6d128048172",
-    "renderer": "169036a04d1dd5d46abe7657b96d54dac0db7b122bf0fca1871af3a22357f39e",
+    "scene": "91827bc5b888d4edfb28e5096299ae1fdc6235d66d0fe53888f80a37d5ea94b7",
+    "renderer": "224e7a4dace6aaed20185db4296c464ceebcb4fc9d7736d9051c89cdb579dc8f",
     "masters": "7aff5cb86ca6068c19b40b0ed1730af1539fea26850c3087f484588955ec5a85",
-    "grain": "bf749c4050210a7aecdc34c7bc731f59825921e07f6421a898be20f58c48bfa7",
-    "kit": "5b1eb98a0ab8977e7556c04b61f29ea0b8e05740ee7ead800db77ce31e0944ff"
+    "grain": "3652185fb359a82ed690e4baab83d8cb3778a845f69c04cfe858293f719a84f5",
+    "kit": "34bcda1499eba749da8d5f9bc4cdee269d8da4462c73c0182807eb2637a4d927"
   },
   "camera": {
     "position": [
-      20,
-      24,
-      87
+      10,
+      30,
+      84
     ],
     "target": [
       0,
-      6,
-      -27
+      9,
+      -35
     ],
-    "fov": 48,
+    "fov": 51,
     "near": 0.2,
     "far": 500,
     "aspect": 1.7777777777777777
@@ -33,8 +33,8 @@
   ],
   "denoising": false,
   "output": "world.jpg",
-  "bytes": 355583,
-  "sha256": "80b78eba81d5d37eb44512e9179153b52605111a8ec6c981a062433703620dba",
+  "bytes": 323630,
+  "sha256": "325c9cdab00fc99bad683a4f3ea4116ac10aa9c54ae96a575f5345fc575cc2f0",
   "status": "rendered",
   "visualAcceptance": "pending"
 }

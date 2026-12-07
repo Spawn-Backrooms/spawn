@@ -1,4 +1,4 @@
-"""SPAWN GRAIN + architectural cluster kit, revision 3.
+"""SPAWN GRAIN + architectural cluster kit, fidelity revision 4.
 
 Rebuild: blender --background --python build_assets.py -- --output <directory>
 Proofs:  blender --background --python build_assets.py -- --output <directory> --proof
@@ -22,7 +22,7 @@ from mathutils import Vector
 import numpy as np
 
 def build_assets():
-    VERSION = "spawn-grain-cluster-r3.1"
+    VERSION = "spawn-grain-cluster-r4.0"
     SEED = 72634
     ROOT = Path(__file__).resolve().parent
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -67,23 +67,30 @@ def build_assets():
     # Correlated stochastic aggregate; avoid sinusoidal lattices that read as plaid.
     fy, fx = np.meshgrid(np.fft.fftfreq(N), np.fft.fftfreq(N), indexing="ij")
     coarse = np.zeros((N, N), dtype=np.float32)
-    for blur, amplitude in [(28, .025), (10, .021), (3, .014), (1, .006)]:
+    for blur, amplitude in [(34, .008), (12, .009), (3, .010), (1, .007)]:
         noise = rng.normal(0, 1, (N, N))
         kernel = np.exp(-2 * math.pi**2 * blur**2 * (fx*fx + fy*fy))
         field = np.fft.ifft2(np.fft.fft2(noise) * kernel).real
         field /= max(field.std(), .0001)
         coarse += amplitude * field
-    coarse += rng.normal(0, .007, (N, N))
-    grain = np.clip(.48 + coarse, .28, .69)
-    # Fine pores and a restrained formwork seam; no orange tint or emissive texture.
-    pores = rng.random((N, N)) < .012
-    grain[pores] *= .64
-    grain[250:253, :] *= .86
+    coarse += rng.normal(0, .009, (N, N))
+    # Fine, gravity-directed weathering and cast-board impressions. Large cloudy
+    # albedo blobs made every wall read as the same plaster rectangle at R3.
+    column_noise = rng.normal(0, 1, N)
+    column_noise = np.convolve(np.pad(column_noise, 9, mode="wrap"), np.ones(19)/19, mode="valid")[:N]
+    column_noise /= max(column_noise.std(), .0001)
+    streaks = column_noise[None, :] * np.linspace(.002, .010, N)[:, None]
+    grain = np.clip(.345 + coarse + streaks, .23, .46)
+    pores = rng.random((N, N)) < .022
+    grain[pores] *= .68
+    for row in (126, 254, 382):
+        grain[row:row+1, :] *= .83
+        grain[row+1:row+2, :] *= 1.035
     base_rgba = np.ones((N, N, 4), dtype=np.float32)
-    base_rgba[:, :, :3] = grain[:, :, None] * np.array([.98, 1.0, .99])
+    base_rgba[:, :, :3] = grain[:, :, None] * np.array([1.0, 1.0, 1.0])
     concrete_image = image_from_array("Authored-neutral-concrete-seed-72634", base_rgba, "concrete-neutral-r3.png")
     dark_rgba = base_rgba.copy()
-    dark_rgba[:, :, :3] *= .68
+    dark_rgba[:, :, :3] *= .59
     concrete_dark_image = image_from_array("Authored-dark-concrete-seed-72634", dark_rgba, "concrete-dark-r3.png")
     gy, gx = np.gradient(grain)
     norm = np.stack((-gx * 2.2, -gy * 2.2, np.ones_like(gx)), axis=-1)
@@ -113,7 +120,7 @@ def build_assets():
             normal_tex.image = normal_image
             normal_tex.extension = "REPEAT"
             normal_node = mat.node_tree.nodes.new("ShaderNodeNormalMap")
-            normal_node.inputs["Strength"].default_value = .28
+            normal_node.inputs["Strength"].default_value = .38
             mat.node_tree.links.new(normal_tex.outputs["Color"], normal_node.inputs["Color"])
             mat.node_tree.links.new(normal_node.outputs["Normal"], bs.inputs["Normal"])
         if alpha < 1:
@@ -125,7 +132,7 @@ def build_assets():
     CONCRETE = material("Concrete_neutral_formwork", "#777f7d", .86, texture=concrete_image)
     DARK_CONCRETE = material("Concrete_dark_service_recess", "#4b514e", .9, texture=concrete_dark_image)
     FLOOR = material("Floor_graphite_aggregate", "#3e4546", .78)
-    METAL = material("Metal_anodized_charcoal", "#182328", .34, .72)
+    METAL = material("Metal_anodized_charcoal", "#182328", .46, .72)
     STEEL = material("Steel_brushed_edge", "#627175", .4, .75)
     COPPER = material("Copper_natural_nonemissive", "#a9673e", .38, .8)
     WOOD = material("Desk_warm_birch", "#aa8b63", .66)
@@ -133,8 +140,11 @@ def build_assets():
     ARCHIVE = material("Archive_case_oxide", "#6c7768", .62, .2)
     GREEN = material("SPAWN_green_4CFFA9_practical", "#4CFFA9", .3, emission=2.1)
     SCREEN = material("Screen_green_low_luminance", "#4CFFA9", .48, emission=.5)
-    WARM = material("Practical_warm_amber", "#ffd29d", .5, emission=3)
-    GLASS = material("Glass_thin_clear_slate_alpha", "#aac8c1", .18, .05, alpha=.115)
+    WARM = material("Practical_warm_amber", "#ffbe7c", .5, emission=2.4)
+    GLASS = material("Glass_thin_clear_slate_alpha", "#abbac1", .08, 0, alpha=.08)
+    glass_bs = GLASS.node_tree.nodes.get("Principled BSDF")
+    glass_bs.inputs["Coat Weight"].default_value = .10
+    glass_bs.inputs["Coat Roughness"].default_value = .08
     BLACK = material("Equipment_dark_screen", "#091417", .35, .2)
     RED = material("Equipment_record_red", "#b84f43", .55, emission=.15)
 
@@ -241,6 +251,10 @@ def build_assets():
             box(name+"_horizontal_frame",(cx,py,z+.02),(width+.1,.055,.095),METAL,parent,.008)
         if mullion:
             box(name+"_offcenter_mullion",(cx+width*.12,cy,z+.035),(.045,height,.085),METAL,parent,.006)
+        # Deep metal liner and a second perimeter lip articulate a real sealed
+        # unit. It gives the glazing a readable edge at oblique viewpoints.
+        for px in (cx-width/2-.018,cx+width/2+.018):
+            box(name+"_reveal_liner",(px,cy,z-.055),(.035,height+.12,.20),STEEL,parent,.005)
 
     def chair(name, x, z, parent, yaw=0):
         # Familiar ergonomic proportions; solid open backs, visible arm rests and casters.
@@ -390,123 +404,270 @@ def build_assets():
     for yv in (1.25,2.5,3.75):
         box("GRAIN_jamb_cast_joint",(-5.42,yv,4.016),(.70,.012,.012),DARK_CONCRETE,grain,0)
         box("GRAIN_jamb_cast_joint",(4.8,yv,4.016),(.48,.012,.012),DARK_CONCRETE,grain,0)
+    # Fine construction layers bring the occupied bay into the reference's
+    # industrial scale without replacing the modeled interior with decoration.
+    box("GRAIN_roof_shadow_reveal",(-.35,4.65,3.98),(10.9,.065,.13),METAL,grain,.008)
+    box("GRAIN_roof_drip_edge",(-.35,5.235,4.10),(11.25,.045,.10),STEEL,grain,.006)
+    box("GRAIN_front_floor_drip",(-.35,-.44,3.95),(11.2,.055,.14),METAL,grain,.008)
+    for xx in (-5.42,4.8):
+        for yy in (.95,2.4,3.85):
+            cylinder("GRAIN_cast_tie_recess",(xx,yy,4.018),.022,.009,METAL,grain,axis="Z",vertices=10)
+    for xx in (-4.1,3.7):
+        tube("GRAIN_underslung_diagonal",[(xx,-.47,3.4),(xx,-1.13,-2.6)],.055,METAL,grain,sides=6)
+    box("GRAIN_side_equipment_recess",(-6.015,2.1,-1.3),(.045,1.15,2.3),METAL,grain,.012)
+    for yy in np.arange(1.65,2.58,.13):
+        box("GRAIN_side_equipment_louver",(-6.05,float(yy),-1.3),(.05,.035,2.1),STEEL,grain,.004)
+    for zz in (-2.9,-1.6,-.3,1.0):
+        box("GRAIN_side_formwork_joint",(-6.008,2.35,zz),(.012,4.55,.012),DARK_CONCRETE,grain,0)
+    # A few distinct ceiling services are visible through the glazing.
+    for xx in (-4.95,.15):
+        box("GRAIN_ceiling_cable_tray",(xx,4.45,-.55),(.14,.09,5.3),METAL,grain,.008)
+    for zz in (-2.3,-.65,1.0):
+        box("GRAIN_ceiling_cross_service",(-2.4,4.44,zz),(5.2,.055,.10),STEEL,grain,.006)
 
-    def shell(parent,name,w,h,d,facade="slot",glazing=True,shift=0):
-        """Substantial hollow module with a deliberately deep front reveal."""
-        t = .38
-        box(name+"_floor",(0,-t/2,0),(w,t,d),CONCRETE,parent,.045)
-        box(name+"_roof",(0,h+t/2,0),(w+.18,t,d+.18),CONCRETE,parent,.045)
-        box(name+"_rear",(0,h/2,-d/2+t/2),(w,h,t),DARK_CONCRETE,parent,.045)
-        box(name+"_left_return",(-w/2+t/2,h/2,0),(t,h,d),CONCRETE,parent,.045)
-        box(name+"_right_return",(w/2-t/2,h/2,0),(t,h,d),CONCRETE,parent,.045)
-        bottom=.5 if facade=="bay" else .9
-        header=.48 if facade=="bay" else h*.35
-        box(name+"_sill",(0,bottom/2,d/2-.25),(w,bottom,.8),CONCRETE,parent,.035)
-        box(name+"_lintel",(0,h-header/2,d/2-.25),(w,header,.8),CONCRETE,parent,.035)
-        for xx in (-w/2+.32,w/2-.32):
-            box(name+"_jamb",(xx,h/2,d/2-.25),(.64,h,.8),CONCRETE,parent,.035)
+    def shell(parent,name,w,h,d,facade="slot",glazing=True,shift=0,side_open=False):
+        """Hollow architectural envelope; different bay and slit proportions.
+
+        The slender, recessed metal window sits within structural returns,
+        rather than a thick white frame repeated around every module.
+        """
+        t = .27
+        box(name+"_floor",(0,-t/2,0),(w+.18,t,d+.15),CONCRETE,parent,.035)
+        box(name+"_roof",(-.08,h+t/2,-.08),(w+.34,t,d+.34),CONCRETE,parent,.035)
+        box(name+"_rear",(0,h/2,-d/2+t/2),(w,h,t),DARK_CONCRETE,parent,.03)
+        box(name+"_left_return",(-w/2+t/2,h/2,0),(t,h,d),CONCRETE,parent,.035)
+        if not side_open:
+            box(name+"_right_return",(w/2-t/2,h/2,0),(t,h,d),DARK_CONCRETE,parent,.035)
+        else:
+            # A true glazed side, with floor/ceiling and deep rear still visible.
+            for yy in (.22,h-.16):
+                box(name+"_side_rail",(w/2-.08,yy,0),(.12,.12,d),METAL,parent,.01)
+            box(name+"_side_glass",(w/2-.12,h/2,0),(.017,h-.5,d-.56),GLASS,parent,0)
+            for zz in (-d/2+.2,0,d/2-.20):
+                box(name+"_side_mullion",(w/2-.10,h/2,zz),(.07,h-.3,.055),METAL,parent,.006)
+        bottom=.24 if facade=="bay" else h*.43
+        header=.28 if facade=="bay" else h*.33
+        box(name+"_sill",(0,bottom/2,d/2-.15),(w,bottom,.55),CONCRETE,parent,.025)
+        box(name+"_lintel",(0,h-header/2,d/2-.15),(w,header,.55),DARK_CONCRETE if facade=="slot" else CONCRETE,parent,.025)
+        for xx in (-w/2+.16,w/2-.16):
+            box(name+"_jamb",(xx,h/2,d/2-.15),(.32,h,.55),CONCRETE,parent,.025)
         opening_h=h-header-bottom
         if glazing:
-            pane(name+"_window",shift,bottom+opening_h/2,d/2-.66,w-1.27,opening_h,parent,facade=="bay")
-        practical(name+"_practical",-.25,h-.10,-.3,min(w-1.8,2.2),parent,facade=="bay")
+            pane(name+"_window",shift,bottom+opening_h/2,d/2-.43,w-.66,opening_h,parent,facade=="bay")
+        box(name+"_floor_surface",(0,.012,-.08),(w-.6,.025,d-.56),FLOOR,parent,0)
+        practical(name+"_practical",-.25,h-.08,-.3,min(w-1.0,2.5),parent,facade=="bay")
         box(name+"_interior_worktop",(-.35,.91,-d*.15),(w*.54,.09,.65),WOOD,parent,.02)
-        box(name+"_internal_left_pier",(-w*.25,1.50,-d*.35),(.14,3.0,.4),METAL,parent,.02)
+        for xx in (-w*.26,w*.18):
+            box(name+"_desk_leg",(xx,.43,-d*.15),(.05,.86,.45),METAL,parent,.008)
+        box(name+"_internal_left_pier",(-w*.25,1.50,-d*.35),(.12,3.0,.3),METAL,parent,.015)
         if h > 3:
             monitor(name+"_display",-.4,1.47,-d*.22,parent,.74,.44)
 
+    def cast_details(name,parent,w,h,z,xcenter=0):
+        """Millimetre joints and tie recesses break up slab scale, not color."""
+        for yv in np.arange(1.15,h,1.25):
+            box(name+"_horizontal_joint",(xcenter,float(yv),z),(w,.014,.010),METAL,parent,0)
+        for xx in np.arange(-w/2+.43,w/2,.95):
+            for yy in (.48,h-.48):
+                cylinder(name+"_form_tie",(xcenter+float(xx),yy,z+.006),.018,.007,METAL,parent,axis="Z",vertices=8)
+
+    def rooftop_plant(name,parent,x,y,z,w=1.2,d=1.3):
+        box(name+"_curb",(x,y-.08,z),(w+.18,.18,d+.18),DARK_CONCRETE,parent,.025)
+        box(name+"_equipment",(x,y+.18,z),(w,.35,d),METAL,parent,.035)
+        for zz in np.arange(z-d*.4,z+d*.4+.05,.17):
+            box(name+"_louver",(x,y+.37,float(zz)),(w*.88,.025,.065),STEEL,parent,.004)
+        tube(name+"_feeder",[(x+w*.4,y-.07,z),(x+w*.4,y+.1,z+d*.65),(x+w*.7,y+.1,z+d*.65)],.035,COPPER,parent)
+
+    def bracket(name,parent,a,b,r=.055):
+        tube(name,[a,b],r,METAL,parent,sides=6)
+
+    def landing(name,parent,x,y,z,w,d):
+        box(name+"_deck",(x,y,z),(w,.12,d),METAL,parent,.015)
+        for zz in (z-d*.44,z+d*.44):
+            box(name+"_top_rail",(x,y+1.0,zz),(w,.04,.04),STEEL,parent,.006)
+            for xx in (x-w*.45,x,x+w*.45):
+                box(name+"_post",(xx,y+.5,zz),(.04,1.0,.04),METAL,parent,.005)
+        for xx in (x-w*.38,x+w*.38):
+            bracket(name+"_support",parent,(xx,y-.06,z+d*.42),(xx,y-1.1,z-d*.4))
+
+    KIT_ANCHORS={}
+    def sockets(parent,w,h,d):
+        positions={"IN":[-w/2-.04,h*.45,-d*.24],"OUT":[w/2+.04,h*.70,-d*.24],"ECON":[w*.35,-.48,-d*.28]}
+        KIT_ANCHORS[parent.name]=positions
+        parent["attachment_sockets"]=json.dumps(positions,sort_keys=True)
+        for role,p in positions.items():
+            anchor=group(parent.name+"_"+role)
+            anchor.parent=parent;anchor.location=xyz(p)
+            anchor["attachment_role"]=role
+            if role=="ECON":
+                # The under-slung collar joins the real floor/body rather than
+                # floating beneath it when a root has no conventional slab.
+                box(parent.name+"_economy_bracket",(p[0],-.19,p[2]),(.4,.58,.35),METAL,parent,.02)
+                cylinder(parent.name+"_economy_collar",p,.09,.06,COPPER,parent)
+            else:
+                direction=-1 if role=="IN" else 1
+                if parent.name.endswith("service_spine") and role=="OUT":
+                    box(parent.name+"_outboard_socket_support",(1.78,p[1],p[2]),(1.38,.16,.32),METAL,parent,.016)
+                    tube(parent.name+"_outboard_socket_brace",[(2.35,p[1]-.12,p[2]),(1.02,p[1]-.85,p[2])],.045,STEEL,parent,sides=6)
+                elif parent.name.endswith("review_lantern"):
+                    # Glazed side gets a roof-to-floor structural service bar.
+                    box(parent.name+"_side_socket_stile",(p[0]-direction*.12,h*.5,p[2]),(.09,h,.12),METAL,parent,.01)
+                    box(parent.name+"_side_socket_standoff",(p[0]-direction*.06,p[1],p[2]),(.20,.13,.17),METAL,parent,.01)
+                else:
+                    box(parent.name+"_socket_standoff",(p[0]-direction*.13,p[1],p[2]),(.29,.13,.17),METAL,parent,.01)
+                box(parent.name+"_work_mount",(p[0]-direction*.04,p[1],p[2]),(.08,.30,.34),METAL,parent,.02)
+                cylinder(parent.name+"_work_socket",p,.09,.08,COPPER,parent,axis="X")
+                cylinder(parent.name+"_work_terminal",(p[0]+direction*.05,p[1],p[2]),.047,.018,GREEN,parent,axis="X")
+
     kit=[]
 
-    # Six reusable roots each have their own local origin. Arrangement is root's job.
+    # The kit deliberately alternates solid masses, narrow apertures, and rare
+    # panoramic studios. They are roots of different architectural silhouettes,
+    # not six changes of decoration around the same rectangular window.
     g=group("CLUSTER_R3_cantilever_archive")
-    shell(g,"Archive_base",7.2,3.9,5.5,"bay",True)
-    box("Archive_offset_upper_mass",(-1.9,4.85,-1.35),(3.5,1.25,3.4),DARK_CONCRETE,g,.06)
-    box("Archive_asymmetric_side_buttress",(-3.8,1.8,-1.4),(1.1,4.6,3.2),CONCRETE,g,.06)
-    box("Archive_outboard_canopy",(.8,3.58,3.15),(6.5,.24,1.4),METAL,g,.03)
-    for xx in (-2.2,-.8,.6):
-        for yy in (1.5,2.25,3.0):
-            box("Archive_rear_shelf",(xx,yy,-2.13),(1.1,.09,.44),STEEL,g,.01)
-            box("Archive_rear_case",(xx,yy+.24,-2.13),(.75,.36,.37),ARCHIVE,g,.018)
+    shell(g,"Archive_base",7.2,3.65,5.5,"bay",True)
+    # An offset heavy service core and blade balance the thin forward slab.
+    box("Archive_tall_rear_core",(-2.35,3.0,-2.65),(2.7,6.0,1.3),DARK_CONCRETE,g,.045)
+    box("Archive_rear_cap",(-2.35,6.16,-2.65),(3.05,.28,1.65),CONCRETE,g,.035)
+    box("Archive_front_blade",(-3.58,1.75,2.52),(.33,4.3,1.0),CONCRETE,g,.035)
+    box("Archive_flying_floor",(.70,-.31,.85),(8.8,.22,6.1),CONCRETE,g,.03)
+    box("Archive_canopy",(.9,3.92,1.25),(8.1,.15,5.1),METAL,g,.018)
+    for xx in (-2.5,2.6):
+        bracket("Archive_cantilever_strut",g,(xx,-.42,3.70),(xx,-1.23,-1.8),.065)
+    for col,xx in enumerate((-2.35,-.75,.85,2.40)):
+        for row,yy in enumerate((.65,1.40,2.15,2.90)):
+            box("Archive_rear_shelf",(xx,yy,-1.94),(1.35,.055,.55),STEEL,g,.008)
+            for offset in (-.34,.28):
+                box("Archive_rear_case",(xx+offset,yy+.25,-1.93),(.49,.43,.43),PAPER if (row+col)%2 else ARCHIVE,g,.015)
+                box("Archive_case_label",(xx+offset,yy+.24,-1.709),(.19,.07,.011),PAPER,g,0)
+        for dx in (-.68,.68):
+            box("Archive_shelf_upright",(xx+dx,1.75,-1.94),(.035,3.5,.55),METAL,g,.005)
+    # A side-return console makes parallax readable through the large pane.
+    box("Archive_side_console",(-2.75,.88,.10),(1.0,.10,1.8),WOOD,g,.02)
+    for zz in (-.6,.75):
+        box("Archive_side_console_leg",(-2.75,.42,zz),(.72,.84,.04),METAL,g,.006)
+    box("Archive_work_evidence",(-2.65,.965,.15),(.65,.055,.65),PAPER,g,.008)
+    chair("Archive_work_chair",.1,.9,g)
     for xx in (-3.0,-2.83):
-        tube("Archive_service_copper",[(xx,-.6,-2.6),(xx,4.4,-2.6),(xx+1.4,4.4,-2.6)],.045,COPPER,g)
-    kit.append(g)
+        tube("Archive_service_copper",[(xx,-.5,-2.9),(xx,5.5,-2.9),(xx+1.4,5.5,-2.9)],.04,COPPER,g)
+    rooftop_plant("Archive_roof_plant",g,.8,4.03,-1.8,1.4,1.2)
+    cast_details("Archive_cast",g,2.4,5.7,-1.99,-2.35)
+    sockets(g,7.2,3.65,5.5);kit.append(g)
 
     g=group("CLUSTER_R3_service_spine")
-    box("Spine_primary_mass",(-.7,4.1,-.3),(3.6,8.2,4.0),DARK_CONCRETE,g,.07)
-    box("Spine_offset_head",(.0,7.55,-.4),(4.8,1.15,4.3),CONCRETE,g,.055)
-    box("Spine_low_shoulder",(2.0,1.2,-.85),(2.3,2.8,3.3),CONCRETE,g,.055)
-    for yv in (1.3,3.6,5.9):
-        box("Spine_deep_window_shadow",(-.9,yv,1.715),(2.25,.72,.10),BLACK,g,.005)
-        for xx in (-1.76,-1.05,-.34):
-            box("Spine_small_warm_window",(xx,yv,1.774),(.43,.24,.028),WARM,g,.005)
-        box("Spine_window_lintel",(-.9,yv+.44,1.95),(2.7,.22,.58),CONCRETE,g,.025)
-    for xx in (1.14,1.33,1.52):
-        tube("Spine_copper_trunk",[(xx,-.5,2.02),(xx,6.6,2.02),(xx,6.9,1.75),(xx,6.9,-1.7)],.055,COPPER,g)
-    for yv in np.arange(.4,7.8,.35):
-        box("Spine_side_ladder_rung",(-2.6,float(yv),-.2),(.045,.038,.8),METAL,g,.006)
-    for zz in (-.6,.2):
-        box("Spine_side_ladder_rail",(-2.6,3.8,zz),(.05,7.8,.045),METAL,g,.006)
-    box("Spine_roof_vent",(-.8,8.36,-.6),(1.4,.25,1.55),METAL,g,.025)
-    for zz in np.arange(-1.25,.15,.16):
-        box("Spine_roof_louver",(-.8,8.51,float(zz)),(1.3,.035,.07),STEEL,g,.005)
-    kit.append(g)
+    box("Spine_primary_mass",(-.65,4.1,-.35),(2.85,8.2,3.7),DARK_CONCRETE,g,.05)
+    # Split vertical ribs create a stepped silhouette, not one monolithic bar.
+    box("Spine_left_rib",(-2.25,3.25,-.9),(.48,6.9,3.8),CONCRETE,g,.035)
+    box("Spine_right_high_rib",(.96,5.15,-.75),(.36,7.1,3.5),CONCRETE,g,.03)
+    box("Spine_offset_head",(-.28,8.25,-.8),(4.4,.34,4.4),CONCRETE,g,.03)
+    box("Spine_low_shoulder",(1.85,1.05,-1.05),(2.45,2.45,3.15),DARK_CONCRETE,g,.04)
+    box("Spine_shoulder_cap",(1.85,2.39,-1.05),(2.70,.24,3.45),CONCRETE,g,.03)
+    for row,yv in enumerate((1.2,2.0,3.5,4.3,5.8,6.6)):
+        box("Spine_window_shadow",(-.85,yv,1.522),(1.9,.36,.05),BLACK,g,.005)
+        for index,xx in enumerate((-1.42,-.84,-.26)):
+            if (row+index)%5 != 0:
+                box("Spine_warm_aperture",(xx,yv,1.556),(.24,.10,.015),WARM,g,.003)
+        box("Spine_window_drip",(-.85,yv+.22,1.64),(2.13,.07,.28),METAL,g,.01)
+    for xx in (1.22,1.39,1.56):
+        tube("Spine_copper_trunk",[(xx,-.5,1.5),(xx,6.6,1.5),(xx,7.2,1.15),(xx,7.2,-1.7)],.042,COPPER,g)
+    for yv in np.arange(.25,7.8,.35):
+        box("Spine_ladder_rung",(-2.55,float(yv),-.2),(.04,.035,.72),METAL,g,.004)
+    for zz in (-.56,.16):
+        box("Spine_ladder_rail",(-2.55,3.8,zz),(.04,7.8,.04),STEEL,g,.004)
+    landing("Spine_inspection_gantry",g,-.8,4.77,1.98,3.25,.75)
+    rooftop_plant("Spine_roof_vent",g,-.8,8.51,-.6,1.4,1.55)
+    cylinder("Spine_roof_antenna",(-1.65,9.0,-1.65),.022,1.0,STEEL,g,vertices=8)
+    sockets(g,4.8,8.2,4.0);kit.append(g)
 
     g=group("CLUSTER_R3_offset_duplex")
-    shell(g,"Duplex_lower",6.3,3.5,5.2,"slot",True)
-    # Upper wing uses a deep hollow room, never a dark image plane behind glass.
-    box("Duplex_upper_floor",(-1.5,3.70,-1.12),(3.3,.30,4.4),CONCRETE,g,.045)
-    box("Duplex_upper_roof",(-1.5,6.50,-1.12),(3.3,.30,4.4),CONCRETE,g,.045)
-    box("Duplex_upper_rear",(-1.5,5.1,-3.17),(3.3,2.8,.30),DARK_CONCRETE,g,.045)
-    for xx in (-3.0,0):
-        box("Duplex_upper_side",(xx,5.1,-1.12),(.3,2.8,4.4),CONCRETE,g,.045)
-    box("Duplex_upper_front_lintel",(-1.5,6.12,.82),(3.3,.48,.74),CONCRETE,g,.035)
-    box("Duplex_upper_front_sill",(-1.5,4.08,.82),(3.3,.48,.74),CONCRETE,g,.035)
-    pane("Duplex_upper_window",-1.5,5.1,.48,2.66,1.55,g,False)
-    box("Duplex_upper_desk",(-1.5,4.46,-1.1),(1.8,.09,.65),WOOD,g,.02)
-    box("Duplex_upper_equipment",(-1.65,4.8,-1.32),(.76,.5,.13),METAL,g,.02)
-    practical("Duplex_upper_practical",-1.5,6.32,-1.1,1.35,g,True)
-    box("Duplex_high_flying_beam",(.75,6.73,-.9),(5.6,.27,4.7),METAL,g,.03)
-    box("Duplex_right_storage_wing",(2.9,2.0,-1.95),(2.25,4.25,3.2),DARK_CONCRETE,g,.06)
-    for x0 in (2.2,2.6,3.0):
-        tube("Duplex_copper_high",[(x0,.3,-3.68),(x0,4.45,-3.68),(x0-2,4.45,-3.68)],.04,COPPER,g)
-    kit.append(g)
+    shell(g,"Duplex_lower",6.3,3.2,5.2,"slot",True)
+    # Upper studio projects away from a solid lower wing: an intentional elbow.
+    box("Duplex_upper_floor",(-1.75,3.43,-.05),(3.3,.27,5.3),CONCRETE,g,.035)
+    box("Duplex_upper_roof",(-1.75,6.18,-.05),(3.6,.26,5.6),METAL,g,.025)
+    box("Duplex_upper_rear",(-1.75,4.83,-2.55),(3.3,2.65,.30),DARK_CONCRETE,g,.035)
+    for xx in (-3.25,-.25):
+        box("Duplex_upper_side",(xx,4.83,-.05),(.30,2.65,5.3),CONCRETE,g,.035)
+    box("Duplex_upper_lintel",(-1.75,5.91,2.35),(3.3,.32,.60),CONCRETE,g,.025)
+    box("Duplex_upper_sill",(-1.75,3.73,2.35),(3.3,.32,.60),CONCRETE,g,.025)
+    pane("Duplex_upper_window",-1.75,4.82,2.03,2.68,1.86,g,False)
+    box("Duplex_upper_desk",(-1.75,4.25,.15),(1.8,.08,.65),WOOD,g,.02)
+    box("Duplex_upper_equipment",(-1.85,4.59,-.07),(.76,.5,.13),METAL,g,.02)
+    practical("Duplex_upper_practical",-1.75,6.00,-.1,1.6,g,True)
+    box("Duplex_storage_wing",(2.63,2.2,-1.70),(2.25,4.4,3.5),DARK_CONCRETE,g,.045)
+    box("Duplex_storage_overcap",(2.5,4.52,-1.7),(2.75,.23,3.85),CONCRETE,g,.03)
+    for yy in np.arange(.7,3.9,.42):
+        box("Duplex_side_louver",(3.79,float(yy),-1.7),(.08,.06,2.7),STEEL,g,.006)
+    for x0 in (2.2,2.38,2.56):
+        tube("Duplex_copper_high",[(x0,-.3,-3.5),(x0,4.65,-3.5),(x0-2,4.65,-3.5)],.038,COPPER,g)
+    bracket("Duplex_under_cantilever",g,(-3.0,3.25,2.55),(-3.0,2.2,-1.0),.07)
+    cast_details("Duplex_lower_cast",g,5.6,1.35,2.738)
+    sockets(g,6.3,3.2,5.2);kit.append(g)
 
     g=group("CLUSTER_R3_review_lantern")
-    shell(g,"Lantern_shell",5.1,3.8,5.2,"bay",True)
-    box("Lantern_heavy_top",(-.6,4.38,-.3),(6.0,.55,5.9),CONCRETE,g,.06)
-    box("Lantern_offset_underbody",(.65,-1.05,-.8),(3.3,1.35,3.4),DARK_CONCRETE,g,.055)
-    box("Lantern_side_vertical_blade",(2.75,1.35,-.8),(.45,5.5,3.5),CONCRETE,g,.045)
-    chair("Lantern_review_chair",.2,1.2,g)
-    for xx in (-1.5,1.2):
-        box("Lantern_underbody_light",(xx,-.46,1.45),(.20,.07,.05),WARM,g,.008)
-    kit.append(g)
+    shell(g,"Lantern_shell",5.1,3.8,5.2,"bay",True,side_open=True)
+    # The warm studio is an occasional open counterpoint to closed service mass.
+    box("Lantern_dark_floating_roof",(-.35,4.10,-.2),(5.9,.30,5.8),METAL,g,.035)
+    box("Lantern_side_vertical_blade",(-2.83,1.90,-.65),(.34,5.2,3.85),CONCRETE,g,.035)
+    box("Lantern_offset_underbody",(.65,-.9,-1.1),(2.9,1.05,2.9),DARK_CONCRETE,g,.035)
+    for xx in (-1.75,1.75):
+        bracket("Lantern_underslung_support",g,(xx,-.22,2.35),(xx,-1.27,-1.7),.06)
+    chair("Lantern_review_chair",.2,1.15,g)
+    desk("Lantern_side_desk",1.3,-.55,1.3,.7,g)
+    box("Lantern_back_inset_panel",(.35,2.3,-2.445),(2.4,1.3,.03),WOOD,g,.008)
+    # The left return is seen strongly from oblique cameras. Model a deep
+    # stepped storage console there so it reads as a room, not a gray card.
+    box("Lantern_side_console",(-1.88,.98,.15),(1.05,.10,2.6),WOOD,g,.018)
+    box("Lantern_side_console_cabinet",(-2.04,.48,-.55),(.70,.92,1.05),DARK_CONCRETE,g,.02)
+    for zz in (-.7,.1,.9):
+        box("Lantern_return_shelf",(-2.18,2.25,zz),(.55,.05,.65),STEEL,g,.008)
+        box("Lantern_return_sample_case",(-2.18,2.48,zz),(.45,.39,.47),PAPER,g,.012)
+    box("Lantern_review_paper",(-1.90,1.045,.7),(.65,.025,.8),PAPER,g,.006)
+    for xx in (-1.45,1.3):
+        box("Lantern_underbody_light",(xx,-.22,2.13),(.14,.045,.035),WARM,g,.005)
+    rooftop_plant("Lantern_roof_plant",g,-1.1,4.34,-1.4,1.0,1.1)
+    sockets(g,5.1,3.8,5.2);kit.append(g)
 
     g=group("CLUSTER_R3_split_transfer_hall")
-    shell(g,"Transfer_hall",9.4,3.6,4.7,"slot",False)
-    box("Transfer_massive_center_pier",(.7,1.8,2.17),(.95,3.6,1.05),CONCRETE,g,.04)
-    pane("Transfer_left_glass",-2.0,1.87,1.70,3.6,1.92,g,True)
-    pane("Transfer_right_glass",2.95,1.87,1.70,2.55,1.92,g,False)
-    box("Transfer_rear_tower",(-3.15,4.35,-1.75),(2.4,1.65,2.6),DARK_CONCRETE,g,.055)
-    box("Transfer_suspended_service",(3.2,-1.0,-.9),(2.7,1.4,2.8),DARK_CONCRETE,g,.05)
-    for xx in (-4.2,-4.0,-3.8):
-        tube("Transfer_copper_feeder",[(xx,-.4,1.6),(xx,-1.1,1.6),(xx+1.5,-1.65,1.6)],.035,COPPER,g)
-    kit.append(g)
+    # Low closed horizontal volume; narrow windows resist the repeated bay motif.
+    shell(g,"Transfer_hall",10.0,2.75,4.7,"slot",False)
+    box("Transfer_center_solid_pier",(1.1,1.4,2.19),(1.45,2.8,.66),DARK_CONCRETE,g,.03)
+    pane("Transfer_left_slot",-2.05,1.50,1.92,3.95,.59,g,True)
+    pane("Transfer_right_slot",3.25,1.50,1.92,2.4,.59,g,False)
+    box("Transfer_offset_rear_head",(-3.65,3.5,-1.65),(2.7,1.25,2.7),DARK_CONCRETE,g,.04)
+    box("Transfer_rear_head_cap",(-3.65,4.19,-1.65),(3.0,.16,3.0),CONCRETE,g,.03)
+    box("Transfer_thin_long_canopy",(.15,2.90,.5),(10.7,.14,4.1),METAL,g,.02)
+    box("Transfer_suspended_service",(3.2,-.78,-1.0),(2.2,1.0,2.7),DARK_CONCRETE,g,.035)
+    for xx in (-3.8,-.8,2.2):
+        bracket("Transfer_underbeam",g,(xx,-.25,2.1),(xx,-.78,-2.0),.075)
+    for xx in (-4.45,-4.29,-4.13):
+        tube("Transfer_copper_feeder",[(xx,-.2,1.6),(xx,-1.0,1.6),(xx+1.7,-1.45,1.6)],.035,COPPER,g)
+    landing("Transfer_side_gantry",g,3.3,.15,-2.75,3.1,.7)
+    cast_details("Transfer_front_cast",g,9.5,1.18,2.478)
+    sockets(g,10.0,2.75,4.7);kit.append(g)
 
     g=group("CLUSTER_R3_solid_utility_stack")
-    box("Utility_primary",(0,2.8,0),(5.1,5.6,4.8),DARK_CONCRETE,g,.075)
-    box("Utility_recessed_top",(-.35,5.83,-.3),(4.2,.46,4.0),CONCRETE,g,.05)
-    box("Utility_side_lobe",(-2.8,1.45,-.8),(1.7,3.6,3.3),CONCRETE,g,.055)
-    box("Utility_small_entry_recess",(1.1,1.6,2.41),(1.55,2.6,.07),BLACK,g,.01)
-    box("Utility_entry_lintel",(1.1,3.05,2.65),(2.0,.25,.7),CONCRETE,g,.03)
-    for yv in (3.9,4.28,4.66):
-        box("Utility_vent_recess",(-.4,yv,2.41),(2.8,.15,.08),METAL,g,.01)
-        for xx in (-1.55,-.4,.75):
-            box("Utility_tiny_status",(xx,yv,2.455),(.075,.045,.01),WARM,g,0)
-    for xx in (2.6,2.8):
-        tube("Utility_exposed_copper",[(xx,-.4,-1.3),(xx,4.7,-1.3),(xx,5.05,-.95),(xx,5.05,1.0)],.065,COPPER,g)
-    box("Utility_roof_square_vent",(-.4,6.18,-.5),(1.5,.25,1.5),METAL,g,.03)
-    for yv in (1.3,2.4,3.5,4.6):
-        box("Utility_horizontal_seam",(0,yv,2.409),(5.0,.025,.014),CONCRETE,g,0)
-    kit.append(g)
+    # Mostly solid utility enclosure with asymmetric blades and precise pin lights.
+    box("Utility_primary",(.1,2.65,-.1),(4.6,5.3,4.5),DARK_CONCRETE,g,.05)
+    box("Utility_left_vertical_blade",(-2.52,2.9,-.30),(.42,6.15,4.7),CONCRETE,g,.035)
+    box("Utility_offset_upper_blade",(.2,5.52,-.45),(4.6,.25,4.75),CONCRETE,g,.03)
+    box("Utility_side_lobe",(-2.8,.8,-.8),(1.65,1.9,3.2),DARK_CONCRETE,g,.035)
+    box("Utility_lobe_cap",(-2.8,1.87,-.8),(1.9,.24,3.45),CONCRETE,g,.025)
+    box("Utility_entry_recess",(1.0,1.4,2.165),(1.05,2.25,.035),BLACK,g,.008)
+    box("Utility_entry_lintel",(1.0,2.66,2.34),(1.38,.16,.43),METAL,g,.018)
+    for row,yv in enumerate((3.45,3.94,4.43)):
+        box("Utility_vent_recess",(-.4,yv,2.17),(2.6,.17,.035),METAL,g,.008)
+        for col,xx in enumerate((-1.40,-.4,.6)):
+            if (row+col)%3 != 1:
+                box("Utility_status",(xx,yv,2.195),(.10,.045,.01),WARM,g,0)
+    for xx in (2.48,2.65):
+        tube("Utility_exposed_copper",[(xx,-.4,-1.3),(xx,4.7,-1.3),(xx,5.06,-.95),(xx,5.06,1.0)],.052,COPPER,g)
+    rooftop_plant("Utility_roof_vent",g,-.4,5.77,-.55,1.5,1.6)
+    cylinder("Utility_roof_exhaust",(1.1,6.1,-1.2),.26,.65,METAL,g,vertices=20)
+    cylinder("Utility_roof_exhaust_cap",(1.1,6.46,-1.2),.34,.08,STEEL,g,vertices=20)
+    cast_details("Utility_front_cast",g,4.4,5.1,2.165,.1)
+    for zz in (-1.4,.1,1.4):
+        box("Utility_side_recess_fin",(2.43,2.65,zz),(.11,4.5,.07),METAL,g,.008)
+    sockets(g,5.1,5.6,4.8);kit.append(g)
 
     def descendants(root):
         return [root] + list(root.children_recursive)
@@ -577,9 +738,9 @@ def build_assets():
     metadata={"schemaVersion":1,"version":VERSION,"seed":SEED,"blender":bpy.app.version_string,
         "reconstructionStatus":"new reconstruction from immutable approved references; owner visual review pending",
         "axes":{"up":"+Y","right":"+X","front":"+Z","units":"meters"},
-        "sourceFile":"build_assets.py","grain":{**stats(grain),"anchors":GRAIN_ANCHORS},"clusterRoots":[stats(g) for g in kit],
+        "sourceFile":"build_assets.py","grain":{**stats(grain),"anchors":GRAIN_ANCHORS},"clusterRoots":[{**stats(g),"anchors":KIT_ANCHORS[g.name]} for g in kit],
         "referenceFiles":{"approved-room.webp":"external immutable baseline","approved-world.jpg":"external immutable baseline"},
-        "materials":{"emissiveGreen":"#4CFFA9","copperEmission":0,"glazing":"thin alpha 0.115, roughness 0.18; no opaque backing card behind GRAIN windows"},
+        "materials":{"emissiveGreen":"#4CFFA9","copperEmission":0,"glazing":"thin alpha 0.08, roughness 0.08, clearcoat 0.10; modeled interior return walls and storage visible through glazed rooms"},
         "files":{}}
     for filename in ["build_assets.py","grain-room-r3.glb","cluster-kit-r3.glb","concrete-neutral-r3.png","concrete-dark-r3.png","concrete-normal-r3.png"]:
         fp=(ROOT if filename=="build_assets.py" else OUT)/filename

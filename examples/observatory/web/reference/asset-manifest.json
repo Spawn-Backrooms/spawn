@@ -8,24 +8,24 @@
     {
       "id": "scene-r3",
       "url": "reference/scene-r3.json",
-      "bytes": 101087,
-      "sha256": "7d9b89f8a3e2e52bec1b190ab5708e30403c4c3b10d966849cb4c6d128048172",
+      "bytes": 173678,
+      "sha256": "91827bc5b888d4edfb28e5096299ae1fdc6235d66d0fe53888f80a37d5ea94b7",
       "mimeType": "application/json",
       "role": "scene"
     },
     {
       "id": "grain-model",
       "url": "assets/reference-r3/grain-room-r3.glb",
-      "bytes": 2810956,
-      "sha256": "bf749c4050210a7aecdc34c7bc731f59825921e07f6421a898be20f58c48bfa7",
+      "bytes": 2774108,
+      "sha256": "3652185fb359a82ed690e4baab83d8cb3778a845f69c04cfe858293f719a84f5",
       "mimeType": "model/gltf-binary",
       "role": "model"
     },
     {
       "id": "cluster-kit",
       "url": "assets/reference-r3/cluster-kit-r3.glb",
-      "bytes": 2741232,
-      "sha256": "5b1eb98a0ab8977e7556c04b61f29ea0b8e05740ee7ead800db77ce31e0944ff",
+      "bytes": 4173984,
+      "sha256": "34bcda1499eba749da8d5f9bc4cdee269d8da4462c73c0182807eb2637a4d927",
       "mimeType": "model/gltf-binary",
       "role": "model"
     },
@@ -71,9 +71,9 @@
     }
   ],
   "cameraDigests": {
-    "world": "324884b930cc4c6a2fa8a5d7a53eb168c26bed460c3c8a8450a5f97d2a9a2e06",
+    "world": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
     "room": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
-    "interior": "f6fdc9589a67f5aace5fa48dc6b224942ce575d538e2e3d2367ae7fc9aad414f",
-    "neutral": "c460c1e91c334142395fa63702e77f9a73fa6fc052838526cb094cb3d79094e5"
+    "interior": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+    "neutral": "7c2cc8f01e46d04120c0399bbed4ea6d8a04b8b813559a305f248e28c558a30a"
   }
 }

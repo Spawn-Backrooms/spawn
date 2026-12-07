@@ -9,6 +9,44 @@ const GREEN = '#4CFFA9';
 const COPPER = '#b87948';
 const finiteVector = (value, length = 3) => Array.isArray(value) && value.length === length && value.every(Number.isFinite);
 
+// Deterministic, neutral studio radiance. The same analytic sky/panels are
+// evaluated by render-scene.py; no unverified HDRI or material replacement is
+// introduced. Narrow soft sources give glazing and metal a readable reflection.
+function environmentTexture(spec) {
+  const width = 256, height = 128, data = new Float32Array(width * height * 4);
+  const sky = new THREE.Color(spec.sky), horizon = new THREE.Color(spec.horizon), ground = new THREE.Color(spec.ground);
+  const panels = spec.panels.map(row => {
+    const direction = new THREE.Vector3(...row.direction).normalize();
+    const right = new THREE.Vector3(0, 1, 0).cross(direction).normalize();
+    if (right.lengthSq() < .001) right.set(1, 0, 0);
+    return { ...row, direction, right, up: direction.clone().cross(right).normalize(), color: new THREE.Color(row.color) };
+  });
+  const direction = new THREE.Vector3(), value = new THREE.Color();
+  for (let y = 0; y < height; y++) {
+    const theta = Math.PI * (1 - (y + .5) / height);
+    for (let x = 0; x < width; x++) {
+      const phi = 2 * Math.PI * ((x + .5) / width - .5);
+      direction.set(Math.sin(theta) * Math.cos(phi), Math.cos(theta), Math.sin(theta) * Math.sin(phi));
+      value.copy(horizon).lerp(direction.y >= 0 ? sky : ground, Math.sqrt(Math.abs(direction.y)));
+      for (const panel of panels) {
+        const facing = direction.dot(panel.direction);
+        if (facing <= 0) continue;
+        const a = Math.atan2(direction.dot(panel.right), facing) / panel.width;
+        const b = Math.atan2(direction.dot(panel.up), facing) / panel.height;
+        const weight = Math.exp(-2 * (a ** 4 + b ** 4)) * panel.intensity;
+        value.r += panel.color.r * weight; value.g += panel.color.g * weight; value.b += panel.color.b * weight;
+      }
+      const offset = (y * width + x) * 4;
+      data[offset] = value.r; data[offset + 1] = value.g; data[offset + 2] = value.b; data[offset + 3] = 1;
+    }
+  }
+  const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.FloatType);
+  texture.colorSpace = THREE.LinearSRGBColorSpace;
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 // TubeGeometry samples getPointAt() once per ring. A generic CurvePath uses
 // arc length there and can skip authored polyline corners. Index sampling
 // keeps each ring centered on the exact corresponding manifest coordinate.
@@ -53,7 +91,9 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
-  renderer.shadowMap.enabled = false;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
   host.replaceChildren(canvas);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = false;
@@ -68,9 +108,10 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
   const assetScenes = new Map();
   const groups = { work: new THREE.Group(), economy: new THREE.Group(), event: new THREE.Group() };
   for (const [name, group] of Object.entries(groups)) { group.name = `review-${name}`; scene.add(group); }
-  const ambient = new THREE.HemisphereLight('#d4e4e0', '#1a2428', 1);
+  const ambient = new THREE.HemisphereLight('#d9dee3', '#14171c', 1);
   const key = new THREE.DirectionalLight('#f0e5d0', 2);
   const fill = new THREE.DirectionalLight('#97bfc5', 1);
+  key.castShadow = true;
   scene.add(ambient, key, fill, key.target, fill.target);
   for (const row of payload.lights || []) {
     const light = new THREE.PointLight(row.color || '#ffd3a3', row.intensity ?? 1, row.distance ?? 0, row.decay ?? 2);
@@ -80,6 +121,8 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
   let instanceCount = 0;
   const routeEvidence = { routeCount: 0, pointCount: 0, maxCenterError: 0 };
   let resizeObserver;
+  const environmentTargets = new Map();
+  let lightingEvidence = {};
 
   function schedule() {
     if (disposed || frame || document.hidden) return;
@@ -125,10 +168,31 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
     scene.background = new THREE.Color(background);
     const density = Number.isFinite(config.fogDensity) ? config.fogDensity : .0015;
     scene.fog = density > 0 ? new THREE.FogExp2(config.fogColor || background, density) : null;
-    if (typeof config.ambient === 'number') { ambient.intensity = config.ambient; ambient.color.set('#d4e4e0'); ambient.groundColor.set('#1a2428'); }
-    else { ambient.intensity = config.ambient?.intensity ?? .7; ambient.color.set(config.ambient?.color || '#c0d3d5'); ambient.groundColor.set(config.ambient?.ground || '#1c2225'); }
+    if (typeof config.ambient === 'number') { ambient.intensity = config.ambient; ambient.color.set('#d9dee3'); ambient.groundColor.set('#14171c'); }
+    else { ambient.intensity = config.ambient?.intensity ?? .7; ambient.color.set(config.ambient?.color || '#d9dee3'); ambient.groundColor.set(config.ambient?.ground || '#14171c'); }
     setLight(key, config.key, '#f3e7d6', 2.4, [-30, 80, 70]);
     setLight(fill, config.fill, '#86b1bc', .8, [80, 25, -40]);
+    const shadow = config.key.shadow || {}, extent = shadow.extent ?? 130;
+    Object.assign(key.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, near: shadow.near ?? .1, far: shadow.far ?? 430 });
+    key.shadow.camera.updateProjectionMatrix();
+    const shadowSize = shadow.mapSize ?? 2048;
+    if (key.shadow.mapSize.x !== shadowSize) { key.shadow.map?.dispose(); key.shadow.map = null; }
+    key.shadow.mapSize.set(shadowSize, shadowSize);
+    key.shadow.bias = shadow.bias ?? -.00015;
+    key.shadow.normalBias = shadow.normalBias ?? .06;
+    renderer.shadowMap.needsUpdate = true;
+    if (config.environment) {
+      const environmentKey = JSON.stringify(config.environment);
+      let target = environmentTargets.get(environmentKey);
+      if (!target) {
+        const texture = environmentTexture(config.environment), generator = new THREE.PMREMGenerator(renderer);
+        try { target = generator.fromEquirectangular(texture); environmentTargets.set(environmentKey, target); }
+        finally { texture.dispose(); generator.dispose(); }
+      }
+      scene.environment = target.texture;
+      scene.environmentIntensity = config.environment.intensity;
+    } else { scene.environment = null; }
+    lightingEvidence = { shadows: true, shadowMapSize: shadowSize, shadowExtent: extent, environment: Boolean(scene.environment), environmentIntensity: scene.environmentIntensity, ambientColor: `#${ambient.color.getHexString()}` };
     renderer.toneMappingExposure = config.exposure ?? 1;
   }
   function setCamera(name) {
@@ -195,6 +259,9 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
     document.removeEventListener('visibilitychange', visibility);
     signal?.removeEventListener('abort', abort);
     disposeResources();
+    for (const target of environmentTargets.values()) target.dispose();
+    environmentTargets.clear();
+    key.shadow.map?.dispose();
     renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
     host.dataset.ready = 'false';
   }
@@ -231,6 +298,14 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
       if (!source) throw new Error(`The verified model has no authored root named ${instance.node || instance.assetId}.`);
       source.updateWorldMatrix(true, true);
       const copy = source.clone(true);
+      copy.traverse(object => {
+        if (!object.isMesh) return;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        // Transparent panes must transmit the architectural shadow pass. This
+        // changes mesh rendering flags only; authored master materials survive.
+        object.castShadow = materials.every(material => !material?.transparent || material.opacity >= .98);
+        object.receiveShadow = true;
+      });
       // The chosen node may sit beneath authored parents. Retain their exact
       // world transform inside a separate, explicit scene-placement wrapper.
       copy.matrix.copy(source.matrixWorld); copy.matrixAutoUpdate = false;
@@ -258,6 +333,15 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
       routeEvidence.routeCount++; routeEvidence.pointCount += route.points.length;
       const mesh = new THREE.Mesh(geometry, material); mesh.name = route.id;
       (groups[kind] || groups.work).add(mesh);
+      if (kind === 'work') {
+        // The physical tube keeps its authored radius. A one-pixel line on the
+        // same exact samples preserves continuous distant visibility under
+        // subpixel coverage; normal depth testing still hides occluded links.
+        const lineGeometry = new THREE.BufferGeometry().setFromPoints(curve.points);
+        const line = new THREE.Line(lineGeometry, new THREE.LineBasicMaterial({ color: route.color || GREEN, toneMapped: false, transparent: true, opacity: .72, depthWrite: false }));
+        line.name = `${route.id}::continuous-core`;
+        groups.work.add(line);
+      }
     }
     for (const plane of payload.eventPlanes || []) {
       const material = new THREE.MeshBasicMaterial({ color: plane.color || '#ff514d', transparent: true, opacity: plane.opacity ?? .1, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
@@ -281,7 +365,7 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
       zoom,
       resize,
       dispose,
-      getFrameEvidence() { return { view: currentView, frameCount, instances: instanceCount, assetIds: [...assetScenes.keys()], assets: assetScenes.size, routes: { ...routeEvidence }, canvas: { width: canvas.width, height: canvas.height }, camera: { position: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov, aspect: camera.aspect }, layers: { work: groups.work.visible, economy: groups.economy.visible, event: groups.event.visible }, disposed }; },
+      getFrameEvidence() { return { view: currentView, frameCount, instances: instanceCount, assetIds: [...assetScenes.keys()], assets: assetScenes.size, routes: { ...routeEvidence }, lighting: { ...lightingEvidence }, canvas: { width: canvas.width, height: canvas.height }, camera: { position: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov, aspect: camera.aspect }, layers: { work: groups.work.visible, economy: groups.economy.visible, event: groups.event.visible }, disposed }; },
     };
   } catch (error) { dispose(); throw error; }
 }

@@ -2,11 +2,11 @@
   "format": "spawn-reference-render-receipt/v1",
   "view": "neutral",
   "inputs": {
-    "scene": "7d9b89f8a3e2e52bec1b190ab5708e30403c4c3b10d966849cb4c6d128048172",
-    "renderer": "169036a04d1dd5d46abe7657b96d54dac0db7b122bf0fca1871af3a22357f39e",
+    "scene": "91827bc5b888d4edfb28e5096299ae1fdc6235d66d0fe53888f80a37d5ea94b7",
+    "renderer": "224e7a4dace6aaed20185db4296c464ceebcb4fc9d7736d9051c89cdb579dc8f",
     "masters": "7aff5cb86ca6068c19b40b0ed1730af1539fea26850c3087f484588955ec5a85",
-    "grain": "bf749c4050210a7aecdc34c7bc731f59825921e07f6421a898be20f58c48bfa7",
-    "kit": "5b1eb98a0ab8977e7556c04b61f29ea0b8e05740ee7ead800db77ce31e0944ff"
+    "grain": "3652185fb359a82ed690e4baab83d8cb3778a845f69c04cfe858293f719a84f5",
+    "kit": "34bcda1499eba749da8d5f9bc4cdee269d8da4462c73c0182807eb2637a4d927"
   },
   "camera": {
     "position": [
@@ -24,26 +24,78 @@
     "far": 450,
     "aspect": 1.7777777777777777,
     "lighting": {
-      "background": "#414B50",
+      "background": "#343A41",
       "fogDensity": 0,
-      "ambient": 2.0,
+      "ambient": {
+        "color": "#E3E4E6",
+        "ground": "#272A2E",
+        "intensity": 0.85
+      },
       "exposure": 1.0,
+      "environment": {
+        "intensity": 0.32,
+        "sky": "#8B96A2",
+        "horizon": "#47505B",
+        "ground": "#131820",
+        "panels": [
+          {
+            "direction": [
+              -0.5,
+              0.75,
+              0.45
+            ],
+            "width": 0.5,
+            "height": 0.1,
+            "color": "#EDF2F5",
+            "intensity": 6
+          },
+          {
+            "direction": [
+              0.85,
+              0.25,
+              0.2
+            ],
+            "width": 0.12,
+            "height": 0.55,
+            "color": "#B9CCDF",
+            "intensity": 2.4
+          }
+        ]
+      },
       "key": {
         "color": "#FFFFFF",
-        "intensity": 4.0,
+        "intensity": 3.6,
         "position": [
           -6,
           35,
           62
-        ]
+        ],
+        "target": [
+          -24.0,
+          2.5,
+          28.0
+        ],
+        "shadow": {
+          "extent": 22,
+          "near": 10,
+          "far": 110,
+          "bias": -4e-05,
+          "normalBias": 0.015,
+          "mapSize": 2048
+        }
       },
       "fill": {
-        "color": "#D5DFE5",
-        "intensity": 2.4,
+        "color": "#D8DEE5",
+        "intensity": 0.95,
         "position": [
           -50,
           20,
           38
+        ],
+        "target": [
+          -24.0,
+          2.5,
+          28.0
         ]
       }
     }
@@ -57,8 +109,8 @@
   ],
   "denoising": false,
   "output": "neutral.jpg",
-  "bytes": 388054,
-  "sha256": "2ab516d20f8583bb3f9e065ed2e20bc37bd3a43151bb9f3db7b82929c1c600b5",
+  "bytes": 308012,
+  "sha256": "4f6c290c14116a8e5e650a7ddf8681a3ce79116dfae2d7a6293543045d1bc7b5",
   "status": "rendered",
   "visualAcceptance": "pending"
 }

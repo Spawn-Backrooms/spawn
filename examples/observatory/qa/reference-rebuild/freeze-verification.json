@@ -2,13 +2,13 @@
   "status": "PASS",
   "scope": "Exact immutable source and evidence bindings; no browser/GPU/visual approval implied",
   "id": "grain-cluster-r3",
-  "renderInputDigest": "098ed0e8ab266bc35ca7cc506f6d249e6d4afd67964ce12714cc6790257999fb",
-  "browserInputDigest": "2e6e7129cabc2906be1b3dcb49685edc371e3d27c289d886f783b25ba043ac60",
+  "renderInputDigest": "ebe3ae3c1232ba716904a6068d9ab77d6eaca88041b6a62a93797901969c0433",
+  "browserInputDigest": "e40113012da4b2475de4d7e85b3eb7be0a688e2ef35462a14d83b0e2025eb0e8",
   "cameraDigests": {
-    "world": "324884b930cc4c6a2fa8a5d7a53eb168c26bed460c3c8a8450a5f97d2a9a2e06",
+    "world": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
     "room": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
-    "interior": "f6fdc9589a67f5aace5fa48dc6b224942ce575d538e2e3d2367ae7fc9aad414f",
-    "neutral": "c460c1e91c334142395fa63702e77f9a73fa6fc052838526cb094cb3d79094e5"
+    "interior": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+    "neutral": "7c2cc8f01e46d04120c0399bbed4ea6d8a04b8b813559a305f248e28c558a30a"
   },
   "verifiedFiles": 8,
   "verifiedAssets": [
@@ -27,8 +27,8 @@
   "hostDocumentVerified": false,
   "verifiedRenderSources": {
     "render-scene.py": {
-      "bytes": 11203,
-      "sha256": "169036a04d1dd5d46abe7657b96d54dac0db7b122bf0fca1871af3a22357f39e"
+      "bytes": 13307,
+      "sha256": "224e7a4dace6aaed20185db4296c464ceebcb4fc9d7736d9051c89cdb579dc8f"
     },
     "decode-masters.mjs": {
       "bytes": 2654,

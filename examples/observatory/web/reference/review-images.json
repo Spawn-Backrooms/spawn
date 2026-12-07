@@ -1,34 +1,34 @@
 {
   "format": "spawn-reference-review-images/v1",
-  "renderInputDigest": "098ed0e8ab266bc35ca7cc506f6d249e6d4afd67964ce12714cc6790257999fb",
+  "renderInputDigest": "ebe3ae3c1232ba716904a6068d9ab77d6eaca88041b6a62a93797901969c0433",
   "cameraDigests": {
-    "world": "324884b930cc4c6a2fa8a5d7a53eb168c26bed460c3c8a8450a5f97d2a9a2e06",
+    "world": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
     "room": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
-    "interior": "f6fdc9589a67f5aace5fa48dc6b224942ce575d538e2e3d2367ae7fc9aad414f",
-    "neutral": "c460c1e91c334142395fa63702e77f9a73fa6fc052838526cb094cb3d79094e5"
+    "interior": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+    "neutral": "7c2cc8f01e46d04120c0399bbed4ea6d8a04b8b813559a305f248e28c558a30a"
   },
   "images": [
     {
       "id": "proof-world",
       "url": "reference/proofs/world.jpg",
-      "bytes": 355583,
-      "sha256": "80b78eba81d5d37eb44512e9179153b52605111a8ec6c981a062433703620dba",
+      "bytes": 323630,
+      "sha256": "325c9cdab00fc99bad683a4f3ea4116ac10aa9c54ae96a575f5345fc575cc2f0",
       "mimeType": "image/jpeg",
       "view": "world",
-      "cameraDigest": "324884b930cc4c6a2fa8a5d7a53eb168c26bed460c3c8a8450a5f97d2a9a2e06",
+      "cameraDigest": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
       "receipt": {
         "id": "receipt-world",
         "url": "reference/proofs/world.receipt.json",
         "bytes": 1012,
-        "sha256": "ded2972f50999a2f91dabec7056b51570e0eb7c0328758e198272cf698f5bb79",
+        "sha256": "9860fbaaf4cc90427f9af74eb9f46f2607ee4f0ee534abcb0739a482a4486261",
         "mimeType": "application/json"
       }
     },
     {
       "id": "proof-room",
       "url": "reference/proofs/room.jpg",
-      "bytes": 412489,
-      "sha256": "9b720d539f2c76fcd98e2f44d331c47849a0a06df06d8cd18d55bc3df438bbed",
+      "bytes": 351580,
+      "sha256": "ff9a04573caca611e2157056555002a85ce5e18556f857cf41b8ac7527a240b3",
       "mimeType": "image/jpeg",
       "view": "room",
       "cameraDigest": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
@@ -36,39 +36,39 @@
         "id": "receipt-room",
         "url": "reference/proofs/room.receipt.json",
         "bytes": 1010,
-        "sha256": "de25379bc39af7a049fb4004625a0bc53710de3ce1389d5eaf7e89987e2b212a",
+        "sha256": "22be698e787d70ee801e8e62681d4b8980743c1778649e52f357d5ff1f704df9",
         "mimeType": "application/json"
       }
     },
     {
       "id": "proof-interior",
       "url": "reference/proofs/interior.jpg",
-      "bytes": 696151,
-      "sha256": "a71ca8617c5d5ed910d70659f974dfcef27acbcb77363d8aa0675286a58cf86d",
+      "bytes": 650119,
+      "sha256": "512ba0e992e4ba7c8996d1cd14435add923c2383ec5f2969f61aacbc307e760d",
       "mimeType": "image/jpeg",
       "view": "interior",
-      "cameraDigest": "f6fdc9589a67f5aace5fa48dc6b224942ce575d538e2e3d2367ae7fc9aad414f",
+      "cameraDigest": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
       "receipt": {
         "id": "receipt-interior",
         "url": "reference/proofs/interior.receipt.json",
-        "bytes": 1148,
-        "sha256": "d0253b340006c7645f5472f25febbfb0d896b21044aa37b8471466e60094f6ce",
+        "bytes": 2536,
+        "sha256": "ddb423a414befcf725b3fae95aa59881fbe630a45722494292a7329b86e41624",
         "mimeType": "application/json"
       }
     },
     {
       "id": "proof-neutral",
       "url": "reference/proofs/neutral.jpg",
-      "bytes": 388054,
-      "sha256": "2ab516d20f8583bb3f9e065ed2e20bc37bd3a43151bb9f3db7b82929c1c600b5",
+      "bytes": 308012,
+      "sha256": "4f6c290c14116a8e5e650a7ddf8681a3ce79116dfae2d7a6293543045d1bc7b5",
       "mimeType": "image/jpeg",
       "view": "neutral",
-      "cameraDigest": "c460c1e91c334142395fa63702e77f9a73fa6fc052838526cb094cb3d79094e5",
+      "cameraDigest": "7c2cc8f01e46d04120c0399bbed4ea6d8a04b8b813559a305f248e28c558a30a",
       "receipt": {
         "id": "receipt-neutral",
         "url": "reference/proofs/neutral.receipt.json",
-        "bytes": 1462,
-        "sha256": "8fc3775753c79333eb9367592260ad836d8365e086ce4139ad9afba3fe024fe9",
+        "bytes": 2542,
+        "sha256": "b9dcb4ac6f99977ded8fb88ca1f59c9383ec1a05407483802489ea7406d554c4",
         "mimeType": "application/json"
       }
     }

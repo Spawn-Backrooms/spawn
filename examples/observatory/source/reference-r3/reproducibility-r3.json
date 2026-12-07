@@ -1,37 +1,39 @@
 {
   "status": "pass",
   "tool": "Blender 4.3.2",
+  "version": "spawn-grain-cluster-r4.0",
+  "builderSHA256": "827e8caf756e72c1070e62e754cb2fa93f6a72fbc9e71a4ca3c8352536e4a585",
   "method": "fresh background Blender process, separate output directory, byte equality",
   "results": [
     {
       "file": "grain-room-r3.glb",
       "identical": true,
-      "sha256": "bf749c4050210a7aecdc34c7bc731f59825921e07f6421a898be20f58c48bfa7",
-      "bytes": 2810956
+      "sha256": "3652185fb359a82ed690e4baab83d8cb3778a845f69c04cfe858293f719a84f5",
+      "bytes": 2774108
     },
     {
       "file": "cluster-kit-r3.glb",
       "identical": true,
-      "sha256": "5b1eb98a0ab8977e7556c04b61f29ea0b8e05740ee7ead800db77ce31e0944ff",
-      "bytes": 2741232
+      "sha256": "34bcda1499eba749da8d5f9bc4cdee269d8da4462c73c0182807eb2637a4d927",
+      "bytes": 4173984
     },
     {
       "file": "concrete-neutral-r3.png",
       "identical": true,
-      "sha256": "b61968874ff9296511e25e1a8ff61f77abadb0c8f0c478e89aaa77cd06fc848b",
-      "bytes": 370385
+      "sha256": "2d978188a0a7a3ffeafc22c3ab9ee73a1d4a9f35fb2abca2d3a9338ef77e289c",
+      "bytes": 255983
     },
     {
       "file": "concrete-dark-r3.png",
       "identical": true,
-      "sha256": "aea3da79dda95041cae866c6f3a999415d5e9408a8cafe923e747b9cbf21b1d3",
-      "bytes": 355026
+      "sha256": "a4976d614df4d6e2db0c046b385dddff7389492fed6ea7564ca4fda430b8916f",
+      "bytes": 223838
     },
     {
       "file": "concrete-normal-r3.png",
       "identical": true,
-      "sha256": "0ff7ed19082ddb764c1c54ee186ec373f607bbf41bd21ef90c56c1a92d5c7451",
-      "bytes": 413306
+      "sha256": "707d2ec8909b3656c73a13777ed184b1536337c6913d816e86e9485ac8a2493e",
+      "bytes": 449012
     }
   ]
 }

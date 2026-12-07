@@ -246,6 +246,18 @@ test('practical lights are bounded and cannot change to invalid or unbounded sou
   await rebindScene(f); await assert.rejects(verifyScenePackage(f.manifest, f.read), /at most six/);
   f.scene.lights = f.scene.lights.slice(0, 1); f.scene.lights[0].intensity = -1; await rebindScene(f); await assert.rejects(verifyScenePackage(f.manifest, f.read), /must not be negative/);
 });
+test('reflection and shadow inputs are bounded before allocating GPU resources', async () => {
+  const f = await fixture();
+  f.scene.lighting.environment = { intensity: .25, sky: '#8B96A2', horizon: '#47505B', ground: '#131820', panels: [{ direction: [-.5,.75,.45], width: .5, height: .1, color: '#EDF2F5', intensity: 6 }] };
+  f.scene.lighting.key.shadow = { extent: 130, near: .1, far: 430, bias: -.00015, normalBias: .06, mapSize: 2048 };
+  await rebindScene(f); await verifyScenePackage(f.manifest, f.read);
+  f.scene.lighting.key.shadow.mapSize = 32768;
+  await rebindScene(f); await assert.rejects(verifyScenePackage(f.manifest, f.read), /shadow map size is unsupported/);
+  f.scene.lighting.key.shadow.mapSize = 2048; f.scene.lighting.environment.panels[0].direction = [0,0,0];
+  await rebindScene(f); await assert.rejects(verifyScenePackage(f.manifest, f.read), /direction is zero/);
+  f.scene.lighting.environment.panels[0].direction = [0,1,0]; f.scene.lighting.environment.panels[0].height = 0;
+  await rebindScene(f); await assert.rejects(verifyScenePackage(f.manifest, f.read), /panel height is invalid/);
+});
 test('runtime inventory follows nested modules and binary font dependencies and fails on missing imports', async t => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'spawn-reference-closure-')); t.after(() => rm(root, { recursive: true, force: true }));
   for (const dir of ['reference', 'vendor', 'fonts']) await mkdir(path.join(root, dir));

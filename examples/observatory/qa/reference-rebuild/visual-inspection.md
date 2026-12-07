@@ -1,3 +1,10 @@
+# Current visual inspection
+
+The current candidate is revision four. See [the revision-four inspection](fidelity-r4.md) for its completed exported-view findings and remaining fidelity limits. Its exact inputs are recorded in the current package validation and four proof receipts. The record below describes the previous revision and remains as history.
+
+<details>
+<summary>Revision-three inspection history</summary>
+
 # Exported GRAIN scene inspection
 
 This record is an engineering inspection of the newly rebuilt candidate, not an owner visual-acceptance decision. The approved reference images and original architectural master model remain the baseline. The unavailable earlier GRAIN checkpoint is not represented as recovered geometry.
@@ -41,3 +48,5 @@ The browser captures retain material limits that prevent visual-fidelity accepta
 - The previous workshop, atlas, synthetic creative journey, original proofs and source contracts retain their separate identities.
 - The four CPU exports use Blender 4.3.2 Cycles. Actual WebGL screenshots and behavior are qualified independently. Identical source geometry and cameras do not imply pixel-identical lighting across renderers.
 - `review-record.json` retains pending visual status. Neither this inspection nor a functional CI pass changes production approval or installation flags.
+
+</details>

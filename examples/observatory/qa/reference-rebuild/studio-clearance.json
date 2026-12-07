@@ -1,0 +1,66 @@
+{
+  "format": "spawn-reference-clearance-diagnostic/v1",
+  "sceneSHA256": "91827bc5b888d4edfb28e5096299ae1fdc6235d66d0fe53888f80a37d5ea94b7",
+  "assetSHA256": {
+    "masters": "7aff5cb86ca6068c19b40b0ed1730af1539fea26850c3087f484588955ec5a85",
+    "grain": "3652185fb359a82ed690e4baab83d8cb3778a845f69c04cfe858293f719a84f5",
+    "kit": "34bcda1499eba749da8d5f9bc4cdee269d8da4462c73c0182807eb2637a4d927"
+  },
+  "checks": [
+    {
+      "instance": "upper-left-lantern-04",
+      "usableInteriorBounds": {
+        "min": [
+          -2.200000047683716,
+          0.2199999988079071,
+          -2.180000066757202
+        ],
+        "max": [
+          2.200000047683716,
+          3.4800000190734863,
+          2.0399999618530273
+        ]
+      },
+      "externalMeshIntrusions": [],
+      "passed": true
+    },
+    {
+      "instance": "upper-right-lantern-03",
+      "usableInteriorBounds": {
+        "min": [
+          -2.200000047683716,
+          0.2199999988079071,
+          -2.180000066757202
+        ],
+        "max": [
+          2.200000047683716,
+          3.4800000190734863,
+          2.0399999618530273
+        ]
+      },
+      "externalMeshIntrusions": [],
+      "passed": true
+    },
+    {
+      "instance": "near-right-low",
+      "usableInteriorBounds": {
+        "min": [
+          -2.200000047683716,
+          0.2199999988079071,
+          -2.180000066757202
+        ],
+        "max": [
+          2.200000047683716,
+          3.4800000190734863,
+          2.0399999618530273
+        ]
+      },
+      "externalMeshIntrusions": [],
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "scope": "Other imported instance triangles against selected lantern usable interior boxes; excludes the room own furnished geometry, routes, and event planes.",
+  "checkerSHA256": "01b4cb83a1cad40a2e5f87046ec9637cd968362072b8d734ccb8842e84f3f831",
+  "rendererSHA256": "224e7a4dace6aaed20185db4296c464ceebcb4fc9d7736d9051c89cdb579dc8f"
+}

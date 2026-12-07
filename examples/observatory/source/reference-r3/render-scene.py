@@ -5,6 +5,7 @@ The original web-master GLB is decoded losslessly for Blender compatibility.
 No material substitution, mesh simplification or camera-only composition occurs.
 """
 import bpy,sys,json,math,argparse,hashlib
+import numpy as np
 from pathlib import Path
 from mathutils import Matrix,Vector,Euler
 
@@ -110,6 +111,8 @@ for plane in doc.get('eventPlanes',[]):
 
 cam_spec=doc['cameras'][args.view]
 lighting={**doc['lighting'],**cam_spec.get('lighting',{})}
+for key in ['key','fill']:
+    lighting[key]={**doc['lighting'].get(key,{}),**cam_spec.get('lighting',{}).get(key,{})}
 scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.device='CPU'
 scene.cycles.samples=args.samples;scene.cycles.use_denoising=False
 scene.cycles.max_bounces=5;scene.cycles.diffuse_bounces=3;scene.cycles.glossy_bounces=3
@@ -122,9 +125,39 @@ scene.render.image_settings.quality=94;scene.render.image_settings.color_mode='R
 scene.render.film_transparent=False
 scene.world=bpy.data.worlds.new('Shared_reference_atmosphere');scene.world.use_nodes=True
 world_nodes=scene.world.node_tree.nodes;bg=world_nodes.get('Background')
-# Lighting background is a neutral sky, with camera-ray background separated.
-bg.inputs['Color'].default_value=(*color('#A6BBC4'),1)
-bg.inputs['Strength'].default_value=.19*lighting.get('ambient',1)
+# Evaluate the same neutral radiance field as the browser. Soft rectangular
+# sources yield real specular cues; no image changes or material replacement.
+ambient=lighting.get('ambient',1)
+ambient_intensity=ambient if isinstance(ambient,(float,int)) else ambient['intensity']
+environment=lighting.get('environment')
+if environment:
+    w,h=256,128
+    phi=2*np.pi*((np.arange(w)+.5)/w-.5)
+    theta=np.pi*(1-(np.arange(h)+.5)/h)
+    yy=np.cos(theta)[:,None]*np.ones((1,w))
+    directions=np.stack((np.sin(theta)[:,None]*np.cos(phi)[None,:],yy,np.sin(theta)[:,None]*np.sin(phi)[None,:]),axis=-1)
+    horizon=np.array(color(environment['horizon']))
+    ends=np.where(yy[:,:,None]>=0,np.array(color(environment['sky'])),np.array(color(environment['ground'])))
+    radiance=horizon+(ends-horizon)*np.sqrt(np.abs(yy[:,:,None]))
+    for panel in environment['panels']:
+        direction=np.array(panel['direction'],dtype=float);direction/=np.linalg.norm(direction)
+        right=np.cross(np.array([0.,1.,0.]),direction)
+        right=right/np.linalg.norm(right) if np.linalg.norm(right)>.001 else np.array([1.,0.,0.])
+        up=np.cross(direction,right);up/=np.linalg.norm(up)
+        facing=directions@direction
+        a=np.arctan2(directions@right,facing)/panel['width']
+        b=np.arctan2(directions@up,facing)/panel['height']
+        weight=np.exp(-2*(a**4+b**4))*panel['intensity']*(facing>0)
+        radiance+=weight[:,:,None]*np.array(color(panel['color']))
+    rgba=np.concatenate((radiance,np.ones((h,w,1))),axis=-1).astype(np.float32)
+    image=bpy.data.images.new('Shared_neutral_reflection_environment',width=w,height=h,float_buffer=True)
+    image.colorspace_settings.name='Linear Rec.709';image.pixels.foreach_set(rgba.ravel());image.pack()
+    texture=world_nodes.new('ShaderNodeTexEnvironment');texture.image=image
+    scene.world.node_tree.links.new(texture.outputs['Color'],bg.inputs['Color'])
+    bg.inputs['Strength'].default_value=environment['intensity']
+else:
+    bg.inputs['Color'].default_value=(*color(ambient.get('color','#D9DEE3') if isinstance(ambient,dict) else '#D9DEE3'),1)
+    bg.inputs['Strength'].default_value=.19*ambient_intensity
 lightpath=world_nodes.new('ShaderNodeLightPath');camera_bg=world_nodes.new('ShaderNodeBackground')
 camera_bg.inputs['Color'].default_value=(*color(lighting['background']),1);camera_bg.inputs['Strength'].default_value=1
 mix=world_nodes.new('ShaderNodeMixShader');links=scene.world.node_tree.links

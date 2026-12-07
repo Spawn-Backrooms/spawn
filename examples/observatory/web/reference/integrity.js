@@ -72,9 +72,28 @@ function lightingRecord(lighting) {
     if (typeof lighting.ambient === 'number') nonnegative(lighting.ambient, 'ambient');
     else { object(lighting.ambient, 'ambient'); nonnegative(lighting.ambient.intensity, 'ambient intensity'); for (const key of ['color', 'ground']) if (lighting.ambient[key] !== undefined) color(lighting.ambient[key], `ambient ${key}`); }
   }
+  if (lighting.environment !== undefined) {
+    const environment = lighting.environment; object(environment, 'environment');
+    nonnegative(environment.intensity, 'environment intensity'); demand(environment.intensity <= 16, 'environment intensity exceeds supported range');
+    for (const key of ['sky', 'horizon', 'ground']) color(environment[key], `environment ${key}`);
+    demand(Array.isArray(environment.panels) && environment.panels.length <= 4, 'environment supports at most four reflection panels');
+    for (const panel of environment.panels) {
+      object(panel, 'reflection panel'); vector(panel.direction, 'reflection panel direction');
+      demand(panel.direction.some(value => value !== 0), 'reflection panel direction is zero');
+      for (const key of ['width', 'height']) { finite(panel[key], `reflection panel ${key}`); demand(panel[key] >= .02 && panel[key] <= 1.5, `reflection panel ${key} is invalid`); }
+      color(panel.color, 'reflection panel color'); nonnegative(panel.intensity, 'reflection panel intensity'); demand(panel.intensity <= 64, 'reflection panel intensity exceeds supported range');
+    }
+  }
   for (const key of ['key', 'fill']) if (lighting[key] !== undefined) {
     const light = lighting[key]; object(light, `${key} light`); color(light.color, `${key} light color`); nonnegative(light.intensity, `${key} light intensity`); vector(light.position, `${key} light position`);
     if (light.target !== undefined) vector(light.target, `${key} light target`);
+    if (light.shadow !== undefined) {
+      demand(key === 'key', 'only the key light supports shadows'); const shadow = light.shadow; object(shadow, 'key shadow');
+      for (const field of ['extent', 'near', 'far', 'bias', 'normalBias', 'mapSize']) finite(shadow[field], `key shadow ${field}`);
+      demand(shadow.extent > 0 && shadow.extent <= 500 && shadow.near > 0 && shadow.far > shadow.near && shadow.far <= 2000, 'key shadow bounds are invalid');
+      demand([512, 1024, 2048].includes(shadow.mapSize), 'key shadow map size is unsupported');
+      demand(Math.abs(shadow.bias) <= .01 && shadow.normalBias >= 0 && shadow.normalBias <= 1, 'key shadow bias is invalid');
+    }
   }
 }
 export async function computeCameraDigests(cameras) {

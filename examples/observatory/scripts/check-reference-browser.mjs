@@ -195,6 +195,12 @@ try {
     for (const view of CAMERA_VIEWS) {
       await chooseView(page, view); const value = await stats(page);
       near(value.frame.camera.position, scene.cameras[view].position, `${view} position`); near(value.frame.camera.target, scene.cameras[view].target, `${view} target`);
+      const lighting = { ...scene.lighting, ...scene.cameras[view].lighting };
+      assert.equal(value.frame.lighting.shadows, true, `${view} keeps architectural shadows`);
+      assert.equal(value.frame.lighting.environment, true, `${view} keeps verified reflections`);
+      assert.equal(value.frame.lighting.shadowMapSize, lighting.key.shadow.mapSize);
+      assert.equal(value.frame.lighting.shadowExtent, lighting.key.shadow.extent);
+      assert.equal(value.frame.lighting.environmentIntensity, lighting.environment.intensity);
       assert.equal(value.frame.camera.fov, scene.cameras[view].fov); await screenshot(page, `reference-3d-${view}`); result.push(value.frame);
     } return result;
   });
@@ -327,3 +333,4 @@ try {
   console.log(JSON.stringify({ status: record.status, passed: record.passed, failed: record.failed, cleanupFailures: record.cleanupErrors.length, screenshots: record.screenshots.length, output }));
   if (record.status !== 'PASS') process.exitCode = 1;
 }
+
