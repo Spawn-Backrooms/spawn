@@ -81,10 +81,40 @@ test('rejects unknown scopes, wildcards, non-loopback HTTP, query/hash/userinfo,
     () => validateConnectorManifest(makeManifest({ redirect_uris: ['https://agent.example/cb#frag'] }), ALLOWED_SCOPES),
     /redirect_uri_components_forbidden/,
   );
+  // A bare trailing "?" or "#" leaves URL.search/hash empty, but the empty
+  // query/fragment delimiter is still a forbidden component.
+  for (const uri of [
+    'https://agent.example/cb?',
+    'https://agent.example/cb#',
+    'http://127.0.0.1:27950/callback?',
+    'http://127.0.0.1:27950/callback#',
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ redirect_uris: [uri] }), ALLOWED_SCOPES),
+      /redirect_uri_components_forbidden/,
+      uri,
+    );
+  }
   assert.throws(
     () => validateConnectorManifest(makeManifest({ mcp_endpoint: 'https://evil.example/mcp' }), ALLOWED_SCOPES),
     /mcp_endpoint_invalid/,
   );
+  for (const uri of [
+    'https://foo.localhost/callback',
+    'https://localhost./callback',
+    'https://127.0.0.2/callback',
+    'https://0.0.0.0/callback',
+    'https://[::]/callback',
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(
+        makeManifest({ loopback_port_mode: 'none', redirect_uris: [uri] }),
+        ALLOWED_SCOPES,
+      ),
+      /redirect_uri_https_host_invalid/,
+      uri,
+    );
+  }
 });
 
 test('rejects client_secret, unknown keys, none/loopback mismatch, and unverified claims', () => {
@@ -207,6 +237,26 @@ test('--all fails on a host folder it would otherwise skip without checking', ()
   });
   assert.equal(linkedFolder.status, 1, linkedFolder.stdout);
   assert.match(linkedFolder.stderr, /connector_entry_symlink:new-host/);
+
+  const swappedManifest = scanTree((connectors) => {
+    mkdirSync(join(connectors, 'new-host'));
+    writeFileSync(
+      join(connectors, 'new-host', 'connector.json'),
+      JSON.stringify(makeManifest({ host_id: 'other-host' })),
+    );
+  });
+  assert.equal(swappedManifest.status, 1, swappedManifest.stdout);
+  assert.match(swappedManifest.stderr, /connector_host_id_mismatch:new-host/);
+
+  const duplicateHost = scanTree((connectors) => {
+    mkdirSync(join(connectors, 'template'));
+    writeFileSync(
+      join(connectors, 'template', 'connector.example.json'),
+      JSON.stringify(makeManifest()),
+    );
+  });
+  assert.equal(duplicateHost.status, 1, duplicateHost.stdout);
+  assert.match(duplicateHost.stderr, /connector_host_id_duplicate:example-agent/);
 
   const danglingFolder = scanTree((connectors) => {
     symlinkSync(join(connectors, 'gone'), join(connectors, 'new-host'));

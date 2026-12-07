@@ -679,6 +679,19 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
   }
 });
 
+test("catalogue with a flipped safety policy fails", () => {
+  for (const mutate of [
+    (catalogue) => { catalogue.policy.automatic_provider_calls = true; },
+    (catalogue) => { catalogue.policy.initial_visibility = "public"; },
+    (catalogue) => { delete catalogue.policy; },
+    (catalogue) => { catalogue.catalogue_version = 0; },
+  ]) {
+    const result = runChecker(mutate);
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /catalogue\/platform-rooms\.v1\.json\.(policy|catalogue_version)/);
+  }
+});
+
 test("an explicit proposal in an unrelated examples directory still gets proposal checks", () => {
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-external-examples-"));
   try {

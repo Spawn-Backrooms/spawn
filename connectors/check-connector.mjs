@@ -81,16 +81,25 @@ function validateRedirectUri(raw, loopbackMode) {
   } catch {
     throw new Error('redirect_uri_invalid');
   }
-  if (url.username || url.password || url.search || url.hash) {
+  // URL.search/hash are empty for a bare trailing "?" or "#", so check the
+  // raw string too: an empty query/fragment delimiter is still a component.
+  if (
+    url.username || url.password || url.search || url.hash ||
+    raw.includes('?') || raw.includes('#')
+  ) {
     throw new Error('redirect_uri_components_forbidden');
   }
   if (url.protocol === 'https:') {
+    const host = url.hostname.endsWith('.') ? url.hostname.slice(0, -1) : url.hostname;
     if (
-      !url.hostname ||
-      url.hostname === 'localhost' ||
-      url.hostname === '127.0.0.1' ||
-      url.hostname === '[::1]' ||
-      url.hostname.endsWith('.invalid')
+      !host ||
+      host === 'localhost' ||
+      host.endsWith('.localhost') ||
+      /^127\.\d+\.\d+\.\d+$/.test(host) ||
+      host === '0.0.0.0' ||
+      host === '[::1]' ||
+      host === '[::]' ||
+      host.endsWith('.invalid')
     ) {
       throw new Error('redirect_uri_https_host_invalid');
     }
@@ -368,7 +377,10 @@ async function discoverConnectorFiles(connectorsDir) {
       throw err;
     }
     if (!stat.isFile()) throw new Error(`connector_manifest_not_regular:${entry.name}`);
-    files.push(candidate);
+    // Keep the folder name with each manifest so --all can check that a
+    // manifest sits in the folder of the host it claims. The template
+    // folder's example manifest is exempt: it names no real host folder.
+    files.push([candidate, entry.name === 'template' ? null : entry.name]);
   }
   return files;
 }
@@ -388,16 +400,25 @@ async function main() {
     throw new Error('contract_scopes_unavailable');
   }
 
-  const targets =
-    args.length === 1 && args[0] === '--all'
-      ? await discoverConnectorFiles(connectorsDir)
-      : args.map((p) => resolve(p));
+  const scanAll = args.length === 1 && args[0] === '--all';
+  const targets = scanAll
+    ? await discoverConnectorFiles(connectorsDir)
+    : args.map((p) => [resolve(p), null]);
   if (targets.length === 0) throw new Error('no_connector_manifests_found');
 
   const results = [];
-  for (const target of targets) {
+  const seenHostIds = new Set();
+  for (const [target, expectedHostId] of targets) {
     const manifest = await readConnectorFileBounded(target);
-    results.push(validateConnectorManifest(manifest, allowedScopes));
+    const result = validateConnectorManifest(manifest, allowedScopes);
+    if (scanAll && expectedHostId !== null && result.host_id !== expectedHostId) {
+      throw new Error(`connector_host_id_mismatch:${expectedHostId}`);
+    }
+    if (scanAll && seenHostIds.has(result.host_id)) {
+      throw new Error(`connector_host_id_duplicate:${result.host_id}`);
+    }
+    seenHostIds.add(result.host_id);
+    results.push(result);
   }
   console.log(JSON.stringify({ status: 'ok', count: results.length, connectors: results }, null, 2));
 }
