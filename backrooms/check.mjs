@@ -320,7 +320,7 @@ async function main() {
       // validated. The prose fields get these guards through text(); the
       // catalogue id is checked inline in main(), like shot_id in
       // checkTemplate, so it needs them here.
-      check(errors, `${catalogueWhere}.catalogue_id`, !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(catalogue.catalogue_id), "must not contain control characters");
+      check(errors, `${catalogueWhere}.catalogue_id`, !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(catalogue.catalogue_id), "must not contain control characters");
       check(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id.isWellFormed(), "must not contain lone surrogates");
     }
     check(errors, `${catalogueWhere}.catalogue_version`,
