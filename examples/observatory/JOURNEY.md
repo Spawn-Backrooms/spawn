@@ -78,6 +78,8 @@ For actual browser qualification, install Playwright **1.62.1** in an isolated d
 
 The local execution environment allowed official Chromium package extraction but rejected browser startup with `socket() failed: Operation not permitted`. No local browser pass is claimed. Hosted receipts establish the actual browser result for each published head.
 
+[Retained hosted qualification](qa/journey-browser/README.md) contains the actual 20-case / 81-checkpoint result, eight unedited screenshots, exact input hashes, fixture export and the historical attempts. Evidence-only descendants keep the tested runtime bytes unchanged and receive their own CI checks.
+
 ## Scope still tracked
 
 The broader programme remains open: #843 production family assets and explicit installation bindings; #849 interiors across the whole atlas and general media adapters; #851/#852/#853 complete accessible and physical-device acceptance; #826/#830 authoritative campus, topic, resident and facility mappings; #829–#840 native observation/disclosure adapters; #856 qualified actions; #827 ownership acceptance; and #861/#864 composed native qualification, adoption and release. The coverage register's ten owned gaps remain open.

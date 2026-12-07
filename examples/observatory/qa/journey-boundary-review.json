@@ -1,6 +1,6 @@
 {
   "schema_version": "observatory-journey-boundary-review/v1",
-  "status": "pass-local-boundary-review",
+  "status": "pass-boundary-review-with-retained-hosted-evidence",
   "reviewedBaseline": "d8f3283f03e8c7916e8c6e75a7c6bd3b65037089",
   "reviewer": "independent boundary review agent for the four listed journey modules",
   "scope": [
@@ -80,9 +80,9 @@
     "examples/observatory/scripts/check-journey-data.test.mjs": "9e5d5bcf0018e32c6d626e6f8989f826a3fedd11b3cd14ea8ae370bef75dd072",
     "examples/observatory/scripts/check-journey-atlas.test.mjs": "a42c33c5d16f51b8b8b110e4cd2a8a4d91e069c28666ae52651ef801b2cd3367"
   },
-  "browser_status": "pending-hosted-runtime-verification-for-current-source-hashes",
+  "browser_status": "retained-hosted-pass-and-scoped-static-visual-follow-up-complete",
   "limitations": [
-    "This is local source review and executed Node regression evidence. It does not claim browser, device, WebGL, accessibility or composed visual acceptance.",
+    "The original executed_tests and source findings are local Node/source evidence. The separate final follow-up attributes hosted execution to its retained report and records this reviewer's static inspection of three captures; this reviewer did not execute that hosted browser run.",
     "No native room, service, provider call, production workflow, payment, ownership acceptance or GitHub approval is qualified.",
     "Hashes identify the reviewed working-tree bytes. Subsequent changes require review of the affected scope."
   ],
@@ -150,5 +150,95 @@
       "The full portrait capture stacks scene, timeline and inspector within 390 pixels. Five zone tabs and the four actual GRAIN workflow definitions remain visible; the overview-label clipping finding above required correction."
     ],
     "qualification": "Static screenshot inspection of controller layout/semantics only; no formal assistive-technology, physical-device, performance or current-source visual acceptance claim."
+  },
+  "final_browser_visual_follow_up": {
+    "source_commit": "12fba107b05f2e464490af48172fa799775e734f",
+    "workflow_run_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47724891253",
+    "evidence_basis": "Read the retained browser report and retention manifest, independently verified local source/artifact hashes, and visually inspected the three listed screenshots. No new browser execution or broad test run was performed by this reviewer.",
+    "historical_review_preserved": "The original 28 executed Node tests, six source pins, source findings, follow_up_review probes and 645f7ff screenshot_inspection remain preserved. Pending-runtime wording in those historical sections describes their earlier review point; this section records later evidence separately.",
+    "retained_reports": [
+      {
+        "path": "examples/observatory/qa/journey-browser/12fba10/journey-browser.json",
+        "bytes": 14374,
+        "sha256": "e245201eed5e3eeb65a2e91f66d425037202fefb267cd8c21885cc613f611361"
+      },
+      {
+        "path": "examples/observatory/qa/journey-browser/12fba10/retention.json",
+        "bytes": 2358,
+        "sha256": "2d700f4b51945dcc549ddcec040690cf4347dd3c9170de1e890151c7ab9a87fa"
+      }
+    ],
+    "independently_verified_integrity": {
+      "current_browser_input_sha256_matches": 53,
+      "retained_file_byte_and_sha256_matches": 10,
+      "original_source_review_sha256_matches": 6,
+      "mismatches": 0,
+      "qualification": "These are read-only byte-integrity checks, distinct from execution of the hosted tests. The archive itself was not independently re-downloaded or re-hashed by this reviewer."
+    },
+    "retained_hosted_execution": {
+      "status": "PASS",
+      "started_at": "2026-12-07T00:49:29.858Z",
+      "finished_at": "2026-12-07T00:50:06.758Z",
+      "browser": "Chromium 151.0.7922.34",
+      "playwright": "1.62.1",
+      "passed_cases": 20,
+      "failed_cases": 0,
+      "fatal_failures": 0,
+      "parity_checkpoints": 81,
+      "scenario_variants": 8,
+      "page_errors": 0,
+      "external_requests": 0,
+      "software_renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "qualification": "Results are attributed to the preserved hosted headless Chromium report. They do not establish physical-device, hardware-GPU, assistive-technology or formal accessibility conformance."
+    },
+    "independently_inspected_screenshots": [
+      {
+        "path": "examples/observatory/qa/journey-browser/12fba10/journey-diagram.png",
+        "bytes": 327972,
+        "sha256": "4c69b9b14da3c01ef5cef634b256e7b243a142b800a54b0189339ab23d2d1952",
+        "pixels": [
+          1440,
+          1000
+        ],
+        "observations": [
+          "At observation 8/17 all five room nodes and the selected GRAIN node are legible within the scene panel. The Commissioner-to-SPLICE arrowhead is visible in the gap between nodes.",
+          "SPLICE-to-GRAIN request and GRAIN-to-SPLICE return follow visibly separate curves with opposing arrowheads clear of the room rectangles. This resolves the historical screenshot finding in which reciprocal records overlapped and arrowheads were hidden.",
+          "The inspector retains GRAIN restoration, accepted attempt 2 of 2; the retained-exchange diagram does not add activity for CLIPS or Method workspace at this checkpoint."
+        ]
+      },
+      {
+        "path": "examples/observatory/qa/journey-browser/12fba10/journey-graphics-fallback.png",
+        "bytes": 326177,
+        "sha256": "ea667ef5d411b32e8e3588f6832b5914a14c162b68cbe5ceb5a3b2c9c051d94a",
+        "pixels": [
+          1440,
+          1000
+        ],
+        "observations": [
+          "The fallback fills the scene panel with the diagram and preserves selected GRAIN, cancelled attempt 1 of 2, and observation 5/5. The scenario and timeline explanation retain the explicit cancelled obligation.",
+          "The Try 3D control remains visible at the lower right of the scene; room navigation, five zone controls, inspector and timeline remain present. There is no blank replacement panel or visible overlap at 1440x1000."
+        ]
+      },
+      {
+        "path": "examples/observatory/qa/journey-browser/12fba10/journey-semantic-comparison.png",
+        "bytes": 182396,
+        "sha256": "087e8eead897456710f80417559f8e477a35fba52cb98a964b2bd695aad54ea8",
+        "pixels": [
+          1440,
+          1000
+        ],
+        "observations": [
+          "The dialog fits approximately x270-1170 and y25-975. Three approximately 270x180 source/mask/candidate tiles are aligned with about 15-pixel gaps; the source scratch, approved rectangular mask and corrected candidate are visually distinguishable.",
+          "The exact task, accepted review, revision 2 and candidate digest are separate metadata. Candidate prose describes the masked restoration and states that the exact revision review is shown separately; it does not independently assert an outcome.",
+          "Artifact identities and hashes wrap inside their columns, and the close control remains visible. Related-artifact content continues below the captured scroll viewport; this static image alone does not verify scrolling, focus trapping or keyboard dismissal."
+        ]
+      }
+    ],
+    "new_material_findings_in_inspected_scope": [],
+    "scope_limits": [
+      "This follow-up independently inspects only controller-produced diagram, semantic fallback and comparison presentation. The reviewer's scene.js/layout.js authorship remains excluded from independent review.",
+      "Desktop 3D, portrait, entered-room, pending-review restoration and CLIPS media captures are outside this reviewer's final static screenshot scope and are assigned to other reviewers.",
+      "The screenshots do not independently reproduce the earlier renderer-initialization interleaving analysis or qualify formal assistive-technology behavior, physical devices, native sources, production workflows, live actions, ownership acceptance or GitHub approval."
+    ]
   }
 }

@@ -19,13 +19,17 @@
       "web/journey/app.js",
       "web/journey/atlas.js",
       "web/journey/scene.js",
-      "web/journey/layout.js"
+      "web/journey/layout.js",
+      "web/journey/journey.css"
     ],
     "domain": "Public synthetic creative journey only; original task/artifact/review references, source and candidate selection, current-record scene filtering, resource lifecycle and atlas definitions.",
     "browser_executed": false,
     "visual_pass": false,
     "hardware_gpu_qualification": false,
-    "broad_test_suites_rerun": false
+    "broad_test_suites_rerun": false,
+    "css_review_scope": "Focused review of the overview-label selector specificity and 12px/1.3 monospace font change only, including preservation of the 34px target height. This is not a review of all stylesheet rules.",
+    "bounded_hosted_screenshot_inspection": true,
+    "visual_pass_scope": "No general visual qualification is claimed by visual_pass=false. The six specific retained captures and finding closures are recorded in visual_followup.latest_capture_review."
   },
   "reviewed_files": {
     "web/journey/app.js": {
@@ -43,6 +47,10 @@
     "web/journey/layout.js": {
       "sha256": "sha256:6e1619a41b16895fa80a52ac59cf1c37e3e2f9bc3fd7f7dfa90ea0efa6d2babb",
       "bytes": 9032
+    },
+    "web/journey/journey.css": {
+      "sha256": "sha256:c46558fd46143392dea535e270665d323e53116a6135b6eb27f9fbe09c33953e",
+      "bytes": 21428
     }
   },
   "resolved_findings": [
@@ -76,11 +84,11 @@
     },
     {
       "id": "candidate-preview-future-review-claim",
-      "verification": "Both single-image and comparison previews use neutral visual descriptions for the first and second restoration candidates. Their original source payloads remain unchanged, and exact retained decisions continue to appear separately at the selected checkpoint. The prior pending second-candidate preview no longer obtains accepted wording from the full-story corpus description. Source verified; fresh hosted preview capture pending."
+      "verification": "Both single-image and comparison previews use neutral visual descriptions for the first and second restoration candidates. Original source payloads remain unchanged and exact retained decisions remain separate. Source verified, and the 12fba10 comparison capture shows revision 2 explicitly pending with neutral copy and no retained human decision for that exact revision."
     },
     {
       "id": "teaser-source-approval-misattribution",
-      "verification": "Teaser video aria-label and caption use the exact selected animatic wording. The recorded selection permits a range but does not establish an animatic approval; the current teaser and commission review status remains separate. Original corpus and media bytes remain unchanged. Source verified; fresh hosted output capture pending."
+      "verification": "Teaser video aria-label and caption use the exact selected animatic wording. The selection permits a range but does not establish an animatic approval, and review state remains separate. Source verified; the 12fba10 CLIPS capture shows selected animatic at 2000–5000 ms. Original corpus and media bytes remain unchanged."
     }
   ],
   "open_findings": [],
@@ -133,11 +141,11 @@
     "Preview descriptions separate visible pixels and selected source ranges from exact retained human decisions. The diagram retains original edge/source/target identifiers, clips path endpoints outside actual node rectangles and gives reciprocal records separate deterministic lanes. Overview DOM labels use measured dimensions for an eight-pixel stage inset."
   ],
   "limitations": [
-    "Source review and targeted pure-data probes do not constitute browser, physical-device, GPU-performance or formal accessibility qualification. The separately bounded inspection of two prior hosted screenshots is recorded in visual_followup; the latest source changes await new captures.",
+    "Source review, targeted non-browser probes and the six retained hosted screenshots do not constitute general visual, physical-device, hardware-GPU, assistive-technology or formal accessibility qualification. The exact captured viewports, source head and bounded finding closures are recorded in visual_followup.",
     "Independent fixture/media review must be supplied separately because this reviewer authored those components."
   ],
   "visual_followup": {
-    "status": "historical-captures-reviewed-latest-source-captures-pending",
+    "status": "scoped-findings-resolved-in-retained-final-captures",
     "source_delta_reviewed": true,
     "historical_capture_review": {
       "head": "645f7ffcdf8bc8a492bf42a5deab21c23be034de",
@@ -215,14 +223,253 @@
         "Entered port plaques alone use a compact 256 by 128 texture with 72-pixel semibold text and 1.12 by 0.56 sprite dimensions. Room and zone label settings, anchors, geometry, canonical references, callbacks, routing, selection and disposal remain unchanged."
       ],
       "exact_scene_delta_check": "Reversing only the compact port texture/font and sprite-size edits reproduces the previously reviewed scene SHA-256 aadbdc9a0db85c040aad5c0dcc70f8f1cb4c3c70fb4d775667e683f3d55f5f35.",
-      "source_review_result": "No new domain or selection regression found in this focused delta. New hosted screenshot confirmation remains pending."
+      "source_review_result": "No new domain or selection regression found in the focused app and scene delta. The final exact-head captures below now confirm the specific visual corrections in their recorded viewports.",
+      "css_review": {
+        "reviewed_file": {
+          "sha256": "sha256:c46558fd46143392dea535e270665d323e53116a6135b6eb27f9fbe09c33953e",
+          "bytes": 21428
+        },
+        "compared_to_head": "62f1fb2c92d96e155339ad36d29eae78d5294453",
+        "from_sha256": "sha256:8bd5a9bdd29a201ab81285186236ed3275e27bfbec47f63c9b7aab0a95520eb9",
+        "scope": "Only the overview-label selector and font declaration changed. The two-class .journey-page .journey-label selector outranks the generic .journey-page button font:inherit rule and establishes 12px/1.3 monospace. The 34px target height, positions, labels, selection identity and callbacks are unchanged.",
+        "exact_delta_check": "Reversing only the selector/font change reproduces prior stylesheet SHA-256 8bd5a9bdd29a201ab81285186236ed3275e27bfbec47f63c9b7aab0a95520eb9."
+      }
     },
     "not_claimed": [
-      "Visual closure of the enlarged entered-port plaques at the latest source",
-      "Visual closure of current diagram arrow visibility, reciprocal lanes or portrait label bounds",
       "A browser run executed by this reviewer",
-      "Physical-device, hardware-GPU, assistive-technology or formal accessibility qualification"
+      "General visual acceptance beyond the six captured states and recorded viewports",
+      "Interactive video playback verified by this screenshot inspection",
+      "Physical-device, hardware-GPU, assistive-technology or formal accessibility qualification",
+      "Native production-place, full-world roster or architecture acceptance"
     ],
-    "required_followup": "Inspect the next hosted overview, GRAIN interior, pending restoration comparison, CLIPS output, diagram and portrait captures at their exact tested head. Confirm port legibility and the diagram/portrait corrections, and check neutral preview descriptions against the retained review state before closing those findings."
+    "required_followup": "No further follow-up is required for the six scoped capture findings at this exact head. Any later relevant source change needs new matching evidence; broader device, accessibility, production and world-coverage qualifications remain separate tracked work.",
+    "intermediate_capture_review": {
+      "head": "62f1fb2c92d96e155339ad36d29eae78d5294453",
+      "run_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47724359972",
+      "started_at": "2026-12-07T00:44:40.828Z",
+      "finished_at": "2026-12-07T00:45:09.700Z",
+      "automated_receipt": {
+        "artifact_file": "journey-browser.json",
+        "sha256": "sha256:0c4977cf12651d4a0b6dfcfdcca767e0931038d6463403635c7ce3116779ecf3",
+        "bytes": 14119,
+        "reported_status": "PASS",
+        "reported_cases_passed": 20,
+        "reported_parity_checkpoints": 81
+      },
+      "method": "Independently viewed the GRAIN interior, diagram, pending restoration comparison, CLIPS output and portrait PNGs. The prior automated PASS was not treated as closing the observed portrait overlap.",
+      "images": [
+        {
+          "artifact_file": "journey-grain-interior.png",
+          "sha256": "sha256:cf34c7d22b1c741093b5abd045f39f30302ef318ffcc758f931fa6f3bba31f65",
+          "bytes": 205023,
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "artifact_file": "journey-diagram.png",
+          "sha256": "sha256:bba6dfda541d797a58a22cce94d6833e5e6c516db9f9524727f1769a35a3f888",
+          "bytes": 327964,
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "artifact_file": "journey-restoration-comparison.png",
+          "sha256": "sha256:cfcf8f535a2ed3f0cf98adb97e3ac2e78429b25d834b64554c5c98578c8aa2eb",
+          "bytes": 176551,
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "artifact_file": "journey-clips-output.png",
+          "sha256": "sha256:f02c2b7da4bbd2dbc5219b963e1a4f7ab55533d16305397085477d41ebd9aec0",
+          "bytes": 311145,
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "artifact_file": "journey-portrait-reduced-motion.png",
+          "sha256": "sha256:5a12e1d36cc82b807439b81e7c3502c86c50b2c7c9d60019c107b26e092a9260",
+          "bytes": 251473,
+          "width": 390,
+          "height": 3418
+        }
+      ],
+      "findings": [
+        {
+          "id": "entered-port-label-legibility",
+          "status": "resolved-in-reviewed-capture",
+          "observation": "All four GRAIN port names are clearly readable at native 1440 by 1000 capture scale."
+        },
+        {
+          "id": "diagram-direction-and-reciprocal-overlap",
+          "status": "resolved-in-reviewed-capture",
+          "observation": "Three current directed arrows are visible; the SPLICE request and GRAIN return occupy separate paths."
+        },
+        {
+          "id": "candidate-preview-future-review-claim",
+          "status": "resolved-in-reviewed-capture",
+          "observation": "The second candidate has neutral visual copy while Candidate review remains pending and the absence of an exact-revision human decision is stated."
+        },
+        {
+          "id": "teaser-source-approval-misattribution",
+          "status": "resolved-in-reviewed-capture",
+          "observation": "The teaser caption names the exact selected animatic, without an inferred source approval."
+        },
+        {
+          "id": "portrait-overview-label-overlap",
+          "status": "unresolved-in-reviewed-capture",
+          "observation": "The Commissioner and SPLICE room-name controls visibly overlap in the 390-pixel-wide portrait capture."
+        }
+      ]
+    },
+    "latest_capture_review": {
+      "status": "pass-for-six-inspected-captures",
+      "head": "12fba107b05f2e464490af48172fa799775e734f",
+      "run_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47724891253",
+      "retained_directory": "qa/journey-browser/12fba10/",
+      "archive_sha256": "sha256:394868c49bf4417941a5da0508875a4e48466b20b3ce80255adff3dde723f4b5",
+      "archive_digest_provenance": "Provided by the retaining agent after archive verification; this reviewer independently hashed the retained receipt, reviewed inputs and six listed PNG files.",
+      "started_at": "2026-12-07T00:49:29.858Z",
+      "finished_at": "2026-12-07T00:50:06.758Z",
+      "method": "Independently opened the six listed retained PNG files with view_image, including the full portrait image. Read the hosted receipt and verified all five reviewed source-file hashes against its input pins. No new browser run or broader test suite was executed by this reviewer.",
+      "automated_receipt": {
+        "path": "qa/journey-browser/12fba10/journey-browser.json",
+        "sha256": "sha256:e245201eed5e3eeb65a2e91f66d425037202fefb267cd8c21885cc613f611361",
+        "bytes": 14374,
+        "reported_status": "PASS",
+        "reported_cases_passed": 20,
+        "reported_cases_failed": 0,
+        "reported_parity_checkpoints": 81,
+        "reported_page_errors": 0,
+        "reported_external_requests": 0,
+        "declared_input_count": 53,
+        "reviewed_input_hashes_matched": [
+          "web/journey/app.js",
+          "web/journey/atlas.js",
+          "web/journey/scene.js",
+          "web/journey/layout.js",
+          "web/journey/journey.css"
+        ]
+      },
+      "environment": {
+        "browser": "Chromium 151.0.7922.34",
+        "playwright": "1.62.1",
+        "software_webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "desktop_viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "portrait_viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "portrait_capture": {
+          "width": 390,
+          "height": 3418,
+          "full_page": true,
+          "reduced_motion": "reduce",
+          "touch_and_mobile_emulated": true
+        },
+        "physical_device": false,
+        "hardware_gpu": false
+      },
+      "images": [
+        {
+          "artifact_file": "journey-desktop.png",
+          "path": "qa/journey-browser/12fba10/journey-desktop.png",
+          "sha256": "sha256:2cce83f4160353652c7bd499defa4c1ccb1e22b76a91c7d06c5649102b0d66af",
+          "bytes": 262330,
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "artifact_file": "journey-grain-interior.png",
+          "path": "qa/journey-browser/12fba10/journey-grain-interior.png",
+          "sha256": "sha256:cf34c7d22b1c741093b5abd045f39f30302ef318ffcc758f931fa6f3bba31f65",
+          "bytes": 205023,
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "artifact_file": "journey-restoration-comparison.png",
+          "path": "qa/journey-browser/12fba10/journey-restoration-comparison.png",
+          "sha256": "sha256:cfcf8f535a2ed3f0cf98adb97e3ac2e78429b25d834b64554c5c98578c8aa2eb",
+          "bytes": 176551,
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "artifact_file": "journey-clips-output.png",
+          "path": "qa/journey-browser/12fba10/journey-clips-output.png",
+          "sha256": "sha256:f50534136f994862da20d09fb08f5505a8c7d63df4acc79752d9830166376551",
+          "bytes": 311144,
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "artifact_file": "journey-diagram.png",
+          "path": "qa/journey-browser/12fba10/journey-diagram.png",
+          "sha256": "sha256:4c69b9b14da3c01ef5cef634b256e7b243a142b800a54b0189339ab23d2d1952",
+          "bytes": 327972,
+          "width": 1440,
+          "height": 1000
+        },
+        {
+          "artifact_file": "journey-portrait-reduced-motion.png",
+          "path": "qa/journey-browser/12fba10/journey-portrait-reduced-motion.png",
+          "sha256": "sha256:48423b8adae9f2fd3c2c9754038fdcbbf1533889ace1f3f4350c198241175d8c",
+          "bytes": 249546,
+          "width": 390,
+          "height": 3418
+        }
+      ],
+      "findings": [
+        {
+          "id": "overview-label-obstruction",
+          "status": "resolved-at-recorded-head-and-viewport",
+          "artifact_file": "journey-desktop.png",
+          "observation": "All five room-name controls are readable beyond their work surfaces, without the previously obstructing tiny physical label sprites in overview."
+        },
+        {
+          "id": "entered-port-label-legibility",
+          "status": "resolved-at-recorded-head-and-viewport",
+          "artifact_file": "journey-grain-interior.png",
+          "observation": "IN, OUT, ECON and GOV are clearly readable around the entered GRAIN room. Room title and zone labels remain readable and distinct."
+        },
+        {
+          "id": "candidate-preview-future-review-claim",
+          "status": "resolved-at-recorded-head-and-checkpoint",
+          "artifact_file": "journey-restoration-comparison.png",
+          "scenario": "success",
+          "cursor": 7,
+          "observation": "The exact second candidate is shown as revision 2 with Candidate review pending. Its visual description says it restores the masked patch; it makes no acceptance claim. The dialog explicitly says no human decision for this exact revision is retained."
+        },
+        {
+          "id": "teaser-source-approval-misattribution",
+          "status": "resolved-at-recorded-head-and-checkpoint",
+          "artifact_file": "journey-clips-output.png",
+          "observation": "The video caption says exact selected animatic at 2000–5000 ms, and the source/range context remains separate. The retained media identity, three-second duration and descriptive captions are visible without a source-approval claim."
+        },
+        {
+          "id": "diagram-direction-and-reciprocal-overlap",
+          "status": "resolved-at-recorded-head-and-checkpoint",
+          "artifact_file": "journey-diagram.png",
+          "scenario": "success",
+          "cursor": 8,
+          "observation": "The three current exchange arrows have visible tips outside the room boxes. Commissioner to SPLICE is directed; the SPLICE to GRAIN request and GRAIN to SPLICE return occupy separate curves."
+        },
+        {
+          "id": "portrait-overview-label-overlap",
+          "status": "resolved-at-recorded-head-and-viewport",
+          "artifact_file": "journey-portrait-reduced-motion.png",
+          "observation": "All five room-name controls are readable and separated in the full portrait capture. Commissioner and SPLICE no longer overlap; names remain inside the stage.",
+          "reported_visible_room_labels": 5,
+          "reported_minimum_label_gap_css": 9.3984375,
+          "reported_font_size_css": "12px",
+          "reported_label_target_height_css": 34
+        }
+      ],
+      "open_findings_in_reviewed_capture_scope": []
+    }
   }
 }
