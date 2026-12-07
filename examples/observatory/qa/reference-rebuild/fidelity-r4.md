@@ -12,7 +12,7 @@ This is a comparison candidate, with visual acceptance pending. The exact two ap
 | Tiny scattered far fragments | Coherent middle-distance groups and a larger lower-center cluster | Establishes distinct near, middle and far architectural layers |
 | Hidden pyramid and crown forms | Explicit master wrappers compensate authored offsets and expose recognizable profiles | Preserves original geometry and materials while improving placement |
 | Narrow distant work tubes | Exact sampled tubes with a depth-tested continuous line core in WebGL | Keeps work links legible at comparison scale and distinct from sagging copper |
-| Unshadowed, green-tinted browser lighting | Neutral hemisphere, bounded analytic reflection panels and cached key shadows | Restores surface separation and reflection cues without replacing master materials |
+| Unshadowed, green-tinted browser lighting | Neutral hemisphere, bounded analytic reflection panels, cached key shadows and scene-declared practical lights only on browser placement copies | Restores surface separation and reflection cues without replacing master materials |
 
 All four final CPU outputs have been inspected. World and Room were compared against both approved references and the previous candidate: the revised hierarchy, furnished near studios and original pyramid are visible. Interior retains the restoration and review desks, archive shelves, chairs, partition, floor, ceiling services and clear circulation. Neutral exposes cast texture, real reveals, the side entry and interior furniture without atmospheric fog. These observations identify a material improvement from the previous candidate; they do not grant owner visual acceptance.
 
@@ -33,3 +33,7 @@ The current work is an authored architectural slice; it is not a completed campu
 The CPU proof and WebGL renderer share exact geometry, placement wrappers, route samples, fixed cameras and environment-field parameters. Their lighting engines still differ: the browser combines hemisphere and environment lighting, while Cycles uses the environment and indirect transport. Neither source identity nor a passing CI result establishes pixel parity or owner visual acceptance.
 
 The prior browser timing fix, all 18 reference qualification groups, exact-artifact Back/reload checks, focus restoration, corrupt-input refusal and existing journey/atlas/catalog gates remain required. The current commit’s Actions artifacts and PR record carry browser qualification; no browser pass is inferred from these CPU images.
+
+## Browser lighting correction
+
+The first revision-four browser captures exposed 37 inherited, unbounded green fixture lights across the 14 original-master placements, in addition to the six declared warm practicals. The comparison disables only those copied light nodes. Original master files, light definitions, material properties and emissive surfaces remain intact. This intentionally changes browser illumination to remove the observed green wash. The unchanged CPU proofs remain valid for their own renderer; neither physical light-unit equivalence nor pixel identity is asserted. See [the retained failure and correction record](browser-performance-correction.md).

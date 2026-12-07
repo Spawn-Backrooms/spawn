@@ -184,6 +184,10 @@ try {
     const value = await stats(page); assert.equal(value.instanceCount, scene.instances.length);
     assert.deepEqual([...value.assetIds].sort(), [...new Set(scene.instances.map(instance => instance.assetId))].sort());
     assert.ok(value.verifiedAssetIds.includes('masters'));
+    assert.ok(value.frame.rendering.optimizedMaterials > 0, 'Authored PBR material clones use the practical-light guard');
+    assert.ok(value.frame.rendering.compiledShaders > 0, 'The guarded shader must compile in the actual WebGL renderer');
+    assert.deepEqual([...value.frame.lighting.pointLights].sort(), scene.lights.map(light => light.id).sort(), 'Only scene-declared practical lights illuminate the comparison');
+    assert.equal(value.frame.lighting.excludedAssetLights, 37, 'The preserved master placements retain but disable their 37 unbounded green fixture lights');
     assert.equal(value.frame.routes.routeCount, scene.routes.length);
     assert.equal(value.frame.routes.pointCount, scene.routes.reduce((sum, route) => sum + route.points.length, 0));
     assert.ok(value.frame.routes.maxCenterError < 1e-4, 'Rendered route ring centers must retain the exact declared polyline samples');
@@ -202,7 +206,11 @@ try {
       assert.equal(value.frame.lighting.shadowExtent, lighting.key.shadow.extent);
       assert.equal(value.frame.lighting.environmentIntensity, lighting.environment.intensity);
       assert.equal(value.frame.camera.fov, scene.cameras[view].fov); await screenshot(page, `reference-3d-${view}`); result.push(value.frame);
-    } return result;
+    }
+    assert.equal(result[0].rendering.shadowConfigurations, result[1].rendering.shadowConfigurations, 'World and Room reuse their identical static directional shadow map');
+    assert.ok(result[2].rendering.shadowConfigurations > result[1].rendering.shadowConfigurations, 'Interior refreshes its distinct architectural shadow projection');
+    assert.ok(result[3].rendering.shadowConfigurations > result[2].rendering.shadowConfigurations, 'Neutral refreshes its distinct architectural shadow projection');
+    return result;
   });
   await check('desktop candidate stage centers the constrained fixed-aspect frame', async () => {
     const current = await state(page), view = current.view;
@@ -238,8 +246,9 @@ try {
     const canvas = page.locator('#reference-world canvas'), before = (await stats(page)).renderCount;
     await canvas.focus(); await page.keyboard.press('ArrowRight'); await rendered(page, 'room', before);
     assert.notDeepEqual((await stats(page)).frame.camera.position, scene.cameras.room.position);
-    const after = (await stats(page)).renderCount; await page.keyboard.press('0'); await rendered(page, 'room', after);
+    const resetBefore = await stats(page), after = resetBefore.renderCount; await page.keyboard.press('0'); await rendered(page, 'room', after);
     near((await stats(page)).frame.camera.position, scene.cameras.room.position, 'reset position');
+    assert.equal((await stats(page)).frame.rendering.shadowConfigurations, resetBefore.frame.rendering.shadowConfigurations, 'Reset preserves the current static shadow map');
     await page.locator('button[data-view="interior"]').focus(); await page.keyboard.press('Enter'); await rendered(page, 'interior');
     assert.equal((await state(page)).view, 'interior'); await assertIdentity(page);
   });

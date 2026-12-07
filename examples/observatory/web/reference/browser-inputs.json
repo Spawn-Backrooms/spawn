@@ -26,6 +26,13 @@
       "mimeType": "text/javascript"
     },
     {
+      "id": "file-reference-practical-light-shader.js",
+      "url": "reference/practical-light-shader.js",
+      "bytes": 3404,
+      "sha256": "e91bfc33b9b7b8239c5b2f66b4f03137624b2dfb904952491c9f42c466c9495d",
+      "mimeType": "text/javascript"
+    },
+    {
       "id": "file-reference-proofs-interior.jpg",
       "url": "reference/proofs/interior.jpg",
       "bytes": 650119,
@@ -98,8 +105,8 @@
     {
       "id": "file-reference-scene.js",
       "url": "reference/scene.js",
-      "bytes": 22521,
-      "sha256": "75d2fb526d489d4db7da92a962b0dd87bed40249a6d74d086945bcaa5bfe601b",
+      "bytes": 24945,
+      "sha256": "2d7a1775d81fcef4b793b7a401a2174d0bd1eacd5847afad33d676f1b12d78e3",
       "mimeType": "text/javascript"
     },
     {

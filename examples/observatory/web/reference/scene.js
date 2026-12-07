@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
+import { createPracticalLightMaterialOptimizer } from './practical-light-shader.js';
 
 const GREEN = '#4CFFA9';
 const COPPER = '#b87948';
@@ -90,7 +91,8 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
   canvas.setAttribute('aria-label', 'Rebuilt GRAIN scene. Drag to orbit, scroll or pinch to zoom. Arrow keys orbit, plus and minus zoom, zero resets the selected camera.');
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  let pixelRatio = Math.min(devicePixelRatio || 1, 1.5);
+  renderer.setPixelRatio(pixelRatio);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -119,10 +121,14 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
   }
   let currentView = 'world', disposed = false, ready = false, frame = 0, frameCount = 0, width = 1, height = 1;
   let instanceCount = 0;
+  let excludedAssetLights = 0;
+  const activePointLights = [];
   const routeEvidence = { routeCount: 0, pointCount: 0, maxCenterError: 0 };
   let resizeObserver;
   const environmentTargets = new Map();
   let lightingEvidence = {};
+  let shadowSignature = '', shadowConfigurations = 0, resizeChanges = 0, visible = false;
+  let practicalLightMaterials;
 
   function schedule() {
     if (disposed || frame || document.hidden) return;
@@ -148,9 +154,17 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
   function resize() {
     if (disposed) return;
     const rect = host.getBoundingClientRect();
-    if (rect.width < 1 || rect.height < 1) return;
-    width = Math.round(rect.width); height = Math.round(rect.height);
-    renderer.setSize(width, height, false);
+    if (rect.width < 1 || rect.height < 1) { visible = false; return; }
+    const becameVisible = !visible; visible = true;
+    const nextWidth = Math.round(rect.width), nextHeight = Math.round(rect.height);
+    const nextRatio = Math.min(devicePixelRatio || 1, 1.5);
+    const sizeChanged = nextWidth !== width || nextHeight !== height;
+    const ratioChanged = nextRatio !== pixelRatio;
+    if (!sizeChanged && !ratioChanged) { if (becameVisible) schedule(); return; }
+    width = nextWidth; height = nextHeight; pixelRatio = nextRatio;
+    if (ratioChanged) renderer.setPixelRatio(pixelRatio);
+    if (sizeChanged) renderer.setSize(width, height, false);
+    resizeChanges++;
     schedule();
   }
   function setLight(light, spec, defaultColor, defaultIntensity, defaultPosition) {
@@ -173,14 +187,24 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
     setLight(key, config.key, '#f3e7d6', 2.4, [-30, 80, 70]);
     setLight(fill, config.fill, '#86b1bc', .8, [80, 25, -40]);
     const shadow = config.key.shadow || {}, extent = shadow.extent ?? 130;
-    Object.assign(key.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, near: shadow.near ?? .1, far: shadow.far ?? 430 });
-    key.shadow.camera.updateProjectionMatrix();
     const shadowSize = shadow.mapSize ?? 2048;
-    if (key.shadow.mapSize.x !== shadowSize) { key.shadow.map?.dispose(); key.shadow.map = null; }
-    key.shadow.mapSize.set(shadowSize, shadowSize);
-    key.shadow.bias = shadow.bias ?? -.00015;
-    key.shadow.normalBias = shadow.normalBias ?? .06;
-    renderer.shadowMap.needsUpdate = true;
+    const nextShadowSignature = JSON.stringify({
+      position: key.position.toArray(), target: key.target.position.toArray(),
+      extent, near: shadow.near ?? .1, far: shadow.far ?? 430, mapSize: shadowSize,
+      bias: shadow.bias ?? -.00015, normalBias: shadow.normalBias ?? .06,
+    });
+    // Casting geometry is immutable after construction. Moving the review
+    // camera or switching World/Room does not change this directional map.
+    if (nextShadowSignature !== shadowSignature) {
+      Object.assign(key.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, near: shadow.near ?? .1, far: shadow.far ?? 430 });
+      key.shadow.camera.updateProjectionMatrix();
+      if (key.shadow.mapSize.x !== shadowSize) { key.shadow.map?.dispose(); key.shadow.map = null; }
+      key.shadow.mapSize.set(shadowSize, shadowSize);
+      key.shadow.bias = shadow.bias ?? -.00015;
+      key.shadow.normalBias = shadow.normalBias ?? .06;
+      renderer.shadowMap.needsUpdate = true;
+      shadowSignature = nextShadowSignature; shadowConfigurations++;
+    }
     if (config.environment) {
       const environmentKey = JSON.stringify(config.environment);
       let target = environmentTargets.get(environmentKey);
@@ -192,7 +216,7 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
       scene.environment = target.texture;
       scene.environmentIntensity = config.environment.intensity;
     } else { scene.environment = null; }
-    lightingEvidence = { shadows: true, shadowMapSize: shadowSize, shadowExtent: extent, environment: Boolean(scene.environment), environmentIntensity: scene.environmentIntensity, ambientColor: `#${ambient.color.getHexString()}` };
+    lightingEvidence = { shadows: true, shadowMapSize: shadowSize, shadowExtent: extent, environment: Boolean(scene.environment), environmentIntensity: scene.environmentIntensity, ambientColor: `#${ambient.color.getHexString()}`, pointLights: [...activePointLights], excludedAssetLights };
     renderer.toneMappingExposure = config.exposure ?? 1;
   }
   function setCamera(name) {
@@ -281,6 +305,7 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
   signal?.addEventListener('abort', abort, { once: true });
 
   try {
+    practicalLightMaterials = createPracticalLightMaterialOptimizer();
     const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
     const needed = new Set(payload.instances.map(instance => instance.assetId));
     for (const id of needed) {
@@ -299,8 +324,15 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
       source.updateWorldMatrix(true, true);
       const copy = source.clone(true);
       copy.traverse(object => {
+        // The comparison owns its declared light rig. Original master fixtures
+        // have unbounded ranges and multiply with each placement, producing a
+        // green wash. Disable lights only on these copies; retain original
+        // nodes, geometry, authored materials and emissive practical surfaces.
+        if (object.isLight) { object.visible = false; excludedAssetLights++; return; }
         if (!object.isMesh) return;
         const materials = Array.isArray(object.material) ? object.material : [object.material];
+        const optimized = materials.map(material => practicalLightMaterials.optimize(material));
+        object.material = Array.isArray(object.material) ? optimized : optimized[0];
         // Transparent panes must transmit the architectural shadow pass. This
         // changes mesh rendering flags only; authored master materials survive.
         object.castShadow = materials.every(material => !material?.transparent || material.opacity >= .98);
@@ -351,21 +383,23 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
       const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color: plane.color || '#ff514d', transparent: true, opacity: .6, toneMapped: false }));
       mesh.add(edge); groups.event.add(mesh);
     }
+    scene.traverseVisible(object => { if (object.isPointLight) activePointLights.push(object.name); });
     ready = true;
     host.dataset.instanceCount = String(instanceCount);
     host.dataset.assetCount = String(assetScenes.size);
     resizeObserver = new ResizeObserver(resize); resizeObserver.observe(host);
-    setCamera('world'); resize(); render();
+    // Camera, size and initial layer state coalesce into one scheduled draw.
+    setCamera('world'); resize();
     if (disposed) throw new DOMException('3D display switched to the exported view.', 'AbortError');
     onStatus('Interactive 3D scene');
     return {
       setCamera,
-      setLayer(name, enabled) { if (groups[name] && !disposed) { groups[name].visible = Boolean(enabled); schedule(); } },
+      setLayer(name, enabled) { if (groups[name] && !disposed && groups[name].visible !== Boolean(enabled)) { groups[name].visible = Boolean(enabled); schedule(); } },
       reset() { setCamera(currentView); },
       zoom,
       resize,
       dispose,
-      getFrameEvidence() { return { view: currentView, frameCount, instances: instanceCount, assetIds: [...assetScenes.keys()], assets: assetScenes.size, routes: { ...routeEvidence }, lighting: { ...lightingEvidence }, canvas: { width: canvas.width, height: canvas.height }, camera: { position: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov, aspect: camera.aspect }, layers: { work: groups.work.visible, economy: groups.economy.visible, event: groups.event.visible }, disposed }; },
+      getFrameEvidence() { return { view: currentView, frameCount, instances: instanceCount, assetIds: [...assetScenes.keys()], assets: assetScenes.size, routes: { ...routeEvidence }, lighting: { ...lightingEvidence }, rendering: { shadowConfigurations, resizeChanges, ...practicalLightMaterials?.getEvidence() }, canvas: { width: canvas.width, height: canvas.height }, camera: { position: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov, aspect: camera.aspect }, layers: { work: groups.work.visible, economy: groups.economy.visible, event: groups.event.visible }, disposed }; },
     };
   } catch (error) { dispose(); throw error; }
 }
