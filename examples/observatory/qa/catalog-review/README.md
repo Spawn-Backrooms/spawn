@@ -15,6 +15,7 @@ This review concerns authored `catalog-v1` geometry and its inspection surface. 
 | [Independent kit interface review](../catalog-kit-review.json) | Source-derived socket contract and resolved KIT-SOCKET-01 |
 | [Failed local browser attempt](local-browser-attempt.json) | Missing Chromium binary; zero executed browser cases, no local browser pass |
 | [Subsequent integration review](INTEGRATION.md) | Four reproduced source/traceability findings, inspected repairs, source-preserving workflow inputs and fresh package/rebuild evidence |
+| [Hosted browser and visual follow-up](../catalog-browser/README.md) | 21 passing functional groups, 120 actual model/LOD renders, retained source-bound screenshots and the resolved short-desktop caption finding |
 
 The source catalog SHA-256 is `3f3127642b0c004790f18978bf48c76621b128529eef6709276957551149ebbf`. Each model and proof image has its own digest in the catalog. The contact sheets are derivative review aids; individual 512×512 PNGs remain the source renders. CPU Cycles used 16 samples after reimporting the exported LOD0, so noise and limited label resolution remain visible.
 
@@ -38,4 +39,4 @@ All 100 blueprint-specific work surfaces and required features remain in [the ta
 
 ## Browser qualification
 
-The `catalog-browser` workflow executes actual pinned Playwright/Chromium against the source commit. It records 120 parsed, mounted and rendered identities separately and checks navigation, exact downloads, source corruption, graphics loss, lifecycle cleanup, atlas round trips and viewports. A failed launch or incomplete model census fails the receipt. Source review and CPU proof renders do not substitute for that execution. Hosted browser evidence is retained separately under `qa/catalog-browser/` after qualification.
+The `catalog-browser` workflow executes actual pinned Playwright/Chromium against the source commit. It records 120 parsed, mounted and rendered identities separately and checks navigation, exact downloads, source corruption, graphics loss, lifecycle cleanup, atlas round trips and viewports. A failed launch or incomplete model census fails the receipt. Source review and CPU proof renders do not substitute for that execution. [Retained hosted qualification](../catalog-browser/README.md) now includes both the initial `d294dce` execution and corrected `4ad0a52` source: each passed all 21 groups and all 120 renders. The initial screenshot review found a caption collision; the corrected source's measured assertions and direct visual follow-up resolve that scoped finding. [qualification-review.json](qualification-review.json) links the exact evidence while preserving the earlier source-review and failed-launch records.

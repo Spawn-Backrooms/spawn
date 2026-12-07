@@ -97,6 +97,12 @@ The [actual asset validation receipt](qa/catalog-review/asset-validation.json) r
 
 The generation implementation is retained in `authoring/catalog_work/`. `build_catalog.py` creates candidates from the shared modeling helpers, distinct family recipes and kit recipes. Preserve the source pack and original masters; generated outputs use their own catalog directory and identities.
 
+## Executed candidate qualification
+
+The [integration review](qa/catalog-review/INTEGRATION.md) records 273 passing source/distribution checks, six byte-identical rebuilt GLBs, material-profile rejection tests and exact workflow-input preservation. The [hosted Model Workshop qualification](qa/catalog-browser/README.md) records 21 passing browser groups and all 120 model/LOD files parsed, mounted and rendered in Chromium with software WebGL. Raw receipts, source hashes, archive digests and screenshots are retained. A short-desktop caption overlap found during independent screenshot review was corrected and verified by both measured spacing assertions and a fresh visual follow-up.
+
+The atlas still displays proposed envelopes and links to these exact candidate GLBs in Model Workshop. Its 100 mappings remain proposals requiring accepted family/variant/interior assignments. Successful inspection and delivery do not mount accepted assets in the world or complete bespoke interiors.
+
 ## Acceptance that remains separate
 
 Current geometry uses the approved neutral stone, natural nonemissive copper and SPAWN green `#4CFFA9` direction. The supplied pack's alternate material palette is preserved as a proposal. Material-factor GLBs must not be described as delivered trim sheets or qualified KTX2 textures unless actual texture/codec artifacts and evidence are added.

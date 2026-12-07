@@ -2,7 +2,7 @@
 
 The inherited candidate was isolated from the original workspace before review. Its base was `cfc341acdebaa52ec2af63dc41b40a72b345b8d3`; its initial staged tree was `344eb7c1b4d10f4649265e8703b0e9bb5be21fab`. The source pack and original four-master delivery remain unchanged. The candidate supplies 37 source-proposal models plus three explicit derivatives, with 120 GLBs and 64 renders of exported geometry.
 
-Three independent reviewers examined export/payload validation, gallery/recovery behavior, and mapping/coverage. Each reported findings before being assigned its repair. The integration reviewer then inspected the repair diffs and reran the complete package gate. [integration-review.json](integration-review.json) records exact final source hashes, findings, evidence boundaries and executed results. The individual export receipt and gallery fault probes retain their original scopes.
+Three independent reviewers examined export/payload validation, gallery/recovery behavior, and mapping/coverage. Each reported findings before being assigned its repair. The integration reviewer then inspected the repair diffs and reran the complete package gate. [integration-review.json](integration-review.json) records the source-review checkpoint's exact hashes, findings, evidence boundaries and executed results. It retains its original hosted-browser-pending status. The subsequent [qualification review](qualification-review.json) records actual hosted execution and the corrected layout follow-up. The individual export receipt and gallery fault probes retain their original scopes.
 
 | Finding | Before | Corrected behavior |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ Three independent reviewers examined export/payload validation, gallery/recovery
 
 The executed Blender 4.3.2 rebuild reproduced all three detail levels of `PORT_IN_ReceiptAirlock` and `derived_GRAIN_02_restoration` byte-for-byte. A separate curve-conversion probe preserved nested parent/child transforms to a maximum matrix error of `9.5367431640625e-7`. These results qualify the tested recipe path. They do not repair or qualify arbitrary imported-assembly normalization in the preserved source pack.
 
-The gallery fault probes exercise actual application functions in JSDOM and explicitly do not claim browser or GPU execution. The real Chromium runner now includes 21 functional groups and a separate census of 120 parsed, mounted and rendered model/LOD identities. Hosted browser results belong to their exact source commit and are retained separately after execution. The earlier failed local launch remains historical evidence; it is not relabeled as a pass.
+The gallery fault probes exercise actual application functions in JSDOM and explicitly do not claim browser or GPU execution. Actual hosted Chromium subsequently passed 21 functional groups and a separate census of 120 parsed, mounted and rendered model/LOD identities. An independent screenshot review then found a short-desktop caption collision despite that initial automated pass. Source `4ad0a52354514a99a55f59d18f81c0d24f6f33f6` corrected the layout and added measured spacing assertions; its fresh 21-group/120-render run passed, and direct screenshot follow-up confirmed 18 px of caption-to-status clearance. [Both raw runs and the visual finding/follow-up](../catalog-browser/README.md) retain their own source hashes. The earlier failed local launch remains historical evidence; it is not relabeled as a pass.
 
 ## Remaining acceptance
 
