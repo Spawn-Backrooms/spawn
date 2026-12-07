@@ -117,6 +117,34 @@ test('rejects unknown scopes, wildcards, non-loopback HTTP, query/hash/userinfo,
   }
 });
 
+test('rejects IPv4-mapped IPv6 loopback and unspecified https hosts', () => {
+  // ::ffff:127.0.0.1 serialises canonically as [::ffff:7f00:1], so it slips
+  // past the plain-IPv4 denylist while naming the same loopback host.
+  for (const uri of [
+    'https://[::ffff:7f00:1]/callback',
+    'https://[::ffff:7f00:2]/callback',
+    'https://[::ffff:7fff:ffff]/callback',
+    'https://[::ffff:0:0]/callback',
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(
+        makeManifest({ loopback_port_mode: 'none', redirect_uris: [uri] }),
+        ALLOWED_SCOPES,
+      ),
+      /redirect_uri_https_host_invalid/,
+      uri,
+    );
+  }
+  // Controls: a mapped public address is still a public https host.
+  assert.equal(
+    validateConnectorManifest(
+      makeManifest({ loopback_port_mode: 'none', redirect_uris: ['https://[::ffff:800:1]/callback'] }),
+      ALLOWED_SCOPES,
+    ).redirect_count,
+    1,
+  );
+});
+
 test('rejects client_secret, unknown keys, none/loopback mismatch, and unverified claims', () => {
   assert.throws(
     () => validateConnectorManifest(makeManifest({ client_secret: 'secret' }), ALLOWED_SCOPES),

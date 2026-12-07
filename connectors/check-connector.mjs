@@ -72,6 +72,21 @@ function assertNoSecrets(value, reason) {
   }
 }
 
+// An IPv4-mapped IPv6 host (::ffff:127.0.0.1, serialised canonically by the
+// URL parser as [::ffff:7f00:1]) names the same IPv4 host as the address it
+// maps, so the loopback/unspecified spellings it can carry must be refused
+// like the plain IPv4 spellings in the https branch below. Only the mapped
+// forms of the hosts that branch already refuses are refused here: 127/8
+// and 0.0.0.0. A mapped public address such as ::ffff:8.0.0.1 stays valid.
+function isMappedLoopbackOrUnspecified(host) {
+  const match = /^\[::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/.exec(host);
+  if (!match) return false;
+  const high = Number.parseInt(match[1], 16);
+  const low = Number.parseInt(match[2], 16);
+  if (high === 0 && low === 0) return true; // ::ffff:0.0.0.0
+  return (high >> 8) === 127; // ::ffff:127.0.0.0/8
+}
+
 function validateRedirectUri(raw, loopbackMode) {
   assertBoundedString(raw, 8, 2048, 'redirect_uri_invalid');
   if (raw.includes('*')) throw new Error('redirect_uri_wildcard_forbidden');
@@ -97,6 +112,7 @@ function validateRedirectUri(raw, loopbackMode) {
       host.endsWith('.localhost') ||
       /^127\.\d+\.\d+\.\d+$/.test(host) ||
       host === '0.0.0.0' ||
+      isMappedLoopbackOrUnspecified(host) ||
       host === '[::1]' ||
       host === '[::]' ||
       host.endsWith('.invalid')
