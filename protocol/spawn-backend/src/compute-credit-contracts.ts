@@ -155,9 +155,13 @@ export const settleInput = z
     tax_micro_usd: microUsd,
   })
   .strict()
+  // Same bound reserveInput applies to a reservation: the provider cost is
+  // covered by the charge. Without it a settlement costing more than its
+  // charge — even 10,000x more — parses as valid.
   .refine((v) => {
     if (
       !isMicroUsd(v.charge_micro_usd) ||
+      !isMicroUsd(v.actual_cost_micro_usd) ||
       !isMicroUsd(v.provider_charge_micro_usd) ||
       !isMicroUsd(v.platform_fee_micro_usd) ||
       !isMicroUsd(v.room_fee_micro_usd) ||
@@ -170,7 +174,8 @@ export const settleInput = z
         BigInt(v.platform_fee_micro_usd) +
         BigInt(v.room_fee_micro_usd) +
         BigInt(v.tax_micro_usd) ===
-      BigInt(v.charge_micro_usd)
+        BigInt(v.charge_micro_usd) &&
+      BigInt(v.actual_cost_micro_usd) <= BigInt(v.charge_micro_usd)
     );
   });
 export const refundInput = z
