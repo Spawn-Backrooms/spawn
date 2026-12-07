@@ -193,6 +193,21 @@ test('--all fails on a host folder it would otherwise skip without checking', ()
   assert.equal(JSON.parse(linkedFile.stdout).count, 1);
 });
 
+test('rejects placeholder tokens in redirect URIs', () => {
+  for (const placeholder of [
+    'http://127.0.0.1:27901/callback/replace-with-observed-callback-id',
+    'http://127.0.0.1:27901/callback/<your-callback-id>',
+    'http://127.0.0.1:27901/callback/placeholder',
+    'http://127.0.0.1:27901/callback/todo',
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ redirect_uris: [placeholder] }), ALLOWED_SCOPES),
+      /redirect_uri_placeholder_forbidden/,
+      placeholder,
+    );
+  }
+});
+
 test('rejects non-canonical loopback http redirect URIs and accepts canonical ones', () => {
   for (const canonical of [
     'http://127.0.0.1:27950/callback',

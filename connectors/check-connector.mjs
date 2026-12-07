@@ -74,6 +74,13 @@ function assertNoSecrets(value, reason) {
 function validateRedirectUri(raw, loopbackMode) {
   assertBoundedString(raw, 8, 2048, 'redirect_uri_invalid');
   if (raw.includes('*')) throw new Error('redirect_uri_wildcard_forbidden');
+  // A redirect URI is a registration, not a template: reject placeholder tokens.
+  // The codex manifest once shipped `.../callback/replace-with-observed-callback-id`,
+  // a literal that can never be registered, and this validator passed it as
+  // "machine-checked". Angle brackets can never appear in a registered URI either.
+  if (/(?:replace-with-|<[^<>]*>|\b(?:placeholder|todo|changeme)\b)/i.test(raw)) {
+    throw new Error('redirect_uri_placeholder_forbidden');
+  }
   let url;
   try {
     url = new URL(raw);
