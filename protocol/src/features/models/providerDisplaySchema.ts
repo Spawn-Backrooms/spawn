@@ -1,10 +1,12 @@
 import { z } from "zod";
 
+// Exact projection values are canonical: a padded dimension such as
+// " request" would otherwise sit beside "request" as a distinct price.
 const nonBlank = z
   .string()
   .min(1)
-  .refine((value) => value.trim().length > 0, {
-    message: "Must not be empty or whitespace-only",
+  .refine((value) => value.trim().length > 0 && value.trim() === value, {
+    message: "Must not be empty, whitespace-only, or padded",
   });
 const rate = z
   .string()
