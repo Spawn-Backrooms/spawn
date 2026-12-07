@@ -110,6 +110,29 @@ test('rejects client_secret, unknown keys, none/loopback mismatch, and unverifie
   );
 });
 
+test('rejects duplicate keys in connector manifests', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'spawn-connector-test-'));
+  try {
+    const dupPath = join(dir, 'dup.json');
+    // Duplicate "requested_scopes": the first asks for an unknown scope, the
+    // second is valid. JSON.parse keeps only the last, so without the guard
+    // this manifest validates while a first-wins reader sees a bogus scope.
+    const text = JSON.stringify(makeManifest(), null, 2).replace(
+      '"requested_scopes":',
+      '"requested_scopes": ["bogus:scope"],\n  "requested_scopes":',
+    );
+    writeFileSync(dupPath, text);
+    await assert.rejects(() => readConnectorFileBounded(dupPath), /invalid_json/);
+    // A manifest without duplicates still parses.
+    const validPath = join(dir, 'valid.json');
+    writeFileSync(validPath, JSON.stringify(makeManifest()));
+    const manifest = await readConnectorFileBounded(validPath);
+    assert.equal(manifest.host_id, 'example-agent');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('refuses symlinks, BOMs, and invalid UTF-8 files', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'spawn-connector-test-'));
   try {
@@ -185,6 +208,25 @@ test('--all fails on a host folder it would otherwise skip without checking', ()
   assert.equal(linkedFolder.status, 1, linkedFolder.stdout);
   assert.match(linkedFolder.stderr, /connector_entry_symlink:new-host/);
 
+  const danglingFolder = scanTree((connectors) => {
+    symlinkSync(join(connectors, 'gone'), join(connectors, 'new-host'));
+  });
+  assert.equal(danglingFolder.status, 1, danglingFolder.stdout);
+  assert.match(danglingFolder.stderr, /connector_entry_symlink:new-host/);
+
+  const deviceFolder = scanTree((connectors) => {
+    symlinkSync('/dev/null', join(connectors, 'new-host'));
+  });
+  assert.equal(deviceFolder.status, 1, deviceFolder.stdout);
+  assert.match(deviceFolder.stderr, /connector_entry_symlink:new-host/);
+
+  const fifoFolder = scanTree((connectors, root) => {
+    execFileSync('mkfifo', [join(root, 'pipe')]);
+    symlinkSync(join(root, 'pipe'), join(connectors, 'new-host'));
+  });
+  assert.equal(fifoFolder.status, 1, fifoFolder.stdout);
+  assert.match(fifoFolder.stderr, /connector_entry_symlink:new-host/);
+
   const linkedFile = scanTree((connectors, root) => {
     writeFileSync(join(root, 'shared.md'), '# shared\n');
     symlinkSync(join(root, 'shared.md'), join(connectors, 'README.md'));
@@ -217,6 +259,115 @@ test('rejects non-canonical loopback http redirect URIs and accepts canonical on
       () => validateConnectorManifest(makeManifest({ redirect_uris: [nonCanonical] }), ALLOWED_SCOPES),
       /redirect_uri_non_canonical/,
       nonCanonical,
+    );
+  }
+});
+
+test('rejects secrets in redirect URIs, client_id, and host_id', () => {
+  const fineGrainedPat =
+    'github_pat_11ABCDEFG0aBcDeFgHiJkL_mNoPqRsTuVwXyZ1234567890abcd';
+  // A PAT hidden in a redirect URI path passes the canonical-URL checks
+  // (only query/hash/userinfo are forbidden), so it needs the secret scan.
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({
+          redirect_uris: [`https://example.com/${fineGrainedPat}`],
+          loopback_port_mode: 'none',
+        }),
+        ALLOWED_SCOPES,
+      ),
+    /redirect_uri_contains_secret/,
+  );
+  // An sk-... shaped value fits the client_id/host_id regexes unscanned.
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({ client_id: 'sk-abcdefghijklmnopqrstuvwx' }),
+        ALLOWED_SCOPES,
+      ),
+    /client_id_contains_secret/,
+  );
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({ host_id: 'sk-abcdefghijklmnopqrst' }),
+        ALLOWED_SCOPES,
+      ),
+    /host_id_contains_secret/,
+  );
+});
+
+test('rejects fine-grained GitHub PATs and secrets in display fields', () => {
+  const fineGrainedPat =
+    'github_pat_11ABCDEFG0aBcDeFgHiJkL_mNoPqRsTuVwXyZ1234567890abcd';
+  // Fine-grained PATs use the github_pat_ prefix, not the classic ghp_ one.
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({
+          setup_command: `example-agent mcp add spawn --token ${fineGrainedPat}`,
+        }),
+        ALLOWED_SCOPES,
+      ),
+    /setup_command_contains_secret/,
+  );
+  // Control: classic PATs are still caught.
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({
+          setup_command:
+            'example-agent mcp add spawn --token ghp_abcdefghij1234567890',
+        }),
+        ALLOWED_SCOPES,
+      ),
+    /setup_command_contains_secret/,
+  );
+  // The manifest is a public committed file, so the same scan applies to
+  // the other free-text fields, not only setup_command.
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({
+          docs_url: 'https://example.com/docs?token=sk-live_abcdefghijklmnop',
+        }),
+        ALLOWED_SCOPES,
+      ),
+    /docs_url_contains_secret/,
+  );
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({ display_name: 'Example ghp_abcdefghij1234567890' }),
+        ALLOWED_SCOPES,
+      ),
+    /display_name_contains_secret/,
+  );
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({ verified_host_version: `v1 ${fineGrainedPat}` }),
+        ALLOWED_SCOPES,
+      ),
+    /verified_host_version_contains_secret/,
+  );
+});
+
+test('rejects loopback, reserved and non-canonical docs_url values', () => {
+  for (const docs_url of [
+    'https://localhost/docs',
+    'https://localhost./docs',
+    'https://127.0.0.1/docs',
+    'https://[::1]/docs',
+    'https://foo.localhost/docs',
+    'https://foo.invalid/docs',
+    'https://example.com/a b',
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ docs_url }), ALLOWED_SCOPES),
+      /docs_url_invalid/,
+      docs_url,
     );
   }
 });
