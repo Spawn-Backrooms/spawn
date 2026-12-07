@@ -461,10 +461,20 @@ def _render(source: Path, clips: list[dict], job: dict, work: str) -> None:
                 "file,pipe",
                 "-i",
                 str(source),
+                # Like every other encode here: pin the first video and the
+                # first audio stream, and 8-bit 4:2:0. Without `-map`, ffmpeg
+                # picks its own audio stream — a default-flagged or
+                # most-channelled second track — instead of the source's first.
+                "-map",
+                "0:v:0",
+                "-map",
+                "0:a:0?",
                 "-c:v",
                 "libx264",
                 "-preset",
                 "veryfast",
+                "-pix_fmt",
+                "yuv420p",
                 "-c:a",
                 "aac",
                 str(cut),
@@ -717,7 +727,9 @@ def _words_match_captions(captions: list, words: list, duration_ms: int) -> bool
         validate_caption_words(words, duration_ms)
     except PolicyError:
         return False
-    normalize = lambda text: " ".join(unicodedata.normalize("NFKC", text).lower().split())
+    # casefold, like read_edit_manifest: a v2 manifest admitted there with
+    # "STRASSE" captions over "straße" words must still render its karaoke.
+    normalize = lambda text: " ".join(unicodedata.normalize("NFKC", text).casefold().split())
     caption_text = " ".join(str(caption.get("text") or "") for caption in captions)
     return normalize(caption_text) == normalize(" ".join(word["text"] for word in words))
 

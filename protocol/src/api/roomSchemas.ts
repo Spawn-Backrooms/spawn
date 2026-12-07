@@ -56,13 +56,28 @@ export const config = z.discriminatedUnion("kind", [
         z.object({
           shot_id: id,
           description: s,
-          duration_seconds: z.number().finite().nonnegative().nullable(),
+          duration_seconds: z
+            .number()
+            .finite()
+            .nonnegative()
+            .nullable()
+            .refine(
+              (v) => v === null || (v >= 0.1 && v <= 600),
+              {
+                message: "duration_seconds must be null or between 0.1 and 600",
+              },
+            ),
         }),
       )
+      .min(1)
+      .max(32)
       .superRefine((shots, ctx) => {
         const seen = new Set<string>();
         for (let i = 0; i < shots.length; i++) {
-          const shotId = shots[i]!.shot_id;
+          // Ids compare after trimming and NFC normalization, like
+          // backrooms/check.mjs: "intro" and " intro " (or composed /
+          // decomposed spellings) are one id.
+          const shotId = shots[i]!.shot_id.trim().normalize("NFC");
           if (seen.has(shotId)) {
             ctx.addIssue({
               code: "custom",
@@ -76,7 +91,41 @@ export const config = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("research"),
-    questions: z.array(s),
+    questions: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1)
+          // Same 2048 cap backrooms/check.mjs enforces for templates —
+          // but that cap is UTF-8 *bytes* (TextEncoder), while Zod's
+          // .max() counts UTF-16 code units, so the byte refine below
+          // is what actually aligns the two for non-ASCII text.
+          .max(2048)
+          .refine((value) => new TextEncoder().encode(value).length <= 2048, {
+            message: "Question must be at most 2048 bytes",
+          }),
+      )
+      .min(1)
+      .max(16)
+      .superRefine((questions, ctx) => {
+        // Questions compare after NFC normalization, like shot ids:
+        // composed/decomposed spellings of the same question are one
+        // question, and backrooms/check.mjs rejects the same list
+        // (1-16, no duplicates) for templates.
+        const seen = new Set<string>();
+        for (let i = 0; i < questions.length; i++) {
+          const key = questions[i]!.normalize("NFC");
+          if (seen.has(key)) {
+            ctx.addIssue({
+              code: "custom",
+              path: [i],
+              message: "Duplicate question in questions",
+            });
+          }
+          seen.add(key);
+        }
+      }),
     citation_policy: z.literal("provided_sources_only"),
   }),
   z.object({
@@ -345,6 +394,29 @@ export const room = z
       "capabilities",
       "name",
     );
+    // A task link names one run of one task: the same task+run linked
+    // twice is the same link twice, so reject it like every other
+    // duplicate id in this room. The same task with a different run is
+    // a different link and stays allowed. Compare structurally: `id`
+    // is only `z.string().min(1)`, so `:` is legal inside an id and a
+    // `task_id:run_id` joined key could collide across distinct pairs.
+    const linkedTaskRuns = new Map<string, Set<string>>();
+    for (let i = 0; i < value.linked_tasks.length; i++) {
+      const link = value.linked_tasks[i]!;
+      let runs = linkedTaskRuns.get(link.task_id);
+      if (runs === undefined) {
+        runs = new Set<string>();
+        linkedTaskRuns.set(link.task_id, runs);
+      }
+      if (runs.has(link.run_id)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["linked_tasks", i, "task_id"],
+          message: "Duplicate task link in linked_tasks",
+        });
+      }
+      runs.add(link.run_id);
+    }
     for (let i = 0; i < value.artifacts.length; i++) {
       if (value.artifacts[i]!.room_id !== value.room_id) {
         ctx.addIssue({
@@ -411,6 +483,18 @@ export const workflow = z.object({
   created_at: s,
   updated_at: s,
 }).superRefine((value, ctx) => {
+  const contextIds = new Set<string>();
+  for (let i = 0; i < value.context_snapshot.length; i++) {
+    const contextId = value.context_snapshot[i]!.context_id;
+    if (contextIds.has(contextId)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["context_snapshot", i, "context_id"],
+        message: "Duplicate context_id in context_snapshot",
+      });
+    }
+    contextIds.add(contextId);
+  }
   // A step runs by its role: role_snapshot is the roster the workflow
   // dispatches to, so a step naming a role outside the snapshot (never
   // assigned, or gone after the role left) has no agent to run it.

@@ -140,6 +140,12 @@ class RenderAdmissionTest(unittest.TestCase):
         for bad_captions in (
             "not-a-list",
             ["not-a-dict"],
+            [{}],
+            [{"text": "hi"}],
+            [{"from_ms": 0, "to_ms": 1000}],
+            [{"from_ms": 0, "to_ms": 1000, "text": ""}],
+            [{"from_ms": 0, "to_ms": 1000, "text": "   "}],
+            [{"from_ms": 0, "to_ms": 1000, "text": "hi", "extra": 1}],
             [{"text": "hi", "from_ms": "bad", "to_ms": 1000}],
             [{"text": "hi", "from_ms": True, "to_ms": 1000}],
             [{"text": "hi", "from_ms": math.nan, "to_ms": 1000}],
@@ -151,6 +157,17 @@ class RenderAdmissionTest(unittest.TestCase):
             with self.subTest(captions=bad_captions):
                 with self.assertRaises(PolicyError):
                     parse_render_request(json.dumps(render_request(captions=bad_captions)).encode())
+
+    def test_rejects_more_sentence_captions_than_the_renderer_emits(self):
+        # The ASS generator emits at most 32 sentence captions (as do the
+        # Creator schema and the edit manifest), so admitting 33-64 rows
+        # silently dropped the tail instead of rejecting the request.
+        rows = [{"from_ms": i * 100, "to_ms": i * 100 + 50, "text": f"caption {i}"}
+                for i in range(33)]
+        accepted = parse_render_request(json.dumps(render_request(captions=rows[:32])).encode())
+        self.assertEqual(len(accepted["clips"][0]["captions"]), 32)
+        with self.assertRaises(PolicyError):
+            parse_render_request(json.dumps(render_request(captions=rows)).encode())
 
     def test_word_rich_render_has_a_separate_bounded_body_budget(self):
         payload = render_request()

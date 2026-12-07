@@ -1,0 +1,373 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  CONNECTOR_SCHEMA_VERSION,
+  SPAWN_MCP_ENDPOINT,
+  readConnectorFileBounded,
+  validateConnectorManifest,
+} from './check-connector.mjs';
+
+const CLI_PATH = fileURLToPath(new URL('./check-connector.mjs', import.meta.url));
+const CONTRACT = JSON.parse(
+  readFileSync(new URL('../agents/mcp-contract/spawn-mcp-tools.v1.json', import.meta.url), 'utf8'),
+);
+const ALLOWED_SCOPES = CONTRACT.auth.scopes;
+
+function makeManifest(overrides = {}) {
+  return {
+    schema_version: CONNECTOR_SCHEMA_VERSION,
+    host_id: 'example-agent',
+    display_name: 'Example Agent',
+    transport: 'streamable_http',
+    mcp_endpoint: SPAWN_MCP_ENDPOINT,
+    auth_flow: 'oauth2_pkce_s256',
+    client_id: 'example-agent',
+    loopback_port_mode: 'fixed',
+    redirect_uris: ['http://127.0.0.1:27950/callback'],
+    requested_scopes: ['rooms:read_selected', 'rooms:manage_own'],
+    status: 'documented',
+    setup_command: 'example-agent mcp add spawn --url https://spawnbackrooms.com/api/v1/external-work/mcp',
+    docs_url: 'https://modelcontextprotocol.io/specification',
+    ...overrides,
+  };
+}
+
+test('all published connector manifests and template validate against the live MCP contract', () => {
+  const stdout = execFileSync(process.execPath, [CLI_PATH, '--all'], { encoding: 'utf8' });
+  const report = JSON.parse(stdout);
+  assert.equal(report.status, 'ok');
+  assert.ok(report.count >= 6);
+  const ids = new Set(report.connectors.map((c) => c.host_id));
+  for (const expected of ['claude', 'codex', 'cursor', 'grok-bot', 'hermes', 'openai', 'example-agent']) {
+    assert.ok(ids.has(expected), `missing manifest for ${expected}`);
+  }
+});
+
+test('rejects unknown scopes, wildcards, non-loopback HTTP, query/hash/userinfo, and endpoint drift', () => {
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ requested_scopes: ['admin:all'] }), ALLOWED_SCOPES),
+    /requested_scope_unknown:admin:all/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ redirect_uris: ['http://127.0.0.1:27950/*'] }), ALLOWED_SCOPES),
+    /redirect_uri_wildcard_forbidden/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ redirect_uris: ['http://example.com:8080/callback'] }), ALLOWED_SCOPES),
+    /redirect_uri_non_loopback_http/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ redirect_uris: ['https://user:pass@agent.example/cb'] }), ALLOWED_SCOPES),
+    /redirect_uri_components_forbidden/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ redirect_uris: ['https://agent.example/cb?foo=1'] }), ALLOWED_SCOPES),
+    /redirect_uri_components_forbidden/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ redirect_uris: ['https://agent.example/cb#frag'] }), ALLOWED_SCOPES),
+    /redirect_uri_components_forbidden/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ mcp_endpoint: 'https://evil.example/mcp' }), ALLOWED_SCOPES),
+    /mcp_endpoint_invalid/,
+  );
+});
+
+test('rejects client_secret, unknown keys, none/loopback mismatch, and unverified claims', () => {
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ client_secret: 'secret' }), ALLOWED_SCOPES),
+    /manifest_unknown_field:client_secret/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ loopback_port_mode: 'none', redirect_uris: ['http://127.0.0.1:27950/callback'] }), ALLOWED_SCOPES),
+    /loopback_redirect_forbidden_for_none_mode/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ loopback_port_mode: 'fixed', redirect_uris: ['https://agent.example/callback'] }), ALLOWED_SCOPES),
+    /loopback_redirect_required/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ status: 'verified', client_id: null }), ALLOWED_SCOPES),
+    /verified_requires_client_id/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ status: 'verified' }), ALLOWED_SCOPES),
+    /verified_requires_host_version/,
+  );
+});
+
+test('rejects duplicate keys in connector manifests', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'spawn-connector-test-'));
+  try {
+    const dupPath = join(dir, 'dup.json');
+    // Duplicate "requested_scopes": the first asks for an unknown scope, the
+    // second is valid. JSON.parse keeps only the last, so without the guard
+    // this manifest validates while a first-wins reader sees a bogus scope.
+    const text = JSON.stringify(makeManifest(), null, 2).replace(
+      '"requested_scopes":',
+      '"requested_scopes": ["bogus:scope"],\n  "requested_scopes":',
+    );
+    writeFileSync(dupPath, text);
+    await assert.rejects(() => readConnectorFileBounded(dupPath), /invalid_json/);
+    // A manifest without duplicates still parses.
+    const validPath = join(dir, 'valid.json');
+    writeFileSync(validPath, JSON.stringify(makeManifest()));
+    const manifest = await readConnectorFileBounded(validPath);
+    assert.equal(manifest.host_id, 'example-agent');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('refuses symlinks, BOMs, and invalid UTF-8 files', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'spawn-connector-test-'));
+  try {
+    const validPath = join(dir, 'valid.json');
+    const bomPath = join(dir, 'bom.json');
+    const badUtf8Path = join(dir, 'bad-utf8.json');
+    const linkPath = join(dir, 'link.json');
+
+    writeFileSync(validPath, JSON.stringify(makeManifest()));
+    writeFileSync(bomPath, Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(JSON.stringify(makeManifest()))]));
+    writeFileSync(badUtf8Path, Buffer.from([0x7b, 0xff, 0x7d]));
+    symlinkSync(validPath, linkPath);
+
+    await assert.rejects(() => readConnectorFileBounded(linkPath), /file_not_regular/);
+    await assert.rejects(() => readConnectorFileBounded(bomPath), /invalid_json/);
+    await assert.rejects(() => readConnectorFileBounded(badUtf8Path), /invalid_json/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+function scanTree(setup) {
+  const root = mkdtempSync(join(tmpdir(), 'spawn-connector-scan-'));
+  try {
+    const connectors = join(root, 'connectors');
+    const contractDir = join(root, 'agents', 'mcp-contract');
+    mkdirSync(connectors);
+    mkdirSync(contractDir, { recursive: true });
+    copyFileSync(CLI_PATH, join(connectors, 'check-connector.mjs'));
+    copyFileSync(
+      fileURLToPath(new URL('../agents/mcp-contract/spawn-mcp-tools.v1.json', import.meta.url)),
+      join(contractDir, 'spawn-mcp-tools.v1.json'),
+    );
+    mkdirSync(join(connectors, 'example-agent'));
+    writeFileSync(join(connectors, 'example-agent', 'connector.json'), JSON.stringify(makeManifest()));
+    setup(connectors, root);
+    return spawnSync(process.execPath, [join(connectors, 'check-connector.mjs'), '--all'], {
+      encoding: 'utf8',
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test('--all fails on a host folder it would otherwise skip without checking', () => {
+  const ok = scanTree(() => {});
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(JSON.parse(ok.stdout).count, 1);
+
+  const notRenamed = scanTree((connectors) => {
+    mkdirSync(join(connectors, 'new-host'));
+    writeFileSync(
+      join(connectors, 'new-host', 'connector.example.json'),
+      JSON.stringify(makeManifest({ host_id: 'new-host', requested_scopes: ['admin:all'] })),
+    );
+  });
+  assert.equal(notRenamed.status, 1, notRenamed.stdout);
+  assert.match(notRenamed.stderr, /connector_manifest_missing:new-host/);
+
+  const linkedManifest = scanTree((connectors, root) => {
+    writeFileSync(join(root, 'outside.json'), JSON.stringify(makeManifest({ host_id: 'new-host' })));
+    mkdirSync(join(connectors, 'new-host'));
+    symlinkSync(join(root, 'outside.json'), join(connectors, 'new-host', 'connector.json'));
+  });
+  assert.equal(linkedManifest.status, 1, linkedManifest.stdout);
+  assert.match(linkedManifest.stderr, /connector_manifest_not_regular:new-host/);
+
+  const linkedFolder = scanTree((connectors, root) => {
+    mkdirSync(join(root, 'outside'));
+    writeFileSync(join(root, 'outside', 'connector.json'), JSON.stringify(makeManifest({ host_id: 'new-host' })));
+    symlinkSync(join(root, 'outside'), join(connectors, 'new-host'));
+  });
+  assert.equal(linkedFolder.status, 1, linkedFolder.stdout);
+  assert.match(linkedFolder.stderr, /connector_entry_symlink:new-host/);
+
+  const danglingFolder = scanTree((connectors) => {
+    symlinkSync(join(connectors, 'gone'), join(connectors, 'new-host'));
+  });
+  assert.equal(danglingFolder.status, 1, danglingFolder.stdout);
+  assert.match(danglingFolder.stderr, /connector_entry_symlink:new-host/);
+
+  const deviceFolder = scanTree((connectors) => {
+    symlinkSync('/dev/null', join(connectors, 'new-host'));
+  });
+  assert.equal(deviceFolder.status, 1, deviceFolder.stdout);
+  assert.match(deviceFolder.stderr, /connector_entry_symlink:new-host/);
+
+  const fifoFolder = scanTree((connectors, root) => {
+    execFileSync('mkfifo', [join(root, 'pipe')]);
+    symlinkSync(join(root, 'pipe'), join(connectors, 'new-host'));
+  });
+  assert.equal(fifoFolder.status, 1, fifoFolder.stdout);
+  assert.match(fifoFolder.stderr, /connector_entry_symlink:new-host/);
+
+  const linkedFile = scanTree((connectors, root) => {
+    writeFileSync(join(root, 'shared.md'), '# shared\n');
+    symlinkSync(join(root, 'shared.md'), join(connectors, 'README.md'));
+  });
+  assert.equal(linkedFile.status, 0, linkedFile.stderr);
+  assert.equal(JSON.parse(linkedFile.stdout).count, 1);
+});
+
+test('rejects non-canonical loopback http redirect URIs and accepts canonical ones', () => {
+  for (const canonical of [
+    'http://127.0.0.1:27950/callback',
+    'http://localhost:27950/callback',
+    'http://[::1]:27950/callback',
+    'http://127.0.0.1:27950/',
+  ]) {
+    assert.equal(
+      validateConnectorManifest(makeManifest({ redirect_uris: [canonical] }), ALLOWED_SCOPES).redirect_count,
+      1,
+      canonical,
+    );
+  }
+  for (const nonCanonical of [
+    'http://127.0.0.1:27950/a/../callback',
+    'http://localhost:27950/callback ',
+    'http://127.0.0.1:27950/callback\\extra',
+    'http://127.0.0.1:27950',
+    'http://127.0.0.1:80/callback',
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ redirect_uris: [nonCanonical] }), ALLOWED_SCOPES),
+      /redirect_uri_non_canonical/,
+      nonCanonical,
+    );
+  }
+});
+
+test('rejects secrets in redirect URIs, client_id, and host_id', () => {
+  const fineGrainedPat =
+    'github_pat_11ABCDEFG0aBcDeFgHiJkL_mNoPqRsTuVwXyZ1234567890abcd';
+  // A PAT hidden in a redirect URI path passes the canonical-URL checks
+  // (only query/hash/userinfo are forbidden), so it needs the secret scan.
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({
+          redirect_uris: [`https://example.com/${fineGrainedPat}`],
+          loopback_port_mode: 'none',
+        }),
+        ALLOWED_SCOPES,
+      ),
+    /redirect_uri_contains_secret/,
+  );
+  // An sk-... shaped value fits the client_id/host_id regexes unscanned.
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({ client_id: 'sk-abcdefghijklmnopqrstuvwx' }),
+        ALLOWED_SCOPES,
+      ),
+    /client_id_contains_secret/,
+  );
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({ host_id: 'sk-abcdefghijklmnopqrst' }),
+        ALLOWED_SCOPES,
+      ),
+    /host_id_contains_secret/,
+  );
+});
+
+test('rejects fine-grained GitHub PATs and secrets in display fields', () => {
+  const fineGrainedPat =
+    'github_pat_11ABCDEFG0aBcDeFgHiJkL_mNoPqRsTuVwXyZ1234567890abcd';
+  // Fine-grained PATs use the github_pat_ prefix, not the classic ghp_ one.
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({
+          setup_command: `example-agent mcp add spawn --token ${fineGrainedPat}`,
+        }),
+        ALLOWED_SCOPES,
+      ),
+    /setup_command_contains_secret/,
+  );
+  // Control: classic PATs are still caught.
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({
+          setup_command:
+            'example-agent mcp add spawn --token ghp_abcdefghij1234567890',
+        }),
+        ALLOWED_SCOPES,
+      ),
+    /setup_command_contains_secret/,
+  );
+  // The manifest is a public committed file, so the same scan applies to
+  // the other free-text fields, not only setup_command.
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({
+          docs_url: 'https://example.com/docs?token=sk-live_abcdefghijklmnop',
+        }),
+        ALLOWED_SCOPES,
+      ),
+    /docs_url_contains_secret/,
+  );
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({ display_name: 'Example ghp_abcdefghij1234567890' }),
+        ALLOWED_SCOPES,
+      ),
+    /display_name_contains_secret/,
+  );
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({ verified_host_version: `v1 ${fineGrainedPat}` }),
+        ALLOWED_SCOPES,
+      ),
+    /verified_host_version_contains_secret/,
+  );
+});
+
+test('rejects loopback, reserved and non-canonical docs_url values', () => {
+  for (const docs_url of [
+    'https://localhost/docs',
+    'https://localhost./docs',
+    'https://127.0.0.1/docs',
+    'https://[::1]/docs',
+    'https://foo.localhost/docs',
+    'https://foo.invalid/docs',
+    'https://example.com/a b',
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ docs_url }), ALLOWED_SCOPES),
+      /docs_url_invalid/,
+      docs_url,
+    );
+  }
+});

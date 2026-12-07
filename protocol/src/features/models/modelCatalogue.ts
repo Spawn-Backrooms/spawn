@@ -53,6 +53,14 @@ export const catalogueSchema = z
   });
 export type ModelCatalogue = z.infer<typeof catalogueSchema>;
 const nonBlankString = z.string().trim().min(1);
+// A reason is display text, so keep it verbatim; only blankness is refused.
+// A whitespace-only reason is the same missing explanation as null, which
+// the availability consistency checks below already reject.
+const nonBlankReason = z
+  .string()
+  .refine((value) => value.trim().length > 0, {
+    message: "Must not be empty or whitespace-only",
+  });
 export const modelRecommendationSchema = z
   .object({
     recommended_model_id: nonBlankString.nullable(),
@@ -89,9 +97,9 @@ export const modelOptionsSchema = z
     models: z.array(
       providerDisplaySchema.safeExtend({
         available: z.boolean(),
-        unavailable_reason: z.string().nullable(),
+        unavailable_reason: nonBlankReason.nullable(),
         coordinator_available: z.boolean().optional(),
-        coordinator_unavailable_reason: z.string().nullable().optional(),
+        coordinator_unavailable_reason: nonBlankReason.nullable().optional(),
         generation_routes: z
           .array(
             z.object({
@@ -127,6 +135,13 @@ export const modelOptionsSchema = z
           message: "Available model cannot have an unavailable_reason",
         });
       }
+      if (!model.available && model.unavailable_reason === null) {
+        context.addIssue({
+          code: "custom",
+          path: ["models", i, "unavailable_reason"],
+          message: "Unavailable model must have an unavailable_reason",
+        });
+      }
       if (
         model.coordinator_available &&
         model.coordinator_unavailable_reason != null
@@ -136,6 +151,17 @@ export const modelOptionsSchema = z
           path: ["models", i, "coordinator_unavailable_reason"],
           message:
             "Coordinator-available model cannot have a coordinator_unavailable_reason",
+        });
+      }
+      if (
+        model.coordinator_available === false &&
+        model.coordinator_unavailable_reason == null
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["models", i, "coordinator_unavailable_reason"],
+          message:
+            "Coordinator-unavailable model must have a coordinator_unavailable_reason",
         });
       }
     }
