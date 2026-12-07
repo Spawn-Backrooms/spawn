@@ -209,6 +209,17 @@ test("template text must not contain lone surrogates", () => {
   assert.equal(errors.filter((error) => error.includes("lone surrogates")).length, 2);
   template.name = "Neon Room";
   template.description = "A test room.";
+    assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
+test("template text rejects control characters but keeps prose whitespace", () => {
+  const template = researchTemplate(["Only one question?"]);
+  template.name = "TEST\u0000-01";
+  template.description = "A test\u001b[31m room.";
+  const errors = checkTemplate(template, "test", "proposed");
+  assert.equal(errors.filter((error) => error.includes("must not contain control characters")).length, 2);
+  template.name = "TEST-01";
+  template.description = "A test room.\n\tSecond line.";
   assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
 });
 
@@ -466,6 +477,24 @@ test("video shot_id counts whitespace padding toward the 160-character limit", (
       "test",
       "proposed",
     ),
+    [],
+  );
+});
+
+test("video shot_id rejects control characters and lone surrogates", () => {
+  // The prose fields reject these through text(); a shot id is checked
+  // inline, so it needs the same guards here.
+  const shot = (shot_id) => ({ shot_id, description: "Shot.", duration_seconds: null });
+  for (const bad of ["s1\u0000x", "s1\u001b[31mx", "s1\u007fx", "s1\ud800x", "s1\udc00x"]) {
+    const errors = checkTemplate(videoTemplate([shot(bad)]), "test", "proposed");
+    assert.ok(
+      errors.some((error) => error.includes(".config.shots[0].shot_id")),
+      `expected shot_id error for ${JSON.stringify(bad)}: ${JSON.stringify(errors)}`,
+    );
+  }
+  // A plain id still passes.
+  assert.deepEqual(
+    checkTemplate(videoTemplate([shot("s1")]), "test", "proposed"),
     [],
   );
 });
