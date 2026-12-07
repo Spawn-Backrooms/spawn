@@ -60,6 +60,16 @@ export const run = z
           error_code: str.nullable(),
         }),
       )
+      .refine(
+        (items) =>
+          new Set(items.map((item) => item.attempt_id)).size === items.length,
+        { message: "Duplicate attempt_id in run.attempts" },
+      )
+      .refine(
+        (items) =>
+          new Set(items.map((item) => item.number)).size === items.length,
+        { message: "Duplicate attempt number in run.attempts" },
+      )
       .optional(),
     calls_used: nonneg.optional(),
     steps_used: nonneg.optional(),
@@ -198,7 +208,11 @@ export const runDiagnostics = z.object({
         }),
       }),
     )
-    .max(8),
+    .max(8)
+    .refine(
+      (calls) => new Set(calls.map((call) => call.call_id)).size === calls.length,
+      { message: "Duplicate call_id in runDiagnostics" },
+    ),
 });
 export type RunDiagnostics = z.infer<typeof runDiagnostics>;
 export const message = z.object({
@@ -279,13 +293,40 @@ export const publicAgent = z.object({
   published_at: str.optional(),
   public_tasks: z.array(publicTask).optional(),
 });
-export const publicRoom = z.object({
-  room_id: id,
-  name: str,
-  description: str,
-  agents: z.array(publicAgent),
-  tasks: z.array(publicTask),
-});
+export const publicRoom = z
+  .object({
+    room_id: id,
+    name: str,
+    description: str,
+    agents: z.array(publicAgent),
+    tasks: z.array(publicTask),
+  })
+  .superRefine((value, ctx) => {
+    const agentIds = new Set<string>();
+    for (let i = 0; i < value.agents.length; i++) {
+      const agentId = value.agents[i]!.agent_id;
+      if (agentIds.has(agentId)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["agents", i, "agent_id"],
+          message: "Duplicate agent_id in publicRoom agents",
+        });
+      }
+      agentIds.add(agentId);
+    }
+    const taskIds = new Set<string>();
+    for (let i = 0; i < value.tasks.length; i++) {
+      const taskId = value.tasks[i]!.task_id;
+      if (taskIds.has(taskId)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["tasks", i, "task_id"],
+          message: "Duplicate task_id in publicRoom tasks",
+        });
+      }
+      taskIds.add(taskId);
+    }
+  });
 export const launchParameters = z.object({
   name: str,
   symbol: str,
@@ -322,7 +363,12 @@ export const launch = z.object({
   signing: z
     .object({
       unsigned_message_base64: id,
-      required_signer_public_keys: z.array(id).min(1),
+      required_signer_public_keys: z
+        .array(id)
+        .min(1)
+        .refine((keys) => new Set(keys).size === keys.length, {
+          message: "Duplicate required_signer_public_keys in launch signing",
+        }),
       expires_at: str,
     })
     .nullable()
