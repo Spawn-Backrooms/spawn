@@ -56,6 +56,12 @@ export async function selectResearchOriginal(binding: NativeResearchBinding, cal
     timeoutMs?: unknown;
     maxRetryDelayMs?: unknown;
   }) | undefined;
+  // A denylist cannot name options added later (maxRetries already slipped
+  // through it), so only the keys the framework forwards may carry a value.
+  const allowedOptionKeys = new Set(['transport', 'sessionId', 'signal', 'maxTokens']);
+  requireCondition(opts === undefined || Object.entries(opts).every(([key, value]) =>
+    value === undefined || allowedOptionKeys.has(key)),
+    'NATIVE_RESEARCH_OVERRIDE_NOT_QUALIFIED');
   requireCondition(opts?.apiKey === undefined && opts?.fetch === undefined && opts?.env === undefined &&
     opts?.headers === undefined && opts?.onPayload === undefined && opts?.onResponse === undefined &&
     opts?.onProviderStreamEvent === undefined && opts?.samplingParams === undefined &&
