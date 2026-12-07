@@ -1,0 +1,21 @@
+{
+  "format": "observatory-browser-artifact-retention/v1",
+  "source_head": "3091aa1bf0027450f67c44da2fc03e2ade08831e",
+  "source_tree": "3b1f433298dfa3301421f10fcd3c4cffb147e17a",
+  "workflow_run_id": 47738670239,
+  "workflow_run_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47738670239",
+  "browser_job_id": 146364577711,
+  "artifact_id": 16024478722,
+  "artifact_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47738670239/artifacts/16024478722",
+  "archive_bytes": 2017274,
+  "archive_sha256": "055aaf57d03f673b1d8893bfeba78e2773885433352f344cde274ce3775fe992",
+  "retention": "Only the current raw regression receipt is retained here, byte-for-byte. Eight screenshots and the fixture export remain in the linked original artifact. The earlier 12fba10 visual qualification is retained separately.",
+  "browser_inputs_verified": 54,
+  "files": [
+    {
+      "path": "journey-browser.json",
+      "bytes": 14481,
+      "sha256": "266f4d384cd3eb0507500850ca0bb8e048cdb8a6c2af94a912f113801439c900"
+    }
+  ]
+}

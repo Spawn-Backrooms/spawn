@@ -1,5 +1,13 @@
 # Creative journey browser qualification
 
+## Current atlas integration regression
+
+The journey passed again on source **`3091aa1bf0027450f67c44da2fc03e2ade08831e`**: **20 cases, 81 replay checkpoints, zero failed/fatal cases**. [Run 47738670239](https://github.com/Spawn-Backrooms/spawn/actions/runs/47738670239) also qualified the new atlas; all 15 repository checks passed. The [current raw regression receipt](3091aa1/journey-browser.json) is retained byte-for-byte with a [retention manifest](3091aa1/retention.json); all 54 input hashes match that source checkout. The additional pinned input is the recovered atlas metadata; the journey entry page also includes the new atlas route and updated coverage wording. The current eight screenshots and fixture export remain in [artifact 16024478722](https://github.com/Spawn-Backrooms/spawn/actions/runs/47738670239/artifacts/16024478722). No new journey screenshot acceptance is claimed from this regression execution.
+
+The earlier full visual qualification below retains its own source and captures. The [separate atlas qualification](../atlas-browser/README.md) records its 14 cases, full definition inspection and nine scoped visual reviews. Current coverage preserves ten historical gap records, with district/topic classification resolved for blueprint definitions and eight gaps still open.
+
+## Original visual qualification
+
 The retained run qualified source commit **`12fba107b05f2e464490af48172fa799775e734f`** in actual headless Chromium. [GitHub Actions run 47724891253](https://github.com/Spawn-Backrooms/spawn/actions/runs/47724891253) passed both delivery and browser jobs; all 14 repository checks on that source commit passed.
 
 The [raw browser receipt](12fba10/journey-browser.json), eight screenshots and [fixture state export](12fba10/journey-fixture-export.json) are preserved byte-for-byte from the downloaded artifact. [The retention manifest](12fba10/retention.json) records each file's size and SHA-256, the exact source head, run, job and original ZIP digest. All 53 receipt input hashes match the qualified source. No screenshot has been retouched.
@@ -38,7 +46,7 @@ The run also exercised older-candidate deep links, exact task-output linkage, so
 
 ## Scope and provenance
 
-This is synthetic-fixture qualification with software WebGL and viewport emulation. It does not establish physical-device or hardware-GPU performance, screen-reader or formal accessibility conformance, native adapters/actions, authoritative campus membership, ownership acceptance or production release. The five cutaway workspaces remain proposed fixture architecture under #843. The coverage register retains all ten owned gaps.
+This is synthetic-fixture qualification with software WebGL and viewport emulation. It does not establish physical-device or hardware-GPU performance, screen-reader or formal accessibility conformance, native adapters/actions, authoritative campus membership, ownership acceptance or production release. The five cutaway workspaces remain proposed fixture architecture under #843. At the original visual-qualification source, the coverage register retained ten open owned gaps; the current blueprint-scoped resolutions are recorded above.
 
 [Attempt history](attempts.json) preserves the failed initial harness attempt and the visual findings discovered after later automated passes. Those earlier passes are not rewritten as complete visual acceptance. The independent [domain/visual follow-up](../journey-domain-review.json) and [boundary follow-up](../journey-boundary-review.json) identify their actual scope and authorship.
 

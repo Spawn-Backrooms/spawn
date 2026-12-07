@@ -1,6 +1,6 @@
 {
   "format": "observatory-journey-browser-attempts/v1",
-  "scope": "Historical hosted attempts and observed visual follow-up. Current retained source evidence is 12fba10.",
+  "scope": "Historical hosted attempts and observed visual follow-up. Original visual qualification is 12fba10; current atlas-integration regression source evidence is 3091aa1.",
   "attempts": [
     {
       "head": "0d2ad7c23c1dc8f266a385bf1c76b3a578b52d48",
@@ -51,6 +51,20 @@
       "retained_receipt": "12fba10/journey-browser.json",
       "visual_followup": "The captured overview and portrait show separate room labels; browser measured minimum gap of 9.3984375 CSS pixels. Other observed corrections and reviewer scopes are retained in the independent review follow-ups.",
       "run_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47724891253"
+    },
+    {
+      "head": "3091aa1bf0027450f67c44da2fc03e2ade08831e",
+      "run_id": 47738670239,
+      "run_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47738670239",
+      "job_id": 146364577711,
+      "artifact_id": 16024478722,
+      "archive_sha256": "055aaf57d03f673b1d8893bfeba78e2773885433352f344cde274ce3775fe992",
+      "automated_status": "PASS",
+      "passed_cases": 20,
+      "replay_checkpoints": 81,
+      "input_hashes_verified": 54,
+      "retained_receipt": "3091aa1/journey-browser.json",
+      "visual_followup": "No new journey screenshot acceptance is claimed for this regression run. Earlier scoped journey visual reviews and the new separate atlas visual reviews retain their own source/capture identities."
     }
   ]
 }

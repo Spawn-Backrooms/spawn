@@ -42,7 +42,7 @@ node scripts/check-creative-fixture.mjs --scenario success --cursor 9
 
 [OWNERSHIP.md](OWNERSHIP.md) records current change direction, path classification, retention checks and the pending public-canonical/native adoption decision. [DECISIONS.md](DECISIONS.md) keeps approved direction, proposals and unresolved inputs separate. Neither local conformance nor a synthetic decision creates native execution or financial authority.
 
-The `journey-browser` GitHub Actions job runs the actual fixture interface in pinned Playwright/Chromium on the pull request's head commit. Its retained receipt distinguishes software WebGL and viewport emulation from physical devices and native execution; a failed browser launch fails the job. Local `check` remains dependency-free and does not substitute for that browser result.
+The `atlas-browser` and `journey-browser` GitHub Actions jobs run the actual interfaces in pinned Playwright/Chromium on the pull request's head commit. The [retained atlas qualification](qa/atlas-browser/README.md) covers 14 cases and all 100 definitions, 325 stages, 101 request declarations and eight native references. The [creative journey qualification](qa/journey-browser/README.md) covers its separate 20 cases and 81 replay checkpoints. Their receipts distinguish software WebGL and viewport emulation from physical devices and native execution; a failed browser launch fails the job. Local `check` remains dependency-free and does not substitute for those browser results.
 
 
 ## Explore
@@ -153,7 +153,7 @@ Regeneration updates `web/assets/` and `qa/asset-validation.json`. Review the mo
 
 ## Verification limits
 
-Geometry, anchors, material values, texture pixels, and decoder compatibility are validated programmatically. The provided preview browser reports WebGL disabled, so direct interactive visual verification of the 3D renderer is unavailable in that environment. The supported browser preview is used to verify the actual diagram fallback and interface. It does not establish 3D frame rate, mobile GPU performance, or physical touch-device behavior. Final observed checks are recorded in `qa/verification.md`. [Feature-branch integration verification](qa/integration-verification.md) records the published-source comparison and fresh package checks for this import.
+Geometry, anchors, material values, texture pixels, and decoder compatibility are validated programmatically. The original architecture preview environment reported WebGL disabled; its observed diagram/interface checks remain recorded in `qa/verification.md`. [Feature-branch integration verification](qa/integration-verification.md) records the published-source comparison and package checks for that import. The later [atlas qualification](qa/atlas-browser/README.md) and [creative journey qualification](qa/journey-browser/README.md) execute their respective interfaces in actual hosted Chromium with software WebGL. Those scoped runs do not establish original-master 3D frame rate, hardware/mobile GPU performance, or physical touch-device behavior.
 
 ## Runtime references
 

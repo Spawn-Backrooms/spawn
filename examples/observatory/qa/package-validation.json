@@ -404,7 +404,7 @@
     "evidence": "Local source consistency and ownership only; no live-world, service or rendering qualification."
   },
   "ownership": {
-    "classified_files": 287,
+    "classified_files": 303,
     "path_rules": 25,
     "decisions": 33,
     "unresolved": 9,
