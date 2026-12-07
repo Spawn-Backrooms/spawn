@@ -123,7 +123,42 @@ export const researchPreregistration = z.object({
   ]),
   analysis_plan: researchArtifactReference,
   missing_outcomes_rule: researchArtifactReference,
-}).strict();
+})
+  .strict()
+  .superRefine((value, ctx) => {
+    // Reference lists inside a condition or control must name each id
+    // once: a repeated model_id, tool_id or condition_id double-counts
+    // one entry and silently drops another. The domain validator in
+    // spawn-backend/src/core/research-experiment-record.ts enforces the
+    // same RESEARCH_DUPLICATE_*_REFERENCE invariants, but a plan parsed
+    // through this schema alone must not accept them either.
+    const checkUnique = (
+      items: readonly string[],
+      collection: string,
+      field: string,
+      index: number,
+    ) => {
+      const seen = new Set<string>();
+      for (let i = 0; i < items.length; i++) {
+        const key = items[i]!;
+        if (seen.has(key)) {
+          ctx.addIssue({
+            code: "custom",
+            path: [collection, index, field, i],
+            message: `Duplicate ${field} in ${collection}`,
+          });
+        }
+        seen.add(key);
+      }
+    };
+    value.conditions.forEach((condition, index) => {
+      checkUnique(condition.model_ids, "conditions", "model_ids", index);
+      checkUnique(condition.tool_ids, "conditions", "tool_ids", index);
+    });
+    value.controls.forEach((control, index) => {
+      checkUnique(control.condition_ids, "controls", "condition_ids", index);
+    });
+  });
 export type ResearchPreregistration = z.infer<typeof researchPreregistration>;
 
 const assignment = z.object({
