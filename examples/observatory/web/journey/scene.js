@@ -149,9 +149,9 @@ function buildJourneyScene({
     mesh.scale.set(radius, heightValue, radius); mesh.position.set(x, y, z);
     group.add(mesh); return mesh;
   }
-  function makeLabel(text, { width: worldWidth = 3, height: worldHeight = 0.6, small = false, background = true, color = '#e4e9d7' } = {}) {
+  function makeLabel(text, { width: worldWidth = 3, height: worldHeight = 0.6, small = false, compact = false, background = true, color = '#e4e9d7' } = {}) {
     const surface = document.createElement('canvas');
-    surface.width = small ? 512 : 768; surface.height = small ? 112 : 144;
+    surface.width = compact ? 256 : small ? 512 : 768; surface.height = compact ? 128 : small ? 112 : 144;
     const context = surface.getContext('2d');
     if (!context) return null;
     if (background) {
@@ -159,7 +159,7 @@ function buildJourneyScene({
       context.roundRect(2, 2, surface.width - 4, surface.height - 4, 18); context.fill();
       context.strokeStyle = '#607e695e'; context.lineWidth = 3; context.stroke();
     }
-    context.font = `${small ? 500 : 600} ${small ? 47 : 54}px system-ui, sans-serif`;
+    context.font = `${compact ? 600 : small ? 500 : 600} ${compact ? 72 : small ? 47 : 54}px system-ui, sans-serif`;
     context.textBaseline = 'middle'; context.textAlign = 'center'; context.fillStyle = color;
     context.fillText(String(text).slice(0, 80), surface.width / 2, surface.height / 2 + 1, surface.width - 36);
     const texture = new THREE.CanvasTexture(surface); texture.colorSpace = THREE.SRGBColorSpace;
@@ -292,7 +292,7 @@ function buildJourneyScene({
       const marker = new THREE.Mesh(cylinder, palette.copper); marker.scale.set(0.22, 0.13, 0.22); marker.userData.mutableAppearance = true; anchor.add(marker);
       const stem = new THREE.Mesh(cylinder, palette.dark); stem.scale.set(0.07, 0.30, 0.07); stem.position.y = -0.19; anchor.add(stem);
       box(anchor, [0.72, 0.70, 0.72], [0, 0, 0], palette.hit, pick);
-      const label = makeLabel(port, { width: 0.84, height: 0.29, small: true, color: '#d2b08c' });
+      const label = makeLabel(port, { width: 1.12, height: 0.56, compact: true, color: '#d2b08c' });
       if (label) { label.position.set(0, 0.54, 0); anchor.add(label); }
       group.add(anchor); ports.set(port, { group: anchor, marker, label });
     }

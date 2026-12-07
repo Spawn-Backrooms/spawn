@@ -25,6 +25,25 @@
       "reproduction_level": "Independent source-level interleaving analysis; no browser race reproduction is claimed.",
       "fix": "Initialization epochs reject stale imports, dispose stale constructed instances and ignore old callbacks. Page exit/reboot invalidates pending initialization; replacement disposes its predecessor.",
       "verification": "Read the current initializeScene, error callback, boot, pagehide and pageshow paths. Runtime browser qualification remains pending separately."
+    },
+    {
+      "id": "pending-preview-outcome-copy",
+      "reported_by": "root screenshot review",
+      "finding": "Immutable complete-story candidate descriptions could imply acceptance while the retained current review was pending.",
+      "fix": "Candidate1, candidate 2 and teaser image/video descriptions now state visual content and derivation separately from exact checkpoint reviews. Corpus and delivered artifact bytes remain unchanged.",
+      "verification": "Executed the actual artifactDescription helper against the first available candidate 1/candidate 2/teaser records at success cursors 5/7/12. All three retained reviews were pending; none of the resulting descriptions asserted accepted, approved or rejected. Read both single-preview and comparison call sites. Hosted visual confirmation of these updated bytes remains pending."
+    },
+    {
+      "id": "diagram-direction-and-reciprocal-records",
+      "finding": "In the 645f7ff diagram screenshots, fixed 58-unit endpoint trimming placed arrowheads beneath138x82 room nodes, while reciprocal SPLICE/GRAIN records traced the same segment. Three cursor 8 exchanges appeared as two undirected segments.",
+      "fix": "Paths now terminate beyond each actual rectangle boundary with 8-unit clearance. Canonical pair grouping and stable lanes retain separate directed records and exact source/target attributes.",
+      "verification": "Executed the actual renderDiagram function with a minimal DOM construction adapter at all 81 fixture checkpoints: 202 generated paths were finite, preserved record counts and identities, and began/ended outside their respective node rectangles. The cursor 8 restoration request and return had distinct control points; foreign-source edges were excluded. These are Node geometry assertions, not a browser-rendering pass."
+    },
+    {
+      "id": "portrait-overview-label-clipping",
+      "finding": "The 390-pixel portrait screenshot cut the Commissioner name label at the left edge of the overflow-hidden label layer.",
+      "fix": "The controller clamps visible labels using their measured dimensions and an 8-pixel viewport inset; entered-room labels remain hidden.",
+      "verification": "Executed the actual updateLabels function against four boundary cases in a 390x355 mock label layer. All label rectangles remained within the 8-pixel inset, and entering a room hid them. Actual browser dimensions and appearance remain subject to the next hosted run."
     }
   ],
   "additional_verified_source_changes": [
@@ -56,15 +75,80 @@
   "input_sha256": {
     "examples/observatory/web/journey/fixture.js": "64e337bca9677580f15937632ee9e7c918371c4c422efe710d1f98eabff5dff7",
     "examples/observatory/web/journey/media.js": "ad657c21045fd442682ccbce6b2fc7aeb7f2759372111a5e0478a4a1223ec299",
-    "examples/observatory/web/journey/app.js": "399a9c08d2c14691f8b4c72dcc847d5d5a75710810fb015aa88aa29b8a1d753e",
+    "examples/observatory/web/journey/app.js": "1b6b96842c1d34b928ecd69a23bf24945d821f250cf6fccd7303702f69ad2e3d",
     "examples/observatory/web/journey/atlas.js": "deaa3eadb64263c7c5979b05685f07d9ce26e6616e25a3412376d13ca08eab1b",
     "examples/observatory/scripts/check-journey-data.test.mjs": "9e5d5bcf0018e32c6d626e6f8989f826a3fedd11b3cd14ea8ae370bef75dd072",
     "examples/observatory/scripts/check-journey-atlas.test.mjs": "a42c33c5d16f51b8b8b110e4cd2a8a4d91e069c28666ae52651ef801b2cd3367"
   },
-  "browser_status": "pending-hosted-runtime-verification",
+  "browser_status": "pending-hosted-runtime-verification-for-current-source-hashes",
   "limitations": [
     "This is local source review and executed Node regression evidence. It does not claim browser, device, WebGL, accessibility or composed visual acceptance.",
     "No native room, service, provider call, production workflow, payment, ownership acceptance or GitHub approval is qualified.",
     "Hashes identify the reviewed working-tree bytes. Subsequent changes require review of the affected scope."
-  ]
+  ],
+  "follow_up_review": {
+    "compared_against_commit": "645f7ffcdf8bc8a492bf42a5deab21c23be034de",
+    "changed_source_inputs": [
+      "examples/observatory/web/journey/app.js"
+    ],
+    "controller_functions_executed_in_node": [
+      "artifactDescription",
+      "renderDiagram",
+      "updateLabels"
+    ],
+    "additional_checks": {
+      "pending_review_description_cases": 3,
+      "diagram_checkpoints": 81,
+      "diagram_paths": 202,
+      "foreign_source_edge_case": 1,
+      "portrait_boundary_cases": 4,
+      "interior_label_hiding": true
+    },
+    "artifact_source_and_delivery_bytes_changed": false,
+    "scope": "Independent controller source and bounded geometry/label assertions. No own-scene authorship is included in independent review.",
+    "current_source_runtime_status": "Pending hosted screenshot and interaction confirmation; historical hosted results do not qualify these changed source bytes."
+  },
+  "screenshot_inspection": {
+    "source_commit": "645f7ffcdf8bc8a492bf42a5deab21c23be034de",
+    "files": [
+      {
+        "name": "journey-diagram.png",
+        "sha256": "74d3daa2e6f5d9848583cd15785038c42a3711c9cb1c635b996155f7dde91750",
+        "pixels": [
+          1440,
+          1000
+        ]
+      },
+      {
+        "name": "journey-semantic-comparison.png",
+        "sha256": "ffc437e03f186c46518b1e520a1ab5055656de7befb25722269f5ddba9554573",
+        "pixels": [
+          1440,
+          1000
+        ]
+      },
+      {
+        "name": "journey-graphics-fallback.png",
+        "sha256": "1fafaf977f9fd037bd41c6ed3b94cef0d5eb67939b83946c661a53eb23681b7e",
+        "pixels": [
+          1440,
+          1000
+        ]
+      },
+      {
+        "name": "journey-portrait-reduced-motion.png",
+        "sha256": "355a172fa4cc1b6361ab622131eb095d2d27f0c5f00f8e21841aa1d0b45fe611",
+        "pixels": [
+          390,
+          3418
+        ]
+      }
+    ],
+    "observations": [
+      "The desktop comparison dialog spans approximately x270-1170 and y25-975. Its three approximately 270x180 image tiles, metadata, wrapped hashes and close control fit; related-artifact content continues in its scroll viewport.",
+      "The fallback screenshot retains selected GRAIN, cancelled task status, observation 5/5 and cancellation explanation, with a Try 3D control.",
+      "The full portrait capture stacks scene, timeline and inspector within 390 pixels. Five zone tabs and the four actual GRAIN workflow definitions remain visible; the overview-label clipping finding above required correction."
+    ],
+    "qualification": "Static screenshot inspection of controller layout/semantics only; no formal assistive-technology, physical-device, performance or current-source visual acceptance claim."
+  }
 }

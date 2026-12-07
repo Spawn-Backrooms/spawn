@@ -236,13 +236,38 @@ try {
   });
 
   await check('restoration comparison preserves source mask and candidate identity', async () => {
+    const assertNeutralCandidateDescription = async figure => {
+      assert.equal(await figure.count(), 1);
+      const caption = figure.locator('figcaption');
+      await caption.waitFor({ state: 'visible' });
+      const descriptions = [await caption.innerText(), await figure.locator('img').getAttribute('alt')];
+      for (const description of descriptions) {
+        assert.ok(description?.trim().length > 12, 'Candidate image needs a meaningful visual description');
+        assert.doesNotMatch(description, /\b(?:accepted|acceptance|approved|approval)\b/i, 'Candidate captions and alt text must describe the image; review decisions belong to the separate current evidence');
+        assert.doesNotMatch(description, /\b(?:request(?:s|ed)?\s+(?:a\s+)?correction|rejected)\b/i, 'Candidate descriptions must not announce a later correction decision');
+      }
+    };
     await selectScenario(page, 'success');
-    await seek(page, artifactCursor(ARTIFACT('corrected-master')));
+    await seek(page, artifactCursor(ARTIFACT('candidate-1')));
     await selectRoom(page, 'grain');
     await selectJob(page, 'restoration');
     assert.equal((await state(page)).selectedTaskStatus, 'returned');
+    await selectArtifact(page, 'candidate-1');
+    await assertArtifactImages(page, 1);
+    await assertNeutralCandidateDescription(page.locator('#artifact-preview figure'));
+    await page.locator('#artifact-related').getByText(/No human decision for this exact artifact revision is retained at this checkpoint/).waitFor({ state: 'visible' });
+    await closeArtifact(page);
+
+    await seek(page, artifactCursor(ARTIFACT('corrected-master')));
+    assert.equal((await state(page)).selectedTaskStatus, 'returned');
     await page.locator('#compare-restoration').click();
     await assertArtifactImages(page, 3);
+    const candidateFigure = page.locator('#artifact-preview figure').filter({ has: page.getByRole('heading', { name: 'Current candidate', exact: true }) });
+    const candidateReview = page.locator('#artifact-metadata .facts > div').filter({ has: page.getByText('Candidate review', { exact: true }) }).locator('dd');
+    await assertNeutralCandidateDescription(candidateFigure);
+    await candidateReview.waitFor({ state: 'visible' });
+    assert.match((await candidateReview.innerText()).trim(), /^pending$/i);
+    await page.locator('#artifact-related').getByText(/No human decision for this exact artifact revision is retained at this checkpoint/).waitFor({ state: 'visible' });
     const dialog = await page.locator('#artifact-dialog').innerText();
     for (const id of [ARTIFACT('source-frame'), ARTIFACT('edit-mask'), ARTIFACT('corrected-master')]) {
       const artifact = (await projection(page)).entities.find(entity => entity.ref.id === id);
@@ -253,6 +278,14 @@ try {
     await seek(page, artifactCursor(ARTIFACT('review-2')));
     assert.equal((await state(page)).selectedTaskStatus, 'accepted');
     assert.match(await page.locator('#journey-detail').innerText(), /unsettled/i);
+    await page.locator('#compare-restoration').click();
+    await assertArtifactImages(page, 3);
+    await assertNeutralCandidateDescription(candidateFigure);
+    await candidateReview.waitFor({ state: 'visible' });
+    assert.match((await candidateReview.innerText()).trim(), /^accepted$/i);
+    await page.locator('#artifact-related').getByRole('heading', { name: 'Decisions for this exact revision', exact: true }).waitFor({ state: 'visible' });
+    await page.locator('#artifact-related').getByText(/^accept — /i).waitFor({ state: 'visible' });
+    await closeArtifact(page);
   });
 
   await check('mismatched comparison deep link preserves the requested older candidate', async () => {
@@ -327,6 +360,12 @@ try {
       return video?.readyState >= 2 && Number.isFinite(video.duration);
     });
     const video = page.locator('#artifact-preview video');
+    const caption = page.locator('#artifact-preview figcaption');
+    await caption.waitFor({ state: 'visible' });
+    for (const description of [await caption.innerText(), await video.getAttribute('aria-label')]) {
+      assert.match(description, /\bselected animatic\b/i, 'The preview identifies the exact selected source');
+      assert.doesNotMatch(description, /\bapproved animatic\b/i, 'Selecting a source does not establish its human approval');
+    }
     assert.equal(await video.getAttribute('controls') !== null, true);
     const media = await video.evaluate(element => ({ duration: element.duration, tracks: element.querySelectorAll('track[kind="captions"],track[kind="subtitles"]').length, autoplay: element.autoplay }));
     assert.ok(Math.abs(media.duration - 3) < 0.15, 'Three-second retained teaser');
@@ -442,7 +481,55 @@ try {
     assert.deepEqual(await projection(page), before);
     const current = await state(page);
     assert.equal(current.selectedRoom, ROOM('grain')); assert.equal(current.selectedJob, JOB('restoration')); assert.equal(current.cursor, 8);
+    const expectedEdges = before.edges.filter(edge => edge.ref.kind === 'observed_exchange').map(edge => ({ id: edge.ref.id, source: edge.source.id, target: edge.target.id })).sort((a, b) => a.id.localeCompare(b.id));
+    assert.equal(expectedEdges.length, 3, 'Cursor 8 retains three distinct directed exchanges');
+    const edgePaths = page.locator('#journey-diagram path.diagram-edge');
+    assert.equal(await edgePaths.count(), expectedEdges.length);
+    for (let index = 0; index < expectedEdges.length; index++) assert.equal(await edgePaths.nth(index).isVisible(), true, 'Each exchange path must be visibly rendered');
+    const geometry = await page.locator('#journey-diagram svg').evaluate(drawing => {
+      const point = value => ({ x: value.x, y: value.y });
+      const rooms = Object.fromEntries([...drawing.querySelectorAll('[data-diagram-room]')].map(room => {
+        const box = room.getBBox();
+        return [room.dataset.diagramRoom, { x: box.x, y: box.y, width: box.width, height: box.height }];
+      }));
+      const edges = [...drawing.querySelectorAll('path.diagram-edge')].map(edge => {
+        const length = edge.getTotalLength(), markerRef = edge.getAttribute('marker-end');
+        const markerId = /^url\(#([^)]*)\)$/.exec(markerRef || '')?.[1];
+        const marker = markerId && drawing.querySelector(`#${CSS.escape(markerId)}`);
+        const markerPath = marker?.querySelector('path'), style = getComputedStyle(edge), markerStyle = markerPath && getComputedStyle(markerPath);
+        return {
+          id: edge.dataset.edge, source: edge.dataset.source, target: edge.dataset.target,
+          start: point(edge.getPointAtLength(0)), end: point(edge.getPointAtLength(length)), midpoint: point(edge.getPointAtLength(length / 2)),
+          markerVisible: Boolean(marker && marker.markerWidth.baseVal.value > 0 && marker.markerHeight.baseVal.value > 0 && markerPath?.getBBox().width > 0 && markerStyle.fill !== 'none' && Number(markerStyle.opacity) > 0 && style.stroke !== 'none' && Number(style.opacity) > 0),
+        };
+      });
+      return { rooms, edges };
+    });
+    assert.deepEqual(geometry.edges.map(({ id, source, target }) => ({ id, source, target })).sort((a, b) => a.id.localeCompare(b.id)), expectedEdges);
+    const clearance = (point, box) => Math.hypot(Math.max(box.x - point.x, 0, point.x - box.x - box.width), Math.max(box.y - point.y, 0, point.y - box.y - box.height));
+    const endpointClearances = [];
+    for (const edge of geometry.edges) {
+      assert.equal(edge.markerVisible, true, `${edge.id} must retain a painted arrowhead`);
+      for (const [point, room] of [[edge.start, edge.source], [edge.end, edge.target]]) {
+        assert.ok(geometry.rooms[room], `${edge.id} refers to a displayed room`);
+        const distance = clearance(point, geometry.rooms[room]); endpointClearances.push(distance);
+        assert.ok(distance >= 5 && distance <= 12, `${edge.id} endpoint must sit visibly outside its room rectangle; measured ${distance} SVG units`);
+      }
+    }
+    const reciprocalSeparations = [];
+    for (let left = 0; left < geometry.edges.length; left++) {
+      for (let right = left + 1; right < geometry.edges.length; right++) {
+        const a = geometry.edges[left], b = geometry.edges[right];
+        if (a.source === b.target && a.target === b.source) {
+          const separation = Math.hypot(a.midpoint.x - b.midpoint.x, a.midpoint.y - b.midpoint.y);
+          assert.ok(separation >= 10, `Reciprocal exchanges need visibly distinct lanes; measured ${separation} SVG units`);
+          reciprocalSeparations.push(separation);
+        }
+      }
+    }
+    assert.equal(reciprocalSeparations.length, 1, 'The restoration request and return form one reciprocal pair');
     await screenshot(page, 'journey-diagram');
+    return { rendered_exchanges: geometry.edges.length, endpoint_clearances_svg: endpointClearances, reciprocal_midpoint_separations_svg: reciprocalSeparations };
   });
 
   await check('explicit diagram route avoids WebGL modules and preserves direct task selection', async () => {
@@ -563,6 +650,17 @@ try {
     await selectScenario(small, 'success'); await seek(small, 8);
     await selectRoom(small, 'grain'); await selectJob(small, 'restoration');
     assert.equal((await state(small)).selectedTaskStatus, 'accepted');
+    await small.waitForFunction(() => window.spawnJourney.getState().renderer === '3d' && window.spawnJourney.getStats()?.renderCount > 0);
+    await waitForRenderIdle(small);
+    const labelBounds = await small.locator('#journey-labels').evaluate(layer => {
+      const bounds = element => { const box = element.getBoundingClientRect(); return { left: box.left, top: box.top, right: box.right, bottom: box.bottom }; };
+      return { layer: bounds(layer), labels: [...layer.querySelectorAll('.journey-label')].filter(label => !label.hidden && getComputedStyle(label).display !== 'none').map(label => ({ name: label.getAttribute('aria-label'), ...bounds(label) })) };
+    });
+    assert.ok(labelBounds.labels.length > 0, 'Portrait WebGL must retain visible room labels');
+    for (const label of labelBounds.labels) {
+      const layer = labelBounds.layer;
+      assert.ok(label.left >= layer.left + 7 && label.right <= layer.right - 7 && label.top >= layer.top + 7 && label.bottom <= layer.bottom - 7, `${label.name} must fit within the portrait scene with its inset`);
+    }
     const dimensions = await small.evaluate(() => ({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
     assert.ok(dimensions.scroll <= dimensions.width + 1, 'Portrait viewport must not clip into horizontal document overflow');
     await small.locator('#open-events').focus(); await small.keyboard.press('Enter');
@@ -571,6 +669,7 @@ try {
     assert.equal(await small.evaluate(() => document.activeElement.id), 'open-events');
     await screenshot(small, 'journey-portrait-reduced-motion');
     await portrait.close(); activePage = page;
+    return { visible_room_labels: labelBounds.labels.length, label_bounds: labelBounds, viewport: { width: 390, height: 844 } };
   });
 
   await check('no unhandled page errors or outbound service requests', async () => {

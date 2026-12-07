@@ -36,6 +36,15 @@ function chip(value) { const node = el('span', human(value), 'state-chip'); node
 function roomDetail() { return selectRoomDetail(session, state.selectedRoom); }
 function currentJob() { const jobs = roomDetail()?.jobs ?? []; return jobs.find(job => job.ref.id === state.selectedJob) ?? jobs[0] ?? null; }
 function artifactName(item) { return item.ref.id.replace('creative:', '').replaceAll('-', ' '); }
+// The immutable corpus describes the complete story. Previews use visual
+// descriptions without future decisions or inferred source approval; exact
+// retained reviews are presented separately at the selected checkpoint.
+const PREVIEW_DESCRIPTIONS = Object.freeze({
+  'creative:candidate-1': 'First restoration candidate removes the lower scratch and leaves a dark upper segment. Its review is shown separately for this exact revision.',
+  'creative:corrected-master': 'Second restoration candidate restores the masked patch. Pixels outside the mask match the source exactly. Its review is shown separately for this exact revision.',
+  'creative:teaser': 'Lossless VP9 teaser derived by decoding and trimming the exact selected animatic at 2000–5000 ms. No audio.',
+});
+function artifactDescription(item) { return PREVIEW_DESCRIPTIONS[item.ref.id] ?? item.payload.description; }
 function artifactButton(item, description) {
   const node = button('', () => openArtifact(item.ref.id)); node.dataset.artifact = item.ref.id;
   node.append(el('strong', artifactName(item)), el('small', description ?? `${item.payload.media_type} · revision ${item.payload.revision} · ${item.payload.bytes} bytes`)); return node;
@@ -230,13 +239,34 @@ function renderDiagram() {
   const focusedRoom = document.activeElement?.dataset?.diagramRoom;
   const positions = { commissioner: [120, 115], splice: [300, 220], grain: [120, 330], clips: [480, 115], 'method-destination': [480, 330] };
   const drawing = svg('svg', { viewBox: '0 0 600 450', role: 'group', 'aria-label': 'Five synthetic places and current directed exchange records' });
-  const defs = svg('defs'); const marker = svg('marker', { id: 'journey-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 5, markerHeight: 5, orient: 'auto-start-reverse' }); marker.append(svg('path', { d: 'M0 0 L10 5 L0 10 z', fill: '#4cffa9' })); defs.append(marker); drawing.append(defs);
-  for (const edge of session.view.edges.filter(item => item.ref.kind === 'observed_exchange')) {
+  const defs = svg('defs'); const marker = svg('marker', { id: 'journey-arrow', viewBox: '0 0 10 10', refX: 10, refY: 5, markerWidth: 10, markerHeight: 10, markerUnits: 'userSpaceOnUse', orient: 'auto' }); marker.append(svg('path', { d: 'M0 0 L10 5 L0 10 z', fill: '#4cffa9' })); defs.append(marker); drawing.append(defs);
+  const pairs = new Map();
+  for (const edge of session.view.edges.filter(item => item.ref.kind === 'observed_exchange' && item.ref.source_id === 'creative-fixture-v1')) {
     if (edge.source.kind !== 'room' || edge.target.kind !== 'room' || edge.source.source_id !== 'creative-fixture-v1' || edge.target.source_id !== 'creative-fixture-v1') continue;
-    const start = positions[edge.source.id.replace('creative:room:', '')], end = positions[edge.target.id.replace('creative:room:', '')]; if (!start || !end) continue;
-    const dx = end[0] - start[0], dy = end[1] - start[1], distance = Math.hypot(dx, dy); const trim = 58 / distance;
-    const line = svg('path', { d: `M${start[0] + dx * trim},${start[1] + dy * trim} L${end[0] - dx * trim},${end[1] - dy * trim}`, class: 'diagram-edge', 'marker-end': 'url(#journey-arrow)' });
-    const title = svg('title'); title.textContent = `${titleFor(edge.source.id)} to ${titleFor(edge.target.id)}: ${human(edge.semantics.state)}`; line.append(title); drawing.append(line);
+    const source = edge.source.id.replace('creative:room:', ''), target = edge.target.id.replace('creative:room:', '');
+    if (!positions[source] || !positions[target] || source === target) continue;
+    const pair = [source, target].sort(), key = pair.join('|');
+    if (!pairs.has(key)) pairs.set(key, { pair, records: [] });
+    pairs.get(key).records.push({ edge, source, target });
+  }
+  // End each path outside the actual 138×82 node bounds so its arrowhead
+  // remains visible. A canonical pair normal gives reciprocal records their
+  // own stable lanes rather than tracing the same segment in both directions.
+  const outside = (center, toward) => {
+    const dx = toward[0] - center[0], dy = toward[1] - center[1], distance = Math.hypot(dx, dy);
+    const scale = Math.min(dx ? 69 / Math.abs(dx) : Infinity, dy ? 41 / Math.abs(dy) : Infinity) + 8 / distance;
+    return [center[0] + dx * scale, center[1] + dy * scale];
+  };
+  for (const { pair, records } of pairs.values()) {
+    const a = positions[pair[0]], b = positions[pair[1]], dx = b[0] - a[0], dy = b[1] - a[1], distance = Math.hypot(dx, dy);
+    records.sort((left, right) => left.edge.ref.id < right.edge.ref.id ? -1 : left.edge.ref.id > right.edge.ref.id ? 1 : 0);
+    records.forEach(({ edge, source, target }, index) => {
+      const lane = (index - (records.length - 1) / 2) * 48;
+      const control = [(a[0] + b[0]) / 2 - dy / distance * lane, (a[1] + b[1]) / 2 + dx / distance * lane];
+      const start = outside(positions[source], control), end = outside(positions[target], control);
+      const line = svg('path', { d: `M${start[0]},${start[1]} Q${control[0]},${control[1]} ${end[0]},${end[1]}`, class: 'diagram-edge', 'marker-end': 'url(#journey-arrow)', 'data-edge': edge.ref.id, 'data-source': edge.source.id, 'data-target': edge.target.id });
+      const title = svg('title'); title.textContent = `${titleFor(edge.source.id)} to ${titleFor(edge.target.id)}: ${human(edge.semantics.state)}`; line.append(title); drawing.append(line);
+    });
   }
   for (const [id, title, purpose] of ROOM_COPY) {
     const [x, y] = positions[id], ref = `creative:room:${id}`; const group = svg('g');
@@ -262,8 +292,16 @@ function updateScene() {
 }
 function updateLabels() {
   if (!scene) return;
-  const positions = scene.getScreenPositions();
-  for (const [id, label] of labels) { const p = positions[id]; label.hidden = state.interior || !p?.visible; if (p) { label.style.left = `${p.x}px`; label.style.top = `${p.y}px`; } label.setAttribute('aria-pressed', String(id === state.selectedRoom)); }
+  const positions = scene.getScreenPositions(), layer = $('journey-labels');
+  const inset = (value, size, extent) => Math.max(size / 2 + 8, Math.min(extent - size / 2 - 8, value));
+  for (const [id, label] of labels) {
+    const p = positions[id]; label.hidden = state.interior || !p?.visible;
+    if (p && !label.hidden && layer.clientWidth && layer.clientHeight) {
+      label.style.left = `${inset(p.x, label.offsetWidth, layer.clientWidth)}px`;
+      label.style.top = `${inset(p.y, label.offsetHeight, layer.clientHeight)}px`;
+    }
+    label.setAttribute('aria-pressed', String(id === state.selectedRoom));
+  }
 }
 async function initializeScene() {
   const attempt = ++sceneEpoch;
@@ -306,12 +344,12 @@ async function openArtifact(id, push = true) {
     const preview = await loadArtifactPreview(session, id, { signal }); if (epoch !== previewEpoch || signal.aborted) return;
     $('artifact-preview').replaceChildren();
     if (preview.kind === 'image') {
-      const figure = el('figure'), img = el('img'); img.alt = artifact.payload.description; img.src = makeURL(preview.bytes, preview.mediaType); img.width = preview.metadata.width; img.height = preview.metadata.height;
+      const figure = el('figure'), img = el('img'); img.alt = artifactDescription(artifact); img.src = makeURL(preview.bytes, preview.mediaType); img.width = preview.metadata.width; img.height = preview.metadata.height;
       img.addEventListener('error', () => { if (epoch === previewEpoch) { figure.replaceChildren(el('p', 'Image decoding failed. The verified artifact metadata remains available.')); } }, { once: true });
-      figure.append(img, el('figcaption', artifact.payload.description)); $('artifact-preview').append(figure);
+      figure.append(img, el('figcaption', artifactDescription(artifact))); $('artifact-preview').append(figure);
     } else if (preview.kind === 'video') {
-      const figure = el('figure'), video = el('video'); video.controls = true; video.playsInline = true; video.preload = 'metadata'; video.setAttribute('aria-label', artifact.payload.description); video.src = makeURL(preview.bytes, preview.mediaType);
-      figure.append(video, el('figcaption', `${artifact.payload.description} Silent synthetic video · ${preview.metadata.durationMs ?? artifact.payload.duration_ms} ms.`)); $('artifact-preview').append(figure);
+      const figure = el('figure'), video = el('video'); video.controls = true; video.playsInline = true; video.preload = 'metadata'; video.setAttribute('aria-label', artifactDescription(artifact)); video.src = makeURL(preview.bytes, preview.mediaType);
+      figure.append(video, el('figcaption', `${artifactDescription(artifact)} Silent synthetic video · ${preview.metadata.durationMs ?? artifact.payload.duration_ms} ms.`)); $('artifact-preview').append(figure);
       video.addEventListener('error', () => { if (epoch === previewEpoch) figure.append(el('p', 'Video playback is unavailable in this browser. Exact metadata and captions remain available.')); }, { once: true });
       if (id === 'creative:teaser' && entity('artifact', 'creative:teaser-captions')?.availability === 'available') {
         try {
@@ -349,8 +387,8 @@ async function openComparison(push = true) {
   await Promise.allSettled(cards.map(async ({ id, card, record }) => {
     try {
       const preview = await loadArtifactPreview(session, id, { signal }); if (epoch !== previewEpoch || signal.aborted) return;
-      const img = el('img'); img.alt = record.payload.description; img.src = makeURL(preview.bytes, preview.mediaType); img.width = preview.metadata.width; img.height = preview.metadata.height;
-      card.querySelector('p')?.remove(); card.append(img, el('figcaption', record.payload.description), el('p', `${id} · revision ${record.payload.revision}\n${record.payload.sha256}`, 'identity'));
+      const img = el('img'); img.alt = artifactDescription(record); img.src = makeURL(preview.bytes, preview.mediaType); img.width = preview.metadata.width; img.height = preview.metadata.height;
+      card.querySelector('p')?.remove(); card.append(img, el('figcaption', artifactDescription(record)), el('p', `${id} · revision ${record.payload.revision}\n${record.payload.sha256}`, 'identity'));
       img.addEventListener('error', () => { if (epoch === previewEpoch) { img.remove(); card.append(el('p', 'Image decoding unavailable; exact metadata is retained.')); } }, { once: true });
     } catch { if (epoch === previewEpoch && !signal.aborted) card.querySelector('p').textContent = 'Preview could not be verified. No unverified image is displayed.'; }
   }));
