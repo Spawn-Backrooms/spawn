@@ -1,6 +1,6 @@
 # SPAWN Observatory
 
-An Observatory for SPAWN architecture and work: the preserved four-building assembly, a five-place creative fixture with exact artifact inspection and replay, and the complete public blueprint atlas.
+An Observatory for SPAWN architecture and work: the preserved four-building assembly, a five-place creative fixture with exact artifact inspection and replay, the complete public blueprint atlas, and a workshop for 40 authored model candidates.
 
 ![SPAWN architectural cluster](web/assets/cluster-poster.jpg)
 
@@ -20,6 +20,8 @@ Open **http://127.0.0.1:4173/**. The committed runtime and model parts are suffi
 Choose **Creative journey**, or open **http://127.0.0.1:4173/journey.html** for the five-place fixture. **http://127.0.0.1:4173/journey.html?renderer=diagram** opens the abstract diagram and semantic inspector without loading WebGL. [Journey guide](JOURNEY.md).
 
 Choose **Blueprint world**, or open **http://127.0.0.1:4173/atlas.html**, for all 100 blueprint definitions, ten source-backed editorial districts, 31 topics, eight exact native target references and 101 declared requests. `atlas.html?renderer=diagram` opens the same definitions without loading WebGL. Its proposed layout uses fixed typed-identity anchors; search, filters, navigation and graphics fallback share one catalogue projection. The public catalog supplies proposed roles and ordered workflow actions, while campus ownership, installed residents and production asset bindings remain explicit gaps.
+
+Choose **Model workshop**, or open **http://127.0.0.1:4173/catalog.html**, to inspect all 37 production-pack candidates plus three explicit derivatives: GRAIN restoration and three-/five-stage tracks. Each has three standalone GLBs, measured triangles and bounds, a hash-verified download and retained exported-model renders. Use `?mode=proof` for measurements and proof images without WebGL. Each blueprint links to its exact proposed candidate and stage unit; these links retain the definition hash and do not install a room. [Model production guide](ASSET-PRODUCTION.md).
 
 ```sh
 npm run check
@@ -43,6 +45,21 @@ node scripts/check-creative-fixture.mjs --scenario success --cursor 9
 [OWNERSHIP.md](OWNERSHIP.md) records current change direction, path classification, retention checks and the pending public-canonical/native adoption decision. [DECISIONS.md](DECISIONS.md) keeps approved direction, proposals and unresolved inputs separate. Neither local conformance nor a synthetic decision creates native execution or financial authority.
 
 The `atlas-browser` and `journey-browser` GitHub Actions jobs run the actual interfaces in pinned Playwright/Chromium on the pull request's head commit. The [retained atlas qualification](qa/atlas-browser/README.md) covers 14 cases and all 100 definitions, 325 stages, 101 request declarations and eight native references. The [creative journey qualification](qa/journey-browser/README.md) covers its separate 20 cases and 81 replay checkpoints. Their receipts distinguish software WebGL and viewport emulation from physical devices and native execution; a failed browser launch fails the job. Local `check` remains dependency-free and does not substitute for those browser results.
+
+The `catalog-browser` job separately parses, mounts and renders every one of the 120 candidate GLBs and exercises model navigation, detail selection, downloads, graphics loss, corrupt delivery and mobile layouts. It records actual mounted identities, frames, draw calls and source hashes. Its receipt must pass on the reviewed source before browser qualification is claimed.
+
+## Authored candidate models
+
+The [candidate catalog](web/assets/catalog-v1/catalog.json) contains 40 independent models and 120 standalone GLBs totaling 40,519,964 bytes. The 64 CPU proof images were rendered after reimporting the exported detailed models. Shared hardware, shell families, the private vault variant, native hero proposals and launchpad concepts retain distinct identities. The original four masters remain a separate preserved inventory.
+
+The [100-definition asset register](authoring/blueprint-assets.v1.json) retains all 325 stages and 101 directed requests. It uses task-specific family choices, exact native-reference joins, explicit dependencies and matching three-, four- or five-pad units. Each blueprint also retains its required work surface and interior features. Family geometry does not complete those adaptations automatically.
+
+```sh
+npm run check:catalog-assets
+npm run check:catalog-mapping
+```
+
+The first command reads actual binary vertices, indices, transforms, attachment frames and material factors. The second verifies source meaning, workflow order, candidate choices, browser mapping and exact delivered bytes. Models remain **authored candidates**, with production approval and installation false. Current delivery uses material factors; KTX2 textures, animated rigs, full bespoke interiors and supported-device acceptance remain separate work. Source and visual-review notes are retained under [qa/catalog-review](qa/catalog-review/).
 
 
 ## Explore
@@ -96,11 +113,16 @@ The supplied [SPAWN Backrooms production pack v2.0](production-pack/v2.0/README.
 
 The [asset registry](ASSET-REGISTRY.md) separates the four delivered architectural masters from those 37 proposals. The [reconciliation record](production-pack/v2.0/RECONCILIATION.md) maps missing deliverables, reproduced tool defects, proposed palette/engine changes and unverified gate claims to the existing implementation issues. The pack is not loaded or executed by the viewer. Its addition preserves the current appearance, geometry and illustrative behavior.
 
+The historical `not-supplied` statuses describe the imported pack. The new `catalog-v1/*` outputs have their own generated geometry, hashes and acceptance status in [ASSET-PRODUCTION.md](ASSET-PRODUCTION.md); source records are not rewritten to imply that the pack supplied them.
+
 The [world coverage register](WORLD-COVERAGE.md) keeps the complete public atlas of 100 blueprints, 325 stages and 101 directed requests in scope, alongside native targets, platform seeds, all production proposals and shared kits. The newly admitted public catalog resolves district and topic classification for all 100 blueprint definitions and supplies proposed role bindings. Campus ownership, installed residents, shared facilities and live availability stay explicit and tracked in [#868](https://github.com/Spawn-Backrooms/spawn/issues/868). The four-master viewer, five-place fixture journey and complete blueprint world are distinct views within the larger programme.
 
 ## Source layout
 
 - `web/index.html`, `style.css`, `app.js`: accessible interface and application state.
+- `web/catalog.html`, `web/catalog/`: exact-byte model workshop, source-preserving blueprint links and independent model controls.
+- `web/assets/catalog-v1/`: 40 model candidates, 120 GLBs and 64 reimported-model proof images.
+- `authoring/catalog_work/`, `authoring/blueprint-assets.v1.json`: reproducible recipes, explicit derivatives and all 100 task-space proposals.
 - `web/scene.js`: primary Three.js renderer and camera interaction.
 - `web/diagram.js`: Canvas2D diagram fallback.
 - `web/model-asset.js`: verified model-part download and exact GLB reassembly.

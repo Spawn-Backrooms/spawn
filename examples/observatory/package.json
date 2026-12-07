@@ -1,6 +1,6 @@
 {
   "name": "@spawn/observatory",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
@@ -22,7 +22,10 @@
     "check:ownership": "node scripts/check-ownership.mjs",
     "check:journey": "node scripts/check-journey.mjs",
     "check:journey-browser": "node scripts/check-journey-browser.mjs",
-    "check:atlas-browser": "node scripts/check-atlas-browser.mjs"
+    "check:atlas-browser": "node scripts/check-atlas-browser.mjs",
+    "check:catalog-assets": "node scripts/check-catalog-assets.mjs",
+    "check:catalog-mapping": "node scripts/check-catalog-mapping.mjs",
+    "check:catalog-browser": "node scripts/check-catalog-browser.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "4.2.1",

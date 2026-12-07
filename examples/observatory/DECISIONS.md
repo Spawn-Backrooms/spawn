@@ -45,6 +45,9 @@ Current owner direction and verified existing domain contracts govern implementa
 | original-brief-section-map | unresolved | [#826](https://github.com/Spawn-Backrooms/spawn/issues/826) | The public programme maps the intended requirements to issues, but the original fourteen-section brief is not reproduced here. Do not invent section names or assert a fresh line-by-line re-audit. |
 | fixture-cutaway-representation | proposed | [#843](https://github.com/Spawn-Backrooms/spawn/issues/843) | Mount five existing synthetic places through a separate cutaway recipe; preserve the original masters and unresolved production/campus bindings. |
 | atlas-spatial-representation | proposed | [#844](https://github.com/Spawn-Backrooms/spawn/issues/844) | Place 100 blueprint definitions and eight exact native references at fixed typed-identity anchors, using verified editorial district metadata; keep abstract envelopes, production assets, installed services and campus authority separate. |
+| authored-candidate-library | proposed | [#843](https://github.com/Spawn-Backrooms/spawn/issues/843) | Deliver independent geometry for all 37 source catalog identities plus explicit GRAIN and three-/five-stage derivatives. Preserve the source cohort and four masters; measured candidate delivery does not imply production acceptance or installation. |
+| per-blueprint-asset-proposals | proposed | [#849](https://github.com/Spawn-Backrooms/spawn/issues/849) | Map all 100 exact definition hashes to intentional family choices, their complete workflows, matching stage units and blueprint-specific interior requirements. Shared geometry leaves each adaptation visible as work. |
+| candidate-material-profile | proposed | [#810](https://github.com/Spawn-Backrooms/spawn/issues/810) | Use static, embedded GLBs with approved stone/copper/SPAWN-green material factors for the candidate review. Retain KTX2/trim sheets, animated rigs and production device budgets as unqualified work. |
 
 ## Requirement coverage and honest closure
 
@@ -59,6 +62,10 @@ The original fourteen-section living-world brief remains an identified source ra
 ### Full public atlas increment
 
 The `web/atlas.html` route projects all 100 definitions, eight exact native targets and 101 request declarations through one source-pinned catalogue model. The public site catalog independently matches every existing full-definition hash and supplies ten districts, 31 topics, 281 proposed roles and 325 role-stage bindings. Those classifications resolve only their blueprint-definition gaps; named campuses and actual installed residents remain unknown. The proposed layout has explicit anchors and does not repack after search or filtering. Requests remain definitions, separate from observed work or financial effects.
+
+### Model candidate increment
+
+The `web/catalog.html` route inspects 40 authored candidates and 120 independently validated GLBs. Exact-byte source links join each blueprint definition to its proposed model and three-, four- or five-stage unit. Geometry review includes actual exported-model renders, attachment checks and separately recorded browser evidence. The model catalog has 37 source candidates and three explicit derivatives; it is not a room census. None of these records changes campus membership, installed native identity, participants or financial authority.
 
 For the first journey, contributors may implement deterministic synthetic artifacts and read-only inspection immediately. Actual source media, masks, candidate revisions, contribution/integrated output identities, review decisions, CLIPS footage scope and method reuse must be inspectable. Synthetic success and accounting records remain fixture evidence. Unknown native permissions, settlement rules and installed membership remain unavailable until their source owners supply qualified observations.
 

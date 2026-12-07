@@ -5,6 +5,23 @@ It needs neither Blender nor an asset rebuild. The procedural sources in
 `authoring/` make the four architectural masters and their assembled cluster
 available for further modeling work.
 
+The additional 40-model candidate cohort uses its own recipes in `authoring/catalog_work/` and outputs under `web/assets/catalog-v1/`. It preserves the four masters. See [ASSET-PRODUCTION.md](ASSET-PRODUCTION.md) for source mappings and acceptance boundaries.
+
+## Rebuild the candidate catalog
+
+The candidate builder also uses Blender 4.3.2. Supply an absolute script path if the local Blender launcher requires one:
+
+```sh
+blender --background --factory-startup --python-exit-code 1 \
+  --python "$(pwd)/authoring/catalog_work/build_catalog.py" \
+  -- --out /tmp/observatory-catalog-candidate --render --width 512 --samples 16
+node scripts/check-catalog-assets.mjs --directory /tmp/observatory-catalog-candidate
+```
+
+The command builds 37 exact source catalog identities and three explicit derivatives at three detail levels. Every GLB is measured after export. The builder pins its CSV, derivative definition, recipes and supplied font, rejects changed inputs, and renders proofs only after reimporting the exported LOD0. `--asset SOURCE_ID` supports bounded probes; incomplete runs write `catalog.partial.json` and cannot masquerade as the full cohort. The committed proof set additionally retains front/right/back views for eight reference-gap candidates.
+
+Geometry is static and uncompressed, with embedded buffers and explicit material factors. All model identities, root names and attachment nodes remain visible in source. No imported pack gate label grants production approval. The builder removes and counts genuinely zero-area font triangles; the independent reader rechecks actual binary positions and indices. A complete pass does not claim animated rig behavior, texture codec delivery or native installation.
+
 ## Source coverage
 
 | Source | Produces or supplies |

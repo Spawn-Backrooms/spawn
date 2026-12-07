@@ -88,6 +88,21 @@ function validateOwnershipAndReferences(register) {
     if (record.kind === 'public-blueprint-definition') assert(record.evidenceStatus === 'public-blueprint-definition' && records.get(record.parent)?.kind === 'blueprint', `catalog definition overclaim ${record.coverageId}`);
     if (record.kind === 'proposed-blueprint-role') assert(record.evidenceStatus === 'proposed-role-definition' && records.get(record.parent)?.kind === 'blueprint', `proposed role overclaim ${record.coverageId}`);
     if (record.kind === 'proposed-stage-role-binding') assert(record.evidenceStatus === 'proposed-role-binding' && records.get(record.stage)?.kind === 'workflow-stage' && records.get(record.role)?.kind === 'proposed-blueprint-role' && records.get(record.stage).parent === record.parent && records.get(record.role).parent === record.parent && record.ordinal === records.get(record.stage).ordinal, `proposed stage role mismatch ${record.coverageId}`);
+    if (record.kind === 'authored-asset-candidate') {
+      assert(record.evidenceStatus === 'authored-candidate-delivery-manifest' && record.acceptance?.productionApproved === false && record.acceptance?.installed === false && record.acceptance?.status === 'pending-independent-visual-review', `candidate approval/installation overclaim ${record.coverageId}`);
+      assert(record.source.id === 'candidateCatalog' && record.planSource?.id === 'catalogPlan' && record.sourceRecord.assetId === record.coverageId.slice('asset-candidate:'.length), `candidate source identity mismatch ${record.coverageId}`);
+      assert(['original-37-source-cohort', 'explicit-authored-derivative'].includes(record.cohort), `candidate cohort mismatch ${record.coverageId}`);
+      assert(Array.isArray(record.sourceRecord.lods) && record.sourceRecord.lods.length === 3, `candidate LOD inventory mismatch ${record.coverageId}`);
+    }
+    if (record.kind === 'candidate-lod-delivery') {
+      assert(record.evidenceStatus === 'candidate-lod-delivery-manifest' && records.get(record.parent)?.kind === 'authored-asset-candidate' && [0, 1, 2].includes(record.ordinal) && record.ordinal === record.sourceRecord.level, `candidate LOD parent/level mismatch ${record.coverageId}`);
+      assert(record.acceptance?.productionApproved === false && record.acceptance?.installed === false, `candidate LOD approval/installation overclaim ${record.coverageId}`);
+    }
+    if (record.kind === 'proposed-blueprint-asset-binding') {
+      assert(record.evidenceStatus === 'authored-blueprint-asset-proposal' && records.get(record.parent)?.kind === 'blueprint' && records.get(record.candidate)?.kind === 'authored-asset-candidate' && records.get(record.stageTrack)?.kind === 'authored-asset-candidate', `blueprint candidate binding mismatch ${record.coverageId}`);
+      assert(record.authority?.installed === false && record.authority?.productionApproved === false && record.authority?.campusId === null && record.authority?.installationId === null && record.authority?.ownerId === null && record.authority?.nativeActionsEnabled === false, `blueprint candidate authority overclaim ${record.coverageId}`);
+      assert(record.stageSlots === records.get(record.parent).sourceRecord.stages.length, `blueprint candidate stage count mismatch ${record.coverageId}`);
+    }
   }
   inspectMappings(register.denominators, 'denominators');
   const seenRelations = new Set();
@@ -111,7 +126,14 @@ function validateOwnershipAndReferences(register) {
       (relation.type === 'proposed-role-for-blueprint' && from.kind === 'proposed-blueprint-role' && to.kind === 'blueprint') ||
       (relation.type === 'proposed-binding-for-stage' && from.kind === 'proposed-stage-role-binding' && to.kind === 'workflow-stage') ||
       (relation.type === 'proposed-binding-to-role' && from.kind === 'proposed-stage-role-binding' && to.kind === 'proposed-blueprint-role') ||
-      (relation.type === 'same-subject-label' && from.kind === 'catalog-subject-district' && to.kind === 'subject-district')
+      (relation.type === 'same-subject-label' && from.kind === 'catalog-subject-district' && to.kind === 'subject-district') ||
+      (relation.type === 'candidate-for-source-proposal' && from.kind === 'authored-asset-candidate' && ['shared-kit', 'shell-family', 'private-variant', 'native-art-proposal', 'launchpad-template'].includes(to.kind)) ||
+      (relation.type === 'explicit-candidate-derivation' && from.kind === 'authored-asset-candidate' && to.kind === 'authored-asset-candidate' && from.cohort === 'explicit-authored-derivative') ||
+      (relation.type === 'lod-of-authored-candidate' && from.kind === 'candidate-lod-delivery' && to.kind === 'authored-asset-candidate' && from.parent === to.coverageId) ||
+      (relation.type === 'proposed-assets-for-blueprint' && from.kind === 'proposed-blueprint-asset-binding' && to.kind === 'blueprint' && from.parent === to.coverageId) ||
+      (relation.type === 'requires-candidate-asset' && from.kind === 'proposed-blueprint-asset-binding' && to.kind === 'authored-asset-candidate') ||
+      (relation.type === 'proposed-stage-track-slot' && from.kind === 'workflow-stage' && to.kind === 'authored-asset-candidate') ||
+      (relation.type === 'proposed-art-for-native-reference' && from.kind === 'authored-asset-candidate' && to.kind === 'native-directory-reference')
     );
     assert(valid, `identity/family/variant conflation in relation ${relation.id}`);
   }

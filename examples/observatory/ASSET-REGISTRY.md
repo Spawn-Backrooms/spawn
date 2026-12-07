@@ -4,6 +4,8 @@
 
 ## Two independent inventories
 
+These two inventories retain the original master delivery and production-pack import. Newly authored models now live in a third, versioned [candidate catalog](web/assets/catalog-v1/catalog.json): 37 source-derived candidates plus three explicit derivatives, with 120 measured GLBs. [ASSET-PRODUCTION.md](ASSET-PRODUCTION.md) describes their source mappings, exports and separate acceptance. The historical proposal statuses below remain unchanged so source provenance is recoverable.
+
 `deliveredAssets` binds four existing masters to exact roots in the unchanged, hash-verified GLB. Each binding names its expected IN, OUT, ECON and GOV anchors, authored scene-world coordinates and actual triangle total. Their subtrees contain 606,922 triangles; the sibling `ILLUSTRATIVE_CONNECTIONS` subtree contributes the remaining 17,472. The registry records the published source revision and whole-model delivery digest. Current totals remain 624,394 triangles and 16 anchors in 21,328,124 bytes.
 
 `proposedAssets` mirrors all 37 source CSV entries with a namespaced proposal ID, original asset ID, category, district label, source gate, reference status and proposed LOD budgets. Every proposal has `deliveryStatus: "not-supplied"`. A catalog's `READY_asset-*` or `BASE_asset-*` field describes a source reference; it does not establish geometry, a running service or authority. The five source room fixtures are checked separately and reference 15 currently unavailable LOD paths.

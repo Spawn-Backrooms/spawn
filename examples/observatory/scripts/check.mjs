@@ -13,6 +13,8 @@ import { checkOwnership } from './check-ownership.mjs';
 import { checkWorldContract } from './check-world-contract.mjs';
 import { checkCreativeFixture } from './check-creative-fixture.mjs';
 import { checkJourney } from './check-journey.mjs';
+import { checkCatalogAssets } from './check-catalog-assets.mjs';
+import { checkCatalogMapping } from './check-catalog-mapping.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const web = path.join(root, 'web');
@@ -269,6 +271,17 @@ report.ownership = await checkOwnership();
 report.worldContract = await checkWorldContract();
 report.creativeFixture = checkCreativeFixture();
 report.journey = await checkJourney();
+const catalogGeometry = await checkCatalogAssets(root);
+report.catalogGeometry = { status: catalogGeometry.status, candidates: catalogGeometry.candidates,
+  lodFiles: catalogGeometry.lodFiles, sourcePins: catalogGeometry.sourcePins, bytes: catalogGeometry.bytes,
+  socketDefinitions: catalogGeometry.socketDefinitions, socketFramesAcrossLODs: catalogGeometry.socketFramesAcrossLODs,
+  scope: 'Independent binary payload, transform, footprint, budget and exact output validation; authored candidates only' };
+report.catalogMapping = await checkCatalogMapping(root);
+const catalogTests = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...['check-catalog-assets.test.mjs', 'check-catalog-mapping.test.mjs'].map(name => path.join(root, 'scripts', name))], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+assert.equal(catalogTests.status, 0, `Candidate geometry and source mapping tests:\n${catalogTests.stdout}\n${catalogTests.stderr}`);
+const catalogTestCount = Number(catalogTests.stdout.match(/^# tests (\d+)$/m)?.[1]);
+assert.ok(catalogTestCount > 0, 'Catalog tests executed');
+report.catalogTests = { tests: catalogTestCount, result: 'PASS', scope: 'Actual binary geometry and exact source-to-candidate mappings; browser and visual qualification recorded separately' };
 const journeyTests = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...['check-journey-data.test.mjs', 'check-journey-atlas.test.mjs', 'check-journey-layout.test.mjs'].map(name => path.join(root, 'scripts', name))], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
 assert.equal(journeyTests.status, 0, `Journey delivery, preview, atlas and layout tests:\n${journeyTests.stdout}\n${journeyTests.stderr}`);
 const journeyTestCount = Number(journeyTests.stdout.match(/^# tests (\d+)$/m)?.[1]);
@@ -307,5 +320,6 @@ console.log(`PASS: source-pinned whole-world coverage and ${coverageTestCount} c
 console.log(`PASS: shared world contract, package ownership and complete creative fixture with ${worldTestCount} regression tests.`);
 console.log(`PASS: five-place journey delivery, media boundaries, full atlas and proposed layout with ${journeyTestCount} regression tests.`);
 console.log(`PASS: district-aware atlas projection, fixed anchors and directed navigation with ${atlasTestCount} regression tests.`);
+console.log(`PASS: ${catalogGeometry.candidates} authored model candidates, ${catalogGeometry.lodFiles} actual GLBs, 100 source-preserving mappings and ${catalogTestCount} catalog regression tests.`);
 console.log('No browser, GPU, touch-device or live-economic behavior is asserted by these checks.');
 if (process.argv.includes('--write-report')) console.log('Wrote qa/package-validation.json');

@@ -6,7 +6,7 @@
 .journey-header .brand { text-decoration: none; }
 .journey-header .brand-word { font-size: 20px; }
 .journey-header .brand-section { font-size: 11px; }
-.experience-nav { margin-left: auto; display: flex; align-items: center; gap: 5px; }
+.experience-nav { max-width: 100%; overflow-x: auto; white-space: nowrap; margin-left: auto; display: flex; align-items: center; gap: 5px; }
 .experience-nav a, .experience-nav button { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 13px; border: 1px solid transparent; border-radius: 5px; background: transparent; text-decoration: none; color: #a8b8b6; font-size: 12px; }
 .experience-nav [aria-current] { color: var(--green); background: #10261c; border-color: #284b3c; }
 .fixture-badge { font: 10px var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--copper); border-left: 1px solid var(--line); padding-left: 20px; white-space: nowrap; }

@@ -19,6 +19,10 @@ export const sourcePaths = Object.freeze({
   publicCatalog: 'examples/observatory/coverage/sources/public-catalog/catalog-BMntsbsg.js',
   catalogMetadata: 'examples/observatory/web/fixtures/atlas-metadata.v1.json',
   catalogReceipt: 'examples/observatory/coverage/sources/public-catalog/source-receipt.json',
+  catalogPlan: 'examples/observatory/authoring/catalog-plan.v1.json',
+  blueprintAssets: 'examples/observatory/authoring/blueprint-assets.v1.json',
+  candidateCatalog: 'examples/observatory/web/assets/catalog-v1/catalog.json',
+  kitSocketContract: 'examples/observatory/authoring/catalog_work/kit-socket-contract.v1.json',
 });
 
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -27,6 +31,7 @@ const copy = value => structuredClone(value);
 
 const issueNames = {
   405: 'Complete room and service coverage', 406: 'Qualify directed peer work',
+  810: 'Establish reproducible production tooling',
   818: 'Complete living-world implementation programme',
   826: 'Lock requirements, source precedence and decisions',
   827: 'Establish package ownership and native adoption boundaries',
@@ -162,6 +167,25 @@ export const profiles = {
     'Bind to the existing atlas stage with matching contributor and evidence kind; retain all three-, four- and five-stage workflows.',
     'An authored action and proposed contributor binding do not prove actual execution or acceptance.',
   ]),
+  candidate_asset: profile(843, [810, 841, 845, 849, 855, 861, 868], [
+    'Preserve the exact original proposal or explicit derivative parent, authored plan and actual three-LOD delivery manifest.',
+    'Rehash and validate every delivered GLB through check-catalog-assets.mjs and check-catalog-mapping.mjs; a manifest declaration alone is not file or rendering acceptance.',
+    'Retain measured triangles, bounds, port anchors, material policy and actual proof-image provenance independently from pending visual and production approval.',
+    'Historical source delivery/reference status remains unchanged. New authored candidates do not establish installed room identity, campus ownership or current service availability.',
+  ]),
+  candidate_lod: profile(843, [810, 841, 845, 855, 868], [
+    'Retain the exact candidate identity, LOD level, file path, byte count, content digest, measured triangles, budget and bounds.',
+    'Validate bytes and actual decoded mesh/transform/material payloads separately; never relabel a lower-detail file or budget as an accepted full model.',
+    'A delivered LOD is an authored asset candidate, not approved production geometry or an installed room.',
+  ]),
+  blueprint_asset_proposal: profile(843, [826, 828, 830, 832, 841, 845, 849, 850, 861, 868], [
+    'Bind every exact blueprint definition to an intentional, explained task-space family and candidate geometry proposal while preserving source district and topic.',
+    'Retain the room-specific work surface, required features, five functional zones, four independent port roles, all ordered source stages and exact declared requests.',
+    'Preserve optional inputStepIds and manualEvidence exactly, including explicit empty input lists; source stage order does not imply a new dependency chain.',
+    'Use a three-, four- or five-slot candidate track matching the exact source workflow; stage roles remain proposed and unassigned.',
+    'Retain every required candidate dependency and pending interior adaptation. A generic family candidate does not finish all room-specific workstations or runtime placement.',
+    'Keep visual approval, accepted production binding, campus ownership, installed identity and actual participants as separately owned work.',
+  ]),
 };
 
 export const gaps = [
@@ -169,7 +193,7 @@ export const gaps = [
   { id: 'district-membership', ownerIssue: 830, dependencies: [826, 828, 844], status: 'resolved-blueprint-scope', description: 'The pinned publicly served catalog supplies ten subject districts and exact membership for all 100 matching blueprint definitions.', effect: 'Blueprint district classification is resolved. Installed-room membership and campus ownership still require current source evidence under the live-directory and campus-roster gaps.', resolutionSource: 'catalogMetadata', resolutionScope: 'public-blueprint-definitions' },
   { id: 'topic-taxonomy', ownerIssue: 826, dependencies: [828, 830], status: 'resolved-blueprint-scope', description: 'The pinned publicly served catalog supplies all 31 topics, their containing districts and exact topic assignments for every matching blueprint.', effect: 'Blueprint topic taxonomy is resolved. No topic assignment for a private or installed room is inferred.', resolutionSource: 'catalogMetadata', resolutionScope: 'public-blueprint-definitions' },
   { id: 'resident-role-bindings', ownerIssue: 832, dependencies: [828, 830, 850], status: 'partial', description: 'The public catalog now preserves 184 agent and 97 human proposed roles and all 325 role-linked workflow stages. Actual installed resident identities and specialist provenance are not exported.', effect: 'Use proposed role definitions to explain blueprint work; retain unavailable actual participant identity, installation assignment and qualification.' },
-  { id: 'blueprint-asset-mapping', ownerIssue: 843, dependencies: [828, 830, 844, 849], status: 'unavailable', description: 'A reviewed production family/work-wing/variant/asset mapping for all 100 blueprints is missing. Same labels do not prove identical geometry or purpose.', effect: 'Per-room assets remain unmapped even when a similar fixture or bundled master exists.' },
+  { id: 'blueprint-asset-mapping', ownerIssue: 843, dependencies: [828, 830, 841, 844, 845, 849], status: 'partial', description: 'All 100 exact blueprints have authored task-space, candidate-asset and variable-stage-track proposals. The candidate manifest records 37 source-cohort models plus three explicit derivatives, each with three LODs. Independent visual acceptance, blueprint-specific interior adaptation and approved production/install bindings remain pending.', effect: 'Design and candidate-delivery coverage are explicit. Same-label proposals and generic family geometry still cannot establish accepted room-specific architecture or installed identity.' },
   { id: 'live-directory-and-service', ownerIssue: 405, dependencies: [829, 830, 832, 406], status: 'unavailable', description: 'These public contracts and fixtures do not prove current installation, viewer-permitted availability, offer qualification or accepted work.', effect: 'Coverage records are not live observations, authorizations or completed services.' },
   { id: 'shared-facility-topology', ownerIssue: 844, dependencies: [826, 828, 830, 843], status: 'unavailable', description: 'Twelve shared kit proposals do not establish named shared campus facilities, their membership or permitted cross-campus relationships.', effect: 'Shared facility roster and relationships require explicit source records; shared kits remain a separate cohort.' },
   { id: 'commissioning-place', ownerIssue: 842, dependencies: [826, 828, 843, 849, 856, 861], status: 'unavailable', description: 'The creative fixture now names a synthetic commissioning workroom. Its authoritative production room identity, campus membership and asset binding remain unavailable; neither that fixture nor a private vault establishes the production commissioner.', effect: 'Bind the production commissioning place through SPLICE planning, GRAIN contribution return, SPLICE integration, permitted CLIPS output and method reuse.' },
@@ -336,8 +360,117 @@ export function validateCreativeCoverage(creative, atlas, atlasHash) {
   return first;
 }
 
+/** Independent semantic join; actual GLB payloads are checked by the asset gates. */
+export function validateCandidateCoverage(sources, pins) {
+  const { atlas, catalogue, assets, catalogMetadata, catalogPlan: plan, blueprintAssets: mapping, candidateCatalog: catalog, kitSocketContract: socketContract } = sources;
+  const require = (condition, message) => { if (!condition) throw new Error(`candidate-coverage: ${message}`); };
+  const noAuthority = value => value?.installed === false && value?.productionApproved === false;
+  require(plan?.format === 'spawn-observatory.catalog-plan/v1' && mapping?.format === 'spawn-observatory.blueprint-assets/v1' && plan.status === 'authored-design-proposal' && mapping.status === 'authored-design-proposal', 'candidate plan/mapping classification drift');
+  require(catalog?.format === 'spawn-production-catalog/v1' && catalog.status === 'authored-candidate' && catalog.revision === plan.revision && catalog.revision === mapping.revision, 'candidate catalog classification drift');
+  require(catalog.sourceCount === 37 && catalog.derivativeCount === 3 && catalog.completeSourceCohort === true && catalog.units === 'metres', 'candidate cohort or units drift');
+  require(same(plan.sourcePins, mapping.sourcePins), 'plan/mapping source pins differ');
+  for (const [mappingKey, sourceKey] of [['catalogue', 'catalogue'], ['atlas', 'atlas'], ['metadata', 'catalogMetadata'], ['registry', 'assets']]) {
+    const pin = plan.sourcePins.find(row => row.id === mappingKey);
+    require(pin?.sha256 === pins[sourceKey].sha256 && pin?.bytes === pins[sourceKey].byteLength, `linked source pin drift ${mappingKey}`);
+  }
+  const planIds = unique(plan.assets, 'sourceAssetId', 'candidate plan');
+  const candidateIds = unique(catalog.assets, 'sourceAssetId', 'candidate delivery');
+  unique(catalog.assets, 'assetId', 'candidate asset');
+  const derivedParents = {
+    derived_GRAIN_02_restoration: 'backroom_01_workshop',
+    derived_INT_StageTrack_3Step: 'INT_StageTrack_4Step',
+    derived_INT_StageTrack_5Step: 'INT_StageTrack_4Step',
+  };
+  const expected = [...catalogue.map(row => row.asset_id), ...Object.keys(derivedParents)].sort();
+  require(same([...planIds].sort(), expected) && same([...candidateIds].sort(), expected), 'source/derivative candidate inventory differs');
+  require(plan.counts.sourceProposals === 37 && plan.counts.authoredDerivatives === 3 && plan.counts.expectedLODOutputs === 120 && plan.counts.totalCandidates === 40, 'separate plan denominators drift');
+  require(same(plan.zones, ['memory', 'stewardship', 'work', 'exchange', 'resources']) && same(Object.keys(plan.portRoles), ['IN', 'OUT', 'ECON', 'GOV']), 'five zones and four ports were conflated');
+  require(catalog.materialPolicy.canonicalGreen === '#4CFFA9' && catalog.materialPolicy.copperEmissive === false && catalog.materialPolicy.ktx2Qualified === false, 'material/texture acceptance overclaim');
+  let lods = 0;
+  for (const candidate of catalog.assets) {
+    const design = plan.assets.find(row => row.sourceAssetId === candidate.sourceAssetId);
+    const parent = derivedParents[candidate.sourceAssetId];
+    const original = catalogue.find(row => row.asset_id === (parent || candidate.sourceAssetId));
+    require(same(design.sourceRow, original), `original source row changed ${candidate.sourceAssetId}`);
+    require(candidate.assetId === `catalog-v1/${candidate.sourceAssetId}` && candidate.assetId === design.candidateAssetId, `candidate identity drift ${candidate.sourceAssetId}`);
+    require(noAuthority(design.acceptance) && noAuthority(candidate.acceptance) && candidate.acceptance.status === 'pending-independent-visual-review', `candidate authority overclaim ${candidate.sourceAssetId}`);
+    if (parent) {
+      require(candidate.derivedFrom === parent && design.derivedFrom === parent && design.kind === 'authored-derivative-candidate' && design.proposalId === null && design.sourceDeliveryStatus === 'not-in-original-source-catalog', `derivative parent/source identity drift ${candidate.sourceAssetId}`);
+    } else {
+      const proposal = assets.proposedAssets.find(row => row.sourceAssetId === candidate.sourceAssetId);
+      require(candidate.derivedFrom === undefined && design.derivedFrom === undefined && design.kind === 'source-catalog-candidate' && design.proposalId === proposal.proposalId && design.sourceDeliveryStatus === proposal.deliveryStatus && design.sourceDeliveryStatus === 'not-supplied', `historical proposal status changed ${candidate.sourceAssetId}`);
+    }
+    require(same(candidate.lods.map(lod => lod.level), [0, 1, 2]), `missing/reordered LOD ${candidate.sourceAssetId}`);
+    for (const lod of candidate.lods) {
+      require(lod.path === `${candidate.sourceAssetId}/lod${lod.level}.glb` && design.expectedLODPaths[lod.level] === `web/assets/catalog-v1/${lod.path}`, `LOD path drift ${candidate.sourceAssetId}`);
+      require(Number.isSafeInteger(lod.bytes) && lod.bytes > 0 && /^[0-9a-f]{64}$/.test(lod.sha256) && Number.isSafeInteger(lod.triangles) && lod.triangles > 0 && lod.triangles <= lod.triangleBudget && lod.triangleBudget === design.triangleBudgets[`lod${lod.level}`], `LOD digest/measurement/budget drift ${candidate.sourceAssetId}/${lod.level}`);
+      require(lod.bounds?.min?.length === 3 && lod.bounds?.max?.length === 3 && lod.bounds.min.every((n, i) => Number.isFinite(n) && Number.isFinite(lod.bounds.max[i]) && n <= lod.bounds.max[i]), `LOD bounds drift ${candidate.sourceAssetId}/${lod.level}`);
+      lods++;
+    }
+  }
+  unique(mapping.blueprints, 'blueprintId', 'blueprint asset mapping');
+  require(mapping.blueprints.length === atlas.rooms.length && mapping.blueprints.length === 100, 'missing blueprint asset mapping');
+  let stages = 0; let requests = 0;
+  for (const [index, room] of atlas.rooms.entries()) {
+    const row = mapping.blueprints.find(record => record.blueprintId === room.id);
+    const metadata = catalogMetadata.blueprints.find(record => record.id === room.id);
+    require(row?.id === `blueprint:${room.id}` && row.definitionHash === room.definition_hash && row.sourcePointer === `/rooms/${index}`, `blueprint definition identity drift ${room.id}`);
+    require(same(row.source, { districtId: metadata.districtId, topicId: metadata.topicId, capability: metadata.capability, workspaceKind: metadata.workspaceKind, input: room.input, deliverable: room.deliverable, acceptance: room.acceptance, requirements: metadata.requirements }), `blueprint meaning drift ${room.id}`);
+    require(noAuthority(row.authority) && row.authority.campusId === null && row.authority.installationId === null && row.authority.ownerId === null && row.authority.nativeActionsEnabled === false, `blueprint installation/approval overclaim ${room.id}`);
+    require(candidateIds.has(row.architecture.geometryAssetId) && row.architecture.candidateAssetId === `catalog-v1/${row.architecture.geometryAssetId}` && row.architecture.sourceDistrictChanged === false && positiveText(row.architecture.rationale), `unexplained architecture mapping ${room.id}`);
+    if (room.id === 'GRAIN-02') require(row.architecture.geometryAssetId === 'derived_GRAIN_02_restoration', 'GRAIN restoration-specific candidate lost');
+    require(positiveText(row.interior.workSurface) && row.interior.requiredFeatures.length > 0 && row.interior.requiredFeatures.every(positiveText), `missing task-specific requirements ${room.id}`);
+    require(same(row.interior.zones.map(zone => zone.role), plan.zones) && same(row.ports.map(port => port.role), Object.keys(plan.portRoles)), `zone/port contract drift ${room.id}`);
+    const track = ({ 3: 'derived_INT_StageTrack_3Step', 4: 'INT_StageTrack_4Step', 5: 'derived_INT_StageTrack_5Step' })[room.stages.length];
+    require(row.interior.orderedStageSlots === room.stages.length && row.interior.candidateTrackSlots === room.stages.length && row.interior.candidateTrackAssetId === track && row.interior.assignedParticipants === false, `truncated/padded stage geometry or participant overclaim ${room.id}`);
+    require(row.interior.workflow.length === room.stages.length, `dropped source workflow ${room.id}`);
+    for (const [ordinal, stage] of room.stages.entries()) {
+      const mapped = row.interior.workflow[ordinal]; const action = metadata.workflow[ordinal];
+      const role = metadata.residents.find(record => record.id === action.roleId);
+      require(same(mapped, { id: `stage:${room.id}/${stage.id}`, sourceStageId: stage.id, order: ordinal + 1, contributor: stage.contributor, evidence: stage.evidence, roleId: role.id, roleName: role.name, roleKind: role.kind, action: action.action, ...(Object.hasOwn(action, 'manualEvidence') ? { manualEvidence: action.manualEvidence } : {}), ...(Object.hasOwn(action, 'inputStepIds') ? { inputStepIds: copy(action.inputStepIds) } : {}), proposedStationId: `station:${room.id}/${stage.id}`, assignmentStatus: 'unassigned-source-definition' }), `stage/role/action drift ${room.id}/${stage.id}`);
+      stages++;
+    }
+    const required = unique(row.requiredAssets, 'sourceAssetId', `required assets ${room.id}`);
+    for (const assetId of [row.architecture.geometryAssetId, track, ...Object.values(plan.portRoles), 'INT_StewardConsole', 'ART_ExchangeBriefCapsule']) require(required.has(assetId), `missing required asset ${room.id}/${assetId}`);
+    for (const asset of row.requiredAssets) require(candidateIds.has(asset.sourceAssetId) && asset.candidateAssetId === `catalog-v1/${asset.sourceAssetId}`, `dangling candidate dependency ${room.id}/${asset.sourceAssetId}`);
+    require(row.requests.length === room.exchanges.length, `missing directed request ${room.id}`);
+    for (const [ordinal, request] of room.exchanges.entries()) {
+      const mapped = row.requests[ordinal]; const native = atlas.native_targets.some(record => record.id === request.target);
+      require(mapped.id === `request:${room.id}/${ordinal + 1}` && mapped.sourceId === `blueprint:${room.id}` && mapped.targetId === `${native ? 'native' : 'blueprint'}:${request.target}` && mapped.request === request.request, `directed request meaning/order drift ${room.id}/${ordinal + 1}`);
+      requests++;
+    }
+  }
+  unique(mapping.nativeReferences, 'id', 'native asset proposal');
+  require(mapping.nativeReferences.length === atlas.native_targets.length, 'native proposal inventory drift');
+  for (const native of atlas.native_targets) {
+    const row = mapping.nativeReferences.find(record => record.id === `native:${native.id}`);
+    require(row?.label === native.id && row.roomId === native.room_id && row.availability === 'unverified' && noAuthority(row) && nativeLabels[row.sourceAssetId] === native.id && candidateIds.has(row.sourceAssetId) && row.candidateAssetId === `catalog-v1/${row.sourceAssetId}`, `native label/room_id/authority drift ${native.id}`);
+  }
+  require(mapping.publicNativeDisplay.count === 11 && mapping.publicNativeDisplay.scope.includes('no model/installation identity join'), 'public display count promoted to identity roster');
+  require(lods === 120 && stages === 325 && requests === 101, 'candidate mapping census drift');
+  require(socketContract?.format === 'spawn-observatory.kit-socket-contract/v1' && socketContract.revision === catalog.revision && noAuthority(socketContract.authority), 'kit socket contract format/authority drift');
+  require(same(socketContract.sourcePins.map(pin => pin.path), ['authoring/catalog_work/kits.py', 'authoring/catalog_work/common.py']), 'kit socket source inventory drift');
+  for (const pin of socketContract.sourcePins) require(same(pin, catalog.sourcePins.find(row => row.path === pin.path)), `kit socket source pin drift ${pin.path}`);
+  unique(socketContract.assets, 'sourceAssetId', 'kit socket contract');
+  const socketAssets = catalogue.filter(row => row.tier === 'Tier1_Kit' && row.asset_id !== 'INT_StageTrack_4Step').map(row => row.asset_id).sort();
+  require(same(socketContract.assets.map(row => row.sourceAssetId).sort(), socketAssets), 'kit socket candidate inventory drift');
+  let socketDefinitions = 0;
+  for (const asset of socketContract.assets) {
+    require(asset.rootNode === `Root_${asset.sourceAssetId}` && same(asset.expectedLods, [0, 1, 2]) && positiveText(asset.sourceBuilder), `kit socket root/LOD contract drift ${asset.sourceAssetId}`);
+    unique(asset.sockets, 'name', `kit sockets ${asset.sourceAssetId}`);
+    for (const socket of asset.sockets) {
+      const p = socket.sourcePositionBlender;
+      require(socket.name.startsWith('Socket_') && positiveText(socket.semanticRole) && positiveText(socket.sourceStatement) && p.length === 3 && p.every(Number.isFinite), `kit socket semantic frame drift ${asset.sourceAssetId}`);
+      require(same(socket.position, [p[0], p[2], -p[1]]) && same(socket.rotation, [0, 0, 0, 1]) && same(socket.scale, [1, 1, 1]), `kit socket coordinate/orientation/scale drift ${asset.sourceAssetId}/${socket.name}`);
+      socketDefinitions++;
+    }
+  }
+  require(same(socketContract.counts, { assets: 11, socketDefinitions: 17, lodFiles: 33, socketFramesAcrossLODs: 51 }) && socketDefinitions === 17, 'kit socket census drift');
+  return { sourceProposals: 37, authoredDerivatives: 3, candidateModels: candidateIds.size, candidateLODs: lods, blueprintAssetProposals: mapping.blueprints.length, mappedWorkflowStages: stages, mappedDirectedRequests: requests, publicNativeDisplayRecords: mapping.publicNativeDisplay.count, candidateSocketModels: socketContract.assets.length, candidateSocketDefinitions: socketDefinitions, authority: 'authored-candidates-and-design-proposals-only' };
+}
+
 export function buildCoverage(sources, lock) {
-  const { atlas, platform, assets, catalogue, fixtures, canvas, creative, diagnostic, publicCatalog, catalogMetadata, catalogReceipt } = sources;
+  const { atlas, platform, assets, catalogue, fixtures, canvas, creative, diagnostic, publicCatalog, catalogMetadata, catalogReceipt, catalogPlan, blueprintAssets, candidateCatalog, kitSocketContract } = sources;
   if (lock.baselineCommit !== assets.baselineSourceCommit) throw new Error('source-lock: baseline commit differs from the preserved master registry');
   const blueprintIds = unique(atlas.rooms, 'id', 'blueprint');
   const nativeIds = unique(atlas.native_targets, 'id', 'native');
@@ -356,6 +489,7 @@ export function buildCoverage(sources, lock) {
   const catalogValidation = validatePublicCatalog(publicCatalog, catalogMetadata, atlas, catalogReceipt);
   const creativeBaseline = validateCreativeCoverage(creative, atlas, pins.atlas.sha256);
   validateDiagnosticCoverage(diagnostic);
+  const candidateValidation = validateCandidateCoverage(sources, pins);
   const source = (id, pointer) => ({ id, pointer, sha256: pins[id].sha256 });
   const records = [];
   const add = (coverageId, kind, label, input, pointer, sourceRecord, profileId, extra = {}) => {
@@ -363,11 +497,21 @@ export function buildCoverage(sources, lock) {
     records.push(row); return row;
   };
   const unresolvedAssets = () => ({ status: 'unmapped', gapId: 'blueprint-asset-mapping', issueId: 843 });
+  const proposedBlueprintAssets = id => {
+    const mapping = blueprintAssets.blueprints.find(row => row.blueprintId === id);
+    return {
+      status: 'proposed-candidate-binding', gapId: 'blueprint-asset-mapping', issueId: 843,
+      coverageId: `blueprint-asset-proposal:${id}`,
+      candidate: `asset-candidate:${mapping.architecture.candidateAssetId}`,
+      stageTrack: `asset-candidate:catalog-v1/${mapping.interior.candidateTrackAssetId}`,
+      productionApproved: false, installed: false,
+    };
+  };
   const unresolvedMembership = () => ({ campus: unknown('campus-roster'), district: unknown('live-directory-and-service'), topic: unknown('source-scope') });
   const relations = [];
   const relate = (from, to, type, evidence, ownerIssue = 828) => relations.push({ id: `${type}/${from}/${to}`, from, to, type, evidence, ownerIssue });
   const stats = { blueprints: 0, stages: 0, requests: 0, blueprintTargetRequests: 0, nativeTargetRequests: 0, nativeReferences: 0, platformSeeds: 0, subjectDistricts: 0, displayGroupings: 0, shellFamilies: 0, privateVariants: 0, sharedKits: 0, nativeArtProposals: 0, launchpadTemplates: 0, sourceFixtures: 0, deliveredMasters: 0, historicalRooms: 0, historicalGroups: 0, historicalP2PPairs: 0, historicalEconomicPairs: 0, historicalFirewallPairs: 0, creativeFixturePlaces: 0, creativeFixtureScenarios: 0, creativeFixtureWorkflows: 0, creativeFixtureStageReferences: 0, creativeFixtureEvents: 0, diagnosticSubregisters: 0, workflowsByStageCount: {} };
-  Object.assign(stats, { catalogDistricts: 0, catalogDefinitions: 0, proposedAgentRoles: 0, proposedHumanRoles: 0, proposedStageRoleBindings: 0 });
+  Object.assign(stats, { catalogDistricts: 0, catalogDefinitions: 0, proposedAgentRoles: 0, proposedHumanRoles: 0, proposedStageRoleBindings: 0, sourceCandidateModels: 0, derivativeCandidateModels: 0, candidateModels: 0, candidateLODs: 0, blueprintAssetProposals: 0, proposedStageTrackBindings: 0, proposedNativeAssetBindings: 0, publicNativeDisplayRecords: blueprintAssets.publicNativeDisplay.count, candidateSocketModels: candidateValidation.candidateSocketModels, candidateSocketDefinitions: candidateValidation.candidateSocketDefinitions });
 
   atlas.rooms.forEach((room, i) => {
     const id = `blueprint:${room.id}`;
@@ -377,7 +521,7 @@ export function buildCoverage(sources, lock) {
     const metadataIndex = catalogMetadata.blueprints.findIndex(record => record.id === room.id);
     const metadata = catalogMetadata.blueprints[metadataIndex];
     add(id, 'blueprint', room.id, 'atlas', `/rooms/${i}`, room, 'blueprint', {
-      assetMapping: unresolvedAssets(), membership: {
+      assetMapping: proposedBlueprintAssets(room.id), membership: {
         campus: unknown('campus-roster'),
         district: { status: 'source-defined-blueprint', coverageId: `catalog-district:${metadata.districtId}`, source: source('catalogMetadata', `/blueprints/${metadataIndex}/districtId`) },
         topic: { status: 'source-defined-blueprint', coverageId: `topic:${metadata.topicId}`, source: source('catalogMetadata', `/blueprints/${metadataIndex}/topicId`) },
@@ -389,7 +533,7 @@ export function buildCoverage(sources, lock) {
     room.stages.forEach((stage, j) => {
       if (!positiveText(stage.contributor) || !positiveText(stage.evidence)) throw new Error(`stage: missing contributor/evidence ${room.id}/${stage.id}`);
       add(`stage:${room.id}/${stage.id}`, 'workflow-stage', `${room.id} / ${stage.id}`, 'atlas', `/rooms/${i}/stages/${j}`, stage, 'stage', {
-        ordinal: j, parent: id, dependencies: [id], assetMapping: unresolvedAssets(), proposedRoleBinding: `stage-role:${room.id}/${stage.id}`,
+        ordinal: j, parent: id, dependencies: [id, `blueprint-asset-proposal:${room.id}`, proposedBlueprintAssets(room.id).stageTrack], assetMapping: proposedBlueprintAssets(room.id), proposedRoleBinding: `stage-role:${room.id}/${stage.id}`,
       }); stats.stages++;
     });
     room.exchanges.forEach((request, j) => {
@@ -403,8 +547,12 @@ export function buildCoverage(sources, lock) {
     });
   });
   atlas.native_targets.forEach((record, i) => {
+    const binding = blueprintAssets.nativeReferences.find(row => row.id === `native:${record.id}`);
     add(`native:${record.id}`, 'native-directory-reference', record.id, 'atlas', `/native_targets/${i}`, record, 'native', {
-      membership: unresolvedMembership(), assetMapping: unresolvedAssets(), availability: unknown('live-directory-and-service'),
+      membership: unresolvedMembership(), assetMapping: {
+        status: 'proposed-art-for-exact-source-reference', gapId: 'blueprint-asset-mapping', issueId: 843,
+        candidate: `asset-candidate:${binding.candidateAssetId}`, installed: false, productionApproved: false,
+      }, availability: unknown('live-directory-and-service'),
     }); stats.nativeReferences++;
   });
   platform.templates.forEach((record, i) => {
@@ -436,7 +584,7 @@ export function buildCoverage(sources, lock) {
     const definitionHash = atlas.rooms.find(room => room.id === definition.id).definition_hash;
     add(id, 'public-blueprint-definition', definition.id, 'catalogMetadata', `/blueprints/${i}`, definition, 'catalog_definition', {
       parent, definitionHash, district, topic, dependencies: [parent, district, topic], evidenceStatus: 'public-blueprint-definition',
-      assetMapping: unresolvedAssets(), installedParticipants: unknown('resident-role-bindings'), availability: unknown('live-directory-and-service'),
+      assetMapping: proposedBlueprintAssets(definition.id), installedParticipants: unknown('resident-role-bindings'), availability: unknown('live-directory-and-service'),
     }); stats.catalogDefinitions++;
     relate(id, parent, 'exact-definition-metadata', 'Every full definition hash and limited atlas field matches the original pinned atlas; this preserves one blueprint identity.', 830);
     relate(parent, district, 'blueprint-subject-membership', 'Exact district ID in the published matching blueprint definition; it establishes subject classification only.', 830);
@@ -490,6 +638,60 @@ export function buildCoverage(sources, lock) {
     }
     if (kind === 'native-art-proposal' && nativeIds.has(label)) relate(id, `native:${label}`, 'same-label-reference', 'Explicit pack proposal label matches the atlas target label; no installed geometry or identity binding is asserted.');
   });
+  candidateCatalog.assets.forEach((candidate, i) => {
+    const id = `asset-candidate:${candidate.assetId}`;
+    const planIndex = catalogPlan.assets.findIndex(row => row.sourceAssetId === candidate.sourceAssetId);
+    const design = catalogPlan.assets[planIndex];
+    const socketIndex = kitSocketContract.assets.findIndex(row => row.sourceAssetId === candidate.sourceAssetId);
+    const dependency = candidate.derivedFrom ? `asset-candidate:catalog-v1/${candidate.derivedFrom}` : `asset-proposal:${candidate.sourceAssetId}`;
+    add(id, 'authored-asset-candidate', candidate.sourceAssetId, 'candidateCatalog', `/assets/${i}`, candidate, 'candidate_asset', {
+      planSource: source('catalogPlan', `/assets/${planIndex}`), designPlan: copy(design),
+      cohort: candidate.derivedFrom ? 'explicit-authored-derivative' : 'original-37-source-cohort',
+      dependencies: [dependency], evidenceStatus: 'authored-candidate-delivery-manifest',
+      deliveryStatus: 'three-lod-files-in-content-addressed-manifest',
+      acceptance: copy(candidate.acceptance), campus: unknown('campus-roster'),
+      validationGuards: ['scripts/check-catalog-assets.mjs', 'scripts/check-catalog-mapping.mjs'],
+      ...(socketIndex >= 0 ? { socketContract: {
+        source: source('kitSocketContract', `/assets/${socketIndex}`), expectedFrames: copy(kitSocketContract.assets[socketIndex]),
+        status: 'source-derived-root-local-interface-requirements', guard: 'scripts/check-catalog-assets.mjs', issueId: 843,
+        evidenceLimit: 'The guard compares all three actual GLB LODs to these independent expected frames; attachment geometry does not confer authority.',
+      } } : {}),
+    });
+    stats.candidateModels++; stats[candidate.derivedFrom ? 'derivativeCandidateModels' : 'sourceCandidateModels']++;
+    relate(id, dependency, candidate.derivedFrom ? 'explicit-candidate-derivation' : 'candidate-for-source-proposal', candidate.derivedFrom ? 'Explicit authored derivative with its own identity, footprint and budgets. The original parent proposal remains unchanged.' : 'New authored model candidate joins the exact original CSV/proposal identity; historical not-supplied status and visual acceptance remain independent.', 843);
+    candidate.lods.forEach((lod, j) => {
+      const lodId = `asset-lod:${candidate.assetId}/${lod.level}`;
+      add(lodId, 'candidate-lod-delivery', `${candidate.sourceAssetId} / LOD${lod.level}`, 'candidateCatalog', `/assets/${i}/lods/${j}`, lod, 'candidate_lod', {
+        parent: id, ordinal: lod.level, dependencies: [id], evidenceStatus: 'candidate-lod-delivery-manifest',
+        artifactPath: `web/assets/catalog-v1/${lod.path}`, acceptance: { productionApproved: false, installed: false },
+      }); stats.candidateLODs++;
+      relate(lodId, id, 'lod-of-authored-candidate', 'Exact candidate/LOD identity, file digest and decoded geometry measurement retained in the export manifest; approval is separate.', 843);
+    });
+  });
+  blueprintAssets.blueprints.forEach((mapping, i) => {
+    const id = `blueprint-asset-proposal:${mapping.blueprintId}`;
+    const parent = `blueprint:${mapping.blueprintId}`;
+    const candidates = mapping.requiredAssets.map(asset => `asset-candidate:${asset.candidateAssetId}`);
+    const stageIds = mapping.interior.workflow.map(stage => stage.id);
+    const requestIds = mapping.requests.map(request => request.id);
+    const track = `asset-candidate:catalog-v1/${mapping.interior.candidateTrackAssetId}`;
+    add(id, 'proposed-blueprint-asset-binding', mapping.blueprintId, 'blueprintAssets', `/blueprints/${i}`, mapping, 'blueprint_asset_proposal', {
+      parent, definitionHash: mapping.definitionHash, dependencies: [parent, ...candidates, ...stageIds, ...requestIds],
+      evidenceStatus: 'authored-blueprint-asset-proposal', candidate: `asset-candidate:${mapping.architecture.candidateAssetId}`,
+      stageTrack: track, stageSlots: mapping.interior.candidateTrackSlots,
+      authority: copy(mapping.authority), assetMapping: { status: 'proposed-candidate-binding', gapId: 'blueprint-asset-mapping', issueId: 843 },
+    }); stats.blueprintAssetProposals++;
+    relate(id, parent, 'proposed-assets-for-blueprint', 'Authored task-space proposal tied to this exact definition hash, source meaning, workflow and directed requests; source district and topic stay unchanged.', 843);
+    for (const candidate of candidates) relate(id, candidate, 'requires-candidate-asset', 'Explicit proposed geometry, port, steward, artifact or stage-track dependency. Delivery does not prove blueprint-specific placement, interaction or production acceptance.', 843);
+    for (const stage of stageIds) {
+      relate(stage, track, 'proposed-stage-track-slot', 'The proposed physical track has the exact source workflow length; stage order, evidence and contributor remain independent of five zones and four port roles.', 849);
+      stats.proposedStageTrackBindings++;
+    }
+  });
+  for (const binding of blueprintAssets.nativeReferences) {
+    relate(`asset-candidate:${binding.candidateAssetId}`, binding.id, 'proposed-art-for-native-reference', `Exact source label and room_id ${binding.roomId} retained. This is a design proposal; current installation, availability and accepted geometry are unverified.`, 843);
+    stats.proposedNativeAssetBindings++;
+  }
   fixtures.rooms.forEach((record, i) => {
     const id = `fixture:${record.room_id}`;
     const familyId = `asset-proposal:${record.shell_archetype}`;
@@ -615,6 +817,14 @@ export function buildCoverage(sources, lock) {
       creativeFixture: { format: creative.schema_version, mode: creative.mode, corpusSha256: creativeBaseline.corpus_sha256, guard: 'scripts/check-creative-fixture.mjs', ownerIssue: 842, meaning: 'Purpose-bearing synthetic places, scenarios and blueprint-stage reuse. No installed room, campus or production asset binding is asserted.' },
       diagnosticConformance: { format: diagnostic.format, guard: 'scripts/check-world-contract.mjs', ownerIssue: 828, excludedFromWorldPlaceCensus: true, reason: 'Contract test identities are diagnostic-only; adversarial unit-test entities are not product roster requirements.' },
       publicCatalog: { source: copy(catalogMetadata.source), admissionReceipt: 'coverage/sources/public-catalog/source-receipt.json', guard: 'scripts/extract-public-catalog.mjs', validation: catalogValidation, ownerIssues: [826, 830, 832, 868], meaning: 'Public blueprint definitions and subject classification; named campus owners, installed residents and current service authority remain unestablished.' },
+      candidateProduction: {
+        revision: candidateCatalog.revision, status: candidateCatalog.status, sourceIds: ['catalogPlan', 'blueprintAssets', 'candidateCatalog', 'kitSocketContract'],
+        guards: ['scripts/check-catalog-assets.mjs', 'scripts/check-catalog-mapping.mjs'], validation: candidateValidation,
+        materialPolicy: copy(candidateCatalog.materialPolicy), sourceReferenceGaps: copy(catalogPlan.referenceGaps), promptOnlyFamilies: copy(catalogPlan.promptOnlyFamilies),
+        publicNativeDisplay: copy(blueprintAssets.publicNativeDisplay), ownerIssues: [810, 841, 843, 845, 849, 868],
+        kitSockets: { format: kitSocketContract.format, counts: copy(kitSocketContract.counts), coordinateSpace: kitSocketContract.derivation.targetCoordinates, guard: 'scripts/check-catalog-assets.mjs', authority: copy(kitSocketContract.authority) },
+        meaning: 'Authored candidate exports and per-blueprint design proposals. Original four masters, 37 historical source proposals, five fixtures, eight native references and eleven public native display records remain distinct. Production approval, installations and task-specific runtime acceptance remain pending.',
+      },
     },
     denominators: {
       ...stats, namedCampuses: { status: 'unknown', gapId: 'campus-roster', count: null },
@@ -651,6 +861,12 @@ export function renderCoverageMarkdown(register) {
     `| Shared kits / private variants | ${d.sharedKits} / ${d.privateVariants} | Separate asset cohorts; no shared-facility topology inferred |`,
     `| Native art proposals / launchpad templates | ${d.nativeArtProposals} / ${d.launchpadTemplates} | Labels do not prove installation or institutional affiliation |`,
     `| Source fixtures / delivered masters | ${d.sourceFixtures} / ${d.deliveredMasters} | Fixture inputs and illustrative bundled geometry remain distinct |`,
+    `| New authored candidate models | ${d.candidateModels} | ${d.sourceCandidateModels} exact original source proposals plus ${d.derivativeCandidateModels} explicit derivatives; no production approval or installation claim |`,
+    `| Candidate LOD deliveries | ${d.candidateLODs} | Every LOD0/1/2 path, byte count, digest and geometry measurement is retained; separate asset gates validate actual bytes |`,
+    `| Socket-bearing kit models / socket definitions | ${d.candidateSocketModels} / ${d.candidateSocketDefinitions} | Independently source-derived root-local frames, compared against all 51 socket instances across 33 GLBs; no effect or installation authority |`,
+    `| Proposed blueprint asset bindings | ${d.blueprintAssetProposals} | Per-definition task-space choices, required assets, exact workflows and remaining adaptation work |`,
+    `| Proposed stage-track / native-art bindings | ${d.proposedStageTrackBindings} / ${d.proposedNativeAssetBindings} | Variable 3/4/5-slot tracks and exact-label native art proposals; no runtime or installed identity assertion |`,
+    `| Public native display records | ${d.publicNativeDisplayRecords} | Retained public display count only; separate from eight atlas references and eleven art proposals |`,
     `| Historical demo rooms / groups | ${d.historicalRooms} / ${d.historicalGroups} | Pinned earlier canvas illustration; no actual private topology inferred |`,
     `| Historical P2P / economic / firewall lines | ${d.historicalP2PPairs} / ${d.historicalEconomicPairs} / ${d.historicalFirewallPairs} | Demonstrations, separate from the 101 atlas requests and all actual effects |`,
     `| Creative fixture places / scenarios | ${d.creativeFixturePlaces} / ${d.creativeFixtureScenarios} | Synthetic purpose-bearing places and complete scenario variants; no installed-room claim |`,
@@ -682,8 +898,20 @@ export function renderCoverageMarkdown(register) {
     'Native references preserve room_id below. Seed purposes/roles/capabilities and fixture semantics remain complete in the JSON. A source fixture’s district does not assign authoritative blueprint membership. A bundled master does not satisfy a proposed LOD path.', '',
     '| Coverage ID | Kind / label | Source identity or asset state | Profile / owner |', '| --- | --- | --- | --- |',
     ...register.records.filter(r => ['native-directory-reference', 'platform-seed', 'native-art-proposal', 'launchpad-template', 'source-fixture', 'delivered-architectural-master'].includes(r.kind)).map(r => `| ${cell(r.coverageId)} | ${r.kind}: ${cell(r.label)} | ${cell(r.sourceRecord.room_id || r.sourceRecord.seed_id || r.assetMapping?.status)} | ${r.profileId} / ${issueLink(register.profiles[r.profileId].ownerIssue)} |`), '',
+    '## Authored candidate models and explicit derivatives', '',
+    'The [production plan](authoring/catalog-plan.v1.json), [per-blueprint asset proposals](authoring/blueprint-assets.v1.json) and [actual export manifest](web/assets/catalog-v1/catalog.json) are separately pinned. The 37 original source records remain historically not-supplied; their new candidate deliveries live in a different cohort. GRAIN restoration and the three- and five-slot tracks are explicit new derivatives, preserving the original 37-row catalog. Every candidate has LOD0/1/2 file evidence. These records do not claim production approval, current installation, complete blueprint-specific interiors or renderer acceptance.', '',
+    'The three missing reference sheets and five prompt-only families now have authored concept candidates. Their historical reference gaps and visual approval work remain visible in the plan and register. ECHO/CHAR reference ambiguity remains explicit. Material-factor geometry does not establish trim/atlas or KTX2 qualification.', '',
+    '| Candidate | Source cohort / parent | LOD0 / LOD1 / LOD2 triangles | Approval | Owner |', '| --- | --- | --- | --- | --- |',
+    ...register.records.filter(r => r.kind === 'authored-asset-candidate').map(r => `| ${cell(r.coverageId)} | ${cell(r.cohort)} / ${cell(r.sourceRecord.derivedFrom || r.designPlan.proposalId)} | ${r.sourceRecord.lods.map(lod => `${lod.triangles}/${lod.triangleBudget}`).join(' · ')} | ${cell(r.acceptance.status)} | ${issueLink(843)} |`), '',
+    '## Per-blueprint task-space and asset proposals', '',
+    'Every row preserves the public district/topic separately from the authored architectural choice. Selection considers each topic and task; ten room-specific overrides include GRAIN restoration, PETTY hearing and SPLITSHEET credit provenance. Generic family geometry supplies a proposed starting structure; every blueprint retains its own required features and pending interaction/placement work. Five functional zones and four port roles are independent of the exact source stage count. Optional inputStepIds and manualEvidence remain exact in each mapped workflow, including explicit empty input lists; ordered stations do not imply a new dependency chain.', '',
+    '| Blueprint / proposed geometry | Task-specific work surface | Required interior features | Track slots / candidate | Dependencies / owners |', '| --- | --- | --- | --- | --- |',
+    ...register.records.filter(r => r.kind === 'proposed-blueprint-asset-binding').map(r => {
+      const m = r.sourceRecord;
+      return `| ${cell(m.blueprintId)} / ${cell(m.architecture.geometryAssetId)} | ${cell(m.interior.workSurface)} | ${cell(m.interior.requiredFeatures.join('; '))} | ${m.interior.candidateTrackSlots} / ${cell(m.interior.candidateTrackAssetId)} | ${cell(m.requiredAssets.map(asset => asset.sourceAssetId).join(', '))}; ${issueLink(843)}, ${issueLink(849)}, ${issueLink(832)} |`;
+    }), '',
     '## Complete blueprint, stage and handoff matrix', '',
-    'All blueprints have source-backed subject district/topic assignments and proposed role/workflow bindings. Authoritative campus ownership and production assets remain unresolved. Owners are source/catalogue '+issueLink(830)+', taxonomy '+issueLink(826)+', assets '+issueLink(843)+', interiors '+issueLink(849)+', workflow '+issueLink(832)+' and directed work '+issueLink(406)+'. Stage and request order are preserved; declared text does not prove a completed transfer.', '',
+    'All blueprints have source-backed subject district/topic assignments, proposed role/workflow bindings and authored candidate-asset proposals. Authoritative campus ownership and approved production/installation bindings remain unresolved. Owners are source/catalogue '+issueLink(830)+', taxonomy '+issueLink(826)+', assets '+issueLink(843)+', interiors '+issueLink(849)+', workflow '+issueLink(832)+' and directed work '+issueLink(406)+'. Stage and request order are preserved; declared text does not prove a completed transfer.', '',
     '| Blueprint / definition hash | Subject / topic | Input → deliverable | Acceptance | Ordered stages (contributor / evidence) | Directed requests in source order |', '| --- | --- | --- | --- | --- | --- |',
     ...register.records.filter(r => r.kind === 'blueprint').map(r => {
       const s = r.sourceRecord;
@@ -708,7 +936,7 @@ export function renderCoverageMarkdown(register) {
     '## Source scope, updates and release use', '',
     '| Pinned input | Purpose |', '| --- | --- |',
     ...Object.entries(sourcePaths).map(([id, path]) => `| ${id}: \`${path}\` | Exact SHA-256 and byte length in sources.json |`), '',
-    'The guard rejects stale source bytes, duplicate/dropped records, changed definition hashes, changed/reordered stage or request semantics, wrong native room IDs, dangling relationships, missing owners, unresolved mappings without an owned gap, dropped creative places/scenarios/stage references, stale diagnostic subregister inputs, stale generated Markdown, and new or missing catalogue JSON files that have not been explicitly registered. It uses only local source bytes and Node built-ins. CI performs no writes, dependency installs or provider calls for this guard.', '',
+    'The guard rejects stale source bytes, duplicate/dropped records, changed definition hashes, changed/reordered stage or request semantics, wrong native room IDs, dangling relationships, missing owners, unresolved mappings without an owned gap, dropped creative places/scenarios/stage references, stale diagnostic subregister inputs, dropped candidate/LOD/mapping records, changed candidate source parents, incorrect three-/four-/five-slot tracks, promoted source/reference/approval status, stale generated Markdown, and new or missing catalogue JSON files that have not been explicitly registered. It uses only local source bytes and Node built-ins. Actual GLB bytes and decoded mesh payloads are checked by the dedicated asset and mapping gates. CI performs no writes, dependency installs or provider calls for this guard.', '',
     'An intentional source revision requires a reviewed source-pin diff, regenerated coverage and its semantic diff. Add any newly discovered named campus, Backroom, facility or relationship as a versioned source with an owner. The source-scope gap stays open until the wider authoritative roster and required exports are reconciled; an unchanged registered set cannot certify unknown sources.', '',
     'Implementation PRs identify their coverage IDs, linked owner issues, asset/contract/evidence changes and explicit deferred acceptance. Completion follows retained acceptance evidence; rows, shells, fixtures and passing drift checks do not close implementation or release issues.', '',
   ];

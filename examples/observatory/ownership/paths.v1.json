@@ -57,6 +57,14 @@
     },
     {
       "match": "file",
+      "path": "examples/observatory/ASSET-PRODUCTION.md",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Package source, contribution, provenance or versioned contract documentation."
+    },
+    {
+      "match": "file",
       "path": "examples/observatory/DECISIONS.md",
       "current_class": "private-managed-export",
       "owner_role": "Observatory package maintainers",

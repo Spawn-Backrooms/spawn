@@ -3,6 +3,7 @@ import { loadAtlas } from '../journey/atlas.js';
 import { loadAtlasCatalog } from './catalog.js';
 import { createAtlasProjection, filterAtlasNodes, selectAtlasNode, selectAtlasRequests } from './projection.js';
 import { createAtlasDiagram } from './diagram.js';
+import { loadBlueprintUse, proposedGeometry } from '../catalog/blueprint-use.js';
 
 const $ = id => document.getElementById(id);
 const element = (tag, text, className) => {
@@ -16,6 +17,7 @@ const issueURL = number => `https://github.com/Spawn-Backrooms/spawn/issues/${nu
 const ATLAS_SOURCE_URL = 'https://github.com/Spawn-Backrooms/spawn/blob/172331532817e1c0954b97fe589f0c026f03e518/backrooms/catalogue/bull-atlas.v1.json';
 let projection = null, scene = null, diagram = null, loadController = null, generation = 0, rendererGeneration = 0, labelFrame = 0;
 let initialized = false, disposed = false, graphicsMessage = '', renderedInspector = null;
+let candidateUsage = null;
 let state = { status: 'loading', selectedId: null, scale: 'world', groupId: null, renderer: 'diagram', view: 'isometric', filters: defaults(), visibleIds: [] };
 let requestedRenderer = new URL(location.href).searchParams.get('renderer') === 'diagram' ? 'diagram' : '3d';
 const resultButtons = new Map(), groupButtons = new Map(), labelButtons = new Map();
@@ -171,8 +173,21 @@ function renderInspector() {
   }
   if (!related.length) requests.append(element('p', 'No request declarations reference this identity in the pinned atlas.'));
   $('atlas-detail').append(requests);
+  const candidate = proposedGeometry(candidateUsage, node);
+  if (candidate) {
+    const geometry = section('atlas-candidate-geometry', 'Proposed architectural model');
+    geometry.append(element('p', candidate.workSurface || 'An authored art proposal is linked to this exact native source reference.'));
+    if (candidate.rationale) geometry.append(element('p', candidate.rationale));
+    if (candidate.requiredFeatures?.length) { const features = element('ul'); candidate.requiredFeatures.forEach(feature => features.append(element('li', feature))); geometry.append(features); }
+    geometry.append(element('p', 'The model is an authored candidate. Blueprint-specific adaptation, visual acceptance and installation remain tracked work.'));
+    const links = element('div', null, 'atlas-source-links'), model = element('a', 'Inspect model candidate →');
+    model.href = `./catalog.html?asset=${encodeURIComponent(candidate.sourceAssetId)}&lod=0&view=iso`; model.dataset.candidateAsset = candidate.sourceAssetId; links.append(model);
+    if (candidate.stageTrackSourceAssetId) { const track = element('a', `Inspect ${candidate.stageCount}-stage unit →`);
+      track.href = `./catalog.html?asset=${encodeURIComponent(candidate.stageTrackSourceAssetId)}&lod=0&view=iso`; links.append(track); }
+    geometry.append(links); $('atlas-detail').append(geometry);
+  }
   const source = section('atlas-source', 'Source & unresolved bindings');
-  metadata(source, [['Identity', node.id, true], ['District', node.district.label || 'Unassigned in this source'], ['Topic', node.topic.label || 'Unassigned in this source'], ['Campus', 'Unknown · #826'], ['Production asset', 'Unmapped · #843'], ['Installed service', 'Unverified · #405'], ['Definition hash', node.definitionHash || 'No blueprint definition exported', true], ['Atlas digest', projection.source.sha256, true], ['Layout', `${projection.layout.version} · proposed`, true]]);
+  metadata(source, [['Identity', node.id, true], ['District', node.district.label || 'Unassigned in this source'], ['Topic', node.topic.label || 'Unassigned in this source'], ['Campus', 'Unknown · #826'], ['Model candidate', candidate ? `catalog-v1/${candidate.sourceAssetId}` : 'Mapping unavailable · #843'], ['Production asset', 'Acceptance pending · #843'], ['Installed service', 'Unverified · #405'], ['Definition hash', node.definitionHash || 'No blueprint definition exported', true], ['Atlas digest', projection.source.sha256, true], ['Layout', `${projection.layout.version} · proposed`, true]]);
   source.append(element('p', 'The layout helps navigate the definitions. Its position, elevation and geometry confer no ownership, importance, latency or permission.'));
   const links = element('div', null, 'atlas-source-links'); links.append(sourceLink('Published atlas ↗', ATLAS_SOURCE_URL), sourceLink('Coverage register ↗', issueURL(868)), sourceLink('Asset mapping ↗', issueURL(843)));
   if (node.catalogueSource) links.append(sourceLink('Public catalog ↗', node.catalogueSource.url));
@@ -355,9 +370,9 @@ async function initialize() {
   state.status = 'loading'; $('atlas-loading').hidden = false; $('atlas-error').hidden = true;
   $('atlas-inspector').setAttribute('aria-busy', 'true');
   try {
-    const [atlas, catalog] = await Promise.all([loadAtlas({ signal: loadController.signal }), loadAtlasCatalog({ signal: loadController.signal })]);
+    const [atlas, catalog, usage] = await Promise.all([loadAtlas({ signal: loadController.signal }), loadAtlasCatalog({ signal: loadController.signal }), loadBlueprintUse({ signal: loadController.signal }).catch(() => null)]);
     if (disposed || epoch !== generation) return;
-    projection = createAtlasProjection(atlas, catalog); state.status = 'ready'; renderedInspector = null;
+    projection = createAtlasProjection(atlas, catalog); candidateUsage = usage; state.status = 'ready'; renderedInspector = null;
     readRoute(); synchronizeInputs(); buildNavigation();
     diagram?.dispose(); diagram = createAtlasDiagram({ container: $('atlas-diagram'), projection, onSelect: id => select(id) });
     bindEvents(); render(); $('atlas-loading').hidden = true; $('atlas-inspector').setAttribute('aria-busy', 'false');

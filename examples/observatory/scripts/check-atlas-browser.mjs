@@ -138,7 +138,9 @@ async function labelEvidence(page, { minimum = 2 } = {}) {
 
 try {
   for (const relative of ['web/atlas', 'web/contracts', 'web/vendor']) await pinTree(relative);
-  for (const relative of ['web/atlas.html', 'web/style.css', 'web/journey/atlas.js', 'web/fixtures/bull-atlas.v1.json', 'web/fixtures/atlas-metadata.v1.json', 'scripts/serve.mjs', 'scripts/check-atlas-browser.mjs']) await pinFile(relative);
+  for (const relative of ['web/atlas.html', 'web/style.css', 'web/journey/atlas.js', 'web/fixtures/bull-atlas.v1.json', 'web/fixtures/atlas-metadata.v1.json',
+    'web/catalog/pins.js', 'web/catalog/loader.js', 'web/catalog/blueprint-use.js', 'web/catalog/blueprint-use.v1.json',
+    'scripts/serve.mjs', 'scripts/check-atlas-browser.mjs']) await pinFile(relative);
   const configuredModule = process.env.OBSERVATORY_PLAYWRIGHT_MODULE;
   assert.ok(configuredModule && path.isAbsolute(configuredModule), 'OBSERVATORY_PLAYWRIGHT_MODULE must be an absolute reviewed Playwright module file');
   const packageMetadata = JSON.parse(await readFile(path.join(path.dirname(configuredModule), 'package.json'), 'utf8'));

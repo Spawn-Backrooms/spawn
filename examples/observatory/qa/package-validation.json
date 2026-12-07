@@ -2,7 +2,7 @@
   "status": "PASS",
   "scope": "Committed distribution; no browser or GPU verification",
   "syntax": {
-    "modulesChecked": 61
+    "modulesChecked": 70
   },
   "localReferences": {
     "htmlIds": 60,
@@ -11,8 +11,8 @@
       "demo-detail",
       "play-label"
     ],
-    "moduleImports": 60,
-    "assets": 9
+    "moduleImports": 70,
+    "assets": 10
   },
   "asset": {
     "bytes": 21328124,
@@ -281,9 +281,9 @@
   "worldCoverage": {
     "format": "spawn-world-coverage-check/v1",
     "status": "pass",
-    "sourceFiles": 12,
-    "records": 1428,
-    "relations": 1319,
+    "sourceFiles": 16,
+    "records": 1688,
+    "relations": 2714,
     "denominators": {
       "blueprints": 100,
       "stages": 325,
@@ -322,6 +322,16 @@
       "proposedAgentRoles": 184,
       "proposedHumanRoles": 97,
       "proposedStageRoleBindings": 325,
+      "sourceCandidateModels": 37,
+      "derivativeCandidateModels": 3,
+      "candidateModels": 40,
+      "candidateLODs": 120,
+      "blueprintAssetProposals": 100,
+      "proposedStageTrackBindings": 325,
+      "proposedNativeAssetBindings": 8,
+      "publicNativeDisplayRecords": 11,
+      "candidateSocketModels": 11,
+      "candidateSocketDefinitions": 17,
       "namedCampuses": {
         "status": "unknown",
         "gapId": "campus-roster",
@@ -359,7 +369,7 @@
       {
         "id": "blueprint-asset-mapping",
         "ownerIssue": 843,
-        "status": "unavailable"
+        "status": "partial"
       },
       {
         "id": "live-directory-and-service",
@@ -404,9 +414,9 @@
     "evidence": "Local source consistency and ownership only; no live-world, service or rendering qualification."
   },
   "ownership": {
-    "classified_files": 303,
-    "path_rules": 25,
-    "decisions": 33,
+    "classified_files": 526,
+    "path_rules": 26,
+    "decisions": 36,
     "unresolved": 9,
     "baseline_files": 148,
     "baseline_commit": "edb8cf250ac7003b630d1f606ce3bcce4937f767",
@@ -646,6 +656,45 @@
     "representation": "proposed-fixture-architecture",
     "browser": "Separate real-browser qualification required"
   },
+  "catalogGeometry": {
+    "status": "PASS",
+    "candidates": 40,
+    "lodFiles": 120,
+    "sourcePins": 8,
+    "bytes": 40519964,
+    "socketDefinitions": 17,
+    "socketFramesAcrossLODs": 51,
+    "scope": "Independent binary payload, transform, footprint, budget and exact output validation; authored candidates only"
+  },
+  "catalogMapping": {
+    "status": "PASS",
+    "scope": "Exact source-to-proposed-asset mapping; candidate delivery is separately measured and never implies production approval.",
+    "blueprints": 100,
+    "stages": 325,
+    "requests": 101,
+    "nativeReferences": 8,
+    "sourceProposals": 37,
+    "authoredDerivatives": 3,
+    "taskOverrides": 10,
+    "workflowsByStageCount": {
+      "3": 77,
+      "4": 21,
+      "5": 2
+    },
+    "actualCandidateManifestChecked": true,
+    "deliveredCandidates": 40,
+    "lodFiles": 120,
+    "productionApproved": false,
+    "installed": false,
+    "browserProjectionChecked": true,
+    "browserBlueprintRows": 100,
+    "browserNativeReferences": 8
+  },
+  "catalogTests": {
+    "tests": 35,
+    "result": "PASS",
+    "scope": "Actual binary geometry and exact source-to-candidate mappings; browser and visual qualification recorded separately"
+  },
   "journeyTests": {
     "tests": 34,
     "result": "PASS",
@@ -662,7 +711,7 @@
     "scope": "Shared projection, atomic scope/revision handling, public ownership guard and deterministic creative artifacts/events"
   },
   "worldCoverageTests": {
-    "tests": 43,
+    "tests": 55,
     "result": "PASS",
     "scope": "Registered source coverage, identity separation, issue ownership and drift rejection; no installation or live qualification claim"
   },

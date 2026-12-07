@@ -74,6 +74,30 @@
       "path": "examples/observatory/coverage/sources/public-catalog/source-receipt.json",
       "byteLength": 2902,
       "sha256": "e3bdbf93a30205e8a344257628e66eb89fa702cf572e3b06eda39083eaefc4c2"
+    },
+    {
+      "id": "catalogPlan",
+      "path": "examples/observatory/authoring/catalog-plan.v1.json",
+      "byteLength": 86406,
+      "sha256": "32bc64c0f10734aeea2b06db95bf93b23ff75f485c4be3b4d62fee5d1fc4c4e8"
+    },
+    {
+      "id": "blueprintAssets",
+      "path": "examples/observatory/authoring/blueprint-assets.v1.json",
+      "byteLength": 861444,
+      "sha256": "d6e03ec2604af00ac8ed1c8bb2f43913a639b51c7e16f1e535fc6e8aa4ccc8ed"
+    },
+    {
+      "id": "candidateCatalog",
+      "path": "examples/observatory/web/assets/catalog-v1/catalog.json",
+      "byteLength": 178058,
+      "sha256": "3f3127642b0c004790f18978bf48c76621b128529eef6709276957551149ebbf"
+    },
+    {
+      "id": "kitSocketContract",
+      "path": "examples/observatory/authoring/catalog_work/kit-socket-contract.v1.json",
+      "byteLength": 14070,
+      "sha256": "9ffbda898205e408666fe335222fdc47cc6bc2dffc4e1a4cd0cdb042201f7245"
     }
   ]
 }

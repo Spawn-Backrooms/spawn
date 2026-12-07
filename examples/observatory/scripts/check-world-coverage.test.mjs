@@ -27,7 +27,7 @@ const reject = (change, expected = /world-coverage|source-lock|source-scope/) =>
 test('full pinned source census passes with separate identities and owned unknowns', async () => {
   const result = await checkWorldCoverage();
   assert.equal(result.status, 'pass');
-  assert.equal(result.sourceFiles, 12);
+  assert.equal(result.sourceFiles, 16);
   assert.equal(result.denominators.blueprints, 100);
   assert.equal(result.denominators.stages, 325);
   assert.equal(result.denominators.requests, 101);
@@ -41,6 +41,16 @@ test('full pinned source census passes with separate identities and owned unknow
   assert.equal(result.denominators.proposedAgentRoles, 184);
   assert.equal(result.denominators.proposedHumanRoles, 97);
   assert.equal(result.denominators.proposedStageRoleBindings, 325);
+  assert.equal(result.denominators.sourceCandidateModels, 37);
+  assert.equal(result.denominators.derivativeCandidateModels, 3);
+  assert.equal(result.denominators.candidateModels, 40);
+  assert.equal(result.denominators.candidateLODs, 120);
+  assert.equal(result.denominators.blueprintAssetProposals, 100);
+  assert.equal(result.denominators.proposedStageTrackBindings, 325);
+  assert.equal(result.denominators.proposedNativeAssetBindings, 8);
+  assert.equal(result.denominators.publicNativeDisplayRecords, 11);
+  assert.equal(result.denominators.candidateSocketModels, 11);
+  assert.equal(result.denominators.candidateSocketDefinitions, 17);
   assert.equal(result.openGaps.length, 8);
   assert.deepEqual(result.resolvedGaps.map(gap=>gap.id), ['district-membership','topic-taxonomy']);
   assert.equal(result.denominators.historicalRooms, 21);
@@ -56,6 +66,7 @@ test('full pinned source census passes with separate identities and owned unknow
   assert.equal(result.denominators.creativeFixtureEvents, 73);
   assert.equal(result.denominators.diagnosticSubregisters, 1);
   assert.equal(original.gaps.find(g=>g.id==='commissioning-place').status,'unavailable');
+  assert.equal(original.gaps.find(g=>g.id==='blueprint-asset-mapping').status,'partial');
   assert.equal(original.sourceMetadata.diagnosticConformance.excludedFromWorldPlaceCensus,true);
 });
 
@@ -73,7 +84,7 @@ test('changed definition hash fails source comparison', () => reject(c => { reco
 test('changed input, deliverable or acceptance text fails', () => {
   for (const field of ['input', 'deliverable', 'acceptance']) reject(c => { record(c, 'blueprint').sourceRecord[field] = 'A different room requirement.'; }, /source or contract drift/);
 });
-test('dropped workflow stage fails even if aggregate counts are unchanged', () => reject(c => { record(c, 'blueprint').sourceRecord.stages.pop(); }, /source or contract drift/));
+test('dropped workflow stage fails even if aggregate counts are unchanged', () => reject(c => { record(c, 'blueprint').sourceRecord.stages.pop(); }, /candidate stage count mismatch/));
 test('reordered stages fail despite unchanged identities and counts', () => reject(c => { record(c, 'blueprint').sourceRecord.stages.reverse(); }, /source or contract drift/));
 test('rewritten stage contributor/evidence and lost standalone stage fail', () => {
   for (const field of ['contributor', 'evidence']) reject(c => { record(c, 'workflow-stage').sourceRecord[field] = 'invented'; }, /source or contract drift/);
@@ -83,9 +94,9 @@ test('five-stage room cannot be reduced to a four-step interior', () => reject(c
   const room = c.register.records.find(r => r.coverageId === 'blueprint:EMBER-51');
   assert.equal(room.sourceRecord.stages.length, 5);
   room.sourceRecord.stages.length = 4;
-}, /source or contract drift/));
+}, /candidate stage count mismatch/));
 test('missing or rewritten directed request fails', () => {
-  reject(c => { c.register.records.splice(c.register.records.findIndex(r => r.kind === 'directed-request'), 1); }, /source or contract drift/);
+  reject(c => { c.register.records.splice(c.register.records.findIndex(r => r.kind === 'directed-request'), 1); }, /dangling dependency/);
   reject(c => { record(c, 'directed-request').sourceRecord.request = 'Different work on the same endpoints.'; }, /source or contract drift/);
 });
 test('reordered requests fail while preserving their endpoints, text and counts', () => reject(c => {
@@ -147,7 +158,7 @@ test('asset family, private variant and actual identity cannot be conflated', ()
   reject(c => { record(c, 'native-art-proposal').assetMapping.status = 'delivered'; }, /source or contract drift/);
 });
 test('missing shared kit and changed master geometry contract fail', () => {
-  reject(c => { c.register.records.splice(c.register.records.findIndex(r => r.kind === 'shared-kit'), 1); }, /source or contract drift/);
+  reject(c => { c.register.records.splice(c.register.records.findIndex(r => r.kind === 'shared-kit'), 1); }, /dangling dependency/);
   reject(c => { record(c, 'delivered-architectural-master').sourceRecord.contract.anchors.pop(); }, /source or contract drift/);
 });
 test('platform roles, purpose and no-automatic-run policy cannot silently drift', () => {
@@ -262,4 +273,109 @@ test('blueprint-only resolution cannot erase broader source gap scope',()=>{
   reject(c=>{const gap=c.register.gaps.find(g=>g.id==='district-membership');gap.resolutionScope='all-installed-campuses';},/unscoped gap resolution/);
   reject(c=>{c.register.gaps.find(g=>g.id==='resident-role-bindings').status='resolved-blueprint-scope';},/unscoped gap resolution/);
   reject(c=>{c.register.denominators.installedRooms={status:'known',count:100};},/source or contract drift/);
+});
+
+function reviseCandidatePin(context, id, change) {
+  const source = JSON.parse(context.bytes[id]); change(source);
+  context.bytes[id] = Buffer.from(JSON.stringify(source));
+  const pin = context.lock.files.find(row => row.id === id);
+  pin.sha256 = sha256(context.bytes[id]); pin.byteLength = context.bytes[id].length;
+}
+
+test('each actual candidate, LOD and blueprint proposal remains an owned coverage record', () => {
+  for (const kind of ['authored-asset-candidate', 'candidate-lod-delivery', 'proposed-blueprint-asset-binding']) {
+    reject(c => { c.register.records.splice(c.register.records.findIndex(r => r.kind === kind), 1); }, /dangling|candidate binding mismatch/);
+  }
+  reject(c => { record(c, 'authored-asset-candidate').planSource.id = 'assets'; }, /candidate source identity/);
+});
+
+test('reviewed delivery pin cannot drop a model or silently replace its exact LOD cohort', () => {
+  reject(c => reviseCandidatePin(c, 'candidateCatalog', s => { s.assets.pop(); }), /candidate inventory differs/);
+  reject(c => reviseCandidatePin(c, 'candidateCatalog', s => { s.assets[0].lods.pop(); }), /missing\/reordered LOD/);
+  reject(c => reviseCandidatePin(c, 'candidateCatalog', s => { s.assets[0].lods[0].sha256 = 'unknown'; }), /LOD digest\/measurement\/budget drift/);
+});
+
+test('new authored candidates cannot rewrite historical proposals or explicit derivative parents', () => {
+  reject(c => reviseCandidatePin(c, 'catalogPlan', s => { s.assets[0].sourceDeliveryStatus = 'delivered'; }), /historical proposal status changed/);
+  reject(c => reviseCandidatePin(c, 'candidateCatalog', s => { s.assets.find(a => a.derivedFrom).derivedFrom = 'backroom_03_cinema'; }), /derivative parent\/source identity drift/);
+  reject(c => { record(c, 'authored-asset-candidate').cohort = 'delivered-original-master'; }, /candidate cohort mismatch/);
+});
+
+test('candidate and blueprint proposals cannot become approval, installation or campus authority', () => {
+  reject(c => { record(c, 'authored-asset-candidate').acceptance.productionApproved = true; }, /candidate approval\/installation overclaim/);
+  reject(c => { record(c, 'candidate-lod-delivery').acceptance.installed = true; }, /candidate LOD approval\/installation overclaim/);
+  reject(c => { record(c, 'proposed-blueprint-asset-binding').authority.campusId = 'invented-owner-campus'; }, /blueprint candidate authority overclaim/);
+  reject(c => reviseCandidatePin(c, 'candidateCatalog', s => { s.assets[0].acceptance.installed = true; }), /candidate authority overclaim/);
+});
+
+test('independent coverage join rejects shortened five-stage tracks and substituted GRAIN architecture', () => {
+  reject(c => reviseCandidatePin(c, 'blueprintAssets', s => { s.blueprints.find(b => b.blueprintId === 'PETTY-25').interior.candidateTrackAssetId = 'INT_StageTrack_4Step'; }), /truncated\/padded stage geometry/);
+  reject(c => reviseCandidatePin(c, 'blueprintAssets', s => {
+    const grain = s.blueprints.find(b => b.blueprintId === 'GRAIN-02');
+    grain.architecture.geometryAssetId = 'backroom_03_cinema'; grain.architecture.candidateAssetId = 'catalog-v1/backroom_03_cinema';
+  }), /GRAIN restoration-specific candidate lost/);
+  reject(c => { c.register.relations.find(r => r.type === 'proposed-stage-track-slot').to = 'asset-proposal:INT_StageTrack_4Step'; }, /conflation/);
+});
+
+test('exact per-room source action and required port dependencies cannot be dropped during mapping', () => {
+  reject(c => reviseCandidatePin(c, 'blueprintAssets', s => { s.blueprints[0].interior.workflow[0].action = 'Unrelated work'; }), /stage\/role\/action drift/);
+  reject(c => reviseCandidatePin(c, 'blueprintAssets', s => { s.blueprints[0].requiredAssets = s.blueprints[0].requiredAssets.filter(a => a.sourceAssetId !== 'PORT_GOV_StewardCrown'); }), /missing required asset/);
+  reject(c => { record(c, 'proposed-blueprint-asset-binding').dependencies.pop(); }, /source or contract drift/);
+});
+
+test('reviewed mapping pins cannot erase independent inputs or rewrite branch dependencies', () => {
+  const cases = [
+    ['BLINDSTAIR-42', 'step-02', stage => { delete stage.inputStepIds; }],
+    ['EMBER-51', 'step-03', stage => { stage.inputStepIds = ['step-02']; }],
+    ['PETTY-25', 'step-04', stage => { stage.inputStepIds = ['step-03', 'step-02']; }],
+    ['SPLICE-01', 'step-01', stage => { stage.inputStepIds = []; }],
+  ];
+  for (const [id, stageId, change] of cases) {
+    reject(c => reviseCandidatePin(c, 'blueprintAssets', mapping => {
+      change(mapping.blueprints.find(row => row.blueprintId === id).interior.workflow.find(stage => stage.sourceStageId === stageId));
+    }), /stage\/role\/action drift/);
+  }
+});
+
+test('reviewed mapping pins preserve explicit manual-evidence presence independently of normalized evidence', () => {
+  const cases = [
+    ['step-02', stage => { delete stage.manualEvidence; }],
+    ['step-02', stage => { stage.manualEvidence = 'text'; }],
+    ['step-01', stage => { stage.manualEvidence = 'text'; }],
+  ];
+  for (const [stageId, change] of cases) {
+    reject(c => reviseCandidatePin(c, 'blueprintAssets', mapping => {
+      change(mapping.blueprints.find(row => row.blueprintId === 'BACKLABEL-84').interior.workflow.find(stage => stage.sourceStageId === stageId));
+    }), /stage\/role\/action drift/);
+  }
+});
+
+test('native candidate proposals keep exact source identity and public display count boundaries', () => {
+  reject(c => reviseCandidatePin(c, 'blueprintAssets', s => { s.nativeReferences[0].roomId = 'room_label_alias'; }), /native label\/room_id\/authority drift/);
+  reject(c => reviseCandidatePin(c, 'blueprintAssets', s => { s.nativeReferences[0].sourceAssetId = 'native_CLIPS_00'; s.nativeReferences[0].candidateAssetId = 'catalog-v1/native_CLIPS_00'; }), /native label\/room_id\/authority drift/);
+  reject(c => reviseCandidatePin(c, 'blueprintAssets', s => { s.publicNativeDisplay.count = 8; }), /public display count promoted/);
+});
+
+test('candidate generation leaves the asset gap partial and preserves independent world denominators', () => {
+  assert.equal(original.records.filter(r => r.kind === 'delivered-architectural-master').length, 4);
+  assert.equal(original.records.filter(r => r.kind === 'source-fixture').length, 5);
+  assert.equal(original.records.filter(r => r.kind === 'native-directory-reference').length, 8);
+  assert.equal(original.records.filter(r => r.kind === 'native-art-proposal').length, 11);
+  assert.equal(original.records.filter(r => r.kind === 'launchpad-template').length, 3);
+  reject(c => { c.register.gaps.find(g => g.id === 'blueprint-asset-mapping').status = 'resolved-blueprint-scope'; }, /unscoped gap resolution/);
+});
+
+test('source-derived kit socket frames remain pinned, complete and explicitly separate from runtime authority', () => {
+  const candidates=original.records.filter(r=>r.kind==='authored-asset-candidate'&&r.socketContract);
+  assert.equal(candidates.length,11);
+  assert.equal(candidates.reduce((sum,r)=>sum+r.socketContract.expectedFrames.sockets.length,0),17);
+  reject(c=>{delete c.register.records.find(r=>r.socketContract).socketContract;},/source or contract drift/);
+  reject(c=>reviseCandidatePin(c,'kitSocketContract',s=>{s.sourcePins[0].sha256='0'.repeat(64);}),/kit socket source pin drift/);
+  reject(c=>reviseCandidatePin(c,'kitSocketContract',s=>{s.authority.installed=true;}),/kit socket contract format\/authority drift/);
+});
+
+test('reviewed socket source pin cannot silently omit a kit or change the source-to-glTF frame convention', () => {
+  reject(c=>reviseCandidatePin(c,'kitSocketContract',s=>{s.assets.pop();}),/kit socket candidate inventory drift/);
+  reject(c=>reviseCandidatePin(c,'kitSocketContract',s=>{s.assets[0].sockets[0].position[2]*=-1;}),/kit socket coordinate\/orientation\/scale drift/);
+  reject(c=>reviseCandidatePin(c,'kitSocketContract',s=>{s.assets[0].sockets[0].scale=[2,1,1];}),/kit socket coordinate\/orientation\/scale drift/);
 });

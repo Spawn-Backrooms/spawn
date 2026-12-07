@@ -6,7 +6,7 @@
 .atlas-header { min-height: 72px; height: 72px; padding: 0 26px; display: flex; align-items: center; gap: 24px; border-bottom: 1px solid #24362f; }
 .atlas-header .brand-word { font-size: 21px; }
 .atlas-header .brand-section { font-size: 11px; }
-.atlas-experiences { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 12px; }
+.atlas-experiences { display: flex; max-width: 100%; overflow-x: auto; white-space: nowrap; align-items: center; gap: 8px; margin-left: auto; font-size: 12px; }
 .atlas-experiences a { padding: 13px 12px; border: 1px solid transparent; border-radius: 4px; color: #abc0b8; }
 .atlas-experiences a[aria-current] { border-color: #30513e; background: #11251c; color: var(--green); }
 .atlas-source-badge { font: 10px var(--mono); text-transform: uppercase; color: var(--copper); letter-spacing: .08em; margin-left: 12px; }

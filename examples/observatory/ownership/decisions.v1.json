@@ -495,6 +495,70 @@
         "examples/observatory/scripts/check-atlas-world.test.mjs",
         "examples/observatory/scripts/check-atlas-browser.mjs"
       ]
+    },
+    {
+      "id": "authored-candidate-library",
+      "state": "proposed",
+      "owner_issue": 843,
+      "consequence": "Deliver independent geometry for all 37 source catalog identities plus explicit GRAIN and three-/five-stage derivatives. Preserve the source cohort and four masters; measured candidate delivery does not imply production acceptance or installation.",
+      "demonstration": "The candidate asset and mapping gates verify the exact 37-source/three-derivative inventory, 120 actual GLB files, output digests, measured geometry and independent source bindings. Exported-model proof renders support review; final visual acceptance, blueprint-specific interiors and device/runtime qualification remain separate.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/843",
+        "examples/observatory/ASSET-PRODUCTION.md",
+        "examples/observatory/authoring/catalog-plan.v1.json",
+        "examples/observatory/web/assets/catalog-v1/catalog.json",
+        "examples/observatory/qa/catalog-review/asset-validation.json"
+      ],
+      "affected_paths": [
+        "examples/observatory/authoring/catalog_work",
+        "examples/observatory/authoring/catalog-plan.v1.json",
+        "examples/observatory/web/assets/catalog-v1",
+        "examples/observatory/scripts/check-catalog-assets.mjs",
+        "examples/observatory/scripts/check-catalog-mapping.mjs",
+        "examples/observatory/ASSET-PRODUCTION.md"
+      ]
+    },
+    {
+      "id": "per-blueprint-asset-proposals",
+      "state": "proposed",
+      "owner_issue": 849,
+      "consequence": "Map all 100 exact definition hashes to intentional family choices, their complete workflows, matching stage units and blueprint-specific interior requirements. Shared geometry leaves each adaptation visible as work.",
+      "demonstration": "Source comparisons preserve every definition, all 325 ordered stage/role/action bindings, 101 directed requests and eight exact native references. Three-, four- and five-slot units match the source workflow lengths; owned interior adaptation and unapproved/uninstalled status remain explicit in the mapping and coverage register.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/849",
+        "https://github.com/Spawn-Backrooms/spawn/issues/868",
+        "examples/observatory/authoring/blueprint-assets.v1.json",
+        "examples/observatory/WORLD-COVERAGE.md",
+        "examples/observatory/ASSET-PRODUCTION.md"
+      ],
+      "affected_paths": [
+        "examples/observatory/authoring/catalog_work/plan_catalog.mjs",
+        "examples/observatory/authoring/blueprint-assets.v1.json",
+        "examples/observatory/web/catalog/blueprint-use.v1.json",
+        "examples/observatory/scripts/check-catalog-mapping.mjs",
+        "examples/observatory/coverage",
+        "examples/observatory/WORLD-COVERAGE.md"
+      ]
+    },
+    {
+      "id": "candidate-material-profile",
+      "state": "proposed",
+      "owner_issue": 810,
+      "consequence": "Use static, embedded GLBs with approved stone/copper/SPAWN-green material factors for the candidate review. Retain KTX2/trim sheets, animated rigs and production device budgets as unqualified work.",
+      "demonstration": "Actual GLB material-factor validation checks canonical #4CFFA9 emission and nonemissive copper. Static geometry and exported-model renders do not establish texture codec delivery, animated rig behavior, accepted trim sheets or supported-device performance.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/810",
+        "https://github.com/Spawn-Backrooms/spawn/issues/841",
+        "examples/observatory/production-pack/v2.0/RECONCILIATION.md",
+        "examples/observatory/web/assets/catalog-v1/catalog.json",
+        "examples/observatory/ASSET-PRODUCTION.md"
+      ],
+      "affected_paths": [
+        "examples/observatory/authoring/catalog_work/common.py",
+        "examples/observatory/web/assets/catalog-v1",
+        "examples/observatory/scripts/check-catalog-assets.mjs",
+        "examples/observatory/ASSET-PRODUCTION.md"
+      ]
     }
   ]
 }
