@@ -477,7 +477,11 @@ export const workflow = z.object({
       error_code: s.nullable(),
     }),
   ),
-  artifact_ids: z.array(id),
+  artifact_ids: z
+    .array(id)
+    .refine((ids) => new Set(ids).size === ids.length, {
+      message: "Duplicate artifact_id in workflow artifact_ids",
+    }),
   execution: execution.nullable(),
   reason: s.nullable(),
   created_at: s,
