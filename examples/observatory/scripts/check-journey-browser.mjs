@@ -654,12 +654,22 @@ try {
     await waitForRenderIdle(small);
     const labelBounds = await small.locator('#journey-labels').evaluate(layer => {
       const bounds = element => { const box = element.getBoundingClientRect(); return { left: box.left, top: box.top, right: box.right, bottom: box.bottom }; };
-      return { layer: bounds(layer), labels: [...layer.querySelectorAll('.journey-label')].filter(label => !label.hidden && getComputedStyle(label).display !== 'none').map(label => ({ name: label.getAttribute('aria-label'), ...bounds(label) })) };
+      return { layer: bounds(layer), labels: [...layer.querySelectorAll('.journey-label')].filter(label => !label.hidden && getComputedStyle(label).display !== 'none').map(label => ({ name: label.getAttribute('aria-label'), font_size_css: getComputedStyle(label).fontSize, ...bounds(label) })) };
     });
-    assert.ok(labelBounds.labels.length > 0, 'Portrait WebGL must retain visible room labels');
+    assert.ok(labelBounds.labels.length >= 2, 'Portrait WebGL must retain multiple visible room labels for separation checks');
     for (const label of labelBounds.labels) {
       const layer = labelBounds.layer;
+      assert.equal(label.font_size_css, '12px', `${label.name} must use the intended overview label type size`);
       assert.ok(label.left >= layer.left + 7 && label.right <= layer.right - 7 && label.top >= layer.top + 7 && label.bottom <= layer.bottom - 7, `${label.name} must fit within the portrait scene with its inset`);
+    }
+    const labelGaps = [];
+    for (let left = 0; left < labelBounds.labels.length; left++) {
+      for (let right = left + 1; right < labelBounds.labels.length; right++) {
+        const a = labelBounds.labels[left], b = labelBounds.labels[right];
+        const gap = Math.hypot(Math.max(a.left - b.right, b.left - a.right, 0), Math.max(a.top - b.bottom, b.top - a.bottom, 0));
+        assert.ok(gap >= 4, `${a.name} and ${b.name} must have at least a 4 px gap; measured ${gap} px`);
+        labelGaps.push(gap);
+      }
     }
     const dimensions = await small.evaluate(() => ({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
     assert.ok(dimensions.scroll <= dimensions.width + 1, 'Portrait viewport must not clip into horizontal document overflow');
@@ -669,7 +679,7 @@ try {
     assert.equal(await small.evaluate(() => document.activeElement.id), 'open-events');
     await screenshot(small, 'journey-portrait-reduced-motion');
     await portrait.close(); activePage = page;
-    return { visible_room_labels: labelBounds.labels.length, label_bounds: labelBounds, viewport: { width: 390, height: 844 } };
+    return { visible_room_labels: labelBounds.labels.length, minimum_label_gap_css: Math.min(...labelGaps), label_bounds: labelBounds, viewport: { width: 390, height: 844 } };
   });
 
   await check('no unhandled page errors or outbound service requests', async () => {

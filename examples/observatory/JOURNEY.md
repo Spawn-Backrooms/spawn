@@ -35,6 +35,8 @@ The initial checkpoint exposes only four inputs: source image, edit mask, brief 
 
 The restoration comparison displays the current task's exact source, mask and candidate with descriptions, revision and complete digest. A deep link to an earlier candidate continues to inspect that candidate even when a newer candidate is current. It cannot silently substitute the accepted revision.
 
+Candidate captions and image descriptions remain neutral at every checkpoint. Human decisions appear separately as retained evidence for the exact revision; selecting source footage does not establish its approval. The original corpus and exported source metadata remain unchanged.
+
 The artifact dialog displays PNG, the pinned silent VP9 WebM corpus, escaped JSON and WebVTT. Video has native keyboard-operable controls, captions and a readable caption transcript. Exact source and derived artifact links match ID, revision and digest. Specialist contribution, integrated board/animatic and final teaser remain separate records.
 
 Only an available, inspect-permitted artifact in the current branded fixture session may load. The loader checks exact pinned metadata, same-origin fixed paths, no redirects, MIME, declared and streamed bytes, raw SHA-256 and supported media structure. PNG dimensions/chunk CRCs, VP9 dimensions/duration and UTF-8 text are checked before creating a preview. This fixture adapter permits at most 256 KiB per artifact, 64 KiB text, 512 pixels per side and ten seconds of video. It is deliberately limited to the immutable public corpus; it is not the future general media service.
@@ -52,6 +54,8 @@ The atlas is an exact 77,598-byte copy of `backrooms/catalogue/bull-atlas.v1.jso
 Routes preserve scenario, cursor, room, zone, port, task, artifact, comparison and interior selection. Selection is validated against the current shared projection on reload and Back/Forward. Future or unknown artifacts are unavailable rather than loaded from the full corpus. Export state writes a local JSON projection with explicit fixture mode, the scenario/cursor and exact selection. It produces no native effect.
 
 The spatial renderer uses pinned local Three.js r180 and on-demand rendering, with static geometry batched by material and bounded pixel ratio. Only current directed exchange records between visible fixture room refs create routes. No animation claims throughput, completed work or payments. The abstract SVG diagram uses its own explicit layout; it does not stretch the original four-building projection onto new identities. Complete inspection is available through DOM controls independently of either graphic.
+
+The diagram preserves reciprocal requests and returns as separate directed connections. Overview room labels stay within the scene viewport, while entered workspaces reveal their functional zones and local port labels.
 
 ## Verification and reproduction
 
