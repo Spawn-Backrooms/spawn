@@ -383,6 +383,9 @@ function webp(bytes: Uint8Array): Measurement {
   let count = 0;
   let canvas: { width: number; height: number } | undefined;
   let frame: { width: number; height: number } | undefined;
+  let alpha = false;
+  let alphaChunks = 0;
+  let frameType = "";
   while (offset < bytes.length) {
     requireValue(++count <= 4096 && offset + 8 <= bytes.length);
     const type = ascii(bytes, offset, 4);
@@ -398,6 +401,7 @@ function webp(bytes: Uint8Array): Measurement {
     );
     if (type === "VP8X") {
       requireValue(count === 1 && length === 10 && !canvas);
+      alpha = (bytes[start] & 0x10) !== 0;
       requireValue(
         !(bytes[start] & 0x02),
         "SOCIAL_MEDIA_ANIMATED_IMAGE_UNSUPPORTED",
@@ -412,8 +416,13 @@ function webp(bytes: Uint8Array): Measurement {
       const u24 = (at: number) =>
         bytes[at] | (bytes[at + 1] << 8) | (bytes[at + 2] << 16);
       canvas = imageDimensions(u24(start + 4) + 1, u24(start + 7) + 1);
+    } else if (type === "ALPH") {
+      // Alpha data belongs to an extended lossy image, once, before its frame.
+      requireValue(canvas && alpha && !frame && alphaChunks === 0);
+      alphaChunks++;
     } else if (type === "VP8 ") {
       requireValue(!frame && length > 10);
+      frameType = type;
       const tag =
         bytes[start] | (bytes[start + 1] << 8) | (bytes[start + 2] << 16);
       requireValue(
@@ -431,6 +440,7 @@ function webp(bytes: Uint8Array): Measurement {
       );
     } else if (type === "VP8L") {
       requireValue(!frame && length > 5 && bytes[start] === 0x2f);
+      frameType = type;
       const bits = view.getUint32(start + 1, true);
       requireValue(bits >>> 29 === 0);
       frame = imageDimensions(
@@ -441,6 +451,8 @@ function webp(bytes: Uint8Array): Measurement {
     offset = end + (length & 1);
   }
   requireValue(frame && offset === bytes.length);
+  requireValue(alphaChunks === 0 || frameType === "VP8 ");
+  requireValue(!alpha || alphaChunks === 1 || frameType === "VP8L");
   requireValue(
     !canvas || (canvas.width === frame.width && canvas.height === frame.height),
   );
