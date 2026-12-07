@@ -62,6 +62,9 @@ test('prepareModelRequest rejects falsy, non-object, and extended provider overr
     deferred: undefined,
     maxTokens: 256,
     temperature: 0,
+    transport: 'auto',
+    sessionId: 'native_session',
+    signal: new AbortController().signal,
   });
   assert.equal(valid.call_site, 'root/agent');
 
@@ -80,6 +83,9 @@ test('prepareModelRequest rejects falsy, non-object, and extended provider overr
     { onProviderStreamEvent: () => {} },
     { metadata: { trace: '1' } },
     { thinkingBudgets: { high: 1024 } },
+    { maxRetries: 99 },
+    { transport: 'websocket' },
+    { futureOverride: true },
   ];
   for (const options of rejectedOptions) {
     await assert.rejects(
