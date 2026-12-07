@@ -124,6 +124,16 @@ test("catalogue with a ligature duplicate name fails", () => {
   assert.match(result.stderr, /the name "ﬃ-04" is already used/);
 });
 
+test("catalogue with a final-sigma duplicate name fails", () => {
+  const result = runChecker((catalogue) => {
+    catalogue.templates[0].name = "ΟΣ-04";
+    const copy = { ...catalogue.templates[0], seed_id: "vesper-99", name: "οσ-04" };
+    catalogue.templates.push(copy);
+  });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /the name "οσ-04" is already used/);
+});
+
 test("catalogue with a duplicate name padded with whitespace fails", () => {
   const result = runChecker((catalogue) => {
     const copy = { ...catalogue.templates[0], seed_id: "vesper-99", name: "  vesper-04  " };
