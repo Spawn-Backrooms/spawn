@@ -14,6 +14,34 @@ function unique(values: readonly string[], code: string): void {
   assert(new Set(values).size === values.length, code, 422);
 }
 
+const DUPLICATE_REFERENCE_CODES: Record<string, string> = {
+  model_ids: "RESEARCH_DUPLICATE_MODEL_REFERENCE",
+  tool_ids: "RESEARCH_DUPLICATE_TOOL_REFERENCE",
+  condition_ids: "RESEARCH_DUPLICATE_CONTROL_REFERENCE",
+};
+
+/**
+ * The preregistration schema rejects duplicate reference ids at parse time,
+ * so the domain `unique(...)` checks below never see them. Translate that
+ * parse failure back to the specific 422 code the domain validator would
+ * have raised, instead of the generic plan/record code. Only maps when
+ * every issue is a duplicate-reference issue, so mixed failures keep the
+ * generic code exactly as before.
+ */
+function duplicateReferenceCode(
+  issues: readonly { code: string; message: string }[],
+): string | undefined {
+  let found: string | undefined;
+  for (const issue of issues) {
+    if (issue.code !== "custom") return undefined;
+    const match = /^Duplicate (model_ids|tool_ids|condition_ids) in (conditions|controls)$/
+      .exec(issue.message);
+    if (!match) return undefined;
+    found ??= DUPLICATE_REFERENCE_CODES[match[1]!];
+  }
+  return found;
+}
+
 function sameMembers(actual: readonly string[], expected: readonly string[]): boolean {
   const expectedSet = new Set(expected);
   return actual.length === expected.length && new Set(actual).size === actual.length &&
@@ -39,7 +67,12 @@ function bounded(value: unknown): void {
 export function validateResearchPreregistration(value: unknown): ResearchPreregistration {
   bounded(value);
   const parsed = researchPreregistration.safeParse(value);
-  assert(parsed.success, "RESEARCH_PREREGISTRATION_INVALID", 422);
+  if (!parsed.success) {
+    throw new DomainError(
+      duplicateReferenceCode(parsed.error.issues) ?? "RESEARCH_PREREGISTRATION_INVALID",
+      422,
+    );
+  }
   const plan = parsed.data;
   bounded(plan);
   for (const [kind, values] of [
@@ -138,7 +171,12 @@ export function validateResearchExperimentRecord(
   const resolvedOptions = readValidationOptions(options);
   bounded(value);
   const parsed = researchExperimentRecord.safeParse(value);
-  assert(parsed.success, "RESEARCH_RECORD_INVALID", 422);
+  if (!parsed.success) {
+    throw new DomainError(
+      duplicateReferenceCode(parsed.error.issues) ?? "RESEARCH_RECORD_INVALID",
+      422,
+    );
+  }
   const record = parsed.data;
   bounded(record);
   const plan = validateResearchPreregistration(record.preregistration);
