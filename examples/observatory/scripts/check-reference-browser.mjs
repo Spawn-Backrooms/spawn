@@ -123,6 +123,28 @@ try {
       assert.equal(value.frame.camera.fov, scene.cameras[view].fov); await screenshot(page, `reference-3d-${view}`); result.push(value.frame);
     } return result;
   });
+  await check('desktop candidate stage centers the constrained fixed-aspect frame', async () => {
+    const current = await state(page), view = current.view;
+    assert.equal(current.mode, 'candidate'); await rendered(page, view);
+    const layout = await page.evaluate(() => {
+      const pane = document.getElementById('candidate-pane'), stage = document.getElementById('candidate-stage');
+      const frame = pane.getBoundingClientRect(), image = stage.getBoundingClientRect();
+      const canvas = stage.querySelector('canvas').getBoundingClientRect(), style = getComputedStyle(pane);
+      const left = frame.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+      const right = frame.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+      return { availableWidth: right - left, leftSpace: image.left - left, rightSpace: right - image.right,
+        stage: { width: image.width, height: image.height }, canvas: { width: canvas.width, height: canvas.height, center: canvas.left + canvas.width / 2 },
+        paneCenter: (left + right) / 2 };
+    });
+    assert.ok(layout.availableWidth - layout.stage.width > 20, 'The desktop fixture must exercise a height-constrained stage with horizontal free space');
+    assert.ok(layout.leftSpace >= 0 && layout.rightSpace >= 0, 'The candidate stage must stay inside its frame');
+    assert.ok(Math.abs(layout.leftSpace - layout.rightSpace) <= 1, `Candidate margins must be centered: ${JSON.stringify(layout)}`);
+    assert.ok(Math.abs(layout.stage.width / layout.stage.height - 16 / 9) < 0.001, 'Centering must preserve the constrained 16:9 stage');
+    assert.ok(Math.abs(layout.canvas.center - layout.paneCenter) <= 1, 'The actual canvas must share the frame center');
+    assert.ok(Math.abs(layout.canvas.width - layout.stage.width) <= 1 && Math.abs(layout.canvas.height - layout.stage.height) <= 1, 'The canvas must fit the centered stage without stretching');
+    assert.equal((await stats(page)).frame.camera.aspect, scene.cameras[view].aspect);
+    return layout;
+  });
   await check('world and room comparisons retain unchanged approved references beside actual geometry', async () => {
     await page.locator('button[data-mode="compare"]').click();
     for (const view of ['world', 'room']) {

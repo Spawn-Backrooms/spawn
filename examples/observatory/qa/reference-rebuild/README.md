@@ -45,7 +45,7 @@ The focused suite has **42 passing tests** on the reconstructed acceptance sourc
 
 ## Browser qualification
 
-The additive `reference-browser` workflow uses pinned Playwright 1.62.1, full Chromium, and the exact PR head. It captures four fixed-camera 3D views, room/world comparisons, exported-proof display, keyboard/reset/layer behavior, genuine cached Back and independent reload in both renderer modes, portrait reduced motion, WebGL-unavailable/context-loss fallback, and refusal of corrupt scene/model/reference/proof/entry-snapshot bytes. Missing browser execution or failed WebGL qualification remains a failure.
+The additive `reference-browser` workflow uses pinned Playwright 1.62.1, full Chromium, and the exact PR head. It captures four fixed-camera 3D views, room/world comparisons, exported-proof display, keyboard/reset/layer behavior, centered height-constrained candidate layout, genuine cached Back and independent reload in both renderer modes, portrait reduced motion, WebGL-unavailable/context-loss fallback, and refusal of corrupt scene/model/reference/proof/entry-snapshot bytes. Missing browser execution or failed WebGL qualification remains a failure.
 
 Cached-return qualification uses a separate local document-cache fixture and requires trusted native lifecycle events. Reload is exercised separately with the standard no-store preview. These observations do not claim that the private production host uses the same cache headers.
 

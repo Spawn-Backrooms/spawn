@@ -3,7 +3,7 @@
   "scope": "Exact immutable source and evidence bindings; no browser/GPU/visual approval implied",
   "id": "grain-cluster-r3",
   "renderInputDigest": "098ed0e8ab266bc35ca7cc506f6d249e6d4afd67964ce12714cc6790257999fb",
-  "browserInputDigest": "6e62bb39b868c24a1dadf10142d4290df1f0ccd131a41d9b6d7fb8662fce6ee1",
+  "browserInputDigest": "2e6e7129cabc2906be1b3dcb49685edc371e3d27c289d886f783b25ba043ac60",
   "cameraDigests": {
     "world": "324884b930cc4c6a2fa8a5d7a53eb168c26bed460c3c8a8450a5f97d2a9a2e06",
     "room": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
