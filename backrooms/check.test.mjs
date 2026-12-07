@@ -63,6 +63,20 @@ test("clean catalogue still passes", () => {
   assert.match(result.stdout, /6 rooms/);
 });
 
+test("catalogue with a duplicate key fails", () => {
+  const catalogue = readFileSync(join(here, "catalogue", "platform-rooms.v1.json"), "utf8");
+  // Duplicate "kind": the first value is bogus, the second valid. JSON.parse
+  // keeps only the last, so without the guard this catalogue passes while a
+  // first-wins reader sees a different room.
+  const text = catalogue.replace(
+    '"seed_id": "vesper-04",',
+    '"seed_id": "vesper-04",\n      "kind": "bogus",',
+  );
+  const result = runCheckerWithCatalogueText(text);
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /duplicate key "kind"/);
+});
+
 test("catalogue with a duplicate seed_id fails", () => {
   const result = runChecker((catalogue) => {
     const copy = { ...catalogue.templates[0], name: "VESPER-99" };
@@ -106,6 +120,34 @@ test("catalogue with a distinct new room passes", () => {
   });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /7 rooms/);
+});
+
+test("a proposal copying an example verbatim fails as already used", () => {
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-dup-example-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    cpSync(join(dir, "examples", "spool-21.json"), join(dir, "proposals", "spool-21.json"));
+    const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /"spool-21" is already used/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a proposal reusing an example room name fails as already used", () => {
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-dup-example-name-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    const template = JSON.parse(readFileSync(join(dir, "examples", "spool-21.json"), "utf8"));
+    template.seed_id = "spool-22";
+    writeFileSync(join(dir, "proposals", "spool-22.json"), JSON.stringify(template, null, 2));
+    const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /the name "SPOOL-21" is already used/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("catalogue with a wrong or missing schema_version fails", () => {
@@ -165,11 +207,58 @@ test("research rooms need at least one question", () => {
   assert.deepEqual(checkTemplate(researchTemplate(["Only one question?"]), "test", "proposed"), []);
 });
 
+test("output section headings must not repeat after trimming or NFC normalization", () => {
+  const template = researchTemplate(["Only one question?"]);
+  template.output_sections = ["Findings", " Findings ", "Café", "Café"];
+  const errors = checkTemplate(template, "test", "proposed");
+  assert.equal(errors.filter((error) => error.includes("must not repeat a section heading")).length, 2);
+  template.output_sections = ["Findings", "Appendix"];
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
 test("research questions must not repeat", () => {
   const errors = checkTemplate(researchTemplate(["Same question?", "Same question?"]), "test", "proposed");
   assert.ok(errors.some((error) => error.includes(".config.questions") && error.includes("without duplicates")));
   // Distinct questions still pass.
   assert.deepEqual(checkTemplate(researchTemplate(["First question?", "Second question?"]), "test", "proposed"), []);
+});
+
+test("research questions must not repeat after trimming", () => {
+  const errors = checkTemplate(researchTemplate(["What is X?", " What is X? "]), "test", "proposed");
+  assert.equal(errors.filter((error) => error.includes(".config.questions") && error.includes("without duplicates")).length, 1);
+  assert.deepEqual(checkTemplate(researchTemplate(["What is X?", "What is Y?"]), "test", "proposed"), []);
+});
+
+test("research questions must not repeat after NFC normalization", () => {
+  const errors = checkTemplate(researchTemplate(["Café?", "Café?"]), "test", "proposed");
+  assert.equal(errors.filter((error) => error.includes(".config.questions") && error.includes("without duplicates")).length, 1);
+});
+
+test("input_brief must contain at least one [placeholder]", () => {
+  const template = researchTemplate(["Only one question?"]);
+  template.input_brief = "Ask the question.";
+  const errors = checkTemplate(template, "test", "proposed");
+  assert.ok(errors.some((error) => error.includes(".input_brief") && error.includes("must contain at least one [placeholder]")));
+  template.input_brief = "Ask [question].";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
+test("a whitespace-only bracket is not a [placeholder]", () => {
+  const template = researchTemplate(["Only one question?"]);
+  template.input_brief = "Ask [ ].";
+  const errors = checkTemplate(template, "test", "proposed");
+  assert.ok(errors.some((error) => error.includes(".input_brief") && error.includes("must contain at least one [placeholder]")));
+  // A named field with surrounding spaces still counts.
+  template.input_brief = "Ask [ question ].";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
+test("a non-string input_brief reports only the type error", () => {
+  const template = researchTemplate(["Only one question?"]);
+  template.input_brief = 42;
+  const errors = checkTemplate(template, "test", "proposed");
+  assert.ok(errors.some((error) => error.includes(".input_brief") && error.includes("must be a string")));
+  assert.ok(!errors.some((error) => error.includes("must contain at least one [placeholder]")));
 });
 
 test("video rooms need at least one shot", () => {
@@ -460,14 +549,15 @@ test("the checker runs through a symlinked script", () => {
   }
 });
 
-test("a directory ending in .json inside proposals/ is ignored instead of throwing EISDIR", () => {
+test("a directory ending in .json inside proposals/ is reported instead of throwing EISDIR", () => {
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-dir-"));
   try {
     cpSync(here, dir, { recursive: true });
     mkdirSync(join(dir, "proposals", "nested.json"));
     const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /proposal file\(s\) are valid/);
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /proposals\/nested\.json: subdirectories are not checked/);
+    assert.doesNotMatch(result.stderr, /EISDIR/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -571,6 +661,7 @@ test("the checker runs through a symlinked directory alias", () => {
 test("fine-grained GitHub tokens and Bearer credentials are rejected like in mods/check.mjs", () => {
   for (const secret of [
     `github_pat_${"a".repeat(22)}_${"b".repeat(30)}`,
+    `${"ASIA"}${"ABCDEFGH23456789"}`,
     "Authorization: Bearer 0123456789abcdef",
     "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.payload1234567890",
   ]) {
@@ -599,6 +690,20 @@ test("an explicit proposal in an unrelated examples directory still gets proposa
     });
     assert.equal(result.status, 1, result.stdout);
     assert.match(result.stderr, /file name must be "spool-21\.json"/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a proposal nested in a subdirectory is reported instead of skipped", () => {
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-nested-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    mkdirSync(join(dir, "proposals", "nested"));
+    writeFileSync(join(dir, "proposals", "nested", "room.json"), "{}");
+    const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /proposals\/nested: subdirectories are not checked/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

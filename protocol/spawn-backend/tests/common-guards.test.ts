@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canonical, hash, noSecrets, remoteDomainError } from "../src/common";
+import { canonical, hash, noSecrets, publicErrorFields, remoteDomainError } from "../src/common";
 
 describe("common.ts guards", () => {
   it("noSecrets rejects hyphenated sk- API keys, RFC 6750 Bearer tokens, and non-string values", () => {
@@ -23,6 +23,7 @@ describe("common.ts guards", () => {
     expect(noSecrets(`token gho_${"c3".repeat(18)}`)).toBe(false);
     expect(noSecrets(`token github_pat_${"d4".repeat(14)}`)).toBe(false);
     expect(noSecrets(`key AKIA${"E5".repeat(8)}`)).toBe(false);
+    expect(noSecrets(`key ASIA${"E5".repeat(8)}`)).toBe(false);
     // Short lookalikes and ordinary prose still pass.
     expect(noSecrets("sk_live_short and ghp_short ids")).toBe(true);
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
@@ -36,6 +37,17 @@ describe("common.ts guards", () => {
     );
     expect(withoutDetails.code).toBe("BETA_TOKEN_REQUIRED");
     expect(withoutDetails.retryable).toBe(false);
+    expect(withoutDetails.envelope).toEqual({ retryable: true });
+    expect(publicErrorFields(withoutDetails)).toEqual({
+      message: "BETA_TOKEN_REQUIRED",
+      retryable: true,
+    });
+    const unflagged = remoteDomainError(
+      404,
+      { code: "NOT_FOUND" },
+      "REMOTE_ERROR",
+    );
+    expect(unflagged.envelope).toBeUndefined();
 
     const padded = remoteDomainError(
       402,

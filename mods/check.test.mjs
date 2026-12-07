@@ -71,6 +71,21 @@ test("rejects control characters in name and description", () => {
   }
 });
 
+test("rejects lone surrogates in name and description", () => {
+  for (const [field, value] of [["name", "Neon\ud800Karaoke"], ["description", "Bad \udc00 description"]]) {
+    const m = structuredClone(validStyle);
+    m[field] = value;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(`.${field}:`) && e.includes("no lone surrogates")),
+      `expected a lone-surrogate error for ${field}, got: ${JSON.stringify(errors)}`,
+    );
+  }
+  const m = structuredClone(validStyle);
+  m.name = "Neon \u{1F600} Karaoke";
+  assert.deepEqual(checkManifest(m), []);
+});
+
 for (const field of ["text_color", "highlight_color", "outline_color"]) {
   test(`rejects a one-element color array in ${field}`, () => {
     const m = structuredClone(validStyle);
@@ -359,6 +374,7 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
     `sk_live_${"a".repeat(24)}`,
     `rk_test_${"b".repeat(24)}`,
     `${"AKIA"}${"ABCDEFGH23456789"}`,
+    `${"ASIA"}${"ABCDEFGH23456789"}`,
   ]) {
     const manifest = structuredClone(validStyle);
     manifest.description = `Use ${secret}`;
@@ -418,6 +434,33 @@ test("CLI rejects a mod.json with invalid UTF-8 bytes instead of reading them as
     const good = spawnSync(process.execPath, [join(here, "check.mjs"), file], { encoding: "utf8" });
     assert.equal(good.status, 0, good.stderr);
     assert.match(good.stdout, /1 mod\(s\) are valid/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("CLI rejects duplicate JSON keys instead of validating only the last value", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mods-check-duplicate-keys-"));
+  try {
+    const modDir = join(dir, validStyle.id);
+    mkdirSync(modDir);
+    const file = join(modDir, "mod.json");
+    const duplicated = JSON.stringify(validStyle).replace(
+      '"kind":"caption-style"',
+      '"kind":"clip-recipe","kind":"caption-style"',
+    );
+    assert.notEqual(duplicated, JSON.stringify(validStyle));
+    writeFileSync(file, duplicated);
+    const bad = spawnSync(process.execPath, [join(here, "check.mjs"), file], { encoding: "utf8" });
+    assert.equal(bad.status, 1, bad.stdout);
+    assert.match(bad.stderr, /duplicate key "kind"/);
+
+    // Braces and quoted keys inside a string value are prose, not structure.
+    const prose = structuredClone(validStyle);
+    prose.description = 'Braces {"kind":1,"kind":2} in prose.';
+    writeFileSync(file, JSON.stringify(prose));
+    const good = spawnSync(process.execPath, [join(here, "check.mjs"), file], { encoding: "utf8" });
+    assert.equal(good.status, 0, good.stderr);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

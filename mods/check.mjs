@@ -24,7 +24,7 @@ const SECRET = [
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
-  /\bAKIA[0-9A-Z]{16}\b/,
+  /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
 ];
 
@@ -46,6 +46,11 @@ function text(errors, at, value, max) {
   // character (NUL, BEL, a newline) has no place in them and can corrupt
   // or spoof the listing they are rendered into.
   if (/[\u0000-\u001f\u007f-\u009f]/u.test(value)) errors.push(`${at}: no control characters`);
+  // A lone surrogate (JSON "\ud800") is not a Unicode scalar value: UTF-8
+  // encoding writes it as U+FFFD, so the catalogue would display a different
+  // name than the manifest was validated with, and distinct lone surrogates
+  // would collide on the same replacement character.
+  if (!value.isWellFormed()) errors.push(`${at}: no lone surrogates`);
   if (SECRET.some((p) => p.test(value))) errors.push(`${at}: looks like it contains a secret`);
 }
 
@@ -82,6 +87,37 @@ function clipRecipe(errors, at, c) {
     if (!["9:16", "1:1", "16:9"].includes(clip.aspect)) errors.push(`${where}.aspect: "9:16", "1:1" or "16:9"`);
     if (!["contain", "cover"].includes(clip.framing)) errors.push(`${where}.framing: "contain" or "cover"`);
   }
+}
+
+/** Parse a manifest, rejecting duplicate object keys at any depth.
+ * JSON.parse keeps only the last duplicate, so a manifest carrying two
+ * "kind" (or "id", or nested content) fields would be validated as the
+ * second value while a reader that keeps the first sees a different mod. */
+export function parseManifestJson(text) {
+  const value = JSON.parse(text);
+  const stack = [];
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      let end = i + 1;
+      while (text[end] !== '"') end += text[end] === "\\" ? 2 : 1;
+      const top = stack[stack.length - 1];
+      if (top?.object && top.expectingKey) {
+        const key = JSON.parse(text.slice(i, end + 1));
+        if (top.keys.has(key)) throw new Error(`duplicate key "${key}"`);
+        top.keys.add(key);
+        top.expectingKey = false;
+      }
+      i = end;
+    } else if (ch === "{") stack.push({ object: true, keys: new Set(), expectingKey: true });
+    else if (ch === "[") stack.push({ object: false });
+    else if (ch === "}" || ch === "]") stack.pop();
+    else if (ch === ",") {
+      const top = stack[stack.length - 1];
+      if (top?.object) top.expectingKey = true;
+    }
+  }
+  return value;
 }
 
 /** Validate one manifest object. Returns a list of problems (empty when valid). */
@@ -138,7 +174,7 @@ async function main() {
     }
     let manifest;
     // JSON text is UTF-8 (RFC 8259). A lossy decode would turn invalid bytes into U+FFFD and pass them.
-    try { manifest = JSON.parse(utf8.decode(await readFile(fullPath))); } catch (error) { errors.push(`${at}: not valid JSON (${error.message})`); continue; }
+    try { manifest = parseManifestJson(utf8.decode(await readFile(fullPath))); } catch (error) { errors.push(`${at}: not valid JSON (${error.message})`); continue; }
     errors.push(...checkManifest(manifest, at));
     // A non-object JSON value is already reported by checkManifest. The
     // field checks below assume an object and would throw on null/[]/42.

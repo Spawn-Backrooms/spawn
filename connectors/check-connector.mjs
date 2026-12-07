@@ -1,6 +1,6 @@
 /** Offline validator for SPAWN connector manifests (`spawn.connector-manifest.v1`). */
 import { constants } from 'node:fs';
-import { lstat, open, readdir, readFile } from 'node:fs/promises';
+import { lstat, open, readdir, readFile, stat as statPath } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -31,6 +31,7 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{12,}/,
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
+  /\bgithub_pat_[A-Za-z0-9_]{20,}/,
   /client_secret/i,
 ];
 
@@ -107,6 +108,7 @@ function validateRedirectUri(raw, loopbackMode) {
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
       throw new Error('redirect_uri_loopback_port_required');
     }
+    if (url.href !== raw) throw new Error('redirect_uri_non_canonical');
     return true;
   }
   throw new Error('redirect_uri_protocol_invalid');
@@ -132,6 +134,7 @@ export function validateConnectorManifest(manifest, allowedScopes) {
   if (typeof hostId !== 'string' || !/^[a-z0-9][a-z0-9-]{1,31}$/.test(hostId)) {
     throw new Error('host_id_invalid');
   }
+  assertNoSecrets(hostId, 'host_id_contains_secret');
 
   const displayName = assertBoundedString(
     readOwn(manifest, 'display_name', 'display_name_invalid'),
@@ -139,6 +142,7 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     80,
     'display_name_invalid',
   );
+  assertNoSecrets(displayName, 'display_name_contains_secret');
 
   const transport = readOwn(manifest, 'transport', 'transport_invalid');
   if (transport !== 'streamable_http' && transport !== 'stdio_bridge') {
@@ -158,6 +162,7 @@ export function validateConnectorManifest(manifest, allowedScopes) {
   ) {
     throw new Error('client_id_invalid');
   }
+  if (typeof clientId === 'string') assertNoSecrets(clientId, 'client_id_contains_secret');
 
   const loopbackMode = readOwn(manifest, 'loopback_port_mode', 'loopback_port_mode_invalid');
   if (loopbackMode !== 'none' && loopbackMode !== 'fixed' && loopbackMode !== 'rfc8252_ephemeral') {
@@ -177,6 +182,7 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     const uri = redirectUris[i];
     if (seenUris.has(uri)) throw new Error('redirect_uris_duplicate');
     seenUris.add(uri);
+    assertNoSecrets(uri, 'redirect_uri_contains_secret');
     if (validateRedirectUri(uri, loopbackMode)) loopbackCount += 1;
   }
   if ((loopbackMode === 'fixed' || loopbackMode === 'rfc8252_ephemeral') && loopbackCount === 0) {
@@ -214,6 +220,7 @@ export function validateConnectorManifest(manifest, allowedScopes) {
       120,
       'verified_host_version_invalid',
     );
+    assertNoSecrets(verifiedHostVersion, 'verified_host_version_contains_secret');
   }
   if (status === 'verified') {
     if (clientId === null) throw new Error('verified_requires_client_id');
@@ -242,9 +249,22 @@ export function validateConnectorManifest(manifest, allowedScopes) {
   } catch {
     throw new Error('docs_url_invalid');
   }
-  if (docsUrl.protocol !== 'https:' || docsUrl.username || docsUrl.password) {
+  if (
+    docsUrl.protocol !== 'https:' ||
+    docsUrl.username ||
+    docsUrl.password ||
+    docsUrl.href !== docsUrlRaw ||
+    !docsUrl.hostname ||
+    docsUrl.hostname === 'localhost' ||
+    docsUrl.hostname === 'localhost.' ||
+    docsUrl.hostname === '127.0.0.1' ||
+    docsUrl.hostname === '[::1]' ||
+    docsUrl.hostname.endsWith('.localhost') ||
+    docsUrl.hostname.endsWith('.invalid')
+  ) {
     throw new Error('docs_url_invalid');
   }
+  assertNoSecrets(docsUrlRaw, 'docs_url_contains_secret');
 
   return {
     host_id: hostId,
@@ -256,6 +276,38 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     scope_count: requestedScopes.length,
     status,
   };
+}
+
+/** Parse a manifest, rejecting duplicate object keys at any depth.
+ * JSON.parse keeps only the last duplicate, so a manifest carrying two
+ * "requested_scopes" fields would be validated as the second value while a
+ * reader that keeps the first sees different scopes. Same guard
+ * mods/check.mjs applies to mod manifests. */
+export function parseManifestJson(text) {
+  const value = JSON.parse(text);
+  const stack = [];
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      let end = i + 1;
+      while (text[end] !== '"') end += text[end] === '\\' ? 2 : 1;
+      const top = stack[stack.length - 1];
+      if (top?.object && top.expectingKey) {
+        const key = JSON.parse(text.slice(i, end + 1));
+        if (top.keys.has(key)) throw new Error(`duplicate key "${key}"`);
+        top.keys.add(key);
+        top.expectingKey = false;
+      }
+      i = end;
+    } else if (ch === '{') stack.push({ object: true, keys: new Set(), expectingKey: true });
+    else if (ch === '[') stack.push({ object: false });
+    else if (ch === '}' || ch === ']') stack.pop();
+    else if (ch === ',') {
+      const top = stack[stack.length - 1];
+      if (top?.object) top.expectingKey = true;
+    }
+  }
+  return value;
 }
 
 export async function readConnectorFileBounded(filePath) {
@@ -282,7 +334,7 @@ export async function readConnectorFileBounded(filePath) {
     }
     try {
       const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(slice);
-      return JSON.parse(text);
+      return parseManifestJson(text);
     } catch {
       throw new Error('invalid_json');
     }
@@ -295,17 +347,28 @@ async function discoverConnectorFiles(connectorsDir) {
   const entries = await readdir(connectorsDir, { withFileTypes: true });
   const files = [];
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-    if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
+    // A skipped host folder would let --all pass without checking it, so only
+    // a symlink to a regular file is skipped; a symlinked folder, a dangling
+    // link, or a non-file target (device, FIFO, ...) fails the scan.
+    if (entry.isSymbolicLink()) {
+      const target = await statPath(join(connectorsDir, entry.name)).catch(() => undefined);
+      if (target?.isFile()) continue;
+      throw new Error(`connector_entry_symlink:${entry.name}`);
+    }
+    if (!entry.isDirectory()) continue;
     const candidate =
       entry.name === 'template'
         ? join(connectorsDir, entry.name, 'connector.example.json')
         : join(connectorsDir, entry.name, 'connector.json');
+    let stat;
     try {
-      const stat = await lstat(candidate);
-      if (stat.isFile()) files.push(candidate);
+      stat = await lstat(candidate);
     } catch (err) {
-      if (err?.code !== 'ENOENT') throw err;
+      if (err?.code === 'ENOENT') throw new Error(`connector_manifest_missing:${entry.name}`);
+      throw err;
     }
+    if (!stat.isFile()) throw new Error(`connector_manifest_not_regular:${entry.name}`);
+    files.push(candidate);
   }
   return files;
 }

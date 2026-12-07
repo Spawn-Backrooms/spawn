@@ -91,7 +91,41 @@ export const config = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("research"),
-    questions: z.array(s),
+    questions: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1)
+          // Same 2048 cap backrooms/check.mjs enforces for templates —
+          // but that cap is UTF-8 *bytes* (TextEncoder), while Zod's
+          // .max() counts UTF-16 code units, so the byte refine below
+          // is what actually aligns the two for non-ASCII text.
+          .max(2048)
+          .refine((value) => new TextEncoder().encode(value).length <= 2048, {
+            message: "Question must be at most 2048 bytes",
+          }),
+      )
+      .min(1)
+      .max(16)
+      .superRefine((questions, ctx) => {
+        // Questions compare after NFC normalization, like shot ids:
+        // composed/decomposed spellings of the same question are one
+        // question, and backrooms/check.mjs rejects the same list
+        // (1-16, no duplicates) for templates.
+        const seen = new Set<string>();
+        for (let i = 0; i < questions.length; i++) {
+          const key = questions[i]!.normalize("NFC");
+          if (seen.has(key)) {
+            ctx.addIssue({
+              code: "custom",
+              path: [i],
+              message: "Duplicate question in questions",
+            });
+          }
+          seen.add(key);
+        }
+      }),
     citation_policy: z.literal("provided_sources_only"),
   }),
   z.object({
@@ -449,6 +483,18 @@ export const workflow = z.object({
   created_at: s,
   updated_at: s,
 }).superRefine((value, ctx) => {
+  const contextIds = new Set<string>();
+  for (let i = 0; i < value.context_snapshot.length; i++) {
+    const contextId = value.context_snapshot[i]!.context_id;
+    if (contextIds.has(contextId)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["context_snapshot", i, "context_id"],
+        message: "Duplicate context_id in context_snapshot",
+      });
+    }
+    contextIds.add(contextId);
+  }
   // A step runs by its role: role_snapshot is the roster the workflow
   // dispatches to, so a step naming a role outside the snapshot (never
   // assigned, or gone after the role left) has no agent to run it.
