@@ -243,7 +243,19 @@ export function validateConnectorManifest(manifest, allowedScopes) {
   } catch {
     throw new Error('docs_url_invalid');
   }
-  if (docsUrl.protocol !== 'https:' || docsUrl.username || docsUrl.password) {
+  if (
+    docsUrl.protocol !== 'https:' ||
+    docsUrl.username ||
+    docsUrl.password ||
+    docsUrl.href !== docsUrlRaw ||
+    !docsUrl.hostname ||
+    docsUrl.hostname === 'localhost' ||
+    docsUrl.hostname === 'localhost.' ||
+    docsUrl.hostname === '127.0.0.1' ||
+    docsUrl.hostname === '[::1]' ||
+    docsUrl.hostname.endsWith('.localhost') ||
+    docsUrl.hostname.endsWith('.invalid')
+  ) {
     throw new Error('docs_url_invalid');
   }
 
@@ -257,6 +269,38 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     scope_count: requestedScopes.length,
     status,
   };
+}
+
+/** Parse a manifest, rejecting duplicate object keys at any depth.
+ * JSON.parse keeps only the last duplicate, so a manifest carrying two
+ * "requested_scopes" fields would be validated as the second value while a
+ * reader that keeps the first sees different scopes. Same guard
+ * mods/check.mjs applies to mod manifests. */
+export function parseManifestJson(text) {
+  const value = JSON.parse(text);
+  const stack = [];
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      let end = i + 1;
+      while (text[end] !== '"') end += text[end] === '\\' ? 2 : 1;
+      const top = stack[stack.length - 1];
+      if (top?.object && top.expectingKey) {
+        const key = JSON.parse(text.slice(i, end + 1));
+        if (top.keys.has(key)) throw new Error(`duplicate key "${key}"`);
+        top.keys.add(key);
+        top.expectingKey = false;
+      }
+      i = end;
+    } else if (ch === '{') stack.push({ object: true, keys: new Set(), expectingKey: true });
+    else if (ch === '[') stack.push({ object: false });
+    else if (ch === '}' || ch === ']') stack.pop();
+    else if (ch === ',') {
+      const top = stack[stack.length - 1];
+      if (top?.object) top.expectingKey = true;
+    }
+  }
+  return value;
 }
 
 export async function readConnectorFileBounded(filePath) {
@@ -283,7 +327,7 @@ export async function readConnectorFileBounded(filePath) {
     }
     try {
       const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(slice);
-      return JSON.parse(text);
+      return parseManifestJson(text);
     } catch {
       throw new Error('invalid_json');
     }
@@ -296,12 +340,13 @@ async function discoverConnectorFiles(connectorsDir) {
   const entries = await readdir(connectorsDir, { withFileTypes: true });
   const files = [];
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-    // A skipped host folder would let --all pass without checking it, so a
-    // symlinked folder or a missing or non-regular manifest fails the scan.
+    // A skipped host folder would let --all pass without checking it, so only
+    // a symlink to a regular file is skipped; a symlinked folder, a dangling
+    // link, or a non-file target (device, FIFO, ...) fails the scan.
     if (entry.isSymbolicLink()) {
       const target = await statPath(join(connectorsDir, entry.name)).catch(() => undefined);
-      if (target?.isDirectory()) throw new Error(`connector_entry_symlink:${entry.name}`);
-      continue;
+      if (target?.isFile()) continue;
+      throw new Error(`connector_entry_symlink:${entry.name}`);
     }
     if (!entry.isDirectory()) continue;
     const candidate =

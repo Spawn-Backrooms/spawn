@@ -110,6 +110,29 @@ test('rejects client_secret, unknown keys, none/loopback mismatch, and unverifie
   );
 });
 
+test('rejects duplicate keys in connector manifests', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'spawn-connector-test-'));
+  try {
+    const dupPath = join(dir, 'dup.json');
+    // Duplicate "requested_scopes": the first asks for an unknown scope, the
+    // second is valid. JSON.parse keeps only the last, so without the guard
+    // this manifest validates while a first-wins reader sees a bogus scope.
+    const text = JSON.stringify(makeManifest(), null, 2).replace(
+      '"requested_scopes":',
+      '"requested_scopes": ["bogus:scope"],\n  "requested_scopes":',
+    );
+    writeFileSync(dupPath, text);
+    await assert.rejects(() => readConnectorFileBounded(dupPath), /invalid_json/);
+    // A manifest without duplicates still parses.
+    const validPath = join(dir, 'valid.json');
+    writeFileSync(validPath, JSON.stringify(makeManifest()));
+    const manifest = await readConnectorFileBounded(validPath);
+    assert.equal(manifest.host_id, 'example-agent');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('refuses symlinks, BOMs, and invalid UTF-8 files', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'spawn-connector-test-'));
   try {
@@ -185,6 +208,25 @@ test('--all fails on a host folder it would otherwise skip without checking', ()
   assert.equal(linkedFolder.status, 1, linkedFolder.stdout);
   assert.match(linkedFolder.stderr, /connector_entry_symlink:new-host/);
 
+  const danglingFolder = scanTree((connectors) => {
+    symlinkSync(join(connectors, 'gone'), join(connectors, 'new-host'));
+  });
+  assert.equal(danglingFolder.status, 1, danglingFolder.stdout);
+  assert.match(danglingFolder.stderr, /connector_entry_symlink:new-host/);
+
+  const deviceFolder = scanTree((connectors) => {
+    symlinkSync('/dev/null', join(connectors, 'new-host'));
+  });
+  assert.equal(deviceFolder.status, 1, deviceFolder.stdout);
+  assert.match(deviceFolder.stderr, /connector_entry_symlink:new-host/);
+
+  const fifoFolder = scanTree((connectors, root) => {
+    execFileSync('mkfifo', [join(root, 'pipe')]);
+    symlinkSync(join(root, 'pipe'), join(connectors, 'new-host'));
+  });
+  assert.equal(fifoFolder.status, 1, fifoFolder.stdout);
+  assert.match(fifoFolder.stderr, /connector_entry_symlink:new-host/);
+
   const linkedFile = scanTree((connectors, root) => {
     writeFileSync(join(root, 'shared.md'), '# shared\n');
     symlinkSync(join(root, 'shared.md'), join(connectors, 'README.md'));
@@ -217,6 +259,24 @@ test('rejects non-canonical loopback http redirect URIs and accepts canonical on
       () => validateConnectorManifest(makeManifest({ redirect_uris: [nonCanonical] }), ALLOWED_SCOPES),
       /redirect_uri_non_canonical/,
       nonCanonical,
+    );
+  }
+});
+
+test('rejects loopback, reserved and non-canonical docs_url values', () => {
+  for (const docs_url of [
+    'https://localhost/docs',
+    'https://localhost./docs',
+    'https://127.0.0.1/docs',
+    'https://[::1]/docs',
+    'https://foo.localhost/docs',
+    'https://foo.invalid/docs',
+    'https://example.com/a b',
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ docs_url }), ALLOWED_SCOPES),
+      /docs_url_invalid/,
+      docs_url,
     );
   }
 });
