@@ -221,6 +221,37 @@ test("a pre-acceptance supersede amends the genesis instead of bricking the reci
   expect(recipientLocalReuse(read())).toBe(HEX_D);
 });
 
+test("a pre-acceptance supersede followed by a retraction of the replacement blocks the replacement pin", async () => {
+  const { port, read } = memoryPort(initialRecipientState(HEX_A, [PIN_A]));
+  await expect(
+    applyRecipientCommand(port, SCOPE, correctionCmd("notice-1", PIN_A, "superseded", PIN_B)),
+  ).resolves.toEqual({ state: "correction_recorded", quarantined: true });
+  expect(read().epoch).toBe(1);
+  expect(read().initialSources).toEqual([PIN_B]);
+  // The replacement is now part of the amended genesis, so it must be known
+  // alongside the original pin: otherwise a correction targeting it is
+  // refused as unrelated and the pin can never be blocked.
+  expect(read().known).toEqual([PIN_A, PIN_B]);
+
+  // Retracting the replacement before any review must succeed and block it.
+  await expect(
+    applyRecipientCommand(port, SCOPE, correctionCmd("notice-2", PIN_B, "retracted", null)),
+  ).resolves.toEqual({ state: "correction_recorded", quarantined: true });
+  expect(read().epoch).toBe(2);
+  expect(read().initialSources).toEqual([]);
+  expect(read().blocked).toEqual([PIN_A, PIN_B]);
+
+  // A review with the retracted pin must not pass the genesis guard.
+  await expect(
+    applyRecipientCommand(port, SCOPE, reviewCmd("review-1", HEX_A, 2, [PIN_B])),
+  ).resolves.toEqual({ state: "refused", reason: "invalid" });
+  // Nothing is pending, so there is nothing to accept.
+  await expect(
+    applyRecipientCommand(port, SCOPE, acceptCmd("accept-1", HEX_A, 2, HEX_D)),
+  ).resolves.toEqual({ state: "refused", reason: "stale" });
+  expect(recipientLocalReuse(read())).toBeNull();
+});
+
 test("a pre-acceptance retraction of one genesis source leaves the rest reviewable", async () => {
   const { port, read } = memoryPort(initialRecipientState(HEX_A, [PIN_A, PIN_B]));
   await expect(

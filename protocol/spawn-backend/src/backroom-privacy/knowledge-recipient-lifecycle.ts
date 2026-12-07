@@ -155,12 +155,20 @@ function transition(state: RecipientState, c: RecipientCommand): RecipientTransi
   // recipient. Post-acceptance the genesis guard is off and initialSources is never read
   // (active comes from the accepted sources), so no update is needed there.
   let initialSources = state.initialSources;
+  let known = state.known;
   if (!state.accepted && intersects(state.initialSources,[c.target])) {
-    initialSources = c.correction === "superseded" && c.replacement
-      ? union(state.initialSources.filter((pin) => pinKey(pin) !== pinKey(c.target)), [c.replacement])
-      : state.initialSources.filter((pin) => pinKey(pin) !== pinKey(c.target));
+    if (c.correction === "superseded" && c.replacement) {
+      initialSources = union(state.initialSources.filter((pin) => pinKey(pin) !== pinKey(c.target)), [c.replacement]);
+      // The replacement is now part of the amended genesis, so it must also be
+      // known: otherwise a later correction retracting it is refused as
+      // unrelated, the pin is never blocked, and a review with it passes the
+      // genesis guard and can be accepted with a retracted pin.
+      known = union(state.known, [c.replacement]);
+    } else {
+      initialSources = state.initialSources.filter((pin) => pinKey(pin) !== pinKey(c.target));
+    }
   }
-  const next = { ...state, blocked, initialSources, epoch: state.epoch + (newlyAffected ? 1 : 0), pending: newlyAffected ? null : state.pending };
+  const next = { ...state, blocked, initialSources, known, epoch: state.epoch + (newlyAffected ? 1 : 0), pending: newlyAffected ? null : state.pending };
   return { next, reply: { state: "correction_recorded", quarantined: recipientLocalReuse(next) === null } };
 }
 /** The durable port owns the original, not this process. Lost acknowledgements
