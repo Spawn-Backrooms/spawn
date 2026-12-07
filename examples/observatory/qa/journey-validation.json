@@ -1,0 +1,60 @@
+{
+  "format": "observatory-journey-validation/v1",
+  "status": "PASS_LOCAL",
+  "baseline_commit": "d8f3283f03e8c7916e8c6e75a7c6bd3b65037089",
+  "package_version": "0.3.0",
+  "command": "node scripts/check.mjs --write-report",
+  "node": "v24.22.3",
+  "tests": {
+    "journey_data": 24,
+    "journey_atlas": 4,
+    "journey_layout": 6,
+    "previous_contract_fixture_ownership": 81,
+    "coverage": 37,
+    "source_geometry": 36,
+    "http_model": 5,
+    "total": 193
+  },
+  "delivery": {
+    "fixture": {
+      "mode": "fixture",
+      "files": 22,
+      "artifact_count": 19,
+      "scenario_count": 8,
+      "bytes": 1310541
+    },
+    "atlas": {
+      "blueprints": 100,
+      "stages": 325,
+      "requests": 101,
+      "bytes": 77598
+    },
+    "places": 5,
+    "representation": "proposed-fixture-architecture",
+    "browser": "Separate real-browser qualification required"
+  },
+  "coverage": {
+    "sources": 9,
+    "records": 681,
+    "relations": 47,
+    "owned_gaps": 10
+  },
+  "review_receipts": [
+    "qa/journey-boundary-review.json",
+    "qa/journey-domain-review.json"
+  ],
+  "browser": {
+    "status": "PENDING_HOSTED_QUALIFICATION",
+    "runner": "scripts/check-journey-browser.mjs",
+    "playwright": "1.62.1",
+    "local_launch": "Blocked by environment: process_singleton_posix socket() failed: Operation not permitted",
+    "scope": "Hosted headless Chromium, software WebGL, viewport emulation; no physical GPU/mobile/native qualification"
+  },
+  "remaining": [
+    "Production architectural family assets and approved bindings (#843)",
+    "Whole-world interiors and general media adapters (#849)",
+    "Authoritative campus/membership/topic/role/facility and live-source exports (#826/#830)",
+    "Physical-device, assistive-technology and composed-native acceptance (#851/#853/#861)",
+    "Native actions, ownership/adoption and release (#827/#856/#864)"
+  ]
+}

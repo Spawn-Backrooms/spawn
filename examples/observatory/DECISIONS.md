@@ -43,8 +43,13 @@ Current owner direction and verified existing domain contracts govern implementa
 | historical-counts-balances-and-escrow | superseded | [#826](https://github.com/Spawn-Backrooms/spawn/issues/826) | Decorative instances, random demo balances and a universal escrow stage establish neither installed rooms nor source-owned economic lifecycles. |
 | production-gate-claims | unresolved | [#843](https://github.com/Spawn-Backrooms/spawn/issues/843) | Imported PASSED/READY labels are source assertions. No pack Gate 1/2 acceptance receipt or finished GLB/KTX2/WASM delivery establishes the claimed passes. |
 | original-brief-section-map | unresolved | [#826](https://github.com/Spawn-Backrooms/spawn/issues/826) | The public programme maps the intended requirements to issues, but the original fourteen-section brief is not reproduced here. Do not invent section names or assert a fresh line-by-line re-audit. |
+| fixture-cutaway-representation | proposed | [#843](https://github.com/Spawn-Backrooms/spawn/issues/843) | Mount five existing synthetic places through a separate cutaway recipe; preserve the original masters and unresolved production/campus bindings. |
 
 ## Requirement coverage and honest closure
+
+### Fixture presentation increment
+
+The five-place [journey interface](JOURNEY.md) mounts the retained fixture through shared state and exact artifact identities. Its `creative-cutaway/v1` layout is a proposed representation under #843, with the original masters retained separately. It does not assign campus membership, install rooms or establish production asset acceptance. Every represented room joins its existing `creative-place:*` coverage record; the display copies introduce no new world-place census records. The complete atlas inspector preserves all three-, four- and five-stage definitions. Local conformance and source review are retained separately from exact-head browser qualification.
 
 The decisions cover persistent identities; stable world/neighborhood/room/artifact navigation; five lenses and Explore/Replay/Simulate modes; all five interior zones and variable workflow lengths; participant and human decision evidence; exact artifact continuity; economic reconciliation; reusable methods; scope and disclosure; accessible input; measured scale; saved views/composition; operating diagnostics; ownership and release. The public [programme #818](https://github.com/Spawn-Backrooms/spawn/issues/818) supplies the detailed requirements-to-issue matrix.
 

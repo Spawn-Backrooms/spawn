@@ -2,7 +2,7 @@
   "status": "PASS",
   "scope": "Committed distribution; no browser or GPU verification",
   "syntax": {
-    "modulesChecked": 36
+    "modulesChecked": 50
   },
   "localReferences": {
     "htmlIds": 60,
@@ -11,8 +11,8 @@
       "demo-detail",
       "play-label"
     ],
-    "moduleImports": 31,
-    "assets": 7
+    "moduleImports": 46,
+    "assets": 8
   },
   "asset": {
     "bytes": 21328124,
@@ -394,9 +394,9 @@
     "evidence": "Local source consistency and ownership only; no live-world, service or rendering qualification."
   },
   "ownership": {
-    "classified_files": 207,
-    "path_rules": 24,
-    "decisions": 31,
+    "classified_files": 247,
+    "path_rules": 25,
+    "decisions": 32,
     "unresolved": 9,
     "baseline_files": 148,
     "baseline_commit": "edb8cf250ac7003b630d1f606ce3bcce4937f767",
@@ -617,6 +617,29 @@
       "output_sha256": "sha256:5a1370a0bd7b7920c09740bf97cf10bdf9c1b27a61474837381abc85a3453ccd",
       "passed": true
     }
+  },
+  "journey": {
+    "fixture": {
+      "mode": "fixture",
+      "files": 22,
+      "artifact_count": 19,
+      "scenario_count": 8,
+      "bytes": 1310541
+    },
+    "atlas": {
+      "blueprints": 100,
+      "stages": 325,
+      "requests": 101,
+      "bytes": 77598
+    },
+    "places": 5,
+    "representation": "proposed-fixture-architecture",
+    "browser": "Separate real-browser qualification required"
+  },
+  "journeyTests": {
+    "tests": 34,
+    "result": "PASS",
+    "scope": "Pinned browser delivery, current-cursor media access, complete atlas and proposed layout; browser interaction qualified separately"
   },
   "worldContractTests": {
     "tests": 81,

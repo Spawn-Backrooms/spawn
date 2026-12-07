@@ -12,6 +12,7 @@ import { checkWorldCoverage } from './check-world-coverage.mjs';
 import { checkOwnership } from './check-ownership.mjs';
 import { checkWorldContract } from './check-world-contract.mjs';
 import { checkCreativeFixture } from './check-creative-fixture.mjs';
+import { checkJourney } from './check-journey.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const web = path.join(root, 'web');
@@ -267,6 +268,12 @@ report.worldCoverage = await checkWorldCoverage();
 report.ownership = await checkOwnership();
 report.worldContract = await checkWorldContract();
 report.creativeFixture = checkCreativeFixture();
+report.journey = await checkJourney();
+const journeyTests = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...['check-journey-data.test.mjs', 'check-journey-atlas.test.mjs', 'check-journey-layout.test.mjs'].map(name => path.join(root, 'scripts', name))], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+assert.equal(journeyTests.status, 0, `Journey delivery, preview, atlas and layout tests:\n${journeyTests.stdout}\n${journeyTests.stderr}`);
+const journeyTestCount = Number(journeyTests.stdout.match(/^# tests (\d+)$/m)?.[1]);
+assert.ok(journeyTestCount > 0, 'Journey tests executed');
+report.journeyTests = { tests: journeyTestCount, result: 'PASS', scope: 'Pinned browser delivery, current-cursor media access, complete atlas and proposed layout; browser interaction qualified separately' };
 const worldTests = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...['check-world-contract.test.mjs', 'check-ownership.test.mjs', 'check-creative-fixture.test.mjs'].map(name => path.join(root, 'scripts', name))], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
 assert.equal(worldTests.status, 0, `World contract, ownership and fixture tests:\n${worldTests.stdout}\n${worldTests.stderr}`);
 const worldTestCount = Number(worldTests.stdout.match(/^# tests (\d+)$/m)?.[1]);
@@ -293,5 +300,6 @@ console.log(`PASS: ${triangles.toLocaleString('en-US')} triangles, ${anchors} an
 console.log(`PASS: ${report.productionPack.preservedFiles} preserved production-pack files, ${report.productionPack.proposedAssets} asset proposals, ${report.productionPack.deliveredMasters} delivered master bindings and ${contractTestCount} reference/geometry regression tests.`);
 console.log(`PASS: source-pinned whole-world coverage and ${coverageTestCount} coverage regression tests.`);
 console.log(`PASS: shared world contract, package ownership and complete creative fixture with ${worldTestCount} regression tests.`);
+console.log(`PASS: five-place journey delivery, media boundaries, full atlas and proposed layout with ${journeyTestCount} regression tests.`);
 console.log('No browser, GPU, touch-device or live-economic behavior is asserted by these checks.');
 if (process.argv.includes('--write-report')) console.log('Wrote qa/package-validation.json');

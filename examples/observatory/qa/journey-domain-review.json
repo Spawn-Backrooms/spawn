@@ -1,0 +1,122 @@
+{
+  "schema_version": "observatory-journey-domain-review/v1",
+  "status": "pass",
+  "base_commit": "d8f3283f03e8c7916e8c6e75a7c6bd3b65037089",
+  "reviewer": {
+    "agent": "creative_fixture",
+    "independence": "App, atlas, scene and layout were authored by other agents. This reviewer authored the fixture/media loader and delivery work; those components are outside this independent review.",
+    "authored_components_excluded": [
+      "web/journey/fixture.js",
+      "web/journey/media.js",
+      "scripts/prepare-journey.mjs",
+      "scripts/check-journey-data.test.mjs",
+      "web/fixtures/creative-work-v1/**"
+    ]
+  },
+  "evidence_level": "independent-source-review-and-targeted-non-browser-probes",
+  "scope": {
+    "files": [
+      "web/journey/app.js",
+      "web/journey/atlas.js",
+      "web/journey/scene.js",
+      "web/journey/layout.js"
+    ],
+    "domain": "Public synthetic creative journey only; original task/artifact/review references, source and candidate selection, current-record scene filtering, resource lifecycle and atlas definitions.",
+    "browser_executed": false,
+    "visual_pass": false,
+    "hardware_gpu_qualification": false,
+    "broad_test_suites_rerun": false
+  },
+  "reviewed_files": {
+    "web/journey/app.js": {
+      "sha256": "sha256:399a9c08d2c14691f8b4c72dcc847d5d5a75710810fb015aa88aa29b8a1d753e",
+      "bytes": 47719
+    },
+    "web/journey/atlas.js": {
+      "sha256": "sha256:deaa3eadb64263c7c5979b05685f07d9ce26e6616e25a3412376d13ca08eab1b",
+      "bytes": 2246
+    },
+    "web/journey/scene.js": {
+      "sha256": "sha256:a80c4b5acb47d0493905b69477b910ebf5af9f265a01dab76d46c310f02db6e4",
+      "bytes": 35112
+    },
+    "web/journey/layout.js": {
+      "sha256": "sha256:6e1619a41b16895fa80a52ac59cf1c37e3e2f9bc3fd7f7dfa90ea0efa6d2babb",
+      "bytes": 9032
+    }
+  },
+  "resolved_findings": [
+    {
+      "id": "comparison-deeplink-candidate-substitution",
+      "verification": "restoreRoute opens comparison only when the requested artifact equals the current candidate; older candidate links remain exact artifact previews."
+    },
+    {
+      "id": "method-source-access-misattribution",
+      "verification": "Room source_live_access is shown before source_access; fixture-wide release cards use the release own live_source_access_required and inherited_authority fields."
+    },
+    {
+      "id": "accepted-audit-output-omitted",
+      "verification": "Current task output links include payload.artifact_id, which binds the accepted coverage-audit artifact at success cursor 4."
+    },
+    {
+      "id": "room-and-task-review-context",
+      "verification": "The pane explicitly labels room-related decisions and separately displays selected task identity and review status, preserving not_required for the coverage audit."
+    },
+    {
+      "id": "clips-source-range-context",
+      "verification": "The CLIPS task displays selected and permitted source ranges and a link to the retained source artifact. The actual fixture ranges are 2000–5000 ms selected inside 1000–5000 ms permitted."
+    },
+    {
+      "id": "foreign-room-alias-and-duplicate-admission",
+      "verification": "selectJourneyRooms now requires canonical source/kind/ID, matching room identity, available synthetic fixture evidence and explicit non-installation. Foreign aliases cannot shadow a canonical place; duplicate valid canonical claims omit it. The original spoof probe was independently rerun."
+    },
+    {
+      "id": "partial-scene-initialization-cleanup",
+      "verification": "Source inspection confirms cleanup is registered immediately after renderer allocation and upgraded to complete dispose before listeners/observer installation. Factory failure invokes the registered cleanup before propagating. No runtime fault-injection or visual claim is made."
+    }
+  ],
+  "open_findings": [],
+  "targeted_probes": {
+    "room_admission": {
+      "passed": 8,
+      "failed": 0,
+      "cases": [
+        "canonical fixture retained",
+        "foreign source with same local ID rejected",
+        "foreign duplicate cannot shadow canonical",
+        "unavailable room rejected",
+        "observed evidence promotion rejected",
+        "installed room rejected",
+        "identity mismatch rejected",
+        "conflicting canonical duplicate omitted"
+      ]
+    },
+    "exchange_filter": {
+      "passed": 9,
+      "failed": 0,
+      "method": "Executed the current scene updateRoutes eligibility expression without creating WebGL.",
+      "cases": [
+        "canonical exchange retained",
+        "foreign edge source rejected",
+        "foreign endpoint source rejected",
+        "wrong endpoint kind rejected",
+        "unavailable edge rejected",
+        "observed evidence promotion rejected",
+        "non-exchange relation rejected",
+        "omitted current endpoint rejected",
+        "success final view retains exactly four observed exchange edges"
+      ]
+    }
+  },
+  "source_observations": [
+    "Scene visibility, picking and selection are restricted to admitted current rooms; edges join full source/kind/ID endpoint references. Non-exchange lineage and dependencies remain separate domain records.",
+    "The fixed proposed layout has five rooms, twenty-five functional zones and twenty port anchors. It asserts no native installation, master-asset reuse, workstation assignment or workflow completion.",
+    "Renderer uses demand-driven frames, bounded 260 ms camera transitions and pixel ratio at most 1.5. Normal disposal removes RAF, controls, listeners, observers, tracked geometry/material/texture resources and canvas; route and title replacements release prior resources.",
+    "App guards asynchronous scene construction and media results by epochs. Preview invalidation aborts requests, stops media and revokes Blob URLs before a new cursor/selection is exposed.",
+    "Artifact source and derived links preserve exact revision/digest relationships. Blueprint atlas loading checks its fixed source digest and retains 100 definitions, 325 ordered stages and 101 directed requests without claiming installed services."
+  ],
+  "limitations": [
+    "Source review and targeted pure-data probes do not constitute browser, visual, physical-device, GPU-performance or formal accessibility qualification.",
+    "Independent fixture/media review must be supplied separately because this reviewer authored those components."
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "schema_version": "observatory-journey-boundary-review/v1",
+  "status": "pass-local-boundary-review",
+  "reviewedBaseline": "d8f3283f03e8c7916e8c6e75a7c6bd3b65037089",
+  "reviewer": "independent boundary review agent for the four listed journey modules",
+  "scope": [
+    "Fixed same-origin source paths, exact byte pins, artifact record/revision/digest binding, trusted session gates, bounded response/media parsing and cancellation.",
+    "Fresh isolated cursor replay, future-artifact exclusion, direct URL normalization and exact artifact selection.",
+    "Late preview epoch checks, AbortController and Blob URL cleanup, renderer initialization/disposal interleavings and semantic fallback.",
+    "Atlas byte identity and preservation of all 100 definitions, 325 stages and 101 directed request definitions."
+  ],
+  "independence": "The reviewer authored scene.js, layout.js and their layout tests; those files are excluded from this independent review and its test counts.",
+  "open_findings": [],
+  "resolved_findings": [
+    {
+      "id": "atlas-bom-byte-pin",
+      "finding": "Default UTF-8 decoding stripped a prepended BOM before hashing, allowing altered raw atlas bytes to retain the exact source pin.",
+      "reproduction": "An independently constructed EF BB BF prefix added three bytes; the original validator accepted the altered file.",
+      "fix": "TextDecoder now uses fatal:true and ignoreBOM:true so a BOM remains in the hashed text.",
+      "verification": "Independent positive/negative probe: original bytes preserve 100 definitions; the BOM-altered bytes reject with ATLAS_SOURCE. Current four atlas regressions pass."
+    },
+    {
+      "id": "renderer-initialization-race",
+      "finding": "Overlapping asynchronous scene initialization could create an orphaned renderer, and an older instance callback could dispose a newer instance.",
+      "reproduction_level": "Independent source-level interleaving analysis; no browser race reproduction is claimed.",
+      "fix": "Initialization epochs reject stale imports, dispose stale constructed instances and ignore old callbacks. Page exit/reboot invalidates pending initialization; replacement disposes its predecessor.",
+      "verification": "Read the current initializeScene, error callback, boot, pagehide and pageshow paths. Runtime browser qualification remains pending separately."
+    }
+  ],
+  "additional_verified_source_changes": [
+    "Causal source links now require current availability plus matching artifact ID, revision and SHA-256 before the UI describes them as exact sources.",
+    "Room memory and decisions use room-related records; shared archives, dependencies and method records explicitly state their fixture-wide scope.",
+    "Comparison deep links retain the requested artifact unless it is the selected task candidate; shared evidence does not silently confer task acceptance.",
+    "Preview results are discarded after cursor/selection changes before Blob URLs or stale content can be inserted; page/dialog cleanup aborts reads, pauses media and revokes owned URLs."
+  ],
+  "executed_tests": {
+    "runtime": "Node.js v24.22.3",
+    "command": "node --test examples/observatory/scripts/check-journey-data.test.mjs examples/observatory/scripts/check-journey-atlas.test.mjs",
+    "passed": 28,
+    "failed": 0,
+    "skipped": 0,
+    "suites": {
+      "journey_data": 24,
+      "journey_atlas": 4
+    },
+    "covered_counts": {
+      "scenario_variants": 8,
+      "cursor_prefixes": 81,
+      "artifact_previews": 19,
+      "atlas_definitions": 100,
+      "atlas_stages": 325,
+      "atlas_directed_requests": 101
+    },
+    "additional_probe": "Original atlas accepted; independently prepended BOM rejected after the fix."
+  },
+  "input_sha256": {
+    "examples/observatory/web/journey/fixture.js": "64e337bca9677580f15937632ee9e7c918371c4c422efe710d1f98eabff5dff7",
+    "examples/observatory/web/journey/media.js": "ad657c21045fd442682ccbce6b2fc7aeb7f2759372111a5e0478a4a1223ec299",
+    "examples/observatory/web/journey/app.js": "399a9c08d2c14691f8b4c72dcc847d5d5a75710810fb015aa88aa29b8a1d753e",
+    "examples/observatory/web/journey/atlas.js": "deaa3eadb64263c7c5979b05685f07d9ce26e6616e25a3412376d13ca08eab1b",
+    "examples/observatory/scripts/check-journey-data.test.mjs": "9e5d5bcf0018e32c6d626e6f8989f826a3fedd11b3cd14ea8ae370bef75dd072",
+    "examples/observatory/scripts/check-journey-atlas.test.mjs": "a42c33c5d16f51b8b8b110e4cd2a8a4d91e069c28666ae52651ef801b2cd3367"
+  },
+  "browser_status": "pending-hosted-runtime-verification",
+  "limitations": [
+    "This is local source review and executed Node regression evidence. It does not claim browser, device, WebGL, accessibility or composed visual acceptance.",
+    "No native room, service, provider call, production workflow, payment, ownership acceptance or GitHub approval is qualified.",
+    "Hashes identify the reviewed working-tree bytes. Subsequent changes require review of the affected scope."
+  ]
+}

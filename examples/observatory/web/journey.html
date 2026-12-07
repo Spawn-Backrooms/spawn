@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080e11">
+  <meta name="description" content="Follow a creative brief through five SPAWN fixture workrooms. Inspect exact artifacts, human reviews, workflow definitions and retained outcomes.">
+  <title>Creative journey — SPAWN Observatory</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./journey/journey.css">
+</head>
+<body class="journey-page">
+  <a class="skip-link" href="#journey-rooms">Skip to rooms and inspection</a>
+  <header class="journey-header">
+    <a class="brand" href="./index.html" aria-label="SPAWN Observatory architecture"><span class="brand-word">SPAWN</span><span class="brand-divider" aria-hidden="true">//</span><span class="brand-section">Observatory</span></a>
+    <nav class="experience-nav" aria-label="Observatory views"><a href="./journey.html" aria-current="page">Creative journey</a><a href="./index.html">Architecture</a><button id="open-atlas" type="button">Blueprint atlas <span aria-hidden="true">↗</span></button></nav>
+    <span class="fixture-badge">Fixture world</span>
+  </header>
+  <main class="journey-workspace" id="journey-main" aria-label="Creative journey">
+    <aside class="journey-sidebar" aria-label="Journey rooms">
+      <div class="sidebar-intro"><p class="eyebrow">One brief. Five places.</p><h1>Follow the work.</h1><p>A source becomes a contribution, an accepted output, then a reusable method.</p></div>
+      <nav id="journey-rooms" class="journey-room-list" aria-label="Select a fixture room" tabindex="-1"></nav>
+      <div class="sidebar-footer"><span class="small-rule"></span><p>Five synthetic workrooms.<br>Retained decisions at every step.</p><button id="open-coverage" class="text-button" type="button">World coverage &amp; sources <span aria-hidden="true">↗</span></button></div>
+    </aside>
+    <section class="journey-stage" aria-label="Spatial fixture world">
+      <div class="stage-heading"><div><p class="eyebrow">Creative exchange</p><p id="stage-context">Preparing the retained story…</p></div><span id="render-mode" class="mode-chip">Diagram</span></div>
+      <div id="journey-world" tabindex="0" aria-label="Five fixture workrooms. Use the room and workstation lists for complete keyboard access."></div>
+      <div id="journey-diagram" class="journey-diagram" aria-label="Abstract fixture room diagram"></div>
+      <div id="journey-labels" class="journey-labels" aria-label="Spatial room selection"></div>
+      <div id="journey-load" class="journey-load" role="status"><span class="load-mark" aria-hidden="true">S</span><strong>Opening the creative journey</strong><p>Loading the pinned story and its evidence.</p></div>
+      <div id="journey-error" class="journey-error" role="alert" hidden><strong>The journey could not be loaded.</strong><p>Its source could not be verified. The architectural view remains available.</p><button id="retry-journey" type="button" class="button">Retry journey</button><a href="./index.html">Open architecture</a></div>
+      <div class="stage-footer"><p id="representation-note">Proposed fixture architecture · no live activity</p><div class="stage-view-controls" role="group" aria-label="Spatial view"><button id="world-overview" type="button">Overview</button><button id="view-top" type="button">Top</button><button id="zoom-out-journey" type="button" aria-label="Zoom out">−</button><button id="zoom-in-journey" type="button" aria-label="Zoom in">+</button><button id="toggle-diagram" type="button" aria-pressed="false">Diagram</button></div></div>
+    </section>
+    <aside class="journey-inspector" id="journey-inspector" aria-label="Room and artifact inspection" aria-busy="true">
+      <div class="journey-inspector-heading"><div><p class="eyebrow">Room / Workstation</p><h2 id="journey-room-title">Commissioner</h2><p id="journey-room-purpose">Commissioning and final review</p></div><button id="enter-room" class="button button-primary" type="button">Enter workspace <span aria-hidden="true">↗</span></button></div>
+      <div id="journey-zones" class="zone-list" role="group" aria-label="Functional workstations"></div>
+      <div class="journey-inspector-scroll" id="journey-detail" tabindex="-1"></div>
+      <div class="inspector-provenance"><span class="fixture-dot" aria-hidden="true"></span><span>Fixture evidence · read-only</span><button id="export-journey" type="button" class="text-button" disabled>Export state</button></div>
+    </aside>
+    <section class="journey-replay" aria-labelledby="journey-replay-title">
+      <div class="replay-scenario"><label for="journey-scenario" class="eyebrow" id="journey-replay-title">Retained scenario</label><select id="journey-scenario" disabled><option value="success">Complete creative journey</option></select><span>Fixture timeline · no live execution</span></div>
+      <div class="replay-position"><div class="replay-controls"><button id="journey-previous" type="button" aria-label="Previous retained event" disabled>←</button><button id="journey-next" type="button" aria-label="Next retained event" disabled>→</button><div class="journey-range"><div><label for="journey-cursor">Observation <output id="journey-count">0 / 0</output></label><button id="open-events" class="text-button" type="button" disabled>All events</button></div><input type="range" id="journey-cursor" min="0" max="0" step="1" value="0" disabled></div></div><p id="journey-observation">Initial inputs; no task has started.</p></div>
+    </section>
+  </main>
+  <dialog id="artifact-dialog" class="journey-dialog artifact-dialog" aria-labelledby="artifact-title">
+    <div class="journey-dialog-heading"><div><p class="eyebrow">Retained artifact / Fixture</p><h2 id="artifact-title">Artifact</h2></div><button id="close-artifact" type="button" class="icon-button" aria-label="Close artifact">×</button></div>
+    <div id="artifact-metadata" class="artifact-metadata"></div><div id="artifact-preview" class="artifact-preview" aria-live="polite"></div><div id="artifact-related" class="artifact-related"></div>
+  </dialog>
+  <dialog id="atlas-dialog" class="journey-dialog atlas-dialog" aria-labelledby="atlas-title">
+    <div class="journey-dialog-heading"><div><p class="eyebrow">Public blueprint definitions</p><h2 id="atlas-title">The wider world.</h2></div><button id="close-atlas" type="button" class="icon-button" aria-label="Close blueprint atlas">×</button></div>
+    <p class="dialog-intro">100 blueprints · 325 ordered stages · 101 directed requests. These are definitions; named campus membership and installed service availability remain unverified.</p>
+    <div class="atlas-filters"><label>Find a blueprint<input id="atlas-search" type="search" placeholder="Name, input or deliverable" autocomplete="off"></label><label>Workflow length<select id="atlas-length"><option value="all">All lengths</option><option value="3">3 stages</option><option value="4">4 stages</option><option value="5">5 stages</option></select></label></div>
+    <div class="atlas-body"><nav id="atlas-list" aria-label="Blueprint definitions"></nav><section id="atlas-detail" aria-label="Selected blueprint" tabindex="-1"><p>Loading the exact published definitions…</p></section></div>
+  </dialog>
+  <dialog id="events-dialog" class="journey-dialog events-dialog" aria-labelledby="events-title"><div class="journey-dialog-heading"><div><p class="eyebrow">Retained observations / Fixture</p><h2 id="events-title">Trace the decisions.</h2></div><button id="close-events" type="button" class="icon-button" aria-label="Close event list">×</button></div><p class="dialog-intro">Choose a checkpoint. Occurrence and recording time are shown separately; replay creates no new execution.</p><ol id="event-list"></ol></dialog>
+  <dialog id="coverage-dialog" class="journey-dialog coverage-dialog" aria-labelledby="coverage-title"><div class="journey-dialog-heading"><div><p class="eyebrow">Source coverage</p><h2 id="coverage-title">Every place stays accounted for.</h2></div><button id="close-coverage" type="button" class="icon-button" aria-label="Close source coverage">×</button></div><div class="coverage-content"><p>The coverage register preserves the 100 blueprint definitions, all ordered stages and directed requests, native references, district families, shared kits, visual variants and fixture places as distinct records.</p><p>Named campuses, campus membership, topic and resident-role assignments, installed shared facilities and current native service evidence still need authoritative exports. The five places in this journey have synthetic identities and no assigned campus.</p><p>This view reads the pinned local scenario through the same versioned state contract as other Observatory surfaces. Work, reviews, obligations and method lineage remain separate observations.</p><a id="coverage-source-link" href="https://github.com/Spawn-Backrooms/spawn/issues/868" target="_blank" rel="noopener noreferrer">Open the tracked coverage work ↗</a></div></dialog>
+  <div id="journey-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+  <noscript><div class="no-script"><strong>JavaScript is needed to inspect this retained fixture.</strong><p>The four architectural masters remain available in the <a href="./index.html">architectural view</a>.</p></div></noscript>
+  <script type="module" src="./journey/app.js"></script>
+</body>
+</html>

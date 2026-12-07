@@ -37,6 +37,14 @@ test('clean-clone HTTP preview serves the real entry point, modules and model pa
   const manifest = JSON.parse(await readFile(new URL('../web/assets/model-parts.json', import.meta.url), 'utf8'));
   for (const [url, type] of [
     ['/app.js', 'text/javascript'],
+    ['/journey.html', 'text/html'],
+    ['/journey/app.js', 'text/javascript'],
+    ['/journey/fixture.js', 'text/javascript'],
+    ['/journey/media.js', 'text/javascript'],
+    ['/fixtures/bull-atlas.v1.json', 'application/json'],
+    ['/fixtures/creative-work-v1/scenarios.json', 'application/json'],
+    ['/fixtures/creative-work-v1/artifacts/teaser.webm', 'video/webm'],
+    ['/fixtures/creative-work-v1/artifacts/teaser.vtt', 'text/vtt'],
     ['/contracts/index.js', 'text/javascript'],
     ['/contracts/world-contract.js', 'text/javascript'],
     ['/contracts/world-state.js', 'text/javascript'],

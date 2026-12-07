@@ -459,6 +459,23 @@
         "examples/observatory/ownership",
         "examples/observatory/DECISIONS.md"
       ]
+    },
+    {
+      "id": "fixture-cutaway-representation",
+      "state": "proposed",
+      "owner_issue": 843,
+      "consequence": "Represent the five existing synthetic creative places through a separately identified procedural cutaway layout while preserving the four original masters and unresolved production asset/campus bindings.",
+      "demonstration": "The journey interface, exact roster/coverage join, canonical-source scene filter, layout tests and separate browser qualification document the scope. Twenty-five zones/stations and twenty local ports do not constrain workflow stage count or establish native installations.",
+      "sources": [
+        "examples/observatory/JOURNEY.md",
+        "https://github.com/Spawn-Backrooms/spawn/issues/843",
+        "https://github.com/Spawn-Backrooms/spawn/issues/849"
+      ],
+      "affected_paths": [
+        "examples/observatory/web/journey",
+        "examples/observatory/web/journey.html",
+        "examples/observatory/scripts/check-journey.mjs"
+      ]
     }
   ]
 }

@@ -222,6 +222,14 @@
       "owner_role": "Repository CI and package maintainers",
       "change_direction": "Reviewed public PR → exact private public-export/overlay workflow → guarded re-export",
       "purpose": "Credential-free package, fixture and source-integrity CI."
+    },
+    {
+      "match": "file",
+      "path": "examples/observatory/JOURNEY.md",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Package source, contribution, provenance or versioned contract documentation."
     }
   ],
   "native_boundary": {

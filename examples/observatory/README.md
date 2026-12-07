@@ -1,6 +1,6 @@
 # SPAWN Observatory
 
-An interactive architectural model of the SPAWN hive: four inspectable buildings, three work routes, three economic attachments, and a 24-second illustrative workflow.
+An Observatory for SPAWN architecture and work: the preserved four-building assembly, a five-place creative fixture with exact artifact inspection and replay, and the complete public blueprint atlas.
 
 ![SPAWN architectural cluster](web/assets/cluster-poster.jpg)
 
@@ -17,6 +17,8 @@ npm start
 
 Open **http://127.0.0.1:4173/**. The committed runtime and model parts are sufficient: starting, checking and testing the viewer require no dependency installation. Use `PORT=4300 npm start` to choose another local port.
 
+Choose **Creative journey**, or open **http://127.0.0.1:4173/journey.html** for the five-place fixture. **http://127.0.0.1:4173/journey.html?renderer=diagram** opens the abstract diagram and semantic inspector without loading WebGL. [Journey guide](JOURNEY.md).
+
 ```sh
 npm run check
 ```
@@ -27,15 +29,18 @@ npm run check
 
 The [versioned world contract](WORLD-CONTRACT.md) keeps architectural assets, blueprints, installed rooms, service revisions and visual representations distinct. The existing viewer now receives its DOM, 3D and diagram data through one validated normalized projection. Its four authored buildings, sixteen ports, geometry and illustrative appearance remain preserved.
 
-The [creative-work fixture](fixtures/creative-work-v1/README.md) provides the next implementation input: five purposeful synthetic places, exact GRAIN/SPLICE workflow stages, eight deterministic success/failure timelines, real bundled image/video artifacts and a local frozen-method evaluation. It runs through the same state contract and preserves fixture disclosure. Its new places and artifact inspectors are not yet mounted into the spatial viewer.
+The [creative-work fixture](fixtures/creative-work-v1/README.md) is mounted in the [journey view](JOURNEY.md): five purposeful synthetic places, exact GRAIN/SPLICE workflow stages, eight deterministic success/failure timelines, real bundled image/video artifacts and a local frozen-method evaluation. Its room lists, proposed cutaway architecture, abstract diagram and inspectors consume one shared projection at the selected checkpoint. The atlas inspector exposes all 100 definitions and all 325 stages, including both five-stage workflows. Production asset adoption, authoritative campus mappings and native integration remain tracked work.
 
 ```sh
 npm run check:contract
 npm run check:fixture
+npm run check:journey
 node scripts/check-creative-fixture.mjs --scenario success --cursor 9
 ```
 
 [OWNERSHIP.md](OWNERSHIP.md) records current change direction, path classification, retention checks and the pending public-canonical/native adoption decision. [DECISIONS.md](DECISIONS.md) keeps approved direction, proposals and unresolved inputs separate. Neither local conformance nor a synthetic decision creates native execution or financial authority.
+
+The `journey-browser` GitHub Actions job runs the actual fixture interface in pinned Playwright/Chromium on the pull request's head commit. Its retained receipt distinguishes software WebGL and viewport emulation from physical devices and native execution; a failed browser launch fails the job. Local `check` remains dependency-free and does not substitute for that browser result.
 
 
 ## Explore
