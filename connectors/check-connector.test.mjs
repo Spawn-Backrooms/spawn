@@ -208,6 +208,28 @@ test('rejects placeholder tokens in redirect URIs', () => {
   }
 });
 
+test('accepts a placeholder word as a host label or inside a hyphenated path segment', () => {
+  // `todo` is a whole path segment only in the reject cases above; as a host
+  // label or part of a hyphenated segment it is a legitimate registered URI.
+  assert.equal(
+    validateConnectorManifest(
+      makeManifest({
+        loopback_port_mode: 'none',
+        redirect_uris: ['https://todo.example.com/callback'],
+      }),
+      ALLOWED_SCOPES,
+    ).redirect_count,
+    1,
+  );
+  assert.equal(
+    validateConnectorManifest(
+      makeManifest({ redirect_uris: ['http://127.0.0.1:27901/todo-list/callback'] }),
+      ALLOWED_SCOPES,
+    ).redirect_count,
+    1,
+  );
+});
+
 test('rejects non-canonical loopback http redirect URIs and accepts canonical ones', () => {
   for (const canonical of [
     'http://127.0.0.1:27950/callback',

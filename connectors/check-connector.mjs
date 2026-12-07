@@ -71,6 +71,27 @@ function assertNoSecrets(value, reason) {
   }
 }
 
+const PLACEHOLDER_PATH_WORDS = new Set(['placeholder', 'todo', 'changeme']);
+
+// A bare placeholder word only counts when it is a whole path segment:
+// `todo` as a host label (`todo.example.com`) or inside a hyphenated
+// segment (`todo-list`) is a legitimate registered URI, not a template.
+function hasPlaceholderPathSegment(raw) {
+  const schemeEnd = raw.indexOf('://');
+  if (schemeEnd === -1) return false;
+  const pathStart = raw.indexOf('/', schemeEnd + 3);
+  if (pathStart === -1) return false;
+  let pathEnd = raw.length;
+  for (const terminator of ['?', '#']) {
+    const idx = raw.indexOf(terminator, pathStart);
+    if (idx !== -1) pathEnd = Math.min(pathEnd, idx);
+  }
+  return raw
+    .slice(pathStart, pathEnd)
+    .split('/')
+    .some((segment) => PLACEHOLDER_PATH_WORDS.has(segment.toLowerCase()));
+}
+
 function validateRedirectUri(raw, loopbackMode) {
   assertBoundedString(raw, 8, 2048, 'redirect_uri_invalid');
   if (raw.includes('*')) throw new Error('redirect_uri_wildcard_forbidden');
@@ -78,7 +99,7 @@ function validateRedirectUri(raw, loopbackMode) {
   // The codex manifest once shipped `.../callback/replace-with-observed-callback-id`,
   // a literal that can never be registered, and this validator passed it as
   // "machine-checked". Angle brackets can never appear in a registered URI either.
-  if (/(?:replace-with-|<[^<>]*>|\b(?:placeholder|todo|changeme)\b)/i.test(raw)) {
+  if (/(?:replace-with-|<[^<>]*>)/i.test(raw) || hasPlaceholderPathSegment(raw)) {
     throw new Error('redirect_uri_placeholder_forbidden');
   }
   let url;
