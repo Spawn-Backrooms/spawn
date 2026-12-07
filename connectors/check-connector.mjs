@@ -31,6 +31,7 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{12,}/,
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
+  /\bgithub_pat_[A-Za-z0-9_]{20,}/,
   /client_secret/i,
 ];
 
@@ -140,6 +141,7 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     80,
     'display_name_invalid',
   );
+  assertNoSecrets(displayName, 'display_name_contains_secret');
 
   const transport = readOwn(manifest, 'transport', 'transport_invalid');
   if (transport !== 'streamable_http' && transport !== 'stdio_bridge') {
@@ -215,6 +217,7 @@ export function validateConnectorManifest(manifest, allowedScopes) {
       120,
       'verified_host_version_invalid',
     );
+    assertNoSecrets(verifiedHostVersion, 'verified_host_version_contains_secret');
   }
   if (status === 'verified') {
     if (clientId === null) throw new Error('verified_requires_client_id');
@@ -246,6 +249,7 @@ export function validateConnectorManifest(manifest, allowedScopes) {
   if (docsUrl.protocol !== 'https:' || docsUrl.username || docsUrl.password) {
     throw new Error('docs_url_invalid');
   }
+  assertNoSecrets(docsUrlRaw, 'docs_url_contains_secret');
 
   return {
     host_id: hostId,

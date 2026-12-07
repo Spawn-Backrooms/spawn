@@ -220,3 +220,59 @@ test('rejects non-canonical loopback http redirect URIs and accepts canonical on
     );
   }
 });
+
+test('rejects fine-grained GitHub PATs and secrets in display fields', () => {
+  const fineGrainedPat =
+    'github_pat_11ABCDEFG0aBcDeFgHiJkL_mNoPqRsTuVwXyZ1234567890abcd';
+  // Fine-grained PATs use the github_pat_ prefix, not the classic ghp_ one.
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({
+          setup_command: `example-agent mcp add spawn --token ${fineGrainedPat}`,
+        }),
+        ALLOWED_SCOPES,
+      ),
+    /setup_command_contains_secret/,
+  );
+  // Control: classic PATs are still caught.
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({
+          setup_command:
+            'example-agent mcp add spawn --token ghp_abcdefghij1234567890',
+        }),
+        ALLOWED_SCOPES,
+      ),
+    /setup_command_contains_secret/,
+  );
+  // The manifest is a public committed file, so the same scan applies to
+  // the other free-text fields, not only setup_command.
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({
+          docs_url: 'https://example.com/docs?token=sk-live_abcdefghijklmnop',
+        }),
+        ALLOWED_SCOPES,
+      ),
+    /docs_url_contains_secret/,
+  );
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({ display_name: 'Example ghp_abcdefghij1234567890' }),
+        ALLOWED_SCOPES,
+      ),
+    /display_name_contains_secret/,
+  );
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({ verified_host_version: `v1 ${fineGrainedPat}` }),
+        ALLOWED_SCOPES,
+      ),
+    /verified_host_version_contains_secret/,
+  );
+});
