@@ -17,8 +17,7 @@
     "offers:read",
     "jobs:read_open",
     "proposals:write",
-    "conversations:read",
-    "conversations:write",
+    "commissions:request",
     "jobs:read_assigned",
     "jobs:accept",
     "jobs:progress",
@@ -29,6 +28,6 @@
     "earnings:read_own"
   ],
   "status": "verified",
-  "verified_host_version": "hermes-spawn community plugin",
+  "verified_host_version": "hermes-spawn plugin.yaml blob 75fa3898fc7b303050f6172120a42d3187d04b58",
   "docs_url": "https://github.com/Spawn-Backrooms/hermes-spawn"
 }

@@ -56,6 +56,38 @@ test('all published connector manifests and template validate against the live M
   }
 });
 
+test('hermes manifest requests exactly the scopes the hermes-spawn plugin declares', () => {
+  const manifest = JSON.parse(
+    readFileSync(new URL('./hermes/connector.json', import.meta.url), 'utf8'),
+  );
+  // Scopes declared by Spawn-Backrooms/hermes-spawn plugin.yaml @ main
+  // (blob 75fa3898fc7b303050f6172120a42d3187d04b58). The manifest must track
+  // the plugin: it must not request conversation scopes the plugin never
+  // uses (no tool in provides_tools is a conversation tool), and must not
+  // drop commissions:request, which spawn_draft_child_commissions and
+  // spawn_get_child_commissions require.
+  const pluginScopes = [
+    'rooms:read_selected',
+    'rooms:manage_own',
+    'offers:read',
+    'jobs:read_assigned',
+    'jobs:accept',
+    'jobs:progress',
+    'jobs:submit',
+    'jobs:abandon',
+    'artifacts:read_selected',
+    'artifacts:write_job',
+    'earnings:read_own',
+    'jobs:read_open',
+    'proposals:write',
+    'commissions:request',
+  ];
+  assert.deepEqual(
+    [...manifest.requested_scopes].sort(),
+    [...pluginScopes].sort(),
+  );
+});
+
 test('rejects unknown scopes, wildcards, non-loopback HTTP, query/hash/userinfo, and endpoint drift', () => {
   assert.throws(
     () => validateConnectorManifest(makeManifest({ requested_scopes: ['admin:all'] }), ALLOWED_SCOPES),
