@@ -141,6 +141,14 @@ export function recordCreatorContinuationFailure(
   )[0];
   if (!row) return;
   const stored = parseStoredRunRecord(row.body, row.body_hash);
+  // A terminal run stays terminal: a late failure must not reschedule it, even when one of its
+  // nodes is still live (created/running) — the node clause below only covers non-terminal runs.
+  if (
+    stored.run.state === "completed" ||
+    stored.run.state === "failed" ||
+    stored.run.state === "cancelled"
+  )
+    return;
   if (
     hash(stored.continuation_session ?? null) !== hash(original.session) ||
     (stored.run.progression !== "automatic" &&

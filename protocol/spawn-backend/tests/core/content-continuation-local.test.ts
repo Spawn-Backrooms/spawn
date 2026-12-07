@@ -96,6 +96,18 @@ describe("local Creator record and held-effect boundaries", () => {
     expect(local.records.read("run",room,"run")).toEqual(cancelled);
     expect(creatorContinuationNextAt(local.sql,scope)).toBeNull();
   });
+  it("does not reschedule a terminal run that still has a live node", () => {
+    const f = database(); const local = f.reopen();
+    local.atomic(() => local.records.put("run", room, "run", stored()));
+    const original = creatorContinuations(local.sql, scope, now)[0];
+    // A run that finished while one node was still created: terminal, but the
+    // third guard clause used to let it through because the node is live.
+    const completed = stored("completed", "created", null);
+    local.atomic(() => local.records.put("run", room, "run", completed));
+    local.atomic(() => recordCreatorContinuationFailure(local.sql, scope, original, { code: "LATE_FAILURE" }, now + 1));
+    expect(local.records.read("run", room, "run")).toEqual(completed);
+    expect(creatorContinuationNextAt(local.sql, scope)).toBeNull();
+  });
   it("reopens immutable workflow and manual review history without scheduling or publishing", () => {
     const f=database(); let local=f.reopen();
     const {entry,evaluation}=library(), passing=contentWorkflowEvaluation.parse(evaluation());
