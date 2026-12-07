@@ -221,6 +221,41 @@ test('rejects non-canonical loopback http redirect URIs and accepts canonical on
   }
 });
 
+test('rejects secrets in redirect URIs, client_id, and host_id', () => {
+  const fineGrainedPat =
+    'github_pat_11ABCDEFG0aBcDeFgHiJkL_mNoPqRsTuVwXyZ1234567890abcd';
+  // A PAT hidden in a redirect URI path passes the canonical-URL checks
+  // (only query/hash/userinfo are forbidden), so it needs the secret scan.
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({
+          redirect_uris: [`https://example.com/${fineGrainedPat}`],
+          loopback_port_mode: 'none',
+        }),
+        ALLOWED_SCOPES,
+      ),
+    /redirect_uri_contains_secret/,
+  );
+  // An sk-... shaped value fits the client_id/host_id regexes unscanned.
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({ client_id: 'sk-abcdefghijklmnopqrstuvwx' }),
+        ALLOWED_SCOPES,
+      ),
+    /client_id_contains_secret/,
+  );
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({ host_id: 'sk-abcdefghijklmnopqrst' }),
+        ALLOWED_SCOPES,
+      ),
+    /host_id_contains_secret/,
+  );
+});
+
 test('rejects fine-grained GitHub PATs and secrets in display fields', () => {
   const fineGrainedPat =
     'github_pat_11ABCDEFG0aBcDeFgHiJkL_mNoPqRsTuVwXyZ1234567890abcd';
