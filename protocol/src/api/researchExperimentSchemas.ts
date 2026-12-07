@@ -70,7 +70,13 @@ const endpoint = z.object({
   evaluator: researchArtifactReference,
   decision_rule: researchArtifactReference,
   uncertainty_method: researchArtifactReference,
-}).strict();
+}).strict().refine(
+  (value) => value.control_condition_id !== value.treatment_condition_id,
+  {
+    path: ["treatment_condition_id"],
+    message: "treatment_condition_id must differ from control_condition_id",
+  },
+);
 
 export const researchPreregistration = z.object({
   schema_version: z.literal("spawn.research-preregistration.v1"),
