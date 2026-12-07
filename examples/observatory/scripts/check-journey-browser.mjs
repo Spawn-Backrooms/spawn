@@ -82,15 +82,19 @@ async function check(name, run) {
     return false;
   }
 }
-async function context(options = {}) {
+async function context(options = {}, { intercept = true } = {}) {
   const result = await browser.newContext({ viewport: { width: 1440, height: 1000 }, ...options });
   contexts.push(result);
   record.viewports.push({ viewport: options.viewport || { width: 1440, height: 1000 }, reducedMotion: options.reducedMotion || 'no-preference', isMobile: Boolean(options.isMobile), hasTouch: Boolean(options.hasTouch) });
-  await result.route('**/*', route => {
+  if (intercept) await result.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.origin === origin || ['data:', 'blob:'].includes(url.protocol)) return route.continue();
     record.external_requests.push({ method: route.request().method(), url: `${url.origin}${url.pathname}` });
     return route.abort('blockedbyclient');
+  });
+  else result.on('request', request => {
+    const url = new URL(request.url());
+    if (url.origin !== origin && !['data:', 'blob:'].includes(url.protocol)) record.external_requests.push({ method: request.method(), url: `${url.origin}${url.pathname}` });
   });
   result.on('page', page => page.on('pageerror', error => record.page_errors.push(String(error.message))));
   return result;
@@ -192,12 +196,13 @@ try {
   // One bounded launch attempt. Missing or disallowed browser execution is a
   // failed qualification, never a skipped case represented as a pass.
   browser = await chromium.launch({
-    headless: true,
+    headless: true, channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'],
     ...(process.env.OBSERVATORY_CHROMIUM_EXECUTABLE ? { executablePath: process.env.OBSERVATORY_CHROMIUM_EXECUTABLE } : {}),
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'], timeout: 30_000,
   });
   record.browser_started = true;
   record.browser = await browser.version();
+  record.browser_channel = 'chromium';
   const desktop = await context();
   const page = await open(desktop);
   sharedPage = page;
@@ -307,6 +312,49 @@ try {
     assert.equal(new URL(older.url()).searchParams.get('artifact'), ARTIFACT('candidate-1'));
     assert.equal(new URL(older.url()).searchParams.has('compare'), false);
     await closeArtifact(older); await isolated.close(); activePage = page;
+  });
+
+  await check('native cached Back preserves exact restoration comparison in both renderer modes', async () => {
+    const results = [];
+    for (const renderer of ['3d', 'diagram']) {
+      // Use real browser history with full Chromium. Interception is disabled
+      // for this context so the test does not change its cache eligibility.
+      const isolated = await context({ reducedMotion: 'reduce' }, { intercept: false });
+      await isolated.addInitScript(() => {
+        window.__journeyLifecycle = { id: crypto.randomUUID(), shows: [], hides: [] };
+        addEventListener('pageshow', event => window.__journeyLifecycle.shows.push({ persisted: event.persisted, trusted: event.isTrusted }));
+        addEventListener('pagehide', event => window.__journeyLifecycle.hides.push({ persisted: event.persisted, trusted: event.isTrusted }));
+      });
+      const cached = await open(isolated, renderer === 'diagram' ? '?renderer=diagram' : '');
+      await cached.waitForFunction(mode => window.spawnJourney.getState().renderer === mode, renderer);
+      await seek(cached, artifactCursor(ARTIFACT('corrected-master'))); await selectRoom(cached, 'grain'); await selectJob(cached, 'restoration');
+      await cached.locator('#compare-restoration').click(); await assertArtifactImages(cached, 3);
+      const before = await state(cached), originalURL = cached.url(), documentId = await cached.evaluate(() => window.__journeyLifecycle.id);
+      const expectedArtifacts = (await projection(cached)).entities.filter(entity => [ARTIFACT('source-frame'), ARTIFACT('edit-mask'), ARTIFACT('corrected-master')].includes(entity.ref.id))
+        .map(entity => ({ id: entity.ref.id, revision: entity.payload.revision, sha256: entity.payload.sha256 }));
+      assert.equal(expectedArtifacts.length, 3); assert.equal(before.selectedArtifact, ARTIFACT('corrected-master')); assert.equal(before.comparison, true);
+      await cached.goto(origin + '/index.html?journey-cache-check', { waitUntil: 'domcontentloaded' });
+      await cached.goBack({ waitUntil: 'commit' });
+      await cached.waitForFunction(() => window.spawnJourney?.getState().mode === 'fixture');
+      const lifecycle = await cached.evaluate(() => ({ ...window.__journeyLifecycle, notRestored: performance.getEntriesByType('navigation')[0]?.notRestoredReasons?.toJSON?.() || null }));
+      assert.equal(lifecycle.id, documentId, `The same cached ${renderer} document must return: ${JSON.stringify(lifecycle.notRestored)}`);
+      assert.ok(lifecycle.hides.some(event => event.persisted && event.trusted), 'The browser must cache the actual departing document');
+      assert.ok(lifecycle.shows.some(event => event.persisted && event.trusted), 'A trusted persisted pageshow must occur; a reload or synthetic event is insufficient');
+      await cached.locator('#artifact-dialog').waitFor({ state: 'visible' }); await assertArtifactImages(cached, 3);
+      await cached.waitForFunction(mode => window.spawnJourney.getState().renderer === mode, renderer);
+      const after = await state(cached);
+      for (const key of ['scenario', 'cursor', 'selectedRoom', 'selectedJob', 'selectedArtifact', 'comparison']) assert.equal(after[key], before[key], `Cached return preserves ${key}`);
+      assert.equal(cached.url(), originalURL);
+      const text = await cached.locator('#artifact-dialog').innerText();
+      for (const artifact of expectedArtifacts) { assert.ok(text.includes(artifact.id)); assert.ok(text.includes(artifact.sha256)); }
+      if (renderer === '3d') { await cached.waitForFunction(() => window.spawnJourney.getStats()?.renderCount > 0); assert.equal(await cached.locator('#journey-world canvas').count(), 1); }
+      await screenshot(cached, `journey-cached-${renderer}-comparison`);
+      await cached.locator('#close-artifact').click(); await cached.locator('#artifact-dialog').waitFor({ state: 'hidden' });
+      assert.equal(await cached.evaluate(() => document.activeElement.id), 'compare-restoration', 'Close restores focus to the reconstructed comparison control');
+      results.push({ renderer, lifecycle, artifact: after.selectedArtifact, comparisons: expectedArtifacts });
+      await isolated.close(); activePage = page;
+    }
+    return { actual_cached_returns: results };
   });
 
   await check('accepted coverage audit exposes its exact task artifact link', async () => {

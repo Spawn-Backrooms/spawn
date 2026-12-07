@@ -64,6 +64,7 @@ function persistRoute(push = false) {
 }
 function restoreRoute() {
   const params = new URLSearchParams(location.search); routeRestoring = true;
+  const returnId = returnFocus?.id, returnArtifact = returnFocus?.dataset?.artifact;
   closeArtifact(false);
   state.scenario = Object.hasOwn(SCENARIOS, params.get('scenario')) ? params.get('scenario') : 'success';
   const scenario = bundle.scenarios.find(item => item.variant === state.scenario);
@@ -78,6 +79,13 @@ function restoreRoute() {
   if (artifact && entity('artifact', artifact)?.availability === 'available') {
     if (params.get('compare') === 'restoration' && canCompare() && artifact === currentJob().payload.candidate_id) openComparison(false); else openArtifact(artifact, false);
   } else if (artifact) announce('The requested artifact is unavailable at this checkpoint.');
+  if ($('artifact-dialog').open) {
+    // renderAll reconstructs the inspector controls. Resolve a current return
+    // target for route restoration, including pageshow followed by popstate.
+    const previous = returnId ? $(returnId) : returnArtifact ? $('journey-detail').querySelector(`[data-artifact="${CSS.escape(returnArtifact)}"]`) : null;
+    const selected = state.comparison ? $('compare-restoration') : $('journey-detail').querySelector(`[data-artifact="${CSS.escape(state.selectedArtifact)}"]`);
+    returnFocus = previous && !$('artifact-dialog').contains(previous) ? previous : selected || $('journey-detail');
+  }
   routeRestoring = false; persistRoute();
 }
 function reconcileSelection() {
@@ -460,7 +468,14 @@ function wire() {
   window.addEventListener('popstate', () => { if (bundle) restoreRoute(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) $('artifact-preview').querySelectorAll('video').forEach(video => video.pause()); });
   window.addEventListener('pagehide', () => { sceneEpoch++; clearPreview(); scene?.dispose(); scene = undefined; });
-  window.addEventListener('pageshow', event => { if (event.persisted && session) { closeArtifact(); if (state.diagramRequested) updateScene(); else initializeScene(); } });
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted || !session) return;
+    // pagehide releases media URLs and graphics, but the URL retains the exact
+    // selected artifact/revision. Revalidate that route before reopening media.
+    // Closing it first with persistence would erase the requested comparison.
+    restoreRoute();
+    if (state.diagramRequested) updateScene(); else initializeScene();
+  });
   motion.addEventListener('change', () => { if (state.interior) scene?.enterRoom(state.selectedRoom, { instant: true }); });
 }
 async function boot() {
