@@ -295,6 +295,7 @@ function png(bytes: Uint8Array): Measurement {
   let color = 0;
   let depth = 0;
   let palette = false;
+  const colourChunks = new Set<string>();
   let imageData = 0;
   let dataStarted = false;
   let dataEnded = false;
@@ -354,6 +355,18 @@ function png(bytes: Uint8Array): Measurement {
             (color !== 3 || length / 3 <= 2 ** depth),
         );
         palette = true;
+      } else if (["gAMA", "cHRM", "sRGB"].includes(type)) {
+        // Colour chunks have fixed lengths, occur at most once, and must
+        // precede PLTE and IDAT; sRGB carries a rendering intent of 0 to 3.
+        const lengths: Record<string, number> = { gAMA: 4, cHRM: 32, sRGB: 1 };
+        requireValue(
+          !palette &&
+            !dataStarted &&
+            !colourChunks.has(type) &&
+            length === lengths[type] &&
+            (type !== "sRGB" || bytes[start] <= 3),
+        );
+        colourChunks.add(type);
       } else if (type === "IDAT") {
         requireValue(!dataEnded && (color !== 3 || palette));
         dataStarted = true;
