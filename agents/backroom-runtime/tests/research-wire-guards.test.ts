@@ -71,6 +71,8 @@ test('selectResearchOriginal rejects falsy and extra provider override options w
     { onProviderStreamEvent: () => {} },
     { metadata: { user_id: 'injected' } },
     { thinkingBudgets: { high: 1000 } },
+    { maxRetries: 99 },
+    { futureOverride: true },
   ]) {
     await assert.rejects(
       selectResearchOriginal(binding, 'root', model, ctx, opts as unknown as SimpleStreamOptions),
