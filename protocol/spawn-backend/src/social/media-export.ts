@@ -241,6 +241,14 @@ function jpeg(bytes: Uint8Array): Measurement {
       requireValue(
         [1, 3, 4].includes(components) && length === 8 + 3 * components,
       );
+      for (let i = 0; i < components; i++) {
+        const sampling = bytes[payload + 7 + 3 * i];
+        requireValue(
+          [1, 2, 3, 4].includes(sampling >> 4) &&
+            [1, 2, 3, 4].includes(sampling & 0x0f) &&
+            bytes[payload + 8 + 3 * i] <= 3,
+        );
+      }
       imageDimensions(width, height);
     }
     offset += length;
@@ -322,6 +330,14 @@ function png(bytes: Uint8Array): Measurement {
       requireValue(count === 1 && length === 13);
       width = view.getUint32(start);
       height = view.getUint32(start + 4);
+      for (let i = 0; i < components; i++) {
+        const sampling = bytes[payload + 7 + 3 * i];
+        requireValue(
+          [1, 2, 3, 4].includes(sampling >> 4) &&
+            [1, 2, 3, 4].includes(sampling & 0x0f) &&
+            bytes[payload + 8 + 3 * i] <= 3,
+        );
+      }
       imageDimensions(width, height);
       requireValue(width <= 0x7fffffff && height <= 0x7fffffff);
       depth = bytes[start + 8];
