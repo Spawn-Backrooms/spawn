@@ -12,8 +12,8 @@
     {
       "id": "file-reference-architectural-materials.js",
       "url": "reference/architectural-materials.js",
-      "bytes": 742,
-      "sha256": "ed467d21714638a1bb86f79282a261c36dd9ad05cd31fa9540da6c151cd488d3",
+      "bytes": 4735,
+      "sha256": "0cef41ab1ff469d338e6feb5ebb55496f80e4b73e2931c5d7a8d9ee9539ffd34",
       "mimeType": "text/javascript"
     },
     {
@@ -119,8 +119,8 @@
     {
       "id": "file-reference-scene.js",
       "url": "reference/scene.js",
-      "bytes": 32412,
-      "sha256": "60ad15b2577c82529423fbd001ce19aabdbcb8e5b4534eef3ccb2bad04972551",
+      "bytes": 32649,
+      "sha256": "d70e4b9a033f4466004e12deed681aa5a12ed3af3fa35f4216cb4931532791dd",
       "mimeType": "text/javascript"
     },
     {

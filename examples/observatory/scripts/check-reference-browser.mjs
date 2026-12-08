@@ -26,8 +26,17 @@ const decodeJSON = data => JSON.parse(new TextDecoder().decode(data));
 const state = page => page.evaluate(() => window.spawnReference.getState());
 const stats = page => page.evaluate(() => window.spawnReference.getStats());
 function near(actual, wanted, label) { assert.equal(actual.length, wanted.length, label); assert.ok(actual.every((v, i) => Number.isFinite(v) && Math.abs(v - wanted[i]) <= 1e-6), `${label}: ${JSON.stringify(actual)} versus ${JSON.stringify(wanted)}`); }
+function assertTransmissionFilter(rendering) {
+  const filter = rendering.transmissionFilter;
+  assert.equal(filter?.policy, 'authored-thin-glass-trilinear-existing-lod-v1');
+  assert.equal(filter.eligibleMaterials, 2, 'Only the two eligible GRAIN/kit authored glass clones receive the filter');
+  assert.ok(Number.isInteger(filter.compiledMaterials) && filter.compiledMaterials > 0 && filter.compiledMaterials <= filter.eligibleMaterials,
+    'An eligible authored glass material must compile the scoped transmission filter');
+  assert.ok(filter.compiledShaders >= filter.compiledMaterials, 'Unique compiled material count is bounded by actual compile calls');
+}
 function assertAuthoredGlassFrame(frame) {
   const rendering = frame.rendering;
+  assertTransmissionFilter(rendering);
   assert.equal(rendering.transmissionResolutionScale, 1, 'Clear glazing uses a full-resolution transmission buffer');
   near(rendering.drawingBufferSize, [frame.canvas.width, frame.canvas.height], `${frame.view} physical drawing buffer`);
   const [x, y, width, height] = rendering.viewport;
@@ -211,6 +220,7 @@ try {
     assert.ok(value.frame.rendering.compiledShaders > 0, 'The guarded shader must compile in the actual WebGL renderer');
     assert.equal(value.frame.rendering.transmissiveMeshes, 56, 'The 37 authored and 19 preserved master glass meshes retain physical transmission');
     assert.equal(value.frame.rendering.transmissionResolutionScale, 1, 'Clear glazing uses a full-resolution transmission buffer');
+    assertTransmissionFilter(value.frame.rendering);
     assert.deepEqual([...value.frame.lighting.pointLights].sort(), scene.lights.map(light => light.id).sort(), 'Only scene-declared practical lights illuminate the comparison');
     assert.equal(value.frame.lighting.excludedAssetLights, 37, 'The preserved master placements retain but disable their 37 unbounded green fixture lights');
     assert.equal(value.frame.routes.routeCount, scene.routes.length);

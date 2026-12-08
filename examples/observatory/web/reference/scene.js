@@ -7,7 +7,7 @@ import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import { createPracticalLightMaterialOptimizer } from './practical-light-shader.js';
 import { resolveBrowserPresentation } from './browser-presentation.js';
 import { createWorkLinkGlow, configureWorkLinkGlow } from './work-link-glow.js';
-import { architecturalMaterialPolicy } from './architectural-materials.js';
+import { architecturalMaterialPolicy, createThinGlassTransmissionOptimizer } from './architectural-materials.js';
 
 const GREEN = '#4CFFA9';
 const COPPER = '#b87948';
@@ -177,7 +177,7 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
   let lightingEvidence = {};
   let presentation;
   let shadowSignature = '', shadowConfigurations = 0, resizeChanges = 0, visible = false;
-  let practicalLightMaterials;
+  let practicalLightMaterials, thinGlassMaterials;
 
   function schedule() {
     if (disposed || frame || document.hidden) return;
@@ -374,6 +374,7 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
 
   try {
     practicalLightMaterials = createPracticalLightMaterialOptimizer();
+    thinGlassMaterials = createThinGlassTransmissionOptimizer();
     const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
     const needed = new Set(payload.instances.map(instance => instance.assetId));
     for (const id of needed) {
@@ -399,7 +400,7 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
         if (object.isLight) { object.visible = false; excludedAssetLights++; return; }
         if (!object.isMesh) return;
         const materials = Array.isArray(object.material) ? object.material : [object.material];
-        const optimized = materials.map(material => practicalLightMaterials.optimize(material));
+        const optimized = materials.map(material => thinGlassMaterials.optimize(practicalLightMaterials.optimize(material), instance.assetId));
         object.material = Array.isArray(object.material) ? optimized : optimized[0];
         const materialPolicy = architecturalMaterialPolicy(optimized);
         object.castShadow = materialPolicy.castShadow;
@@ -512,6 +513,7 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
           },
           rendering: { shadowConfigurations, resizeChanges, transmissiveMeshes,
             transmissionResolutionScale: renderer.transmissionResolutionScale,
+            transmissionFilter: thinGlassMaterials?.getEvidence(),
             viewport: renderer.getCurrentViewport(new THREE.Vector4()).toArray(),
             drawingBufferSize: renderer.getDrawingBufferSize(new THREE.Vector2()).toArray(),
             authoredGlassMaterials: [...authoredGlassMaterials].map(([material, evidence]) => ({

@@ -54,8 +54,13 @@ does not imply a validated volumetric-refraction effect in the browser.
 The browser preserves the authored material values. It excludes transmissive
 panes from the opaque shadow-depth pass and retains solid-envelope shadows. The rejected first browser trial used
 a shared transmission buffer with half the active viewport width and height.
-The current sampling experiment uses full viewport resolution, records actual
-glass draw uniforms and target dimensions, and awaits its own visual inspection.
+Full viewport resolution recovered detail, but the additional bicubic sampling
+still blurred occupied-room edges. The current bounded experiment retains full
+resolution and the original roughness/IOR-driven mip selection while using the
+transmission target's trilinear filter for the two newly authored near-clear glass
+materials. Original-master shaders are outside that selection. Actual glass draw
+uniforms, sampler dimensions and compilation evidence remain separately checked;
+the filter change intentionally changes browser sampling, not source material values.
 The scene has 56 placed transmissive meshes: 37 in newly authored assets and 19
 across the 14 preserved master placements. The glTF loader creates a separate
 mesh for each primitive, including two glass primitives in each dome. Those masters already used transmission before this
@@ -167,7 +172,7 @@ execution changed no files. Original owner decisions and historical evidence are
 preserved. The corrected inputs are:
 
 - Render input digest: `8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e`
-- Current full-resolution browser experiment input: `13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b`
+- Current browser sampling input: `0f464b0c546ec559b2a1e25f11a612ef16eebeb0c173f0d230cec7ad638ce45f`
 
 All 22 authored sockets passed the export check, all 60 straight work-link
 endpoints passed their binding check, and the three selected studio interiors had
@@ -177,7 +182,7 @@ whole-scene collision freedom, device performance or production acceptance.
 ## Local delivery checks
 
 The full Observatory package check passed on this corrected candidate, including
-63 focused Node reference tests and 11 Python export-validation tests. The
+68 focused Node reference tests and 11 Python export-validation tests. The
 existing source preservation, world/coverage, fixture, atlas, catalog, geometry
 and local HTTP checks also passed. These local checks do not replace the actual
 Chromium workflow or its visual inspection. The first exact-input browser run passed its technical checks but failed the
@@ -189,3 +194,9 @@ and matching private Site publication remain release checkpoints.
 Implementation `8846afb0ed1744e806c5e89f8c67bad90086b364` passed all five Observatory CI jobs. Its actual Chromium reference run passed 18 groups with 14 hash-verified captures, but independent World/Room/Neutral inspection rejected the glazing appearance. Archive cases, desk edges and chair silhouettes became excessively blurred behind the physical panes while opaque surfaces and the central open GRAIN bay remained sharp. Interior retained its unobstructed workstation view.
 
 The [unmodified trial receipt and artifact provenance](browser-fidelity-r5-evidence/transmission-trial/README.md) retain that technically passing, visually rejected result. The selected optical material is not changed merely because this browser sampling trial failed. The next diagnostic compares full-resolution transmission sampling with the same GLBs, source materials, CPU proofs, cameras and lighting. No owner visual acceptance follows from the technical CI result.
+
+## Full-resolution sampling trial
+
+The next implementation, `93a0572cdf5562eb1c248cab9017be6a91ab040a`, passed all five Observatory jobs and all 18 reference groups. All 14 downloaded captures matched their recorded hashes. Its actual post-draw uniforms confirmed the unchanged authored glass values and full-resolution transmission targets, including the narrower comparison viewport. The [unmodified receipt and visual findings](browser-fidelity-r5-evidence/full-resolution-trial/README.md) retain the 617.078-second run.
+
+Full resolution recovered shelf compartments, tabletop shapes and furniture silhouettes, but independent native-size inspection still found uniformly softened interior edges behind the authored glass. The lantern chair back/arms and GRAIN side-pane workstation remained mildly frosted beside crisp open-bay geometry. Interior was byte-identical to the preceding R5 trial. A bounded runtime filtering correction is required before selecting the browser candidate; the four CPU proofs and authored optical material values remain unchanged.

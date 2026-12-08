@@ -11,7 +11,7 @@
       "demo-detail",
       "play-label"
     ],
-    "moduleImports": 82,
+    "moduleImports": 83,
     "assets": 10
   },
   "asset": {
@@ -414,7 +414,7 @@
     "evidence": "Local source consistency and ownership only; no live-world, service or rendering qualification."
   },
   "ownership": {
-    "classified_files": 662,
+    "classified_files": 666,
     "path_rules": 27,
     "decisions": 36,
     "unresolved": 9,
@@ -732,7 +732,7 @@
     "scope": "Exact immutable source and evidence bindings; no browser/GPU/visual approval implied",
     "id": "grain-cluster-r3",
     "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
-    "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+    "browserInputDigest": "0f464b0c546ec559b2a1e25f11a612ef16eebeb0c173f0d230cec7ad638ce45f",
     "cameraDigests": {
       "world": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
       "room": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
@@ -780,7 +780,7 @@
     "currentBrowserEvidence": 0
   },
   "referenceTests": {
-    "tests": 63,
+    "tests": 68,
     "result": "PASS",
     "scope": "Exact scene/asset/camera hashes, retained originals, independent render/browser evidence and no production approval"
   },
