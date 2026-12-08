@@ -1,0 +1,118 @@
+{
+  "format": "spawn-catalog-pipeline-qualification/v1",
+  "status": "PASS",
+  "startedAt": "2026-12-08T02:04:17.617464+00:00",
+  "sourceCommit": "1a7c640caa9601ac2c0c971cb9cf61e17809f804",
+  "qualificationSources": [
+    {
+      "path": "authoring/catalog_pipeline/qualify_pipeline.py",
+      "bytes": 9684,
+      "sha256": "80ece3ec76e16fc257375408f5987d38b835bc73dea94749c0e4102880a10c08"
+    },
+    {
+      "path": "authoring/catalog_pipeline/export_failure_probe.py",
+      "bytes": 887,
+      "sha256": "908db84bf57162c41484260442b7465ca8b5793b9e70760a52f0a33f0a17804f"
+    }
+  ],
+  "cases": [
+    {
+      "case": "complete-real-build",
+      "status": "PASS",
+      "result": {
+        "status": "published",
+        "promoted": true,
+        "destination": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/complete",
+        "receipt": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/complete/receipt.json",
+        "kind": "complete",
+        "manifest": "catalog/catalog.json",
+        "candidates": 40,
+        "lodFiles": 120
+      },
+      "priorDelivery": {
+        "files": 165,
+        "bytes": 112186130,
+        "sha256": "5e766eb35870afc820442d514c189a1bd9247c4cd48715bf540d54e97efe7b47"
+      },
+      "reproduction": {
+        "modelsCompared": 120,
+        "modelsByteIdentical": 112,
+        "differentModels": [
+          "AGENT_Rig_Pack_3Bots/lod0.glb",
+          "AGENT_Rig_Pack_3Bots/lod1.glb",
+          "AGENT_Rig_Pack_3Bots/lod2.glb",
+          "backroom_10_observatory/lod0.glb",
+          "backroom_10_observatory/lod1.glb",
+          "native_RAVEL_12/lod0.glb",
+          "native_RAVEL_12/lod1.glb",
+          "native_RAVEL_12/lod2.glb"
+        ],
+        "manifestByteIdentical": false,
+        "proofsCompared": 0,
+        "editableCompared": 0
+      }
+    },
+    {
+      "case": "real-exporter-failure-after-output",
+      "status": "PASS",
+      "receipt": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-90d1d498c6fb40ceb3bcdff66071d579/receipt.json",
+      "fault": "Qualification-only driver raises on the second exporter invocation; retained generator bytes are unchanged.",
+      "actualGLBsBeforeFailure": 1,
+      "error": "Blender failed; see logs/generator.log; retained receipt: /workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-90d1d498c6fb40ceb3bcdff66071d579/receipt.json",
+      "priorDeliveryAfter": {
+        "files": 165,
+        "bytes": 112186130,
+        "sha256": "5e766eb35870afc820442d514c189a1bd9247c4cd48715bf540d54e97efe7b47"
+      }
+    },
+    {
+      "case": "real-partial-after-complete",
+      "status": "PASS",
+      "result": {
+        "status": "partial",
+        "promoted": false,
+        "stage": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-f262b75643504c21b668dbb4f2d9e054",
+        "receipt": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-f262b75643504c21b668dbb4f2d9e054/receipt.json",
+        "kind": "partial",
+        "manifest": "catalog/catalog.partial.json",
+        "candidates": 1,
+        "lodFiles": 3
+      },
+      "priorDeliveryAfter": {
+        "files": 165,
+        "bytes": 112186130,
+        "sha256": "5e766eb35870afc820442d514c189a1bd9247c4cd48715bf540d54e97efe7b47"
+      }
+    },
+    {
+      "case": "real-export-corrupt-payload-prevents-promotion",
+      "status": "PASS",
+      "receipt": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-6fedca125571469785f2e910419d7f79/receipt.json",
+      "corruption": {
+        "path": "catalog/AGENT_Rig_Pack_3Bots/lod0.glb",
+        "before": {
+          "bytes": 87772,
+          "sha256": "8b31b6f334bddb211715ba1a5153b9dbf5998a43a62bce34773ec00416124c36"
+        },
+        "after": {
+          "bytes": 87772,
+          "sha256": "f614a83548165288c13c5513a26cff0c0169817fb6ab61005746d16f240fecc2"
+        }
+      },
+      "validatorDiagnostic": {
+        "format": "spawn-catalog-pipeline-validation/v1",
+        "status": "FAIL",
+        "code": "DELIVERY_DIGEST",
+        "error": "Changed model bytes: AGENT_Rig_Pack_3Bots/lod0.glb"
+      },
+      "error": "Independent validation failed; see logs/validation.log; retained receipt: /workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-6fedca125571469785f2e910419d7f79/receipt.json",
+      "priorDeliveryAfter": {
+        "files": 165,
+        "bytes": 112186130,
+        "sha256": "5e766eb35870afc820442d514c189a1bd9247c4cd48715bf540d54e97efe7b47"
+      }
+    }
+  ],
+  "finishedAt": "2026-12-08T02:07:36.789508+00:00",
+  "seconds": 199.169
+}

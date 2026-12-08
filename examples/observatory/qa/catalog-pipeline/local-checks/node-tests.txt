@@ -1,0 +1,14 @@
+✔ an external full geometry-only build joins the source mappings without requiring the old browser projection (2565.364108ms)
+✔ a deliberate partial manifest never qualifies as a complete catalog (232.893663ms)
+✔ a changed actual GLB fails before a reproduction claim (168.338561ms)
+✔ a stale or unregistered file is rejected by exact inventory validation (1433.205703ms)
+✔ the catalog root and referenced model files must not be symlinks (124.807163ms)
+✔ CLI errors are machine-readable diagnostics and a nonzero exit (127.598981ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4920.115319
