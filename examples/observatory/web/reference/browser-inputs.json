@@ -13,7 +13,7 @@
       "id": "file-reference-browser-presentation.js",
       "url": "reference/browser-presentation.js",
       "bytes": 3753,
-      "sha256": "a4422e1f31a47ca2fa741280b9188e3e426a96668b705a4f5938cd1db24a9320",
+      "sha256": "ef7701e3517567074a5a57fd98986058e2aea743ee5059e622089e214f8d2f1f",
       "mimeType": "text/javascript"
     },
     {
@@ -112,8 +112,8 @@
     {
       "id": "file-reference-scene.js",
       "url": "reference/scene.js",
-      "bytes": 28994,
-      "sha256": "7fbd933ec02bf8b20b8ff6052841647a9edffc1ceffcab5d20f2ed31ca6bce88",
+      "bytes": 29350,
+      "sha256": "3aeca1eb1e251cee29be1833a62b86162cea709374b0f70adf2dcdc13d173bd7",
       "mimeType": "text/javascript"
     },
     {

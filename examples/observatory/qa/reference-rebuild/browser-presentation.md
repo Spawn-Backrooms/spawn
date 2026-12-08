@@ -8,7 +8,7 @@ geometry and surface detail were present. This correction therefore changes the
 browser presentation of World and Room while retaining the shared scene, model
 bytes, fixed cameras and four existing CPU proofs.
 
-The explicit `grain-browser-presentation/v1` profile lives in
+The explicit `grain-browser-presentation/v2` profile lives in
 `web/reference/browser-presentation.js`. It resolves a deep copy of the merged
 scene/camera lighting. Interior and Neutral retain all their source lighting
 values, the preceding ACESFilmic transform and their plain source backgrounds.
@@ -19,7 +19,7 @@ values, the preceding ACESFilmic transform and their plain source backgrounds.
 | Neutral key/fill | 2.35 / 0.65 | 3.4 / 0.85 | Give concrete faces and edges more directional separation. |
 | Ambient / reflection intensity | 0.47 / 0.25 | 0.43 / 0.46 | Keep shadowed form while making authored glass and copper reflections easier to read. |
 | Exposure | 1.04 | 1.10 | Apply a bounded adjustment only to the two wide views. |
-| Background and haze | Flat source background; fog density 0.0024 | World-space analytic sky; neutral blue-gray fog density 0.004 | Separate distant masses and avoid a screen-fixed vignette during orbit. |
+| Background and haze | Flat source background; fog density 0.0024 | Dark world-space analytic sky; fog density 0.004 | Separate distant masses and avoid a screen-fixed vignette during orbit. |
 | Work-link edge | Original tube and one-pixel continuous core | Retain both and add a four-CSS-pixel soft additive halo at 0.16 opacity | Give green routes a restrained luminous edge without lighting the architecture green. |
 | Copper connections | Nonemissive PBR tubes | Same geometry and material factors | Preserve the distinction between work links and copper attachments. |
 
@@ -51,3 +51,35 @@ render-input digest and CPU proof receipts do not. Actual source-qualified
 browser results and visual observations must be recorded separately after the
 run. Successful checks do not accept the architectural art direction. Geometry
 variety, occupied-room finish and supported-device review remain open.
+
+## Qualified first trial and correction
+
+The first presentation trial, source `48229aa52d85e5212bf15c3594aa9dadfeeec2be`,
+passed all 18 actual Chromium groups with 14 captures in
+[run 47967119490](https://github.com/Spawn-Backrooms/spawn/actions/runs/47967119490).
+Its [receipt](browser-presentation-evidence/trial/reference-browser.json) retains
+the exact source, input digests, screenshot hashes and individual timings. The
+[artifact](https://github.com/Spawn-Backrooms/spawn/actions/runs/47967119490/artifacts/16125713762)
+ZIP SHA-256 is `192606203c36a566b989184cc88c7d0fc9864a639b13e57706cf345876ad2eb9`.
+The earlier [baseline receipt](browser-presentation-evidence/before/reference-browser.json)
+belongs to source `2d2138a8afdfc8ecb1f029aaacc512f348a61786`. Selected comparison
+PNGs are also retained in the private Site source QA directory; public receipts
+identify their original artifact files and exact hashes.
+
+Independent inspection found clearer concrete silhouettes, intermediate masses
+and copper bundles, but the broad blue-gray background was too bright and had
+visible horizon bands. Interior and Neutral PNGs were byte-identical to the
+baseline. This technical pass was not accepted as a visual-fidelity result.
+
+Profile v2 darkens sky, horizon and fog to `#101B22`, ground to `#03080D`, and
+the broad atmosphere light to `#293A45` at 0.20 intensity. It uses linearly
+filtered half-float texture data to remove the nearest-sampling bands without
+assuming optional float32 linear-filter support. Light strengths, reflection
+inputs, AgX, geometry, cameras and Interior/Neutral settings stay as in the
+first trial. This correction requires its own fresh browser qualification.
+
+The first trial ran for 453.706 seconds, versus 256.098 seconds for the preceding
+qualification. The longest measured render/GPU readiness wait was 23.945 seconds
+and the longest capture was 12.120 seconds. Both stayed inside the unchanged
+90-second and 25-second gates. These two full test runs are not a controlled
+hardware benchmark; they support no performance-improvement claim.

@@ -27,7 +27,7 @@ test('World and Room calibration changes only the declared browser lighting valu
     expected.ambient.intensity = 0.43;
     expected.environment.intensity = 0.46;
     expected.exposure = 1.10;
-    expected.fogColor = '#263943';
+    expected.fogColor = '#101B22';
     expected.fogDensity = 0.0040;
     assert.deepEqual(result.lighting, expected);
     assert.deepEqual(source, before, 'the source rig remains unchanged');
@@ -35,7 +35,7 @@ test('World and Room calibration changes only the declared browser lighting valu
     assert.deepEqual(result.lighting.key.position, before.key.position);
     assert.deepEqual(result.lighting.key.target, before.key.target);
     assert.deepEqual(result.lighting.environment.panels, before.environment.panels);
-    assert.equal(result.id, 'grain-browser-presentation/v1');
+    assert.equal(result.id, 'grain-browser-presentation/v2');
     assert.equal(result.toneMapping, 'AgX');
   }
   assert.deepEqual(
@@ -77,8 +77,8 @@ test('atmosphere and glow are explicit, finite and bounded in the World/Room tri
   for (const view of ['world', 'room']) {
     const { atmosphere, workGlow, lighting } = resolveBrowserPresentation(view, sourceLighting(view));
     assert.deepEqual(atmosphere, {
-      sky: '#1B2932', horizon: '#263943', ground: '#070E13',
-      light: { direction: [0, 0.35, -1], color: '#3A4B57', intensity: 0.55 },
+      sky: '#101B22', horizon: '#101B22', ground: '#03080D',
+      light: { direction: [0, 0.35, -1], color: '#293A45', intensity: 0.20 },
     });
     assert.ok(atmosphere.light.direction.every(Number.isFinite));
     assert.ok(atmosphere.light.direction.some(value => value !== 0));

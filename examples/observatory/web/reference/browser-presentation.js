@@ -3,7 +3,7 @@
 // establish parity with the CPU renderer's AgX Medium High Contrast look.
 
 const VIEWS = new Set(['world', 'room', 'interior', 'neutral']);
-const PROFILE_ID = 'grain-browser-presentation/v1';
+const PROFILE_ID = 'grain-browser-presentation/v2';
 
 function record(value, name) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -80,7 +80,7 @@ export function resolveBrowserPresentation(viewName, sourceLighting) {
   else lighting.ambient.intensity = 0.43;
   lighting.environment.intensity = 0.46;
   lighting.exposure = 1.10;
-  lighting.fogColor = '#263943';
+  lighting.fogColor = '#101B22';
   lighting.fogDensity = 0.0040;
 
   return {
@@ -88,10 +88,10 @@ export function resolveBrowserPresentation(viewName, sourceLighting) {
     toneMapping: 'AgX',
     lighting,
     atmosphere: {
-      sky: '#1B2932',
-      horizon: '#263943',
-      ground: '#070E13',
-      light: { direction: [0, 0.35, -1], color: '#3A4B57', intensity: 0.55 },
+      sky: '#101B22',
+      horizon: '#101B22',
+      ground: '#03080D',
+      light: { direction: [0, 0.35, -1], color: '#293A45', intensity: 0.20 },
     },
     workGlow: { enabled: true, widthPixels: 4, opacity: 0.16 },
   };

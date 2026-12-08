@@ -54,7 +54,9 @@ function environmentTexture(spec) {
 // broad light stays in world space during orbit; it never follows the camera
 // as a screen vignette or changes the authored material/reflection inputs.
 function atmosphereTexture(spec) {
-  const width = 256, height = 128, data = new Float32Array(width * height * 4);
+  // Half float supports linear filtering in WebGL2 without depending on the
+  // optional float32-linear extension. Interpolation avoids horizon bands.
+  const width = 256, height = 128, data = new Uint16Array(width * height * 4);
   const sky = new THREE.Color(spec.sky), horizon = new THREE.Color(spec.horizon), ground = new THREE.Color(spec.ground);
   const light = new THREE.Color(spec.light.color), lightDirection = new THREE.Vector3(...spec.light.direction).normalize();
   const direction = new THREE.Vector3(), value = new THREE.Color();
@@ -66,13 +68,15 @@ function atmosphereTexture(spec) {
       value.copy(horizon).lerp(direction.y >= 0 ? sky : ground, Math.sqrt(Math.abs(direction.y)));
       const weight = Math.max(0, direction.dot(lightDirection)) ** 8 * spec.light.intensity;
       const offset = (y * width + x) * 4;
-      data[offset] = value.r + light.r * weight;
-      data[offset + 1] = value.g + light.g * weight;
-      data[offset + 2] = value.b + light.b * weight;
-      data[offset + 3] = 1;
+      data[offset] = THREE.DataUtils.toHalfFloat(value.r + light.r * weight);
+      data[offset + 1] = THREE.DataUtils.toHalfFloat(value.g + light.g * weight);
+      data[offset + 2] = THREE.DataUtils.toHalfFloat(value.b + light.b * weight);
+      data[offset + 3] = THREE.DataUtils.toHalfFloat(1);
     }
   }
-  const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.FloatType);
+  const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.HalfFloatType);
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
   texture.colorSpace = THREE.LinearSRGBColorSpace;
   texture.mapping = THREE.EquirectangularReflectionMapping;
   texture.needsUpdate = true;

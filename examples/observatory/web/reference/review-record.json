@@ -127,5 +127,32 @@
       "scope": "Exact rendered output, camera and source receipt verified; visual acceptance remains a separate decision."
     }
   ],
-  "browserEvidence": []
+  "browserEvidence": [
+    {
+      "id": "chromium-2d2138a8afdf",
+      "result": "pass",
+      "renderInputDigest": "ebe3ae3c1232ba716904a6068d9ab77d6eaca88041b6a62a93797901969c0433",
+      "browserInputDigest": "71a43c15e35dfe8acb58dbb15a18f7bbeb9e69353b8f9dcfcd50bce5255c961a",
+      "sourceCommit": "2d2138a8afdfc8ecb1f029aaacc512f348a61786",
+      "workflowRun": 47933180074,
+      "artifactId": 16110412209,
+      "artifactSHA256": "f3a2532812aea8691e9ff430f3ea2abe271ed73c4f4a54a169e8b86ecf458a9a",
+      "passed": 18,
+      "failed": 0,
+      "scope": "Actual headless Chromium, software WebGL, fixed exported-geometry cameras, viewport emulation and synthetic integrity failures; historical qualified runtime, no visual acceptance or production approval"
+    },
+    {
+      "id": "chromium-48229aa52d85",
+      "result": "pass",
+      "renderInputDigest": "ebe3ae3c1232ba716904a6068d9ab77d6eaca88041b6a62a93797901969c0433",
+      "browserInputDigest": "db7836811ca1a7910c495a001f187fb36c43c87c92dc3d02640ef6355810c035",
+      "sourceCommit": "48229aa52d85e5212bf15c3594aa9dadfeeec2be",
+      "workflowRun": 47967119490,
+      "artifactId": 16125713762,
+      "artifactSHA256": "192606203c36a566b989184cc88c7d0fc9864a639b13e57706cf345876ad2eb9",
+      "passed": 18,
+      "failed": 0,
+      "scope": "Actual headless Chromium, software WebGL, fixed exported-geometry cameras, viewport emulation and synthetic integrity failures; historical qualified runtime, no visual acceptance or production approval"
+    }
+  ]
 }
