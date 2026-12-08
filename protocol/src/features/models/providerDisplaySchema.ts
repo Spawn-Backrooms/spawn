@@ -23,7 +23,12 @@ export const providerDisplaySchema = z
   .object({
     model_selection_id: nonBlank,
     name: nonBlank,
-    output_modalities: z.array(z.string()),
+    output_modalities: z
+      .array(z.string())
+      .refine(
+        (modalities) => new Set(modalities).size === modalities.length,
+        { message: "Duplicate output_modalities entry" },
+      ),
     input_usd_per_million_tokens: rate.nullable(),
     output_usd_per_million_tokens: rate.nullable(),
     token_price_status: z.enum(["known", "unavailable"]),
