@@ -22,3 +22,32 @@ it.each([
   expect.soft(() => validateResearchExperimentRecord(record))
     .toThrow(expect.objectContaining(expected));
 });
+
+// A roster duplicate and a reference duplicate of the same id, mixed: on
+// main the roster check runs first, so the roster code wins. The
+// schema-level duplicate rejection must not jump the queue.
+it.each([
+  ["models", "id", "conditions", "model_ids", "MODEL"],
+  ["tools", "id", "conditions", "tool_ids", "TOOL"],
+] as const)(
+  "returns the roster code when a %s duplicate and a %s duplicate are mixed",
+  (rosterField, rosterIdField, collection, field, kind) => {
+    const record = JSON.parse(readFileSync(new URL(
+      "./fixtures/research-experiment.negative.synthetic.v1.json", import.meta.url,
+    ), "utf8"));
+    const plan = record.preregistration;
+    const entry = plan[collection].find((row: Record<string, string[]>) => row[field].length > 0);
+    const mixed = {
+      ...plan,
+      [rosterField]: [...plan[rosterField], plan[rosterField][0]],
+      [collection]: plan[collection].map((row: Record<string, string[]>) =>
+        row === entry ? { ...row, [field]: [...row[field], row[field][0]] } : row,
+      ),
+    };
+    const expected = { code: `RESEARCH_DUPLICATE_${kind}`, status: 422 };
+    expect.soft(() => validateResearchPreregistration(mixed))
+      .toThrow(expect.objectContaining(expected));
+    expect.soft(() => validateResearchExperimentRecord({ ...record, preregistration: mixed }))
+      .toThrow(expect.objectContaining(expected));
+  },
+);

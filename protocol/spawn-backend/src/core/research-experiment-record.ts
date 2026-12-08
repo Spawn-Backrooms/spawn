@@ -20,6 +20,41 @@ const DUPLICATE_REFERENCE_CODES: Record<string, string> = {
   condition_ids: "RESEARCH_DUPLICATE_CONTROL_REFERENCE",
 };
 
+const ROSTER_ID_FIELDS: ReadonlyArray<readonly [string, string, string]> = [
+  ["models", "id", "MODEL"],
+  ["tools", "id", "TOOL"],
+  ["conditions", "condition_id", "CONDITION"],
+  ["tasks", "task_id", "TASK"],
+  ["endpoints", "endpoint_id", "ENDPOINT"],
+];
+
+/**
+ * The domain validator checks roster ids before reference ids, so a plan
+ * that duplicates both a roster row and a reference of the same id fails
+ * with the roster code on main. The schema rejects the reference duplicate
+ * at parse time, before those checks can run, so re-check the roster ids
+ * on the raw value first and keep the domain order. Returns undefined
+ * when the raw value carries no roster duplicate (or is not shaped like
+ * a plan), so the caller falls through to the reference translation.
+ */
+function rosterDuplicateCode(value: unknown): string | undefined {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const plan = value as Record<string, unknown>;
+  for (const [collection, idField, kind] of ROSTER_ID_FIELDS) {
+    const rows = plan[collection];
+    if (!Array.isArray(rows)) continue;
+    const seen = new Set<string>();
+    for (const row of rows) {
+      if (row === null || typeof row !== "object" || Array.isArray(row)) continue;
+      const id = (row as Record<string, unknown>)[idField];
+      if (typeof id !== "string") continue;
+      if (seen.has(id)) return `RESEARCH_DUPLICATE_${kind}`;
+      seen.add(id);
+    }
+  }
+  return undefined;
+}
+
 /**
  * The preregistration schema rejects duplicate reference ids at parse time,
  * so the domain `unique(...)` checks below never see them. Translate that
@@ -69,7 +104,8 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
   const parsed = researchPreregistration.safeParse(value);
   if (!parsed.success) {
     throw new DomainError(
-      duplicateReferenceCode(parsed.error.issues) ?? "RESEARCH_PREREGISTRATION_INVALID",
+      rosterDuplicateCode(value) ??
+        duplicateReferenceCode(parsed.error.issues) ?? "RESEARCH_PREREGISTRATION_INVALID",
       422,
     );
   }
@@ -172,8 +208,12 @@ export function validateResearchExperimentRecord(
   bounded(value);
   const parsed = researchExperimentRecord.safeParse(value);
   if (!parsed.success) {
+    const rawPlan = value !== null && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>).preregistration
+      : undefined;
     throw new DomainError(
-      duplicateReferenceCode(parsed.error.issues) ?? "RESEARCH_RECORD_INVALID",
+      rosterDuplicateCode(rawPlan) ??
+        duplicateReferenceCode(parsed.error.issues) ?? "RESEARCH_RECORD_INVALID",
       422,
     );
   }
