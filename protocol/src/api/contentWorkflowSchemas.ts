@@ -243,7 +243,7 @@ export const comfyGraphInspection = z
       .array(
         z
           .object({
-            class_type: z.string().max(160),
+            class_type: z.string().trim().min(1).max(160),
             node_count: z.number().int().positive(),
             dependency_status: z.literal("unverified"),
             output_count: z.number().int().nonnegative().nullable(),
