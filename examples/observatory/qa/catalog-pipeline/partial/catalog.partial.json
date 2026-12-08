@@ -1,0 +1,172 @@
+{
+  "format": "spawn-production-catalog/v1",
+  "revision": "catalog-v1",
+  "status": "authored-candidate",
+  "completeSourceCohort": false,
+  "sourceCount": 37,
+  "derivativeCount": 3,
+  "units": "metres",
+  "coordinates": {
+    "authoring": "Blender Z-up; front -Y",
+    "delivery": "glTF Y-up; front +Z",
+    "origin": "bottom-centre"
+  },
+  "sourcePins": [
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "bytes": 4586,
+      "sha256": "309d354a9f46fa2aac4600bda1d999d41262932e5033621841b7b69ee9c1e1bc"
+    },
+    {
+      "path": "authoring/catalog_work/derivatives.json",
+      "bytes": 1482,
+      "sha256": "7c2c7e076f9b0444ca2bb6a75d8130352768b15d7b7939e2abe71b3c36f3959b"
+    },
+    {
+      "path": "authoring/catalog_work/common.py",
+      "bytes": 8834,
+      "sha256": "5102a86421448d90862bf55622a4354b760697f579bbd24f3aefc17ff1a22c99"
+    },
+    {
+      "path": "authoring/catalog_work/families.py",
+      "bytes": 34424,
+      "sha256": "5f078a75faa894b48e3452589caa073a81563159db5e5e5f35eb387ce1c2dbb2"
+    },
+    {
+      "path": "authoring/catalog_work/kits.py",
+      "bytes": 14547,
+      "sha256": "53b479fae97dc2f3db1567d11055c3f5bb864f70cf1383855bcfb75c90ef15f6"
+    },
+    {
+      "path": "authoring/catalog_work/build_catalog.py",
+      "bytes": 24790,
+      "sha256": "2ddb019b67d923095699c0dbd0fc5b27d151b067604a109e559f0fa7711b8288"
+    },
+    {
+      "path": "authoring/asset_work/fonts/DejaVuSansMono.ttf",
+      "bytes": 343140,
+      "sha256": "54bf827eb99404e8f430c330ad30f063334f637eba0109b6a18d4f566a8e9dd8"
+    },
+    {
+      "path": "authoring/asset_work/fonts/DejaVu-LICENSE.txt",
+      "bytes": 3859,
+      "sha256": "63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9"
+    }
+  ],
+  "toolchain": {
+    "blender": "4.3.2",
+    "python": "3.13.5",
+    "exporter": "Bundled Blender glTF 2.0 exporter",
+    "compression": "none"
+  },
+  "materialPolicy": {
+    "canonicalGreen": "#4CFFA9",
+    "copperEmissive": false,
+    "textureDelivery": "material-factors-only",
+    "ktx2Qualified": false
+  },
+  "acceptance": {
+    "productionApproved": false,
+    "installed": false,
+    "scope": "Measured static geometry candidates; independent visual and production acceptance remain separate"
+  },
+  "assets": [
+    {
+      "assetId": "catalog-v1/PORT_IN_ReceiptAirlock",
+      "sourceAssetId": "PORT_IN_ReceiptAirlock",
+      "category": "ExchangePort",
+      "tier": "Tier1_Kit",
+      "district": "shared",
+      "sourceReference": "READY_asset-07",
+      "sourceFootprint": "1.15x1.80x1.05",
+      "rootNode": "Root_PORT_IN_ReceiptAirlock",
+      "requiredStructures": [],
+      "anchors": [],
+      "lods": [
+        {
+          "level": 0,
+          "path": "PORT_IN_ReceiptAirlock/lod0.glb",
+          "triangleBudget": 8000,
+          "meshCleanup": {
+            "processedMeshObjects": 17,
+            "removedDegenerateTriangles": 4,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 73716,
+          "sha256": "aaa7b007e5ae011ced0217929a73231425e1141bb47bc42e8b6ddbab95177276",
+          "triangles": 772,
+          "bounds": {
+            "min": [
+              -0.574999988079071,
+              0.0,
+              -0.5249999761581421
+            ],
+            "max": [
+              0.574999988079071,
+              1.7699999809265137,
+              0.5249999761581421
+            ]
+          },
+          "meshNodes": 17
+        },
+        {
+          "level": 1,
+          "path": "PORT_IN_ReceiptAirlock/lod1.glb",
+          "triangleBudget": 2500,
+          "meshCleanup": {
+            "processedMeshObjects": 14,
+            "removedDegenerateTriangles": 4,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 46328,
+          "sha256": "9b6ea86b2c360abed4c2a8239773556ee5701372ce706c0d512fb7a9481f5d68",
+          "triangles": 496,
+          "bounds": {
+            "min": [
+              -0.574999988079071,
+              0.0,
+              -0.5249999761581421
+            ],
+            "max": [
+              0.574999988079071,
+              1.7699999809265137,
+              0.5249999761581421
+            ]
+          },
+          "meshNodes": 14
+        },
+        {
+          "level": 2,
+          "path": "PORT_IN_ReceiptAirlock/lod2.glb",
+          "triangleBudget": 500,
+          "meshCleanup": {
+            "processedMeshObjects": 5,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 14096,
+          "sha256": "f72d1cf60cec1285f8ddab94fce40099d998ac66395aa1c556d08a8b8a7a06e5",
+          "triangles": 164,
+          "bounds": {
+            "min": [
+              -0.574999988079071,
+              0.0,
+              -0.5249999761581421
+            ],
+            "max": [
+              0.574999988079071,
+              1.7699999809265137,
+              0.5249999761581421
+            ]
+          },
+          "meshNodes": 5
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      }
+    }
+  ]
+}
