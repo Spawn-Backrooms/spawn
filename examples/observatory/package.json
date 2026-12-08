@@ -28,7 +28,7 @@
     "check:catalog-browser": "node scripts/check-catalog-browser.mjs",
     "check:reference": "node scripts/check-reference-package.mjs",
     "check:reference-browser": "node scripts/check-reference-browser.mjs",
-    "test:reference": "node --test scripts/check-reference-integrity.test.mjs scripts/check-reference-freeze.test.mjs scripts/check-reference-lighting.test.mjs",
+    "test:reference": "node --test scripts/check-reference-integrity.test.mjs scripts/check-reference-freeze.test.mjs scripts/check-reference-lighting.test.mjs scripts/check-reference-presentation.test.mjs scripts/check-reference-glow.test.mjs",
     "freeze:reference": "node scripts/freeze-reference-package.mjs"
   },
   "devDependencies": {

@@ -5,6 +5,8 @@ import { OrbitControls } from '../vendor/OrbitControls.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import { createPracticalLightMaterialOptimizer } from './practical-light-shader.js';
+import { resolveBrowserPresentation } from './browser-presentation.js';
+import { createWorkLinkGlow, configureWorkLinkGlow } from './work-link-glow.js';
 
 const GREEN = '#4CFFA9';
 const COPPER = '#b87948';
@@ -39,6 +41,35 @@ function environmentTexture(spec) {
       }
       const offset = (y * width + x) * 4;
       data[offset] = value.r; data[offset + 1] = value.g; data[offset + 2] = value.b; data[offset + 3] = 1;
+    }
+  }
+  const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.FloatType);
+  texture.colorSpace = THREE.LinearSRGBColorSpace;
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+// A quiet world-space sky gives distant geometry a readable silhouette. Its
+// broad light stays in world space during orbit; it never follows the camera
+// as a screen vignette or changes the authored material/reflection inputs.
+function atmosphereTexture(spec) {
+  const width = 256, height = 128, data = new Float32Array(width * height * 4);
+  const sky = new THREE.Color(spec.sky), horizon = new THREE.Color(spec.horizon), ground = new THREE.Color(spec.ground);
+  const light = new THREE.Color(spec.light.color), lightDirection = new THREE.Vector3(...spec.light.direction).normalize();
+  const direction = new THREE.Vector3(), value = new THREE.Color();
+  for (let y = 0; y < height; y++) {
+    const theta = Math.PI * (1 - (y + .5) / height);
+    for (let x = 0; x < width; x++) {
+      const phi = 2 * Math.PI * ((x + .5) / width - .5);
+      direction.set(Math.sin(theta) * Math.cos(phi), Math.cos(theta), Math.sin(theta) * Math.sin(phi));
+      value.copy(horizon).lerp(direction.y >= 0 ? sky : ground, Math.sqrt(Math.abs(direction.y)));
+      const weight = Math.max(0, direction.dot(lightDirection)) ** 8 * spec.light.intensity;
+      const offset = (y * width + x) * 4;
+      data[offset] = value.r + light.r * weight;
+      data[offset + 1] = value.g + light.g * weight;
+      data[offset + 2] = value.b + light.b * weight;
+      data[offset + 3] = 1;
     }
   }
   const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.FloatType);
@@ -91,6 +122,10 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
   canvas.setAttribute('aria-label', 'Rebuilt GRAIN scene. Drag to orbit, scroll or pinch to zoom. Arrow keys orbit, plus and minus zoom, zero resets the selected camera.');
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // Custom presentation shaders must link successfully. A GPU compile failure
+  // uses the existing verified fallback instead of silently omitting geometry.
+  renderer.debug.checkShaderErrors = true;
+  renderer.debug.onShaderError = () => { throw new Error('The comparison GPU shader could not compile.'); };
   let pixelRatio = Math.min(devicePixelRatio || 1, 1.5);
   renderer.setPixelRatio(pixelRatio);
   renderer.shadowMap.enabled = true;
@@ -109,6 +144,7 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
   controls.screenSpacePanning = true;
   const assetScenes = new Map();
   const groups = { work: new THREE.Group(), economy: new THREE.Group(), event: new THREE.Group() };
+  const workGlows = [];
   for (const [name, group] of Object.entries(groups)) { group.name = `review-${name}`; scene.add(group); }
   const ambient = new THREE.HemisphereLight('#d9dee3', '#14171c', 1);
   const key = new THREE.DirectionalLight('#f0e5d0', 2);
@@ -126,7 +162,9 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
   const routeEvidence = { routeCount: 0, pointCount: 0, maxCenterError: 0 };
   let resizeObserver;
   const environmentTargets = new Map();
+  const atmosphereTextures = new Map();
   let lightingEvidence = {};
+  let presentation;
   let shadowSignature = '', shadowConfigurations = 0, resizeChanges = 0, visible = false;
   let practicalLightMaterials;
 
@@ -139,6 +177,7 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
     const aspect = camera.aspect;
     const renderWidth = Math.min(width, height * aspect), renderHeight = renderWidth / aspect;
     renderer.setViewport((width - renderWidth) / 2, (height - renderHeight) / 2, renderWidth, renderHeight);
+    for (const mesh of workGlows) configureWorkLinkGlow(mesh, presentation.workGlow, renderWidth, renderHeight, scene.fog?.density || 0);
     try { renderer.render(scene, camera); }
     catch (cause) {
       const returnFocus = document.activeElement === canvas;
@@ -177,9 +216,16 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
   }
   function lighting(view) {
     const base = payload.lighting || {}, override = view.lighting || {};
-    const config = { ...base, ...override, key: { ...base.key, ...override.key }, fill: { ...base.fill, ...override.fill } };
+    const sourceLighting = { ...base, ...override, key: { ...base.key, ...override.key }, fill: { ...base.fill, ...override.fill } };
+    presentation = resolveBrowserPresentation(currentView, sourceLighting);
+    const config = presentation.lighting;
     const background = config.background || '#101c22';
-    scene.background = new THREE.Color(background);
+    if (presentation.atmosphere) {
+      const atmosphereKey = JSON.stringify(presentation.atmosphere);
+      let texture = atmosphereTextures.get(atmosphereKey);
+      if (!texture) { texture = atmosphereTexture(presentation.atmosphere); atmosphereTextures.set(atmosphereKey, texture); }
+      scene.background = texture;
+    } else scene.background = new THREE.Color(background);
     const density = Number.isFinite(config.fogDensity) ? config.fogDensity : .0015;
     scene.fog = density > 0 ? new THREE.FogExp2(config.fogColor || background, density) : null;
     if (typeof config.ambient === 'number') { ambient.intensity = config.ambient; ambient.color.set('#d9dee3'); ambient.groundColor.set('#14171c'); }
@@ -216,8 +262,16 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
       scene.environment = target.texture;
       scene.environmentIntensity = config.environment.intensity;
     } else { scene.environment = null; }
-    lightingEvidence = { shadows: true, shadowMapSize: shadowSize, shadowExtent: extent, environment: Boolean(scene.environment), environmentIntensity: scene.environmentIntensity, ambientColor: `#${ambient.color.getHexString()}`, pointLights: [...activePointLights], excludedAssetLights };
+    renderer.toneMapping = presentation.toneMapping === 'AgX' ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = config.exposure ?? 1;
+    lightingEvidence = {
+      shadows: true, shadowMapSize: shadowSize, shadowExtent: extent,
+      environment: Boolean(scene.environment), environmentIntensity: scene.environmentIntensity,
+      keyIntensity: key.intensity, fillIntensity: fill.intensity,
+      ambientColor: `#${ambient.color.getHexString()}`, ambientIntensity: ambient.intensity,
+      exposure: renderer.toneMappingExposure, fogColor: scene.fog ? `#${scene.fog.color.getHexString()}` : null,
+      fogDensity: scene.fog?.density || 0, pointLights: [...activePointLights], excludedAssetLights,
+    };
   }
   function setCamera(name) {
     if (disposed || !Object.hasOwn(payload.cameras, name)) return;
@@ -285,6 +339,8 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
     disposeResources();
     for (const target of environmentTargets.values()) target.dispose();
     environmentTargets.clear();
+    for (const texture of atmosphereTextures.values()) texture.dispose();
+    atmosphereTextures.clear();
     key.shadow.map?.dispose();
     renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
     host.dataset.ready = 'false';
@@ -373,6 +429,9 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
         const line = new THREE.Line(lineGeometry, new THREE.LineBasicMaterial({ color: route.color || GREEN, toneMapped: false, transparent: true, opacity: .72, depthWrite: false }));
         line.name = `${route.id}::continuous-core`;
         groups.work.add(line);
+        const glow = createWorkLinkGlow(route.points, route.color || GREEN);
+        glow.name = `${route.id}::soft-halo`;
+        workGlows.push(glow); groups.work.add(glow);
       }
     }
     for (const plane of payload.eventPlanes || []) {
@@ -399,7 +458,24 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
       zoom,
       resize,
       dispose,
-      getFrameEvidence() { return { view: currentView, frameCount, instances: instanceCount, assetIds: [...assetScenes.keys()], assets: assetScenes.size, routes: { ...routeEvidence }, lighting: { ...lightingEvidence }, rendering: { shadowConfigurations, resizeChanges, ...practicalLightMaterials?.getEvidence() }, canvas: { width: canvas.width, height: canvas.height }, camera: { position: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov, aspect: camera.aspect }, layers: { work: groups.work.visible, economy: groups.economy.visible, event: groups.event.visible }, disposed }; },
+      getFrameEvidence() {
+        return {
+          view: currentView, frameCount, instances: instanceCount, assetIds: [...assetScenes.keys()], assets: assetScenes.size,
+          routes: { ...routeEvidence }, lighting: { ...lightingEvidence },
+          presentation: {
+            id: presentation.id,
+            toneMapping: renderer.toneMapping === THREE.AgXToneMapping ? 'AgX' : 'ACESFilmic',
+            background: scene.background?.isTexture ? 'world-space-atmosphere' : 'source-color',
+            atmosphere: structuredClone(presentation.atmosphere),
+            workGlow: { ...presentation.workGlow, routes: workGlows.length,
+              visibleRoutes: groups.work.visible ? workGlows.filter(mesh => mesh.visible).length : 0 },
+          },
+          rendering: { shadowConfigurations, resizeChanges, ...practicalLightMaterials?.getEvidence() },
+          canvas: { width: canvas.width, height: canvas.height },
+          camera: { position: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov, aspect: camera.aspect },
+          layers: { work: groups.work.visible, economy: groups.economy.visible, event: groups.event.visible }, disposed,
+        };
+      },
     };
   } catch (error) { dispose(); throw error; }
 }

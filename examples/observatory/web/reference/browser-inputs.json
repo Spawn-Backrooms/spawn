@@ -10,6 +10,13 @@
       "mimeType": "text/javascript"
     },
     {
+      "id": "file-reference-browser-presentation.js",
+      "url": "reference/browser-presentation.js",
+      "bytes": 3753,
+      "sha256": "a4422e1f31a47ca2fa741280b9188e3e426a96668b705a4f5938cd1db24a9320",
+      "mimeType": "text/javascript"
+    },
+    {
       "id": "file-reference.html",
       "url": "reference/entry-source.txt",
       "bytes": 8312,
@@ -105,8 +112,15 @@
     {
       "id": "file-reference-scene.js",
       "url": "reference/scene.js",
-      "bytes": 24945,
-      "sha256": "2d7a1775d81fcef4b793b7a401a2174d0bd1eacd5847afad33d676f1b12d78e3",
+      "bytes": 28994,
+      "sha256": "7fbd933ec02bf8b20b8ff6052841647a9edffc1ceffcab5d20f2ed31ca6bce88",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "file-reference-work-link-glow.js",
+      "url": "reference/work-link-glow.js",
+      "bytes": 7452,
+      "sha256": "6b5243ee866773861fb5baaf75fe9d19710aaa7006dfcdcef026ebbb1bdc53d4",
       "mimeType": "text/javascript"
     },
     {

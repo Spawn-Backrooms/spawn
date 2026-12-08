@@ -3,7 +3,7 @@
   "scope": "Exact immutable source and evidence bindings; no browser/GPU/visual approval implied",
   "id": "grain-cluster-r3",
   "renderInputDigest": "ebe3ae3c1232ba716904a6068d9ab77d6eaca88041b6a62a93797901969c0433",
-  "browserInputDigest": "71a43c15e35dfe8acb58dbb15a18f7bbeb9e69353b8f9dcfcd50bce5255c961a",
+  "browserInputDigest": "db7836811ca1a7910c495a001f187fb36c43c87c92dc3d02640ef6355810c035",
   "cameraDigests": {
     "world": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
     "room": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
@@ -22,7 +22,7 @@
     "room",
     "world"
   ],
-  "browserFiles": 21,
+  "browserFiles": 23,
   "entrySourceVerified": true,
   "hostDocumentVerified": false,
   "verifiedRenderSources": {
