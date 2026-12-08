@@ -32,6 +32,8 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
         end = _milliseconds(segment.get("end"))
         if not 0 <= start < end <= duration_ms:
             raise PolicyError("TRANSCRIPT_TIMING_INVALID")
+        if _invalid_text(text):
+            raise PolicyError("TRANSCRIPT_TEXT_INVALID")
         if _text_units(text) > MAX_SEGMENT_CHARACTERS:
             raise PolicyError("TRANSCRIPT_SEGMENT_TEXT_LIMIT")
         text_bytes += len(text.encode("utf-8"))
@@ -45,7 +47,11 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
             ) for word in raw_words
         )
         words = normalize_words(raw_words, start, end) if word_times_valid else []
-        if words and all(_text_units(word["text"]) <= MAX_CAPTION_WORD_TEXT for word in words):
+        if words and all(
+            _text_units(word["text"]) <= MAX_CAPTION_WORD_TEXT
+            and not _invalid_text(word["text"])
+            for word in words
+        ):
             normalized["words"] = words
         segments.append(normalized)
     segments.sort(key=lambda segment: (segment["start_ms"], segment["end_ms"]))
@@ -78,6 +84,22 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
         },
     }
 
+
+def _invalid_text(value: str) -> bool:
+    """Control/bidi text the caption admission refuses must not enter evidence.
+
+    Tab, newline and carriage return are ordinary transcript whitespace and
+    collapse in the ASS literal; other C0 controls, DEL/C1 controls and bidi
+    embedding/override/isolate controls would make the burned caption read
+    differently from the reviewed transcript.
+    """
+    return any(
+        (ord(char) < 0x20 and char not in "\t\n\r")
+        or 0x7F <= ord(char) <= 0x9F
+        or 0x202A <= ord(char) <= 0x202E
+        or 0x2066 <= ord(char) <= 0x2069
+        for char in value
+    )
 
 def _text_units(value: str) -> int:
     try:
