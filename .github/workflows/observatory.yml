@@ -168,3 +168,42 @@ jobs:
           path: ${{ runner.temp }}/observatory-reference-browser-evidence
           if-no-files-found: warn
           retention-days: 14
+
+  texture-specimen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: examples/observatory
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - name: Check the isolated texture sources, payload profile and decoder
+        run: |
+          node authoring/texture_specimen/vendor-decoder.mjs --check
+          python -m unittest discover -s authoring/texture_specimen -p 'test_*.py'
+          node --test authoring/texture_specimen/validate.test.mjs
+          node authoring/texture_specimen/validate.mjs
+      - name: Install the pinned texture browser runner
+        run: npm install --prefix "$RUNNER_TEMP/observatory-texture-browser" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.62.1
+      - name: Install Chromium and its system dependencies
+        run: node "$RUNNER_TEMP/observatory-texture-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Decode and compare the actual texture specimen on exact source
+        env:
+          OBSERVATORY_PLAYWRIGHT_MODULE: ${{ runner.temp }}/observatory-texture-browser/node_modules/playwright/index.mjs
+          OBSERVATORY_TEXTURE_OUTPUT: ${{ runner.temp }}/observatory-texture-browser-evidence
+        run: node authoring/texture_specimen/check-browser.mjs
+      - name: Retain exact-source texture evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: observatory-texture-browser-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/observatory-texture-browser-evidence
+          if-no-files-found: warn
+          retention-days: 14

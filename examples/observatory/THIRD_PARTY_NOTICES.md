@@ -78,3 +78,32 @@ metadata are recorded in `package-lock.json`.
 | `sharp` | 0.35.6 | Apache-2.0 |
 
 Blender is an external authoring tool and is not included in this distribution.
+
+## Isolated texture qualification specimen
+
+`web/texture-specimen/vendor/` contains the matching **Three.js 0.180.0**
+KTX2 addon and its bundled decoder dependencies for one isolated workshop
+specimen. The existing shared `web/vendor/` and its consumers are unchanged.
+No npm version or lockfile is changed by this integration.
+
+| Component | Pinned source | Included notice |
+| --- | --- | --- |
+| KTX2Loader, WorkerPool, ColorSpaces | Existing `three@0.180.0` package; two bare imports point to the shared pinned Three runtime | `web/texture-specimen/vendor/THREE-LICENSE.txt` (MIT) |
+| Basis Universal JavaScript/WASM transcoder | Version 1.50 as bundled by Three r180; exact module hashes retained | `web/texture-specimen/vendor/BASIS-UNIVERSAL-LICENSE.txt` (Apache-2.0) |
+| ktx-parse | Version 1.1 as bundled by Three r180 | `web/texture-specimen/vendor/KTX-PARSE-LICENSE.txt` (MIT) |
+| zstddec and embedded Zstandard | Exact Three r180 bundled bytes | `web/texture-specimen/vendor/ZSTDDEC-LICENSE.txt` (MIT and BSD-3-Clause) |
+
+[`provenance.json`](web/texture-specimen/vendor/provenance.json) records upstream
+URLs, versions, import adaptations, byte lengths and hashes. The isolated
+[`vendor-decoder.mjs`](authoring/texture_specimen/vendor-decoder.mjs) checks every
+file and license against the existing package and retained upstream notices.
+The original license sources are retained under
+`authoring/texture_specimen/third_party/` for reproducible vendoring.
+
+The procedural texture recipe, PNG masters, material graphs and copied workshop
+specimen are contributed under this repository's Apache-2.0 license. No stock
+textures or external artist assets are used. **KTX-Software 4.4.2** is an external
+authoring tool downloaded and verified by the optional scratch bootstrap; its
+archive, executable and packaged library are pinned in
+[`encoder-toolchain.json`](authoring/texture_specimen/encoder-toolchain.json).
+The encoder binaries are not redistributed in this example.
