@@ -1,0 +1,1270 @@
+{
+  "scope": "targeted comparison after deterministic per-mesh renderOrder; same Lanczos payloads as trial1",
+  "inputHashes": {
+    "web/texture-specimen/app.js": "83300db5e95062c1a91bde8fda50882f780a0a234f0e3e2e5285cce3dd62f0c0",
+    "web/texture-specimen/profile.js": "f36f1cbac8ac6201d6e162280594cba2110fb0154c32d21991643345cbb39919",
+    "web/assets/texture-specimen-v1/specimen.json": "f78566290ca53bbfa6dfde8207bd0501bd0df24ea447e59807b4058fb843be02"
+  },
+  "startedAt": "2026-12-08T03:21:52.270Z",
+  "environment": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36",
+    "three": "180",
+    "webglVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "shadingLanguage": "WebGL GLSL ES 3.00 (OpenGL ES GLSL ES 3.0 Chromium)",
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "vendor": "Google Inc. (Google)",
+    "softwareWebGL": true,
+    "hardwareGpuQualified": false,
+    "physicalDeviceQualified": false,
+    "maxTextureSize": 8192,
+    "compressedTextureExtensions": [
+      "WEBGL_compressed_texture_astc",
+      "WEBGL_compressed_texture_etc",
+      "WEBGL_compressed_texture_etc1",
+      "WEBGL_compressed_texture_s3tc",
+      "WEBGL_compressed_texture_s3tc_srgb"
+    ],
+    "width": 800,
+    "height": 600,
+    "pixelRatio": 1,
+    "antialias": false,
+    "toneMapping": "ACESFilmicToneMapping",
+    "exposure": 1.1,
+    "environment": "existing Three.js RoomEnvironment PMREM; intensity 0.7",
+    "drawOrdering": "Unique per-mesh renderOrder follows preserved glTF node traversal in both variants; avoids asynchronous texture completion changing coplanar surface order",
+    "renderTiming": "warm synchronous submission plus gl.finish; not sustained FPS"
+  },
+  "comparison": {
+    "lod": 0,
+    "distance": {
+      "multiplier": 1,
+      "metres": 16.072000312805173,
+      "camera": [
+        9.456687270724672,
+        9.74144004489013,
+        10.746235534914398
+      ]
+    },
+    "png": {
+      "lod": 0,
+      "variant": "png",
+      "sha256": "83b40bb94d838fb1b53bb8cc5da898070c604512f1cb39cadc71a5449db0f464",
+      "geometryPreserved": true,
+      "loadAndFirstRenderMs": 809.3999999994412,
+      "warmFrameMs": [
+        1.2000000001862645,
+        5.7999999998137355,
+        0.7999999998137355
+      ],
+      "drawCalls": 119,
+      "triangles": 12428,
+      "bounds": {
+        "min": [
+          -3.9200000762939453,
+          0,
+          -3.430000066757202
+        ],
+        "max": [
+          3.9200000762939453,
+          4.867999762296677,
+          3.430000066757202
+        ]
+      },
+      "materialChecks": [
+        {
+          "name": "CATALOG_dark",
+          "maps": [],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "CATALOG_copper",
+          "maps": [],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "CATALOG_stone",
+          "maps": [],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "CATALOG_screen",
+          "maps": [],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "CATALOG_ink",
+          "maps": [],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "CATALOG_green",
+          "maps": [],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0.07227185368537903,
+            1,
+            0.3967552185058594
+          ]
+        },
+        {
+          "name": "CATALOG_white",
+          "maps": [],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "CATALOG_dark_TEXTURE_SPECIMEN",
+          "maps": [
+            "map",
+            "normalMap",
+            "aoMap",
+            "roughnessMap",
+            "metalnessMap"
+          ],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "CATALOG_copper_TEXTURE_SPECIMEN",
+          "maps": [
+            "map",
+            "normalMap",
+            "aoMap",
+            "roughnessMap",
+            "metalnessMap"
+          ],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "CATALOG_stone_TEXTURE_SPECIMEN",
+          "maps": [
+            "map",
+            "normalMap",
+            "aoMap",
+            "roughnessMap",
+            "metalnessMap"
+          ],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "CATALOG_screen_TEXTURE_SPECIMEN",
+          "maps": [
+            "map",
+            "normalMap",
+            "aoMap",
+            "roughnessMap",
+            "metalnessMap",
+            "emissiveMap"
+          ],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "name": "CATALOG_green_TEXTURE_SPECIMEN",
+          "maps": [
+            "map",
+            "normalMap",
+            "aoMap",
+            "roughnessMap",
+            "metalnessMap",
+            "emissiveMap"
+          ],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "textures": [
+        {
+          "id": "concrete.baseColor",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 0,
+          "generateMipmaps": true,
+          "compressed": false,
+          "compressedTextureObject": false,
+          "format": 1023,
+          "formatName": "RGBAFormat",
+          "colorSpace": "srgb",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 349524,
+          "allocationBasis": "RGBA8 generated mip chain dimensions",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "concrete.normal",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 0,
+          "generateMipmaps": true,
+          "compressed": false,
+          "compressedTextureObject": false,
+          "format": 1023,
+          "formatName": "RGBAFormat",
+          "colorSpace": "",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 349524,
+          "allocationBasis": "RGBA8 generated mip chain dimensions",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "concrete.orm",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 0,
+          "generateMipmaps": true,
+          "compressed": false,
+          "compressedTextureObject": false,
+          "format": 1023,
+          "formatName": "RGBAFormat",
+          "colorSpace": "",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 349524,
+          "allocationBasis": "RGBA8 generated mip chain dimensions",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "copper.baseColor",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 0,
+          "generateMipmaps": true,
+          "compressed": false,
+          "compressedTextureObject": false,
+          "format": 1023,
+          "formatName": "RGBAFormat",
+          "colorSpace": "srgb",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 349524,
+          "allocationBasis": "RGBA8 generated mip chain dimensions",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "copper.normal",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 0,
+          "generateMipmaps": true,
+          "compressed": false,
+          "compressedTextureObject": false,
+          "format": 1023,
+          "formatName": "RGBAFormat",
+          "colorSpace": "",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 349524,
+          "allocationBasis": "RGBA8 generated mip chain dimensions",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "copper.orm",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 0,
+          "generateMipmaps": true,
+          "compressed": false,
+          "compressedTextureObject": false,
+          "format": 1023,
+          "formatName": "RGBAFormat",
+          "colorSpace": "",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 349524,
+          "allocationBasis": "RGBA8 generated mip chain dimensions",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "green.baseColor",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 0,
+          "generateMipmaps": true,
+          "compressed": false,
+          "compressedTextureObject": false,
+          "format": 1023,
+          "formatName": "RGBAFormat",
+          "colorSpace": "srgb",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 349524,
+          "allocationBasis": "RGBA8 generated mip chain dimensions",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "green.normal",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 0,
+          "generateMipmaps": true,
+          "compressed": false,
+          "compressedTextureObject": false,
+          "format": 1023,
+          "formatName": "RGBAFormat",
+          "colorSpace": "",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 349524,
+          "allocationBasis": "RGBA8 generated mip chain dimensions",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "green.orm",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 0,
+          "generateMipmaps": true,
+          "compressed": false,
+          "compressedTextureObject": false,
+          "format": 1023,
+          "formatName": "RGBAFormat",
+          "colorSpace": "",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 349524,
+          "allocationBasis": "RGBA8 generated mip chain dimensions",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "green.emissive",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 0,
+          "generateMipmaps": true,
+          "compressed": false,
+          "compressedTextureObject": false,
+          "format": 1023,
+          "formatName": "RGBAFormat",
+          "colorSpace": "srgb",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 349524,
+          "allocationBasis": "RGBA8 generated mip chain dimensions",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "panel.baseColor",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 0,
+          "generateMipmaps": true,
+          "compressed": false,
+          "compressedTextureObject": false,
+          "format": 1023,
+          "formatName": "RGBAFormat",
+          "colorSpace": "srgb",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 349524,
+          "allocationBasis": "RGBA8 generated mip chain dimensions",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "panel.normal",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 0,
+          "generateMipmaps": true,
+          "compressed": false,
+          "compressedTextureObject": false,
+          "format": 1023,
+          "formatName": "RGBAFormat",
+          "colorSpace": "",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 349524,
+          "allocationBasis": "RGBA8 generated mip chain dimensions",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "panel.orm",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 0,
+          "generateMipmaps": true,
+          "compressed": false,
+          "compressedTextureObject": false,
+          "format": 1023,
+          "formatName": "RGBAFormat",
+          "colorSpace": "",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 349524,
+          "allocationBasis": "RGBA8 generated mip chain dimensions",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "panel.emissive",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 0,
+          "generateMipmaps": true,
+          "compressed": false,
+          "compressedTextureObject": false,
+          "format": 1023,
+          "formatName": "RGBAFormat",
+          "colorSpace": "srgb",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 349524,
+          "allocationBasis": "RGBA8 generated mip chain dimensions",
+          "driverResidentVramMeasured": false
+        }
+      ],
+      "textureUploadBytes": 4893336,
+      "rendererTextureCount": 15,
+      "distance": {
+        "multiplier": 1,
+        "metres": 16.072000312805173,
+        "camera": [
+          9.456687270724672,
+          9.74144004489013,
+          10.746235534914398
+        ]
+      },
+      "externalTextureBytes": 212114,
+      "glbBytes": 1054048
+    },
+    "ktx2": {
+      "lod": 0,
+      "variant": "ktx2",
+      "sha256": "ca88fd7cc6d86d7f023cf142c2141d418ee711102dc33c4d6122a0ba0aee949d",
+      "geometryPreserved": true,
+      "loadAndFirstRenderMs": 1049,
+      "warmFrameMs": [
+        1.400000000372529,
+        18.299999999813735,
+        1.599999999627471
+      ],
+      "drawCalls": 119,
+      "triangles": 12428,
+      "bounds": {
+        "min": [
+          -3.9200000762939453,
+          0,
+          -3.430000066757202
+        ],
+        "max": [
+          3.9200000762939453,
+          4.867999762296677,
+          3.430000066757202
+        ]
+      },
+      "materialChecks": [
+        {
+          "name": "CATALOG_dark",
+          "maps": [],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "CATALOG_copper",
+          "maps": [],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "CATALOG_stone",
+          "maps": [],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "CATALOG_screen",
+          "maps": [],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "CATALOG_ink",
+          "maps": [],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "CATALOG_green",
+          "maps": [],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0.07227185368537903,
+            1,
+            0.3967552185058594
+          ]
+        },
+        {
+          "name": "CATALOG_white",
+          "maps": [],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "CATALOG_dark_TEXTURE_SPECIMEN",
+          "maps": [
+            "map",
+            "normalMap",
+            "aoMap",
+            "roughnessMap",
+            "metalnessMap"
+          ],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "CATALOG_copper_TEXTURE_SPECIMEN",
+          "maps": [
+            "map",
+            "normalMap",
+            "aoMap",
+            "roughnessMap",
+            "metalnessMap"
+          ],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "CATALOG_stone_TEXTURE_SPECIMEN",
+          "maps": [
+            "map",
+            "normalMap",
+            "aoMap",
+            "roughnessMap",
+            "metalnessMap"
+          ],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "CATALOG_screen_TEXTURE_SPECIMEN",
+          "maps": [
+            "map",
+            "normalMap",
+            "aoMap",
+            "roughnessMap",
+            "metalnessMap",
+            "emissiveMap"
+          ],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "name": "CATALOG_green_TEXTURE_SPECIMEN",
+          "maps": [
+            "map",
+            "normalMap",
+            "aoMap",
+            "roughnessMap",
+            "metalnessMap",
+            "emissiveMap"
+          ],
+          "transparent": false,
+          "alphaTest": 0,
+          "emissive": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "textures": [
+        {
+          "id": "concrete.baseColor",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 9,
+          "generateMipmaps": false,
+          "compressed": true,
+          "compressedTextureObject": true,
+          "format": 37808,
+          "formatName": "RGBA_ASTC_4x4_Format",
+          "colorSpace": "srgb",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 87408,
+          "allocationBasis": "actual transcoded mip byte lengths",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "concrete.normal",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 9,
+          "generateMipmaps": false,
+          "compressed": true,
+          "compressedTextureObject": true,
+          "format": 37808,
+          "formatName": "RGBA_ASTC_4x4_Format",
+          "colorSpace": "",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 87408,
+          "allocationBasis": "actual transcoded mip byte lengths",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "concrete.orm",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 9,
+          "generateMipmaps": false,
+          "compressed": true,
+          "compressedTextureObject": true,
+          "format": 37808,
+          "formatName": "RGBA_ASTC_4x4_Format",
+          "colorSpace": "",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 87408,
+          "allocationBasis": "actual transcoded mip byte lengths",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "copper.baseColor",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 9,
+          "generateMipmaps": false,
+          "compressed": true,
+          "compressedTextureObject": true,
+          "format": 37808,
+          "formatName": "RGBA_ASTC_4x4_Format",
+          "colorSpace": "srgb",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 87408,
+          "allocationBasis": "actual transcoded mip byte lengths",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "copper.normal",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 9,
+          "generateMipmaps": false,
+          "compressed": true,
+          "compressedTextureObject": true,
+          "format": 37808,
+          "formatName": "RGBA_ASTC_4x4_Format",
+          "colorSpace": "",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 87408,
+          "allocationBasis": "actual transcoded mip byte lengths",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "copper.orm",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 9,
+          "generateMipmaps": false,
+          "compressed": true,
+          "compressedTextureObject": true,
+          "format": 37808,
+          "formatName": "RGBA_ASTC_4x4_Format",
+          "colorSpace": "",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 87408,
+          "allocationBasis": "actual transcoded mip byte lengths",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "green.baseColor",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 9,
+          "generateMipmaps": false,
+          "compressed": true,
+          "compressedTextureObject": true,
+          "format": 37808,
+          "formatName": "RGBA_ASTC_4x4_Format",
+          "colorSpace": "srgb",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 87408,
+          "allocationBasis": "actual transcoded mip byte lengths",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "green.normal",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 9,
+          "generateMipmaps": false,
+          "compressed": true,
+          "compressedTextureObject": true,
+          "format": 37808,
+          "formatName": "RGBA_ASTC_4x4_Format",
+          "colorSpace": "",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 87408,
+          "allocationBasis": "actual transcoded mip byte lengths",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "green.orm",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 9,
+          "generateMipmaps": false,
+          "compressed": true,
+          "compressedTextureObject": true,
+          "format": 37808,
+          "formatName": "RGBA_ASTC_4x4_Format",
+          "colorSpace": "",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 87408,
+          "allocationBasis": "actual transcoded mip byte lengths",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "green.emissive",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 9,
+          "generateMipmaps": false,
+          "compressed": true,
+          "compressedTextureObject": true,
+          "format": 37808,
+          "formatName": "RGBA_ASTC_4x4_Format",
+          "colorSpace": "srgb",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 87408,
+          "allocationBasis": "actual transcoded mip byte lengths",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "panel.baseColor",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 9,
+          "generateMipmaps": false,
+          "compressed": true,
+          "compressedTextureObject": true,
+          "format": 37808,
+          "formatName": "RGBA_ASTC_4x4_Format",
+          "colorSpace": "srgb",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 87408,
+          "allocationBasis": "actual transcoded mip byte lengths",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "panel.normal",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 9,
+          "generateMipmaps": false,
+          "compressed": true,
+          "compressedTextureObject": true,
+          "format": 37808,
+          "formatName": "RGBA_ASTC_4x4_Format",
+          "colorSpace": "",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 87408,
+          "allocationBasis": "actual transcoded mip byte lengths",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "panel.orm",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 9,
+          "generateMipmaps": false,
+          "compressed": true,
+          "compressedTextureObject": true,
+          "format": 37808,
+          "formatName": "RGBA_ASTC_4x4_Format",
+          "colorSpace": "",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 87408,
+          "allocationBasis": "actual transcoded mip byte lengths",
+          "driverResidentVramMeasured": false
+        },
+        {
+          "id": "panel.emissive",
+          "width": 256,
+          "height": 256,
+          "levels": 9,
+          "explicitMipLevels": 9,
+          "generateMipmaps": false,
+          "compressed": true,
+          "compressedTextureObject": true,
+          "format": 37808,
+          "formatName": "RGBA_ASTC_4x4_Format",
+          "colorSpace": "srgb",
+          "minFilter": 1008,
+          "magFilter": 1006,
+          "wrapS": 1000,
+          "wrapT": 1000,
+          "flipY": false,
+          "uploadBytes": 87408,
+          "allocationBasis": "actual transcoded mip byte lengths",
+          "driverResidentVramMeasured": false
+        }
+      ],
+      "textureUploadBytes": 1223712,
+      "rendererTextureCount": 15,
+      "distance": {
+        "multiplier": 1,
+        "metres": 16.072000312805173,
+        "camera": [
+          9.456687270724672,
+          9.74144004489013,
+          10.746235534914398
+        ]
+      },
+      "externalTextureBytes": 202891,
+      "glbBytes": 1054688
+    },
+    "differences": {
+      "pixels": 480000,
+      "rgbRmse": 0.35213042091437274,
+      "rgbMae": 0.06365138888888888,
+      "rgbMaxAbsolute": 25,
+      "alphaMae": 0,
+      "alphaMaxAbsolute": 0,
+      "changedPixelFraction": 0.09760416666666667
+    },
+    "foregroundFraction": 0.37871666666666665,
+    "captures": {
+      "png": {
+        "file": "lod0-near-png.png",
+        "sha256": "9f625ae87fc08eb138d71d8bdc0d5ee0af4caf9ce62a4569c2921ba0d6e98556"
+      },
+      "ktx2": {
+        "file": "lod0-near-ktx2.png",
+        "sha256": "2c8dbc412dcb3dd1ff3370fd6e50ce948c0237896a878a78c1ad26e7b3df16ff"
+      }
+    }
+  },
+  "materialResponse": {
+    "variant": "ktx2",
+    "effects": [
+      {
+        "name": "normal map versus disabled normal map",
+        "pixels": 65536,
+        "rgbRmse": 13.708082078913394,
+        "rgbMae": 5.6536000569661455,
+        "rgbMaxAbsolute": 154,
+        "alphaMae": 0,
+        "alphaMaxAbsolute": 0,
+        "changedPixelFraction": 0.54791259765625
+      },
+      {
+        "name": "roughness G channel versus zero roughness factor",
+        "pixels": 65536,
+        "rgbRmse": 28.181958383340085,
+        "rgbMae": 13.503641764322916,
+        "rgbMaxAbsolute": 195,
+        "alphaMae": 0,
+        "alphaMaxAbsolute": 0,
+        "changedPixelFraction": 0.566436767578125
+      },
+      {
+        "name": "metallic B channel versus zero metallic factor",
+        "pixels": 65536,
+        "rgbRmse": 49.89160231753961,
+        "rgbMae": 33.39057922363281,
+        "rgbMaxAbsolute": 152,
+        "alphaMae": 0,
+        "alphaMaxAbsolute": 0,
+        "changedPixelFraction": 0.56646728515625
+      },
+      {
+        "name": "occlusion R channel versus disabled occlusion map",
+        "pixels": 65536,
+        "rgbRmse": 1.464388818245552,
+        "rgbMae": 0.9484608968098959,
+        "rgbMaxAbsolute": 5,
+        "alphaMae": 0,
+        "alphaMaxAbsolute": 0,
+        "changedPixelFraction": 0.53857421875
+      },
+      {
+        "name": "green emissive map versus zero emission",
+        "pixels": 65536,
+        "rgbRmse": 158.8029226602669,
+        "rgbMae": 118.9581298828125,
+        "rgbMaxAbsolute": 236,
+        "alphaMae": 0,
+        "alphaMaxAbsolute": 0,
+        "changedPixelFraction": 0.56646728515625
+      },
+      {
+        "name": "panel emissive map versus zero emission",
+        "pixels": 65536,
+        "rgbRmse": 49.57876977943076,
+        "rgbMae": 13.515340169270834,
+        "rgbMaxAbsolute": 230,
+        "alphaMae": 0,
+        "alphaMaxAbsolute": 0,
+        "changedPixelFraction": 0.1124725341796875
+      }
+    ],
+    "copperNonemissive": true,
+    "alpha": {
+      "OPAQUE": {
+        "samples": [
+          {
+            "sourceAlpha": 0,
+            "x": 0,
+            "y": 0,
+            "rgba": [
+              4,
+              6,
+              5,
+              255
+            ]
+          },
+          {
+            "sourceAlpha": 128,
+            "x": 85,
+            "y": 0,
+            "rgba": [
+              4,
+              6,
+              5,
+              255
+            ]
+          },
+          {
+            "sourceAlpha": 255,
+            "x": 170,
+            "y": 0,
+            "rgba": [
+              4,
+              6,
+              5,
+              255
+            ]
+          }
+        ]
+      },
+      "MASK": {
+        "samples": [
+          {
+            "sourceAlpha": 0,
+            "x": 0,
+            "y": 0,
+            "rgba": [
+              222,
+              222,
+              222,
+              255
+            ]
+          },
+          {
+            "sourceAlpha": 128,
+            "x": 85,
+            "y": 0,
+            "rgba": [
+              4,
+              6,
+              5,
+              255
+            ]
+          },
+          {
+            "sourceAlpha": 255,
+            "x": 170,
+            "y": 0,
+            "rgba": [
+              4,
+              6,
+              5,
+              255
+            ]
+          }
+        ]
+      },
+      "BLEND": {
+        "samples": [
+          {
+            "sourceAlpha": 0,
+            "x": 0,
+            "y": 0,
+            "rgba": [
+              222,
+              222,
+              222,
+              255
+            ]
+          },
+          {
+            "sourceAlpha": 128,
+            "x": 85,
+            "y": 0,
+            "rgba": [
+              113,
+              113,
+              113,
+              255
+            ]
+          },
+          {
+            "sourceAlpha": 255,
+            "x": 170,
+            "y": 0,
+            "rgba": [
+              4,
+              6,
+              5,
+              255
+            ]
+          }
+        ]
+      },
+      "measurement": {
+        "colorSpace": "linear RGBA8 render target",
+        "background": [
+          222,
+          222,
+          222,
+          255
+        ],
+        "midpointExpected": [
+          112.57254901960783,
+          113.5764705882353,
+          113.07450980392157,
+          255
+        ],
+        "toleranceCodeValues": 1,
+        "scope": "MeshBasic diagnostic coupon on the same renderer; workshop delivery remains opaque"
+      }
+    },
+    "workshopOpaque": true
+  },
+  "status": "PASS",
+  "finishedAt": "2026-12-08T03:22:19.238Z"
+}

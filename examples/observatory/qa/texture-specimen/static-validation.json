@@ -1,0 +1,2557 @@
+{
+  "format": "observatory-texture-static-validation/v1",
+  "status": "PASS",
+  "profile": "isolated-texture-v1",
+  "productionApproved": false,
+  "installed": false,
+  "manifest": {
+    "uri": "specimen.json",
+    "bytes": 84128,
+    "sha256": "5d843476cb88583754e35cc11e27caac5d3a744cb7bb4640160d1c0019e26bd7"
+  },
+  "scope": "Pinned source identity; unchanged catalog geometry contract; copied geometry/BIN; strict material/texture references; PNG decode; KTX2 headers/DFD/mips and Zstd decompression. GPU transcoding, appearance and production acceptance remain separate.",
+  "source": {
+    "baseCommit": "3843247160cd7261312b5dc03348876e47fa60f1",
+    "catalog": {
+      "uri": "../catalog-v1/catalog.json",
+      "bytes": 178058,
+      "sha256": "3f3127642b0c004790f18978bf48c76621b128529eef6709276957551149ebbf"
+    },
+    "lods": [
+      {
+        "level": 0,
+        "bytes": 1050152,
+        "sha256": "76583af6a785efd071733e607aaf22a7f27ef3d0ef5f6d69b9e1db5886312d80",
+        "triangles": 12440,
+        "meshNodes": 120,
+        "bounds": {
+          "min": [
+            -3.9200000762939453,
+            0,
+            -3.430000066757202
+          ],
+          "max": [
+            3.9200000762939453,
+            4.867999762296677,
+            3.430000066757202
+          ]
+        }
+      },
+      {
+        "level": 1,
+        "bytes": 373700,
+        "sha256": "409027d92d46cc3aa8c1a87b5f4c5c8ec3e0a89454153f548380baa5ea6dd77e",
+        "triangles": 3848,
+        "meshNodes": 95,
+        "bounds": {
+          "min": [
+            -3.9200000762939453,
+            0,
+            -3.430000066757202
+          ],
+          "max": [
+            3.9200000762939453,
+            4.867999762296677,
+            3.430000066757202
+          ]
+        }
+      },
+      {
+        "level": 2,
+        "bytes": 92740,
+        "sha256": "248e175451bc57493a9a29dbcae675e67786c1286d9df83caa7bb0ced5d43f92",
+        "triangles": 844,
+        "meshNodes": 50,
+        "bounds": {
+          "min": [
+            -3.9200000762939453,
+            0,
+            -3.430000066757202
+          ],
+          "max": [
+            3.9200000762939453,
+            4.867999762296677,
+            3.430000066757202
+          ]
+        }
+      }
+    ]
+  },
+  "authoring": {
+    "recipe": {
+      "uri": "authoring/texture_specimen/recipe.json",
+      "bytes": 1916,
+      "sha256": "f9db4904fd518570fdb9ebd932e62797aed1cc5a75c5b4760effc2bdaa1a66e2"
+    },
+    "generator": {
+      "uri": "authoring/texture_specimen/build.py",
+      "bytes": 17345,
+      "sha256": "2d457cc953efb4159ce0057b640da600d9bc12c43c29777b3857d54ccaff95e9"
+    },
+    "encoderVersion": "4.4.2",
+    "encoderExecutable": {
+      "path": "bin/ktx",
+      "bytes": 2489680,
+      "sha256": "2028e023a18e827e66362a9e184052f40192566b10f92655a337e2eb8ea0829b"
+    }
+  },
+  "inventory": [
+    "ktx2-lod0.glb",
+    "ktx2-lod1.glb",
+    "ktx2-lod2.glb",
+    "png-lod0.glb",
+    "png-lod1.glb",
+    "png-lod2.glb",
+    "specimen.json",
+    "textures/ktx2/concrete-baseColor.ktx2",
+    "textures/ktx2/concrete-normal.ktx2",
+    "textures/ktx2/concrete-orm.ktx2",
+    "textures/ktx2/copper-baseColor.ktx2",
+    "textures/ktx2/copper-normal.ktx2",
+    "textures/ktx2/copper-orm.ktx2",
+    "textures/ktx2/green-baseColor.ktx2",
+    "textures/ktx2/green-emissive.ktx2",
+    "textures/ktx2/green-normal.ktx2",
+    "textures/ktx2/green-orm.ktx2",
+    "textures/ktx2/panel-baseColor.ktx2",
+    "textures/ktx2/panel-emissive.ktx2",
+    "textures/ktx2/panel-normal.ktx2",
+    "textures/ktx2/panel-orm.ktx2",
+    "textures/png/concrete-baseColor.png",
+    "textures/png/concrete-normal.png",
+    "textures/png/concrete-orm.png",
+    "textures/png/copper-baseColor.png",
+    "textures/png/copper-normal.png",
+    "textures/png/copper-orm.png",
+    "textures/png/green-baseColor.png",
+    "textures/png/green-emissive.png",
+    "textures/png/green-normal.png",
+    "textures/png/green-orm.png",
+    "textures/png/panel-baseColor.png",
+    "textures/png/panel-emissive.png",
+    "textures/png/panel-normal.png",
+    "textures/png/panel-orm.png"
+  ],
+  "textures": [
+    {
+      "id": "concrete.baseColor",
+      "variant": "png",
+      "bytes": 46415,
+      "sha256": "e4814304a6e490e5c6b3b00da7e1c34a816fe5429b9af8ee8b27686f54e4f188",
+      "format": "png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "srgb",
+      "physicalMipLevels": 1,
+      "gpuMipLevels": 9,
+      "rgba8BaseLevelBytes": 262144,
+      "rgba8FullMipBytes": 349524,
+      "decoded": true,
+      "decodeMethod": "Node zlib to authored RGBA8 scanlines",
+      "channels": {
+        "minimum": [
+          132,
+          132,
+          132,
+          255
+        ],
+        "maximum": [
+          156,
+          156,
+          156,
+          255
+        ],
+        "alphaValues": [
+          255
+        ]
+      }
+    },
+    {
+      "id": "concrete.baseColor",
+      "variant": "ktx2",
+      "bytes": 60209,
+      "sha256": "5ac3b6f64e5d2475bd002a35cc2cfe5202d2a9a395832d692f3f29d804799b22",
+      "format": "ktx2",
+      "codec": "UASTC LDR 4x4",
+      "supercompression": "Zstandard",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "srgb",
+      "physicalMipLevels": 9,
+      "gpuMipLevels": 9,
+      "levels": [
+        {
+          "level": 0,
+          "width": 256,
+          "height": 256,
+          "byteOffset": 15420,
+          "byteLength": 44789,
+          "uncompressedByteLength": 65536
+        },
+        {
+          "level": 1,
+          "width": 128,
+          "height": 128,
+          "byteOffset": 3918,
+          "byteLength": 11502,
+          "uncompressedByteLength": 16384
+        },
+        {
+          "level": 2,
+          "width": 64,
+          "height": 64,
+          "byteOffset": 1329,
+          "byteLength": 2589,
+          "uncompressedByteLength": 4096
+        },
+        {
+          "level": 3,
+          "width": 32,
+          "height": 32,
+          "byteOffset": 759,
+          "byteLength": 570,
+          "uncompressedByteLength": 1024
+        },
+        {
+          "level": 4,
+          "width": 16,
+          "height": 16,
+          "byteOffset": 603,
+          "byteLength": 156,
+          "uncompressedByteLength": 256
+        },
+        {
+          "level": 5,
+          "width": 8,
+          "height": 8,
+          "byteOffset": 551,
+          "byteLength": 52,
+          "uncompressedByteLength": 64
+        },
+        {
+          "level": 6,
+          "width": 4,
+          "height": 4,
+          "byteOffset": 526,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 7,
+          "width": 2,
+          "height": 2,
+          "byteOffset": 501,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 8,
+          "width": 1,
+          "height": 1,
+          "byteOffset": 476,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        }
+      ],
+      "uastcBlockBytes": 87408,
+      "decoded": false,
+      "metadata": {
+        "KTXorientation": "rd",
+        "KTXwriter": "ktx create v4.4.2 / libktx v4.4.2",
+        "KTXwriterScParams": "--uastc-quality 4 --threads 1 --zstd 18"
+      },
+      "zstdDecompressed": true,
+      "qualification": "All Zstd frames expand to the declared UASTC blocks; pixel transcoding/GPU rendering remains a separate gate."
+    },
+    {
+      "id": "concrete.normal",
+      "variant": "png",
+      "bytes": 11084,
+      "sha256": "921fdb8fbe7945bf135ab6f1f2a5b2cc412315b949fdc487002a54478add7c02",
+      "format": "png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "linear",
+      "physicalMipLevels": 1,
+      "gpuMipLevels": 9,
+      "rgba8BaseLevelBytes": 262144,
+      "rgba8FullMipBytes": 349524,
+      "decoded": true,
+      "decodeMethod": "Node zlib to authored RGBA8 scanlines",
+      "channels": {
+        "minimum": [
+          102,
+          102,
+          250,
+          255
+        ],
+        "maximum": [
+          153,
+          153,
+          255,
+          255
+        ],
+        "alphaValues": [
+          255
+        ],
+        "maxNormalLengthError": 0.004618324390355033
+      }
+    },
+    {
+      "id": "concrete.normal",
+      "variant": "ktx2",
+      "bytes": 4339,
+      "sha256": "f4ab651b32df67b562c2b55b336fad6cb1d00c7940aad3ee2489275ec880e95c",
+      "format": "ktx2",
+      "codec": "UASTC LDR 4x4",
+      "supercompression": "Zstandard",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "linear",
+      "physicalMipLevels": 9,
+      "gpuMipLevels": 9,
+      "levels": [
+        {
+          "level": 0,
+          "width": 256,
+          "height": 256,
+          "byteOffset": 1748,
+          "byteLength": 2591,
+          "uncompressedByteLength": 65536
+        },
+        {
+          "level": 1,
+          "width": 128,
+          "height": 128,
+          "byteOffset": 929,
+          "byteLength": 819,
+          "uncompressedByteLength": 16384
+        },
+        {
+          "level": 2,
+          "width": 64,
+          "height": 64,
+          "byteOffset": 721,
+          "byteLength": 208,
+          "uncompressedByteLength": 4096
+        },
+        {
+          "level": 3,
+          "width": 32,
+          "height": 32,
+          "byteOffset": 637,
+          "byteLength": 84,
+          "uncompressedByteLength": 1024
+        },
+        {
+          "level": 4,
+          "width": 16,
+          "height": 16,
+          "byteOffset": 583,
+          "byteLength": 54,
+          "uncompressedByteLength": 256
+        },
+        {
+          "level": 5,
+          "width": 8,
+          "height": 8,
+          "byteOffset": 551,
+          "byteLength": 32,
+          "uncompressedByteLength": 64
+        },
+        {
+          "level": 6,
+          "width": 4,
+          "height": 4,
+          "byteOffset": 526,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 7,
+          "width": 2,
+          "height": 2,
+          "byteOffset": 501,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 8,
+          "width": 1,
+          "height": 1,
+          "byteOffset": 476,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        }
+      ],
+      "uastcBlockBytes": 87408,
+      "decoded": false,
+      "metadata": {
+        "KTXorientation": "rd",
+        "KTXwriter": "ktx create v4.4.2 / libktx v4.4.2",
+        "KTXwriterScParams": "--uastc-quality 4 --threads 1 --zstd 18"
+      },
+      "zstdDecompressed": true,
+      "qualification": "All Zstd frames expand to the declared UASTC blocks; pixel transcoding/GPU rendering remains a separate gate."
+    },
+    {
+      "id": "concrete.orm",
+      "variant": "png",
+      "bytes": 21079,
+      "sha256": "59cc2857d8ee02b866d6e756816920320b7e66c3b137617a7f3932d9eed06a63",
+      "format": "png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "linear",
+      "physicalMipLevels": 1,
+      "gpuMipLevels": 9,
+      "rgba8BaseLevelBytes": 262144,
+      "rgba8FullMipBytes": 349524,
+      "decoded": true,
+      "decodeMethod": "Node zlib to authored RGBA8 scanlines",
+      "channels": {
+        "minimum": [
+          235,
+          184,
+          0,
+          255
+        ],
+        "maximum": [
+          255,
+          214,
+          0,
+          255
+        ],
+        "alphaValues": [
+          255
+        ]
+      }
+    },
+    {
+      "id": "concrete.orm",
+      "variant": "ktx2",
+      "bytes": 15267,
+      "sha256": "78f1244ef1fe6d777ec460f27a180d5f3e2cab5883a574cfb618099daa386621",
+      "format": "ktx2",
+      "codec": "UASTC LDR 4x4",
+      "supercompression": "Zstandard",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "linear",
+      "physicalMipLevels": 9,
+      "gpuMipLevels": 9,
+      "levels": [
+        {
+          "level": 0,
+          "width": 256,
+          "height": 256,
+          "byteOffset": 4727,
+          "byteLength": 10540,
+          "uncompressedByteLength": 65536
+        },
+        {
+          "level": 1,
+          "width": 128,
+          "height": 128,
+          "byteOffset": 1742,
+          "byteLength": 2985,
+          "uncompressedByteLength": 16384
+        },
+        {
+          "level": 2,
+          "width": 64,
+          "height": 64,
+          "byteOffset": 856,
+          "byteLength": 886,
+          "uncompressedByteLength": 4096
+        },
+        {
+          "level": 3,
+          "width": 32,
+          "height": 32,
+          "byteOffset": 660,
+          "byteLength": 196,
+          "uncompressedByteLength": 1024
+        },
+        {
+          "level": 4,
+          "width": 16,
+          "height": 16,
+          "byteOffset": 583,
+          "byteLength": 77,
+          "uncompressedByteLength": 256
+        },
+        {
+          "level": 5,
+          "width": 8,
+          "height": 8,
+          "byteOffset": 551,
+          "byteLength": 32,
+          "uncompressedByteLength": 64
+        },
+        {
+          "level": 6,
+          "width": 4,
+          "height": 4,
+          "byteOffset": 526,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 7,
+          "width": 2,
+          "height": 2,
+          "byteOffset": 501,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 8,
+          "width": 1,
+          "height": 1,
+          "byteOffset": 476,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        }
+      ],
+      "uastcBlockBytes": 87408,
+      "decoded": false,
+      "metadata": {
+        "KTXorientation": "rd",
+        "KTXwriter": "ktx create v4.4.2 / libktx v4.4.2",
+        "KTXwriterScParams": "--uastc-quality 4 --threads 1 --zstd 18"
+      },
+      "zstdDecompressed": true,
+      "qualification": "All Zstd frames expand to the declared UASTC blocks; pixel transcoding/GPU rendering remains a separate gate."
+    },
+    {
+      "id": "copper.baseColor",
+      "variant": "png",
+      "bytes": 49397,
+      "sha256": "9b6990c364dfc5665808f2fe53f3fc0e661e53305af544d2afde4dbe7a0baf1b",
+      "format": "png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "srgb",
+      "physicalMipLevels": 1,
+      "gpuMipLevels": 9,
+      "rgba8BaseLevelBytes": 262144,
+      "rgba8FullMipBytes": 349524,
+      "decoded": true,
+      "decodeMethod": "Node zlib to authored RGBA8 scanlines",
+      "channels": {
+        "minimum": [
+          176,
+          110,
+          49,
+          255
+        ],
+        "maximum": [
+          192,
+          120,
+          53,
+          255
+        ],
+        "alphaValues": [
+          255
+        ]
+      }
+    },
+    {
+      "id": "copper.baseColor",
+      "variant": "ktx2",
+      "bytes": 51263,
+      "sha256": "4bbca4fa87c99c4332ad37140bbbf6eca3f0e1d293941d4711b36be9baefce16",
+      "format": "ktx2",
+      "codec": "UASTC LDR 4x4",
+      "supercompression": "Zstandard",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "srgb",
+      "physicalMipLevels": 9,
+      "gpuMipLevels": 9,
+      "levels": [
+        {
+          "level": 0,
+          "width": 256,
+          "height": 256,
+          "byteOffset": 11475,
+          "byteLength": 39788,
+          "uncompressedByteLength": 65536
+        },
+        {
+          "level": 1,
+          "width": 128,
+          "height": 128,
+          "byteOffset": 2858,
+          "byteLength": 8617,
+          "uncompressedByteLength": 16384
+        },
+        {
+          "level": 2,
+          "width": 64,
+          "height": 64,
+          "byteOffset": 1449,
+          "byteLength": 1409,
+          "uncompressedByteLength": 4096
+        },
+        {
+          "level": 3,
+          "width": 32,
+          "height": 32,
+          "byteOffset": 829,
+          "byteLength": 620,
+          "uncompressedByteLength": 1024
+        },
+        {
+          "level": 4,
+          "width": 16,
+          "height": 16,
+          "byteOffset": 620,
+          "byteLength": 209,
+          "uncompressedByteLength": 256
+        },
+        {
+          "level": 5,
+          "width": 8,
+          "height": 8,
+          "byteOffset": 551,
+          "byteLength": 69,
+          "uncompressedByteLength": 64
+        },
+        {
+          "level": 6,
+          "width": 4,
+          "height": 4,
+          "byteOffset": 526,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 7,
+          "width": 2,
+          "height": 2,
+          "byteOffset": 501,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 8,
+          "width": 1,
+          "height": 1,
+          "byteOffset": 476,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        }
+      ],
+      "uastcBlockBytes": 87408,
+      "decoded": false,
+      "metadata": {
+        "KTXorientation": "rd",
+        "KTXwriter": "ktx create v4.4.2 / libktx v4.4.2",
+        "KTXwriterScParams": "--uastc-quality 4 --threads 1 --zstd 18"
+      },
+      "zstdDecompressed": true,
+      "qualification": "All Zstd frames expand to the declared UASTC blocks; pixel transcoding/GPU rendering remains a separate gate."
+    },
+    {
+      "id": "copper.normal",
+      "variant": "png",
+      "bytes": 2340,
+      "sha256": "d5f3e2145a12885fda863d3b08115078ab2ab26339ec187d5712eeab9ecbb298",
+      "format": "png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "linear",
+      "physicalMipLevels": 1,
+      "gpuMipLevels": 9,
+      "rgba8BaseLevelBytes": 262144,
+      "rgba8FullMipBytes": 349524,
+      "decoded": true,
+      "decodeMethod": "Node zlib to authored RGBA8 scanlines",
+      "channels": {
+        "minimum": [
+          112,
+          112,
+          253,
+          255
+        ],
+        "maximum": [
+          143,
+          143,
+          255,
+          255
+        ],
+        "alphaValues": [
+          255
+        ],
+        "maxNormalLengthError": 0.003576840323106678
+      }
+    },
+    {
+      "id": "copper.normal",
+      "variant": "ktx2",
+      "bytes": 1127,
+      "sha256": "c4db8ef7e8e175faf371dbea79d2e9cefe7417d7828e9e0c250fbb217e35e4b5",
+      "format": "ktx2",
+      "codec": "UASTC LDR 4x4",
+      "supercompression": "Zstandard",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "linear",
+      "physicalMipLevels": 9,
+      "gpuMipLevels": 9,
+      "levels": [
+        {
+          "level": 0,
+          "width": 256,
+          "height": 256,
+          "byteOffset": 805,
+          "byteLength": 322,
+          "uncompressedByteLength": 65536
+        },
+        {
+          "level": 1,
+          "width": 128,
+          "height": 128,
+          "byteOffset": 683,
+          "byteLength": 122,
+          "uncompressedByteLength": 16384
+        },
+        {
+          "level": 2,
+          "width": 64,
+          "height": 64,
+          "byteOffset": 643,
+          "byteLength": 40,
+          "uncompressedByteLength": 4096
+        },
+        {
+          "level": 3,
+          "width": 32,
+          "height": 32,
+          "byteOffset": 610,
+          "byteLength": 33,
+          "uncompressedByteLength": 1024
+        },
+        {
+          "level": 4,
+          "width": 16,
+          "height": 16,
+          "byteOffset": 577,
+          "byteLength": 33,
+          "uncompressedByteLength": 256
+        },
+        {
+          "level": 5,
+          "width": 8,
+          "height": 8,
+          "byteOffset": 551,
+          "byteLength": 26,
+          "uncompressedByteLength": 64
+        },
+        {
+          "level": 6,
+          "width": 4,
+          "height": 4,
+          "byteOffset": 526,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 7,
+          "width": 2,
+          "height": 2,
+          "byteOffset": 501,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 8,
+          "width": 1,
+          "height": 1,
+          "byteOffset": 476,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        }
+      ],
+      "uastcBlockBytes": 87408,
+      "decoded": false,
+      "metadata": {
+        "KTXorientation": "rd",
+        "KTXwriter": "ktx create v4.4.2 / libktx v4.4.2",
+        "KTXwriterScParams": "--uastc-quality 4 --threads 1 --zstd 18"
+      },
+      "zstdDecompressed": true,
+      "qualification": "All Zstd frames expand to the declared UASTC blocks; pixel transcoding/GPU rendering remains a separate gate."
+    },
+    {
+      "id": "copper.orm",
+      "variant": "png",
+      "bytes": 2919,
+      "sha256": "93c2eacbb0778d2063d9dda2171ce6bc0d1ae3430901e871e6dc13e6e4b76335",
+      "format": "png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "linear",
+      "physicalMipLevels": 1,
+      "gpuMipLevels": 9,
+      "rgba8BaseLevelBytes": 262144,
+      "rgba8FullMipBytes": 349524,
+      "decoded": true,
+      "decodeMethod": "Node zlib to authored RGBA8 scanlines",
+      "channels": {
+        "minimum": [
+          235,
+          66,
+          242,
+          255
+        ],
+        "maximum": [
+          255,
+          97,
+          242,
+          255
+        ],
+        "alphaValues": [
+          255
+        ]
+      }
+    },
+    {
+      "id": "copper.orm",
+      "variant": "ktx2",
+      "bytes": 1955,
+      "sha256": "2fdfb68d280d41861bb2fc0fbd29c5d791858c5007d32fd335a475078ed5d04e",
+      "format": "ktx2",
+      "codec": "UASTC LDR 4x4",
+      "supercompression": "Zstandard",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "linear",
+      "physicalMipLevels": 9,
+      "gpuMipLevels": 9,
+      "levels": [
+        {
+          "level": 0,
+          "width": 256,
+          "height": 256,
+          "byteOffset": 1180,
+          "byteLength": 775,
+          "uncompressedByteLength": 65536
+        },
+        {
+          "level": 1,
+          "width": 128,
+          "height": 128,
+          "byteOffset": 819,
+          "byteLength": 361,
+          "uncompressedByteLength": 16384
+        },
+        {
+          "level": 2,
+          "width": 64,
+          "height": 64,
+          "byteOffset": 675,
+          "byteLength": 144,
+          "uncompressedByteLength": 4096
+        },
+        {
+          "level": 3,
+          "width": 32,
+          "height": 32,
+          "byteOffset": 616,
+          "byteLength": 59,
+          "uncompressedByteLength": 1024
+        },
+        {
+          "level": 4,
+          "width": 16,
+          "height": 16,
+          "byteOffset": 583,
+          "byteLength": 33,
+          "uncompressedByteLength": 256
+        },
+        {
+          "level": 5,
+          "width": 8,
+          "height": 8,
+          "byteOffset": 551,
+          "byteLength": 32,
+          "uncompressedByteLength": 64
+        },
+        {
+          "level": 6,
+          "width": 4,
+          "height": 4,
+          "byteOffset": 526,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 7,
+          "width": 2,
+          "height": 2,
+          "byteOffset": 501,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 8,
+          "width": 1,
+          "height": 1,
+          "byteOffset": 476,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        }
+      ],
+      "uastcBlockBytes": 87408,
+      "decoded": false,
+      "metadata": {
+        "KTXorientation": "rd",
+        "KTXwriter": "ktx create v4.4.2 / libktx v4.4.2",
+        "KTXwriterScParams": "--uastc-quality 4 --threads 1 --zstd 18"
+      },
+      "zstdDecompressed": true,
+      "qualification": "All Zstd frames expand to the declared UASTC blocks; pixel transcoding/GPU rendering remains a separate gate."
+    },
+    {
+      "id": "green.baseColor",
+      "variant": "png",
+      "bytes": 678,
+      "sha256": "8dc15c62de5761a219faba9156e7e86a0763cf72b7323fa1f28ef4201eb6b720",
+      "format": "png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "srgb",
+      "physicalMipLevels": 1,
+      "gpuMipLevels": 9,
+      "rgba8BaseLevelBytes": 262144,
+      "rgba8FullMipBytes": 349524,
+      "decoded": true,
+      "decodeMethod": "Node zlib to authored RGBA8 scanlines",
+      "channels": {
+        "minimum": [
+          76,
+          255,
+          169,
+          255
+        ],
+        "maximum": [
+          76,
+          255,
+          169,
+          255
+        ],
+        "alphaValues": [
+          255
+        ]
+      }
+    },
+    {
+      "id": "green.baseColor",
+      "variant": "ktx2",
+      "bytes": 740,
+      "sha256": "bf391af4698a17a1a35993a660c9f728ac701f4b20efa02e49a58376c61bf6c3",
+      "format": "ktx2",
+      "codec": "UASTC LDR 4x4",
+      "supercompression": "Zstandard",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "srgb",
+      "physicalMipLevels": 9,
+      "gpuMipLevels": 9,
+      "levels": [
+        {
+          "level": 0,
+          "width": 256,
+          "height": 256,
+          "byteOffset": 706,
+          "byteLength": 34,
+          "uncompressedByteLength": 65536
+        },
+        {
+          "level": 1,
+          "width": 128,
+          "height": 128,
+          "byteOffset": 672,
+          "byteLength": 34,
+          "uncompressedByteLength": 16384
+        },
+        {
+          "level": 2,
+          "width": 64,
+          "height": 64,
+          "byteOffset": 638,
+          "byteLength": 34,
+          "uncompressedByteLength": 4096
+        },
+        {
+          "level": 3,
+          "width": 32,
+          "height": 32,
+          "byteOffset": 605,
+          "byteLength": 33,
+          "uncompressedByteLength": 1024
+        },
+        {
+          "level": 4,
+          "width": 16,
+          "height": 16,
+          "byteOffset": 577,
+          "byteLength": 28,
+          "uncompressedByteLength": 256
+        },
+        {
+          "level": 5,
+          "width": 8,
+          "height": 8,
+          "byteOffset": 551,
+          "byteLength": 26,
+          "uncompressedByteLength": 64
+        },
+        {
+          "level": 6,
+          "width": 4,
+          "height": 4,
+          "byteOffset": 526,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 7,
+          "width": 2,
+          "height": 2,
+          "byteOffset": 501,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 8,
+          "width": 1,
+          "height": 1,
+          "byteOffset": 476,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        }
+      ],
+      "uastcBlockBytes": 87408,
+      "decoded": false,
+      "metadata": {
+        "KTXorientation": "rd",
+        "KTXwriter": "ktx create v4.4.2 / libktx v4.4.2",
+        "KTXwriterScParams": "--uastc-quality 4 --threads 1 --zstd 18"
+      },
+      "zstdDecompressed": true,
+      "qualification": "All Zstd frames expand to the declared UASTC blocks; pixel transcoding/GPU rendering remains a separate gate."
+    },
+    {
+      "id": "green.normal",
+      "variant": "png",
+      "bytes": 6582,
+      "sha256": "7aba93777f1f0e062bb7b797619d1e9fa55e911f8dc18c9f533d8bea7559d645",
+      "format": "png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "linear",
+      "physicalMipLevels": 1,
+      "gpuMipLevels": 9,
+      "rgba8BaseLevelBytes": 262144,
+      "rgba8FullMipBytes": 349524,
+      "decoded": true,
+      "decodeMethod": "Node zlib to authored RGBA8 scanlines",
+      "channels": {
+        "minimum": [
+          117,
+          117,
+          254,
+          255
+        ],
+        "maximum": [
+          138,
+          138,
+          255,
+          255
+        ],
+        "alphaValues": [
+          255
+        ],
+        "maxNormalLengthError": 0.004114577909133721
+      }
+    },
+    {
+      "id": "green.normal",
+      "variant": "ktx2",
+      "bytes": 4588,
+      "sha256": "db8673371b78def3f9f94601eacaafbe49023768e8f680191617d49202276023",
+      "format": "ktx2",
+      "codec": "UASTC LDR 4x4",
+      "supercompression": "Zstandard",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "linear",
+      "physicalMipLevels": 9,
+      "gpuMipLevels": 9,
+      "levels": [
+        {
+          "level": 0,
+          "width": 256,
+          "height": 256,
+          "byteOffset": 1529,
+          "byteLength": 3059,
+          "uncompressedByteLength": 65536
+        },
+        {
+          "level": 1,
+          "width": 128,
+          "height": 128,
+          "byteOffset": 893,
+          "byteLength": 636,
+          "uncompressedByteLength": 16384
+        },
+        {
+          "level": 2,
+          "width": 64,
+          "height": 64,
+          "byteOffset": 711,
+          "byteLength": 182,
+          "uncompressedByteLength": 4096
+        },
+        {
+          "level": 3,
+          "width": 32,
+          "height": 32,
+          "byteOffset": 637,
+          "byteLength": 74,
+          "uncompressedByteLength": 1024
+        },
+        {
+          "level": 4,
+          "width": 16,
+          "height": 16,
+          "byteOffset": 583,
+          "byteLength": 54,
+          "uncompressedByteLength": 256
+        },
+        {
+          "level": 5,
+          "width": 8,
+          "height": 8,
+          "byteOffset": 551,
+          "byteLength": 32,
+          "uncompressedByteLength": 64
+        },
+        {
+          "level": 6,
+          "width": 4,
+          "height": 4,
+          "byteOffset": 526,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 7,
+          "width": 2,
+          "height": 2,
+          "byteOffset": 501,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 8,
+          "width": 1,
+          "height": 1,
+          "byteOffset": 476,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        }
+      ],
+      "uastcBlockBytes": 87408,
+      "decoded": false,
+      "metadata": {
+        "KTXorientation": "rd",
+        "KTXwriter": "ktx create v4.4.2 / libktx v4.4.2",
+        "KTXwriterScParams": "--uastc-quality 4 --threads 1 --zstd 18"
+      },
+      "zstdDecompressed": true,
+      "qualification": "All Zstd frames expand to the declared UASTC blocks; pixel transcoding/GPU rendering remains a separate gate."
+    },
+    {
+      "id": "green.orm",
+      "variant": "png",
+      "bytes": 21191,
+      "sha256": "86f048838c1bf82e8f0661630afba07f58f3ba3a1a47bf020929bb4b869527d3",
+      "format": "png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "linear",
+      "physicalMipLevels": 1,
+      "gpuMipLevels": 9,
+      "rgba8BaseLevelBytes": 262144,
+      "rgba8FullMipBytes": 349524,
+      "decoded": true,
+      "decodeMethod": "Node zlib to authored RGBA8 scanlines",
+      "channels": {
+        "minimum": [
+          235,
+          76,
+          13,
+          255
+        ],
+        "maximum": [
+          255,
+          107,
+          13,
+          255
+        ],
+        "alphaValues": [
+          255
+        ]
+      }
+    },
+    {
+      "id": "green.orm",
+      "variant": "ktx2",
+      "bytes": 14412,
+      "sha256": "cbdf8d0284311977bcdb50a72a6b445defdb4e02c80c2886bd3ffdf67dcfac08",
+      "format": "ktx2",
+      "codec": "UASTC LDR 4x4",
+      "supercompression": "Zstandard",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "linear",
+      "physicalMipLevels": 9,
+      "gpuMipLevels": 9,
+      "levels": [
+        {
+          "level": 0,
+          "width": 256,
+          "height": 256,
+          "byteOffset": 4976,
+          "byteLength": 9436,
+          "uncompressedByteLength": 65536
+        },
+        {
+          "level": 1,
+          "width": 128,
+          "height": 128,
+          "byteOffset": 1861,
+          "byteLength": 3115,
+          "uncompressedByteLength": 16384
+        },
+        {
+          "level": 2,
+          "width": 64,
+          "height": 64,
+          "byteOffset": 849,
+          "byteLength": 1012,
+          "uncompressedByteLength": 4096
+        },
+        {
+          "level": 3,
+          "width": 32,
+          "height": 32,
+          "byteOffset": 652,
+          "byteLength": 197,
+          "uncompressedByteLength": 1024
+        },
+        {
+          "level": 4,
+          "width": 16,
+          "height": 16,
+          "byteOffset": 583,
+          "byteLength": 69,
+          "uncompressedByteLength": 256
+        },
+        {
+          "level": 5,
+          "width": 8,
+          "height": 8,
+          "byteOffset": 551,
+          "byteLength": 32,
+          "uncompressedByteLength": 64
+        },
+        {
+          "level": 6,
+          "width": 4,
+          "height": 4,
+          "byteOffset": 526,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 7,
+          "width": 2,
+          "height": 2,
+          "byteOffset": 501,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 8,
+          "width": 1,
+          "height": 1,
+          "byteOffset": 476,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        }
+      ],
+      "uastcBlockBytes": 87408,
+      "decoded": false,
+      "metadata": {
+        "KTXorientation": "rd",
+        "KTXwriter": "ktx create v4.4.2 / libktx v4.4.2",
+        "KTXwriterScParams": "--uastc-quality 4 --threads 1 --zstd 18"
+      },
+      "zstdDecompressed": true,
+      "qualification": "All Zstd frames expand to the declared UASTC blocks; pixel transcoding/GPU rendering remains a separate gate."
+    },
+    {
+      "id": "green.emissive",
+      "variant": "png",
+      "bytes": 678,
+      "sha256": "8dc15c62de5761a219faba9156e7e86a0763cf72b7323fa1f28ef4201eb6b720",
+      "format": "png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "srgb",
+      "physicalMipLevels": 1,
+      "gpuMipLevels": 9,
+      "rgba8BaseLevelBytes": 262144,
+      "rgba8FullMipBytes": 349524,
+      "decoded": true,
+      "decodeMethod": "Node zlib to authored RGBA8 scanlines",
+      "channels": {
+        "minimum": [
+          76,
+          255,
+          169,
+          255
+        ],
+        "maximum": [
+          76,
+          255,
+          169,
+          255
+        ],
+        "alphaValues": [
+          255
+        ]
+      }
+    },
+    {
+      "id": "green.emissive",
+      "variant": "ktx2",
+      "bytes": 740,
+      "sha256": "bf391af4698a17a1a35993a660c9f728ac701f4b20efa02e49a58376c61bf6c3",
+      "format": "ktx2",
+      "codec": "UASTC LDR 4x4",
+      "supercompression": "Zstandard",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "srgb",
+      "physicalMipLevels": 9,
+      "gpuMipLevels": 9,
+      "levels": [
+        {
+          "level": 0,
+          "width": 256,
+          "height": 256,
+          "byteOffset": 706,
+          "byteLength": 34,
+          "uncompressedByteLength": 65536
+        },
+        {
+          "level": 1,
+          "width": 128,
+          "height": 128,
+          "byteOffset": 672,
+          "byteLength": 34,
+          "uncompressedByteLength": 16384
+        },
+        {
+          "level": 2,
+          "width": 64,
+          "height": 64,
+          "byteOffset": 638,
+          "byteLength": 34,
+          "uncompressedByteLength": 4096
+        },
+        {
+          "level": 3,
+          "width": 32,
+          "height": 32,
+          "byteOffset": 605,
+          "byteLength": 33,
+          "uncompressedByteLength": 1024
+        },
+        {
+          "level": 4,
+          "width": 16,
+          "height": 16,
+          "byteOffset": 577,
+          "byteLength": 28,
+          "uncompressedByteLength": 256
+        },
+        {
+          "level": 5,
+          "width": 8,
+          "height": 8,
+          "byteOffset": 551,
+          "byteLength": 26,
+          "uncompressedByteLength": 64
+        },
+        {
+          "level": 6,
+          "width": 4,
+          "height": 4,
+          "byteOffset": 526,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 7,
+          "width": 2,
+          "height": 2,
+          "byteOffset": 501,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 8,
+          "width": 1,
+          "height": 1,
+          "byteOffset": 476,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        }
+      ],
+      "uastcBlockBytes": 87408,
+      "decoded": false,
+      "metadata": {
+        "KTXorientation": "rd",
+        "KTXwriter": "ktx create v4.4.2 / libktx v4.4.2",
+        "KTXwriterScParams": "--uastc-quality 4 --threads 1 --zstd 18"
+      },
+      "zstdDecompressed": true,
+      "qualification": "All Zstd frames expand to the declared UASTC blocks; pixel transcoding/GPU rendering remains a separate gate."
+    },
+    {
+      "id": "panel.baseColor",
+      "variant": "png",
+      "bytes": 23246,
+      "sha256": "6da780d75de330ad8cd72b05c5a925df3909aadf1e2d46d568fc1587d1c4e249",
+      "format": "png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "srgb",
+      "physicalMipLevels": 1,
+      "gpuMipLevels": 9,
+      "rgba8BaseLevelBytes": 262144,
+      "rgba8FullMipBytes": 349524,
+      "decoded": true,
+      "decodeMethod": "Node zlib to authored RGBA8 scanlines",
+      "channels": {
+        "minimum": [
+          33,
+          41,
+          37,
+          0
+        ],
+        "maximum": [
+          35,
+          43,
+          39,
+          255
+        ],
+        "alphaValues": [
+          0,
+          128,
+          255
+        ]
+      }
+    },
+    {
+      "id": "panel.baseColor",
+      "variant": "ktx2",
+      "bytes": 28985,
+      "sha256": "aa1e59e7e9ac24f4e2ebe013e9ff72e62682448797c4d8c8f6db1bf183ac18fd",
+      "format": "ktx2",
+      "codec": "UASTC LDR 4x4",
+      "supercompression": "Zstandard",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "srgb",
+      "physicalMipLevels": 9,
+      "gpuMipLevels": 9,
+      "levels": [
+        {
+          "level": 0,
+          "width": 256,
+          "height": 256,
+          "byteOffset": 8598,
+          "byteLength": 20387,
+          "uncompressedByteLength": 65536
+        },
+        {
+          "level": 1,
+          "width": 128,
+          "height": 128,
+          "byteOffset": 3181,
+          "byteLength": 5417,
+          "uncompressedByteLength": 16384
+        },
+        {
+          "level": 2,
+          "width": 64,
+          "height": 64,
+          "byteOffset": 1362,
+          "byteLength": 1819,
+          "uncompressedByteLength": 4096
+        },
+        {
+          "level": 3,
+          "width": 32,
+          "height": 32,
+          "byteOffset": 772,
+          "byteLength": 590,
+          "uncompressedByteLength": 1024
+        },
+        {
+          "level": 4,
+          "width": 16,
+          "height": 16,
+          "byteOffset": 597,
+          "byteLength": 175,
+          "uncompressedByteLength": 256
+        },
+        {
+          "level": 5,
+          "width": 8,
+          "height": 8,
+          "byteOffset": 551,
+          "byteLength": 46,
+          "uncompressedByteLength": 64
+        },
+        {
+          "level": 6,
+          "width": 4,
+          "height": 4,
+          "byteOffset": 526,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 7,
+          "width": 2,
+          "height": 2,
+          "byteOffset": 501,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 8,
+          "width": 1,
+          "height": 1,
+          "byteOffset": 476,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        }
+      ],
+      "uastcBlockBytes": 87408,
+      "decoded": false,
+      "metadata": {
+        "KTXorientation": "rd",
+        "KTXwriter": "ktx create v4.4.2 / libktx v4.4.2",
+        "KTXwriterScParams": "--uastc-quality 4 --threads 1 --zstd 18"
+      },
+      "zstdDecompressed": true,
+      "qualification": "All Zstd frames expand to the declared UASTC blocks; pixel transcoding/GPU rendering remains a separate gate."
+    },
+    {
+      "id": "panel.normal",
+      "variant": "png",
+      "bytes": 3962,
+      "sha256": "316c8ec52c36dde17e306fcb8f5d64a2b1db135ba1ed24377a4aa4fa5f50c4a4",
+      "format": "png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "linear",
+      "physicalMipLevels": 1,
+      "gpuMipLevels": 9,
+      "rgba8BaseLevelBytes": 262144,
+      "rgba8FullMipBytes": 349524,
+      "decoded": true,
+      "decodeMethod": "Node zlib to authored RGBA8 scanlines",
+      "channels": {
+        "minimum": [
+          120,
+          120,
+          255,
+          255
+        ],
+        "maximum": [
+          135,
+          135,
+          255,
+          255
+        ],
+        "alphaValues": [
+          255
+        ],
+        "maxNormalLengthError": 0.0034542417195282393
+      }
+    },
+    {
+      "id": "panel.normal",
+      "variant": "ktx2",
+      "bytes": 3797,
+      "sha256": "a9235f2fcc5422e97f813f51eac8969ad63c975c1fd13a178297ec72265b266a",
+      "format": "ktx2",
+      "codec": "UASTC LDR 4x4",
+      "supercompression": "Zstandard",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "linear",
+      "physicalMipLevels": 9,
+      "gpuMipLevels": 9,
+      "levels": [
+        {
+          "level": 0,
+          "width": 256,
+          "height": 256,
+          "byteOffset": 1460,
+          "byteLength": 2337,
+          "uncompressedByteLength": 65536
+        },
+        {
+          "level": 1,
+          "width": 128,
+          "height": 128,
+          "byteOffset": 881,
+          "byteLength": 579,
+          "uncompressedByteLength": 16384
+        },
+        {
+          "level": 2,
+          "width": 64,
+          "height": 64,
+          "byteOffset": 701,
+          "byteLength": 180,
+          "uncompressedByteLength": 4096
+        },
+        {
+          "level": 3,
+          "width": 32,
+          "height": 32,
+          "byteOffset": 628,
+          "byteLength": 73,
+          "uncompressedByteLength": 1024
+        },
+        {
+          "level": 4,
+          "width": 16,
+          "height": 16,
+          "byteOffset": 583,
+          "byteLength": 45,
+          "uncompressedByteLength": 256
+        },
+        {
+          "level": 5,
+          "width": 8,
+          "height": 8,
+          "byteOffset": 551,
+          "byteLength": 32,
+          "uncompressedByteLength": 64
+        },
+        {
+          "level": 6,
+          "width": 4,
+          "height": 4,
+          "byteOffset": 526,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 7,
+          "width": 2,
+          "height": 2,
+          "byteOffset": 501,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 8,
+          "width": 1,
+          "height": 1,
+          "byteOffset": 476,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        }
+      ],
+      "uastcBlockBytes": 87408,
+      "decoded": false,
+      "metadata": {
+        "KTXorientation": "rd",
+        "KTXwriter": "ktx create v4.4.2 / libktx v4.4.2",
+        "KTXwriterScParams": "--uastc-quality 4 --threads 1 --zstd 18"
+      },
+      "zstdDecompressed": true,
+      "qualification": "All Zstd frames expand to the declared UASTC blocks; pixel transcoding/GPU rendering remains a separate gate."
+    },
+    {
+      "id": "panel.orm",
+      "variant": "png",
+      "bytes": 21153,
+      "sha256": "ac1b7d4045c7e82d276278b15e81e1bfbccc7fd007316b28a32fb0100d48bbfa",
+      "format": "png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "linear",
+      "physicalMipLevels": 1,
+      "gpuMipLevels": 9,
+      "rgba8BaseLevelBytes": 262144,
+      "rgba8FullMipBytes": 349524,
+      "decoded": true,
+      "decodeMethod": "Node zlib to authored RGBA8 scanlines",
+      "channels": {
+        "minimum": [
+          235,
+          97,
+          0,
+          255
+        ],
+        "maximum": [
+          255,
+          128,
+          0,
+          255
+        ],
+        "alphaValues": [
+          255
+        ]
+      }
+    },
+    {
+      "id": "panel.orm",
+      "variant": "ktx2",
+      "bytes": 14703,
+      "sha256": "c1d6a08f37ee679362cb6f37aa0f5dc3fb73f3e0ca8013002c4e16d43e80a81d",
+      "format": "ktx2",
+      "codec": "UASTC LDR 4x4",
+      "supercompression": "Zstandard",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "linear",
+      "physicalMipLevels": 9,
+      "gpuMipLevels": 9,
+      "levels": [
+        {
+          "level": 0,
+          "width": 256,
+          "height": 256,
+          "byteOffset": 4862,
+          "byteLength": 9841,
+          "uncompressedByteLength": 65536
+        },
+        {
+          "level": 1,
+          "width": 128,
+          "height": 128,
+          "byteOffset": 1824,
+          "byteLength": 3038,
+          "uncompressedByteLength": 16384
+        },
+        {
+          "level": 2,
+          "width": 64,
+          "height": 64,
+          "byteOffset": 881,
+          "byteLength": 943,
+          "uncompressedByteLength": 4096
+        },
+        {
+          "level": 3,
+          "width": 32,
+          "height": 32,
+          "byteOffset": 655,
+          "byteLength": 226,
+          "uncompressedByteLength": 1024
+        },
+        {
+          "level": 4,
+          "width": 16,
+          "height": 16,
+          "byteOffset": 583,
+          "byteLength": 72,
+          "uncompressedByteLength": 256
+        },
+        {
+          "level": 5,
+          "width": 8,
+          "height": 8,
+          "byteOffset": 551,
+          "byteLength": 32,
+          "uncompressedByteLength": 64
+        },
+        {
+          "level": 6,
+          "width": 4,
+          "height": 4,
+          "byteOffset": 526,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 7,
+          "width": 2,
+          "height": 2,
+          "byteOffset": 501,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 8,
+          "width": 1,
+          "height": 1,
+          "byteOffset": 476,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        }
+      ],
+      "uastcBlockBytes": 87408,
+      "decoded": false,
+      "metadata": {
+        "KTXorientation": "rd",
+        "KTXwriter": "ktx create v4.4.2 / libktx v4.4.2",
+        "KTXwriterScParams": "--uastc-quality 4 --threads 1 --zstd 18"
+      },
+      "zstdDecompressed": true,
+      "qualification": "All Zstd frames expand to the declared UASTC blocks; pixel transcoding/GPU rendering remains a separate gate."
+    },
+    {
+      "id": "panel.emissive",
+      "variant": "png",
+      "bytes": 1390,
+      "sha256": "d007d6d48cd7380024462f660487d9eec81a1b445c24be53cfc3f1b2509cf642",
+      "format": "png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "srgb",
+      "physicalMipLevels": 1,
+      "gpuMipLevels": 9,
+      "rgba8BaseLevelBytes": 262144,
+      "rgba8FullMipBytes": 349524,
+      "decoded": true,
+      "decodeMethod": "Node zlib to authored RGBA8 scanlines",
+      "channels": {
+        "minimum": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "maximum": [
+          76,
+          255,
+          169,
+          255
+        ],
+        "alphaValues": [
+          255
+        ]
+      }
+    },
+    {
+      "id": "panel.emissive",
+      "variant": "ktx2",
+      "bytes": 980,
+      "sha256": "e184128bfcf8ddecdf9acf64886df3d552a63a43009ca3ea8baf17cdc811540d",
+      "format": "ktx2",
+      "codec": "UASTC LDR 4x4",
+      "supercompression": "Zstandard",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "srgb",
+      "physicalMipLevels": 9,
+      "gpuMipLevels": 9,
+      "levels": [
+        {
+          "level": 0,
+          "width": 256,
+          "height": 256,
+          "byteOffset": 875,
+          "byteLength": 105,
+          "uncompressedByteLength": 65536
+        },
+        {
+          "level": 1,
+          "width": 128,
+          "height": 128,
+          "byteOffset": 779,
+          "byteLength": 96,
+          "uncompressedByteLength": 16384
+        },
+        {
+          "level": 2,
+          "width": 64,
+          "height": 64,
+          "byteOffset": 694,
+          "byteLength": 85,
+          "uncompressedByteLength": 4096
+        },
+        {
+          "level": 3,
+          "width": 32,
+          "height": 32,
+          "byteOffset": 616,
+          "byteLength": 78,
+          "uncompressedByteLength": 1024
+        },
+        {
+          "level": 4,
+          "width": 16,
+          "height": 16,
+          "byteOffset": 583,
+          "byteLength": 33,
+          "uncompressedByteLength": 256
+        },
+        {
+          "level": 5,
+          "width": 8,
+          "height": 8,
+          "byteOffset": 551,
+          "byteLength": 32,
+          "uncompressedByteLength": 64
+        },
+        {
+          "level": 6,
+          "width": 4,
+          "height": 4,
+          "byteOffset": 526,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 7,
+          "width": 2,
+          "height": 2,
+          "byteOffset": 501,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        },
+        {
+          "level": 8,
+          "width": 1,
+          "height": 1,
+          "byteOffset": 476,
+          "byteLength": 25,
+          "uncompressedByteLength": 16
+        }
+      ],
+      "uastcBlockBytes": 87408,
+      "decoded": false,
+      "metadata": {
+        "KTXorientation": "rd",
+        "KTXwriter": "ktx create v4.4.2 / libktx v4.4.2",
+        "KTXwriterScParams": "--uastc-quality 4 --threads 1 --zstd 18"
+      },
+      "zstdDecompressed": true,
+      "qualification": "All Zstd frames expand to the declared UASTC blocks; pixel transcoding/GPU rendering remains a separate gate."
+    }
+  ],
+  "models": [
+    {
+      "level": 0,
+      "variant": "png",
+      "geometryPreserved": true,
+      "sourceSha256": "76583af6a785efd071733e607aaf22a7f27ef3d0ef5f6d69b9e1db5886312d80",
+      "bytes": 1054048,
+      "materials": 12,
+      "texturedBindings": 107,
+      "factorOnlyBindings": 13,
+      "exclusions": [
+        {
+          "mesh": 9,
+          "primitive": 0,
+          "nodes": [
+            "Zone_Marker_EXCHANGE"
+          ],
+          "sourceMaterial": 4,
+          "material": 4,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 10,
+          "primitive": 0,
+          "nodes": [
+            "Zone_Marker_MEMORY"
+          ],
+          "sourceMaterial": 4,
+          "material": 4,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 11,
+          "primitive": 0,
+          "nodes": [
+            "Zone_Marker_RESOURCES"
+          ],
+          "sourceMaterial": 4,
+          "material": 4,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 12,
+          "primitive": 0,
+          "nodes": [
+            "Zone_Marker_STEWARD"
+          ],
+          "sourceMaterial": 4,
+          "material": 4,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 13,
+          "primitive": 0,
+          "nodes": [
+            "Zone_Marker_WORK"
+          ],
+          "sourceMaterial": 4,
+          "material": 4,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 65,
+          "primitive": 0,
+          "nodes": [
+            "Buttress_-1"
+          ],
+          "sourceMaterial": 2,
+          "material": 2,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 66,
+          "primitive": 0,
+          "nodes": [
+            "Buttress_1"
+          ],
+          "sourceMaterial": 2,
+          "material": 2,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 70,
+          "primitive": 0,
+          "nodes": [
+            "ECON_Label"
+          ],
+          "sourceMaterial": 6,
+          "material": 6,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 80,
+          "primitive": 0,
+          "nodes": [
+            "Foundation_Chamfered"
+          ],
+          "sourceMaterial": 0,
+          "material": 0,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 82,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Label"
+          ],
+          "sourceMaterial": 6,
+          "material": 6,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 88,
+          "primitive": 0,
+          "nodes": [
+            "Identity_Lettering"
+          ],
+          "sourceMaterial": 6,
+          "material": 6,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 92,
+          "primitive": 0,
+          "nodes": [
+            "IN_Label"
+          ],
+          "sourceMaterial": 6,
+          "material": 6,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 99,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Label"
+          ],
+          "sourceMaterial": 6,
+          "material": 6,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        }
+      ],
+      "sha256": "83b40bb94d838fb1b53bb8cc5da898070c604512f1cb39cadc71a5449db0f464"
+    },
+    {
+      "level": 0,
+      "variant": "ktx2",
+      "geometryPreserved": true,
+      "sourceSha256": "76583af6a785efd071733e607aaf22a7f27ef3d0ef5f6d69b9e1db5886312d80",
+      "bytes": 1054688,
+      "materials": 12,
+      "texturedBindings": 107,
+      "factorOnlyBindings": 13,
+      "exclusions": [
+        {
+          "mesh": 9,
+          "primitive": 0,
+          "nodes": [
+            "Zone_Marker_EXCHANGE"
+          ],
+          "sourceMaterial": 4,
+          "material": 4,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 10,
+          "primitive": 0,
+          "nodes": [
+            "Zone_Marker_MEMORY"
+          ],
+          "sourceMaterial": 4,
+          "material": 4,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 11,
+          "primitive": 0,
+          "nodes": [
+            "Zone_Marker_RESOURCES"
+          ],
+          "sourceMaterial": 4,
+          "material": 4,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 12,
+          "primitive": 0,
+          "nodes": [
+            "Zone_Marker_STEWARD"
+          ],
+          "sourceMaterial": 4,
+          "material": 4,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 13,
+          "primitive": 0,
+          "nodes": [
+            "Zone_Marker_WORK"
+          ],
+          "sourceMaterial": 4,
+          "material": 4,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 65,
+          "primitive": 0,
+          "nodes": [
+            "Buttress_-1"
+          ],
+          "sourceMaterial": 2,
+          "material": 2,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 66,
+          "primitive": 0,
+          "nodes": [
+            "Buttress_1"
+          ],
+          "sourceMaterial": 2,
+          "material": 2,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 70,
+          "primitive": 0,
+          "nodes": [
+            "ECON_Label"
+          ],
+          "sourceMaterial": 6,
+          "material": 6,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 80,
+          "primitive": 0,
+          "nodes": [
+            "Foundation_Chamfered"
+          ],
+          "sourceMaterial": 0,
+          "material": 0,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 82,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Label"
+          ],
+          "sourceMaterial": 6,
+          "material": 6,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 88,
+          "primitive": 0,
+          "nodes": [
+            "Identity_Lettering"
+          ],
+          "sourceMaterial": 6,
+          "material": 6,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 92,
+          "primitive": 0,
+          "nodes": [
+            "IN_Label"
+          ],
+          "sourceMaterial": 6,
+          "material": 6,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 99,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Label"
+          ],
+          "sourceMaterial": 6,
+          "material": 6,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        }
+      ],
+      "sha256": "ca88fd7cc6d86d7f023cf142c2141d418ee711102dc33c4d6122a0ba0aee949d"
+    },
+    {
+      "level": 1,
+      "variant": "png",
+      "geometryPreserved": true,
+      "sourceSha256": "409027d92d46cc3aa8c1a87b5f4c5c8ec3e0a89454153f548380baa5ea6dd77e",
+      "bytes": 377592,
+      "materials": 11,
+      "texturedBindings": 88,
+      "factorOnlyBindings": 7,
+      "exclusions": [
+        {
+          "mesh": 42,
+          "primitive": 0,
+          "nodes": [
+            "Buttress_-1"
+          ],
+          "sourceMaterial": 2,
+          "material": 2,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 43,
+          "primitive": 0,
+          "nodes": [
+            "Buttress_1"
+          ],
+          "sourceMaterial": 2,
+          "material": 2,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 47,
+          "primitive": 0,
+          "nodes": [
+            "ECON_Label"
+          ],
+          "sourceMaterial": 5,
+          "material": 5,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 57,
+          "primitive": 0,
+          "nodes": [
+            "Foundation_Chamfered"
+          ],
+          "sourceMaterial": 0,
+          "material": 0,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 59,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Label"
+          ],
+          "sourceMaterial": 5,
+          "material": 5,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 67,
+          "primitive": 0,
+          "nodes": [
+            "IN_Label"
+          ],
+          "sourceMaterial": 5,
+          "material": 5,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 74,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Label"
+          ],
+          "sourceMaterial": 5,
+          "material": 5,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        }
+      ],
+      "sha256": "14c2449fe72e616a0cfc2eb5902476071caa0c6cb303a69269c845a5a9437de3"
+    },
+    {
+      "level": 1,
+      "variant": "ktx2",
+      "geometryPreserved": true,
+      "sourceSha256": "409027d92d46cc3aa8c1a87b5f4c5c8ec3e0a89454153f548380baa5ea6dd77e",
+      "bytes": 378232,
+      "materials": 11,
+      "texturedBindings": 88,
+      "factorOnlyBindings": 7,
+      "exclusions": [
+        {
+          "mesh": 42,
+          "primitive": 0,
+          "nodes": [
+            "Buttress_-1"
+          ],
+          "sourceMaterial": 2,
+          "material": 2,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 43,
+          "primitive": 0,
+          "nodes": [
+            "Buttress_1"
+          ],
+          "sourceMaterial": 2,
+          "material": 2,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 47,
+          "primitive": 0,
+          "nodes": [
+            "ECON_Label"
+          ],
+          "sourceMaterial": 5,
+          "material": 5,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 57,
+          "primitive": 0,
+          "nodes": [
+            "Foundation_Chamfered"
+          ],
+          "sourceMaterial": 0,
+          "material": 0,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 59,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Label"
+          ],
+          "sourceMaterial": 5,
+          "material": 5,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 67,
+          "primitive": 0,
+          "nodes": [
+            "IN_Label"
+          ],
+          "sourceMaterial": 5,
+          "material": 5,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 74,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Label"
+          ],
+          "sourceMaterial": 5,
+          "material": 5,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        }
+      ],
+      "sha256": "03925a99facc23337af8df86084c945d7722a6bc6e741ac64581e537fb64d5da"
+    },
+    {
+      "level": 2,
+      "variant": "png",
+      "geometryPreserved": true,
+      "sourceSha256": "248e175451bc57493a9a29dbcae675e67786c1286d9df83caa7bb0ced5d43f92",
+      "bytes": 96624,
+      "materials": 10,
+      "texturedBindings": 47,
+      "factorOnlyBindings": 3,
+      "exclusions": [
+        {
+          "mesh": 22,
+          "primitive": 0,
+          "nodes": [
+            "Buttress_-1"
+          ],
+          "sourceMaterial": 2,
+          "material": 2,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 23,
+          "primitive": 0,
+          "nodes": [
+            "Buttress_1"
+          ],
+          "sourceMaterial": 2,
+          "material": 2,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 31,
+          "primitive": 0,
+          "nodes": [
+            "Foundation_Chamfered"
+          ],
+          "sourceMaterial": 0,
+          "material": 0,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        }
+      ],
+      "sha256": "7e302cd7ffad8273be489f29f35bd741ea6f737a35f54b75ffb5c6a7ded63378"
+    },
+    {
+      "level": 2,
+      "variant": "ktx2",
+      "geometryPreserved": true,
+      "sourceSha256": "248e175451bc57493a9a29dbcae675e67786c1286d9df83caa7bb0ced5d43f92",
+      "bytes": 97264,
+      "materials": 10,
+      "texturedBindings": 47,
+      "factorOnlyBindings": 3,
+      "exclusions": [
+        {
+          "mesh": 22,
+          "primitive": 0,
+          "nodes": [
+            "Buttress_-1"
+          ],
+          "sourceMaterial": 2,
+          "material": 2,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 23,
+          "primitive": 0,
+          "nodes": [
+            "Buttress_1"
+          ],
+          "sourceMaterial": 2,
+          "material": 2,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 31,
+          "primitive": 0,
+          "nodes": [
+            "Foundation_Chamfered"
+          ],
+          "sourceMaterial": 0,
+          "material": 0,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        }
+      ],
+      "sha256": "053b7b0d1f2c93b0dae4241afa7d8227bcb2cddf986a0f85b0a0ac4333463d16"
+    }
+  ],
+  "totals": {
+    "textureFiles": 28,
+    "models": 6,
+    "pngBytes": 212114,
+    "ktx2Bytes": 203105,
+    "pngRgba8FullMipBytes": 4893336,
+    "ktxUastcBlockBytes": 1223712
+  }
+}
