@@ -349,10 +349,33 @@ export const publicRoom = z
         });
       }
       agentIds.add(agentId);
+      // A public_tasks entry is published under its owning agent, so it
+      // must name that same agent — a task filed under another agent is a
+      // misattribution, not that agent's public task.
+      const publicTasks = value.agents[i]!.public_tasks ?? [];
+      for (let j = 0; j < publicTasks.length; j++) {
+        if (publicTasks[j]!.agent_id !== agentId) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["agents", i, "public_tasks", j, "agent_id"],
+            message:
+              "publicRoom public_tasks agent_id must match the owning agent",
+          });
+        }
+      }
     }
     const taskIds = new Set<string>();
     for (let i = 0; i < value.tasks.length; i++) {
       const taskId = value.tasks[i]!.task_id;
+      // A room-level task names the agent that performed it, so its
+      // agent_id must resolve to an agent published in this room.
+      if (!agentIds.has(value.tasks[i]!.agent_id)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["tasks", i, "agent_id"],
+          message: "publicRoom task references unknown agent",
+        });
+      }
       if (taskIds.has(taskId)) {
         ctx.addIssue({
           code: "custom",
