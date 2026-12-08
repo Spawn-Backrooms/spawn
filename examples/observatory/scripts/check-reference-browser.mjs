@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createPreviewServer } from './serve.mjs';
 import { checkReferencePackage, readWebFile } from './check-reference-package.mjs';
 import { CAMERA_VIEWS, sha256Hex } from '../web/reference/integrity.js';
+import { resolveBrowserPresentation } from '../web/reference/browser-presentation.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), web = path.join(root, 'web');
 const output = process.env.OBSERVATORY_REFERENCE_OUTPUT ? path.resolve(process.env.OBSERVATORY_REFERENCE_OUTPUT) : await mkdtemp(path.join(os.tmpdir(), 'observatory-reference-browser-'));
@@ -199,12 +200,30 @@ try {
     for (const view of CAMERA_VIEWS) {
       await chooseView(page, view); const value = await stats(page);
       near(value.frame.camera.position, scene.cameras[view].position, `${view} position`); near(value.frame.camera.target, scene.cameras[view].target, `${view} target`);
-      const lighting = { ...scene.lighting, ...scene.cameras[view].lighting };
+      const base = scene.lighting, override = scene.cameras[view].lighting || {};
+      const sourceLighting = { ...base, ...override, key: { ...base.key, ...override.key }, fill: { ...base.fill, ...override.fill } };
+      const presentation = resolveBrowserPresentation(view, sourceLighting), lighting = presentation.lighting;
       assert.equal(value.frame.lighting.shadows, true, `${view} keeps architectural shadows`);
       assert.equal(value.frame.lighting.environment, true, `${view} keeps verified reflections`);
       assert.equal(value.frame.lighting.shadowMapSize, lighting.key.shadow.mapSize);
       assert.equal(value.frame.lighting.shadowExtent, lighting.key.shadow.extent);
       assert.equal(value.frame.lighting.environmentIntensity, lighting.environment.intensity);
+      assert.equal(value.frame.lighting.keyIntensity, lighting.key.intensity);
+      assert.equal(value.frame.lighting.fillIntensity, lighting.fill.intensity);
+      assert.equal(value.frame.lighting.ambientIntensity, typeof lighting.ambient === 'number' ? lighting.ambient : lighting.ambient.intensity);
+      assert.equal(value.frame.lighting.exposure, lighting.exposure);
+      assert.equal(value.frame.lighting.fogDensity, lighting.fogDensity);
+      assert.equal(value.frame.lighting.fogColor, lighting.fogDensity > 0 ? lighting.fogColor.toLowerCase() : null);
+      assert.equal(value.frame.presentation.id, presentation.id);
+      assert.equal(value.frame.presentation.toneMapping, presentation.toneMapping);
+      assert.equal(value.frame.presentation.background, presentation.atmosphere ? 'world-space-atmosphere' : 'source-color');
+      assert.deepEqual(value.frame.presentation.atmosphere, presentation.atmosphere);
+      const workRoutes = scene.routes.filter(route => (route.kind || 'work') === 'work').length;
+      assert.equal(value.frame.presentation.workGlow.routes, workRoutes);
+      assert.equal(value.frame.presentation.workGlow.enabled, presentation.workGlow.enabled);
+      assert.equal(value.frame.presentation.workGlow.widthPixels, presentation.workGlow.widthPixels);
+      assert.equal(value.frame.presentation.workGlow.opacity, presentation.workGlow.opacity);
+      assert.equal(value.frame.presentation.workGlow.visibleRoutes, presentation.workGlow.enabled ? workRoutes : 0);
       assert.equal(value.frame.camera.fov, scene.cameras[view].fov); await screenshot(page, `reference-3d-${view}`); result.push(value.frame);
     }
     assert.equal(result[0].rendering.shadowConfigurations, result[1].rendering.shadowConfigurations, 'World and Room reuse their identical static directional shadow map');
@@ -253,11 +272,15 @@ try {
     assert.equal((await state(page)).view, 'interior'); await assertIdentity(page);
   });
   await check('view modes and independent link layers retain readable controls and route state', async () => {
+    await chooseView(page, 'world');
     for (const mode of ['reference', 'candidate', 'compare']) { await chooseMode(page, mode); assert.equal((await state(page)).mode, mode); }
     await page.locator('#layer-work').uncheck(); await page.locator('#layer-economy').uncheck();
     await page.waitForFunction(() => { const layers = window.spawnReference.getStats().frame?.layers; return layers && !layers.work && !layers.economy; });
+    assert.equal((await stats(page)).frame.presentation.workGlow.visibleRoutes, 0, 'Work halos share the work layer visibility');
     assert.equal(new URL(page.url()).searchParams.get('work'), '0'); assert.equal(new URL(page.url()).searchParams.get('economy'), '0');
     await page.locator('#layer-work').check(); await page.locator('#layer-economy').check();
+    await rendered(page, 'world');
+    assert.equal((await stats(page)).frame.presentation.workGlow.visibleRoutes, scene.routes.filter(route => (route.kind || 'work') === 'work').length);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
   });
   await check('explicit exported-render mode verifies and displays all four exact proof images', async () => {
