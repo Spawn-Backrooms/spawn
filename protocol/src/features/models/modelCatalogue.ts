@@ -11,7 +11,12 @@ const modelSchema = z
     context_length: z.number().int().nonnegative().nullable(),
     expiration_date: z.string().nullable().optional(),
     architecture: z.object({
-      input_modalities: z.array(z.string()),
+      input_modalities: z
+        .array(z.string())
+        .refine(
+          (modalities) => new Set(modalities).size === modalities.length,
+          { message: "Duplicate input_modalities entry" },
+        ),
       output_modalities: z.array(z.string()),
       tokenizer: z.string().optional(),
     }),
