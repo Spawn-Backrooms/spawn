@@ -6,6 +6,7 @@ remain unchanged; only explicit placement wrappers are authored here.
 """
 import argparse, hashlib, json, math
 from pathlib import Path
+from art_composition import build_art_composition
 ROOT=Path(__file__).resolve().parent
 parser=argparse.ArgumentParser()
 parser.add_argument('--output',type=Path,default=ROOT/'scene-r3.json')
@@ -217,7 +218,7 @@ base_light={'background':'#081319','fogColor':'#15232A','fogDensity':.0024,'ambi
  'target':[0,12,-35],'shadow':shadow},
  'fill':{'color':'#A3B3C3','intensity':.65,'position':[-65,28,15],'target':[-10,5,-30]},'exposure':1.04}
 scene={
- 'format':'spawn-reference-scene/v1','id':'grain-cluster-r3','revision':4,
+ 'format':'spawn-reference-scene/v1','id':'grain-cluster-r3','revision':6,
  'title':'GRAIN / occupied room and suspended cluster',
  'coordinateSystem':'glTF-Y-up','units':'meters',
  'evidence':'Authored comparison candidate; no live activity, production acceptance or installed room claim.',
@@ -228,6 +229,8 @@ scene={
   'rendererSHA256':hashlib.sha256((ROOT/'render-scene.py').read_bytes()).hexdigest(),
   'masterDecoderSHA256':hashlib.sha256((ROOT/'decode-masters.mjs').read_bytes()).hexdigest(),
   'masterImageAdapterSHA256':hashlib.sha256((ROOT/'png-render-copy.py').read_bytes()).hexdigest(),
+  'artComposerSHA256':hashlib.sha256((ROOT/'art_composition.py').read_bytes()).hexdigest(),
+  'artSilhouettesSHA256':hashlib.sha256((ROOT/'art-silhouettes-r6.json').read_bytes()).hexdigest(),
   'limitation':'CPU proofs and WebGL use different lighting engines. They share exact source geometry, transforms, sampled connections and fixed cameras; browser captures are qualified separately.'},
  'dependencies':['grain-model','cluster-kit','masters-part01','masters-part02','masters-part03','ref-room','ref-world'],
  'assets':[
@@ -236,6 +239,7 @@ scene={
   {'id':'masters','type':'glb-parts','parts':['masters-part01','masters-part02','masters-part03'],'bytes':21328124,'sha256':'e1257bc0e571653500bdd73780999f016aea67b9ac9d79499137be7c64f6d0b0'},
  ],
  'instances':instances,'routes':routes,
+ 'artComposition':build_art_composition(instances,routes),
  'lights':[
   {'id':'grain-warm-workbench','type':'point','position':grain_point([-2.8,4.35,-.55]),'color':'#FFD09A','intensity':65,'distance':13,'decay':2},
   {'id':'grain-warm-review','type':'point','position':grain_point([2.65,4.35,-.75]),'color':'#FFD3A3','intensity':42,'distance':11,'decay':2},

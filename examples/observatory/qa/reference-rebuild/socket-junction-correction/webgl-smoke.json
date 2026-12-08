@@ -1,0 +1,258 @@
+{
+  "status": "PASS",
+  "browser": "151.0.7922.34",
+  "scope": "Exact verified scene and model bytes; actual WebGL draws and Work layer toggle; excludes proof and navigation qualification",
+  "renderInputDigest": "627d63e40280f88d1e7481d3d2f83460cb71316ce714c828a581e08d80b9c7ac",
+  "views": [
+    {
+      "view": "world",
+      "frame": 1,
+      "fittings": 54,
+      "visible": 54,
+      "branches": [
+        [
+          "grain-to-left",
+          true,
+          2
+        ],
+        [
+          "grain-to-lower",
+          true,
+          2
+        ],
+        [
+          "grain-to-right",
+          true,
+          2
+        ],
+        [
+          "left-arm-b",
+          true,
+          2
+        ],
+        [
+          "left-local-a",
+          true,
+          2
+        ],
+        [
+          "left-arm-a",
+          true,
+          2
+        ],
+        [
+          "near-high-to-left",
+          true,
+          2
+        ],
+        [
+          "left-to-right-high",
+          true,
+          2
+        ],
+        [
+          "right-arm-b",
+          true,
+          2
+        ],
+        [
+          "right-local-b",
+          true,
+          2
+        ]
+      ],
+      "canvas": {
+        "width": 1344,
+        "height": 840
+      }
+    },
+    {
+      "view": "room",
+      "frame": 2,
+      "fittings": 54,
+      "visible": 54,
+      "branches": [
+        [
+          "grain-to-left",
+          true,
+          2
+        ],
+        [
+          "grain-to-lower",
+          true,
+          2
+        ],
+        [
+          "grain-to-right",
+          true,
+          2
+        ],
+        [
+          "left-arm-b",
+          true,
+          2
+        ],
+        [
+          "left-local-a",
+          true,
+          2
+        ],
+        [
+          "left-arm-a",
+          true,
+          2
+        ],
+        [
+          "near-high-to-left",
+          true,
+          2
+        ],
+        [
+          "left-to-right-high",
+          true,
+          2
+        ],
+        [
+          "right-arm-b",
+          true,
+          2
+        ],
+        [
+          "right-local-b",
+          true,
+          2
+        ]
+      ],
+      "canvas": {
+        "width": 1344,
+        "height": 840
+      }
+    },
+    {
+      "view": "interior",
+      "frame": 3,
+      "fittings": 54,
+      "visible": 54,
+      "branches": [
+        [
+          "grain-to-left",
+          true,
+          2
+        ],
+        [
+          "grain-to-lower",
+          true,
+          2
+        ],
+        [
+          "grain-to-right",
+          true,
+          2
+        ],
+        [
+          "left-arm-b",
+          true,
+          2
+        ],
+        [
+          "left-local-a",
+          true,
+          2
+        ],
+        [
+          "left-arm-a",
+          true,
+          2
+        ],
+        [
+          "near-high-to-left",
+          true,
+          2
+        ],
+        [
+          "left-to-right-high",
+          true,
+          2
+        ],
+        [
+          "right-arm-b",
+          true,
+          2
+        ],
+        [
+          "right-local-b",
+          true,
+          2
+        ]
+      ],
+      "canvas": {
+        "width": 1344,
+        "height": 840
+      }
+    },
+    {
+      "view": "neutral",
+      "frame": 4,
+      "fittings": 54,
+      "visible": 54,
+      "branches": [
+        [
+          "grain-to-left",
+          true,
+          2
+        ],
+        [
+          "grain-to-lower",
+          true,
+          2
+        ],
+        [
+          "grain-to-right",
+          true,
+          2
+        ],
+        [
+          "left-arm-b",
+          true,
+          2
+        ],
+        [
+          "left-local-a",
+          true,
+          2
+        ],
+        [
+          "left-arm-a",
+          true,
+          2
+        ],
+        [
+          "near-high-to-left",
+          true,
+          2
+        ],
+        [
+          "left-to-right-high",
+          true,
+          2
+        ],
+        [
+          "right-arm-b",
+          true,
+          2
+        ],
+        [
+          "right-local-b",
+          true,
+          2
+        ]
+      ],
+      "canvas": {
+        "width": 1344,
+        "height": 840
+      }
+    }
+  ],
+  "branchesHidden": true,
+  "fittingsHidden": true
+}

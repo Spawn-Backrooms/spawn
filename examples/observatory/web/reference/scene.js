@@ -8,6 +8,7 @@ import { createPracticalLightMaterialOptimizer } from './practical-light-shader.
 import { resolveBrowserPresentation } from './browser-presentation.js';
 import { createWorkLinkGlow, configureWorkLinkGlow } from './work-link-glow.js';
 import { architecturalMaterialPolicy, createThinGlassTransmissionOptimizer } from './architectural-materials.js';
+import { createReferenceArt } from './reference-art-r6.js';
 
 const GREEN = '#4CFFA9';
 const COPPER = '#b87948';
@@ -152,6 +153,8 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
   controls.maxPolarAngle = Math.PI - .01;
   controls.screenSpacePanning = true;
   const assetScenes = new Map();
+  const art = payload.artComposition ? createReferenceArt(THREE, payload.artComposition, payload.instances) : null;
+  const declaredPointLights = [];
   const groups = { work: new THREE.Group(), economy: new THREE.Group(), event: new THREE.Group() };
   const workGlows = [];
   for (const [name, group] of Object.entries(groups)) { group.name = `review-${name}`; scene.add(group); }
@@ -161,8 +164,9 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
   key.castShadow = true;
   scene.add(ambient, key, fill, key.target, fill.target);
   for (const row of payload.lights || []) {
-    const light = new THREE.PointLight(row.color || '#ffd3a3', row.intensity ?? 1, row.distance ?? 0, row.decay ?? 2);
+    const light = new THREE.PointLight(row.color || '#ffd3a3', (row.intensity ?? 1) * (payload.artComposition?.fixturePolicy.pointIntensityScale ?? 1), row.distance ?? 0, row.decay ?? 2);
     light.name = row.id; light.position.fromArray(row.position); scene.add(light);
+    declaredPointLights.push(light);
   }
   let currentView = 'world', disposed = false, ready = false, frame = 0, frameCount = 0, width = 1, height = 1;
   let instanceCount = 0;
@@ -348,6 +352,7 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
     document.removeEventListener('visibilitychange', visibility);
     signal?.removeEventListener('abort', abort);
     disposeResources();
+    art?.dispose();
     authoredGlassMaterials.clear();
     for (const target of environmentTargets.values()) target.dispose();
     environmentTargets.clear();
@@ -400,7 +405,7 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
         if (object.isLight) { object.visible = false; excludedAssetLights++; return; }
         if (!object.isMesh) return;
         const materials = Array.isArray(object.material) ? object.material : [object.material];
-        const optimized = materials.map(material => thinGlassMaterials.optimize(practicalLightMaterials.optimize(material), instance.assetId));
+        const optimized = materials.map(material => thinGlassMaterials.optimize(practicalLightMaterials.optimize(art ? art.material(instance.assetId, object.name, material) : material), instance.assetId));
         object.material = Array.isArray(object.material) ? optimized : optimized[0];
         const materialPolicy = architecturalMaterialPolicy(optimized);
         object.castShadow = materialPolicy.castShadow;
@@ -410,16 +415,18 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
           if (!authoredGlassMaterials.has(material)) authoredGlassMaterials.set(material, { assetIds: new Set(), lastDraw: null });
           authoredGlassMaterials.get(material).assetIds.add(instance.assetId);
         }
-        if (authoredGlass.length) {
+        if (authoredGlass.length || art) {
           const priorAfterRender = object.onAfterRender;
           object.onAfterRender = function (...args) {
             priorAfterRender.apply(this, args);
             const [activeRenderer, , activeCamera, , material] = args;
+            if (activeRenderer !== renderer || activeCamera !== camera) return;
+            const uniforms = renderer.properties.get(material).uniforms;
+            art?.recordDraw(material, frameCount + 1, currentView, uniforms);
             const evidence = authoredGlassMaterials.get(material);
-            if (!evidence || activeRenderer !== renderer || activeCamera !== camera) return;
+            if (!evidence) return;
             // Observe only an actual draw of this material. A compiled shader
             // left over from another camera is not current visibility evidence.
-            const uniforms = renderer.properties.get(material).uniforms;
             const scalar = name => Number.isFinite(uniforms?.[name]?.value) ? uniforms[name].value : null;
             evidence.lastDraw = {
               frame: frameCount + 1, view: currentView,
@@ -443,8 +450,9 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
       placed.rotation.set(...(instance.rotation || [0, 0, 0]));
       const scale = instance.scale ?? [1, 1, 1];
       placed.scale.fromArray(Array.isArray(scale) ? scale : [scale, scale, scale]);
-      placed.add(copy); scene.add(placed); instanceCount++;
+      placed.add(copy); art?.roof(instance, placed); scene.add(placed); instanceCount++;
     }
+    art?.endpoints(groups.work);
     for (const route of payload.routes || []) {
       if (!Array.isArray(route.points) || route.points.length < 2 || !route.points.every(point => finiteVector(point))) throw new Error('A connection has invalid coordinates.');
       const kind = route.kind || 'work', curve = new ManifestPolyline(route.points);
@@ -494,7 +502,14 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
     onStatus('Interactive 3D scene');
     return {
       setCamera,
-      setLayer(name, enabled) { if (groups[name] && !disposed && groups[name].visible !== Boolean(enabled)) { groups[name].visible = Boolean(enabled); schedule(); } },
+      setLayer(name, enabled) {
+        if (groups[name] && !disposed && groups[name].visible !== Boolean(enabled)) {
+          groups[name].visible = Boolean(enabled);
+          // New physical fittings share the Work layer, including their shadows.
+          if (name === 'work' && art) renderer.shadowMap.needsUpdate = true;
+          schedule();
+        }
+      },
       reset() { setCamera(currentView); },
       zoom,
       resize,
@@ -525,6 +540,7 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
               lastDraw: evidence.lastDraw ? structuredClone(evidence.lastDraw) : null,
             })),
             ...practicalLightMaterials?.getEvidence() },
+          art: art ? { ...art.evidence(frameCount, currentView), practicalLights: declaredPointLights.map(light => ({ id: light.name, color: `#${light.color.getHexString()}`, intensity: light.intensity })) } : null,
           canvas: { width: canvas.width, height: canvas.height },
           camera: { position: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov, aspect: camera.aspect },
           layers: { work: groups.work.visible, economy: groups.economy.visible, event: groups.event.visible }, disposed,
