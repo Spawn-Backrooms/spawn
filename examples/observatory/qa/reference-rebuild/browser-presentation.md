@@ -83,3 +83,39 @@ qualification. The longest measured render/GPU readiness wait was 23.945 seconds
 and the longest capture was 12.120 seconds. Both stayed inside the unchanged
 90-second and 25-second gates. These two full test runs are not a controlled
 hardware benchmark; they support no performance-improvement claim.
+
+## Corrected profile qualification
+
+Source `de7084fe73adb46ddbc6a05b809c8320c7d12a16` passed all **18 groups,
+zero failures and 14 captures** in actual Chromium 151.0.7922.34 / WebGL2
+SwiftShader. Delivery, journey, atlas, catalog, repository checks and DCO also
+passed. [Workflow run 47968894600](https://github.com/Spawn-Backrooms/spawn/actions/runs/47968894600)
+and the [full retained receipt](browser-presentation-evidence/final/reference-browser.json)
+identify the tested implementation. The
+[artifact](https://github.com/Spawn-Backrooms/spawn/actions/runs/47968894600/artifacts/16128170995)
+ZIP SHA-256 is `968c0899a1264f4b6281206121ba0779b378c72f67a377ce36f8e00b2bcdab28`.
+Every downloaded screenshot length and hash was verified against its receipt.
+All 14 final PNGs are also retained in the private Site source QA directory.
+
+The final browser-input digest is
+`ef03b5f00042b918c7ccb53823a00e0f03a0f75db3474e184a6c6e0f06917b65`.
+The render-input digest remains
+`ebe3ae3c1232ba716904a6068d9ab77d6eaca88041b6a62a93797901969c0433`.
+Recording this result changes review metadata and documentation only; it does
+not change either input identity. The receipt's source commit remains the tested
+implementation commit even when carried forward by a later evidence commit.
+
+Direct inspection and a separate agent review found the bright wash and visible horizon steps
+resolved. Concrete edges, intermediate structures, occupied openings and copper
+bundles remain clearer than the baseline. The original approved reference
+panels remain intact. Interior and Neutral PNGs are **byte-identical to the
+baseline**. These observations qualify this revision for continued review; they
+do not establish a reference match or owner acceptance. Repetitive/sparse
+massing, weaker glazing depth and the thin diagram-like character of work links
+remain visible gaps.
+
+The final run took 442.509 seconds. Maximum measured render/GPU readiness was
+24.013 seconds; maximum capture was 448 milliseconds. No capture, interaction,
+render or job limit was increased. The complete software-rendered run remains
+slower than the baseline, and physical-device/hardware-GPU performance remains
+unmeasured. Both production flags remain false and visual acceptance pending.

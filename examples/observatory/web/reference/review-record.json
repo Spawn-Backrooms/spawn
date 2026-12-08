@@ -153,6 +153,19 @@
       "passed": 18,
       "failed": 0,
       "scope": "Actual headless Chromium, software WebGL, fixed exported-geometry cameras, viewport emulation and synthetic integrity failures; historical qualified runtime, no visual acceptance or production approval"
+    },
+    {
+      "id": "chromium-de7084fe73ad",
+      "result": "pass",
+      "renderInputDigest": "ebe3ae3c1232ba716904a6068d9ab77d6eaca88041b6a62a93797901969c0433",
+      "browserInputDigest": "ef03b5f00042b918c7ccb53823a00e0f03a0f75db3474e184a6c6e0f06917b65",
+      "sourceCommit": "de7084fe73adb46ddbc6a05b809c8320c7d12a16",
+      "workflowRun": 47968894600,
+      "artifactId": 16128170995,
+      "artifactSHA256": "968c0899a1264f4b6281206121ba0779b378c72f67a377ce36f8e00b2bcdab28",
+      "passed": 18,
+      "failed": 0,
+      "scope": "Actual headless Chromium, software WebGL, fixed exported-geometry cameras, viewport emulation and synthetic integrity failures; matching runtime inputs, no owner visual acceptance or production approval"
     }
   ]
 }

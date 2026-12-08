@@ -2,7 +2,7 @@
 
 ## Status and evidence scope
 
-**Final browser qualification is pending.** This record documents a failed real-browser run, performance corrections, and a subsequently discovered browser lighting defect. The focused source tests pass, but final performance gains remain unmeasured. The lighting correction intentionally changes browser illumination and pixels; it must not be described as pixel-equivalent to the previous browser output. This record grants no visual acceptance or production approval.
+**Historical correction record.** This record retains the failed real-browser run and subsequent performance and lighting corrections. Source `2d2138a8afdfc8ecb1f029aaacc512f348a61786` subsequently passed all 18 browser groups; its full receipt is retained in [the baseline evidence](browser-presentation-evidence/before/reference-browser.json). Later World/Room presentation trials and their measured results are recorded in [browser-presentation.md](browser-presentation.md). These later results do not change the failed historical outcome. The lighting correction intentionally changes browser illumination and pixels; it must not be described as pixel-equivalent to the previous browser output. This record grants no visual acceptance or production approval.
 
 The rendered-scene identity remains:
 
