@@ -20,7 +20,7 @@
     "viewTransform": "AgX - Medium High Contrast",
     "output": "JPEG quality 94",
     "fog": "Quadratic camera-depth compositor mist using shared fog color; browser uses FogExp2.",
-    "rendererSHA256": "224e7a4dace6aaed20185db4296c464ceebcb4fc9d7736d9051c89cdb579dc8f",
+    "rendererSHA256": "726ca9e32464f90f26f4209da3e53e044a9481125fb4432b1bcd84c30a8769e6",
     "masterDecoderSHA256": "d961f74a8082ddb5bbb388b3d490b26a26f524071c19c15100238b29f135bbca",
     "masterImageAdapterSHA256": "b355c4f1fd30706b75c685dc23d7118d1770f933d63bbf56964cbdcac33829dc",
     "limitation": "CPU proofs and WebGL use different lighting engines. They share exact source geometry, transforms, sampled connections and fixed cameras; browser captures are qualified separately."

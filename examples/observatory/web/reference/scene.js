@@ -7,6 +7,7 @@ import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import { createPracticalLightMaterialOptimizer } from './practical-light-shader.js';
 import { resolveBrowserPresentation } from './browser-presentation.js';
 import { createWorkLinkGlow, configureWorkLinkGlow } from './work-link-glow.js';
+import { architecturalMaterialPolicy } from './architectural-materials.js';
 
 const GREEN = '#4CFFA9';
 const COPPER = '#b87948';
@@ -135,6 +136,10 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
+  // Three's physical transmission needs an extra opaque-scene buffer. Half
+  // viewport dimensions bound its pixel cost while retaining authored glass
+  // properties; browser evidence records this actual renderer setting.
+  renderer.transmissionResolutionScale = .5;
   host.replaceChildren(canvas);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = false;
@@ -162,6 +167,7 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
   let currentView = 'world', disposed = false, ready = false, frame = 0, frameCount = 0, width = 1, height = 1;
   let instanceCount = 0;
   let excludedAssetLights = 0;
+  let transmissiveMeshes = 0;
   const activePointLights = [];
   const routeEvidence = { routeCount: 0, pointCount: 0, maxCenterError: 0 };
   let resizeObserver;
@@ -393,9 +399,9 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
         const materials = Array.isArray(object.material) ? object.material : [object.material];
         const optimized = materials.map(material => practicalLightMaterials.optimize(material));
         object.material = Array.isArray(object.material) ? optimized : optimized[0];
-        // Transparent panes must transmit the architectural shadow pass. This
-        // changes mesh rendering flags only; authored master materials survive.
-        object.castShadow = materials.every(material => !material?.transparent || material.opacity >= .98);
+        const materialPolicy = architecturalMaterialPolicy(optimized);
+        object.castShadow = materialPolicy.castShadow;
+        if (materialPolicy.transmissive) transmissiveMeshes++;
         object.receiveShadow = true;
       });
       // The chosen node may sit beneath authored parents. Retain their exact
@@ -474,7 +480,9 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
             workGlow: { ...presentation.workGlow, routes: workGlows.length,
               visibleRoutes: groups.work.visible ? workGlows.filter(mesh => mesh.visible).length : 0 },
           },
-          rendering: { shadowConfigurations, resizeChanges, ...practicalLightMaterials?.getEvidence() },
+          rendering: { shadowConfigurations, resizeChanges, transmissiveMeshes,
+            transmissionResolutionScale: renderer.transmissionResolutionScale,
+            ...practicalLightMaterials?.getEvidence() },
           canvas: { width: canvas.width, height: canvas.height },
           camera: { position: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov, aspect: camera.aspect },
           layers: { work: groups.work.visible, economy: groups.economy.visible, event: groups.event.visible }, disposed,

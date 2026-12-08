@@ -125,6 +125,46 @@
       "imageSHA256": "4f6c290c14116a8e5e650a7ddf8681a3ce79116dfae2d7a6293543045d1bc7b5",
       "receiptSHA256": "b9dcb4ac6f99977ded8fb88ca1f59c9383ec1a05407483802489ea7406d554c4",
       "scope": "Exact rendered output, camera and source receipt verified; visual acceptance remains a separate decision."
+    },
+    {
+      "id": "render-world-8ed963c96327865f-5a6b5e9cf2c5",
+      "result": "pass",
+      "view": "world",
+      "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+      "cameraDigest": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+      "imageSHA256": "5a6b5e9cf2c54469ba30040375358d907fc69393902b08f3f042d8fe837561ad",
+      "receiptSHA256": "69cebf16ca8f39014925a6e6b483cceb993e5d36f3e980d87f5ff4792cf5f8af",
+      "scope": "Exact rendered output, camera and source receipt verified; visual acceptance remains a separate decision."
+    },
+    {
+      "id": "render-room-8ed963c96327865f-e86613772284",
+      "result": "pass",
+      "view": "room",
+      "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+      "cameraDigest": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
+      "imageSHA256": "e86613772284824e6657fe061b1bc30fa2b752e6ae12a0dff47c5be87bc1f58f",
+      "receiptSHA256": "278dd22de64123fb4af677d8aef38faaf04481aa90a034e1085a448eb75f5f93",
+      "scope": "Exact rendered output, camera and source receipt verified; visual acceptance remains a separate decision."
+    },
+    {
+      "id": "render-interior-8ed963c96327865f-1a55dfeef7e8",
+      "result": "pass",
+      "view": "interior",
+      "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+      "cameraDigest": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+      "imageSHA256": "1a55dfeef7e84ef38343c1252397d4ca8728e4d06e74c243b2a6767bdf342e0e",
+      "receiptSHA256": "d50fed403620b4d6757cb15561b75f02d9975145dfab44eb92a55cd7bbed03c3",
+      "scope": "Exact rendered output, camera and source receipt verified; visual acceptance remains a separate decision."
+    },
+    {
+      "id": "render-neutral-8ed963c96327865f-343be9be891a",
+      "result": "pass",
+      "view": "neutral",
+      "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+      "cameraDigest": "7c2cc8f01e46d04120c0399bbed4ea6d8a04b8b813559a305f248e28c558a30a",
+      "imageSHA256": "343be9be891a525dff0dea9b8abcc8815743b1ded45cc585e233682848cb081e",
+      "receiptSHA256": "bbd5c35d3d3fcebf5b519469607706f56e606a70c2c990567e26f63d1ad537d3",
+      "scope": "Exact rendered output, camera and source receipt verified; visual acceptance remains a separate decision."
     }
   ],
   "browserEvidence": [

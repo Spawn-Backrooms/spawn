@@ -187,6 +187,8 @@ try {
     assert.ok(value.verifiedAssetIds.includes('masters'));
     assert.ok(value.frame.rendering.optimizedMaterials > 0, 'Authored PBR material clones use the practical-light guard');
     assert.ok(value.frame.rendering.compiledShaders > 0, 'The guarded shader must compile in the actual WebGL renderer');
+    assert.equal(value.frame.rendering.transmissiveMeshes, 56, 'The 37 authored and 19 preserved master glass meshes retain physical transmission');
+    assert.equal(value.frame.rendering.transmissionResolutionScale, .5, 'The physical transmission buffer stays within its qualified pixel budget');
     assert.deepEqual([...value.frame.lighting.pointLights].sort(), scene.lights.map(light => light.id).sort(), 'Only scene-declared practical lights illuminate the comparison');
     assert.equal(value.frame.lighting.excludedAssetLights, 37, 'The preserved master placements retain but disable their 37 unbounded green fixture lights');
     assert.equal(value.frame.routes.routeCount, scene.routes.length);

@@ -2,8 +2,8 @@
   "status": "PASS",
   "scope": "Exact immutable source and evidence bindings; no browser/GPU/visual approval implied",
   "id": "grain-cluster-r3",
-  "renderInputDigest": "ebe3ae3c1232ba716904a6068d9ab77d6eaca88041b6a62a93797901969c0433",
-  "browserInputDigest": "71a43c15e35dfe8acb58dbb15a18f7bbeb9e69353b8f9dcfcd50bce5255c961a",
+  "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+  "browserInputDigest": "0cf1050e0f96c6e66093f42f4120caff17d62cc977be73fc7653581d0022c00c",
   "cameraDigests": {
     "world": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
     "room": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
@@ -22,13 +22,13 @@
     "room",
     "world"
   ],
-  "browserFiles": 21,
+  "browserFiles": 24,
   "entrySourceVerified": true,
   "hostDocumentVerified": false,
   "verifiedRenderSources": {
     "render-scene.py": {
-      "bytes": 13307,
-      "sha256": "224e7a4dace6aaed20185db4296c464ceebcb4fc9d7736d9051c89cdb579dc8f"
+      "bytes": 14072,
+      "sha256": "726ca9e32464f90f26f4209da3e53e044a9481125fb4432b1bcd84c30a8769e6"
     },
     "decode-masters.mjs": {
       "bytes": 2654,

@@ -1,5 +1,7 @@
 # Revision four visual fidelity pass
 
+> Historical revision-four fidelity record. See [revision five](fidelity-r5.md) for the current glazing and service-recess changes and their qualification.
+
 This is a comparison candidate, with visual acceptance pending. The exact two approved reference files and all four original architectural masters remain unchanged. The previous published revision and its browser fixes remain the preservation baseline.
 
 ## Inspected changes

@@ -1,4 +1,4 @@
-"""SPAWN GRAIN + architectural cluster kit, fidelity revision 4.
+"""SPAWN GRAIN + architectural cluster kit, fidelity revision 5.
 
 Rebuild: blender --background --python build_assets.py -- --output <directory>
 Proofs:  blender --background --python build_assets.py -- --output <directory> --proof
@@ -22,13 +22,15 @@ from mathutils import Vector
 import numpy as np
 
 def build_assets():
-    VERSION = "spawn-grain-cluster-r4.0"
+    VERSION = "spawn-grain-cluster-r5.0"
     SEED = 72634
     ROOT = Path(__file__).resolve().parent
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default=str(ROOT))
     parser.add_argument("--proof", action="store_true")
+    parser.add_argument("--save-blend", action="store_true",
+                        help="Save the editable source without rendering diagnostic images")
     args = parser.parse_args(argv)
     OUT = Path(args.output).resolve()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -141,10 +143,16 @@ def build_assets():
     GREEN = material("SPAWN_green_4CFFA9_practical", "#4CFFA9", .3, emission=2.1)
     SCREEN = material("Screen_green_low_luminance", "#4CFFA9", .48, emission=.5)
     WARM = material("Practical_warm_amber", "#ffbe7c", .5, emission=2.4)
-    GLASS = material("Glass_thin_clear_slate_alpha", "#abbac1", .08, 0, alpha=.08)
+    # Alpha blending almost erased the panes, including their reflections.
+    # A thin dielectric transmits the room while retaining an angle-dependent
+    # physical surface. Use a closed, single-sided sheet, not stacked alpha cards.
+    GLASS = material("Glass_thin_transmission_slate", "#f6f8fa", .035, 0)
     glass_bs = GLASS.node_tree.nodes.get("Principled BSDF")
-    glass_bs.inputs["Coat Weight"].default_value = .10
+    glass_bs.inputs["Transmission Weight"].default_value = 1.0
+    glass_bs.inputs["IOR"].default_value = 1.46
+    glass_bs.inputs["Coat Weight"].default_value = .22
     glass_bs.inputs["Coat Roughness"].default_value = .08
+    GLASS.use_backface_culling = True
     BLACK = material("Equipment_dark_screen", "#091417", .35, .2)
     RED = material("Equipment_record_red", "#b84f43", .55, emission=.15)
 
@@ -244,17 +252,25 @@ def build_assets():
         return parent_to(ob,parent)
 
     def pane(name, cx, cy, z, width, height, parent, mullion=True):
-        box(name + "_clear_glazing", (cx,cy,z), (width,height,.017), GLASS,parent,0)
-        for px in (cx-width/2,cx+width/2):
-            box(name+"_vertical_frame",(px,cy,z+.02),(.055,height+.07,.095),METAL,parent,.008)
-        for py in (cy-height/2,cy+height/2):
-            box(name+"_horizontal_frame",(cx,py,z+.02),(width+.1,.055,.095),METAL,parent,.008)
+        boundaries = [cx-width/2, cx+width/2]
         if mullion:
-            box(name+"_offcenter_mullion",(cx+width*.12,cy,z+.035),(.045,height,.085),METAL,parent,.006)
-        # Deep metal liner and a second perimeter lip articulate a real sealed
-        # unit. It gives the glazing a readable edge at oblique viewpoints.
+            boundaries.insert(1,cx+width*.12)
+        for left,right in zip(boundaries,boundaries[1:]):
+            # Independent panes terminate at each frame. Their edge gaskets and
+            # actual sill/reveal depth remain readable from oblique views.
+            box(name+"_clear_glazing",((left+right)/2,cy,z),(right-left-.055,height-.05,.017),GLASS,parent,0)
+            for py in (cy-height/2+.034,cy+height/2-.034):
+                box(name+"_glazing_gasket",((left+right)/2,py,z+.014),(right-left-.04,.018,.035),BLACK,parent,0)
+        for px in boundaries:
+            box(name+"_vertical_frame",(px,cy,z+.025),(.065,height+.07,.15),METAL,parent,.008)
+            for dx in (-.041,.041):
+                box(name+"_vertical_gasket",(px+dx,cy,z+.014),(.018,height-.04,.035),BLACK,parent,0)
+        for py in (cy-height/2,cy+height/2):
+            box(name+"_horizontal_frame",(cx,py,z+.025),(width+.1,.065,.15),METAL,parent,.008)
+            box(name+"_horizontal_reveal_liner",(cx,py,z-.09),(width+.14,.028,.23),STEEL,parent,.004)
         for px in (cx-width/2-.018,cx+width/2+.018):
-            box(name+"_reveal_liner",(px,cy,z-.055),(.035,height+.12,.20),STEEL,parent,.005)
+            box(name+"_reveal_liner",(px,cy,z-.09),(.035,height+.12,.23),STEEL,parent,.005)
+        box(name+"_projecting_sill",(cx,cy-height/2-.045,z+.10),(width+.20,.045,.31),METAL,parent,.005)
 
     def chair(name, x, z, parent, yaw=0):
         # Familiar ergonomic proportions; solid open backs, visible arm rests and casters.
@@ -310,9 +326,14 @@ def build_assets():
     box("GRAIN_left_front_jamb",(-5.42,2.35,3.48),(.78,4.1,1.06),CONCRETE,grain,.045)
     box("GRAIN_offset_front_jamb",(1.9,2.35,3.48),(.58,4.1,1.06),CONCRETE,grain,.04)
     box("GRAIN_right_front_jamb",(4.8,2.35,3.48),(.56,4.1,1.06),CONCRETE,grain,.04)
-    # Set glazing behind the outer reveal; a deliberate open center reveals depth.
+    # Glazing is recessed behind the structural reveal. Keep the established
+    # central window bay open across the full fixed Interior camera frustum;
+    # added central sidelights were rejected after an actual camera comparison.
+    # Circulation uses the established side entry, not this window bay.
     pane("GRAIN_left_recessed_glass",-3.84,2.36,3.01,2.38,3.52,grain,True)
     pane("GRAIN_review_recessed_glass",3.36,2.36,3.01,2.26,3.52,grain,False)
+    box("GRAIN_open_bay_head_track",(-.50,4.16,2.98),(4.24,.10,.22),METAL,grain,.01)
+    box("GRAIN_open_bay_sill_track",(-.50,.676,2.98),(4.24,.012,.15),METAL,grain,.003)
     box("GRAIN_center_opening_threshold",(-.58,.095,3.45),(3.8,.19,1.02),METAL,grain,.015)
     # Right-hand entry/service volume deliberately projects above and behind the bay.
     box("GRAIN_service_core",(4.85,3.0,-2.73),(2.15,6.0,2.6),DARK_CONCRETE,grain,.055)
@@ -555,19 +576,32 @@ def build_assets():
     sockets(g,7.2,3.65,5.5);kit.append(g)
 
     g=group("CLUSTER_R3_service_spine")
-    box("Spine_primary_mass",(-.65,4.1,-.35),(2.85,8.2,3.7),DARK_CONCRETE,g,.05)
+    # A recessed service elevation: the rear body stops behind the openings,
+    # and the segmented front forms actual 0.55 m deep bays.
+    box("Spine_primary_rear_mass",(-.65,4.1,-.68),(2.85,8.2,3.04),DARK_CONCRETE,g,.05)
+    box("Spine_left_face_pier",(-1.94,4.1,1.17),(.27,8.2,.66),CONCRETE,g,.025)
+    box("Spine_right_face_pier",(.40,4.1,1.17),(.75,8.2,.66),DARK_CONCRETE,g,.025)
+    window_rows=(1.2,2.0,3.5,4.3,5.8,6.6)
+    face_bottom=0
+    for yv in (*window_rows,8.38):
+        face_top=yv-.18
+        if face_top>face_bottom:
+            box("Spine_front_spandrel",(-.89,(face_bottom+face_top)/2,1.17),(1.82,face_top-face_bottom,.66),DARK_CONCRETE,g,.018)
+        face_bottom=yv+.18
     # Split vertical ribs create a stepped silhouette, not one monolithic bar.
     box("Spine_left_rib",(-2.25,3.25,-.9),(.48,6.9,3.8),CONCRETE,g,.035)
     box("Spine_right_high_rib",(.96,5.15,-.75),(.36,7.1,3.5),CONCRETE,g,.03)
     box("Spine_offset_head",(-.28,8.25,-.8),(4.4,.34,4.4),CONCRETE,g,.03)
     box("Spine_low_shoulder",(1.85,1.05,-1.05),(2.45,2.45,3.15),DARK_CONCRETE,g,.04)
     box("Spine_shoulder_cap",(1.85,2.39,-1.05),(2.70,.24,3.45),CONCRETE,g,.03)
-    for row,yv in enumerate((1.2,2.0,3.5,4.3,5.8,6.6)):
-        box("Spine_window_shadow",(-.85,yv,1.522),(1.9,.36,.05),BLACK,g,.005)
+    for row,yv in enumerate(window_rows):
+        box("Spine_recessed_service_back",(-.89,yv,.861),(1.82,.36,.04),METAL,g,.005)
         for index,xx in enumerate((-1.42,-.84,-.26)):
             if (row+index)%5 != 0:
-                box("Spine_warm_aperture",(xx,yv,1.556),(.24,.10,.015),WARM,g,.003)
-        box("Spine_window_drip",(-.85,yv+.22,1.64),(2.13,.07,.28),METAL,g,.01)
+                box("Spine_recessed_warm_indicator",(xx,yv,.891),(.16,.075,.015),WARM,g,.003)
+        for xx in (-1.56,-.99,-.42):
+            box("Spine_service_bay_fin",(xx,yv,1.12),(.035,.32,.44),STEEL,g,.004)
+        box("Spine_window_drip",(-.85,yv+.22,1.61),(2.13,.07,.40),METAL,g,.01)
     for xx in (1.22,1.39,1.56):
         tube("Spine_copper_trunk",[(xx,-.5,1.5),(xx,6.6,1.5),(xx,7.2,1.15),(xx,7.2,-1.7)],.042,COPPER,g)
     for yv in np.arange(.25,7.8,.35):
@@ -647,24 +681,42 @@ def build_assets():
 
     g=group("CLUSTER_R3_solid_utility_stack")
     # Mostly solid utility enclosure with asymmetric blades and precise pin lights.
-    box("Utility_primary",(.1,2.65,-.1),(4.6,5.3,4.5),DARK_CONCRETE,g,.05)
+    # The utility face has a full-height access recess and a separate deep vent
+    # bank. Concrete piers and lintels enclose real cavities instead of decals.
+    box("Utility_rear_body",(.1,2.65,-.45),(4.6,5.3,3.8),DARK_CONCRETE,g,.05)
+    box("Utility_left_front_pier",(-1.91,2.65,1.80),(.58,5.3,.70),CONCRETE,g,.03)
+    box("Utility_right_front_pier",(2.12,2.65,1.80),(.56,5.3,.70),DARK_CONCRETE,g,.03)
+    box("Utility_front_center_pier",(.40,2.65,1.80),(.30,5.3,.70),CONCRETE,g,.025)
+    box("Utility_left_solid_base",(-.685,1.50,1.80),(1.87,3.0,.70),DARK_CONCRETE,g,.03)
+    box("Utility_left_upper_lintel",(-.685,5.02,1.80),(1.87,.56,.70),CONCRETE,g,.025)
+    box("Utility_entry_header",(1.195,4.04,1.80),(1.29,2.52,.70),DARK_CONCRETE,g,.03)
+    box("Utility_entry_threshold",(1.195,.115,1.80),(1.29,.23,.70),CONCRETE,g,.018)
     box("Utility_left_vertical_blade",(-2.52,2.9,-.30),(.42,6.15,4.7),CONCRETE,g,.035)
     box("Utility_offset_upper_blade",(.2,5.52,-.45),(4.6,.25,4.75),CONCRETE,g,.03)
     box("Utility_side_lobe",(-2.8,.8,-.8),(1.65,1.9,3.2),DARK_CONCRETE,g,.035)
     box("Utility_lobe_cap",(-2.8,1.87,-.8),(1.9,.24,3.45),CONCRETE,g,.025)
-    box("Utility_entry_recess",(1.0,1.4,2.165),(1.05,2.25,.035),BLACK,g,.008)
-    box("Utility_entry_lintel",(1.0,2.66,2.34),(1.38,.16,.43),METAL,g,.018)
+    box("Utility_entry_recess",(1.195,1.50,1.49),(1.18,2.45,.055),METAL,g,.012)
+    box("Utility_entry_lintel",(1.195,2.85,2.29),(1.50,.16,.43),METAL,g,.018)
+    box("Utility_entry_leaf",(1.195,1.49,1.535),(1.02,2.30,.035),BLACK,g,.008)
+    box("Utility_entry_handle",(1.55,1.42,1.63),(.035,.34,.065),STEEL,g,.005)
+    box("Utility_entry_status",(.78,2.47,1.575),(.07,.08,.015),WARM,g,0)
+    box("Utility_vent_back",(-.685,3.87,1.48),(1.87,1.74,.04),BLACK,g,.005)
+    for yy in np.arange(3.13,4.70,.22):
+        box("Utility_recessed_vent_blade",(-.685,float(yy),1.79),(1.78,.055,.46),METAL,g,.006)
     for row,yv in enumerate((3.45,3.94,4.43)):
-        box("Utility_vent_recess",(-.4,yv,2.17),(2.6,.17,.035),METAL,g,.008)
-        for col,xx in enumerate((-1.40,-.4,.6)):
+        for col,xx in enumerate((-1.30,-.72,-.14)):
             if (row+col)%3 != 1:
-                box("Utility_status",(xx,yv,2.195),(.10,.045,.01),WARM,g,0)
+                box("Utility_status",(xx,yv,1.515),(.085,.045,.01),WARM,g,0)
     for xx in (2.48,2.65):
         tube("Utility_exposed_copper",[(xx,-.4,-1.3),(xx,4.7,-1.3),(xx,5.06,-.95),(xx,5.06,1.0)],.052,COPPER,g)
     rooftop_plant("Utility_roof_vent",g,-.4,5.77,-.55,1.5,1.6)
     cylinder("Utility_roof_exhaust",(1.1,6.1,-1.2),.26,.65,METAL,g,vertices=20)
     cylinder("Utility_roof_exhaust_cap",(1.1,6.46,-1.2),.34,.08,STEEL,g,vertices=20)
-    cast_details("Utility_front_cast",g,4.4,5.1,2.165,.1)
+    cast_details("Utility_base_cast",g,1.76,2.94,2.157,-.685)
+    # Off-center roof plant and a tall rear service chimney distinguish this
+    # compact volume from the thin, articulated service spine and long halls.
+    box("Utility_rear_service_chimney",(1.50,5.62,-1.50),(.63,1.32,.82),DARK_CONCRETE,g,.035)
+    box("Utility_chimney_cap",(1.50,6.32,-1.50),(.83,.12,1.02),STEEL,g,.018)
     for zz in (-1.4,.1,1.4):
         box("Utility_side_recess_fin",(2.43,2.65,zz),(.11,4.5,.07),METAL,g,.008)
     sockets(g,5.1,5.6,4.8);kit.append(g)
@@ -740,13 +792,18 @@ def build_assets():
         "axes":{"up":"+Y","right":"+X","front":"+Z","units":"meters"},
         "sourceFile":"build_assets.py","grain":{**stats(grain),"anchors":GRAIN_ANCHORS},"clusterRoots":[{**stats(g),"anchors":KIT_ANCHORS[g.name]} for g in kit],
         "referenceFiles":{"approved-room.webp":"external immutable baseline","approved-world.jpg":"external immutable baseline"},
-        "materials":{"emissiveGreen":"#4CFFA9","copperEmission":0,"glazing":"thin alpha 0.08, roughness 0.08, clearcoat 0.10; modeled interior return walls and storage visible through glazed rooms"},
+        "materials":{"emissiveGreen":"#4CFFA9","copperEmission":0,"glazing":"thin-sheet single-sided dielectric; transmission 1.0, IOR 1.46, roughness 0.035, near-white #f6f8fa, clearcoat 0.22; opaque alpha with physical transmission, individually framed panes and modeled interiors; no volumetric thickness extension"},
         "files":{}}
     for filename in ["build_assets.py","grain-room-r3.glb","cluster-kit-r3.glb","concrete-neutral-r3.png","concrete-dark-r3.png","concrete-normal-r3.png"]:
         fp=(ROOT if filename=="build_assets.py" else OUT)/filename
         metadata["files"][filename]={"bytes":fp.stat().st_size,"sha256":hashlib.sha256(fp.read_bytes()).hexdigest()}
     (OUT/"asset-metadata-r3.json").write_text(json.dumps(metadata,indent=2)+"\n")
     print("ASSET_METADATA",json.dumps(metadata))
+
+    if args.save_blend and not args.proof:
+        # Retain the full visible asset library without coupling source saving
+        # to optional diagnostic renders or their hidden-kit state.
+        bpy.ops.wm.save_as_mainfile(filepath=str(OUT/"grain-cluster-r3.blend"))
 
     if args.proof:
         for g in kit:

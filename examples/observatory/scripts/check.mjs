@@ -309,8 +309,21 @@ const contractTestCount = Number(contractTests.stdout.match(/^# tests (\d+)$/m)?
 assert.ok(contractTestCount > 0, 'Reference and geometry contract tests executed');
 report.assetContractTests = { tests: contractTestCount, result: 'PASS', scope: 'Source preservation, scene graph, geometric sockets and triangle metadata; no renderer or production gate claim' };
 
+const referenceAssets = spawnSync('python3', [path.join(root, 'scripts/check-reference-assets.py'),
+  '--asset-dir', path.join(web, 'assets/reference-r3'),
+  '--metadata', path.join(root, 'source/reference-r3/asset-metadata-r3.json'),
+  '--builder', path.join(root, 'source/reference-r3/build_assets.py')], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+assert.equal(referenceAssets.status, 0, `Authored reference export contract:\n${referenceAssets.stdout}\n${referenceAssets.stderr}`);
+const referenceAssetReceipt = JSON.parse(referenceAssets.stdout);
+assert.equal(referenceAssetReceipt.status, 'pass');
+const referenceAssetTests = spawnSync('python3', [path.join(root, 'scripts/check-reference-assets.test.py')], { encoding: 'utf8' });
+assert.equal(referenceAssetTests.status, 0, `Reference export rejection tests:\n${referenceAssetTests.stdout}\n${referenceAssetTests.stderr}`);
+report.referenceAssets = { result: 'PASS', models: referenceAssetReceipt.models.length,
+  sockets: referenceAssetReceipt.models.reduce((total, model) => total + model.sockets.length, 0),
+  checkerSHA256: referenceAssetReceipt.checkerSHA256, scope: referenceAssetReceipt.scope };
+
 report.referencePackage = await checkReferencePackage(web);
-const referenceTests = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...['check-reference-integrity.test.mjs', 'check-reference-freeze.test.mjs', 'check-reference-lighting.test.mjs', 'check-reference-presentation.test.mjs', 'check-reference-glow.test.mjs'].map(name => path.join(root, 'scripts', name))], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+const referenceTests = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...['check-reference-integrity.test.mjs', 'check-reference-freeze.test.mjs', 'check-reference-lighting.test.mjs', 'check-reference-presentation.test.mjs', 'check-reference-glow.test.mjs', 'check-reference-transmission.test.mjs'].map(name => path.join(root, 'scripts', name))], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
 assert.equal(referenceTests.status, 0, `Reference scene, preservation and scoped-evidence tests:\n${referenceTests.stdout}\n${referenceTests.stderr}`);
 const referenceTestCount = Number(referenceTests.stdout.match(/^# tests (\d+)$/m)?.[1]);
 assert.ok(referenceTestCount > 0, 'Reference integrity tests executed');

@@ -1,8 +1,8 @@
-# GRAIN reference candidate — revision 4 authoring and proof source
+# GRAIN reference candidate — revision 5 authoring and proof source
 
 This directory contains the authoring and rendering source for a **new review candidate** reconstructed after the earlier unpublished checkpoint was unavailable. It is not a recovery of that checkpoint's bytes. Owner visual acceptance remains **pending**; `productionApproved` and `installed` remain false.
 
-The current asset metadata identifies **`spawn-grain-cluster-r4.0`**. The directory, GLB filenames, scene filename and exported root names retain their existing `r3`/`R3` spelling so the established loader and evidence pipeline can continue selecting the same resources. Those stable names do not imply unchanged candidate bytes: the metadata, asset hashes and fresh render/browser receipts identify the actual revision.
+The current asset metadata identifies **`spawn-grain-cluster-r5.0`**. The directory, GLB filenames, scene filename and exported root names retain their existing `r3`/`R3` spelling so the established loader and evidence pipeline can continue selecting the same resources. Those stable names do not imply unchanged candidate bytes: the metadata, asset hashes and fresh render/browser receipts identify the actual revision.
 
 The existing architectural viewer, model workshop, atlas and creative journey retain their original identities and their own verification. This package adds a shared scene and a reference comparison without replacing those experiences.
 
@@ -20,25 +20,27 @@ The original master file contains **SPLICE-01, DOME-01, PYRAMID-01 and TOWER-01*
 
 ## Newly authored geometry
 
-`build_assets.py` authors the GRAIN room, six reusable kit roots and deterministic concrete textures. The included `.blend` packs those textures. The texture PNGs, asset metadata and fresh-process reproducibility receipt are supplied alongside the source. Revision 4 changes the newly authored geometry and materials; the approved images and original master geometry, transforms and material values remain unchanged.
+`build_assets.py` authors the GRAIN room, six reusable kit roots and deterministic concrete textures. The included `.blend` packs those textures. The texture PNGs, asset metadata and fresh-process reproducibility receipt are supplied alongside the source. Revision 5 develops the glazing assemblies and recessed service elevations; the approved images and original master geometry, transforms and material values remain unchanged.
 
 All new exported roots use **meters, +Y up, +X right and +Z front**, with identity root transforms. Their floor datum is Y=0; slabs and hanging service masses can extend below it. The kit roots overlap at their own local origins in `cluster-kit-r3.glb`; the scene composer selects and places each subtree individually.
 
 | Root | Width × height × depth, meters | Triangles | Mesh/material batches |
 | --- | --- | ---: | ---: |
-| `GRAIN_R3_restoration_room` | 12.832 × 7.267 × 8.250 | 26,648 | 14 |
-| `CLUSTER_R3_cantilever_archive` | 8.975 × 7.586 × 7.375 | 13,292 | 14 |
-| `CLUSTER_R3_service_spine` | 5.770 × 10.010 × 5.355 | 9,252 | 8 |
-| `CLUSTER_R3_offset_duplex` | 7.425 × 6.820 × 6.375 | 6,800 | 12 |
-| `CLUSTER_R3_review_lantern` | 5.949 × 6.147 × 5.825 | 8,512 | 13 |
-| `CLUSTER_R3_split_transfer_hall` | 10.750 × 5.754 × 5.700 | 6,120 | 9 |
-| `CLUSTER_R3_solid_utility_stack` | 6.452 × 7.010 × 5.380 | 4,040 | 8 |
+| `GRAIN_R3_restoration_room` | 12.832 × 7.267 × 8.250 | 27,716 | 14 |
+| `CLUSTER_R3_cantilever_archive` | 8.975 × 7.586 × 7.375 | 13,748 | 14 |
+| `CLUSTER_R3_service_spine` | 5.770 × 10.010 × 5.355 | 12,168 | 7 |
+| `CLUSTER_R3_offset_duplex` | 7.425 × 6.820 × 6.375 | 7,592 | 12 |
+| `CLUSTER_R3_review_lantern` | 5.949 × 6.147 × 5.825 | 8,968 | 13 |
+| `CLUSTER_R3_split_transfer_hall` | 10.750 × 5.754 × 5.700 | 6,972 | 10 |
+| `CLUSTER_R3_solid_utility_stack` | 6.452 × 7.010 × 5.330 | 5,696 | 8 |
 
-GRAIN retains its thick floor/roof slabs and window reveals, partly glazed frontage, archive shelves, source/restoration bench, separate review station, side-entry circulation and service hardware. Revision 4 adds construction detail at the drip edges, shadow reveals, cast ties, side louvers, ceiling services and underslung supports without removing those functional areas or moving the four original GRAIN sockets.
+GRAIN retains the thick floor/roof slabs, archive shelves, source/restoration bench, separate review station, right-side entry and service hardware. Revision 5 divides the existing panes at their mullions and adds dark gaskets, deeper horizontal/vertical liners and projecting window sills. The central window bay remains open across the established Interior camera view; two added central sidelights were rejected after the full-resolution comparison showed that their frames and reflective glass obscured the workstation. The established right-side entry remains the circulation route. All four GRAIN sockets are unchanged.
 
-The six kit roots now have distinct architectural proportions: a thin-slab cantilever archive, narrow service spine, offset duplex with a solid lower slit-window wing, corner-glazed review lantern, low transfer hall and closed utility enclosure. The archive's rear core is recessed behind visible shelves/cases and a perpendicular work console. The lantern's oblique return has actual storage and work surfaces. These details preserve legible room depth through the glazing; there are no opaque image cards immediately behind the windows. The upper duplex bay also retains its hollow interior. Archive and lantern are intended as occasional glazed accents among the more solid roots, rather than a repeated full-window facade on every tier.
+The six kit roots retain their different architectural proportions. Revision 5 replaces the spine's superficial window marks with recessed service banks, and replaces the utility stack's flat entry/vent patches with deep access and louver cavities bounded by actual concrete piers, headers and spandrels. An offset chimney articulates the utility roof. The existing roots, placements, routes and cameras remain unchanged. Additional components consolidate into the existing total of 14 GRAIN and 64 kit material batches.
 
-New concrete textures use strictly neutral RGB aggregate with finer cast-board impressions, pores and restrained vertical weathering. Natural copper remains non-emissive, and the practical green remains `#4CFFA9`. Warm practicals identify occupied work areas. Newly authored glass exports as glTF `BLEND`, with blue-gray `#abbac1`, **alpha 0.08, roughness 0.08, metallic 0 and clearcoat 0.10**; clearcoat roughness is 0.08. The optional `KHR_materials_clearcoat` extension carries the coating. These are candidate material revisions, not overrides of the original masters' authored materials.
+The three neutral concrete texture PNGs remain unchanged from revision 4. Natural copper is nonemissive, and practical green remains `#4CFFA9`. Warm practicals identify occupied work areas. The newly authored glass exports as glTF `OPAQUE` alpha with **physical transmission 1.0, IOR 1.46, roughness 0.035, near-white #F6F8FA, metallic 0 and clearcoat 0.22**; clearcoat roughness is 0.08. `KHR_materials_transmission`, `KHR_materials_ior` and `KHR_materials_clearcoat` carry these properties. Faces are single-sided. The closed pane geometry is 0.017 m thick, but there is no volume extension: this is a thin-sheet transmission/reflection model, not a qualified volumetric-refraction effect.
+
+The browser excludes transmissive panes from its opaque shadow-depth pass, retaining solid-envelope shadows and all authored material properties. The transmission buffer uses half the active viewport width and height. This bounds that buffer's pixel area; it does not establish overall performance. Actual software-WebGL timing and screenshots are qualified separately. World/Room presentation profiles and all fixed-camera lighting remain unchanged from the preceding presentation pass.
 
 Four GRAIN attachment nodes are located on modeled socket hardware:
 
@@ -60,15 +62,15 @@ These commands use the public repository's `web/` paths. In the private Site sou
 ```bash
 mkdir -p .reference-build/assets .reference-build/proofs
 blender --background --threads 4 --python source/reference-r3/build_assets.py -- \
-  --output .reference-build/assets
+  --output .reference-build/assets --save-blend
 ```
 
-The output includes `grain-room-r3.glb`, `cluster-kit-r3.glb`, three texture PNGs and `asset-metadata-r3.json`. Both revision 4 GLBs and all three textures have been reproduced byte-for-byte in a separate fresh Blender process; see the supplied `reproducibility-r3.json`, which binds that result to the builder's source hash. `asset-validation-r4.json` records the identity-root, embedded-resource, exact-socket and glazing-value checks. Neither receipt is a visual-acceptance decision.
+The output includes `grain-room-r3.glb`, `cluster-kit-r3.glb`, three texture PNGs and `asset-metadata-r3.json`. Both revision 5 GLBs and all three textures have been reproduced byte-for-byte in a separate fresh Blender process; see the supplied `reproducibility-r3.json`, which binds that result to the builder's source hash. `asset-validation-r5.json` records the identity-root, embedded-resource, exact-socket and glazing-value checks. Neither receipt is a visual-acceptance decision.
 
-| Revision 4 asset | Bytes | SHA-256 |
+| Revision 5 asset | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `grain-room-r3.glb` | 2,774,108 | `3652185fb359a82ed690e4baab83d8cb3778a845f69c04cfe858293f719a84f5` |
-| `cluster-kit-r3.glb` | 4,173,984 | `34bcda1499eba749da8d5f9bc4cdee269d8da4462c73c0182807eb2637a4d927` |
+| `grain-room-r3.glb` | 2,849,252 | `87bbf888b2941d68b430241cb62f532546d42780caa937aa5b9cb35ef473061e` |
+| `cluster-kit-r3.glb` | 4,677,512 | `9ce89a9be4370d4c62f0300eb5b03233765442b70b109c311ed26813d58f0203` |
 
 The full texture identities and all per-root dimensions are in `asset-metadata-r3.json`. To repeat the independent build comparison:
 
@@ -91,7 +93,20 @@ for name in ['grain-room-r3.glb', 'cluster-kit-r3.glb',
 PY
 ```
 
-Add `--proof` to the builder to save the source `.blend` and quick single-room views. Those low-sample asset inspections are separate from the four final shared-scene proofs. The `.blend` hides the kit roots while rendering GRAIN alone; a composer appending from it must restore their render visibility. The exported GLBs contain the reusable roots normally. Importing the Python file does not run the build; call `build_assets()` explicitly.
+`--save-blend` saves the full editable asset library, with packed textures and all roots visible, without performing optional diagnostic renders. Add `--proof` for two low-sample single-room inspections; those diagnostics are separate from the four final shared-scene proofs, and their saved source view hides kit roots while rendering GRAIN. Importing the Python file does not run the build; call `build_assets()` explicitly.
+
+Validate the actual exported bytes with the standard-library checker and its failure tests:
+
+```bash
+python3 scripts/check-reference-assets.py \
+  --asset-dir .reference-build/assets \
+  --metadata .reference-build/assets/asset-metadata-r3.json \
+  --builder source/reference-r3/build_assets.py \
+  --output .reference-build/asset-validation.json
+python3 scripts/check-reference-assets.test.py
+```
+
+The checker binds the exact builder/model/metadata bytes, checks all 22 declared socket nodes through their full ancestor matrices, validates identity roots and embedded resource ranges, compares mesh/triangle/material totals and verifies the selected glass, copper and green properties. It is a bounded export check, not a complete glTF/image-codec, collision, performance or visual-acceptance validator. `npm run check` runs it against the committed candidate and executes its failure tests. The earlier `asset-validation-r4.json` remains a historical receipt.
 
 ## Reproduce the shared scene
 
@@ -109,6 +124,14 @@ Copy only after checking the newly generated scene against the intended candidat
 ### Shared lighting and reflections
 
 The scene's `lighting.environment` defines an analytic neutral sky, horizon/ground radiance and soft reflection panels. Both renderers evaluate that field from the same committed parameters, without external HDRI downloads. WebGL combines the environment with a neutral Hemisphere light and uses cached PCF key-light shadows; the CPU proof renderer uses the environment as world illumination. Those different lighting integrations do not imply pixel parity. Shared field parameters, geometry, transforms and cameras make the comparison traceable, while actual browser captures remain necessary to assess the runtime result.
+
+In revision 5, the CPU renderer hides the six scene-declared virtual point emitters
+from camera, transmission and glossy rays, preventing their soft-shadow radii from
+appearing as unmodeled spheres behind or reflected in glass. Numerical lighting
+settings and diffuse/shadow visibility remain unchanged; the points' specular
+contribution intentionally changes. Modeled strip fixtures retain their emission.
+Each CPU receipt records the actual six visibility records. This renderer source
+change is explicitly repinned in the scene manifest and requires fresh final proofs.
 
 Selected occupied rooms receive point practicals from the shared scene. Emissive strips alone are insufficient to illuminate a room's depth. The composition limits these practicals to six for the browser's lighting budget; their positions and settings are explicit scene inputs. Reflection panels and practicals change the lighting of original masters while preserving their authored material values.
 

@@ -1,9 +1,9 @@
 {
   "format": "spawn-reference-work-bindings/v1",
-  "sceneSHA256": "91827bc5b888d4edfb28e5096299ae1fdc6235d66d0fe53888f80a37d5ea94b7",
+  "sceneSHA256": "6e1a5f29c451ef084617c02264e006262928c5a4904c5afd8b812c084b37a6b0",
   "modelSHA256": {
-    "grain": "3652185fb359a82ed690e4baab83d8cb3778a845f69c04cfe858293f719a84f5",
-    "kit": "34bcda1499eba749da8d5f9bc4cdee269d8da4462c73c0182807eb2637a4d927"
+    "grain": "87bbf888b2941d68b430241cb62f532546d42780caa937aa5b9cb35ef473061e",
+    "kit": "9ce89a9be4370d4c62f0300eb5b03233765442b70b109c311ed26813d58f0203"
   },
   "routeCount": 30,
   "endpointCount": 60,

@@ -172,9 +172,19 @@ for name in ['key','fill']:
     d=bpy.data.lights.new('Shared_'+name,'SUN');d.energy=s['intensity'];d.color=color(s['color']);d.angle=.16
     ob=bpy.data.objects.new('Shared_'+name,d);scene.collection.objects.link(ob);ob.location=vec(s['position']);aim(ob,s.get('target',[0,0,0]))
 
+practical_emitters=[]
 for item in doc.get('lights',[]):
     d=bpy.data.lights.new(item['id'],'POINT');d.color=color(item['color']);d.energy=item['intensity']*3.3;d.shadow_soft_size=.35
     ob=bpy.data.objects.new(item['id'],d);scene.collection.objects.link(ob);ob.location=vec(item['position'])
+    # These points supply illumination behind the modeled strip diffusers; they
+    # are not spherical fixtures. Thin physical glazing otherwise exposes their
+    # soft-shadow radius as a bright disk in transmitted or reflected views.
+    # Keep diffuse illumination and shadows; modeled strips, not these virtual
+    # spheres, remain visible to camera, transmission and glossy rays.
+    ob.visible_camera=False
+    ob.visible_transmission=False
+    ob.visible_glossy=False
+    practical_emitters.append(ob)
 
 camera_data=bpy.data.cameras.new('REVIEW_CAMERA_'+args.view);camera=bpy.data.objects.new('REVIEW_CAMERA_'+args.view,camera_data);scene.collection.objects.link(camera)
 camera.location=vec(cam_spec['position']);aim(camera,cam_spec['target'])
@@ -207,6 +217,9 @@ assert input_hashes=={key:sha(value) for key,value in input_paths.items()},'Rend
 receipt={'format':'spawn-reference-render-receipt/v1','view':args.view,'inputs':input_hashes,
  'camera':cam_spec,'blender':bpy.app.version_string,'engine':'Cycles CPU','samples':args.samples,
  'resolution':[scene.render.resolution_x,scene.render.resolution_y],'denoising':False,
+ 'practicalEmitterVisibility':[{'id':ob.name,'camera':ob.visible_camera,
+  'transmission':ob.visible_transmission,'diffuse':ob.visible_diffuse,
+  'glossy':ob.visible_glossy,'shadow':ob.visible_shadow} for ob in practical_emitters],
  'output':output.name,'bytes':output.stat().st_size,'sha256':sha(output),
  'status':'rendered','visualAcceptance':'pending'}
 output.with_suffix('.receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')

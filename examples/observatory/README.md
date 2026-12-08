@@ -8,7 +8,7 @@ An Observatory for SPAWN architecture and work: the preserved four-building asse
 
 ## Run from a clean checkout
 
-Use Node.js 24 or newer. From a checkout containing this example:
+Use Node.js 24 or newer and Python 3 (standard library only for the reference export checks). From a checkout containing this example:
 
 ```sh
 cd examples/observatory

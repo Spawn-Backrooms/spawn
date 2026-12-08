@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "spawn-grain-cluster-r4.0",
+  "version": "spawn-grain-cluster-r5.0",
   "seed": 72634,
   "blender": "4.3.2",
   "reconstructionStatus": "new reconstruction from immutable approved references; owner visual review pending",
@@ -31,7 +31,7 @@
       ]
     },
     "mesh_nodes": 14,
-    "triangles": 26648,
+    "triangles": 27716,
     "materials": [
       "Archive_case_oxide",
       "Archive_paper_ivory",
@@ -41,7 +41,7 @@
       "Desk_warm_birch",
       "Equipment_dark_screen",
       "Floor_graphite_aggregate",
-      "Glass_thin_clear_slate_alpha",
+      "Glass_thin_transmission_slate",
       "Metal_anodized_charcoal",
       "Practical_warm_amber",
       "SPAWN_green_4CFFA9_practical",
@@ -93,7 +93,7 @@
         ]
       },
       "mesh_nodes": 14,
-      "triangles": 13292,
+      "triangles": 13748,
       "materials": [
         "Archive_case_oxide",
         "Archive_paper_ivory",
@@ -103,7 +103,7 @@
         "Desk_warm_birch",
         "Equipment_dark_screen",
         "Floor_graphite_aggregate",
-        "Glass_thin_clear_slate_alpha",
+        "Glass_thin_transmission_slate",
         "Metal_anodized_charcoal",
         "Practical_warm_amber",
         "SPAWN_green_4CFFA9_practical",
@@ -148,13 +148,12 @@
           5.355000019073486
         ]
       },
-      "mesh_nodes": 8,
-      "triangles": 9252,
+      "mesh_nodes": 7,
+      "triangles": 12168,
       "materials": [
         "Concrete_dark_service_recess",
         "Concrete_neutral_formwork",
         "Copper_natural_nonemissive",
-        "Equipment_dark_screen",
         "Metal_anodized_charcoal",
         "Practical_warm_amber",
         "SPAWN_green_4CFFA9_practical",
@@ -199,7 +198,7 @@
         ]
       },
       "mesh_nodes": 12,
-      "triangles": 6800,
+      "triangles": 7592,
       "materials": [
         "Concrete_dark_service_recess",
         "Concrete_neutral_formwork",
@@ -207,7 +206,7 @@
         "Desk_warm_birch",
         "Equipment_dark_screen",
         "Floor_graphite_aggregate",
-        "Glass_thin_clear_slate_alpha",
+        "Glass_thin_transmission_slate",
         "Metal_anodized_charcoal",
         "Practical_warm_amber",
         "SPAWN_green_4CFFA9_practical",
@@ -253,7 +252,7 @@
         ]
       },
       "mesh_nodes": 13,
-      "triangles": 8512,
+      "triangles": 8968,
       "materials": [
         "Archive_paper_ivory",
         "Concrete_dark_service_recess",
@@ -262,7 +261,7 @@
         "Desk_warm_birch",
         "Equipment_dark_screen",
         "Floor_graphite_aggregate",
-        "Glass_thin_clear_slate_alpha",
+        "Glass_thin_transmission_slate",
         "Metal_anodized_charcoal",
         "Practical_warm_amber",
         "SPAWN_green_4CFFA9_practical",
@@ -307,15 +306,16 @@
           5.700000047683716
         ]
       },
-      "mesh_nodes": 9,
-      "triangles": 6120,
+      "mesh_nodes": 10,
+      "triangles": 6972,
       "materials": [
         "Concrete_dark_service_recess",
         "Concrete_neutral_formwork",
         "Copper_natural_nonemissive",
         "Desk_warm_birch",
+        "Equipment_dark_screen",
         "Floor_graphite_aggregate",
-        "Glass_thin_clear_slate_alpha",
+        "Glass_thin_transmission_slate",
         "Metal_anodized_charcoal",
         "SPAWN_green_4CFFA9_practical",
         "Steel_brushed_edge"
@@ -350,16 +350,16 @@
         "max": [
           2.702000141143799,
           6.5,
-          2.555000066757202
+          2.505000114440918
         ],
         "size": [
           6.452000141143799,
           7.009999990463257,
-          5.380000114440918
+          5.330000162124634
         ]
       },
       "mesh_nodes": 8,
-      "triangles": 4040,
+      "triangles": 5696,
       "materials": [
         "Concrete_dark_service_recess",
         "Concrete_neutral_formwork",
@@ -397,20 +397,20 @@
   "materials": {
     "emissiveGreen": "#4CFFA9",
     "copperEmission": 0,
-    "glazing": "thin alpha 0.08, roughness 0.08, clearcoat 0.10; modeled interior return walls and storage visible through glazed rooms"
+    "glazing": "thin-sheet single-sided dielectric; transmission 1.0, IOR 1.46, roughness 0.035, near-white #f6f8fa, clearcoat 0.22; opaque alpha with physical transmission, individually framed panes and modeled interiors; no volumetric thickness extension"
   },
   "files": {
     "build_assets.py": {
-      "bytes": 45600,
-      "sha256": "827e8caf756e72c1070e62e754cb2fa93f6a72fbc9e71a4ca3c8352536e4a585"
+      "bytes": 49687,
+      "sha256": "2094a858513a918abff0fcffe7e1d29850e02b050a97345e45ae6dd3e3487de5"
     },
     "grain-room-r3.glb": {
-      "bytes": 2774108,
-      "sha256": "3652185fb359a82ed690e4baab83d8cb3778a845f69c04cfe858293f719a84f5"
+      "bytes": 2849252,
+      "sha256": "87bbf888b2941d68b430241cb62f532546d42780caa937aa5b9cb35ef473061e"
     },
     "cluster-kit-r3.glb": {
-      "bytes": 4173984,
-      "sha256": "34bcda1499eba749da8d5f9bc4cdee269d8da4462c73c0182807eb2637a4d927"
+      "bytes": 4677512,
+      "sha256": "9ce89a9be4370d4c62f0300eb5b03233765442b70b109c311ed26813d58f0203"
     },
     "concrete-neutral-r3.png": {
       "bytes": 255983,

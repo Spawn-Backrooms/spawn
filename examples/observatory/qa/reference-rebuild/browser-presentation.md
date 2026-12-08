@@ -1,5 +1,7 @@
 # GRAIN browser presentation calibration
 
+> Historical record for the version 6 presentation calibration. The World/Room profile is retained by [revision five](fidelity-r5.md), which changes geometry and glazing and requires new render/browser evidence.
+
 ## Purpose and scope
 
 The preceding browser capture made the World and Room silhouettes difficult to
