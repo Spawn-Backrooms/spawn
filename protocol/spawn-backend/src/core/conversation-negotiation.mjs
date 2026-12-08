@@ -69,7 +69,13 @@ function shape(x, required, optional = []) {
 }
 /** Canonical plain-JSON copy; canonical-form failures become a typed refusal. */
 function clean(raw, code = 'CONVERSATION_INVALID') { try { return JSON.parse(canonicalJson(raw)); } catch { fail(code); } }
-function text(x, max) { check(typeof x === 'string' && x.isWellFormed() && x.length > 0 && [...x].length <= max); return x; }
+// Same rejected set as the backrooms text() validator: C0 controls, DEL/C1,
+// invisible directional marks (LRM/RLM/ALM) and bidi overrides/isolates.
+// Negotiation text is agent-supplied, stored and returned verbatim, so a
+// directional override here reorders the rendered transcript just as one in
+// a message body would.
+const BAD_TEXT = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
+function text(x, max) { check(typeof x === 'string' && x.isWellFormed() && !BAD_TEXT.test(x) && x.length > 0 && [...x].length <= max); return x; }
 function parseRow(raw) { if (typeof raw !== 'string') fail('CONVERSATION_CORRUPT'); try { return JSON.parse(raw); } catch { fail('CONVERSATION_CORRUPT'); } }
 const shortId = (prefix, value) => prefix + '_' + hash(value).slice(7, 47);
 
