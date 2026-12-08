@@ -84,6 +84,23 @@ class TranscriptEvidenceTest(unittest.TestCase):
             normalized({"segments": [{"start": i, "end": i + 1, "text": "a" * 4000}
                                      for i in range(MAX_TEXT_BYTES // 4000 + 1)]})
 
+    def test_control_and_bidi_text_refuses_instead_of_entering_evidence(self):
+        for text in ("bad\u202egood", "bad\x00good", "bad\x7fgood", "bad\x85good"):
+            with self.subTest(text=text), self.assertRaisesRegex(
+                PolicyError, "TRANSCRIPT_TEXT_INVALID"
+            ):
+                normalized({"segments": [{"start": 0, "end": 1, "text": text}]})
+        value = normalized({"segments": [{
+            "start": 0, "end": 2, "text": "Hello world",
+            "words": [
+                {"start": 0, "end": 1, "word": "Hello"},
+                {"start": 1, "end": 2, "word": "wor\u2066ld"},
+            ],
+        }]})
+        self.assertNotIn("words", value["segments"][0])
+        plain = normalized({"segments": [{"start": 0, "end": 1, "text": "a\tb\nc"}]})
+        self.assertEqual(plain["segments"][0]["text"], "a\tb\nc")
+
     def test_word_limits_match_utf16_without_losing_the_sentence(self):
         text = "\U0001f600" * 33
         value = normalized({"segments": [{"start": 0, "end": 2, "text": text,
