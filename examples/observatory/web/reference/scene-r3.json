@@ -1,7 +1,7 @@
 {
   "format": "spawn-reference-scene/v1",
   "id": "grain-cluster-r3",
-  "revision": 4,
+  "revision": 6,
   "title": "GRAIN / occupied room and suspended cluster",
   "coordinateSystem": "glTF-Y-up",
   "units": "meters",
@@ -20,9 +20,11 @@
     "viewTransform": "AgX - Medium High Contrast",
     "output": "JPEG quality 94",
     "fog": "Quadratic camera-depth compositor mist using shared fog color; browser uses FogExp2.",
-    "rendererSHA256": "726ca9e32464f90f26f4209da3e53e044a9481125fb4432b1bcd84c30a8769e6",
+    "rendererSHA256": "8ee9cb4686c84a4d9028797748a5db7da7dfd6952e88336efea8f8dfbdad3ecd",
     "masterDecoderSHA256": "d961f74a8082ddb5bbb388b3d490b26a26f524071c19c15100238b29f135bbca",
     "masterImageAdapterSHA256": "b355c4f1fd30706b75c685dc23d7118d1770f933d63bbf56964cbdcac33829dc",
+    "artComposerSHA256": "82d1a3947d10b2ad233caa0c07910e18c8da7cbdab49527de41e78fcebb2020e",
+    "artSilhouettesSHA256": "d1876e57899791c092907be3e86e0e6803b3071e0991a31cd0c1a60e176e6e72",
     "limitation": "CPU proofs and WebGL use different lighting engines. They share exact source geometry, transforms, sampled connections and fixed cameras; browser captures are qualified separately."
   },
   "dependencies": [
@@ -9942,6 +9944,2950 @@
       ]
     }
   ],
+  "artComposition": {
+    "format": "spawn-reference-art/v1",
+    "revision": 6,
+    "materials": {
+      "graphite": {
+        "color": "#262d30",
+        "metalness": 0.46,
+        "roughness": 0.54
+      },
+      "canopy": {
+        "color": "#3a4040",
+        "metalness": 0.19,
+        "roughness": 0.78
+      },
+      "mint": {
+        "color": "#4CFFA9",
+        "unlit": true
+      }
+    },
+    "fittingGeometry": {
+      "radialSegments": 8,
+      "capEnds": true,
+      "thetaStart": 0,
+      "thetaLength": 6.283185307179586,
+      "radialConvention": "x=sin(theta),z=cos(theta)"
+    },
+    "roofs": [
+      {
+        "id": "left-outboard-service-riser",
+        "instanceId": "upper-left-utility-13",
+        "assetId": "kit",
+        "node": "CLUSTER_R3_solid_utility_stack",
+        "treatment": "risers",
+        "support": {
+          "sourcePart": "Utility_left_vertical_blade",
+          "sourceBounds": {
+            "min": [
+              -2.73,
+              -0.175,
+              -2.65
+            ],
+            "max": [
+              -2.31,
+              5.975,
+              2.05
+            ]
+          },
+          "contactBox": "utility-side-mount",
+          "contact": "Side mount overlaps the existing outer blade by 0.03 m. Two horizontal carriers meet the mount and riser below the preserved pyramid floor. The riser and rain cap remain outside the pyramid world X extent."
+        },
+        "boxes": [
+          {
+            "name": "utility-side-mount",
+            "material": "graphite",
+            "position": [
+              -2.8,
+              4.42,
+              0.65
+            ],
+            "size": [
+              0.2,
+              1.8,
+              0.65
+            ]
+          },
+          {
+            "name": "utility-upper-carrier",
+            "material": "graphite",
+            "position": [
+              -5.55,
+              5.05,
+              0.65
+            ],
+            "size": [
+              5.5,
+              0.4,
+              0.8
+            ]
+          },
+          {
+            "name": "utility-lower-carrier",
+            "material": "graphite",
+            "position": [
+              -5.55,
+              3.82,
+              0.65
+            ],
+            "size": [
+              5.5,
+              0.4,
+              0.8
+            ]
+          },
+          {
+            "name": "utility-outboard-riser",
+            "material": "canopy",
+            "position": [
+              -8.3,
+              9.35,
+              0.65
+            ],
+            "size": [
+              1.8,
+              11.46,
+              1.6
+            ]
+          },
+          {
+            "name": "utility-rain-cap",
+            "material": "graphite",
+            "position": [
+              -8.3,
+              15.19,
+              0.65
+            ],
+            "size": [
+              2.35,
+              0.22,
+              2.05
+            ]
+          },
+          {
+            "name": "utility-riser-band-1",
+            "material": "graphite",
+            "position": [
+              -8.3,
+              6.0,
+              0.65
+            ],
+            "size": [
+              2.0,
+              0.2,
+              1.8
+            ]
+          },
+          {
+            "name": "utility-riser-band-2",
+            "material": "graphite",
+            "position": [
+              -8.3,
+              9.5,
+              0.65
+            ],
+            "size": [
+              2.0,
+              0.2,
+              1.8
+            ]
+          },
+          {
+            "name": "utility-riser-band-3",
+            "material": "graphite",
+            "position": [
+              -8.3,
+              13.0,
+              0.65
+            ],
+            "size": [
+              2.0,
+              0.2,
+              1.8
+            ]
+          }
+        ],
+        "variant": "outboard-service-riser"
+      },
+      {
+        "id": "left-unequal-service-crown",
+        "instanceId": "upper-left-spine-14",
+        "assetId": "kit",
+        "node": "CLUSTER_R3_service_spine",
+        "treatment": "risers",
+        "support": {
+          "sourcePart": "Spine_offset_head",
+          "sourceBounds": {
+            "min": [
+              -2.48,
+              8.08,
+              -3.0
+            ],
+            "max": [
+              1.92,
+              8.42,
+              1.4
+            ]
+          },
+          "contactBox": "spine-roof-base",
+          "contact": "Base bottom is exactly 8.42 m on the existing head. Its X range 0.15 to 1.85 avoids the existing roof plant and antenna; both service bodies meet its top at 8.64 m."
+        },
+        "boxes": [
+          {
+            "name": "spine-roof-base",
+            "material": "graphite",
+            "position": [
+              1.0,
+              8.53,
+              -0.55
+            ],
+            "size": [
+              1.7,
+              0.22,
+              3.2
+            ]
+          },
+          {
+            "name": "spine-high-riser",
+            "material": "canopy",
+            "position": [
+              0.95,
+              12.81,
+              0.2
+            ],
+            "size": [
+              1.6,
+              8.34,
+              1.4
+            ]
+          },
+          {
+            "name": "spine-high-rain-cap",
+            "material": "graphite",
+            "position": [
+              0.95,
+              17.09,
+              0.2
+            ],
+            "size": [
+              1.95,
+              0.22,
+              1.75
+            ]
+          },
+          {
+            "name": "spine-low-riser",
+            "material": "canopy",
+            "position": [
+              1.0,
+              11.62,
+              -1.3
+            ],
+            "size": [
+              1.15,
+              5.96,
+              1.2
+            ]
+          },
+          {
+            "name": "spine-low-rain-cap",
+            "material": "graphite",
+            "position": [
+              1.0,
+              14.71,
+              -1.3
+            ],
+            "size": [
+              1.5,
+              0.22,
+              1.55
+            ]
+          }
+        ],
+        "variant": "unequal-service-risers"
+      },
+      {
+        "id": "right-low-transfer-eave",
+        "instanceId": "upper-right-hall-11",
+        "assetId": "kit",
+        "node": "CLUSTER_R3_split_transfer_hall",
+        "treatment": "canopy",
+        "support": {
+          "sourcePart": "Transfer_hall_lintel",
+          "sourceBounds": {
+            "min": [
+              -5,
+              1.8425,
+              1.925
+            ],
+            "max": [
+              5,
+              2.75,
+              2.475
+            ]
+          },
+          "contactBoxes": [
+            "inner-hall-lintel-anchor-1",
+            "inner-hall-lintel-anchor-2",
+            "inner-hall-lintel-anchor-3"
+          ],
+          "contact": "Three anchors embed in the existing solid front lintel above the slit glazing. Outriggers meet the canopy underside at 2.72 m; the canopy rear edge overlaps the retained metal overhang. All new geometry stays below local Y=3.12, leaving the preserved upper-right pyramid untouched."
+        },
+        "boxes": [
+          {
+            "name": "inner-hall-low-canopy",
+            "material": "canopy",
+            "position": [
+              0.1,
+              2.92,
+              4.6
+            ],
+            "size": [
+              18.0,
+              0.4,
+              4.8
+            ]
+          },
+          {
+            "name": "inner-hall-outrigger-1",
+            "material": "graphite",
+            "position": [
+              -4.4,
+              2.6,
+              4.45
+            ],
+            "size": [
+              0.24,
+              0.24,
+              5.5
+            ]
+          },
+          {
+            "name": "inner-hall-outrigger-2",
+            "material": "graphite",
+            "position": [
+              0,
+              2.6,
+              4.45
+            ],
+            "size": [
+              0.24,
+              0.24,
+              5.5
+            ]
+          },
+          {
+            "name": "inner-hall-outrigger-3",
+            "material": "graphite",
+            "position": [
+              4.4,
+              2.6,
+              4.45
+            ],
+            "size": [
+              0.24,
+              0.24,
+              5.5
+            ]
+          },
+          {
+            "name": "inner-hall-lintel-anchor-1",
+            "material": "graphite",
+            "position": [
+              -4.4,
+              2.42,
+              2.15
+            ],
+            "size": [
+              0.24,
+              0.72,
+              0.35
+            ]
+          },
+          {
+            "name": "inner-hall-lintel-anchor-2",
+            "material": "graphite",
+            "position": [
+              0,
+              2.42,
+              2.15
+            ],
+            "size": [
+              0.24,
+              0.72,
+              0.35
+            ]
+          },
+          {
+            "name": "inner-hall-lintel-anchor-3",
+            "material": "graphite",
+            "position": [
+              4.4,
+              2.42,
+              2.15
+            ],
+            "size": [
+              0.24,
+              0.72,
+              0.35
+            ]
+          },
+          {
+            "name": "inner-hall-back-eave",
+            "material": "graphite",
+            "position": [
+              0.1,
+              2.64,
+              2.4
+            ],
+            "size": [
+              17.6,
+              0.44,
+              0.32
+            ]
+          },
+          {
+            "name": "inner-hall-front-eave",
+            "material": "graphite",
+            "position": [
+              0.1,
+              2.64,
+              6.8
+            ],
+            "size": [
+              18.0,
+              0.44,
+              0.32
+            ]
+          }
+        ],
+        "variant": "low-transfer-eave"
+      },
+      {
+        "id": "right-open-transfer-canopy",
+        "instanceId": "upper-right-hall-15",
+        "assetId": "kit",
+        "node": "CLUSTER_R3_split_transfer_hall",
+        "treatment": "canopy",
+        "support": {
+          "sourcePart": "Transfer_hall_roof",
+          "sourceBounds": {
+            "min": [
+              -5.25,
+              2.75,
+              -2.6
+            ],
+            "max": [
+              5.09,
+              3.02,
+              2.44
+            ]
+          },
+          "contactBoxes": [
+            "outer-hall-roof-stanchion-1",
+            "outer-hall-roof-stanchion-2",
+            "outer-hall-roof-stanchion-3",
+            "outer-hall-roof-stanchion-4"
+          ],
+          "contact": "Four stanchions start exactly on the concrete roof at Y=3.02, in front of the offset rear head. Cross-beams and seven ribs meet the canopy underside at Y=3.94, leaving the open gap legible."
+        },
+        "boxes": [
+          {
+            "name": "outer-hall-roof-stanchion-1",
+            "material": "graphite",
+            "position": [
+              -3.6,
+              3.48,
+              0.4
+            ],
+            "size": [
+              0.22,
+              0.92,
+              0.22
+            ]
+          },
+          {
+            "name": "outer-hall-roof-stanchion-2",
+            "material": "graphite",
+            "position": [
+              -3.6,
+              3.48,
+              2.0
+            ],
+            "size": [
+              0.22,
+              0.92,
+              0.22
+            ]
+          },
+          {
+            "name": "outer-hall-roof-stanchion-3",
+            "material": "graphite",
+            "position": [
+              3.6,
+              3.48,
+              0.4
+            ],
+            "size": [
+              0.22,
+              0.92,
+              0.22
+            ]
+          },
+          {
+            "name": "outer-hall-roof-stanchion-4",
+            "material": "graphite",
+            "position": [
+              3.6,
+              3.48,
+              2.0
+            ],
+            "size": [
+              0.22,
+              0.92,
+              0.22
+            ]
+          },
+          {
+            "name": "outer-hall-long-canopy",
+            "material": "canopy",
+            "position": [
+              1.25,
+              4.215,
+              1.5
+            ],
+            "size": [
+              21.0,
+              0.55,
+              3.0
+            ]
+          },
+          {
+            "name": "outer-hall-back-beam",
+            "material": "graphite",
+            "position": [
+              1.25,
+              3.78,
+              0.4
+            ],
+            "size": [
+              20.4,
+              0.32,
+              0.28
+            ]
+          },
+          {
+            "name": "outer-hall-front-beam",
+            "material": "graphite",
+            "position": [
+              1.25,
+              3.78,
+              2.0
+            ],
+            "size": [
+              20.4,
+              0.32,
+              0.28
+            ]
+          },
+          {
+            "name": "outer-hall-under-rib-1",
+            "material": "graphite",
+            "position": [
+              -8,
+              3.87,
+              1.5
+            ],
+            "size": [
+              0.14,
+              0.14,
+              2.8
+            ]
+          },
+          {
+            "name": "outer-hall-under-rib-2",
+            "material": "graphite",
+            "position": [
+              -5,
+              3.87,
+              1.5
+            ],
+            "size": [
+              0.14,
+              0.14,
+              2.8
+            ]
+          },
+          {
+            "name": "outer-hall-under-rib-3",
+            "material": "graphite",
+            "position": [
+              -2,
+              3.87,
+              1.5
+            ],
+            "size": [
+              0.14,
+              0.14,
+              2.8
+            ]
+          },
+          {
+            "name": "outer-hall-under-rib-4",
+            "material": "graphite",
+            "position": [
+              1,
+              3.87,
+              1.5
+            ],
+            "size": [
+              0.14,
+              0.14,
+              2.8
+            ]
+          },
+          {
+            "name": "outer-hall-under-rib-5",
+            "material": "graphite",
+            "position": [
+              4,
+              3.87,
+              1.5
+            ],
+            "size": [
+              0.14,
+              0.14,
+              2.8
+            ]
+          },
+          {
+            "name": "outer-hall-under-rib-6",
+            "material": "graphite",
+            "position": [
+              7,
+              3.87,
+              1.5
+            ],
+            "size": [
+              0.14,
+              0.14,
+              2.8
+            ]
+          },
+          {
+            "name": "outer-hall-under-rib-7",
+            "material": "graphite",
+            "position": [
+              10,
+              3.87,
+              1.5
+            ],
+            "size": [
+              0.14,
+              0.14,
+              2.8
+            ]
+          },
+          {
+            "name": "outer-hall-front-fascia",
+            "material": "graphite",
+            "position": [
+              1.25,
+              4.05,
+              2.95
+            ],
+            "size": [
+              21.0,
+              0.5,
+              0.25
+            ]
+          }
+        ],
+        "variant": "open-transfer-canopy"
+      }
+    ],
+    "fittings": [
+      {
+        "id": "deep-center-archive-05-in",
+        "attachment": {
+          "instanceId": "deep-center-archive-05",
+          "socket": "in"
+        },
+        "point": [
+          -3.36943,
+          -33.77151,
+          -68.65547
+        ],
+        "outward": [
+          0.16403547653798617,
+          -0.43895293924265183,
+          0.883409689536623
+        ],
+        "radius": 0.1488,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.116064,
+            "radiusBottom": 0.1488,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.12499199999999999,
+            "radiusBottom": 0.127968,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "deep-center-archive-05-out",
+        "attachment": {
+          "instanceId": "deep-center-archive-05",
+          "socket": "out"
+        },
+        "point": [
+          4.83997,
+          -32.64457,
+          -72.32156
+        ],
+        "outward": [
+          0.47520508498607034,
+          0.025168678196541526,
+          0.8795150168366773
+        ],
+        "radius": 0.1584,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.12355200000000001,
+            "radiusBottom": 0.1584,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.133056,
+            "radiusBottom": 0.136224,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "deep-center-hall-02-in",
+        "attachment": {
+          "instanceId": "deep-center-hall-02",
+          "socket": "in"
+        },
+        "point": [
+          -18.20128,
+          -37.80515,
+          -65.99618
+        ],
+        "outward": [
+          0.0636401462254356,
+          0.35970263306509015,
+          0.9308941656033979
+        ],
+        "radius": 0.156,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.12168000000000001,
+            "radiusBottom": 0.156,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.13104,
+            "radiusBottom": 0.13416,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "deep-center-hall-02-out",
+        "attachment": {
+          "instanceId": "deep-center-hall-02",
+          "socket": "out"
+        },
+        "point": [
+          -2.27622,
+          -36.6969,
+          -62.76801
+        ],
+        "outward": [
+          -0.16403547653798617,
+          0.43895293924265183,
+          -0.883409689536623
+        ],
+        "radius": 0.1488,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.116064,
+            "radiusBottom": 0.1488,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.12499199999999999,
+            "radiusBottom": 0.127968,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "deep-center-hall-07-in",
+        "attachment": {
+          "instanceId": "deep-center-hall-07",
+          "socket": "in"
+        },
+        "point": [
+          0.73676,
+          -51.07169,
+          -68.47535
+        ],
+        "outward": [
+          -0.9306742319332185,
+          0.18013953076839195,
+          -0.31842616643432003
+        ],
+        "radius": 0.144,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.11231999999999999,
+            "radiusBottom": 0.144,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.12095999999999998,
+            "radiusBottom": 0.12383999999999999,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "deep-center-spine-08-out",
+        "attachment": {
+          "instanceId": "deep-center-spine-08",
+          "socket": "out"
+        },
+        "point": [
+          -11.45901,
+          -48.7111,
+          -72.64808
+        ],
+        "outward": [
+          0.9306742319332185,
+          -0.18013953076839195,
+          0.31842616643432003
+        ],
+        "radius": 0.144,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.11231999999999999,
+            "radiusBottom": 0.144,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.12095999999999998,
+            "radiusBottom": 0.12383999999999999,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "grain-restoration-primary-out",
+        "attachment": {
+          "instanceId": "grain-restoration-primary",
+          "socket": "out"
+        },
+        "point": [
+          -18.33965,
+          4.4,
+          24.44684
+        ],
+        "outward": [
+          0.9928086358538663,
+          0,
+          -0.11971220728891936
+        ],
+        "radius": 0.26568,
+        "length": 0.24,
+        "segments": [
+          {
+            "name": "junction-backplate",
+            "material": "graphite",
+            "radiusTop": 0.26568,
+            "radiusBottom": 0.26568,
+            "height": 0.16,
+            "centerY": 0.04
+          },
+          {
+            "name": "junction-seat",
+            "material": "graphite",
+            "radiusTop": 0.20191680000000004,
+            "radiusBottom": 0.24176880000000003,
+            "height": 0.2,
+            "centerY": 0.12
+          }
+        ],
+        "branches": [
+          {
+            "routeId": "grain-to-left",
+            "outward": [
+              -0.5195572337461538,
+              0.3787428204291112,
+              -0.7659074074817703
+            ],
+            "segments": [
+              {
+                "name": "branch-sleeve",
+                "material": "graphite",
+                "radiusTop": 0.09509807999999999,
+                "radiusBottom": 0.114576,
+                "height": 0.6,
+                "centerY": 0.3
+              },
+              {
+                "name": "branch-status-band",
+                "material": "mint",
+                "radiusTop": 0.10540992,
+                "radiusBottom": 0.10884719999999999,
+                "height": 0.055,
+                "centerY": 0.49
+              }
+            ]
+          },
+          {
+            "routeId": "grain-to-lower",
+            "outward": [
+              0.819171380804345,
+              -0.5184907064950467,
+              -0.24520529388528706
+            ],
+            "segments": [
+              {
+                "name": "branch-sleeve",
+                "material": "graphite",
+                "radiusTop": 0.09880320000000001,
+                "radiusBottom": 0.11904,
+                "height": 0.6,
+                "centerY": 0.3
+              },
+              {
+                "name": "branch-status-band",
+                "material": "mint",
+                "radiusTop": 0.10951680000000001,
+                "radiusBottom": 0.11308800000000001,
+                "height": 0.055,
+                "centerY": 0.49
+              }
+            ]
+          },
+          {
+            "routeId": "grain-to-right",
+            "outward": [
+              0.7098932664832015,
+              0.2442143887026887,
+              -0.6606140193429008
+            ],
+            "segments": [
+              {
+                "name": "branch-sleeve",
+                "material": "graphite",
+                "radiusTop": 0.10127328,
+                "radiusBottom": 0.122016,
+                "height": 0.6,
+                "centerY": 0.3
+              },
+              {
+                "name": "branch-status-band",
+                "material": "mint",
+                "radiusTop": 0.11225472,
+                "radiusBottom": 0.1159152,
+                "height": 0.055,
+                "centerY": 0.49
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lower-right-archive-06-in",
+        "attachment": {
+          "instanceId": "lower-right-archive-06",
+          "socket": "in"
+        },
+        "point": [
+          47.34672,
+          -30.39325,
+          6.35042
+        ],
+        "outward": [
+          -0.47520508498607034,
+          -0.025168678196541526,
+          -0.8795150168366773
+        ],
+        "radius": 0.1584,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.12355200000000001,
+            "radiusBottom": 0.1584,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.133056,
+            "radiusBottom": 0.136224,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "lower-right-duplex-08-in",
+        "attachment": {
+          "instanceId": "lower-right-duplex-08",
+          "socket": "in"
+        },
+        "point": [
+          44.25262,
+          -16.8508,
+          -2.59702
+        ],
+        "outward": [
+          -0.4088556255641448,
+          -0.6145069757182974,
+          0.6746986395703667
+        ],
+        "radius": 0.17039999999999997,
+        "length": 0.6815999999999999,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.13291199999999997,
+            "radiusBottom": 0.17039999999999997,
+            "height": 0.6815999999999999,
+            "centerY": 0.23855999999999994
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.14313599999999996,
+            "radiusBottom": 0.14654399999999998,
+            "height": 0.085,
+            "centerY": 0.5384639999999999
+          }
+        ]
+      },
+      {
+        "id": "lower-right-hall-02-in",
+        "attachment": {
+          "instanceId": "lower-right-hall-02",
+          "socket": "in"
+        },
+        "point": [
+          39.69016,
+          -21.99275,
+          7.54398
+        ],
+        "outward": [
+          -0.18198498127350318,
+          0.6270952425727054,
+          0.7573856503351263
+        ],
+        "radius": 0.1752,
+        "length": 0.7008,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.136656,
+            "radiusBottom": 0.1752,
+            "height": 0.7008,
+            "centerY": 0.24527999999999997
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.147168,
+            "radiusBottom": 0.150672,
+            "height": 0.085,
+            "centerY": 0.553632
+          }
+        ]
+      },
+      {
+        "id": "lower-right-hall-07-out",
+        "attachment": {
+          "instanceId": "lower-right-hall-07",
+          "socket": "out"
+        },
+        "point": [
+          40.87683,
+          -35.894,
+          7.17229
+        ],
+        "outward": [
+          0.33149596433065154,
+          0.8446203933013181,
+          -0.420388887640977
+        ],
+        "radius": 0.1608,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.125424,
+            "radiusBottom": 0.1608,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.135072,
+            "radiusBottom": 0.138288,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "lower-right-lantern-05-in",
+        "attachment": {
+          "instanceId": "lower-right-lantern-05",
+          "socket": "in"
+        },
+        "point": [
+          32.39913,
+          -21.9203,
+          8.65286
+        ],
+        "outward": [
+          0.4031703580139734,
+          0.7009971181238598,
+          -0.5882658436463297
+        ],
+        "radius": 0.192,
+        "length": 0.768,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.14976,
+            "radiusBottom": 0.192,
+            "height": 0.768,
+            "centerY": 0.2688
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.16128,
+            "radiusBottom": 0.16512,
+            "height": 0.085,
+            "centerY": 0.60672
+          }
+        ]
+      },
+      {
+        "id": "lower-right-lantern-05-out",
+        "attachment": {
+          "instanceId": "lower-right-lantern-05",
+          "socket": "out"
+        },
+        "point": [
+          37.56665,
+          -20.9038,
+          10.65715
+        ],
+        "outward": [
+          0.9136515868259953,
+          -0.03630927186714175,
+          -0.4048733316320286
+        ],
+        "radius": 0.156,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.12168000000000001,
+            "radiusBottom": 0.156,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.13104,
+            "radiusBottom": 0.13416,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "lower-right-spine-04-in",
+        "attachment": {
+          "instanceId": "lower-right-spine-04",
+          "socket": "in"
+        },
+        "point": [
+          43.33375,
+          -29.634,
+          4.05653
+        ],
+        "outward": [
+          -0.33149596433065154,
+          -0.8446203933013181,
+          0.420388887640977
+        ],
+        "radius": 0.1608,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.125424,
+            "radiusBottom": 0.1608,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.135072,
+            "radiusBottom": 0.138288,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "lower-right-utility-03-in",
+        "attachment": {
+          "instanceId": "lower-right-utility-03",
+          "socket": "in"
+        },
+        "point": [
+          31.77779,
+          -27.3216,
+          9.44502
+        ],
+        "outward": [
+          -0.819171380804345,
+          0.5184907064950467,
+          0.24520529388528706
+        ],
+        "radius": 0.192,
+        "length": 0.768,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.14976,
+            "radiusBottom": 0.192,
+            "height": 0.768,
+            "centerY": 0.2688
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.16128,
+            "radiusBottom": 0.16512,
+            "height": 0.085,
+            "centerY": 0.60672
+          }
+        ]
+      },
+      {
+        "id": "lower-right-utility-03-out",
+        "attachment": {
+          "instanceId": "lower-right-utility-03",
+          "socket": "out"
+        },
+        "point": [
+          38.60868,
+          -25.3336,
+          6.71668
+        ],
+        "outward": [
+          0.4088556255641448,
+          0.6145069757182974,
+          -0.6746986395703667
+        ],
+        "radius": 0.17039999999999997,
+        "length": 0.6815999999999999,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.13291199999999997,
+            "radiusBottom": 0.17039999999999997,
+            "height": 0.6815999999999999,
+            "centerY": 0.23855999999999994
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.14313599999999996,
+            "radiusBottom": 0.14654399999999998,
+            "height": 0.085,
+            "centerY": 0.5384639999999999
+          }
+        ]
+      },
+      {
+        "id": "lower-right-utility-09-in",
+        "attachment": {
+          "instanceId": "lower-right-utility-09",
+          "socket": "in"
+        },
+        "point": [
+          51.48181,
+          -21.4568,
+          4.49082
+        ],
+        "outward": [
+          -0.9136515868259953,
+          0.03630927186714175,
+          0.4048733316320286
+        ],
+        "radius": 0.156,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.12168000000000001,
+            "radiusBottom": 0.156,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.13104,
+            "radiusBottom": 0.13416,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "middle-left-hall-02-in",
+        "attachment": {
+          "instanceId": "middle-left-hall-02",
+          "socket": "in"
+        },
+        "point": [
+          -65.08129,
+          6.986,
+          -88.05963
+        ],
+        "outward": [
+          -0.6177851852429599,
+          0.13992882290734024,
+          -0.7737967364974396
+        ],
+        "radius": 0.1464,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.114192,
+            "radiusBottom": 0.1464,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.122976,
+            "radiusBottom": 0.125904,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "middle-left-spine-03-out",
+        "attachment": {
+          "instanceId": "middle-left-spine-03",
+          "socket": "out"
+        },
+        "point": [
+          -67.257,
+          7.4788,
+          -90.78478
+        ],
+        "outward": [
+          0.6177851852429599,
+          -0.13992882290734024,
+          0.7737967364974396
+        ],
+        "radius": 0.1464,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.114192,
+            "radiusBottom": 0.1464,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.122976,
+            "radiusBottom": 0.125904,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "middle-right-archive-04-in",
+        "attachment": {
+          "instanceId": "middle-right-archive-04",
+          "socket": "in"
+        },
+        "point": [
+          61.2979,
+          -4.70605,
+          -100.94653
+        ],
+        "outward": [
+          -0.5786816399985966,
+          0.8049444272170815,
+          0.13111837636540255
+        ],
+        "radius": 0.1464,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.114192,
+            "radiusBottom": 0.1464,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.122976,
+            "radiusBottom": 0.125904,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "middle-right-spine-03-out",
+        "attachment": {
+          "instanceId": "middle-right-spine-03",
+          "socket": "out"
+        },
+        "point": [
+          58.18427,
+          -0.375,
+          -100.24104
+        ],
+        "outward": [
+          0.5786816399985966,
+          -0.8049444272170815,
+          -0.13111837636540255
+        ],
+        "radius": 0.1464,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.114192,
+            "radiusBottom": 0.1464,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.122976,
+            "radiusBottom": 0.125904,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "near-left-archive-out",
+        "attachment": {
+          "instanceId": "near-left-archive",
+          "socket": "out"
+        },
+        "point": [
+          -12.32166,
+          -4.57275,
+          20.00777
+        ],
+        "outward": [
+          -0.0636401462254356,
+          -0.35970263306509015,
+          -0.9308941656033979
+        ],
+        "radius": 0.156,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.12168000000000001,
+            "radiusBottom": 0.156,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.13104,
+            "radiusBottom": 0.13416,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "near-left-high-out",
+        "attachment": {
+          "instanceId": "near-left-high",
+          "socket": "out"
+        },
+        "point": [
+          -23.17865,
+          20.96025,
+          34.42609
+        ],
+        "outward": [
+          -0.28315707093159,
+          0.1896184983933143,
+          -0.9401419564345094
+        ],
+        "radius": 0.17759999999999998,
+        "length": 0.7103999999999999,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.13852799999999998,
+            "radiusBottom": 0.17759999999999998,
+            "height": 0.7103999999999999,
+            "centerY": 0.24863999999999994
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.14918399999999998,
+            "radiusBottom": 0.15273599999999998,
+            "height": 0.085,
+            "centerY": 0.5612159999999999
+          }
+        ]
+      },
+      {
+        "id": "near-right-high-out",
+        "attachment": {
+          "instanceId": "near-right-high",
+          "socket": "out"
+        },
+        "point": [
+          37.39249,
+          23.577,
+          37.55256
+        ],
+        "outward": [
+          0.18070877009055747,
+          0.19546407917237352,
+          -0.9639181159028261
+        ],
+        "radius": 0.18,
+        "length": 0.72,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.1404,
+            "radiusBottom": 0.18,
+            "height": 0.72,
+            "centerY": 0.252
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.1512,
+            "radiusBottom": 0.1548,
+            "height": 0.085,
+            "centerY": 0.5688
+          }
+        ]
+      },
+      {
+        "id": "near-right-low-out",
+        "attachment": {
+          "instanceId": "near-right-low",
+          "socket": "out"
+        },
+        "point": [
+          33.08225,
+          0.7772,
+          35.0448
+        ],
+        "outward": [
+          0.18198498127350318,
+          -0.6270952425727054,
+          -0.7573856503351263
+        ],
+        "radius": 0.1752,
+        "length": 0.7008,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.136656,
+            "radiusBottom": 0.1752,
+            "height": 0.7008,
+            "centerY": 0.24527999999999997
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.147168,
+            "radiusBottom": 0.150672,
+            "height": 0.085,
+            "centerY": 0.553632
+          }
+        ]
+      },
+      {
+        "id": "upper-left-archive-10-in",
+        "attachment": {
+          "instanceId": "upper-left-archive-10",
+          "socket": "in"
+        },
+        "point": [
+          -40.8675,
+          45.76124,
+          -47.88324
+        ],
+        "outward": [
+          -0.5806436912184141,
+          -0.8008568083528227,
+          0.14656492200791163
+        ],
+        "radius": 0.1656,
+        "length": 0.6624,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.129168,
+            "radiusBottom": 0.1656,
+            "height": 0.6624,
+            "centerY": 0.23184
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.139104,
+            "radiusBottom": 0.142416,
+            "height": 0.085,
+            "centerY": 0.523296
+          }
+        ]
+      },
+      {
+        "id": "upper-left-archive-10-out",
+        "attachment": {
+          "instanceId": "upper-left-archive-10",
+          "socket": "out"
+        },
+        "point": [
+          -32.96032,
+          46.78415,
+          -45.8642
+        ],
+        "outward": [
+          0.9938616031754677,
+          -0.08563360383197269,
+          -0.07004284137752978
+        ],
+        "radius": 0.1608,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.125424,
+            "radiusBottom": 0.1608,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.135072,
+            "radiusBottom": 0.138288,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "upper-left-duplex-09-out",
+        "attachment": {
+          "instanceId": "upper-left-duplex-09",
+          "socket": "out"
+        },
+        "point": [
+          -48.05938,
+          35.84179,
+          -46.06788
+        ],
+        "outward": [
+          0.5806436912184141,
+          0.8008568083528227,
+          -0.14656492200791163
+        ],
+        "radius": 0.1656,
+        "length": 0.6624,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.129168,
+            "radiusBottom": 0.1656,
+            "height": 0.6624,
+            "centerY": 0.23184
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.139104,
+            "radiusBottom": 0.142416,
+            "height": 0.085,
+            "centerY": 0.523296
+          }
+        ]
+      },
+      {
+        "id": "upper-left-hall-03-in",
+        "attachment": {
+          "instanceId": "upper-left-hall-03",
+          "socket": "in"
+        },
+        "point": [
+          -43.36893,
+          34.22912,
+          -40.47726
+        ],
+        "outward": [
+          0.9409796903769743,
+          -0.27791266318737834,
+          -0.19318844152317302
+        ],
+        "radius": 0.1632,
+        "length": 0.6528,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.12729600000000002,
+            "radiusBottom": 0.1632,
+            "height": 0.6528,
+            "centerY": 0.22848
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.13708800000000002,
+            "radiusBottom": 0.140352,
+            "height": 0.085,
+            "centerY": 0.5157120000000001
+          }
+        ]
+      },
+      {
+        "id": "upper-left-hall-03-out",
+        "attachment": {
+          "instanceId": "upper-left-hall-03",
+          "socket": "out"
+        },
+        "point": [
+          -28.82409,
+          35.26752,
+          -35.97801
+        ],
+        "outward": [
+          0.9989697012726353,
+          -0.045180934582641955,
+          -0.004268382539176492
+        ],
+        "radius": 0.1896,
+        "length": 0.7584,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.147888,
+            "radiusBottom": 0.1896,
+            "height": 0.7584,
+            "centerY": 0.26543999999999995
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.159264,
+            "radiusBottom": 0.16305599999999998,
+            "height": 0.085,
+            "centerY": 0.599136
+          }
+        ]
+      },
+      {
+        "id": "upper-left-hall-06-in",
+        "attachment": {
+          "instanceId": "upper-left-hall-06",
+          "socket": "in"
+        },
+        "point": [
+          -35.20821,
+          41.47548,
+          -42.51639
+        ],
+        "outward": [
+          -0.9393727128473789,
+          0,
+          0.34289780745545134
+        ],
+        "radius": 0.23328,
+        "length": 0.24,
+        "segments": [
+          {
+            "name": "junction-backplate",
+            "material": "graphite",
+            "radiusTop": 0.23328,
+            "radiusBottom": 0.23328,
+            "height": 0.16,
+            "centerY": 0.04
+          },
+          {
+            "name": "junction-seat",
+            "material": "graphite",
+            "radiusTop": 0.1772928,
+            "radiusBottom": 0.2122848,
+            "height": 0.2,
+            "centerY": 0.12
+          }
+        ],
+        "branches": [
+          {
+            "routeId": "left-arm-b",
+            "outward": [
+              -0.8058679494855672,
+              -0.5207882614402716,
+              0.28170274180054866
+            ],
+            "segments": [
+              {
+                "name": "branch-sleeve",
+                "material": "graphite",
+                "radiusTop": 0.08027759999999999,
+                "radiusBottom": 0.09672,
+                "height": 0.6,
+                "centerY": 0.3
+              },
+              {
+                "name": "branch-status-band",
+                "material": "mint",
+                "radiusTop": 0.0889824,
+                "radiusBottom": 0.091884,
+                "height": 0.055,
+                "centerY": 0.49
+              }
+            ]
+          },
+          {
+            "routeId": "left-local-a",
+            "outward": [
+              -0.5576594249808999,
+              -0.5033440433657744,
+              0.6600460133491948
+            ],
+            "segments": [
+              {
+                "name": "branch-sleeve",
+                "material": "graphite",
+                "radiusTop": 0.08892287999999998,
+                "radiusBottom": 0.10713599999999998,
+                "height": 0.6,
+                "centerY": 0.3
+              },
+              {
+                "name": "branch-status-band",
+                "material": "mint",
+                "radiusTop": 0.09856511999999999,
+                "radiusBottom": 0.10177919999999997,
+                "height": 0.055,
+                "centerY": 0.49
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "upper-left-hall-15-out",
+        "attachment": {
+          "instanceId": "upper-left-hall-15",
+          "socket": "out"
+        },
+        "point": [
+          -45.50238,
+          39.95937,
+          -39.62463
+        ],
+        "outward": [
+          0.03310891031808805,
+          -0.995078666267307,
+          0.09339297616644616
+        ],
+        "radius": 0.1608,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.125424,
+            "radiusBottom": 0.1608,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.135072,
+            "radiusBottom": 0.138288,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "upper-left-lantern-04-in",
+        "attachment": {
+          "instanceId": "upper-left-lantern-04",
+          "socket": "in"
+        },
+        "point": [
+          -53.26545,
+          29.85994,
+          -27.03917
+        ],
+        "outward": [
+          0.5195572337461538,
+          -0.3787428204291112,
+          0.7659074074817703
+        ],
+        "radius": 0.1848,
+        "length": 0.7392,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.144144,
+            "radiusBottom": 0.1848,
+            "height": 0.7392,
+            "centerY": 0.25871999999999995
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.15523199999999998,
+            "radiusBottom": 0.15892799999999999,
+            "height": 0.085,
+            "centerY": 0.583968
+          }
+        ]
+      },
+      {
+        "id": "upper-left-lantern-04-out",
+        "attachment": {
+          "instanceId": "upper-left-lantern-04",
+          "socket": "out"
+        },
+        "point": [
+          -46.68617,
+          31.11546,
+          -28.93107
+        ],
+        "outward": [
+          0.5576594249808999,
+          0.5033440433657744,
+          -0.6600460133491948
+        ],
+        "radius": 0.17279999999999998,
+        "length": 0.6911999999999999,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.134784,
+            "radiusBottom": 0.17279999999999998,
+            "height": 0.6911999999999999,
+            "centerY": 0.24191999999999997
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.14515199999999998,
+            "radiusBottom": 0.148608,
+            "height": 0.085,
+            "centerY": 0.546048
+          }
+        ]
+      },
+      {
+        "id": "upper-left-spine-07-out",
+        "attachment": {
+          "instanceId": "upper-left-spine-07",
+          "socket": "out"
+        },
+        "point": [
+          -32.54687,
+          31.03289,
+          -42.69909
+        ],
+        "outward": [
+          -0.9409796903769743,
+          0.27791266318737834,
+          0.19318844152317302
+        ],
+        "radius": 0.1632,
+        "length": 0.6528,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.12729600000000002,
+            "radiusBottom": 0.1632,
+            "height": 0.6528,
+            "centerY": 0.22848
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.13708800000000002,
+            "radiusBottom": 0.140352,
+            "height": 0.085,
+            "centerY": 0.5157120000000001
+          }
+        ]
+      },
+      {
+        "id": "upper-left-spine-17-out",
+        "attachment": {
+          "instanceId": "upper-left-spine-17",
+          "socket": "out"
+        },
+        "point": [
+          -47.25466,
+          33.69052,
+          -38.30538
+        ],
+        "outward": [
+          0.8058679494855672,
+          0.5207882614402716,
+          -0.28170274180054866
+        ],
+        "radius": 0.156,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.12168000000000001,
+            "radiusBottom": 0.156,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.13104,
+            "radiusBottom": 0.13416,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "upper-left-utility-01-in",
+        "attachment": {
+          "instanceId": "upper-left-utility-01",
+          "socket": "in"
+        },
+        "point": [
+          -45.36456,
+          35.81723,
+          -39.23587
+        ],
+        "outward": [
+          -0.8472551110134161,
+          0,
+          0.5311861979208834
+        ],
+        "radius": 0.23976,
+        "length": 0.24,
+        "segments": [
+          {
+            "name": "junction-backplate",
+            "material": "graphite",
+            "radiusTop": 0.23976,
+            "radiusBottom": 0.23976,
+            "height": 0.16,
+            "centerY": 0.04
+          },
+          {
+            "name": "junction-seat",
+            "material": "graphite",
+            "radiusTop": 0.1822176,
+            "radiusBottom": 0.2181816,
+            "height": 0.2,
+            "centerY": 0.12
+          }
+        ],
+        "branches": [
+          {
+            "routeId": "left-arm-a",
+            "outward": [
+              -0.03310891031808805,
+              0.995078666267307,
+              -0.09339297616644616
+            ],
+            "segments": [
+              {
+                "name": "branch-sleeve",
+                "material": "graphite",
+                "radiusTop": 0.08274767999999999,
+                "radiusBottom": 0.09969599999999999,
+                "height": 0.6,
+                "centerY": 0.3
+              },
+              {
+                "name": "branch-status-band",
+                "material": "mint",
+                "radiusTop": 0.09172032,
+                "radiusBottom": 0.0947112,
+                "height": 0.055,
+                "centerY": 0.49
+              }
+            ]
+          },
+          {
+            "routeId": "near-high-to-left",
+            "outward": [
+              0.28315707093159,
+              -0.1896184983933143,
+              0.9401419564345094
+            ],
+            "segments": [
+              {
+                "name": "branch-sleeve",
+                "material": "graphite",
+                "radiusTop": 0.09139295999999998,
+                "radiusBottom": 0.11011199999999999,
+                "height": 0.6,
+                "centerY": 0.3
+              },
+              {
+                "name": "branch-status-band",
+                "material": "mint",
+                "radiusTop": 0.10130304,
+                "radiusBottom": 0.10460639999999999,
+                "height": 0.055,
+                "centerY": 0.49
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "upper-left-utility-05-in",
+        "attachment": {
+          "instanceId": "upper-left-utility-05",
+          "socket": "in"
+        },
+        "point": [
+          -35.92827,
+          40.74779,
+          -45.75465
+        ],
+        "outward": [
+          -0.7565365529251714,
+          0.6432847532566399,
+          0.11763150222471547
+        ],
+        "radius": 0.1584,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.12355200000000001,
+            "radiusBottom": 0.1584,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.133056,
+            "radiusBottom": 0.136224,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "upper-left-utility-08-out",
+        "attachment": {
+          "instanceId": "upper-left-utility-08",
+          "socket": "out"
+        },
+        "point": [
+          -42.98803,
+          46.75072,
+          -44.65695
+        ],
+        "outward": [
+          0.7565365529251714,
+          -0.6432847532566399,
+          -0.11763150222471547
+        ],
+        "radius": 0.1584,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.12355200000000001,
+            "radiusBottom": 0.1584,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.133056,
+            "radiusBottom": 0.136224,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "upper-right-archive-05-in",
+        "attachment": {
+          "instanceId": "upper-right-archive-05",
+          "socket": "in"
+        },
+        "point": [
+          37.75977,
+          40.69073,
+          -50.84823
+        ],
+        "outward": [
+          -0.955336489125606,
+          0,
+          -0.29552020666133955
+        ],
+        "radius": 0.22680000000000003,
+        "length": 0.24,
+        "segments": [
+          {
+            "name": "junction-backplate",
+            "material": "graphite",
+            "radiusTop": 0.22680000000000003,
+            "radiusBottom": 0.22680000000000003,
+            "height": 0.16,
+            "centerY": 0.04
+          },
+          {
+            "name": "junction-seat",
+            "material": "graphite",
+            "radiusTop": 0.17236800000000002,
+            "radiusBottom": 0.20638800000000004,
+            "height": 0.2,
+            "centerY": 0.12
+          }
+        ],
+        "branches": [
+          {
+            "routeId": "left-to-right-high",
+            "outward": [
+              -0.9938616031754677,
+              0.08563360383197269,
+              0.07004284137752978
+            ],
+            "segments": [
+              {
+                "name": "branch-sleeve",
+                "material": "graphite",
+                "radiusTop": 0.08274767999999999,
+                "radiusBottom": 0.09969599999999999,
+                "height": 0.6,
+                "centerY": 0.3
+              },
+              {
+                "name": "branch-status-band",
+                "material": "mint",
+                "radiusTop": 0.09172032,
+                "radiusBottom": 0.0947112,
+                "height": 0.055,
+                "centerY": 0.49
+              }
+            ]
+          },
+          {
+            "routeId": "right-arm-b",
+            "outward": [
+              0.9195407192504658,
+              -0.2844470020464801,
+              0.27117294973338674
+            ],
+            "segments": [
+              {
+                "name": "branch-sleeve",
+                "material": "graphite",
+                "radiusTop": 0.08027759999999999,
+                "radiusBottom": 0.09672,
+                "height": 0.6,
+                "centerY": 0.3
+              },
+              {
+                "name": "branch-status-band",
+                "material": "mint",
+                "radiusTop": 0.0889824,
+                "radiusBottom": 0.091884,
+                "height": 0.055,
+                "centerY": 0.49
+              }
+            ]
+          },
+          {
+            "routeId": "right-local-b",
+            "outward": [
+              0.14379983860434534,
+              -0.8268209804367186,
+              0.5437726296229222
+            ],
+            "segments": [
+              {
+                "name": "branch-sleeve",
+                "material": "graphite",
+                "radiusTop": 0.0864528,
+                "radiusBottom": 0.10416,
+                "height": 0.6,
+                "centerY": 0.3
+              },
+              {
+                "name": "branch-status-band",
+                "material": "mint",
+                "radiusTop": 0.0958272,
+                "radiusBottom": 0.098952,
+                "height": 0.055,
+                "centerY": 0.49
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "upper-right-archive-05-out",
+        "attachment": {
+          "instanceId": "upper-right-archive-05",
+          "socket": "out"
+        },
+        "point": [
+          46.9513,
+          41.89669,
+          -48.00496
+        ],
+        "outward": [
+          0.665879845510926,
+          0.5155791009314745,
+          -0.5392422665417071
+        ],
+        "radius": 0.17039999999999997,
+        "length": 0.6815999999999999,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.13291199999999997,
+            "radiusBottom": 0.17039999999999997,
+            "height": 0.6815999999999999,
+            "centerY": 0.23855999999999994
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.14313599999999996,
+            "radiusBottom": 0.14654399999999998,
+            "height": 0.085,
+            "centerY": 0.5384639999999999
+          }
+        ]
+      },
+      {
+        "id": "upper-right-duplex-09-in",
+        "attachment": {
+          "instanceId": "upper-right-duplex-09",
+          "socket": "in"
+        },
+        "point": [
+          59.04294,
+          42.49709,
+          -50.25968
+        ],
+        "outward": [
+          -0.39200242274315217,
+          -0.5478463212402668,
+          0.7390524398626971
+        ],
+        "radius": 0.17759999999999998,
+        "length": 0.7103999999999999,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.13852799999999998,
+            "radiusBottom": 0.17759999999999998,
+            "height": 0.7103999999999999,
+            "centerY": 0.24863999999999994
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.14918399999999998,
+            "radiusBottom": 0.15273599999999998,
+            "height": 0.085,
+            "centerY": 0.5612159999999999
+          }
+        ]
+      },
+      {
+        "id": "upper-right-hall-02-in",
+        "attachment": {
+          "instanceId": "upper-right-hall-02",
+          "socket": "in"
+        },
+        "point": [
+          36.0961,
+          32.33134,
+          -36.2554
+        ],
+        "outward": [
+          -0.9989697012726353,
+          0.045180934582641955,
+          0.004268382539176492
+        ],
+        "radius": 0.1896,
+        "length": 0.7584,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.147888,
+            "radiusBottom": 0.1896,
+            "height": 0.7584,
+            "centerY": 0.26543999999999995
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.159264,
+            "radiusBottom": 0.16305599999999998,
+            "height": 0.085,
+            "centerY": 0.599136
+          }
+        ]
+      },
+      {
+        "id": "upper-right-hall-07-out",
+        "attachment": {
+          "instanceId": "upper-right-hall-07",
+          "socket": "out"
+        },
+        "point": [
+          58.1019,
+          25.42408,
+          -52.6852
+        ],
+        "outward": [
+          0.06367094335551743,
+          0.7428720682258828,
+          0.6663986053571975
+        ],
+        "radius": 0.1608,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.125424,
+            "radiusBottom": 0.1608,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.135072,
+            "radiusBottom": 0.138288,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "upper-right-hall-16-out",
+        "attachment": {
+          "instanceId": "upper-right-hall-16",
+          "socket": "out"
+        },
+        "point": [
+          40.60966,
+          36.93865,
+          -44.74532
+        ],
+        "outward": [
+          0.9935785559938687,
+          0.08851445345444027,
+          -0.07047584408008388
+        ],
+        "radius": 0.1632,
+        "length": 0.6528,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.12729600000000002,
+            "radiusBottom": 0.1632,
+            "height": 0.6528,
+            "centerY": 0.22848
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.13708800000000002,
+            "radiusBottom": 0.140352,
+            "height": 0.085,
+            "centerY": 0.5157120000000001
+          }
+        ]
+      },
+      {
+        "id": "upper-right-lantern-03-in",
+        "attachment": {
+          "instanceId": "upper-right-lantern-03",
+          "socket": "in"
+        },
+        "point": [
+          40.32338,
+          24.581,
+          -30.14393
+        ],
+        "outward": [
+          -0.7098932664832015,
+          -0.2442143887026887,
+          0.6606140193429008
+        ],
+        "radius": 0.1968,
+        "length": 0.7872,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.153504,
+            "radiusBottom": 0.1968,
+            "height": 0.7872,
+            "centerY": 0.27552
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.165312,
+            "radiusBottom": 0.169248,
+            "height": 0.085,
+            "centerY": 0.621888
+          }
+        ]
+      },
+      {
+        "id": "upper-right-lantern-03-out",
+        "attachment": {
+          "instanceId": "upper-right-lantern-03",
+          "socket": "out"
+        },
+        "point": [
+          47.16987,
+          25.90378,
+          -27.87507
+        ],
+        "outward": [
+          0.39200242274315217,
+          0.5478463212402668,
+          -0.7390524398626971
+        ],
+        "radius": 0.17759999999999998,
+        "length": 0.7103999999999999,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.13852799999999998,
+            "radiusBottom": 0.17759999999999998,
+            "height": 0.7103999999999999,
+            "centerY": 0.24863999999999994
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.14918399999999998,
+            "radiusBottom": 0.15273599999999998,
+            "height": 0.085,
+            "centerY": 0.5612159999999999
+          }
+        ]
+      },
+      {
+        "id": "upper-right-spine-04-in",
+        "attachment": {
+          "instanceId": "upper-right-spine-04",
+          "socket": "in"
+        },
+        "point": [
+          54.02188,
+          41.56422,
+          -51.15022
+        ],
+        "outward": [
+          -0.18070877009055747,
+          -0.19546407917237352,
+          0.9639181159028261
+        ],
+        "radius": 0.18,
+        "length": 0.72,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.1404,
+            "radiusBottom": 0.18,
+            "height": 0.72,
+            "centerY": 0.252
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.1512,
+            "radiusBottom": 0.1548,
+            "height": 0.085,
+            "centerY": 0.5688
+          }
+        ]
+      },
+      {
+        "id": "upper-right-spine-14-out",
+        "attachment": {
+          "instanceId": "upper-right-spine-14",
+          "socket": "out"
+        },
+        "point": [
+          39.20588,
+          32.37588,
+          -45.37983
+        ],
+        "outward": [
+          -0.14379983860434534,
+          0.8268209804367186,
+          -0.5437726296229222
+        ],
+        "radius": 0.168,
+        "length": 0.672,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.13104000000000002,
+            "radiusBottom": 0.168,
+            "height": 0.672,
+            "centerY": 0.2352
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.14112,
+            "radiusBottom": 0.14448,
+            "height": 0.085,
+            "centerY": 0.53088
+          }
+        ]
+      },
+      {
+        "id": "upper-right-spine-18-out",
+        "attachment": {
+          "instanceId": "upper-right-spine-18",
+          "socket": "out"
+        },
+        "point": [
+          68.16878,
+          31.28413,
+          -41.8806
+        ],
+        "outward": [
+          -0.9195407192504658,
+          0.2844470020464801,
+          -0.27117294973338674
+        ],
+        "radius": 0.156,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.12168000000000001,
+            "radiusBottom": 0.156,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.13104,
+            "radiusBottom": 0.13416,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "upper-right-utility-06-in",
+        "attachment": {
+          "instanceId": "upper-right-utility-06",
+          "socket": "in"
+        },
+        "point": [
+          58.87157,
+          34.4041,
+          -44.62961
+        ],
+        "outward": [
+          -0.06367094335551743,
+          -0.7428720682258828,
+          -0.6663986053571975
+        ],
+        "radius": 0.1608,
+        "length": 0.65,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.125424,
+            "radiusBottom": 0.1608,
+            "height": 0.65,
+            "centerY": 0.22749999999999998
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.135072,
+            "radiusBottom": 0.138288,
+            "height": 0.085,
+            "centerY": 0.5135000000000001
+          }
+        ]
+      },
+      {
+        "id": "upper-right-utility-06-out",
+        "attachment": {
+          "instanceId": "upper-right-utility-06",
+          "socket": "out"
+        },
+        "point": [
+          66.08563,
+          36.65082,
+          -40.49911
+        ],
+        "outward": [
+          -0.4031703580139734,
+          -0.7009971181238598,
+          0.5882658436463297
+        ],
+        "radius": 0.192,
+        "length": 0.768,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.14976,
+            "radiusBottom": 0.192,
+            "height": 0.768,
+            "centerY": 0.2688
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.16128,
+            "radiusBottom": 0.16512,
+            "height": 0.085,
+            "centerY": 0.60672
+          }
+        ]
+      },
+      {
+        "id": "upper-right-utility-12-in",
+        "attachment": {
+          "instanceId": "upper-right-utility-12",
+          "socket": "in"
+        },
+        "point": [
+          55.09781,
+          48.20439,
+          -54.60216
+        ],
+        "outward": [
+          -0.665879845510926,
+          -0.5155791009314745,
+          0.5392422665417071
+        ],
+        "radius": 0.17039999999999997,
+        "length": 0.6815999999999999,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.13291199999999997,
+            "radiusBottom": 0.17039999999999997,
+            "height": 0.6815999999999999,
+            "centerY": 0.23855999999999994
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.14313599999999996,
+            "radiusBottom": 0.14654399999999998,
+            "height": 0.085,
+            "centerY": 0.5384639999999999
+          }
+        ]
+      },
+      {
+        "id": "upper-right-utility-17-in",
+        "attachment": {
+          "instanceId": "upper-right-utility-17",
+          "socket": "in"
+        },
+        "point": [
+          63.58766,
+          38.98568,
+          -46.37518
+        ],
+        "outward": [
+          -0.9935785559938687,
+          -0.08851445345444027,
+          0.07047584408008388
+        ],
+        "radius": 0.1632,
+        "length": 0.6528,
+        "segments": [
+          {
+            "name": "recessed-connector",
+            "material": "graphite",
+            "radiusTop": 0.12729600000000002,
+            "radiusBottom": 0.1632,
+            "height": 0.6528,
+            "centerY": 0.22848
+          },
+          {
+            "name": "mint-status-band",
+            "material": "mint",
+            "radiusTop": 0.13708800000000002,
+            "radiusBottom": 0.140352,
+            "height": 0.085,
+            "centerY": 0.5157120000000001
+          }
+        ]
+      }
+    ],
+    "fixturePolicy": {
+      "assetIds": [
+        "grain",
+        "kit"
+      ],
+      "materialNames": [
+        "Practical_warm_amber",
+        "SPAWN_green_4CFFA9_practical"
+      ],
+      "color": "#4CFFA9",
+      "pointIntensityScale": 0.58
+    }
+  },
   "lights": [
     {
       "id": "grain-warm-workbench",

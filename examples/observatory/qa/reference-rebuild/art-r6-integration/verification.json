@@ -1,0 +1,45 @@
+{
+  "format": "spawn-reference-art-verification/v1",
+  "renderInputDigest": "bb9ccee90f507d7ed602593700f8b85299444610c08c6217d9f3f818b017647e",
+  "browserInputDigest": "40ab12f98c42e03c88cb8b8304b717d7f87dac842a1b3300c2102844113a7d0e",
+  "cpuViews": {
+    "world": 64,
+    "room": 64,
+    "interior": 256,
+    "neutral": 64
+  },
+  "resolution": [
+    1920,
+    1080
+  ],
+  "renderStatus": "PASS",
+  "referenceTests": {
+    "passed": 77,
+    "failed": 0
+  },
+  "artSourceTests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "deliveryCheck": "PASS",
+  "diffCheck": "PASS",
+  "logs": [
+    {
+      "path": "reference-tests.log.gz",
+      "sha256": "4322a8a53c6c52e6c022f55461353354713a7bc49c28a7dbc90fc61b6eaf5e2b"
+    },
+    {
+      "path": "art-source-tests.log.gz",
+      "sha256": "c5b3172e6b2e4971322b5d14e25895c523369ca60db6dd81b0c4bde85e90aa42"
+    },
+    {
+      "path": "delivery-check.log.gz",
+      "sha256": "12c81ff65514288a2add27ecc96192e67d8af7f400b3e818863c03c955ad5274"
+    }
+  ],
+  "browserStatus": "pending",
+  "productionApproved": false,
+  "installed": false,
+  "visualStatus": "pending",
+  "scope": "Executed local source, geometry and CPU receipt checks; owner acceptance and actual browser qualification remain separate."
+}

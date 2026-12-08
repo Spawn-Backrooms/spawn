@@ -1,5 +1,6 @@
 // Copyright 2026 SPAWN. SPDX-License-Identifier: Apache-2.0
 // Immutable render inputs and separately scoped review evidence. No native authority.
+import { validateArtComposition } from './reference-art-r6.js';
 export const APPROVED_REFERENCES = Object.freeze({
   'ref-room': Object.freeze({ bytes: 157242, sha256: 'c0d0ed0a2322126fa99104f33989c542c5d4ba945687f7c781694d12bb766c79' }),
   'ref-world': Object.freeze({ bytes: 509261, sha256: 'b0f434b8804c4967f6d27c76ac888911f00e4cbe42cfbd4d03c451b4480ec78b' }),
@@ -195,6 +196,8 @@ function validateScene(scene, manifest) {
       nonnegative(light.intensity, `${light.id} intensity`); nonnegative(light.distance, `${light.id} distance`); demand(light.decay === 2, `${light.id} decay must remain two`);
     }
   }
+  if (scene.revision === 6) demand(scene.artComposition !== undefined, 'revision 6 requires its shared art composition');
+  if (scene.artComposition !== undefined) validateArtComposition(scene.artComposition, scene.instances, scene.routes);
 }
 export async function verifyScenePackage(manifest, readBytes) {
   verifyAssetManifest(manifest); demand(typeof readBytes === 'function', 'a byte reader is required');

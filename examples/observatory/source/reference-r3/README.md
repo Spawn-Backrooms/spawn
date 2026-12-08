@@ -238,6 +238,45 @@ Every completed render writes a neighboring `.receipt.json` containing its input
 
 ## Evidence and acceptance
 
+### Revision 6: mint fittings and distinct distant families
+
+Revision 6 carries the art-pass-06 review candidate, pinned to
+`cf9d22ba28093ef4081d74fa7e280e0752dd3ab3`, into the shared comparison. The retained
+candidate packet remains in `qa/reference-rebuild/art-pass-06/`; its original
+browser-only preview is historical evidence. The integrated result uses
+`art-silhouettes-r6.json` and `art_composition.py` to declare the same explicit box
+and closed-cylinder geometry for Blender and Three.js. The left hub gains uneven
+vertical service forms; the right hub gains broad low supported canopies. Named
+support surfaces replace the preview's whole-root bounding-box placement.
+
+All existing instance placements, routes, sockets, four camera specifications,
+approved images, stone texture sources, source GLBs, and original master bytes
+remain unchanged. Fifty-four unique fittings follow the existing thirty work
+routes. Browser fittings, including their shadows, follow the Work layer.
+
+Only the two named practical/status materials on authored `grain` and `kit`
+copies receive the mint presentation. Original master materials and all stone,
+wood, copper, and glass assignments retain their source identities. The six
+existing warm practical lights retain their colors at 0.58 of their original
+intensity. This changes illumination while preserving stone inputs. Browser
+mint uses an untone-mapped basic material; CPU mint uses ray-gated emission that
+does not illuminate diffuse surfaces. CPU AgX remains active, so the two paths
+require separate visual inspection rather than a pixel-parity claim.
+
+The recipe and shared geometry helper are pinned in `renderPipeline` and checked
+before and after every final render. Regenerate the scene with the composer,
+rerun all four commands above, then freeze the resulting proofs. A complete
+render receipt must include the actual art counts, fixture ownership and spill
+policy. The browser suite separately checks actual primitive positions, current
+material draws, light values and Work-layer behavior. See
+`../../qa/reference-rebuild/art-r6-integration/README.md` for the qualified source,
+images, retained diagnostics and comparison findings.
+
+This comparison remains a candidate for the family standard. It does not update
+the delivered catalog, its historical generator pins, or any library acceptance
+status. Source recipes remain editable; the retained R5 `.blend` is preserved
+and is not relabeled as a newly baked R6 master.
+
 CPU proofs and WebGL use **different render engines**. They share exact source geometry, subtree transforms, route samples and fixed cameras. Lighting integration, transparent-surface response, tone mapping, antialiasing and atmospheric implementation can differ; the Blender compositor uses depth-based quadratic mist, while the browser uses `FogExp2`. Do not describe the images as pixel-parity evidence. Actual browser captures and interactions require their own execution and receipt.
 
 The source/integrity regression suite, package CLI, existing journey/atlas/catalog browser checks, and additive reference-browser qualification have distinct scopes. Source/transport and export-structure success alone is not an executed browser pass. Read `../../qa/reference-rebuild/README.md` for the full invalidation contract and browser requirements, including genuine cached Back versus independent reload, keyboard behavior, reduced-motion portrait layout, fallback and corrupt-input refusal.

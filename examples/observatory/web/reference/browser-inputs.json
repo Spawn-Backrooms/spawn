@@ -1,6 +1,6 @@
 {
   "format": "spawn-reference-browser-inputs/v1",
-  "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+  "renderInputDigest": "627d63e40280f88d1e7481d3d2f83460cb71316ce714c828a581e08d80b9c7ac",
   "files": [
     {
       "id": "file-reference-app.js",
@@ -35,8 +35,8 @@
     {
       "id": "file-reference-integrity.js",
       "url": "reference/integrity.js",
-      "bytes": 25176,
-      "sha256": "d97c2f740c315950afce46827c10825ea55a9e0ce66da01f5d1830813c41d5c1",
+      "bytes": 25481,
+      "sha256": "498899c5b6b54246f26cc60950a8792a26c4e1678390f469854f316f26c17170",
       "mimeType": "text/javascript"
     },
     {
@@ -49,64 +49,71 @@
     {
       "id": "file-reference-proofs-interior.jpg",
       "url": "reference/proofs/interior.jpg",
-      "bytes": 641933,
-      "sha256": "1a55dfeef7e84ef38343c1252397d4ca8728e4d06e74c243b2a6767bdf342e0e",
+      "bytes": 551536,
+      "sha256": "e076f3036acc0474add84eed4173ff7fc03aee53e3f96c5a9857bad01e8d2043",
       "mimeType": "image/jpeg"
     },
     {
       "id": "file-reference-proofs-interior.receipt.json",
       "url": "reference/proofs/interior.receipt.json",
-      "bytes": 3587,
-      "sha256": "d50fed403620b4d6757cb15561b75f02d9975145dfab44eb92a55cd7bbed03c3",
+      "bytes": 37830,
+      "sha256": "33f7d7d1e2f059269bb22f12ba9c3466056496219e70da1931d3587256f3141f",
       "mimeType": "application/json"
     },
     {
       "id": "file-reference-proofs-neutral.jpg",
       "url": "reference/proofs/neutral.jpg",
-      "bytes": 322911,
-      "sha256": "343be9be891a525dff0dea9b8abcc8815743b1ded45cc585e233682848cb081e",
+      "bytes": 317910,
+      "sha256": "1b035f9563770447c566a2b4447df9113c5ba7fe58045375603258609e336d66",
       "mimeType": "image/jpeg"
     },
     {
       "id": "file-reference-proofs-neutral.receipt.json",
       "url": "reference/proofs/neutral.receipt.json",
-      "bytes": 3593,
-      "sha256": "bbd5c35d3d3fcebf5b519469607706f56e606a70c2c990567e26f63d1ad537d3",
+      "bytes": 37836,
+      "sha256": "e2a4b5869f808add299847bb654eb5d50be3479e472cb872aaa2f36287946a43",
       "mimeType": "application/json"
     },
     {
       "id": "file-reference-proofs-room.jpg",
       "url": "reference/proofs/room.jpg",
-      "bytes": 358838,
-      "sha256": "e86613772284824e6657fe061b1bc30fa2b752e6ae12a0dff47c5be87bc1f58f",
+      "bytes": 351622,
+      "sha256": "054deb74c597bc3b2a490c91d508562fdd2ca4adb23dbd91dc80a0e8367f22eb",
       "mimeType": "image/jpeg"
     },
     {
       "id": "file-reference-proofs-room.receipt.json",
       "url": "reference/proofs/room.receipt.json",
-      "bytes": 2061,
-      "sha256": "278dd22de64123fb4af677d8aef38faaf04481aa90a034e1085a448eb75f5f93",
+      "bytes": 36304,
+      "sha256": "8a72964f62a4c34cd1de08b0f595c4c32f2e3e65707c6648a8050ca429ed1c86",
       "mimeType": "application/json"
     },
     {
       "id": "file-reference-proofs-world.jpg",
       "url": "reference/proofs/world.jpg",
-      "bytes": 332815,
-      "sha256": "5a6b5e9cf2c54469ba30040375358d907fc69393902b08f3f042d8fe837561ad",
+      "bytes": 327572,
+      "sha256": "e9942de8ea3a6d102b1885a413d818fb6a66f23fc25d3d65095196081beb8420",
       "mimeType": "image/jpeg"
     },
     {
       "id": "file-reference-proofs-world.receipt.json",
       "url": "reference/proofs/world.receipt.json",
-      "bytes": 2063,
-      "sha256": "69cebf16ca8f39014925a6e6b483cceb993e5d36f3e980d87f5ff4792cf5f8af",
+      "bytes": 36306,
+      "sha256": "8926250d819c7c1ef7c0a94c169d0f17a2bb4aba43631dc54bec703a67a76d2e",
       "mimeType": "application/json"
+    },
+    {
+      "id": "file-reference-reference-art-r6.js",
+      "url": "reference/reference-art-r6.js",
+      "bytes": 15554,
+      "sha256": "645a51efa0d2cc63bf301b7394df9e0cc9d639c2032b08b2537c64eff552408a",
+      "mimeType": "text/javascript"
     },
     {
       "id": "file-reference-review-images.json",
       "url": "reference/review-images.json",
-      "bytes": 2938,
-      "sha256": "5ee4477ec4cdba721a5d8a83145a231463d36f8d1c9ba18960a7471d488068f5",
+      "bytes": 2942,
+      "sha256": "7b3fa30a1aa9c2fc27a6984418bf4a8c85daf1365b65526a1756ced5e7a20f13",
       "mimeType": "application/json"
     },
     {
@@ -119,8 +126,8 @@
     {
       "id": "file-reference-scene.js",
       "url": "reference/scene.js",
-      "bytes": 32649,
-      "sha256": "d70e4b9a033f4466004e12deed681aa5a12ed3af3fa35f4216cb4931532791dd",
+      "bytes": 33633,
+      "sha256": "09bc5c6b6df4b6524497a6e22d19d127317a6e92ffa34b509e867d9c5615f5ae",
       "mimeType": "text/javascript"
     },
     {
