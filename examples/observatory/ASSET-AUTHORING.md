@@ -9,16 +9,16 @@ The additional 40-model candidate cohort uses its own recipes in `authoring/cata
 
 ## Rebuild the candidate catalog
 
-The candidate builder also uses Blender 4.3.2. Supply an absolute script path if the local Blender launcher requires one:
+The supported catalog pipeline uses the retained Blender 4.3.2 generator in a fresh staging directory, validates the complete result independently, and publishes one new versioned bundle. Run from this package directory; the destination's parent must already exist outside the checkout:
 
 ```sh
-blender --background --factory-startup --python-exit-code 1 \
-  --python "$(pwd)/authoring/catalog_work/build_catalog.py" \
-  -- --out /tmp/observatory-catalog-candidate --render --width 512 --samples 16
-node scripts/check-catalog-assets.mjs --directory /tmp/observatory-catalog-candidate
+python3 authoring/catalog_pipeline/run_catalog.py \
+  --out /tmp/observatory-catalog-qualified-v1 --save-blend editable
 ```
 
-The command builds 37 exact source catalog identities and three explicit derivatives at three detail levels. Every GLB is measured after export. The builder pins its CSV, derivative definition, recipes and supplied font, rejects changed inputs, and renders proofs only after reimporting the exported LOD0. `--asset SOURCE_ID` supports bounded probes; incomplete runs write `catalog.partial.json` and cannot masquerade as the full cohort. The committed proof set additionally retains front/right/back views for eight reference-gap candidates.
+The command builds 37 exact source catalog identities and three explicit derivatives at three detail levels, plus editable LOD0 files. Every GLB is measured after export and independently checked before publication. The wrapper preserves and verifies the delivered catalog's CSV, derivative, recipe and font pins. Use a new output version for each attempt: occupied destinations are never replaced. `--asset SOURCE_ID` supports bounded probes that remain explicitly partial and unpromoted in fresh staging. This command does not render proofs; add `--render --width 512 --samples 16` for fresh CPU proofs after reimporting each exported LOD0. The committed proof set additionally retains front/right/back views for eight reference-gap candidates.
+
+See [the staged pipeline guide](authoring/catalog_pipeline/README.md) for receipts, failure recovery, atomic publication, editable-output protection and reproduction commands. The unchanged raw generator is retained as a pinned historical recipe; direct invocation does not provide these guarantees and can retain a stale complete manifest in a reused output directory.
 
 Geometry is static and uncompressed, with embedded buffers and explicit material factors. All model identities, root names and attachment nodes remain visible in source. No imported pack gate label grants production approval. The builder removes and counts genuinely zero-area font triangles; the independent reader rechecks actual binary positions and indices. A complete pass does not claim animated rig behavior, texture codec delivery or native installation.
 
