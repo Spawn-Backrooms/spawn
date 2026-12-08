@@ -1,0 +1,138 @@
+{
+  "format": "observatory-texture-ci/v1",
+  "sourceHead": "253d095bf4f479b706fbe190f880b7277c4a47b0",
+  "status": "PASS",
+  "passedJobs": 18,
+  "failedJobs": 0,
+  "workflows": [
+    {
+      "id": 47980311466,
+      "name": "observatory",
+      "url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47980311466",
+      "jobs": [
+        {
+          "id": 147187750051,
+          "name": "delivery",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 147187750397,
+          "name": "catalog-browser",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 147187750403,
+          "name": "reference-browser",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 147187750448,
+          "name": "texture-specimen",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 147187750502,
+          "name": "journey-browser",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 147187750626,
+          "name": "atlas-browser",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 47980311543,
+      "name": "checks",
+      "url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47980311543",
+      "jobs": [
+        {
+          "id": 147187750421,
+          "name": "backroom-runtime",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 147187750753,
+          "name": "mods",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 147187750813,
+          "name": "spawn-token",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 147187750818,
+          "name": "clipper",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 147187750830,
+          "name": "workbench-export",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 147187750849,
+          "name": "backrooms",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 147187750850,
+          "name": "q01",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 147187750879,
+          "name": "protocol",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 147187750933,
+          "name": "connectors",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 147187750969,
+          "name": "signal-below",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 147187751016,
+          "name": "knowledge-release-preview",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 47980311470,
+      "name": "dco",
+      "url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47980311470",
+      "jobs": [
+        {
+          "id": 147187749535,
+          "name": "sign-off",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}
