@@ -16,7 +16,12 @@ const modelSchema = z
       tokenizer: z.string().optional(),
     }),
     pricing: z.record(z.string(), z.unknown()),
-    supported_parameters: z.array(z.string()),
+    supported_parameters: z
+      .array(z.string())
+      .refine(
+        (params) => new Set(params).size === params.length,
+        { message: "Duplicate supported_parameters entry" },
+      ),
   })
   .superRefine((model, context) => {
     if (
