@@ -411,7 +411,7 @@ test('oversized evidence, malformed JSON and invalid UTF-8 cannot produce a prev
   await data.add('build', 'build', { restored: true });
   await data.add('buyer-consent-0', 'consent', Buffer.from('{'));
   await assert.rejects(data.inspect(), /invalid_json/);
-  await data.add('buyer-consent-0', 'consent', Buffer.from([0xff])));
+  await data.add('buyer-consent-0', 'consent', Buffer.from([0xff]));
   await assert.rejects(data.inspect(), /invalid_json/);
 });
 
