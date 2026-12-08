@@ -36,6 +36,10 @@ jobs:
           node-version: 24
       # Includes source/coverage drift, world contracts, ownership, creative fixtures and geometry checks before installation.
       # Supplied Rust/WebGPU scaffolds are retained as reference source, not executed by this workflow.
+      - name: Check staged catalog publication and failure recovery
+        run: python3 -m unittest discover -s authoring/catalog_pipeline -p 'test_*.py' -v
+      - name: Check independent staged catalog validation
+        run: node --test authoring/catalog_pipeline/*.test.mjs
       - run: npm run check
       - run: npm ci --ignore-scripts
       - run: npm run vendor:check
