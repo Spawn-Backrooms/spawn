@@ -8,7 +8,7 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "types": ["node"],
-    "lib": ["ES2022", "DOM"]
+    "lib": ["ES2022", "DOM", "ES2024.String"]
   },
   "include": ["spawn-backend/src/**/*.ts", "spawn-backend/tests/**/*.ts", "src/**/*.ts"]
 }

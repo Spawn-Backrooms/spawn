@@ -94,6 +94,32 @@ describe("AgentConversationStore clean() control-character gate", () => {
     );
   });
 
+  it("rejects invisible directional marks in a sent message body", () => {
+    const store = makeStore();
+    const opened = openConversation(store);
+    expectSecretBlocked(() =>
+      store.send(alice, {
+        conversation_id: opened.conversation_id,
+        idempotency_key: "msg-lrm",
+        body: "a\u200eb",
+      }),
+    );
+    expectSecretBlocked(() =>
+      store.send(alice, {
+        conversation_id: opened.conversation_id,
+        idempotency_key: "msg-rlm",
+        body: "a\u200fb",
+      }),
+    );
+    expectSecretBlocked(() =>
+      store.send(alice, {
+        conversation_id: opened.conversation_id,
+        idempotency_key: "msg-alm",
+        body: "a\u061cb",
+      }),
+    );
+  });
+
   it("rejects a lone surrogate in a sent message body", () => {
     const store = makeStore();
     const opened = openConversation(store);
