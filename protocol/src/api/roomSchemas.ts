@@ -368,7 +368,19 @@ export const workflow = z.object({
       error_code: s.nullable(),
     }),
   ),
-  artifact_ids: z.array(id),
+  artifact_ids: z.array(id).superRefine((items, ctx) => {
+    const seen = new Set<string>();
+    for (let i = 0; i < items.length; i++) {
+      if (seen.has(items[i]!)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [i],
+          message: "Duplicate artifact_id in workflow artifact_ids",
+        });
+      }
+      seen.add(items[i]!);
+    }
+  }),
   execution: execution.nullable(),
   reason: s.nullable(),
   created_at: s,
