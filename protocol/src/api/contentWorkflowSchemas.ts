@@ -270,7 +270,22 @@ export const comfyGraphInspection = z
           })
           .strict(),
       )
-      .max(CONTENT_WORKFLOW_LIMITS.graphIssues),
+      .max(CONTENT_WORKFLOW_LIMITS.graphIssues)
+      .refine(
+        (issues) =>
+          new Set(
+            issues.map((entry) =>
+              JSON.stringify([
+                entry.severity,
+                entry.code,
+                entry.node_id ?? null,
+                entry.input ?? null,
+                entry.message,
+              ]),
+            ),
+          ).size === issues.length,
+        { message: "Duplicate issue entry in comfyGraphInspection" },
+      ),
     limitations: z
       .array(z.string().max(500))
       .min(1)

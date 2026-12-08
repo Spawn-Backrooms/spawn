@@ -346,6 +346,7 @@ export function inspectComfyGraph(text: string): ComfyGraphInspection {
             severity: "error",
             code: "INVALID_INPUT_NAME",
             node_id: nodeId,
+            input,
             message: "Input names must not be empty.",
           });
           continue;
