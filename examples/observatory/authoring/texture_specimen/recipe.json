@@ -1,0 +1,71 @@
+{
+  "format": "observatory-procedural-textures/v1",
+  "sourceAssetId": "backroom_01_workshop",
+  "baseCommit": "3843247160cd7261312b5dc03348876e47fa60f1",
+  "width": 256,
+  "height": 256,
+  "seed": 810,
+  "license": "Apache-2.0",
+  "palette": {
+    "green": "#4CFFA9",
+    "copperEmissive": false
+  },
+  "sets": [
+    {
+      "id": "concrete",
+      "baseColor": "#909090",
+      "roughness": 0.78,
+      "metallic": 0.0,
+      "normalStrength": 0.2,
+      "grain": 0.08
+    },
+    {
+      "id": "copper",
+      "baseColor": "#B87333",
+      "roughness": 0.32,
+      "metallic": 0.95,
+      "normalStrength": 0.12,
+      "grain": 0.045
+    },
+    {
+      "id": "green",
+      "baseColor": "#4CFFA9",
+      "roughness": 0.36,
+      "metallic": 0.05,
+      "normalStrength": 0.08,
+      "grain": 0.0,
+      "emissive": true
+    },
+    {
+      "id": "panel",
+      "baseColor": "#222A26",
+      "roughness": 0.44,
+      "metallic": 0.0,
+      "normalStrength": 0.06,
+      "grain": 0.035,
+      "emissive": true
+    }
+  ],
+  "channels": {
+    "baseColor": "sRGB RGB; straight alpha. Panel alpha thirds 0/128/255 are exercised by separate MASK/BLEND coupons; the workshop remains OPAQUE.",
+    "normal": "Linear tangent-space OpenGL +Y XYZ in RGB; A=255. No XY repacking or shader Z reconstruction.",
+    "orm": "Linear R=ambient occlusion, G=roughness, B=metallic; A=255.",
+    "emissive": "sRGB RGB; A=255. Only green and panel have emissive maps. Copper has no emission."
+  },
+  "acceptance": {
+    "textureRgbRmseMax": 4,
+    "textureRgbMaxAbsolute": 32,
+    "textureAlphaMaeMax": 1,
+    "textureAlphaMaxAbsolute": 4,
+    "renderRgbRmseMax": 5,
+    "renderRgbMaxAbsolute": 64,
+    "renderForegroundFractionMin": 0.01,
+    "distances": [
+      1,
+      1.6
+    ],
+    "measurement": "8-bit code values; format-derived upload bytes, not driver VRAM",
+    "mipMeanMaxAbsolute": 3,
+    "constantMipMaxAbsolute": 1
+  }
+}

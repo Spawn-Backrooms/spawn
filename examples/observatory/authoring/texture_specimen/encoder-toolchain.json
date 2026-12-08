@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "name": "KTX-Software",
+  "version": "4.4.2",
+  "versionOutput": "ktx version: v4.4.2",
+  "release": "https://github.com/KhronosGroup/KTX-Software/releases/tag/v4.4.2",
+  "platform": "linux-x86_64",
+  "archive": {
+    "name": "KTX-Software-4.4.2-Linux-x86_64.tar.bz2",
+    "url": "https://github.com/KhronosGroup/KTX-Software/releases/download/v4.4.2/KTX-Software-4.4.2-Linux-x86_64.tar.bz2",
+    "bytes": 7030325,
+    "sha256": "a8781bad05f9624edbf910b7f258cd0a4ba7d3e63b49ecc0a0ab440bf6a0a245",
+    "digestSource": "https://api.github.com/repos/KhronosGroup/KTX-Software/releases/tags/v4.4.2",
+    "directory": "KTX-Software-4.4.2-Linux-x86_64"
+  },
+  "executable": {
+    "path": "bin/ktx",
+    "bytes": 2489680,
+    "sha256": "2028e023a18e827e66362a9e184052f40192566b10f92655a337e2eb8ea0829b"
+  },
+  "libraries": [
+    {
+      "path": "lib/libktx.so.4.4.2",
+      "loaderPath": "lib/libktx.so.4",
+      "bytes": 3409648,
+      "sha256": "0792dd32ce7d2a101d614a3d1dc1f2b4297869d9cab5d7f0bb4fee304c4c9bcc"
+    }
+  ],
+  "canonicalCreateArguments": {
+    "common": [
+      "create",
+      "--encode",
+      "uastc",
+      "--uastc-quality",
+      "4",
+      "--zstd",
+      "18",
+      "--threads",
+      "1",
+      "--generate-mipmap",
+      "--mipmap-filter",
+      "box",
+      "--mipmap-wrap",
+      "wrap",
+      "--assign-texcoord-origin",
+      "top-left"
+    ],
+    "color": [
+      "--format",
+      "R8G8B8A8_SRGB",
+      "--assign-tf",
+      "srgb",
+      "--assign-primaries",
+      "bt709"
+    ],
+    "data": [
+      "--format",
+      "R8G8B8A8_UNORM",
+      "--assign-tf",
+      "linear",
+      "--assign-primaries",
+      "none"
+    ],
+    "normalAdditional": [
+      "--normalize"
+    ],
+    "operands": [
+      "SOURCE.png",
+      "DESTINATION.ktx2"
+    ]
+  },
+  "validationArguments": [
+    "validate",
+    "--gltf-basisu",
+    "--warnings-as-errors",
+    "--format",
+    "json",
+    "DESTINATION.ktx2"
+  ],
+  "extractionArguments": [
+    "extract",
+    "--transcode",
+    "rgba8",
+    "--level",
+    "all",
+    "DESTINATION.ktx2",
+    "OUTPUT_DIRECTORY"
+  ],
+  "profile": {
+    "dimensions": [
+      256,
+      256
+    ],
+    "levels": 9,
+    "codec": "UASTC LDR 4x4",
+    "supercompression": "Zstandard, level 18",
+    "rdo": false,
+    "mipmapWrap": "wrap matches the specimen's REPEAT sampler",
+    "orientation": "rd (top-left)",
+    "colorDfd": {
+      "primaries": 1,
+      "transferFunction": 2
+    },
+    "dataDfd": {
+      "primaries": 0,
+      "transferFunction": 1
+    },
+    "alpha": "Straight alpha. No premultiplication; alpha is linear coverage even in sRGB color images.",
+    "normal": "RGB XYZ tangent-space normal. Normalize input vectors; do not use --normal-mode, which repacks channels for a different shader convention.",
+    "mipmapFilter": "box, chosen after a lossless filter probe reproduced the source linear-light average while Lanczos4 biased sharp emissive coverage"
+  },
+  "reproduction": {
+    "bootstrap": "python authoring/texture_specimen/bootstrap-encoder.py --directory /ABSOLUTE/SCRATCH/texture-tools",
+    "checkDecoder": "node authoring/texture_specimen/vendor-decoder.mjs --check",
+    "environment": "The release executable uses its packaged libktx and the host's libc, libstdc++, libm and libgcc. Preserve the actual platform and command arguments in build evidence.",
+    "qualification": "Single-threaded UASTC without RDO reduces avoidable variation. Byte-identical output across operating systems or CPU architectures is not promised."
+  },
+  "selectionReason": "KTX-Software 4.4.2 fixes the earlier ktx create sRGB mip resampling bug. The specimen uses the unified ktx CLI with explicit color interpretation and complete offline mip chains."
+}

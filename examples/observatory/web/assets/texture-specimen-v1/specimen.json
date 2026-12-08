@@ -1,0 +1,3427 @@
+{
+  "format": "observatory-texture-specimen/v1",
+  "profile": "isolated-texture-v1",
+  "status": "candidate",
+  "productionApproved": false,
+  "installed": false,
+  "source": {
+    "assetId": "catalog-v1/backroom_01_workshop",
+    "sourceAssetId": "backroom_01_workshop",
+    "baseCommit": "3843247160cd7261312b5dc03348876e47fa60f1",
+    "catalog": {
+      "uri": "../catalog-v1/catalog.json",
+      "bytes": 178058,
+      "sha256": "3f3127642b0c004790f18978bf48c76621b128529eef6709276957551149ebbf"
+    },
+    "blender": "4.3.2",
+    "three": "0.180.0"
+  },
+  "palette": {
+    "green": "#4CFFA9",
+    "copperEmissive": false
+  },
+  "textures": [
+    {
+      "id": "concrete.baseColor",
+      "set": "concrete",
+      "role": "baseColor",
+      "colorSpace": "srgb",
+      "width": 256,
+      "height": 256,
+      "mipLevels": 9,
+      "png": {
+        "uri": "textures/png/concrete-baseColor.png",
+        "bytes": 46415,
+        "sha256": "e4814304a6e490e5c6b3b00da7e1c34a816fe5429b9af8ee8b27686f54e4f188"
+      },
+      "ktx2": {
+        "uri": "textures/ktx2/concrete-baseColor.ktx2",
+        "bytes": 60209,
+        "sha256": "5ac3b6f64e5d2475bd002a35cc2cfe5202d2a9a395832d692f3f29d804799b22"
+      }
+    },
+    {
+      "id": "concrete.normal",
+      "set": "concrete",
+      "role": "normal",
+      "colorSpace": "linear",
+      "width": 256,
+      "height": 256,
+      "mipLevels": 9,
+      "png": {
+        "uri": "textures/png/concrete-normal.png",
+        "bytes": 11084,
+        "sha256": "921fdb8fbe7945bf135ab6f1f2a5b2cc412315b949fdc487002a54478add7c02"
+      },
+      "ktx2": {
+        "uri": "textures/ktx2/concrete-normal.ktx2",
+        "bytes": 4339,
+        "sha256": "f4ab651b32df67b562c2b55b336fad6cb1d00c7940aad3ee2489275ec880e95c"
+      }
+    },
+    {
+      "id": "concrete.orm",
+      "set": "concrete",
+      "role": "orm",
+      "colorSpace": "linear",
+      "width": 256,
+      "height": 256,
+      "mipLevels": 9,
+      "png": {
+        "uri": "textures/png/concrete-orm.png",
+        "bytes": 21079,
+        "sha256": "59cc2857d8ee02b866d6e756816920320b7e66c3b137617a7f3932d9eed06a63"
+      },
+      "ktx2": {
+        "uri": "textures/ktx2/concrete-orm.ktx2",
+        "bytes": 15267,
+        "sha256": "78f1244ef1fe6d777ec460f27a180d5f3e2cab5883a574cfb618099daa386621"
+      }
+    },
+    {
+      "id": "copper.baseColor",
+      "set": "copper",
+      "role": "baseColor",
+      "colorSpace": "srgb",
+      "width": 256,
+      "height": 256,
+      "mipLevels": 9,
+      "png": {
+        "uri": "textures/png/copper-baseColor.png",
+        "bytes": 49397,
+        "sha256": "9b6990c364dfc5665808f2fe53f3fc0e661e53305af544d2afde4dbe7a0baf1b"
+      },
+      "ktx2": {
+        "uri": "textures/ktx2/copper-baseColor.ktx2",
+        "bytes": 51263,
+        "sha256": "4bbca4fa87c99c4332ad37140bbbf6eca3f0e1d293941d4711b36be9baefce16"
+      }
+    },
+    {
+      "id": "copper.normal",
+      "set": "copper",
+      "role": "normal",
+      "colorSpace": "linear",
+      "width": 256,
+      "height": 256,
+      "mipLevels": 9,
+      "png": {
+        "uri": "textures/png/copper-normal.png",
+        "bytes": 2340,
+        "sha256": "d5f3e2145a12885fda863d3b08115078ab2ab26339ec187d5712eeab9ecbb298"
+      },
+      "ktx2": {
+        "uri": "textures/ktx2/copper-normal.ktx2",
+        "bytes": 1127,
+        "sha256": "c4db8ef7e8e175faf371dbea79d2e9cefe7417d7828e9e0c250fbb217e35e4b5"
+      }
+    },
+    {
+      "id": "copper.orm",
+      "set": "copper",
+      "role": "orm",
+      "colorSpace": "linear",
+      "width": 256,
+      "height": 256,
+      "mipLevels": 9,
+      "png": {
+        "uri": "textures/png/copper-orm.png",
+        "bytes": 2919,
+        "sha256": "93c2eacbb0778d2063d9dda2171ce6bc0d1ae3430901e871e6dc13e6e4b76335"
+      },
+      "ktx2": {
+        "uri": "textures/ktx2/copper-orm.ktx2",
+        "bytes": 1955,
+        "sha256": "2fdfb68d280d41861bb2fc0fbd29c5d791858c5007d32fd335a475078ed5d04e"
+      }
+    },
+    {
+      "id": "green.baseColor",
+      "set": "green",
+      "role": "baseColor",
+      "colorSpace": "srgb",
+      "width": 256,
+      "height": 256,
+      "mipLevels": 9,
+      "png": {
+        "uri": "textures/png/green-baseColor.png",
+        "bytes": 678,
+        "sha256": "8dc15c62de5761a219faba9156e7e86a0763cf72b7323fa1f28ef4201eb6b720"
+      },
+      "ktx2": {
+        "uri": "textures/ktx2/green-baseColor.ktx2",
+        "bytes": 740,
+        "sha256": "bf391af4698a17a1a35993a660c9f728ac701f4b20efa02e49a58376c61bf6c3"
+      }
+    },
+    {
+      "id": "green.normal",
+      "set": "green",
+      "role": "normal",
+      "colorSpace": "linear",
+      "width": 256,
+      "height": 256,
+      "mipLevels": 9,
+      "png": {
+        "uri": "textures/png/green-normal.png",
+        "bytes": 6582,
+        "sha256": "7aba93777f1f0e062bb7b797619d1e9fa55e911f8dc18c9f533d8bea7559d645"
+      },
+      "ktx2": {
+        "uri": "textures/ktx2/green-normal.ktx2",
+        "bytes": 4588,
+        "sha256": "db8673371b78def3f9f94601eacaafbe49023768e8f680191617d49202276023"
+      }
+    },
+    {
+      "id": "green.orm",
+      "set": "green",
+      "role": "orm",
+      "colorSpace": "linear",
+      "width": 256,
+      "height": 256,
+      "mipLevels": 9,
+      "png": {
+        "uri": "textures/png/green-orm.png",
+        "bytes": 21191,
+        "sha256": "86f048838c1bf82e8f0661630afba07f58f3ba3a1a47bf020929bb4b869527d3"
+      },
+      "ktx2": {
+        "uri": "textures/ktx2/green-orm.ktx2",
+        "bytes": 14412,
+        "sha256": "cbdf8d0284311977bcdb50a72a6b445defdb4e02c80c2886bd3ffdf67dcfac08"
+      }
+    },
+    {
+      "id": "green.emissive",
+      "set": "green",
+      "role": "emissive",
+      "colorSpace": "srgb",
+      "width": 256,
+      "height": 256,
+      "mipLevels": 9,
+      "png": {
+        "uri": "textures/png/green-emissive.png",
+        "bytes": 678,
+        "sha256": "8dc15c62de5761a219faba9156e7e86a0763cf72b7323fa1f28ef4201eb6b720"
+      },
+      "ktx2": {
+        "uri": "textures/ktx2/green-emissive.ktx2",
+        "bytes": 740,
+        "sha256": "bf391af4698a17a1a35993a660c9f728ac701f4b20efa02e49a58376c61bf6c3"
+      }
+    },
+    {
+      "id": "panel.baseColor",
+      "set": "panel",
+      "role": "baseColor",
+      "colorSpace": "srgb",
+      "width": 256,
+      "height": 256,
+      "mipLevels": 9,
+      "png": {
+        "uri": "textures/png/panel-baseColor.png",
+        "bytes": 23246,
+        "sha256": "6da780d75de330ad8cd72b05c5a925df3909aadf1e2d46d568fc1587d1c4e249"
+      },
+      "ktx2": {
+        "uri": "textures/ktx2/panel-baseColor.ktx2",
+        "bytes": 28985,
+        "sha256": "aa1e59e7e9ac24f4e2ebe013e9ff72e62682448797c4d8c8f6db1bf183ac18fd"
+      }
+    },
+    {
+      "id": "panel.normal",
+      "set": "panel",
+      "role": "normal",
+      "colorSpace": "linear",
+      "width": 256,
+      "height": 256,
+      "mipLevels": 9,
+      "png": {
+        "uri": "textures/png/panel-normal.png",
+        "bytes": 3962,
+        "sha256": "316c8ec52c36dde17e306fcb8f5d64a2b1db135ba1ed24377a4aa4fa5f50c4a4"
+      },
+      "ktx2": {
+        "uri": "textures/ktx2/panel-normal.ktx2",
+        "bytes": 3797,
+        "sha256": "a9235f2fcc5422e97f813f51eac8969ad63c975c1fd13a178297ec72265b266a"
+      }
+    },
+    {
+      "id": "panel.orm",
+      "set": "panel",
+      "role": "orm",
+      "colorSpace": "linear",
+      "width": 256,
+      "height": 256,
+      "mipLevels": 9,
+      "png": {
+        "uri": "textures/png/panel-orm.png",
+        "bytes": 21153,
+        "sha256": "ac1b7d4045c7e82d276278b15e81e1bfbccc7fd007316b28a32fb0100d48bbfa"
+      },
+      "ktx2": {
+        "uri": "textures/ktx2/panel-orm.ktx2",
+        "bytes": 14703,
+        "sha256": "c1d6a08f37ee679362cb6f37aa0f5dc3fb73f3e0ca8013002c4e16d43e80a81d"
+      }
+    },
+    {
+      "id": "panel.emissive",
+      "set": "panel",
+      "role": "emissive",
+      "colorSpace": "srgb",
+      "width": 256,
+      "height": 256,
+      "mipLevels": 9,
+      "png": {
+        "uri": "textures/png/panel-emissive.png",
+        "bytes": 1390,
+        "sha256": "d007d6d48cd7380024462f660487d9eec81a1b445c24be53cfc3f1b2509cf642"
+      },
+      "ktx2": {
+        "uri": "textures/ktx2/panel-emissive.ktx2",
+        "bytes": 980,
+        "sha256": "e184128bfcf8ddecdf9acf64886df3d552a63a43009ca3ea8baf17cdc811540d"
+      }
+    }
+  ],
+  "lods": [
+    {
+      "level": 0,
+      "source": {
+        "uri": "../catalog-v1/backroom_01_workshop/lod0.glb",
+        "bytes": 1050152,
+        "sha256": "76583af6a785efd071733e607aaf22a7f27ef3d0ef5f6d69b9e1db5886312d80"
+      },
+      "variants": {
+        "png": {
+          "uri": "png-lod0.glb",
+          "bytes": 1054048,
+          "sha256": "83b40bb94d838fb1b53bb8cc5da898070c604512f1cb39cadc71a5449db0f464"
+        },
+        "ktx2": {
+          "uri": "ktx2-lod0.glb",
+          "bytes": 1054688,
+          "sha256": "ca88fd7cc6d86d7f023cf142c2141d418ee711102dc33c4d6122a0ba0aee949d"
+        }
+      },
+      "bindings": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "nodes": [
+            "Retracted_Shutter_Slat_0"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 1,
+          "primitive": 0,
+          "nodes": [
+            "Retracted_Shutter_Slat_1"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 2,
+          "primitive": 0,
+          "nodes": [
+            "Retracted_Shutter_Slat_2"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 3,
+          "primitive": 0,
+          "nodes": [
+            "Retracted_Shutter_Slat_3"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 4,
+          "primitive": 0,
+          "nodes": [
+            "Retracted_Shutter_Slat_4"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 5,
+          "primitive": 0,
+          "nodes": [
+            "Collider_Envelope"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 6,
+          "primitive": 0,
+          "nodes": [
+            "Revision_Cartridge"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 7,
+          "primitive": 0,
+          "nodes": [
+            "Receipt_Inspection_Tray"
+          ],
+          "sourceMaterial": 2,
+          "material": 9,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 8,
+          "primitive": 0,
+          "nodes": [
+            "Receipt_Tray_Insert"
+          ],
+          "sourceMaterial": 3,
+          "material": 10,
+          "textureSet": "panel",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 9,
+          "primitive": 0,
+          "nodes": [
+            "Zone_Marker_EXCHANGE"
+          ],
+          "sourceMaterial": 4,
+          "material": 4,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 10,
+          "primitive": 0,
+          "nodes": [
+            "Zone_Marker_MEMORY"
+          ],
+          "sourceMaterial": 4,
+          "material": 4,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 11,
+          "primitive": 0,
+          "nodes": [
+            "Zone_Marker_RESOURCES"
+          ],
+          "sourceMaterial": 4,
+          "material": 4,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 12,
+          "primitive": 0,
+          "nodes": [
+            "Zone_Marker_STEWARD"
+          ],
+          "sourceMaterial": 4,
+          "material": 4,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 13,
+          "primitive": 0,
+          "nodes": [
+            "Zone_Marker_WORK"
+          ],
+          "sourceMaterial": 4,
+          "material": 4,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 14,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Cabinet"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 15,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Index"
+          ],
+          "sourceMaterial": 5,
+          "material": 11,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 16,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Shelf_0"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 17,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Shelf_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 18,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Shelf_2"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 19,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Shelf_3"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 20,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Shelf_4"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 21,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Shelf_5"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 22,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Shelf_6"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 23,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Shelf_7"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 24,
+          "primitive": 0,
+          "nodes": [
+            "Archive_1_Cabinet"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 25,
+          "primitive": 0,
+          "nodes": [
+            "Archive_1_Index"
+          ],
+          "sourceMaterial": 5,
+          "material": 11,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 26,
+          "primitive": 0,
+          "nodes": [
+            "Archive_1_Shelf_0"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 27,
+          "primitive": 0,
+          "nodes": [
+            "Archive_1_Shelf_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 28,
+          "primitive": 0,
+          "nodes": [
+            "Archive_1_Shelf_2"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 29,
+          "primitive": 0,
+          "nodes": [
+            "Archive_1_Shelf_3"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 30,
+          "primitive": 0,
+          "nodes": [
+            "Archive_1_Shelf_4"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 31,
+          "primitive": 0,
+          "nodes": [
+            "Archive_1_Shelf_5"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 32,
+          "primitive": 0,
+          "nodes": [
+            "Archive_1_Shelf_6"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 33,
+          "primitive": 0,
+          "nodes": [
+            "Archive_1_Shelf_7"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 34,
+          "primitive": 0,
+          "nodes": [
+            "Archive_2_Cabinet"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 35,
+          "primitive": 0,
+          "nodes": [
+            "Archive_2_Index"
+          ],
+          "sourceMaterial": 5,
+          "material": 11,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 36,
+          "primitive": 0,
+          "nodes": [
+            "Archive_2_Shelf_0"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 37,
+          "primitive": 0,
+          "nodes": [
+            "Archive_2_Shelf_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 38,
+          "primitive": 0,
+          "nodes": [
+            "Archive_2_Shelf_2"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 39,
+          "primitive": 0,
+          "nodes": [
+            "Archive_2_Shelf_3"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 40,
+          "primitive": 0,
+          "nodes": [
+            "Archive_2_Shelf_4"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 41,
+          "primitive": 0,
+          "nodes": [
+            "Archive_2_Shelf_5"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 42,
+          "primitive": 0,
+          "nodes": [
+            "Archive_2_Shelf_6"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 43,
+          "primitive": 0,
+          "nodes": [
+            "Archive_2_Shelf_7"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 44,
+          "primitive": 0,
+          "nodes": [
+            "Method_Cartridge_Socket"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 45,
+          "primitive": 0,
+          "nodes": [
+            "Resource_Capacity_Column_0"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 46,
+          "primitive": 0,
+          "nodes": [
+            "Resource_Capacity_Column_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 47,
+          "primitive": 0,
+          "nodes": [
+            "Resource_Service_Cabinet"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 48,
+          "primitive": 0,
+          "nodes": [
+            "Steward_Review_Console_Display"
+          ],
+          "sourceMaterial": 3,
+          "material": 10,
+          "textureSet": "panel",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 49,
+          "primitive": 0,
+          "nodes": [
+            "Steward_Review_Console_Key_0"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 50,
+          "primitive": 0,
+          "nodes": [
+            "Steward_Review_Console_Key_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 51,
+          "primitive": 0,
+          "nodes": [
+            "Steward_Review_Console_Key_2"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 52,
+          "primitive": 0,
+          "nodes": [
+            "Steward_Review_Console_Pedestal_-1"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 53,
+          "primitive": 0,
+          "nodes": [
+            "Steward_Review_Console_Pedestal_1"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 54,
+          "primitive": 0,
+          "nodes": [
+            "Steward_Review_Console_Surface"
+          ],
+          "sourceMaterial": 2,
+          "material": 9,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 55,
+          "primitive": 0,
+          "nodes": [
+            "Fabrication_Workbench_Pedestal_-1"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 56,
+          "primitive": 0,
+          "nodes": [
+            "Fabrication_Workbench_Pedestal_1"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 57,
+          "primitive": 0,
+          "nodes": [
+            "Fabrication_Workbench_Surface"
+          ],
+          "sourceMaterial": 2,
+          "material": 9,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 58,
+          "primitive": 0,
+          "nodes": [
+            "Overhead_Work_Ring"
+          ],
+          "sourceMaterial": 5,
+          "material": 11,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 59,
+          "primitive": 0,
+          "nodes": [
+            "Ring_Suspension_-1"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 60,
+          "primitive": 0,
+          "nodes": [
+            "Ring_Suspension_1"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 61,
+          "primitive": 0,
+          "nodes": [
+            "Workbench_Jig_0"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 62,
+          "primitive": 0,
+          "nodes": [
+            "Workbench_Jig_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 63,
+          "primitive": 0,
+          "nodes": [
+            "Workbench_Jig_2"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 64,
+          "primitive": 0,
+          "nodes": [
+            "Workbench_Jig_3"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 65,
+          "primitive": 0,
+          "nodes": [
+            "Buttress_-1"
+          ],
+          "sourceMaterial": 2,
+          "material": 2,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 66,
+          "primitive": 0,
+          "nodes": [
+            "Buttress_1"
+          ],
+          "sourceMaterial": 2,
+          "material": 2,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 67,
+          "primitive": 0,
+          "nodes": [
+            "Copper_Edge_-1"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 68,
+          "primitive": 0,
+          "nodes": [
+            "Copper_Edge_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 69,
+          "primitive": 0,
+          "nodes": [
+            "ECON_Header"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 70,
+          "primitive": 0,
+          "nodes": [
+            "ECON_Label"
+          ],
+          "sourceMaterial": 6,
+          "material": 6,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 71,
+          "primitive": 0,
+          "nodes": [
+            "ECON_Separated_Conduit_0"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 72,
+          "primitive": 0,
+          "nodes": [
+            "ECON_Separated_Conduit_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 73,
+          "primitive": 0,
+          "nodes": [
+            "ECON_Separated_Conduit_2"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 74,
+          "primitive": 0,
+          "nodes": [
+            "Floor_Joint_-1"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 75,
+          "primitive": 0,
+          "nodes": [
+            "Floor_Joint_-2"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 76,
+          "primitive": 0,
+          "nodes": [
+            "Floor_Joint_0"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 77,
+          "primitive": 0,
+          "nodes": [
+            "Floor_Joint_1"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 78,
+          "primitive": 0,
+          "nodes": [
+            "Floor_Joint_2"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 79,
+          "primitive": 0,
+          "nodes": [
+            "Floor_Stone"
+          ],
+          "sourceMaterial": 2,
+          "material": 9,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 80,
+          "primitive": 0,
+          "nodes": [
+            "Foundation_Chamfered"
+          ],
+          "sourceMaterial": 0,
+          "material": 0,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 81,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Crown_Base"
+          ],
+          "sourceMaterial": 2,
+          "material": 9,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 82,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Label"
+          ],
+          "sourceMaterial": 6,
+          "material": 6,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 83,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Lockout_Pin_0"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 84,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Lockout_Pin_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 85,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Lockout_Pin_2"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 86,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Nameplate"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 87,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Optic"
+          ],
+          "sourceMaterial": 5,
+          "material": 11,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 88,
+          "primitive": 0,
+          "nodes": [
+            "Identity_Lettering"
+          ],
+          "sourceMaterial": 6,
+          "material": 6,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 89,
+          "primitive": 0,
+          "nodes": [
+            "Identity_Plate"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 90,
+          "primitive": 0,
+          "nodes": [
+            "IN_Frame_-0.35"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 91,
+          "primitive": 0,
+          "nodes": [
+            "IN_Frame_0.35"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 92,
+          "primitive": 0,
+          "nodes": [
+            "IN_Label"
+          ],
+          "sourceMaterial": 6,
+          "material": 6,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 93,
+          "primitive": 0,
+          "nodes": [
+            "IN_Mount"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 94,
+          "primitive": 0,
+          "nodes": [
+            "IN_Nameplate"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 95,
+          "primitive": 0,
+          "nodes": [
+            "IN_Optic"
+          ],
+          "sourceMaterial": 5,
+          "material": 11,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 96,
+          "primitive": 0,
+          "nodes": [
+            "IN_Rail"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 97,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Frame_-0.35"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 98,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Frame_0.35"
+          ],
+          "sourceMaterial": 1,
+          "material": 8,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 99,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Label"
+          ],
+          "sourceMaterial": 6,
+          "material": 6,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 100,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Mount"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 101,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Nameplate"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 102,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Optic"
+          ],
+          "sourceMaterial": 5,
+          "material": 11,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 103,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Rail"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 104,
+          "primitive": 0,
+          "nodes": [
+            "Rear_Alignment_Light"
+          ],
+          "sourceMaterial": 5,
+          "material": 11,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 105,
+          "primitive": 0,
+          "nodes": [
+            "Rear_Plate"
+          ],
+          "sourceMaterial": 2,
+          "material": 9,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 106,
+          "primitive": 0,
+          "nodes": [
+            "Roof_Front_Header"
+          ],
+          "sourceMaterial": 2,
+          "material": 9,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 107,
+          "primitive": 0,
+          "nodes": [
+            "Roof_Rail_-1"
+          ],
+          "sourceMaterial": 2,
+          "material": 9,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 108,
+          "primitive": 0,
+          "nodes": [
+            "Roof_Rail_1"
+          ],
+          "sourceMaterial": 2,
+          "material": 9,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 109,
+          "primitive": 0,
+          "nodes": [
+            "Roof_Rear"
+          ],
+          "sourceMaterial": 2,
+          "material": 9,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 110,
+          "primitive": 0,
+          "nodes": [
+            "Side_Infill_-1"
+          ],
+          "sourceMaterial": 2,
+          "material": 9,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 111,
+          "primitive": 0,
+          "nodes": [
+            "Side_Infill_1"
+          ],
+          "sourceMaterial": 2,
+          "material": 9,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 112,
+          "primitive": 0,
+          "nodes": [
+            "Vent_-1_0"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 113,
+          "primitive": 0,
+          "nodes": [
+            "Vent_-1_1"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 114,
+          "primitive": 0,
+          "nodes": [
+            "Vent_-1_2"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 115,
+          "primitive": 0,
+          "nodes": [
+            "Vent_-1_3"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 116,
+          "primitive": 0,
+          "nodes": [
+            "Vent_1_0"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 117,
+          "primitive": 0,
+          "nodes": [
+            "Vent_1_1"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 118,
+          "primitive": 0,
+          "nodes": [
+            "Vent_1_2"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 119,
+          "primitive": 0,
+          "nodes": [
+            "Vent_1_3"
+          ],
+          "sourceMaterial": 0,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        }
+      ]
+    },
+    {
+      "level": 1,
+      "source": {
+        "uri": "../catalog-v1/backroom_01_workshop/lod1.glb",
+        "bytes": 373700,
+        "sha256": "409027d92d46cc3aa8c1a87b5f4c5c8ec3e0a89454153f548380baa5ea6dd77e"
+      },
+      "variants": {
+        "png": {
+          "uri": "png-lod1.glb",
+          "bytes": 377592,
+          "sha256": "14c2449fe72e616a0cfc2eb5902476071caa0c6cb303a69269c845a5a9437de3"
+        },
+        "ktx2": {
+          "uri": "ktx2-lod1.glb",
+          "bytes": 378232,
+          "sha256": "03925a99facc23337af8df86084c945d7722a6bc6e741ac64581e537fb64d5da"
+        }
+      },
+      "bindings": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "nodes": [
+            "Retracted_Shutter_Slat_0"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 1,
+          "primitive": 0,
+          "nodes": [
+            "Retracted_Shutter_Slat_1"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 2,
+          "primitive": 0,
+          "nodes": [
+            "Retracted_Shutter_Slat_2"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 3,
+          "primitive": 0,
+          "nodes": [
+            "Collider_Envelope"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 4,
+          "primitive": 0,
+          "nodes": [
+            "Revision_Cartridge"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 5,
+          "primitive": 0,
+          "nodes": [
+            "Receipt_Inspection_Tray"
+          ],
+          "sourceMaterial": 2,
+          "material": 8,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 6,
+          "primitive": 0,
+          "nodes": [
+            "Receipt_Tray_Insert"
+          ],
+          "sourceMaterial": 3,
+          "material": 9,
+          "textureSet": "panel",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 7,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Cabinet"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 8,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Index"
+          ],
+          "sourceMaterial": 4,
+          "material": 10,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 9,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Shelf_0"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 10,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Shelf_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 11,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Shelf_2"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 12,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Shelf_3"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 13,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Shelf_4"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 14,
+          "primitive": 0,
+          "nodes": [
+            "Archive_1_Cabinet"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 15,
+          "primitive": 0,
+          "nodes": [
+            "Archive_1_Index"
+          ],
+          "sourceMaterial": 4,
+          "material": 10,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 16,
+          "primitive": 0,
+          "nodes": [
+            "Archive_1_Shelf_0"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 17,
+          "primitive": 0,
+          "nodes": [
+            "Archive_1_Shelf_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 18,
+          "primitive": 0,
+          "nodes": [
+            "Archive_1_Shelf_2"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 19,
+          "primitive": 0,
+          "nodes": [
+            "Archive_1_Shelf_3"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 20,
+          "primitive": 0,
+          "nodes": [
+            "Archive_1_Shelf_4"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 21,
+          "primitive": 0,
+          "nodes": [
+            "Method_Cartridge_Socket"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 22,
+          "primitive": 0,
+          "nodes": [
+            "Resource_Capacity_Column_0"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 23,
+          "primitive": 0,
+          "nodes": [
+            "Resource_Capacity_Column_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 24,
+          "primitive": 0,
+          "nodes": [
+            "Resource_Service_Cabinet"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 25,
+          "primitive": 0,
+          "nodes": [
+            "Steward_Review_Console_Display"
+          ],
+          "sourceMaterial": 3,
+          "material": 9,
+          "textureSet": "panel",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 26,
+          "primitive": 0,
+          "nodes": [
+            "Steward_Review_Console_Key_0"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 27,
+          "primitive": 0,
+          "nodes": [
+            "Steward_Review_Console_Key_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 28,
+          "primitive": 0,
+          "nodes": [
+            "Steward_Review_Console_Key_2"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 29,
+          "primitive": 0,
+          "nodes": [
+            "Steward_Review_Console_Pedestal_-1"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 30,
+          "primitive": 0,
+          "nodes": [
+            "Steward_Review_Console_Pedestal_1"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 31,
+          "primitive": 0,
+          "nodes": [
+            "Steward_Review_Console_Surface"
+          ],
+          "sourceMaterial": 2,
+          "material": 8,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 32,
+          "primitive": 0,
+          "nodes": [
+            "Fabrication_Workbench_Pedestal_-1"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 33,
+          "primitive": 0,
+          "nodes": [
+            "Fabrication_Workbench_Pedestal_1"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 34,
+          "primitive": 0,
+          "nodes": [
+            "Fabrication_Workbench_Surface"
+          ],
+          "sourceMaterial": 2,
+          "material": 8,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 35,
+          "primitive": 0,
+          "nodes": [
+            "Overhead_Work_Ring"
+          ],
+          "sourceMaterial": 4,
+          "material": 10,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 36,
+          "primitive": 0,
+          "nodes": [
+            "Ring_Suspension_-1"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 37,
+          "primitive": 0,
+          "nodes": [
+            "Ring_Suspension_1"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 38,
+          "primitive": 0,
+          "nodes": [
+            "Workbench_Jig_0"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 39,
+          "primitive": 0,
+          "nodes": [
+            "Workbench_Jig_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 40,
+          "primitive": 0,
+          "nodes": [
+            "Workbench_Jig_2"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 41,
+          "primitive": 0,
+          "nodes": [
+            "Workbench_Jig_3"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 42,
+          "primitive": 0,
+          "nodes": [
+            "Buttress_-1"
+          ],
+          "sourceMaterial": 2,
+          "material": 2,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 43,
+          "primitive": 0,
+          "nodes": [
+            "Buttress_1"
+          ],
+          "sourceMaterial": 2,
+          "material": 2,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 44,
+          "primitive": 0,
+          "nodes": [
+            "Copper_Edge_-1"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 45,
+          "primitive": 0,
+          "nodes": [
+            "Copper_Edge_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 46,
+          "primitive": 0,
+          "nodes": [
+            "ECON_Header"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 47,
+          "primitive": 0,
+          "nodes": [
+            "ECON_Label"
+          ],
+          "sourceMaterial": 5,
+          "material": 5,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 48,
+          "primitive": 0,
+          "nodes": [
+            "ECON_Separated_Conduit_0"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 49,
+          "primitive": 0,
+          "nodes": [
+            "ECON_Separated_Conduit_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 50,
+          "primitive": 0,
+          "nodes": [
+            "ECON_Separated_Conduit_2"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 51,
+          "primitive": 0,
+          "nodes": [
+            "Floor_Joint_-1"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 52,
+          "primitive": 0,
+          "nodes": [
+            "Floor_Joint_-2"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 53,
+          "primitive": 0,
+          "nodes": [
+            "Floor_Joint_0"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 54,
+          "primitive": 0,
+          "nodes": [
+            "Floor_Joint_1"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 55,
+          "primitive": 0,
+          "nodes": [
+            "Floor_Joint_2"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 56,
+          "primitive": 0,
+          "nodes": [
+            "Floor_Stone"
+          ],
+          "sourceMaterial": 2,
+          "material": 8,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 57,
+          "primitive": 0,
+          "nodes": [
+            "Foundation_Chamfered"
+          ],
+          "sourceMaterial": 0,
+          "material": 0,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 58,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Crown_Base"
+          ],
+          "sourceMaterial": 2,
+          "material": 8,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 59,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Label"
+          ],
+          "sourceMaterial": 5,
+          "material": 5,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 60,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Lockout_Pin_0"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 61,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Lockout_Pin_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 62,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Lockout_Pin_2"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 63,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Nameplate"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 64,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Optic"
+          ],
+          "sourceMaterial": 4,
+          "material": 10,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 65,
+          "primitive": 0,
+          "nodes": [
+            "IN_Frame_-0.35"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 66,
+          "primitive": 0,
+          "nodes": [
+            "IN_Frame_0.35"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 67,
+          "primitive": 0,
+          "nodes": [
+            "IN_Label"
+          ],
+          "sourceMaterial": 5,
+          "material": 5,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 68,
+          "primitive": 0,
+          "nodes": [
+            "IN_Mount"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 69,
+          "primitive": 0,
+          "nodes": [
+            "IN_Nameplate"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 70,
+          "primitive": 0,
+          "nodes": [
+            "IN_Optic"
+          ],
+          "sourceMaterial": 4,
+          "material": 10,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 71,
+          "primitive": 0,
+          "nodes": [
+            "IN_Rail"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 72,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Frame_-0.35"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 73,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Frame_0.35"
+          ],
+          "sourceMaterial": 1,
+          "material": 7,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 74,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Label"
+          ],
+          "sourceMaterial": 5,
+          "material": 5,
+          "textureSet": null,
+          "reason": "factor-only-lettering"
+        },
+        {
+          "mesh": 75,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Mount"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 76,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Nameplate"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 77,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Optic"
+          ],
+          "sourceMaterial": 4,
+          "material": 10,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 78,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Rail"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 79,
+          "primitive": 0,
+          "nodes": [
+            "Rear_Alignment_Light"
+          ],
+          "sourceMaterial": 4,
+          "material": 10,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 80,
+          "primitive": 0,
+          "nodes": [
+            "Rear_Plate"
+          ],
+          "sourceMaterial": 2,
+          "material": 8,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 81,
+          "primitive": 0,
+          "nodes": [
+            "Roof_Front_Header"
+          ],
+          "sourceMaterial": 2,
+          "material": 8,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 82,
+          "primitive": 0,
+          "nodes": [
+            "Roof_Rail_-1"
+          ],
+          "sourceMaterial": 2,
+          "material": 8,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 83,
+          "primitive": 0,
+          "nodes": [
+            "Roof_Rail_1"
+          ],
+          "sourceMaterial": 2,
+          "material": 8,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 84,
+          "primitive": 0,
+          "nodes": [
+            "Roof_Rear"
+          ],
+          "sourceMaterial": 2,
+          "material": 8,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 85,
+          "primitive": 0,
+          "nodes": [
+            "Side_Infill_-1"
+          ],
+          "sourceMaterial": 2,
+          "material": 8,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 86,
+          "primitive": 0,
+          "nodes": [
+            "Side_Infill_1"
+          ],
+          "sourceMaterial": 2,
+          "material": 8,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 87,
+          "primitive": 0,
+          "nodes": [
+            "Vent_-1_0"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 88,
+          "primitive": 0,
+          "nodes": [
+            "Vent_-1_1"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 89,
+          "primitive": 0,
+          "nodes": [
+            "Vent_-1_2"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 90,
+          "primitive": 0,
+          "nodes": [
+            "Vent_-1_3"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 91,
+          "primitive": 0,
+          "nodes": [
+            "Vent_1_0"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 92,
+          "primitive": 0,
+          "nodes": [
+            "Vent_1_1"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 93,
+          "primitive": 0,
+          "nodes": [
+            "Vent_1_2"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 94,
+          "primitive": 0,
+          "nodes": [
+            "Vent_1_3"
+          ],
+          "sourceMaterial": 0,
+          "material": 6,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        }
+      ]
+    },
+    {
+      "level": 2,
+      "source": {
+        "uri": "../catalog-v1/backroom_01_workshop/lod2.glb",
+        "bytes": 92740,
+        "sha256": "248e175451bc57493a9a29dbcae675e67786c1286d9df83caa7bb0ced5d43f92"
+      },
+      "variants": {
+        "png": {
+          "uri": "png-lod2.glb",
+          "bytes": 96624,
+          "sha256": "7e302cd7ffad8273be489f29f35bd741ea6f737a35f54b75ffb5c6a7ded63378"
+        },
+        "ktx2": {
+          "uri": "ktx2-lod2.glb",
+          "bytes": 97264,
+          "sha256": "053b7b0d1f2c93b0dae4241afa7d8227bcb2cddf986a0f85b0a0ac4333463d16"
+        }
+      },
+      "bindings": [
+        {
+          "mesh": 0,
+          "primitive": 0,
+          "nodes": [
+            "Retracted_Shutter_Slat_0"
+          ],
+          "sourceMaterial": 0,
+          "material": 5,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 1,
+          "primitive": 0,
+          "nodes": [
+            "Collider_Envelope"
+          ],
+          "sourceMaterial": 0,
+          "material": 5,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 2,
+          "primitive": 0,
+          "nodes": [
+            "Revision_Cartridge"
+          ],
+          "sourceMaterial": 1,
+          "material": 6,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 3,
+          "primitive": 0,
+          "nodes": [
+            "Receipt_Inspection_Tray"
+          ],
+          "sourceMaterial": 2,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 4,
+          "primitive": 0,
+          "nodes": [
+            "Receipt_Tray_Insert"
+          ],
+          "sourceMaterial": 3,
+          "material": 8,
+          "textureSet": "panel",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 5,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Cabinet"
+          ],
+          "sourceMaterial": 0,
+          "material": 5,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 6,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Shelf_0"
+          ],
+          "sourceMaterial": 1,
+          "material": 6,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 7,
+          "primitive": 0,
+          "nodes": [
+            "Archive_0_Shelf_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 6,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 8,
+          "primitive": 0,
+          "nodes": [
+            "Method_Cartridge_Socket"
+          ],
+          "sourceMaterial": 1,
+          "material": 6,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 9,
+          "primitive": 0,
+          "nodes": [
+            "Resource_Capacity_Column_0"
+          ],
+          "sourceMaterial": 1,
+          "material": 6,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 10,
+          "primitive": 0,
+          "nodes": [
+            "Resource_Capacity_Column_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 6,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 11,
+          "primitive": 0,
+          "nodes": [
+            "Resource_Service_Cabinet"
+          ],
+          "sourceMaterial": 0,
+          "material": 5,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 12,
+          "primitive": 0,
+          "nodes": [
+            "Steward_Review_Console_Display"
+          ],
+          "sourceMaterial": 3,
+          "material": 8,
+          "textureSet": "panel",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 13,
+          "primitive": 0,
+          "nodes": [
+            "Steward_Review_Console_Pedestal_-1"
+          ],
+          "sourceMaterial": 0,
+          "material": 5,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 14,
+          "primitive": 0,
+          "nodes": [
+            "Steward_Review_Console_Pedestal_1"
+          ],
+          "sourceMaterial": 0,
+          "material": 5,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 15,
+          "primitive": 0,
+          "nodes": [
+            "Steward_Review_Console_Surface"
+          ],
+          "sourceMaterial": 2,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 16,
+          "primitive": 0,
+          "nodes": [
+            "Fabrication_Workbench_Pedestal_-1"
+          ],
+          "sourceMaterial": 0,
+          "material": 5,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 17,
+          "primitive": 0,
+          "nodes": [
+            "Fabrication_Workbench_Pedestal_1"
+          ],
+          "sourceMaterial": 0,
+          "material": 5,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 18,
+          "primitive": 0,
+          "nodes": [
+            "Fabrication_Workbench_Surface"
+          ],
+          "sourceMaterial": 2,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 19,
+          "primitive": 0,
+          "nodes": [
+            "Overhead_Work_Ring"
+          ],
+          "sourceMaterial": 4,
+          "material": 9,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 20,
+          "primitive": 0,
+          "nodes": [
+            "Ring_Suspension_-1"
+          ],
+          "sourceMaterial": 0,
+          "material": 5,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 21,
+          "primitive": 0,
+          "nodes": [
+            "Ring_Suspension_1"
+          ],
+          "sourceMaterial": 0,
+          "material": 5,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 22,
+          "primitive": 0,
+          "nodes": [
+            "Buttress_-1"
+          ],
+          "sourceMaterial": 2,
+          "material": 2,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 23,
+          "primitive": 0,
+          "nodes": [
+            "Buttress_1"
+          ],
+          "sourceMaterial": 2,
+          "material": 2,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 24,
+          "primitive": 0,
+          "nodes": [
+            "Copper_Edge_-1"
+          ],
+          "sourceMaterial": 1,
+          "material": 6,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 25,
+          "primitive": 0,
+          "nodes": [
+            "Copper_Edge_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 6,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 26,
+          "primitive": 0,
+          "nodes": [
+            "ECON_Header"
+          ],
+          "sourceMaterial": 0,
+          "material": 5,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 27,
+          "primitive": 0,
+          "nodes": [
+            "ECON_Separated_Conduit_0"
+          ],
+          "sourceMaterial": 1,
+          "material": 6,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 28,
+          "primitive": 0,
+          "nodes": [
+            "ECON_Separated_Conduit_1"
+          ],
+          "sourceMaterial": 1,
+          "material": 6,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 29,
+          "primitive": 0,
+          "nodes": [
+            "ECON_Separated_Conduit_2"
+          ],
+          "sourceMaterial": 1,
+          "material": 6,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 30,
+          "primitive": 0,
+          "nodes": [
+            "Floor_Stone"
+          ],
+          "sourceMaterial": 2,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 31,
+          "primitive": 0,
+          "nodes": [
+            "Foundation_Chamfered"
+          ],
+          "sourceMaterial": 0,
+          "material": 0,
+          "textureSet": null,
+          "reason": "missing-uv0"
+        },
+        {
+          "mesh": 32,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Crown_Base"
+          ],
+          "sourceMaterial": 2,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 33,
+          "primitive": 0,
+          "nodes": [
+            "GOV_Optic"
+          ],
+          "sourceMaterial": 4,
+          "material": 9,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 34,
+          "primitive": 0,
+          "nodes": [
+            "IN_Frame_-0.35"
+          ],
+          "sourceMaterial": 1,
+          "material": 6,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 35,
+          "primitive": 0,
+          "nodes": [
+            "IN_Frame_0.35"
+          ],
+          "sourceMaterial": 1,
+          "material": 6,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 36,
+          "primitive": 0,
+          "nodes": [
+            "IN_Mount"
+          ],
+          "sourceMaterial": 0,
+          "material": 5,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 37,
+          "primitive": 0,
+          "nodes": [
+            "IN_Optic"
+          ],
+          "sourceMaterial": 4,
+          "material": 9,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 38,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Frame_-0.35"
+          ],
+          "sourceMaterial": 1,
+          "material": 6,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 39,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Frame_0.35"
+          ],
+          "sourceMaterial": 1,
+          "material": 6,
+          "textureSet": "copper",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 40,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Mount"
+          ],
+          "sourceMaterial": 0,
+          "material": 5,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 41,
+          "primitive": 0,
+          "nodes": [
+            "OUT_Optic"
+          ],
+          "sourceMaterial": 4,
+          "material": 9,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 42,
+          "primitive": 0,
+          "nodes": [
+            "Rear_Alignment_Light"
+          ],
+          "sourceMaterial": 4,
+          "material": 9,
+          "textureSet": "green",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 43,
+          "primitive": 0,
+          "nodes": [
+            "Rear_Plate"
+          ],
+          "sourceMaterial": 2,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 44,
+          "primitive": 0,
+          "nodes": [
+            "Roof_Front_Header"
+          ],
+          "sourceMaterial": 2,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 45,
+          "primitive": 0,
+          "nodes": [
+            "Roof_Rail_-1"
+          ],
+          "sourceMaterial": 2,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 46,
+          "primitive": 0,
+          "nodes": [
+            "Roof_Rail_1"
+          ],
+          "sourceMaterial": 2,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 47,
+          "primitive": 0,
+          "nodes": [
+            "Roof_Rear"
+          ],
+          "sourceMaterial": 2,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 48,
+          "primitive": 0,
+          "nodes": [
+            "Side_Infill_-1"
+          ],
+          "sourceMaterial": 2,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        },
+        {
+          "mesh": 49,
+          "primitive": 0,
+          "nodes": [
+            "Side_Infill_1"
+          ],
+          "sourceMaterial": 2,
+          "material": 7,
+          "textureSet": "concrete",
+          "reason": "usable-uv0"
+        }
+      ]
+    }
+  ],
+  "encoder": {
+    "schemaVersion": 1,
+    "name": "KTX-Software",
+    "version": "4.4.2",
+    "versionOutput": "ktx version: v4.4.2",
+    "release": "https://github.com/KhronosGroup/KTX-Software/releases/tag/v4.4.2",
+    "platform": "linux-x86_64",
+    "archive": {
+      "name": "KTX-Software-4.4.2-Linux-x86_64.tar.bz2",
+      "url": "https://github.com/KhronosGroup/KTX-Software/releases/download/v4.4.2/KTX-Software-4.4.2-Linux-x86_64.tar.bz2",
+      "bytes": 7030325,
+      "sha256": "a8781bad05f9624edbf910b7f258cd0a4ba7d3e63b49ecc0a0ab440bf6a0a245",
+      "digestSource": "https://api.github.com/repos/KhronosGroup/KTX-Software/releases/tags/v4.4.2",
+      "directory": "KTX-Software-4.4.2-Linux-x86_64"
+    },
+    "executable": {
+      "path": "bin/ktx",
+      "bytes": 2489680,
+      "sha256": "2028e023a18e827e66362a9e184052f40192566b10f92655a337e2eb8ea0829b"
+    },
+    "libraries": [
+      {
+        "path": "lib/libktx.so.4.4.2",
+        "loaderPath": "lib/libktx.so.4",
+        "bytes": 3409648,
+        "sha256": "0792dd32ce7d2a101d614a3d1dc1f2b4297869d9cab5d7f0bb4fee304c4c9bcc"
+      }
+    ],
+    "canonicalCreateArguments": {
+      "common": [
+        "create",
+        "--encode",
+        "uastc",
+        "--uastc-quality",
+        "4",
+        "--zstd",
+        "18",
+        "--threads",
+        "1",
+        "--generate-mipmap",
+        "--mipmap-filter",
+        "box",
+        "--mipmap-wrap",
+        "wrap",
+        "--assign-texcoord-origin",
+        "top-left"
+      ],
+      "color": [
+        "--format",
+        "R8G8B8A8_SRGB",
+        "--assign-tf",
+        "srgb",
+        "--assign-primaries",
+        "bt709"
+      ],
+      "data": [
+        "--format",
+        "R8G8B8A8_UNORM",
+        "--assign-tf",
+        "linear",
+        "--assign-primaries",
+        "none"
+      ],
+      "normalAdditional": [
+        "--normalize"
+      ],
+      "operands": [
+        "SOURCE.png",
+        "DESTINATION.ktx2"
+      ]
+    },
+    "validationArguments": [
+      "validate",
+      "--gltf-basisu",
+      "--warnings-as-errors",
+      "--format",
+      "json",
+      "DESTINATION.ktx2"
+    ],
+    "extractionArguments": [
+      "extract",
+      "--transcode",
+      "rgba8",
+      "--level",
+      "all",
+      "DESTINATION.ktx2",
+      "OUTPUT_DIRECTORY"
+    ],
+    "profile": {
+      "dimensions": [
+        256,
+        256
+      ],
+      "levels": 9,
+      "codec": "UASTC LDR 4x4",
+      "supercompression": "Zstandard, level 18",
+      "rdo": false,
+      "mipmapWrap": "wrap matches the specimen's REPEAT sampler",
+      "orientation": "rd (top-left)",
+      "colorDfd": {
+        "primaries": 1,
+        "transferFunction": 2
+      },
+      "dataDfd": {
+        "primaries": 0,
+        "transferFunction": 1
+      },
+      "alpha": "Straight alpha. No premultiplication; alpha is linear coverage even in sRGB color images.",
+      "normal": "RGB XYZ tangent-space normal. Normalize input vectors; do not use --normal-mode, which repacks channels for a different shader convention.",
+      "mipmapFilter": "box, chosen after a lossless filter probe reproduced the source linear-light average while Lanczos4 biased sharp emissive coverage"
+    },
+    "reproduction": {
+      "bootstrap": "python authoring/texture_specimen/bootstrap-encoder.py --directory /ABSOLUTE/SCRATCH/texture-tools",
+      "checkDecoder": "node authoring/texture_specimen/vendor-decoder.mjs --check",
+      "environment": "The release executable uses its packaged libktx and the host's libc, libstdc++, libm and libgcc. Preserve the actual platform and command arguments in build evidence.",
+      "qualification": "Single-threaded UASTC without RDO reduces avoidable variation. Byte-identical output across operating systems or CPU architectures is not promised."
+    },
+    "selectionReason": "KTX-Software 4.4.2 fixes the earlier ktx create sRGB mip resampling bug. The specimen uses the unified ktx CLI with explicit color interpretation and complete offline mip chains."
+  },
+  "authoring": {
+    "recipe": {
+      "uri": "authoring/texture_specimen/recipe.json",
+      "bytes": 1916,
+      "sha256": "f9db4904fd518570fdb9ebd932e62797aed1cc5a75c5b4760effc2bdaa1a66e2"
+    },
+    "generator": {
+      "uri": "authoring/texture_specimen/build.py",
+      "bytes": 17345,
+      "sha256": "2d457cc953efb4159ce0057b640da600d9bc12c43c29777b3857d54ccaff95e9"
+    },
+    "channels": {
+      "baseColor": "sRGB RGB; straight alpha. Panel alpha thirds 0/128/255 are exercised by separate MASK/BLEND coupons; the workshop remains OPAQUE.",
+      "normal": "Linear tangent-space OpenGL +Y XYZ in RGB; A=255. No XY repacking or shader Z reconstruction.",
+      "orm": "Linear R=ambient occlusion, G=roughness, B=metallic; A=255.",
+      "emissive": "sRGB RGB; A=255. Only green and panel have emissive maps. Copper has no emission."
+    }
+  },
+  "acceptance": {
+    "textureRgbRmseMax": 4,
+    "textureRgbMaxAbsolute": 32,
+    "textureAlphaMaeMax": 1,
+    "textureAlphaMaxAbsolute": 4,
+    "renderRgbRmseMax": 5,
+    "renderRgbMaxAbsolute": 64,
+    "renderForegroundFractionMin": 0.01,
+    "distances": [
+      1,
+      1.6
+    ],
+    "measurement": "8-bit code values; format-derived upload bytes, not driver VRAM",
+    "mipMeanMaxAbsolute": 3,
+    "constantMipMaxAbsolute": 1
+  }
+}
