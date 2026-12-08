@@ -26,6 +26,28 @@ const decodeJSON = data => JSON.parse(new TextDecoder().decode(data));
 const state = page => page.evaluate(() => window.spawnReference.getState());
 const stats = page => page.evaluate(() => window.spawnReference.getStats());
 function near(actual, wanted, label) { assert.equal(actual.length, wanted.length, label); assert.ok(actual.every((v, i) => Number.isFinite(v) && Math.abs(v - wanted[i]) <= 1e-6), `${label}: ${JSON.stringify(actual)} versus ${JSON.stringify(wanted)}`); }
+function assertAuthoredGlassFrame(frame) {
+  const rendering = frame.rendering;
+  assert.equal(rendering.transmissionResolutionScale, 1, 'Clear glazing uses a full-resolution transmission buffer');
+  near(rendering.drawingBufferSize, [frame.canvas.width, frame.canvas.height], `${frame.view} physical drawing buffer`);
+  const [x, y, width, height] = rendering.viewport;
+  assert.ok([x, y, width, height].every(Number.isInteger) && x >= 0 && y >= 0 && width > 0 && height > 0,
+    `${frame.view} has an actual physical-pixel viewport`);
+  assert.ok(x + width <= frame.canvas.width + 1 && y + height <= frame.canvas.height + 1,
+    'The observed viewport remains within the drawing buffer, including pixel rounding');
+  assert.equal(rendering.authoredGlassMaterials.length, 2, 'GRAIN and kit retain their two unique authored glass material clones');
+  const grain = rendering.authoredGlassMaterials.find(material => material.assetIds.includes('grain'));
+  assert.ok(grain?.renderedInCurrentFrame, `${frame.view} GRAIN glass must actually draw in this frame`);
+  assert.equal(grain.lastDraw.frame, frame.frameCount);
+  assert.equal(grain.lastDraw.view, frame.view);
+  near(grain.lastDraw.viewport, rendering.viewport, `${frame.view} glass draw viewport`);
+  near(grain.lastDraw.drawingBufferSize, rendering.drawingBufferSize, `${frame.view} glass drawing buffer`);
+  near(grain.lastDraw.uniforms.transmissionSamplerSize, [width, height], `${frame.view} actual transmission target dimensions`);
+  for (const [property, expected] of Object.entries({ roughness: .035, transmission: 1, ior: 1.46, thickness: 0 })) {
+    near([grain[property]], [expected], `${frame.view} loaded glass ${property}`);
+    near([grain.lastDraw.uniforms[property]], [grain[property]], `${frame.view} uploaded glass ${property}`);
+  }
+}
 async function check(name, run) {
   const start = Date.now(), firstContext = contexts.length, previousPage = activePage;
   try { const evidence = await run(); record.cases.push({ name, status: 'PASS', durationMs: Date.now() - start, evidence }); console.log(`PASS ${name}`); }
@@ -188,7 +210,7 @@ try {
     assert.ok(value.frame.rendering.optimizedMaterials > 0, 'Authored PBR material clones use the practical-light guard');
     assert.ok(value.frame.rendering.compiledShaders > 0, 'The guarded shader must compile in the actual WebGL renderer');
     assert.equal(value.frame.rendering.transmissiveMeshes, 56, 'The 37 authored and 19 preserved master glass meshes retain physical transmission');
-    assert.equal(value.frame.rendering.transmissionResolutionScale, .5, 'The physical transmission buffer stays within its qualified pixel budget');
+    assert.equal(value.frame.rendering.transmissionResolutionScale, 1, 'Clear glazing uses a full-resolution transmission buffer');
     assert.deepEqual([...value.frame.lighting.pointLights].sort(), scene.lights.map(light => light.id).sort(), 'Only scene-declared practical lights illuminate the comparison');
     assert.equal(value.frame.lighting.excludedAssetLights, 37, 'The preserved master placements retain but disable their 37 unbounded green fixture lights');
     assert.equal(value.frame.routes.routeCount, scene.routes.length);
@@ -226,6 +248,7 @@ try {
       assert.equal(value.frame.presentation.workGlow.widthPixels, presentation.workGlow.widthPixels);
       assert.equal(value.frame.presentation.workGlow.opacity, presentation.workGlow.opacity);
       assert.equal(value.frame.presentation.workGlow.visibleRoutes, presentation.workGlow.enabled ? workRoutes : 0);
+      if (view === 'room' || view === 'neutral') assertAuthoredGlassFrame(value.frame);
       assert.equal(value.frame.camera.fov, scene.cameras[view].fov); await screenshot(page, `reference-3d-${view}`); result.push(value.frame);
     }
     assert.equal(result[0].rendering.shadowConfigurations, result[1].rendering.shadowConfigurations, 'World and Room reuse their identical static directional shadow map');
@@ -259,6 +282,7 @@ try {
     await chooseMode(page, 'compare');
     for (const view of ['world', 'room']) {
       await chooseView(page, view); await assertActiveImages(page, view); assert.equal(await page.locator('#reference-image').isVisible(), true);
+      if (view === 'room') assertAuthoredGlassFrame((await stats(page)).frame);
       assert.equal(await page.locator('#reference-world canvas').isVisible(), true); await screenshot(page, `reference-comparison-${view}`);
     }
   });

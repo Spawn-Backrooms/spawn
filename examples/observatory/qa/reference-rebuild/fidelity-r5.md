@@ -52,13 +52,15 @@ clearcoat extensions, with no volume extension. The 17 mm closed pane geometry
 does not imply a validated volumetric-refraction effect in the browser.
 
 The browser preserves the authored material values. It excludes transmissive
-panes from the opaque shadow-depth pass and retains solid-envelope shadows. Its
-shared transmission buffer has half the active viewport width and height.
+panes from the opaque shadow-depth pass and retains solid-envelope shadows. The rejected first browser trial used
+a shared transmission buffer with half the active viewport width and height.
+The current sampling experiment uses full viewport resolution, records actual
+glass draw uniforms and target dimensions, and awaits its own visual inspection.
 The scene has 56 placed transmissive meshes: 37 in newly authored assets and 19
 across the 14 preserved master placements. The glTF loader creates a separate
 mesh for each primitive, including two glass primitives in each dome. Those masters already used transmission before this
-pass. A smaller intermediate buffer does not establish an overall performance
-improvement; actual browser timings remain a separate result.
+pass. Intermediate buffer size alone does not establish overall performance; actual
+browser timings remain a separate result.
 
 ## Virtual emitter visibility correction
 
@@ -165,7 +167,7 @@ execution changed no files. Original owner decisions and historical evidence are
 preserved. The corrected inputs are:
 
 - Render input digest: `8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e`
-- Browser input digest: `0cf1050e0f96c6e66093f42f4120caff17d62cc977be73fc7653581d0022c00c`
+- Current full-resolution browser experiment input: `13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b`
 
 All 22 authored sockets passed the export check, all 60 straight work-link
 endpoints passed their binding check, and the three selected studio interiors had
@@ -178,5 +180,12 @@ The full Observatory package check passed on this corrected candidate, including
 63 focused Node reference tests and 11 Python export-validation tests. The
 existing source preservation, world/coverage, fixture, atlas, catalog, geometry
 and local HTTP checks also passed. These local checks do not replace the actual
-Chromium workflow or its visual inspection. Browser qualification and matching
-private Site publication are the remaining release checkpoints for this source.
+Chromium workflow or its visual inspection. The first exact-input browser run passed its technical checks but failed the
+independent glazing inspection described below. Corrected browser qualification
+and matching private Site publication remain release checkpoints.
+
+## Rejected browser sampling trial
+
+Implementation `8846afb0ed1744e806c5e89f8c67bad90086b364` passed all five Observatory CI jobs. Its actual Chromium reference run passed 18 groups with 14 hash-verified captures, but independent World/Room/Neutral inspection rejected the glazing appearance. Archive cases, desk edges and chair silhouettes became excessively blurred behind the physical panes while opaque surfaces and the central open GRAIN bay remained sharp. Interior retained its unobstructed workstation view.
+
+The [unmodified trial receipt and artifact provenance](browser-fidelity-r5-evidence/transmission-trial/README.md) retain that technically passing, visually rejected result. The selected optical material is not changed merely because this browser sampling trial failed. The next diagnostic compares full-resolution transmission sampling with the same GLBs, source materials, CPU proofs, cameras and lighting. No owner visual acceptance follows from the technical CI result.

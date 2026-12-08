@@ -136,10 +136,10 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  // Three's physical transmission needs an extra opaque-scene buffer. Half
-  // viewport dimensions bound its pixel cost while retaining authored glass
-  // properties; browser evidence records this actual renderer setting.
-  renderer.transmissionResolutionScale = .5;
+  // Clear glazing needs the full-resolution opaque-scene transmission buffer.
+  // The half-resolution trial obscured occupied-room detail; actual draw
+  // uniforms and browser captures qualify this setting without material edits.
+  renderer.transmissionResolutionScale = 1;
   host.replaceChildren(canvas);
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = false;
@@ -168,6 +168,7 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
   let instanceCount = 0;
   let excludedAssetLights = 0;
   let transmissiveMeshes = 0;
+  const authoredGlassMaterials = new Map();
   const activePointLights = [];
   const routeEvidence = { routeCount: 0, pointCount: 0, maxCenterError: 0 };
   let resizeObserver;
@@ -347,6 +348,7 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
     document.removeEventListener('visibilitychange', visibility);
     signal?.removeEventListener('abort', abort);
     disposeResources();
+    authoredGlassMaterials.clear();
     for (const target of environmentTargets.values()) target.dispose();
     environmentTargets.clear();
     for (const texture of atmosphereTextures.values()) texture.dispose();
@@ -402,6 +404,34 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
         const materialPolicy = architecturalMaterialPolicy(optimized);
         object.castShadow = materialPolicy.castShadow;
         if (materialPolicy.transmissive) transmissiveMeshes++;
+        const authoredGlass = optimized.filter(material => material?.name === 'Glass_thin_transmission_slate');
+        for (const material of authoredGlass) {
+          if (!authoredGlassMaterials.has(material)) authoredGlassMaterials.set(material, { assetIds: new Set(), lastDraw: null });
+          authoredGlassMaterials.get(material).assetIds.add(instance.assetId);
+        }
+        if (authoredGlass.length) {
+          const priorAfterRender = object.onAfterRender;
+          object.onAfterRender = function (...args) {
+            priorAfterRender.apply(this, args);
+            const [activeRenderer, , activeCamera, , material] = args;
+            const evidence = authoredGlassMaterials.get(material);
+            if (!evidence || activeRenderer !== renderer || activeCamera !== camera) return;
+            // Observe only an actual draw of this material. A compiled shader
+            // left over from another camera is not current visibility evidence.
+            const uniforms = renderer.properties.get(material).uniforms;
+            const scalar = name => Number.isFinite(uniforms?.[name]?.value) ? uniforms[name].value : null;
+            evidence.lastDraw = {
+              frame: frameCount + 1, view: currentView,
+              viewport: renderer.getCurrentViewport(new THREE.Vector4()).toArray(),
+              drawingBufferSize: renderer.getDrawingBufferSize(new THREE.Vector2()).toArray(),
+              uniforms: {
+                roughness: scalar('roughness'), transmission: scalar('transmission'),
+                ior: scalar('ior'), thickness: scalar('thickness'),
+                transmissionSamplerSize: uniforms?.transmissionSamplerSize?.value?.toArray() ?? null,
+              },
+            };
+          };
+        }
         object.receiveShadow = true;
       });
       // The chosen node may sit beneath authored parents. Retain their exact
@@ -482,6 +512,16 @@ export async function createReferenceScene({ host, payload, loadVerifiedAsset, o
           },
           rendering: { shadowConfigurations, resizeChanges, transmissiveMeshes,
             transmissionResolutionScale: renderer.transmissionResolutionScale,
+            viewport: renderer.getCurrentViewport(new THREE.Vector4()).toArray(),
+            drawingBufferSize: renderer.getDrawingBufferSize(new THREE.Vector2()).toArray(),
+            authoredGlassMaterials: [...authoredGlassMaterials].map(([material, evidence]) => ({
+              assetIds: [...evidence.assetIds].sort(), name: material.name,
+              roughness: material.roughness, transmission: material.transmission,
+              ior: material.ior, thickness: material.thickness,
+              clearcoat: material.clearcoat, clearcoatRoughness: material.clearcoatRoughness,
+              renderedInCurrentFrame: evidence.lastDraw?.frame === frameCount && evidence.lastDraw?.view === currentView,
+              lastDraw: evidence.lastDraw ? structuredClone(evidence.lastDraw) : null,
+            })),
             ...practicalLightMaterials?.getEvidence() },
           canvas: { width: canvas.width, height: canvas.height },
           camera: { position: camera.position.toArray(), target: controls.target.toArray(), fov: camera.fov, aspect: camera.aspect },
