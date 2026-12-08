@@ -123,43 +123,55 @@ export const researchPreregistration = z.object({
   ]),
   analysis_plan: researchArtifactReference,
   missing_outcomes_rule: researchArtifactReference,
-})
-  .strict()
-  .superRefine((value, ctx) => {
-    // Reference lists inside a condition or control must name each id
-    // once: a repeated model_id, tool_id or condition_id double-counts
-    // one entry and silently drops another. The domain validator in
-    // spawn-backend/src/core/research-experiment-record.ts enforces the
-    // same RESEARCH_DUPLICATE_*_REFERENCE invariants, but a plan parsed
-    // through this schema alone must not accept them either.
-    const checkUnique = (
-      items: readonly string[],
-      collection: string,
-      field: string,
-      index: number,
-    ) => {
-      const seen = new Set<string>();
-      for (let i = 0; i < items.length; i++) {
-        const key = items[i]!;
-        if (seen.has(key)) {
-          ctx.addIssue({
-            code: "custom",
-            path: [collection, index, field, i],
-            message: `Duplicate ${field} in ${collection}`,
-          });
-        }
-        seen.add(key);
-      }
-    };
-    value.conditions.forEach((condition, index) => {
-      checkUnique(condition.model_ids, "conditions", "model_ids", index);
-      checkUnique(condition.tool_ids, "conditions", "tool_ids", index);
-    });
-    value.controls.forEach((control, index) => {
-      checkUnique(control.condition_ids, "controls", "condition_ids", index);
-    });
-  });
+}).strict();
 export type ResearchPreregistration = z.infer<typeof researchPreregistration>;
+
+/**
+ * The exported strict schema: the structural preregistration plus the
+ * reference-uniqueness refinement. Reference lists inside a condition or
+ * control must name each id once: a repeated model_id, tool_id or
+ * condition_id double-counts one entry and silently drops another. The
+ * domain validator in spawn-backend/src/core/research-experiment-record.ts
+ * enforces the same RESEARCH_DUPLICATE_*_REFERENCE invariants, but a plan
+ * parsed through this schema alone must not accept them either.
+ *
+ * The refinement lives ONLY here, never on the structural schema the
+ * domain entry points parse with: at parse time it would jump ahead of
+ * the roster and coverage failures the domain validator reports first
+ * (an invalid registered_at plus a roster duplicate must stay the generic
+ * plan error; a coverage failure plus a repeated reference must stay
+ * RESEARCH_CONTROL_COVERAGE). Derived from researchPreregistration, so
+ * the roster refinement #916 adds there runs first, then the reference
+ * checks here — the same roster-first order the domain validator uses.
+ */
+export const researchPreregistrationStrict = researchPreregistration.superRefine((value, ctx) => {
+  const checkUnique = (
+    items: readonly string[],
+    collection: string,
+    field: string,
+    index: number,
+  ) => {
+    const seen = new Set<string>();
+    for (let i = 0; i < items.length; i++) {
+      const key = items[i]!;
+      if (seen.has(key)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [collection, index, field, i],
+          message: `Duplicate ${field} in ${collection}`,
+        });
+      }
+      seen.add(key);
+    }
+  };
+  value.conditions.forEach((condition, index) => {
+    checkUnique(condition.model_ids, "conditions", "model_ids", index);
+    checkUnique(condition.tool_ids, "conditions", "tool_ids", index);
+  });
+  value.controls.forEach((control, index) => {
+    checkUnique(control.condition_ids, "controls", "condition_ids", index);
+  });
+});
 
 const assignment = z.object({
   assignment_id: id,
