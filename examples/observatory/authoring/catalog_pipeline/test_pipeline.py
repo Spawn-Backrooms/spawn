@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import errno
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -24,6 +25,10 @@ pipeline = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = pipeline
 SPEC.loader.exec_module(pipeline)
 BASELINE = json.loads(pipeline.BASELINE.read_text())
+QUALIFICATION_SPEC = importlib.util.spec_from_file_location("observatory_qualification_tests", HERE / "qualify_pipeline.py")
+qualification = importlib.util.module_from_spec(QUALIFICATION_SPEC)
+with mock.patch.dict(sys.modules, {"run_catalog": pipeline}):
+    QUALIFICATION_SPEC.loader.exec_module(qualification)
 
 
 def tree_bytes(directory):
@@ -210,6 +215,92 @@ class SourcePinTests(PipelineCase):
                 pipeline.source_pins()
 
 
+class QualificationPreflightTests(PipelineCase):
+    def guard(self, parent=None, report=None):
+        return qualification.preflight_qualification(parent or self.root, report or self.root / "qualification.json")
+
+    def test_new_direct_child_report_accepts_external_parent_symlink(self):
+        parent = self.root / "actual-parent"
+        parent.mkdir()
+        alias = self.root / "parent-link"
+        alias.symlink_to(parent, target_is_directory=True)
+        self.assertEqual(self.guard(alias, alias / "qa.json"), (parent, parent / "qa.json"))
+        self.assertEqual(list(parent.iterdir()), [])
+
+    def test_full_checkout_and_report_inside_future_delivery_are_refused(self):
+        repo = Path(pipeline.git("rev-parse", "--show-toplevel")).resolve()
+        for parent, report in [(repo / "examples", repo / "examples/new-qa.json"),
+                               (self.root, self.root / "complete/new-qa.json"),
+                               (self.root, repo / "new-qa.json"),
+                               (self.root, self.root / "missing-parent/new-qa.json")]:
+            with self.subTest(parent=str(parent), report=str(report)):
+                with self.assertRaises(pipeline.PipelineError):
+                    self.guard(parent, report)
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_occupied_regular_live_and_dangling_report_paths_are_refused(self):
+        report = self.root / "qa.json"
+        report.write_bytes(b"prior report")
+        with self.assertRaises(pipeline.PipelineError):
+            self.guard(report=report)
+        self.assertEqual(report.read_bytes(), b"prior report")
+        report.unlink()
+        for target in [self.root / "existing.json", self.root / "absent.json"]:
+            if target.name == "existing.json":
+                target.write_bytes(b"retained target")
+            report.symlink_to(target)
+            with self.assertRaises(pipeline.PipelineError):
+                self.guard(report=report)
+            self.assertTrue(report.is_symlink())
+            report.unlink()
+        self.assertFalse((self.root / "absent.json").exists())
+
+    def test_any_prior_named_attempt_is_refused_before_full_build(self):
+        for name in qualification.ATTEMPT_NAMES:
+            path = self.root / name
+            path.mkdir()
+            with self.subTest(name=name, kind="directory"):
+                with self.assertRaises(pipeline.PipelineError):
+                    self.guard()
+                self.assertEqual(list(path.iterdir()), [])
+            path.rmdir()
+            path.symlink_to(self.root / "absent", target_is_directory=True)
+            with self.subTest(name=name, kind="dangling-symlink"):
+                with self.assertRaises(pipeline.PipelineError):
+                    self.guard()
+                self.assertTrue(path.is_symlink())
+            path.unlink()
+
+    def test_report_cannot_claim_named_attempt_or_occupied_temporary_path(self):
+        for name in qualification.ATTEMPT_NAMES:
+            with self.subTest(name=name):
+                with self.assertRaises(pipeline.PipelineError):
+                    self.guard(report=self.root / name)
+        temporary = self.root / "qualification.json.tmp"
+        temporary.write_bytes(b"prior temporary report")
+        with self.assertRaises(pipeline.PipelineError):
+            self.guard()
+        self.assertEqual(temporary.read_bytes(), b"prior temporary report")
+
+    def test_missing_parent_is_refused_without_creating_it(self):
+        parent = self.root / "missing"
+        with self.assertRaises(pipeline.PipelineError):
+            self.guard(parent, parent / "qa.json")
+        self.assertFalse(parent.exists())
+
+    def test_cli_checks_all_attempt_destinations_before_running_blender(self):
+        (self.root / "partial-after-complete").mkdir()
+        argv = ["qualify_pipeline.py", "--output-parent", str(self.root),
+                "--report", str(self.root / "qualification.json")]
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(sys, "stderr", io.StringIO()), \
+                mock.patch.object(pipeline, "run_build") as build:
+            with self.assertRaises(SystemExit) as raised:
+                qualification.main()
+        self.assertEqual(raised.exception.code, 2)
+        build.assert_not_called()
+        self.assertFalse((self.root / "qualification.json").exists())
+
+
 class ProcessTests(PipelineCase):
     CHILD = (
         "import json,os,subprocess,sys,time; "
@@ -242,6 +333,29 @@ class ProcessTests(PipelineCase):
         self.assertIn("process timeout; child group terminated", log.read_text())
         self.assertEqual(result["sha256"], pipeline.identity(log)["sha256"])
         self.assert_group_stopped(log)
+
+    def test_timeout_kills_descendant_that_ignores_term_after_leader_exits(self):
+        worker = "import signal,time; signal.signal(signal.SIGTERM,signal.SIG_IGN); print('ready',flush=True); time.sleep(30)"
+        child = (
+            "import json,os,subprocess,sys,time; "
+            f"worker=subprocess.Popen([sys.executable,'-u','-c',{worker!r}],stdout=subprocess.PIPE,text=True); "
+            "worker.stdout.readline(); "
+            "print(json.dumps({'pid':os.getpid(),'group':os.getpgrp(),'worker':worker.pid}),flush=True); "
+            "time.sleep(30)"
+        )
+        log = self.root / "ignore-term.log"
+        try:
+            result = pipeline.process([sys.executable, "-u", "-c", child], log, 0.3)
+            self.assertIsNone(result["exitCode"])
+            self.assert_group_stopped(log)
+        finally:
+            # Also clean up if an older implementation fails this regression.
+            if log.exists() and log.read_text().splitlines():
+                group = json.loads(log.read_text().splitlines()[0])["group"]
+                try:
+                    os.killpg(group, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
 
     def test_controlled_interrupt_terminates_process_group_and_retains_log(self):
         log = self.root / "interrupt.log"

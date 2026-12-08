@@ -196,16 +196,23 @@ def process(command, log_path: Path, timeout: int):
         child = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
 
         def stop_child():
-            if child.poll() is None:
+            # A launcher may exit on TERM while an exporter descendant ignores
+            # it. The process-group identity remains alive with that descendant;
+            # always kill the remaining group, even when the leader has exited.
+            try:
+                os.killpg(child.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                child.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
+            finally:
                 try:
-                    os.killpg(child.pid, signal.SIGTERM)
+                    os.killpg(child.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
-                try:
-                    child.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    os.killpg(child.pid, signal.SIGKILL)
-                    child.wait()
+            child.wait()
 
         try:
             code = child.wait(timeout=timeout)

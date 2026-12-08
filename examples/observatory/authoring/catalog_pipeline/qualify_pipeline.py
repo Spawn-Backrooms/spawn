@@ -6,11 +6,38 @@ import argparse
 from dataclasses import replace
 import hashlib
 import json
+import os
 from pathlib import Path
 import time
 from unittest.mock import patch
 
 import run_catalog as pipeline
+
+
+ATTEMPT_NAMES = ("complete", "exporter-failure", "partial-after-complete", "validation-failure")
+
+
+def preflight_qualification(output_parent: Path, report: Path):
+    """Refuse occupied or overlapping evidence destinations before any build."""
+    repo = Path(pipeline.git("rev-parse", "--show-toplevel")).resolve()
+    parent = Path(output_parent).expanduser().resolve()
+    requested_report = Path(report).expanduser().absolute()
+    report_path = requested_report.resolve()
+    if not parent.is_dir() or pipeline.overlaps(parent, repo):
+        raise pipeline.PipelineError("output-parent must exist outside the checkout")
+    if report_path.parent != parent or pipeline.overlaps(report_path, repo):
+        raise pipeline.PipelineError("report must be a direct child of the external output-parent")
+    if report_path.name in ATTEMPT_NAMES:
+        raise pipeline.PipelineError("report overlaps a reserved qualification destination")
+    if os.path.lexists(requested_report) or os.path.lexists(report_path):
+        raise pipeline.PipelineError("report must be new, including resolved and dangling symlinks")
+    temporary = report_path.with_name(report_path.name + ".tmp")
+    if os.path.lexists(temporary):
+        raise pipeline.PipelineError("report temporary path is occupied")
+    for name in ATTEMPT_NAMES:
+        if os.path.lexists(parent / name):
+            raise pipeline.PipelineError("qualification destination is occupied: " + name)
+    return parent, report_path
 
 
 def tree_digest(path):
@@ -33,12 +60,10 @@ def main():
                         help="An existing external directory; all named outputs must be new")
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()
-    parent = args.output_parent.resolve()
-    report_path = args.report.resolve()
-    if not parent.is_dir() or pipeline.overlaps(parent, pipeline.PACKAGE):
-        parser.error("output-parent must exist outside the checkout")
-    if report_path.exists():
-        parser.error("report must be a new file")
+    try:
+        parent, report_path = preflight_qualification(args.output_parent, args.report)
+    except pipeline.PipelineError as error:
+        parser.error(str(error))
     report = {"format": "spawn-catalog-pipeline-qualification/v1", "status": "RUNNING",
               "startedAt": pipeline.utc_now(), "sourceCommit": pipeline.git("rev-parse", "HEAD"),
               "qualificationSources": [{"path": p.relative_to(pipeline.PACKAGE).as_posix(), **pipeline.identity(p)}

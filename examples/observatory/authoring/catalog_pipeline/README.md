@@ -4,7 +4,7 @@ This is the supported entry point for new catalog builds under [#810](https://gi
 
 ## Build a complete candidate version
 
-From `examples/observatory/`, with Python 3, Node.js 24 and Blender **4.3.2** available:
+From `examples/observatory/`, with Python **3.10 or newer**, Node.js 24 and Blender **4.3.2** available:
 
 ```sh
 python3 authoring/catalog_pipeline/run_catalog.py \
