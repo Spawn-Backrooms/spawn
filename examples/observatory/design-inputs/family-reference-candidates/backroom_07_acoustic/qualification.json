@@ -1,0 +1,191 @@
+{
+  "schema": "spawn.observatory.family-schematic-qualification/v1",
+  "status": "pass-author-check-only",
+  "baseSHA": "34a793d0c86a8439881d630681f5a8f15e880fe1",
+  "scope": "Source pins, editable model reopened and measured; final nine SVG views reviewed; not independent acceptance.",
+  "designAuthors": [
+    "AL1C3 Acoustic schematic authoring lane"
+  ],
+  "sourceRights": "Built-in geometric primitives and original vectors; referenced repository inputs retained in place under repository contribution terms. No third-party models, photos, or fonts embedded.",
+  "views": [
+    "bend-desk-detail.svg",
+    "dogear-desk-detail.svg",
+    "front.svg",
+    "isometric.svg",
+    "occupied-cutaway.svg",
+    "rear.svg",
+    "right-side.svg",
+    "service-and-material-detail.svg",
+    "top.svg"
+  ],
+  "sourceBlueprints": 2,
+  "sourceStages": 7,
+  "sourcePinsVerified": 9,
+  "tools": {
+    "drawing": "Python 3.12 SVG/BSP",
+    "reviewBoard": "Inkscape and ImageMagick",
+    "editable": "Blender 4.3.2"
+  },
+  "reopenedScene": {
+    "status": "pass",
+    "blender": "4.3.2",
+    "root": "Root_backroom_07_acoustic",
+    "boundsBlenderMetres": [
+      [
+        -4.199999809265137,
+        4.199999809265137
+      ],
+      [
+        -3.4000000953674316,
+        3.4000000953674316
+      ],
+      [
+        0.0,
+        5.199999809265137
+      ]
+    ],
+    "rootLocalPortFrames": [
+      {
+        "anchor": "Anchor_ECON",
+        "errorMetres": 0.0,
+        "rotation": "identity"
+      },
+      {
+        "anchor": "Anchor_GOV",
+        "errorMetres": 0.0,
+        "rotation": "identity"
+      },
+      {
+        "anchor": "Anchor_IN",
+        "errorMetres": 0.0,
+        "rotation": "identity"
+      },
+      {
+        "anchor": "Anchor_OUT",
+        "errorMetres": 0.0,
+        "rotation": "identity"
+      }
+    ],
+    "materials": {
+      "concrete": {
+        "displayHex": "#aba59a",
+        "emissionStrength": 0.0
+      },
+      "copper": {
+        "displayHex": "#ad785c",
+        "emissionStrength": 0.0
+      },
+      "mint": {
+        "displayHex": "#4cffa9",
+        "emissionStrength": 0.3400000035762787
+      }
+    },
+    "meshObjects": 197,
+    "workstationFeatureObjects": [
+      "BEND take A/B plane 1",
+      "BEND take A/B plane 2",
+      "BEND target pulse reference",
+      "Learner-only archive drawer",
+      "DOGEAR protected-line rail",
+      "DOGEAR manuscript folio 1",
+      "DOGEAR manuscript folio 2",
+      "DOGEAR author rationale folio",
+      "DOGEAR privacy wing"
+    ],
+    "cutawayHiddenCollections": [
+      "East",
+      "Front",
+      "Roof"
+    ],
+    "blendSHA256": "5409db795f9cdac2fb27c6a8a8d75c15df8ca08f25609e92c7b35c39b1db98c3"
+  },
+  "productionApproved": false,
+  "installed": false,
+  "outputs": [
+    {
+      "path": "acoustic.py",
+      "bytes": 17298,
+      "sha256": "cec748dc94b4f3edf7b473bac4463f239481930b71cbab20d5fc883c920bd0c4"
+    },
+    {
+      "path": "backroom_07_acoustic.blend",
+      "bytes": 149711,
+      "sha256": "5409db795f9cdac2fb27c6a8a8d75c15df8ca08f25609e92c7b35c39b1db98c3"
+    },
+    {
+      "path": "bend-desk-detail.svg",
+      "bytes": 269087,
+      "sha256": "9fe0a1cc1b5e6c6d291a2aeb26bd923e739e5537853b02c0ba1e59ef6ccd934a"
+    },
+    {
+      "path": "brief.md",
+      "bytes": 3625,
+      "sha256": "5b76aa1750907258d50ff7f7567ae2df10d8f47ee0a7d3ec53bfa11aa126483c"
+    },
+    {
+      "path": "dogear-desk-detail.svg",
+      "bytes": 38675,
+      "sha256": "d78ca1be530e8b87964f7e2d9991fd38a04371e51b2e57fbf5c59ca5d7c5e134"
+    },
+    {
+      "path": "front.svg",
+      "bytes": 46761,
+      "sha256": "88c7f0fb757036277cdd4040146b2a665d2d184425a444f2f80a0f1e57cd852f"
+    },
+    {
+      "path": "isometric.svg",
+      "bytes": 429080,
+      "sha256": "6cbb0204f300f7a132a6abe6ea3d0729277033f7cac2b07df0eeb08339ec4fa2"
+    },
+    {
+      "path": "occupied-cutaway.svg",
+      "bytes": 375733,
+      "sha256": "e7604d2044a9aae17f2b041fb1ab007e566993868ed41d955aec6df2f8bdc328"
+    },
+    {
+      "path": "prepare-requirements.py",
+      "bytes": 3833,
+      "sha256": "f87e7bc7710c5614431eb002ce59a6060be1aaba172416aefdd8fdcdc25e9883"
+    },
+    {
+      "path": "rear.svg",
+      "bytes": 56041,
+      "sha256": "05bcac05c0ae43d672e1e5d08bbe1479a4f81c8741a750117bb317507eb1515b"
+    },
+    {
+      "path": "requirements.json",
+      "bytes": 26465,
+      "sha256": "0b59771bf20d24e5e52614879877953f68bad06c602ae3fc1188cdbd2d77e227"
+    },
+    {
+      "path": "review-board.jpg",
+      "bytes": 186128,
+      "sha256": "2532106da4f042e75b786514253ca944c55226183448b1baa2c8487808ffbe23"
+    },
+    {
+      "path": "review.md",
+      "bytes": 3347,
+      "sha256": "f14f151a0fa5106f38372ffaef110cc8cdbc8ca77a19506c71f8ee36a7db0584"
+    },
+    {
+      "path": "right-side.svg",
+      "bytes": 51150,
+      "sha256": "4274a3b5b7e226badb84cc41246809cf928c95a704e92a72044854b5e85ff433"
+    },
+    {
+      "path": "service-and-material-detail.svg",
+      "bytes": 22487,
+      "sha256": "98d78df23bc241158ef9f5c95593613bb3c36acf345d3766996cc14bec318915"
+    },
+    {
+      "path": "top.svg",
+      "bytes": 38980,
+      "sha256": "23bdcc70ca61421d8ab7779f35a7a25e272314e219e09f3f33db613b33a1efb9"
+    },
+    {
+      "path": "verify-blend.py",
+      "bytes": 2807,
+      "sha256": "c5c3f4718ff72c2ce3944283f0ed8e5ba0f2712439ba96e743b9907c12ebb40a"
+    }
+  ]
+}

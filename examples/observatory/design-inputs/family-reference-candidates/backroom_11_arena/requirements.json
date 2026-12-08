@@ -1,0 +1,374 @@
+{
+  "status": "replacement-schematic-proposal",
+  "sourceAssetId": "backroom_11_arena",
+  "candidateAssetId": "catalog-v1/backroom_11_arena",
+  "baseCommit": "34a793d0c86a8439881d630681f5a8f15e880fe1",
+  "sourceRootNode": "Root_backroom_11_arena",
+  "dimensionsMetres": {
+    "widthX": 9.6,
+    "heightZ": 5.0,
+    "depthY": 7.2
+  },
+  "triangleBudgetsByLOD": [
+    50000,
+    11000,
+    2000
+  ],
+  "sourceCoordinates": {
+    "authoring": "Blender Z-up; front -Y",
+    "delivery": "glTF Y-up; front +Z",
+    "origin": "bottom-centre"
+  },
+  "portFrames": [
+    {
+      "name": "Anchor_ECON",
+      "position": [
+        0.0,
+        0.6499999761581421,
+        3.2760000228881836
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Anchor_GOV",
+      "position": [
+        0.0,
+        4.574999809265137,
+        -0.8640000224113464
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Anchor_IN",
+      "position": [
+        -4.320000171661377,
+        1.9500000476837158,
+        0.5759999752044678
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Anchor_OUT",
+      "position": [
+        4.320000171661377,
+        1.9500000476837158,
+        0.5759999752044678
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  ],
+  "blueprints": [
+    {
+      "blueprintId": "ROUNDBELL-75",
+      "definitionHash": "sha256:7ec6214bb89bd006e16be765a63b871cc8535fca3a9ead1bb8b04ba1a1878a6a",
+      "stageCount": 3,
+      "workflow": [
+        {
+          "id": "step-01",
+          "roleId": "athlete",
+          "action": "Choose a consented practice clip and record a personal observation."
+        },
+        {
+          "id": "step-02",
+          "roleId": "coach",
+          "action": "Select a timestamp for supervised review and confirm the comparison clip."
+        },
+        {
+          "id": "step-03",
+          "manualEvidence": "record",
+          "roleId": "session-archivist",
+          "action": "Index the approved moments and enforce the participants' selected sharing scope."
+        }
+      ],
+      "atlasStages": [
+        {
+          "id": "step-01",
+          "contributor": "human",
+          "evidence": "text"
+        },
+        {
+          "id": "step-02",
+          "contributor": "human",
+          "evidence": "text"
+        },
+        {
+          "id": "step-03",
+          "contributor": "agent",
+          "evidence": "record"
+        }
+      ],
+      "resolvedWorkflow": [
+        {
+          "id": "stage:ROUNDBELL-75/step-01",
+          "sourceStageId": "step-01",
+          "order": 1,
+          "contributor": "human",
+          "evidence": "text",
+          "roleId": "athlete",
+          "roleName": "Athlete",
+          "roleKind": "human",
+          "action": "Choose a consented practice clip and record a personal observation.",
+          "proposedStationId": "station:ROUNDBELL-75/step-01",
+          "assignmentStatus": "unassigned-source-definition"
+        },
+        {
+          "id": "stage:ROUNDBELL-75/step-02",
+          "sourceStageId": "step-02",
+          "order": 2,
+          "contributor": "human",
+          "evidence": "text",
+          "roleId": "coach",
+          "roleName": "Coach",
+          "roleKind": "human",
+          "action": "Select a timestamp for supervised review and confirm the comparison clip.",
+          "proposedStationId": "station:ROUNDBELL-75/step-02",
+          "assignmentStatus": "unassigned-source-definition"
+        },
+        {
+          "id": "stage:ROUNDBELL-75/step-03",
+          "sourceStageId": "step-03",
+          "order": 3,
+          "contributor": "agent",
+          "evidence": "record",
+          "roleId": "session-archivist",
+          "roleName": "Session archivist",
+          "roleKind": "agent",
+          "action": "Index the approved moments and enforce the participants' selected sharing scope.",
+          "manualEvidence": "record",
+          "proposedStationId": "station:ROUNDBELL-75/step-03",
+          "assignmentStatus": "unassigned-source-definition"
+        }
+      ],
+      "ports": [
+        {
+          "role": "IN",
+          "sourceAssetId": "PORT_IN_ReceiptAirlock",
+          "anchor": "Anchor_IN",
+          "status": "required-architectural-interface; no native authority"
+        },
+        {
+          "role": "OUT",
+          "sourceAssetId": "PORT_OUT_ReverseIris",
+          "anchor": "Anchor_OUT",
+          "status": "required-architectural-interface; no native authority"
+        },
+        {
+          "role": "ECON",
+          "sourceAssetId": "PORT_ECON_ThreeLedger",
+          "anchor": "Anchor_ECON",
+          "status": "required-architectural-interface; no native authority"
+        },
+        {
+          "role": "GOV",
+          "sourceAssetId": "PORT_GOV_StewardCrown",
+          "anchor": "Anchor_GOV",
+          "status": "required-architectural-interface; no native authority"
+        }
+      ],
+      "stationByStage": {
+        "step-01": "Roundbell_reflection_console_body",
+        "step-02": "Roundbell_timestamp_console_body",
+        "step-03": "memory_lockers"
+      },
+      "requiredFeatures": [
+        "timestamped cue panels",
+        "attendance record",
+        "athlete reflection station"
+      ]
+    },
+    {
+      "blueprintId": "SIGHTLINE-73",
+      "definitionHash": "sha256:eb7101b09374bba2f7304719cf38f7d206c7a0bb544da9383ea3a57007ae984a",
+      "stageCount": 3,
+      "workflow": [
+        {
+          "id": "step-01",
+          "roleId": "ticket-holder",
+          "action": "Capture a permitted seated-eye-level view and retain the relevant booking evidence."
+        },
+        {
+          "id": "step-02",
+          "manualEvidence": "record",
+          "roleId": "venue-mapper",
+          "action": "Match the photograph to the listed bay and a dated alternative."
+        },
+        {
+          "id": "step-03",
+          "roleId": "access-advocate",
+          "action": "Document the access differences and draft a credit request for the holder to review."
+        }
+      ],
+      "atlasStages": [
+        {
+          "id": "step-01",
+          "contributor": "human",
+          "evidence": "text"
+        },
+        {
+          "id": "step-02",
+          "contributor": "agent",
+          "evidence": "record"
+        },
+        {
+          "id": "step-03",
+          "contributor": "agent",
+          "evidence": "text"
+        }
+      ],
+      "resolvedWorkflow": [
+        {
+          "id": "stage:SIGHTLINE-73/step-01",
+          "sourceStageId": "step-01",
+          "order": 1,
+          "contributor": "human",
+          "evidence": "text",
+          "roleId": "ticket-holder",
+          "roleName": "Ticket holder",
+          "roleKind": "human",
+          "action": "Capture a permitted seated-eye-level view and retain the relevant booking evidence.",
+          "proposedStationId": "station:SIGHTLINE-73/step-01",
+          "assignmentStatus": "unassigned-source-definition"
+        },
+        {
+          "id": "stage:SIGHTLINE-73/step-02",
+          "sourceStageId": "step-02",
+          "order": 2,
+          "contributor": "agent",
+          "evidence": "record",
+          "roleId": "venue-mapper",
+          "roleName": "Venue mapper",
+          "roleKind": "agent",
+          "action": "Match the photograph to the listed bay and a dated alternative.",
+          "manualEvidence": "record",
+          "proposedStationId": "station:SIGHTLINE-73/step-02",
+          "assignmentStatus": "unassigned-source-definition"
+        },
+        {
+          "id": "stage:SIGHTLINE-73/step-03",
+          "sourceStageId": "step-03",
+          "order": 3,
+          "contributor": "agent",
+          "evidence": "text",
+          "roleId": "access-advocate",
+          "roleName": "Access advocate",
+          "roleKind": "agent",
+          "action": "Document the access differences and draft a credit request for the holder to review.",
+          "proposedStationId": "station:SIGHTLINE-73/step-03",
+          "assignmentStatus": "unassigned-source-definition"
+        }
+      ],
+      "ports": [
+        {
+          "role": "IN",
+          "sourceAssetId": "PORT_IN_ReceiptAirlock",
+          "anchor": "Anchor_IN",
+          "status": "required-architectural-interface; no native authority"
+        },
+        {
+          "role": "OUT",
+          "sourceAssetId": "PORT_OUT_ReverseIris",
+          "anchor": "Anchor_OUT",
+          "status": "required-architectural-interface; no native authority"
+        },
+        {
+          "role": "ECON",
+          "sourceAssetId": "PORT_ECON_ThreeLedger",
+          "anchor": "Anchor_ECON",
+          "status": "required-architectural-interface; no native authority"
+        },
+        {
+          "role": "GOV",
+          "sourceAssetId": "PORT_GOV_StewardCrown",
+          "anchor": "Anchor_GOV",
+          "status": "required-architectural-interface; no native authority"
+        }
+      ],
+      "stationByStage": {
+        "step-01": "Ticket_holder_private_review_deck",
+        "step-02": "Sightline_atlas_bench_deck",
+        "step-03": "Ticket_holder_packet_body"
+      },
+      "requiredFeatures": [
+        "redacted view atlas",
+        "obstruction evidence",
+        "private ticket-holder packet"
+      ]
+    }
+  ],
+  "zones": {
+    "memory": "Rear west records lockers",
+    "stewardship": "Offset private holder review nook",
+    "work": "Recessed telemetry and two purpose-built proof benches",
+    "exchange": "Front arrival band and IN/OUT markers",
+    "resources": "Rear east equipment lockers and ECON"
+  },
+  "designRequirements": {
+    "circulation": "Front arrival band divides to west training, east evidence and side-entry private nook; no formal clearance claim.",
+    "inspection": "Cutaway omits canopy, front pier and privacy wings for inspection only; full scene retains them.",
+    "dependencyPolicy": "Input dependency declarations are retained exactly where supplied. Both source workflows omit explicit input fields; no dependencies inferred from order."
+  },
+  "sourcePins": [
+    {
+      "path": "authoring/blueprint-assets.v1.json",
+      "bytes": 861444,
+      "sha256": "d6e03ec2604af00ac8ed1c8bb2f43913a639b51c7e16f1e535fc6e8aa4ccc8ed"
+    },
+    {
+      "path": "web/fixtures/bull-atlas.v1.json",
+      "bytes": 77598,
+      "sha256": "d082d0d3ba70e628c5e2f91ac42e6ecbf506febd22d2bb6ebd719afc0993ad0c"
+    },
+    {
+      "path": "web/fixtures/atlas-metadata.v1.json",
+      "bytes": 211980,
+      "sha256": "4ce5e867a7b788e53c2ddc2fe8e635c5225e1a3f088158ba6eb04bfb4639215b"
+    },
+    {
+      "path": "web/assets/catalog-v1/catalog.json",
+      "bytes": 178058,
+      "sha256": "3f3127642b0c004790f18978bf48c76621b128529eef6709276957551149ebbf"
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+      "bytes": 5666,
+      "sha256": "a1920fe2f26e43af3550c5543ef00d2109e03638bf36d2110063921133771c13"
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "bytes": 4586,
+      "sha256": "309d354a9f46fa2aac4600bda1d999d41262932e5033621841b7b69ee9c1e1bc"
+    },
+    {
+      "path": "authoring/catalog-plan.v1.json",
+      "bytes": 86406,
+      "sha256": "32bc64c0f10734aeea2b06db95bf93b23ff75f485c4be3b4d62fee5d1fc4c4e8"
+    },
+    {
+      "path": "authoring/catalog_work/family-design-notes.json",
+      "bytes": 8373,
+      "sha256": "4176e77498c686694658fac494ac1f6817e10927e220be4289279eacabb8a4db"
+    }
+  ],
+  "productionApproved": false,
+  "installed": false
+}

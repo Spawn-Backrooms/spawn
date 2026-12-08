@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="660" viewBox="0 0 1040 660">
+<title>Envelope and service detail</title><desc>Recessed glazing, matte copper return and slim mint wayfinding; retained service route sits behind the bowl.</desc>
+<rect width="1040" height="660" fill="#141d1a"/><rect x="24" y="24" width="992" height="612" rx="5" fill="none" stroke="#43524a"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#e5ddd0">
+<path d="M 45,47h18v4H45z" fill="#4cffa9"/>
+<text x="76" y="54" font-size="13" letter-spacing="3">SPAWN OBSERVATORY / FAMILY 08 / REPLACEMENT SCHEMATIC</text>
+<text x="44" y="88" font-size="26" font-weight="bold">Envelope and service detail</text>
+<text x="45" y="112" font-size="12" fill="#a2b3a8">Recessed glazing, matte copper return and slim mint wayfinding; retained service route sits behind the bowl.</text>
+<path d="M44 128 H996 M44 604 H996" stroke="#43524a"/>
+<polygon points="238.76,446.91 575.23,568.78 801.24,433.46 464.77,311.59" fill="#a99e90" stroke="#a99e90" stroke-width=".45" data-part="Foundation"/>
+<polygon points="575.23,582.50 801.24,447.18 801.24,433.46 575.23,568.78" fill="#847b70" stroke="#847b70" stroke-width=".45" data-part="Foundation"/>
+<polygon points="238.76,460.63 575.23,582.50 575.23,568.78 238.76,446.91" fill="#9b9184" stroke="#9b9184" stroke-width=".45" data-part="Foundation"/>
+<polygon points="467.09,337.58 495.38,347.83 495.38,296.39 467.09,286.14" fill="#8d604c" stroke="#8d604c" stroke-width=".45" data-part="Resources_maintenance_access"/>
+<polygon points="495.38,347.83 505.79,341.60 505.79,290.16 495.38,296.39" fill="#775241" stroke="#775241" stroke-width=".45" data-part="Resources_maintenance_access"/>
+<polygon points="467.09,286.14 495.38,296.39 505.79,290.16 477.50,279.91" fill="#996953" stroke="#996953" stroke-width=".45" data-part="Resources_maintenance_access"/>
+<polygon points="484.29,175.99 715.99,259.92 725.81,254.04 494.11,170.12" fill="#a99e90" stroke="#a99e90" stroke-width=".45" data-part="Crown_bearing"/>
+<polygon points="484.29,186.71 715.99,270.63 715.99,259.92 484.29,175.99" fill="#9b9184" stroke="#9b9184" stroke-width=".45" data-part="Crown_bearing"/>
+<polygon points="445.74,156.67 675.15,239.76 740.57,200.59 511.16,117.50" fill="#cec1af" stroke="#cec1af" stroke-width=".45" data-part="Roof_crown"/>
+<polygon points="752.38,442.41 772.26,449.62 772.26,299.16 752.38,291.96" fill="#9b9184" stroke="#9b9184" stroke-width=".45" data-part="Right_buttress_3.16"/>
+<polygon points="772.26,449.62 782.97,443.21 782.97,292.75 772.26,299.16" fill="#847b70" stroke="#847b70" stroke-width=".45" data-part="Right_buttress_3.16"/>
+<polygon points="445.74,173.82 675.15,256.91 675.15,239.76 445.74,156.67" fill="#bdb1a1" stroke="#bdb1a1" stroke-width=".45" data-part="Roof_crown"/>
+<polygon points="444.19,167.83 672.83,250.64 674.91,249.40 446.27,166.58" fill="#996953" stroke="#996953" stroke-width=".45" data-part="Crown_copper_return"/>
+<polygon points="444.19,171.26 672.83,254.07 672.83,250.64 444.19,167.83" fill="#8d604c" stroke="#8d604c" stroke-width=".45" data-part="Crown_copper_return"/>
+<polygon points="717.14,416.50 758.18,391.93 758.18,329.78 717.14,354.35" fill="#40534e" stroke="#40534e" stroke-width=".45" data-part="Right_glazing"/>
+<polygon points="715.99,270.63 725.81,264.76 725.81,254.04 715.99,259.92" fill="#847b70" stroke="#847b70" stroke-width=".45" data-part="Crown_bearing"/>
+<polygon points="752.38,291.96 772.26,299.16 782.97,292.75 763.09,285.55" fill="#a99e90" stroke="#a99e90" stroke-width=".45" data-part="Right_buttress_3.16"/>
+<polygon points="715.57,353.78 717.14,354.35 758.18,329.78 756.61,329.21" fill="#526b64" stroke="#526b64" stroke-width=".45" data-part="Right_glazing"/>
+<polygon points="715.57,415.94 717.14,416.50 717.14,354.35 715.57,353.78" fill="#4b625c" stroke="#4b625c" stroke-width=".45" data-part="Right_glazing"/>
+<polygon points="697.96,475.00 717.84,482.20 717.84,331.74 697.96,324.54" fill="#9b9184" stroke="#9b9184" stroke-width=".45" data-part="Right_buttress_1.33"/>
+<polygon points="717.84,482.20 728.55,475.79 728.55,325.33 717.84,331.74" fill="#847b70" stroke="#847b70" stroke-width=".45" data-part="Right_buttress_1.33"/>
+<polygon points="675.15,256.91 740.57,217.74 740.57,200.59 675.15,239.76" fill="#a19788" stroke="#a19788" stroke-width=".45" data-part="Roof_crown"/>
+<polygon points="631.11,340.84 635.32,342.36 745.35,276.48 741.14,274.96" fill="#996953" stroke="#996953" stroke-width=".45" data-part="Right_structural_reveal"/>
+<polygon points="635.32,345.79 745.35,279.91 745.35,276.48 635.32,342.36" fill="#775241" stroke="#775241" stroke-width=".45" data-part="Right_structural_reveal"/>
+<polygon points="697.96,324.54 717.84,331.74 728.55,325.33 708.67,318.13" fill="#a99e90" stroke="#a99e90" stroke-width=".45" data-part="Right_buttress_1.33"/>
+<polygon points="672.83,254.07 674.91,252.82 674.91,249.40 672.83,250.64" fill="#775241" stroke="#775241" stroke-width=".45" data-part="Crown_copper_return"/>
+<polygon points="565.42,330.02 729.58,231.73 729.58,229.50 565.42,327.79" fill="#4cffa9" stroke="#4cffa9" stroke-width=".45" data-part="Right_mint_wayfinding"/>
+<polygon points="564.05,327.29 565.42,327.79 729.58,229.50 728.20,229.00" fill="#4cffa9" stroke="#4cffa9" stroke-width=".45" data-part="Right_mint_wayfinding"/>
+<polygon points="631.11,344.27 635.32,345.79 635.32,342.36 631.11,340.84" fill="#8d604c" stroke="#8d604c" stroke-width=".45" data-part="Right_structural_reveal"/>
+<polygon points="587.08,419.62 794.95,295.16 794.95,285.30 587.08,409.76" fill="#847b70" stroke="#847b70" stroke-width=".45" data-part="Right_sloped_roof"/>
+<polygon points="535.08,331.34 587.08,409.76 794.95,285.30 742.95,206.88" fill="#91877b" stroke="#91877b" stroke-width=".45" data-part="Right_sloped_roof"/>
+<polygon points="570.68,551.21 590.56,558.41 590.56,407.95 570.68,400.75" fill="#9b9184" stroke="#9b9184" stroke-width=".45" data-part="Right_buttress_-2.95"/>
+<polygon points="590.56,558.41 601.27,552.00 601.27,401.54 590.56,407.95" fill="#847b70" stroke="#847b70" stroke-width=".45" data-part="Right_buttress_-2.95"/>
+<polygon points="564.05,329.52 565.42,330.02 565.42,327.79 564.05,327.29" fill="#4cffa9" stroke="#4cffa9" stroke-width=".45" data-part="Right_mint_wayfinding"/>
+<polygon points="570.68,400.75 590.56,407.95 601.27,401.54 581.39,394.34" fill="#a99e90" stroke="#a99e90" stroke-width=".45" data-part="Right_buttress_-2.95"/>
+<polygon points="535.08,341.20 587.08,419.62 587.08,409.76 535.08,331.34" fill="#9b9184" stroke="#9b9184" stroke-width=".45" data-part="Right_sloped_roof"/>
+<path d="M736.9 372.9 L969 269 H982" fill="none" stroke="#9baea1" stroke-width="1" opacity=".8"/>
+<circle cx="736.9" cy="372.9" r="3" fill="#4cffa9"/>
+<text x="982" y="265" fill="#e7e2d7" paint-order="stroke" stroke="#192522" stroke-width="3" font-size="12" text-anchor="end">Recessed glazing</text>
+<path d="M729.9 285.4 L969 201 H982" fill="none" stroke="#9baea1" stroke-width="1" opacity=".8"/>
+<circle cx="729.9" cy="285.4" r="3" fill="#4cffa9"/>
+<text x="982" y="197" fill="#e7e2d7" paint-order="stroke" stroke="#192522" stroke-width="3" font-size="12" text-anchor="end">Copper reveal</text>
+<path d="M616.5 297.7 L63 166 H50" fill="none" stroke="#9baea1" stroke-width="1" opacity=".8"/>
+<circle cx="616.5" cy="297.7" r="3" fill="#4cffa9"/>
+<text x="50" y="162" fill="#e7e2d7" paint-order="stroke" stroke="#192522" stroke-width="3" font-size="12" text-anchor="start">Mint practical</text>
+<path d="M713.3 402.3 L969 346 H982" fill="none" stroke="#9baea1" stroke-width="1" opacity=".8"/>
+<circle cx="713.3" cy="402.3" r="3" fill="#4cffa9"/>
+<text x="982" y="342" fill="#e7e2d7" paint-order="stroke" stroke="#192522" stroke-width="3" font-size="12" text-anchor="end">Concrete bearing</text>
+<path d="M481.4 304.0 L63 342 H50" fill="none" stroke="#9baea1" stroke-width="1" opacity=".8"/>
+<circle cx="481.4" cy="304.0" r="3" fill="#4cffa9"/>
+<text x="50" y="338" fill="#e7e2d7" paint-order="stroke" stroke="#192522" stroke-width="3" font-size="12" text-anchor="start">Service access</text>
+<text x="45" y="623" font-size="11" letter-spacing="1" fill="#a2b3a8">METRES · W × H × D · CONCEPT GEOMETRY, NOT AN ENGINEERING DRAWING</text>
+</g></svg>
