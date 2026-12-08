@@ -444,17 +444,38 @@ export const launch = z.object({
       }),
     )
     .optional(),
-}).refine(
-  (value) =>
-    !value.verified_receipt ||
-    value.verified_mint_address === null ||
-    value.verified_receipt.mint_address === value.verified_mint_address,
-  {
-    path: ["verified_receipt", "mint_address"],
-    message:
-      "launch.verified_receipt.mint_address must match launch.verified_mint_address",
-  },
-);
+})
+  .refine(
+    (value) =>
+      !value.verified_receipt ||
+      value.verified_mint_address === null ||
+      value.verified_receipt.mint_address === value.verified_mint_address,
+    {
+      path: ["verified_receipt", "mint_address"],
+      message:
+        "launch.verified_receipt.mint_address must match launch.verified_mint_address",
+    },
+  )
+  .refine(
+    (value) =>
+      !value.verified_receipt ||
+      value.verified_receipt.wallet_public_key ===
+        value.expected_wallet_public_key,
+    {
+      path: ["verified_receipt", "wallet_public_key"],
+      message:
+        "launch.verified_receipt.wallet_public_key must match launch.expected_wallet_public_key",
+    },
+  )
+  .refine(
+    (value) =>
+      !value.verified_receipt ||
+      value.verified_receipt.network === value.network,
+    {
+      path: ["verified_receipt", "network"],
+      message: "launch.verified_receipt.network must match launch.network",
+    },
+  );
 export const session = z.object({
   authenticated: z.boolean(),
   project_id: str.nullable(),
