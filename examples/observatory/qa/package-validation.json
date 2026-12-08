@@ -414,7 +414,7 @@
     "evidence": "Local source consistency and ownership only; no live-world, service or rendering qualification."
   },
   "ownership": {
-    "classified_files": 666,
+    "classified_files": 668,
     "path_rules": 27,
     "decisions": 36,
     "unresolved": 9,
@@ -777,7 +777,7 @@
     "productionApproved": false,
     "installed": false,
     "currentRenderEvidence": 4,
-    "currentBrowserEvidence": 0
+    "currentBrowserEvidence": 1
   },
   "referenceTests": {
     "tests": 68,

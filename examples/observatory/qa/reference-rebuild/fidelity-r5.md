@@ -55,12 +55,12 @@ The browser preserves the authored material values. It excludes transmissive
 panes from the opaque shadow-depth pass and retains solid-envelope shadows. The rejected first browser trial used
 a shared transmission buffer with half the active viewport width and height.
 Full viewport resolution recovered detail, but the additional bicubic sampling
-still blurred occupied-room edges. The current bounded experiment retains full
+still blurred occupied-room edges. The selected correction retains full
 resolution and the original roughness/IOR-driven mip selection while using the
 transmission target's trilinear filter for the two newly authored near-clear glass
 materials. Original-master shaders are outside that selection. Actual glass draw
 uniforms, sampler dimensions and compilation evidence remain separately checked;
-the filter change intentionally changes browser sampling, not source material values.
+the filter change intentionally changes browser sampling without editing source material values.
 The scene has 56 placed transmissive meshes: 37 in newly authored assets and 19
 across the 14 preserved master placements. The glTF loader creates a separate
 mesh for each primitive, including two glass primitives in each dome. Those masters already used transmission before this
@@ -125,10 +125,11 @@ byte reproduction is claimed for the exported GLBs/textures, not that source fil
 
 ## Qualification record
 
-The final candidate requires fresh World, Room, Interior and Neutral CPU proofs,
-fresh exact-input browser qualification, independent visual inspection and a
-matching owner-private Site publication. Historical browser receipts are retained
-and are not relabeled as current after the geometry change.
+The qualification uses fresh World, Room, Interior and Neutral CPU proofs,
+source-bound browser execution and independent visual inspection. A matching
+owner-private Site publication is part of release; its exact delivery identity is
+recorded in draft PR #802. Historical browser receipts remain retained with their
+original inputs and outcomes.
 
 CPU proof settings remain Blender 4.3.2 Cycles CPU, 1920 × 1080, denoising disabled,
 AgX Medium High Contrast, JPEG quality 94, with 64 samples for World/Room/Neutral
@@ -144,8 +145,8 @@ retained above rather than described as a universally successful first pass.
 
 Oblique panes retain a material/proof readability risk at 64 samples, and the
 upper hubs still repeat a small family of slabs, slots and service bodies. The
-corrected CPU evidence is recorded below. Actual browser findings require the
-separate source-bound workflow run.
+corrected CPU evidence is recorded below. Actual browser findings are recorded below against their separate source-bound
+workflow run.
 
 ## Corrected CPU evidence
 
@@ -186,8 +187,9 @@ The full Observatory package check passed on this corrected candidate, including
 existing source preservation, world/coverage, fixture, atlas, catalog, geometry
 and local HTTP checks also passed. These local checks do not replace the actual
 Chromium workflow or its visual inspection. The first exact-input browser run passed its technical checks but failed the
-independent glazing inspection described below. Corrected browser qualification
-and matching private Site publication remain release checkpoints.
+independent glazing inspection described below. The selected browser qualification below clears the technical and independent
+visual gates. Final delivery-head validation and matching private Site publication
+are recorded in draft PR #802.
 
 ## Rejected browser sampling trial
 
@@ -199,4 +201,14 @@ The [unmodified trial receipt and artifact provenance](browser-fidelity-r5-evide
 
 The next implementation, `93a0572cdf5562eb1c248cab9017be6a91ab040a`, passed all five Observatory jobs and all 18 reference groups. All 14 downloaded captures matched their recorded hashes. Its actual post-draw uniforms confirmed the unchanged authored glass values and full-resolution transmission targets, including the narrower comparison viewport. The [unmodified receipt and visual findings](browser-fidelity-r5-evidence/full-resolution-trial/README.md) retain the 617.078-second run.
 
-Full resolution recovered shelf compartments, tabletop shapes and furniture silhouettes, but independent native-size inspection still found uniformly softened interior edges behind the authored glass. The lantern chair back/arms and GRAIN side-pane workstation remained mildly frosted beside crisp open-bay geometry. Interior was byte-identical to the preceding R5 trial. A bounded runtime filtering correction is required before selecting the browser candidate; the four CPU proofs and authored optical material values remain unchanged.
+Full resolution recovered shelf compartments, tabletop shapes and furniture silhouettes, but independent native-size inspection still found uniformly softened interior edges behind the authored glass. The lantern chair back/arms and GRAIN side-pane workstation remained mildly frosted beside crisp open-bay geometry. Interior was byte-identical to the preceding R5 trial. A bounded runtime filtering correction was required before selecting the browser candidate; the four CPU proofs and authored optical material values remain unchanged.
+
+## Selected browser result
+
+The scoped trilinear correction in `ad8057929abb59578ee995a4dca566ff0b2a6b9f` passed all five Observatory jobs and independent inspection of all four actual views. The [complete selected receipt and provenance](browser-fidelity-r5-evidence/final/README.md) record 18 groups passed, 14 hash-verified captures, both eligible authored materials actually compiled, and current-draw uniforms matching the intended full-resolution targets. No cleanup errors, page errors or outbound requests were recorded.
+
+World and Room restore separate shelf dividers, case boundaries/labels, desk edges and chair construction through the panes. Neutral restores the lantern chair back/arms and separates the GRAIN side partition, monitor and desk contours. Interior remains byte-identical to both earlier R5 browser trials. The new glass stays darker and slightly softer than the former alpha treatment, with occupied depth readable; further sharpening is not indicated for this pass. Repeated massing, procedural concrete/roof patterns, some diagrammatic connections and small/distant-window detail remain review findings. Owner visual acceptance remains pending.
+
+The observed software-WebGL run took 365.180 seconds, with maximum readiness 19.873 seconds and maximum screenshot capture 396 milliseconds. The preceding full-resolution bicubic run took 617.078 seconds. These single-run measurements are not a controlled device-performance benchmark. The 90-second render deadline, 25-second capture/interaction limits and 20-minute job budget are unchanged.
+
+The delivery adds this technical browser entry without rewriting owner decisions, prior evidence or immutable render inputs. The [completion census](completion-census.md) separately records 40 pending catalog reviews, 99 blueprint adaptations plus one catalog GRAIN candidate pending, five family packets, three detail-sheet gaps and eight open coverage gaps; the cohorts overlap and do not form an exhaustive artifact total.
