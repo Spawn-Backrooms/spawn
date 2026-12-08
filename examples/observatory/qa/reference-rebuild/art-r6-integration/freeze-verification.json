@@ -1,0 +1,74 @@
+{
+  "status": "PASS",
+  "scope": "Exact immutable source and evidence bindings; no browser/GPU/visual approval implied",
+  "id": "grain-cluster-r3",
+  "renderInputDigest": "bb9ccee90f507d7ed602593700f8b85299444610c08c6217d9f3f818b017647e",
+  "browserInputDigest": "40ab12f98c42e03c88cb8b8304b717d7f87dac842a1b3300c2102844113a7d0e",
+  "cameraDigests": {
+    "world": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+    "room": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
+    "interior": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+    "neutral": "7c2cc8f01e46d04120c0399bbed4ea6d8a04b8b813559a305f248e28c558a30a"
+  },
+  "verifiedFiles": 8,
+  "verifiedAssets": [
+    "grain",
+    "kit",
+    "masters"
+  ],
+  "proofViews": [
+    "interior",
+    "neutral",
+    "room",
+    "world"
+  ],
+  "browserFiles": 25,
+  "entrySourceVerified": true,
+  "hostDocumentVerified": false,
+  "verifiedRenderSources": {
+    "render-scene.py": {
+      "bytes": 19439,
+      "sha256": "66cd0a1229e4ca780021291408fccd51b20c31b5076b8a340a404bffb58f5e8c"
+    },
+    "decode-masters.mjs": {
+      "bytes": 2654,
+      "sha256": "d961f74a8082ddb5bbb388b3d490b26a26f524071c19c15100238b29f135bbca"
+    },
+    "png-render-copy.py": {
+      "bytes": 2146,
+      "sha256": "b355c4f1fd30706b75c685dc23d7118d1770f933d63bbf56964cbdcac33829dc"
+    },
+    "art_composition.py": {
+      "bytes": 9484,
+      "sha256": "ff59e5d9fac34e95078e501c3e2933c18f6bcaebd1243386a64529e3acecc95b"
+    },
+    "art-silhouettes-r6.json": {
+      "bytes": 14153,
+      "sha256": "d1876e57899791c092907be3e86e0e6803b3071e0991a31cd0c1a60e176e6e72"
+    },
+    "master-render-adaptation.json": {
+      "bytes": 1556,
+      "sha256": "05a4bfd199f7b55c38c9183f6648a03fe2263591d34492ef6b589a59e03e181f"
+    }
+  },
+  "decodedMastersSHA256": "7aff5cb86ca6068c19b40b0ed1730af1539fea26850c3087f484588955ec5a85",
+  "visualStatus": "pending",
+  "productionApproved": false,
+  "installed": false,
+  "currentRenderEvidence": 4,
+  "currentBrowserEvidence": 0,
+  "generatedFiles": [
+    "asset-manifest.json",
+    "review-images.json",
+    "review-record.json",
+    "entry-source.txt",
+    "browser-inputs.json"
+  ],
+  "changedFiles": [
+    "asset-manifest.json",
+    "review-images.json",
+    "review-record.json",
+    "browser-inputs.json"
+  ],
+  "reviewDecisionsPreserved": true
+}

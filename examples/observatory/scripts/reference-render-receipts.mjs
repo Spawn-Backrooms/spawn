@@ -5,7 +5,8 @@ import path from 'node:path';
 import { CAMERA_VIEWS, ORIGINAL_MASTERS, canonicalJSON, sha256Hex } from '../web/reference/integrity.js';
 
 const HASH = /^[a-f0-9]{64}$/;
-const SOURCE_PINS = { 'render-scene.py': 'rendererSHA256', 'decode-masters.mjs': 'masterDecoderSHA256', 'png-render-copy.py': 'masterImageAdapterSHA256' };
+const SOURCE_PINS = { 'render-scene.py': 'rendererSHA256', 'decode-masters.mjs': 'masterDecoderSHA256', 'png-render-copy.py': 'masterImageAdapterSHA256',
+  'art_composition.py': 'artComposerSHA256', 'art-silhouettes-r6.json': 'artSilhouettesSHA256' };
 export const defaultSourceRoot = webRoot => path.resolve(webRoot, '../source/reference-r3');
 
 // Read SOF dimensions from the actual JPEG, independently of a render receipt.
@@ -61,6 +62,63 @@ export function verifyMasterRenderAdaptation(adaptation, scene) {
   return adaptation;
 }
 
+export function verifyArtRenderEvidence(evidence, verified) {
+  const { scene } = verified, art = scene.artComposition;
+  if (!art) return;
+  assert.ok(evidence && typeof evidence === 'object', 'Shared art requires actual CPU assembly evidence');
+  for (const [field, expected] of Object.entries({ roofGroups: art.roofs.length,
+    roofBoxes: art.roofs.reduce((sum, roof) => sum + roof.boxes.length, 0),
+    fittings: art.fittings.length, fittingSegments: art.fittings.reduce((sum, fitting) => sum + fitting.segments.length, 0) })) {
+    assert.equal(evidence[field], expected, `CPU art ${field} differs from the shared composition`);
+  }
+  assert.equal(evidence.pointIntensityScale, art.fixturePolicy.pointIntensityScale, 'CPU art practical-light scale differs');
+  assert.equal(evidence.mintColor, art.fixturePolicy.color, 'CPU art mint color differs');
+  assert.equal(evidence.mintDiffuseEmission, false, 'CPU mint presentation must not add diffuse emission');
+
+  // Independently count the targeted imported material slots from the already
+  // verified GLB bytes. Blender merges a mesh's primitives into slots indexed
+  // by distinct source material; duplicate primitive use does not add a slot.
+  const models = new Map(), expected = new Map(), observed = new Map();
+  const key = (instanceId, assetId, material) => JSON.stringify([instanceId, assetId, material]);
+  const increment = (map, name) => map.set(name, (map.get(name) || 0) + 1);
+  for (const instance of scene.instances) {
+    if (!art.fixturePolicy.assetIds.includes(instance.assetId)) continue;
+    if (!models.has(instance.assetId)) {
+      const data = verified.assets?.get(instance.assetId);
+      assert.ok(data instanceof Uint8Array && data.byteLength >= 20, 'CPU art verification requires its verified source model');
+      const view = new DataView(data.buffer, data.byteOffset, data.byteLength), length = view.getUint32(12, true);
+      assert.ok(20 + length <= data.byteLength, 'CPU art source JSON is truncated');
+      models.set(instance.assetId, JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(data.subarray(20, 20 + length))));
+    }
+    const model = models.get(instance.assetId), roots = model.nodes.map((node, index) => node.name === instance.node ? index : -1).filter(index => index >= 0);
+    assert.equal(roots.length, 1, 'CPU art source root must remain unambiguous');
+    const pending = [...roots], visited = new Set();
+    while (pending.length) {
+      const index = pending.pop(); assert.ok(!visited.has(index), 'CPU art source subtree cannot repeat a node'); visited.add(index);
+      const node = model.nodes[index]; assert.ok(node, 'CPU art source subtree contains an invalid node');
+      pending.push(...(node.children || []));
+      if (node.mesh === undefined) continue;
+      const slots = new Set(model.meshes[node.mesh].primitives.map(primitive => primitive.material));
+      for (const material of slots) {
+        const name = model.materials?.[material]?.name;
+        if (art.fixturePolicy.materialNames.includes(name)) increment(expected, key(instance.id, instance.assetId, name));
+      }
+    }
+  }
+  assert.ok(Array.isArray(evidence.fixtureMaterials), 'CPU art requires its actual fixture material inventory');
+  assert.equal(evidence.diffusers, [...expected.values()].reduce((sum, count) => sum + count, 0), 'CPU mint assignment count differs from source models');
+  assert.equal(evidence.fixtureMaterials.length, evidence.diffusers, 'CPU mint assignment inventory is incomplete');
+  const objects = new Set(), instances = new Map(scene.instances.map(instance => [instance.id, instance]));
+  for (const row of evidence.fixtureMaterials) {
+    const instance = instances.get(row.instanceId), identity = JSON.stringify([row.instanceId, row.object, row.sourceMaterial]);
+    assert.ok(instance && instance.assetId === row.assetId && art.fixturePolicy.assetIds.includes(row.assetId), 'CPU mint assignment crosses asset ownership');
+    assert.ok(art.fixturePolicy.materialNames.includes(row.sourceMaterial), 'CPU mint assignment replaces an unselected material');
+    assert.ok(typeof row.object === 'string' && row.object.startsWith(`${row.instanceId}::`) && !objects.has(identity), 'CPU mint object inventory is invalid or duplicated');
+    objects.add(identity); increment(observed, key(row.instanceId, row.assetId, row.sourceMaterial));
+  }
+  assert.equal(canonicalJSON([...observed].sort()), canonicalJSON([...expected].sort()), 'CPU mint assignments differ from the verified model material slots');
+}
+
 export async function verifyRenderReceipt(receipt, { verified, view, image, imageBytes }) {
   const pipeline = verified.scene.renderPipeline, camera = verified.scene.cameras[view];
   assert.equal(receipt.format, 'spawn-reference-render-receipt/v1'); assert.equal(receipt.view, view, 'Receipt view mismatch');
@@ -69,7 +127,8 @@ export async function verifyRenderReceipt(receipt, { verified, view, image, imag
   assert.ok(receipt.inputs && typeof receipt.inputs === 'object', 'Receipt input hashes are required');
   const scene = verified.manifest.files.find(file => file.id === verified.manifest.sceneId);
   const assetHash = id => { const asset = verified.scene.assets.find(item => item.id === id); return verified.manifest.files.find(file => file.id === asset?.dependencyId)?.sha256; };
-  for (const [key, expected] of Object.entries({ scene: scene.sha256, grain: assetHash('grain'), kit: assetHash('kit'), renderer: pipeline.rendererSHA256 })) {
+  for (const [key, expected] of Object.entries({ scene: scene.sha256, grain: assetHash('grain'), kit: assetHash('kit'), renderer: pipeline.rendererSHA256,
+    artComposer: pipeline.artComposerSHA256, artSilhouettes: pipeline.artSilhouettesSHA256 })) {
     assert.match(expected || '', HASH, `Missing ${key} input binding`); assert.equal(receipt.inputs[key], expected, `Receipt ${key} input is stale`);
   }
   assert.match(receipt.inputs.masters || '', HASH, 'Missing decoded masters input hash');
@@ -79,6 +138,7 @@ export async function verifyRenderReceipt(receipt, { verified, view, image, imag
   assert.equal(receipt.engine, pipeline.engine, 'Receipt render engine differs from scene');
   assert.equal(receipt.denoising, pipeline.denoising, 'Receipt denoising differs from scene');
   assert.equal(receipt.samples, pipeline.samples[view], 'Receipt sample count differs from scene');
+  verifyArtRenderEvidence(receipt.artComposition, verified);
   const dimensions = jpegDimensions(imageBytes), expectedHeight = Math.round(pipeline.width / camera.aspect);
   assert.deepEqual(dimensions, [pipeline.width, expectedHeight], 'JPEG dimensions differ from fixed camera output');
   assert.deepEqual(receipt.resolution, dimensions, 'Receipt dimensions differ from JPEG');

@@ -37,6 +37,7 @@ jobs:
       # Includes source/coverage drift, world contracts, ownership, creative fixtures and geometry checks before installation.
       # Supplied Rust/WebGPU scaffolds are retained as reference source, not executed by this workflow.
       - run: npm run check
+      - run: python3 scripts/check-reference-art-source.test.py
       - run: npm ci --ignore-scripts
       - run: npm run vendor:check
       - run: npm audit --audit-level=high

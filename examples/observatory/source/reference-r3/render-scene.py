@@ -2,12 +2,13 @@
 
 Run: blender -b --threads 8 --python render-scene.py -- --view world
 The original web-master GLB is decoded losslessly for Blender compatibility.
-No material substitution, mesh simplification or camera-only composition occurs.
+The shared art descriptor adds bounded roof/fitting geometry and authored mint
+fixture presentation without changing imported source meshes or materials.
 """
 import bpy,sys,json,math,argparse,hashlib
 import numpy as np
 from pathlib import Path
-from mathutils import Matrix,Vector,Euler
+from mathutils import Matrix,Vector,Euler,Quaternion
 
 args=argparse.ArgumentParser()
 args.add_argument('--view',choices=['world','room','interior','neutral'],default='world')
@@ -21,8 +22,11 @@ args.add_argument('--masters-render',default=None)
 args.add_argument('--final',action='store_true')
 args=args.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 ROOT=Path(__file__).resolve().parent
+sys.path.insert(0,str(ROOT))
+from art_composition import box_mesh,cylinder_mesh,quaternion_from_y
 scene_path=Path(args.scene) if args.scene else ROOT/'scene-r3.json'
 doc=json.loads(scene_path.read_text())
+art=doc.get('artComposition')
 asset_dir=Path(args.asset_dir) if args.asset_dir else ROOT.parent/'assets'
 ASSETS={
  'masters':Path(args.masters_render) if args.masters_render else ROOT/'original-masters-render.glb',
@@ -31,11 +35,16 @@ ASSETS={
 }
 def sha(file):return hashlib.sha256(Path(file).read_bytes()).hexdigest()
 input_paths={'scene':scene_path,'renderer':Path(__file__),**ASSETS}
+if art:
+    input_paths.update({'artComposer':ROOT/'art_composition.py','artSilhouettes':ROOT/'art-silhouettes-r6.json'})
 input_hashes={key:sha(value) for key,value in input_paths.items()}
 if args.final:
     pipeline=doc['renderPipeline']
     assert pipeline['blenderVersion']==bpy.app.version_string
     assert pipeline['rendererSHA256']==input_hashes['renderer']
+    if art:
+        assert pipeline['artComposerSHA256']==input_hashes['artComposer']
+        assert pipeline['artSilhouettesSHA256']==input_hashes['artSilhouettes']
     assert args.width==pipeline['width'] and args.samples==pipeline['samples'][args.view]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 C=Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
@@ -59,6 +68,7 @@ for asset_id,file in ASSETS.items():
 
 render_collection=bpy.data.collections.new('REFERENCE_R3_COMPOSITION')
 bpy.context.scene.collection.children.link(render_collection)
+authored_clones=[]
 for inst in doc['instances']:
     original=sources[inst['assetId']].get(inst['node'])
     if original is None:raise ValueError('Missing exported root: '+inst['node'])
@@ -67,6 +77,8 @@ for inst in doc['instances']:
         clone=ob.copy();clone.name=inst['id']+'::'+ob.name
         if ob.animation_data:clone.animation_data_clear()
         render_collection.objects.link(clone);copies[ob]=clone
+        if inst['assetId'] in ('grain','kit') and clone.type=='MESH':
+            authored_clones.append((inst,clone))
     for ob,clone in copies.items():
         if ob is original:
             clone.parent=None
@@ -108,6 +120,75 @@ for plane in doc.get('eventPlanes',[]):
     obj=bpy.data.objects.new(plane['id'],mesh);render_collection.objects.link(obj)
     pm=material(plane['id']+'::film',plane['color'],.45,0,.8,plane['opacity'])
     obj.data.materials.append(pm)
+
+art_evidence={'roofGroups':0,'roofBoxes':0,'fittings':0,'fittingSegments':0,'diffusers':0,
+              'fixtureMaterials':[],'pointIntensityScale':1}
+if art:
+    assert art['format']=='spawn-reference-art/v1' and art['revision']==6
+    # An unlit browser surface does not light nearby stone. The CPU counterpart
+    # retains mint visibility for camera/glossy/transmission paths while gating
+    # diffuse-ray emission. AgX remains active, so pixel parity is not claimed.
+    def unlit_mint(name,hex):
+        m=bpy.data.materials.new(name);m.use_nodes=True
+        nodes=m.node_tree.nodes;nodes.clear();links=m.node_tree.links
+        emission=nodes.new('ShaderNodeEmission');emission.inputs['Color'].default_value=(*color(hex),1)
+        ray=nodes.new('ShaderNodeLightPath');gate=nodes.new('ShaderNodeMath');gate.operation='SUBTRACT'
+        gate.inputs[0].default_value=1;links.new(ray.outputs['Is Diffuse Ray'],gate.inputs[1])
+        links.new(gate.outputs[0],emission.inputs['Strength'])
+        output=nodes.new('ShaderNodeOutputMaterial');links.new(emission.outputs[0],output.inputs['Surface'])
+        return m
+    art_materials={name:(unlit_mint('Comparison_art_'+name,spec['color']) if spec.get('unlit') else
+        material('Comparison_art_'+name,spec['color'],spec['roughness'],spec['metalness']))
+        for name,spec in art['materials'].items()}
+    policy=art['fixturePolicy'];fixture_material=unlit_mint('Comparison_mint_fixture',policy['color'])
+    for inst,clone in authored_clones:
+        if inst['assetId'] not in policy['assetIds']:continue
+        # Blender appends a numeric suffix when both separate GLBs contain a
+        # material of the same name. Strip only that import collision suffix.
+        def source_name(name):
+            head,sep,tail=name.rpartition('.')
+            return head if sep and tail.isdigit() and len(tail)>=3 else name
+        selected=[index for index,slot in enumerate(clone.material_slots)
+                  if slot.material and source_name(slot.material.name) in policy['materialNames']]
+        if not selected:continue
+        clone.data=clone.data.copy()
+        for index in selected:
+            original=clone.data.materials[index]
+            art_evidence['fixtureMaterials'].append({'instanceId':inst['id'],'assetId':inst['assetId'],
+                'object':clone.name,'sourceMaterial':source_name(original.name)})
+            clone.data.materials[index]=fixture_material;art_evidence['diffusers']+=1
+    def art_mesh(name,vertices,triangles,mat,transform,normals=None):
+        mesh=bpy.data.meshes.new(name);mesh.from_pydata([vec(p) for p in vertices],[],triangles);mesh.update()
+        if normals:
+            for polygon in mesh.polygons:polygon.use_smooth=True
+            mesh.normals_split_custom_set_from_vertices([vec(n) for n in normals])
+        ob=bpy.data.objects.new(name,mesh);render_collection.objects.link(ob);mesh.materials.append(mat)
+        ob.matrix_world=C@transform@CI
+        return ob
+    by_id={inst['id']:inst for inst in doc['instances']}
+    for roof in art['roofs']:
+        inst=by_id[roof['instanceId']]
+        assert inst['assetId']==roof['assetId']=='kit' and inst['node']==roof['node']
+        wrapper=Matrix.Translation(Vector(inst['position']))@Euler(inst['rotation'],'XYZ').to_matrix().to_4x4()@Matrix.Diagonal(Vector(inst['scale']+[1]))
+        for box in roof['boxes']:
+            vertices,triangles=box_mesh(box['size'])
+            art_mesh(roof['instanceId']+'::comparison-roof::'+box['name'],vertices,triangles,
+                     art_materials[box['material']],wrapper@Matrix.Translation(Vector(box['position'])))
+            art_evidence['roofBoxes']+=1
+        art_evidence['roofGroups']+=1
+    for fitting in art['fittings']:
+        x,y,z,w=quaternion_from_y(fitting['outward'])
+        wrapper=Matrix.Translation(Vector(fitting['point']))@Quaternion((w,x,y,z)).to_matrix().to_4x4()
+        for segment in fitting['segments']:
+            vertices,triangles,normals=cylinder_mesh(segment,art['fittingGeometry'])
+            art_mesh('comparison-fitting::'+fitting['id']+'::'+segment['name'],vertices,triangles,
+                     art_materials[segment['material']],wrapper@Matrix.Translation(Vector((0,segment['centerY'],0))),normals)
+            art_evidence['fittingSegments']+=1
+        art_evidence['fittings']+=1
+    art_evidence['pointIntensityScale']=policy['pointIntensityScale']
+    art_evidence['mintDiffuseEmission']=False
+    art_evidence['mintColor']=policy['color']
+    art_evidence['scope']='Shared box/cylinder geometry and authored fixture policy; CPU AgX and browser untone-mapped mint are separately reviewed.'
 
 cam_spec=doc['cameras'][args.view]
 lighting={**doc['lighting'],**cam_spec.get('lighting',{})}
@@ -174,7 +255,7 @@ for name in ['key','fill']:
 
 practical_emitters=[]
 for item in doc.get('lights',[]):
-    d=bpy.data.lights.new(item['id'],'POINT');d.color=color(item['color']);d.energy=item['intensity']*3.3;d.shadow_soft_size=.35
+    d=bpy.data.lights.new(item['id'],'POINT');d.color=color(item['color']);d.energy=item['intensity']*3.3*art_evidence['pointIntensityScale'];d.shadow_soft_size=.35
     ob=bpy.data.objects.new(item['id'],d);scene.collection.objects.link(ob);ob.location=vec(item['position'])
     # These points supply illumination behind the modeled strip diffusers; they
     # are not spherical fixtures. Thin physical glazing otherwise exposes their
@@ -217,6 +298,7 @@ assert input_hashes=={key:sha(value) for key,value in input_paths.items()},'Rend
 receipt={'format':'spawn-reference-render-receipt/v1','view':args.view,'inputs':input_hashes,
  'camera':cam_spec,'blender':bpy.app.version_string,'engine':'Cycles CPU','samples':args.samples,
  'resolution':[scene.render.resolution_x,scene.render.resolution_y],'denoising':False,
+ 'artComposition':art_evidence,
  'practicalEmitterVisibility':[{'id':ob.name,'camera':ob.visible_camera,
   'transmission':ob.visible_transmission,'diffuse':ob.visible_diffuse,
   'glossy':ob.visible_glossy,'shadow':ob.visible_shadow} for ob in practical_emitters],

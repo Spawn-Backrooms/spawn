@@ -323,7 +323,7 @@ report.referenceAssets = { result: 'PASS', models: referenceAssetReceipt.models.
   checkerSHA256: referenceAssetReceipt.checkerSHA256, scope: referenceAssetReceipt.scope };
 
 report.referencePackage = await checkReferencePackage(web);
-const referenceTests = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...['check-reference-integrity.test.mjs', 'check-reference-freeze.test.mjs', 'check-reference-lighting.test.mjs', 'check-reference-presentation.test.mjs', 'check-reference-glow.test.mjs', 'check-reference-transmission.test.mjs'].map(name => path.join(root, 'scripts', name))], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+const referenceTests = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...['check-reference-integrity.test.mjs', 'check-reference-freeze.test.mjs', 'check-reference-lighting.test.mjs', 'check-reference-presentation.test.mjs', 'check-reference-glow.test.mjs', 'check-reference-transmission.test.mjs', 'check-reference-art.test.mjs'].map(name => path.join(root, 'scripts', name))], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
 assert.equal(referenceTests.status, 0, `Reference scene, preservation and scoped-evidence tests:\n${referenceTests.stdout}\n${referenceTests.stderr}`);
 const referenceTestCount = Number(referenceTests.stdout.match(/^# tests (\d+)$/m)?.[1]);
 assert.ok(referenceTestCount > 0, 'Reference integrity tests executed');

@@ -28,7 +28,7 @@
     "check:catalog-browser": "node scripts/check-catalog-browser.mjs",
     "check:reference": "node scripts/check-reference-package.mjs",
     "check:reference-browser": "node scripts/check-reference-browser.mjs",
-    "test:reference": "node --test scripts/check-reference-integrity.test.mjs scripts/check-reference-freeze.test.mjs scripts/check-reference-lighting.test.mjs scripts/check-reference-presentation.test.mjs scripts/check-reference-glow.test.mjs scripts/check-reference-transmission.test.mjs",
+    "test:reference": "node --test scripts/check-reference-integrity.test.mjs scripts/check-reference-freeze.test.mjs scripts/check-reference-lighting.test.mjs scripts/check-reference-presentation.test.mjs scripts/check-reference-glow.test.mjs scripts/check-reference-transmission.test.mjs scripts/check-reference-art.test.mjs",
     "freeze:reference": "node scripts/freeze-reference-package.mjs",
     "check:reference-assets": "python3 scripts/check-reference-assets.py --asset-dir web/assets/reference-r3 --metadata source/reference-r3/asset-metadata-r3.json --builder source/reference-r3/build_assets.py",
     "test:reference-assets": "python3 scripts/check-reference-assets.test.py"

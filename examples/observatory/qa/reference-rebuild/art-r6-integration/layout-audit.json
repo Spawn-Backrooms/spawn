@@ -1,0 +1,210 @@
+{
+  "format": "spawn-reference-silhouette-layout-audit/v1",
+  "recipeSHA256": "d1876e57899791c092907be3e86e0e6803b3071e0991a31cd0c1a60e176e6e72",
+  "sceneSHA256": "22ee4d1794e78fd6faf3cf2439361c0e775dfabd00e65a55853a3f51829a346d",
+  "mastersSHA256": "e1257bc0e571653500bdd73780999f016aea67b9ac9d79499137be7c64f6d0b0",
+  "methodSHA256": "85f1a2a685928372cde02d6c1dbb2a8561a74d2576f5c254c2e418213f936311",
+  "scope": "Conservative world-space AABB disjointness from all preserved master placements, plus authored support-plane contact and connected-box support graph. Bounds use normalized glTF POSITION min/max and complete source ancestor transforms. Source support bounds are explicit authoring values, not independently recovered triangles. This is not full scene collision, triangle-level clearance, or structural load qualification.",
+  "masterPlacements": 14,
+  "newPrimitives": 37,
+  "masterPairChecks": 518,
+  "masterAABBOverlaps": [],
+  "supportContacts": [
+    {
+      "roof": "left-outboard-service-riser",
+      "box": "utility-side-mount",
+      "sourcePart": "Utility_left_vertical_blade",
+      "overlapMeters": [
+        0.03000000000000025,
+        1.8000000000000003,
+        0.6500000000000001
+      ],
+      "touches": true
+    },
+    {
+      "roof": "left-unequal-service-crown",
+      "box": "spine-roof-base",
+      "sourcePart": "Spine_offset_head",
+      "overlapMeters": [
+        1.7000000000000002,
+        0.0,
+        3.2
+      ],
+      "touches": true
+    },
+    {
+      "roof": "right-low-transfer-eave",
+      "box": "inner-hall-lintel-anchor-1",
+      "sourcePart": "Transfer_hall_lintel",
+      "overlapMeters": [
+        0.2400000000000002,
+        0.69,
+        0.34999999999999987
+      ],
+      "touches": true
+    },
+    {
+      "roof": "right-low-transfer-eave",
+      "box": "inner-hall-lintel-anchor-2",
+      "sourcePart": "Transfer_hall_lintel",
+      "overlapMeters": [
+        0.24,
+        0.69,
+        0.34999999999999987
+      ],
+      "touches": true
+    },
+    {
+      "roof": "right-low-transfer-eave",
+      "box": "inner-hall-lintel-anchor-3",
+      "sourcePart": "Transfer_hall_lintel",
+      "overlapMeters": [
+        0.2400000000000002,
+        0.69,
+        0.34999999999999987
+      ],
+      "touches": true
+    },
+    {
+      "roof": "right-open-transfer-canopy",
+      "box": "outer-hall-roof-stanchion-1",
+      "sourcePart": "Transfer_hall_roof",
+      "overlapMeters": [
+        0.21999999999999975,
+        0.0,
+        0.21999999999999997
+      ],
+      "touches": true
+    },
+    {
+      "roof": "right-open-transfer-canopy",
+      "box": "outer-hall-roof-stanchion-2",
+      "sourcePart": "Transfer_hall_roof",
+      "overlapMeters": [
+        0.21999999999999975,
+        0.0,
+        0.21999999999999997
+      ],
+      "touches": true
+    },
+    {
+      "roof": "right-open-transfer-canopy",
+      "box": "outer-hall-roof-stanchion-3",
+      "sourcePart": "Transfer_hall_roof",
+      "overlapMeters": [
+        0.21999999999999975,
+        0.0,
+        0.21999999999999997
+      ],
+      "touches": true
+    },
+    {
+      "roof": "right-open-transfer-canopy",
+      "box": "outer-hall-roof-stanchion-4",
+      "sourcePart": "Transfer_hall_roof",
+      "overlapMeters": [
+        0.21999999999999975,
+        0.0,
+        0.21999999999999997
+      ],
+      "touches": true
+    }
+  ],
+  "supportConnectivity": [
+    {
+      "roof": "left-outboard-service-riser",
+      "anchoredPrimitives": 8,
+      "totalPrimitives": 8,
+      "unconnected": []
+    },
+    {
+      "roof": "left-unequal-service-crown",
+      "anchoredPrimitives": 5,
+      "totalPrimitives": 5,
+      "unconnected": []
+    },
+    {
+      "roof": "right-low-transfer-eave",
+      "anchoredPrimitives": 9,
+      "totalPrimitives": 9,
+      "unconnected": []
+    },
+    {
+      "roof": "right-open-transfer-canopy",
+      "anchoredPrimitives": 15,
+      "totalPrimitives": 15,
+      "unconnected": []
+    }
+  ],
+  "roofs": [
+    {
+      "id": "left-outboard-service-riser",
+      "instanceId": "upper-left-utility-13",
+      "boxes": 8,
+      "worldBounds": {
+        "min": [
+          -57.81276929798291,
+          51.405952,
+          -43.8553334864591
+        ],
+        "max": [
+          -51.137899710767186,
+          62.80428,
+          -40.92145259827585
+        ]
+      }
+    },
+    {
+      "id": "left-unequal-service-crown",
+      "instanceId": "upper-left-spine-14",
+      "boxes": 5,
+      "worldBounds": {
+        "min": [
+          -42.058655032963586,
+          56.712344,
+          -51.233133404128836
+        ],
+        "max": [
+          -39.43813166396949,
+          64.37904,
+          -47.98526401188292
+        ]
+      }
+    },
+    {
+      "id": "right-low-transfer-eave",
+      "instanceId": "upper-right-hall-11",
+      "boxes": 9,
+      "worldBounds": {
+        "min": [
+          26.28997129594007,
+          50.59234,
+          -50.567086719996674
+        ],
+        "max": [
+          49.37001695140937,
+          51.90568,
+          -39.287167666304754
+        ]
+      }
+    },
+    {
+      "id": "right-open-transfer-canopy",
+      "instanceId": "upper-right-hall-15",
+      "boxes": 15,
+      "worldBounds": {
+        "min": [
+          57.47401575331742,
+          49.530879999999996,
+          -60.82395338573463
+        ],
+        "max": [
+          73.36787082007876,
+          50.91856,
+          -44.58068600384954
+        ]
+      }
+    }
+  ],
+  "status": "PASS"
+}

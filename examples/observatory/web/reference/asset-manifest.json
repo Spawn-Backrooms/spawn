@@ -8,8 +8,8 @@
     {
       "id": "scene-r3",
       "url": "reference/scene-r3.json",
-      "bytes": 173678,
-      "sha256": "6e1a5f29c451ef084617c02264e006262928c5a4904c5afd8b812c084b37a6b0",
+      "bytes": 241572,
+      "sha256": "22ee4d1794e78fd6faf3cf2439361c0e775dfabd00e65a55853a3f51829a346d",
       "mimeType": "application/json",
       "role": "scene"
     },

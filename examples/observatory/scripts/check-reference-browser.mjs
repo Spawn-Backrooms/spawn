@@ -57,6 +57,50 @@ function assertAuthoredGlassFrame(frame) {
     near([grain.lastDraw.uniforms[property]], [grain[property]], `${frame.view} uploaded glass ${property}`);
   }
 }
+function assertSharedArt(frame) {
+  const source = scene.artComposition, art = frame.art;
+  assert.equal(source?.format, 'spawn-reference-art/v1', 'The canonical scene must declare the shared art composition');
+  assert.equal(art?.policy, 'grain-shared-art-r6/v1');
+  const roofs = source.roofs.map(row => ({ instanceId: row.instanceId, treatment: row.treatment, meshCount: row.boxes.length }));
+  assert.equal(roofs.length, 4, 'Exactly four authored roof instances receive additions');
+  assert.deepEqual(art.roofs.map(({ instanceId, treatment, meshCount }) => ({ instanceId, treatment, meshCount })), roofs);
+  assert.ok(art.roofs.every(row => Number.isFinite(row.maximumPositionError) && row.maximumPositionError <= 1e-5),
+    'The actual roof meshes retain the shared source positions');
+  assert.equal(art.fittings.count, source.fittings.length);
+  assert.equal(art.fittings.count, 54, 'The original thirty work routes have fifty-four unique socket anchors');
+  assert.equal(art.fittings.visibleCount, frame.layers.work ? source.fittings.length : 0);
+  assert.ok(Number.isFinite(art.fittings.maximumPositionError) && art.fittings.maximumPositionError <= 1e-5,
+    'Actual terminal meshes must be seated on the declared route/socket anchors');
+  assert.equal(art.fittings.anchors.length, source.fittings.length);
+  for (let index = 0; index < source.fittings.length; index++) {
+    const expected = source.fittings[index], actual = art.fittings.anchors[index];
+    assert.equal(actual.instanceId, expected.attachment.instanceId); assert.equal(actual.socket, expected.attachment.socket);
+    near(actual.position, expected.point, `fitting ${index} world anchor`);
+    near(actual.outward, expected.outward, `fitting ${index} route direction`);
+  }
+  assert.deepEqual(art.materialScopeViolations, [], 'Mint substitutions cannot reach master or unrelated source materials');
+  assert.ok(art.untouchedMaterialCount > 0, 'The rest of the source material assignments must be preserved');
+  assert.ok(art.diffuserMaterials.length > 0, 'Authored mint fixture clones must be present in the actual renderer');
+  for (const material of art.diffuserMaterials) {
+    assert.ok(material.assetIds.length > 0 && material.assetIds.every(id => source.fixturePolicy.assetIds.includes(id)));
+    assert.ok(source.fixturePolicy.materialNames.includes(material.sourceName));
+    assert.equal(material.type, 'MeshBasicMaterial'); assert.equal(material.toneMapped, false);
+    assert.equal(material.color.replace(/^#/, '').toLowerCase(), '4cffa9');
+    if (material.renderedInCurrentFrame) {
+      assert.equal(material.lastDraw.frame, frame.frameCount); assert.equal(material.lastDraw.view, frame.view);
+      assert.equal(material.lastDraw.type, 'MeshBasicMaterial'); assert.equal(material.lastDraw.toneMapped, false);
+      assert.equal(material.lastDraw.color.replace(/^#/, '').toLowerCase(), '4cffa9', 'The actual mint draw keeps the canonical color');
+    }
+  }
+  assert.equal(art.practicalLights.length, scene.lights.length);
+  for (const original of scene.lights) {
+    const actual = art.practicalLights.find(light => light.id === original.id);
+    assert.ok(actual, `Original practical light ${original.id} remains present`);
+    assert.equal(actual.color.toLowerCase(), original.color.toLowerCase(), 'Practical spill keeps its original source color');
+    near([actual.intensity], [original.intensity * source.fixturePolicy.pointIntensityScale], `${original.id} actual scaled intensity`);
+  }
+  return art;
+}
 async function check(name, run) {
   const start = Date.now(), firstContext = contexts.length, previousPage = activePage;
   try { const evidence = await run(); record.cases.push({ name, status: 'PASS', durationMs: Date.now() - start, evidence }); console.log(`PASS ${name}`); }
@@ -229,10 +273,19 @@ try {
     const gl = await page.locator('#reference-world canvas').evaluate(canvas => { const gl = canvas.getContext('webgl2') || canvas.getContext('webgl'); const ext = gl?.getExtension('WEBGL_debug_renderer_info'); return gl ? { version: gl.getParameter(gl.VERSION), renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) } : null; });
     assert.ok(gl); record.softwareWebGL = gl; return value;
   });
+  await check('actual shared art retains supported roofs, route fittings and scoped mint fixtures', async () => {
+    await rendered(page, 'world');
+    const frame = (await stats(page)).frame, art = assertSharedArt(frame);
+    assert.ok(art.diffuserMaterials.some(material => material.renderedInCurrentFrame
+      && material.lastDraw?.frame === frame.frameCount && material.lastDraw?.view === frame.view),
+    'At least one eligible mint fixture must actually draw in the current World frame');
+    return art;
+  });
   await check('all four fixed cameras render exact transforms and retain their bindings', async () => {
     await chooseMode(page, 'candidate'); const result = [];
     for (const view of CAMERA_VIEWS) {
       await chooseView(page, view); const value = await stats(page);
+      assertSharedArt(value.frame);
       near(value.frame.camera.position, scene.cameras[view].position, `${view} position`); near(value.frame.camera.target, scene.cameras[view].target, `${view} target`);
       const base = scene.lighting, override = scene.cameras[view].lighting || {};
       const sourceLighting = { ...base, ...override, key: { ...base.key, ...override.key }, fill: { ...base.fill, ...override.fill } };
@@ -313,10 +366,12 @@ try {
     await page.locator('#layer-work').uncheck(); await page.locator('#layer-economy').uncheck();
     await page.waitForFunction(() => { const layers = window.spawnReference.getStats().frame?.layers; return layers && !layers.work && !layers.economy; });
     assert.equal((await stats(page)).frame.presentation.workGlow.visibleRoutes, 0, 'Work halos share the work layer visibility');
+    assert.equal((await stats(page)).frame.art.fittings.visibleCount, 0, 'Terminal fittings and mint bands share the Work layer visibility');
     assert.equal(new URL(page.url()).searchParams.get('work'), '0'); assert.equal(new URL(page.url()).searchParams.get('economy'), '0');
     await page.locator('#layer-work').check(); await page.locator('#layer-economy').check();
     await rendered(page, 'world');
     assert.equal((await stats(page)).frame.presentation.workGlow.visibleRoutes, scene.routes.filter(route => (route.kind || 'work') === 'work').length);
+    assertSharedArt((await stats(page)).frame);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
   });
   await check('explicit exported-render mode verifies and displays all four exact proof images', async () => {
