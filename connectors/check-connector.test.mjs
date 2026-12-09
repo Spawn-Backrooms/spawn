@@ -151,6 +151,25 @@ test('rejects unknown scopes, wildcards, non-loopback HTTP, query/hash/userinfo,
       'https://[fd00::1]/callback',
       'https://[fe80::1]/callback',
       'https://[::ffff:c0a8:101]/callback',
+    // IPv4 documentation, IETF-assignment and benchmarking ranges can
+    // never name a public https host: 192.0.0.0/24, 192.0.2.0/24,
+    // 198.51.100.0/24, 203.0.113.0/24 and 198.18.0.0/15 — plain, mapped
+    // and compatible forms alike.
+    'https://192.0.0.170/callback',
+    'https://192.0.2.1/callback',
+    'https://198.51.100.1/callback',
+    'https://203.0.113.1/callback',
+    'https://198.18.0.1/callback',
+    'https://[::ffff:c000:a1]/callback',
+    'https://[::ffff:c000:201]/callback',
+    'https://[::ffff:c633:6401]/callback',
+    'https://[::ffff:cb00:7101]/callback',
+    'https://[::ffff:c612:1]/callback',
+    'https://[::c000:a1]/callback',
+    'https://[::c000:201]/callback',
+    'https://[::c633:6401]/callback',
+    'https://[::cb00:7101]/callback',
+    'https://[::c612:1]/callback',
   ]) {
     assert.throws(
       () => validateConnectorManifest(
@@ -552,6 +571,22 @@ test('rejects loopback, reserved and non-canonical docs_url values', () => {
       'https://[fd00::1]/docs',
       'https://[fe80::1]/docs',
       'https://[::ffff:c0a8:101]/docs',
+    // Same five special-use IPv4 ranges as redirect_uris.
+    'https://192.0.0.170/docs',
+    'https://192.0.2.1/docs',
+    'https://198.51.100.1/docs',
+    'https://203.0.113.1/docs',
+    'https://198.18.0.1/docs',
+    'https://[::ffff:c000:a1]/docs',
+    'https://[::ffff:c000:201]/docs',
+    'https://[::ffff:c633:6401]/docs',
+    'https://[::ffff:cb00:7101]/docs',
+    'https://[::ffff:c612:1]/docs',
+    'https://[::c000:a1]/docs',
+    'https://[::c000:201]/docs',
+    'https://[::c633:6401]/docs',
+    'https://[::cb00:7101]/docs',
+    'https://[::c612:1]/docs',
   ]) {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ docs_url }), ALLOWED_SCOPES),
@@ -562,6 +597,11 @@ test('rejects loopback, reserved and non-canonical docs_url values', () => {
   // Control: a mapped public address (::ffff:8.0.0.1) is still a public host.
   assert.equal(
     validateConnectorManifest(makeManifest({ docs_url: 'https://[::ffff:800:1]/docs' }), ALLOWED_SCOPES).host_id,
+    makeManifest().host_id,
+  );
+  // Control: a public IPv4 address is still a public host.
+  assert.equal(
+    validateConnectorManifest(makeManifest({ docs_url: 'https://8.8.8.8/docs' }), ALLOWED_SCOPES).host_id,
     makeManifest().host_id,
   );
 });

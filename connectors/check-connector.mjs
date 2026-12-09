@@ -169,6 +169,39 @@ function isPrivateIpv6Host(host) {
   return (first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80;
 }
 
+// Documentation, IETF-assignment and benchmarking IPv4 ranges can never
+// name a public https host: IETF protocol assignments 192.0.0.0/24
+// (RFC 6890), TEST-NET-1 192.0.2.0/24, TEST-NET-2 198.51.100.0/24 and
+// TEST-NET-3 203.0.113.0/24 (RFC 5737), and benchmarking 198.18.0.0/15
+// (RFC 2544). The ::ffff: mapped and :: compatible forms name the same
+// hosts, so they are refused too.
+function isSpecialUseIpv4(first, second, third) {
+  return (
+    (first === 192 && second === 0 && third === 0) ||
+    (first === 192 && second === 0 && third === 2) ||
+    (first === 198 && second === 51 && third === 100) ||
+    (first === 203 && second === 0 && third === 113) ||
+    (first === 198 && second >= 18 && second <= 19)
+  );
+}
+function isSpecialUseIpv4Host(host) {
+  const plain = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(host);
+  if (plain) {
+    return isSpecialUseIpv4(Number(plain[1]), Number(plain[2]), Number(plain[3]));
+  }
+  const mapped = /^\[::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/.exec(host);
+  if (mapped) {
+    const high = Number.parseInt(mapped[1], 16);
+    const low = Number.parseInt(mapped[2], 16);
+    return isSpecialUseIpv4(high >> 8, high & 0xff, low >> 8);
+  }
+  const compatible = /^\[::([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/.exec(host);
+  if (!compatible) return false;
+  const high = Number.parseInt(compatible[1], 16);
+  const low = Number.parseInt(compatible[2], 16);
+  return isSpecialUseIpv4(high >> 8, high & 0xff, low >> 8);
+}
+
 // An https URL in a manifest must name a public host. A trailing root dot is
 // the same DNS name, and loopback is the whole 127.0.0.0/8 range plus the
 // whole 0.0.0.0/8 range (and their IPv4-mapped IPv6 forms), so redirect_uris
@@ -183,6 +216,7 @@ function isReservedHttpsHost(hostname) {
     /^0\.\d+\.\d+\.\d+$/.test(host) ||
     isMappedLoopbackOrUnspecified(host) ||
     isPrivateIpv4Host(host) ||
+    isSpecialUseIpv4Host(host) ||
     isMappedPrivateIpv4(host) ||
     isPrivateIpv6Host(host) ||
     host === '[::1]' ||
