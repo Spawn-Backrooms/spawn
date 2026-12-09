@@ -254,3 +254,53 @@ test('NativeRuntimeBridge and NativeResearchBridge fail closed on revoked proxy 
     /NATIVE_CONVERSATION_UNAVAILABLE/,
   );
 });
+
+test('NativeRuntimeBridge invokes preference RPC stubs via Reflect.apply without looking up .call', async () => {
+  const binding = await fixtureBinding('bridge_rpc_stub_pref', { work_preference: pin });
+  // Mimic Cloudflare Workers RPC method stubs, where accessing `.call` triggers a remote
+  // property lookup instead of Function.prototype.call.
+  const makeRpcStub = <T extends (...args: never[]) => unknown>(fn: T): T =>
+    new Proxy(fn, {
+      get(_target, prop) {
+        if (prop === 'call') {
+          throw new Error('The RPC receiver does not implement the method "call".');
+        }
+        return Reflect.get(_target, prop);
+      },
+    });
+
+  let prepareReads = 0;
+  let readAdmissionReads = 0;
+  const authority: NativeAuthority = {
+    resolveWork: async () => binding,
+    prepareDispatch: async () => { throw new Error('unexpected ordinary prepare'); },
+    get preparePreferenceDispatch() {
+      prepareReads += 1;
+      return makeRpcStub(async () => 'Use numbered written handoffs');
+    },
+    recordAdmission: async () => {},
+    readAdmission: async () => null,
+    get readPreferenceAdmission() {
+      readAdmissionReads += 1;
+      return makeRpcStub(async () => receipt);
+    },
+    resolveConversation: async () => binding,
+    executeModel: async () => { throw new Error('unused'); },
+    executeTool: async () => { throw new Error('unused'); },
+    stop: async () => {},
+  };
+
+  const conversation = (): RuntimeConversation => ({
+    async dispatch() { return receipt; },
+    async read() { return { text: 'ok' }; },
+    async abort() {},
+  });
+
+  const bridge = new NativeRuntimeBridge(authority, conversation);
+  const sent = await bridge.send(binding.binding_ref);
+  assert.equal(sent.submissionId, receipt.submissionId);
+  assert.equal(prepareReads, 1);
+  const output = await bridge.read(binding.binding_ref, receipt.submissionId);
+  assert.deepEqual(output, { text: 'ok' });
+  assert.equal(readAdmissionReads, 1);
+});

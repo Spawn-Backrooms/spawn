@@ -59,7 +59,7 @@ export class NativeRuntimeBridge {
     if (pin) {
       const preparePreferenceDispatch = this.native.preparePreferenceDispatch;
       requireCondition(typeof preparePreferenceDispatch === 'function', 'NATIVE_PREFERENCE_AUTHORITY_REQUIRED');
-      const text = await preparePreferenceDispatch.call(this.native, structuredClone(intent), structuredClone(pin));
+      const text = await Reflect.apply(preparePreferenceDispatch, this.native, [structuredClone(intent), structuredClone(pin)]);
       message = preferenceTaskMessage(binding.message, text, pin);
     } else {
       await this.native.prepareDispatch(structuredClone(intent));
@@ -84,14 +84,14 @@ export class NativeRuntimeBridge {
     const readPreferenceAdmission = pin ? this.native.readPreferenceAdmission : undefined;
     if (pin) requireCondition(typeof readPreferenceAdmission === 'function', 'NATIVE_PREFERENCE_AUTHORITY_REQUIRED');
     const admission = pin
-      ? await readPreferenceAdmission!.call(this.native, structuredClone(intent), structuredClone(pin))
+      ? await Reflect.apply(readPreferenceAdmission!, this.native, [structuredClone(intent), structuredClone(pin)])
       : await this.native.readAdmission(binding.binding_ref);
     requireCondition(admission !== null && admission !== undefined, 'NATIVE_ADMISSION_NOT_RECORDED');
     const receipt = v.parse(receiptSchema, admission);
     requireCondition(receipt.submissionId === submissionId, 'NATIVE_SUBMISSION_MISMATCH');
     const output = await this.openConversation(intent.conversation_id).read(receipt.submissionId);
     if (pin) {
-      const currentAdmission = await readPreferenceAdmission!.call(this.native, structuredClone(intent), structuredClone(pin));
+      const currentAdmission = await Reflect.apply(readPreferenceAdmission!, this.native, [structuredClone(intent), structuredClone(pin)]);
       requireCondition(currentAdmission !== null && currentAdmission !== undefined, 'NATIVE_ADMISSION_NOT_RECORDED');
       const current = v.parse(receiptSchema, currentAdmission);
       requireCondition(current.submissionId === receipt.submissionId && current.uid === receipt.uid &&
