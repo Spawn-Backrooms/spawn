@@ -718,7 +718,7 @@ def has_visible_text(text: str) -> bool:
 
 
 def validate_captions(captions: object, duration_ms: int) -> None:
-        """Sentence-level caption rows consumed by the ASS generator."""
+    """Sentence-level caption rows consumed by the ASS generator."""
     if not isinstance(captions, list) or len(captions) > 32:
         raise PolicyError("REQUEST_INVALID")
     for caption in captions:
