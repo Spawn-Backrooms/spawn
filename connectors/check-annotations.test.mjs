@@ -38,8 +38,10 @@ const KNOWN_PARTIAL = new Map([
 
 const CONTRACT = JSON.parse(readFileSync(CONTRACT_PATH, 'utf8'));
 const TOOLS = CONTRACT.tools ?? [];
+const isPlainObject = (value) =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 const missingHints = (tool) =>
-  HINTS.filter((hint) => typeof tool.annotations?.[hint] !== 'boolean');
+  HINTS.filter((hint) => !Object.hasOwn(tool.annotations ?? {}, hint));
 
 test('contract tools is a non-empty array with unique string names', () => {
   assert.ok(Array.isArray(TOOLS) && TOOLS.length > 0);
@@ -56,6 +58,29 @@ test('every tool fully annotates the four hints unless it is listed as known deb
     .filter((tool) => missingHints(tool).length > 0)
     .map((tool) => `${tool.name}: missing ${missingHints(tool).join(', ')}`);
   assert.deepEqual(drifted, [], 'new contract entries must carry all four annotations');
+});
+
+test('every tool carries a plain annotations object', () => {
+  // An array or null annotations value would otherwise satisfy the debt map
+  // below by yielding four "missing" hints, hiding a malformed export.
+  const malformed = TOOLS
+    .filter((tool) => !isPlainObject(tool.annotations))
+    .map((tool) => `${tool.name}: annotations must be a non-null, non-array object`);
+  assert.deepEqual(malformed, []);
+});
+
+test('present annotation values are the MCP types, not truthy strings', () => {
+  const malformed = [];
+  for (const tool of TOOLS) {
+    const annotations = tool.annotations ?? {};
+    for (const hint of HINTS) {
+      if (!Object.hasOwn(annotations, hint)) continue;
+      if (typeof annotations[hint] !== 'boolean') {
+        malformed.push(`${tool.name}.${hint} must be a boolean`);
+      }
+    }
+  }
+  assert.deepEqual(malformed, []);
 });
 
 test('known-debt entries pin the exact missing hints and cannot rot silently', () => {
@@ -77,8 +102,13 @@ test('known-debt entries pin the exact missing hints and cannot rot silently', (
 test('annotations carry no hints outside the MCP annotation vocabulary', () => {
   const unexpected = [];
   for (const tool of TOOLS) {
-    for (const key of Object.keys(tool.annotations ?? {})) {
-      if (!HINTS.includes(key)) unexpected.push(`${tool.name}: ${key}`);
+    for (const [key, value] of Object.entries(tool.annotations ?? {})) {
+      if (key === 'title') {
+        // The MCP schema permits a human-readable string title alongside hints.
+        if (typeof value !== 'string') unexpected.push(`${tool.name}: title must be a string`);
+      } else if (!HINTS.includes(key)) {
+        unexpected.push(`${tool.name}: ${key}`);
+      }
     }
   }
   assert.deepEqual(unexpected, []);
