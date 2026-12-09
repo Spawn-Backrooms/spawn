@@ -129,7 +129,7 @@ const visibleText = (max: number) =>
     .trim()
     .min(1)
     .max(max)
-    .refine((value) => value.replace(/[\p{Default_Ignorable_Code_Point}\u2800]/gu, "").trim().length > 0, {
+    .refine((value) => value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").trim().length > 0, {
       message: "Text must contain visible characters",
     });
 const workflowTags = z
@@ -149,7 +149,12 @@ const storedWorkflowTags = z
   )
   .max(8);
 
-const storedWorkflowName = z.string().trim().min(1).max(100);
+const storedWorkflowName = z
+  .string()
+  .refine((value) => {
+    const trimmed = value.trim().length;
+    return trimmed >= 1 && trimmed <= 100;
+  }, { message: "Stored name must trim to 1-100 characters" });
 const workflowEntry = (tags: typeof workflowTags | typeof storedWorkflowTags, name: z.ZodType<string>) => z
   .object({
     record_version: z.literal(1),
