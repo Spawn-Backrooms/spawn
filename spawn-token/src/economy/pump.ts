@@ -2,7 +2,7 @@ import {PublicKey,type TransactionInstruction} from '@solana/web3.js';
 import {NATIVE_MINT,TOKEN_PROGRAM_ID} from '@solana/spl-token';
 import {PUMP_SDK,feeSharingConfigPda,canonicalPumpPoolPda,type SharingConfig} from '@pump-fun/pump-sdk';
 import {canonicalJson,cloneStructured,requireCondition,sha256,validateText} from '../metadata.js';
-import {normalizeEconomyPolicy,frozen,onlyFields,policyBlockReason,publicKey,requireOwnEnumerableObject,validateRecipients} from './policy.js';
+import {normalizeEconomyPolicy,frozen,onlyFields,policyBlockReason,publicKey,snapshotOwnEnumerableObject,validateRecipients} from './policy.js';
 import {validateBinding} from './ledger.js';
 import type {EconomyBinding,EconomyPolicy,EconomyChainState,InstructionDto,UnsignedEconomyPlan,FeeRecipient} from './types.js';
 export function instructionDto(instruction:TransactionInstruction):InstructionDto{return {program_id:instruction.programId.toBase58(),accounts:instruction.keys.map(key=>({public_key:key.pubkey.toBase58(),is_signer:key.isSigner,is_writable:key.isWritable})),data_base64:instruction.data.toString('base64')};}
@@ -13,8 +13,7 @@ function messageInstructionDtos(instructions:readonly TransactionInstruction[],f
  return instructions.map(instruction=>{const dto=instructionDto(instruction);return {...dto,accounts:dto.accounts.map(account=>({...account,...privileges.get(account.public_key)!}))};});
 }
 export function policyRecipients(policy:EconomyPolicy):readonly FeeRecipient[]{
- requireOwnEnumerableObject(policy,'INVALID_ECONOMY_POLICY');
- const snapshot=cloneStructured(policy,'INVALID_ECONOMY_POLICY');
+ const snapshot=snapshotOwnEnumerableObject(policy,'INVALID_ECONOMY_POLICY');
  requireCondition(snapshot.platform_share_bps===2000,'INVALID_PLATFORM_SHARE');
  requireCondition(snapshot.platform_recipient!==null,'PLATFORM_RECIPIENT_REQUIRED');
  requireCondition(Array.isArray(snapshot.other_recipients),'INVALID_RECIPIENTS');

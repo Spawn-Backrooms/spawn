@@ -136,4 +136,80 @@ describe('economy policy own-data guards across pump and ledger callers', () => 
       );
     }
   });
+
+  it('rejects own enumerable getters that delete, mutate, or hide later fields such as revoked during snapshot', async () => {
+    const { economy_id: _omitId, ...restPolicy } = basePolicy;
+    const makeDeletingRevoked = (): EconomyPolicy => {
+      const target: Record<string, unknown> = {};
+      Object.defineProperty(target, 'economy_id', {
+        enumerable: true,
+        configurable: true,
+        get() {
+          delete target.revoked;
+          return baseBinding.economy_id;
+        },
+      });
+      Object.assign(target, restPolicy, { revoked: true });
+      return target as unknown as EconomyPolicy;
+    };
+
+    const makeMutatingRevoked = (): EconomyPolicy => {
+      const target: Record<string, unknown> = {};
+      Object.defineProperty(target, 'economy_id', {
+        enumerable: true,
+        configurable: true,
+        get() {
+          target.revoked = false;
+          return baseBinding.economy_id;
+        },
+      });
+      Object.assign(target, restPolicy, { revoked: true });
+      return target as unknown as EconomyPolicy;
+    };
+
+    const makeHidingRevoked = (): EconomyPolicy => {
+      const target: Record<string, unknown> = {};
+      Object.defineProperty(target, 'economy_id', {
+        enumerable: true,
+        configurable: true,
+        get() {
+          Object.defineProperty(target, 'revoked', { value: true, enumerable: false, configurable: true });
+          return baseBinding.economy_id;
+        },
+      });
+      Object.assign(target, restPolicy, { revoked: true });
+      return target as unknown as EconomyPolicy;
+    };
+
+    for (const makeHostile of [makeDeletingRevoked, makeMutatingRevoked, makeHidingRevoked]) {
+      await expect(
+        buildUnsignedEconomyPlan(baseBinding, makeHostile(), baseState, {
+          plan_id: 'plan_01',
+          fee_payer: WALLET,
+          action: 'setup_fee_sharing',
+        }),
+      ).rejects.toMatchObject({ name: 'LaunchError', code: 'INVALID_ECONOMY_POLICY' });
+
+      expect(() => policyRecipients(makeHostile())).toThrowError(
+        expect.objectContaining({ name: 'LaunchError', code: 'INVALID_ECONOMY_POLICY' }),
+      );
+
+      expect(() => createEconomyLedger(baseBinding, makeHostile())).toThrowError(
+        expect.objectContaining({ name: 'LaunchError', code: 'INVALID_ECONOMY_POLICY' }),
+      );
+
+      const makeLedger = () =>
+        ({
+          binding: baseBinding,
+          policy: makeHostile(),
+          receipts: [],
+        }) as unknown as EconomyLedger;
+      expect(() => reconcileEconomyFee(makeLedger(), baseReceipt)).toThrowError(
+        expect.objectContaining({ name: 'LaunchError', code: 'INVALID_ECONOMY_POLICY' }),
+      );
+      expect(() => economyTreasuryReport(makeLedger(), [])).toThrowError(
+        expect.objectContaining({ name: 'LaunchError', code: 'INVALID_ECONOMY_POLICY' }),
+      );
+    }
+  });
 });
