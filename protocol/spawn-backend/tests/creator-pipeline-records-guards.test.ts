@@ -333,4 +333,99 @@ describe("creator-pipeline-records guards", () => {
     }
   });
 
+  it("rejects non-object and unserializable values in put() and archive() with DomainError 422 instead of bricking read()", () => {
+    const { db, sql } = makeDb();
+    try {
+      const records = new CreatorPipelineRecords(sql, scope);
+      const circular: Record<string, unknown> = {};
+      circular.self = circular;
+      for (const bad of [null, "x", 42, true, [], { toJSON: () => [1, 2] }, { n: 1n }, circular]) {
+        expect(() => records.put("proposal", "room-1", "bad-put", bad)).toThrow(
+          expect.objectContaining({ code: "CREATOR_RECORD_INVALID", status: 422 }),
+        );
+      }
+      expect(records.count("proposal", "room-1")).toBe(0);
+
+      records.put("proposal", "room-1", "p1", { title: "valid" });
+      for (const bad of [null, "x", 42, true, [], { toJSON: () => null }, { n: 1n }, circular]) {
+        expect(() =>
+          records.archive("proposal", "room-1", "p1", bad, "2026-12-02T00:00:00.000Z"),
+        ).toThrow(
+          expect.objectContaining({ code: "CREATOR_RECORD_INVALID", status: 422 }),
+        );
+      }
+      expect(records.read<{ title: string }>("proposal", "room-1", "p1")).toEqual({ title: "valid" });
+    } finally {
+      db.close();
+    }
+  });
+
+  it("snapshots put() and archive() once so getters and toJSON() cannot bypass run validation or corrupt body_hash", () => {
+    const { db, sql } = makeDb();
+    try {
+      const records = new CreatorPipelineRecords(sql, scope);
+
+      // A getter whose value changes across reads must not cause body vs body_hash mismatch.
+      let titleReads = 0;
+      const fluctuating = {
+        get title() {
+          titleReads++;
+          return titleReads === 1 ? "first" : "second";
+        },
+      };
+      records.put("proposal", "room-1", "p-getter", fluctuating);
+      expect(titleReads).toBe(1);
+      expect(records.read<{ title: string }>("proposal", "room-1", "p-getter")).toEqual({
+        title: "first",
+      });
+
+      // Archiving a fluctuating getter object must also serialize once and remain readable.
+      let archReads = 0;
+      const archFluctuating = {
+        get title() {
+          archReads++;
+          return archReads === 1 ? "archived-first" : "archived-second";
+        },
+      };
+      records.archive("proposal", "room-1", "p-getter", archFluctuating, "2026-12-02T00:00:00.000Z");
+      expect(archReads).toBe(1);
+      expect(records.read<{ title: string }>("proposal", "room-1", "p-getter")).toEqual({
+        title: "archived-first",
+      });
+
+      // A toJSON() payload that swaps run_id or empties pipeline_id must not bypass run validation.
+      expect(() =>
+        records.put("run", "room-1", "r-tojson", {
+          run: { run_id: "r-tojson", pipeline_id: "pipe-1" },
+          toJSON() {
+            return { run: { run_id: "foreign-run", pipeline_id: "" } };
+          },
+        }),
+      ).toThrow(expect.objectContaining({ code: "CREATOR_RECORD_INVALID", status: 422 }));
+      expect(records.count("run", "room-1")).toBe(0);
+
+      // Same toJSON() bypass in archive() must be rejected and keep the live run intact.
+      records.put("run", "room-1", "r-arch", { run: { run_id: "r-arch", pipeline_id: "pipe-1" } });
+      expect(() =>
+        records.archive(
+          "run",
+          "room-1",
+          "r-arch",
+          {
+            run: { run_id: "r-arch", pipeline_id: "pipe-1" },
+            toJSON() {
+              return { run: { run_id: "foreign-run", pipeline_id: "pipe-1" } };
+            },
+          },
+          "2026-12-02T00:00:00.000Z",
+        ),
+      ).toThrow(expect.objectContaining({ code: "CREATOR_RECORD_INVALID", status: 422 }));
+      expect(records.read<{ run: { run_id: string } }>("run", "room-1", "r-arch")).toEqual({
+        run: { run_id: "r-arch", pipeline_id: "pipe-1" },
+      });
+    } finally {
+      db.close();
+    }
+  });
+
 });

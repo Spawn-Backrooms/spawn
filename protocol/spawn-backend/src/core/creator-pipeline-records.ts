@@ -12,6 +12,45 @@ export const CREATOR_RETENTION = {
 type Scope = { owner_id: string; project_id: string };
 type RecordRow = { body: string; body_hash: string };
 
+function serializeRecord(
+  value: unknown,
+  rejectNonFiniteNextAttempt: boolean,
+): { body: string; snapshot: Record<string, unknown>; bodyHash: string } {
+  let body: string | undefined;
+  try {
+    body = JSON.stringify(
+      value,
+      rejectNonFiniteNextAttempt
+        ? (key, item) => {
+            if (
+              key === "next_attempt_at" &&
+              typeof item === "number" &&
+              !Number.isFinite(item)
+            ) {
+              throw new DomainError("CREATOR_RECORD_INVALID", 422);
+            }
+            return item;
+          }
+        : undefined,
+    );
+  } catch (error) {
+    if (error instanceof DomainError) throw error;
+    throw new DomainError("CREATOR_RECORD_INVALID", 422);
+  }
+  assert(typeof body === "string", "CREATOR_RECORD_INVALID", 422);
+  const snapshot = JSON.parse(body) as unknown;
+  assert(
+    snapshot !== null && typeof snapshot === "object" && !Array.isArray(snapshot),
+    "CREATOR_RECORD_INVALID",
+    422,
+  );
+  return {
+    body,
+    snapshot: snapshot as Record<string, unknown>,
+    bodyHash: hash(snapshot),
+  };
+}
+
 export class CreatorPipelineRecords {
   constructor(
     private readonly sql: SqlLike,
@@ -165,8 +204,7 @@ export class CreatorPipelineRecords {
     // (it looks the record up by the body's run_id and finds nothing).
     // A missing run_id stays accepted: legacy rows predate the field, and
     // the continuation reader already fails closed on those.
-    const body = JSON.stringify(value);
-    assert(typeof body === "string", "CREATOR_RECORD_INVALID", 422);
+    const { body, snapshot, bodyHash } = serializeRecord(value, kind === "run");
     let runRecord:
       | {
           pipeline_id: string;
@@ -174,10 +212,7 @@ export class CreatorPipelineRecords {
         }
       | undefined;
     if (kind === "run") {
-      const candidate =
-        value !== null && typeof value === "object"
-          ? (value as { run?: unknown }).run
-          : undefined;
+      const candidate = snapshot.run;
       assert(
         candidate !== null &&
           typeof candidate === "object" &&
@@ -245,7 +280,7 @@ export class CreatorPipelineRecords {
       this.scope.project_id,
       room,
       body,
-      hash(value),
+      bodyHash,
     );
     if (runRecord) {
       this.sql.exec(
@@ -447,14 +482,12 @@ export class CreatorPipelineRecords {
       room,
     )[0];
     assert(live, "NOT_FOUND", 404);
+    const { body, snapshot, bodyHash } = serializeRecord(value, false);
     // Same guard as put(): an archived run body that carries another run's
     // id would disagree with its archive key. A missing run_id stays
     // accepted, as in put().
     if (kind === "run") {
-      const candidate =
-        value !== null && typeof value === "object"
-          ? (value as { run?: unknown }).run
-          : undefined;
+      const candidate = snapshot.run;
       const archivedRunId =
         candidate !== null &&
         typeof candidate === "object" &&
@@ -467,8 +500,6 @@ export class CreatorPipelineRecords {
         422,
       );
     }
-    const body = JSON.stringify(value);
-    assert(typeof body === "string", "CREATOR_RECORD_INVALID", 422);
     assert(
       Number.isSafeInteger(retainedEvidenceBytes) && retainedEvidenceBytes >= 0,
       "CREATOR_ARCHIVE_CAPACITY",
@@ -503,7 +534,7 @@ export class CreatorPipelineRecords {
       this.scope.project_id,
       room,
       body,
-      hash(value),
+      bodyHash,
       at,
       size,
     );
