@@ -1,6 +1,9 @@
 import type { PublicMetadata } from './types.js';
 export class LaunchError extends Error { constructor(public readonly code: string) { super(code); this.name = 'LaunchError'; } }
 export function requireCondition(condition: unknown, code: string): asserts condition { if (!condition) throw new LaunchError(code); }
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  try { return value !== null && typeof value === 'object' && !Array.isArray(value); } catch { return false; }
+}
 export function cloneStructured<T>(value: T, code: string): T {
   try { return structuredClone(value); } catch { throw new LaunchError(code); }
 }

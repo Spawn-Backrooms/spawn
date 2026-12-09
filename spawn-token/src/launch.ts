@@ -1,7 +1,7 @@
 import { ComputeBudgetProgram, PublicKey, Transaction } from '@solana/web3.js';
 import { PUMP_SDK, PUMP_PROGRAM_ID, pumpIdl } from '@pump-fun/pump-sdk';
 import { TOKEN_2022_PROGRAM_ID } from '@solana/spl-token';
-import { LaunchError, canonicalJson, cloneStructured, sha256, requireCondition, validateText, validatePublicHttps } from './metadata.js';
+import { LaunchError, canonicalJson, cloneStructured, isRecord, sha256, requireCondition, validateText, validatePublicHttps } from './metadata.js';
 import type { LaunchInput, LaunchRpc, Clock, PreparedLaunch, Quote, LaunchReview, Lamports } from './types.js';
 export const OFFICIAL_PUMP_PROGRAM = '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P';
 export const TOKEN_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
@@ -30,13 +30,6 @@ export function lamports(value:unknown, code = 'INVALID_LAMPORTS'): bigint {
   const amount = BigInt(value); requireCondition(amount <= 18_446_744_073_709_551_615n,code); return amount;
 }
 const INPUT_KEY_SET = new Set<string>(INPUT_KEYS);
-function isRecord(value: unknown): value is Record<string, unknown> {
-  try {
-    return value !== null && typeof value === 'object' && !Array.isArray(value);
-  } catch {
-    return false;
-  }
-}
 function snapshotOwnInput(value: unknown): LaunchInput {
   requireCondition(isRecord(value), 'UNKNOWN_LAUNCH_FIELD');
   let proto: unknown;
