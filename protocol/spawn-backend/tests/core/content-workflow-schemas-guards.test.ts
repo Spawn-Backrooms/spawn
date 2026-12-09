@@ -262,7 +262,7 @@ describe("contentWorkflowSchemas entry, inspection, and reviewer guards", () => 
   });
 
   it("rejects blank-rendering-only workflow names and tags, but keeps stored entries readable", () => {
-    const blanks = ["\u2800", "\u115f\u1160", "\u3164", "\uffa0", "\u200d"];
+    const blanks = ["\u2800", "\u115f\u1160", "\u3164", "\uffa0", "\u200d", "\u0085\u2800"];
     const baseSave = {
       source_run_id: "run_1",
       expected_run_revision: 1,
@@ -310,5 +310,9 @@ describe("contentWorkflowSchemas entry, inspection, and reviewer guards", () => 
       expect(mixed.data.name).toBe("Launch \u2800flow");
       expect(mixed.data.tags).toEqual(["pro\u200dmo"]);
     }
+    const padded = storedContentWorkflowEntry.safeParse({ ...baseEntry, name: " \u2800 " });
+    expect(padded.success).toBe(true);
+    if (padded.success) expect(padded.data.name).toBe(" \u2800 ");
+    expect(contentWorkflowEntry.safeParse({ ...baseEntry, name: " \u2800 " }).success).toBe(false);
   });
 });
