@@ -36,4 +36,23 @@ describe('bigint-buffer substitute', () => {
     expect(substitute.toBufferBE(0x1234n, 0)).toEqual(Buffer.alloc(0));
     expect(substitute.toBufferLE(0x1234n, 0)).toEqual(Buffer.alloc(0));
   });
+
+  it('accepts cross-realm Uint8Array and rejects detached buffers and non-Uint8Array inputs', async () => {
+    const vm = await import('node:vm');
+    const crossRealm = vm.runInNewContext('new Uint8Array([0x01, 0x02])') as Buffer;
+    expect(substitute.toBigIntLE(crossRealm)).toBe(0x0201n);
+    expect(substitute.toBigIntBE(crossRealm)).toBe(0x0102n);
+
+    const ab = new ArrayBuffer(4);
+    const view = new Uint8Array(ab);
+    view.set([1, 2, 3, 4]);
+    structuredClone(ab, { transfer: [ab] });
+    expect(() => substitute.toBigIntLE(view as unknown as Buffer)).toThrow(TypeError);
+    expect(() => substitute.toBigIntBE(view as unknown as Buffer)).toThrow(TypeError);
+
+    const { proxy: revoked, revoke } = Proxy.revocable(new Uint8Array([1]), {});
+    revoke();
+    expect(() => substitute.toBigIntLE(revoked as unknown as Buffer)).toThrow(TypeError);
+    expect(() => substitute.toBigIntBE(new Uint16Array([1]) as unknown as Buffer)).toThrow(TypeError);
+  });
 });

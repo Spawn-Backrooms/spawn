@@ -6,10 +6,30 @@
 // release. GHSA-3gc7-fjrx-p6mg is in the native toBigIntLE binding, which this
 // package does not build or load.
 
+const typedArrayProto = Object.getPrototypeOf(Uint8Array.prototype);
+const typedArrayTag = Object.getOwnPropertyDescriptor(typedArrayProto, Symbol.toStringTag).get;
+const typedArrayBuffer = Object.getOwnPropertyDescriptor(typedArrayProto, 'buffer').get;
+const typedArrayByteOffset = Object.getOwnPropertyDescriptor(typedArrayProto, 'byteOffset').get;
+const typedArrayByteLength = Object.getOwnPropertyDescriptor(typedArrayProto, 'byteLength').get;
+
 function bytes(value) {
-  if (Buffer.isBuffer(value)) return value;
-  if (value instanceof Uint8Array) return Buffer.from(value.buffer, value.byteOffset, value.byteLength);
-  throw new TypeError('Expected a Buffer or Uint8Array');
+  if (value === null || typeof value !== 'object') {
+    throw new TypeError('Expected a Buffer or Uint8Array');
+  }
+  let tag;
+  try {
+    tag = typedArrayTag.call(value);
+  } catch {
+    throw new TypeError('Expected a Buffer or Uint8Array');
+  }
+  if (tag !== 'Uint8Array') {
+    throw new TypeError('Expected a Buffer or Uint8Array');
+  }
+  const buf = typedArrayBuffer.call(value);
+  if (buf.detached) {
+    throw new TypeError('Detached ArrayBuffer is not supported');
+  }
+  return Buffer.from(buf, typedArrayByteOffset.call(value), typedArrayByteLength.call(value));
 }
 
 function toBigIntLE(buf) {
