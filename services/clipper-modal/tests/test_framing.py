@@ -209,12 +209,23 @@ class CompleteTrajectoryTest(unittest.TestCase):
 
 
 class WholeFrameFilterTest(unittest.TestCase):
-    def test_whole_frame_floors_sar_scaled_width_at_two_pixels(self):
-        from unittest.mock import patch
-        from spawn_clipper import framing
-        with patch.object(framing.subprocess, "run") as run:
-            framing._whole_frame(Path("in.mp4"), Path("out.mp4"))
-        argv = run.call_args[0][0]
-        vf = argv[argv.index("-vf") + 1]
-        self.assertIn("scale='max(2,trunc(iw*sar/2)*2)':ih,setsar=1,", vf)
+    def test_whole_frame_preserves_display_aspect_when_sar_width_is_below_two(self):
+        from spawn_clipper.framing import _whole_frame
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            source = p / "narrow_sar.mp4"
+            out = p / "out.mp4"
+            subprocess.run([
+                "ffmpeg", "-v", "error", "-y",
+                "-f", "lavfi", "-i", "color=c=white:s=64x64:d=0.2:r=10,setsar=1/64",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", str(source),
+            ], check=True)
+            _whole_frame(source, out)
+            raw = subprocess.check_output([
+                "ffmpeg", "-v", "error", "-i", str(out),
+                "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "gray", "-",
+            ])
+            row = raw[960 * 1080 : 961 * 1080]
+            lit_cols = sum(1 for px in row if px > 200)
+            self.assertEqual(lit_cols, 30)
 
