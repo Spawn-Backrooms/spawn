@@ -38,9 +38,9 @@ function abortable<T>(pending: Promise<T>, signal?: AbortSignal): Promise<T> {
 
 function safeModelId(model: unknown): string {
   try {
-    return model !== null && typeof model === 'object' && typeof (model as { id?: unknown }).id === 'string'
-      ? (model as { id: string }).id
-      : '';
+    if (model === null || typeof model !== 'object') return '';
+    const id = (model as { id?: unknown }).id;
+    return typeof id === 'string' ? id : '';
   } catch {
     return '';
   }

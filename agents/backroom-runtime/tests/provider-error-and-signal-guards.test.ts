@@ -86,3 +86,44 @@ test('nativeFundedProvider and nativeResearchProvider deliver stream error inste
 
   assert.equal(typeof NATIVE_RESEARCH_MODEL, 'string');
 });
+
+test('safeModelId reads model.id only once so an unstable getter cannot return a non-string model field on error', async () => {
+  const instrumentation = nativeExecutionInstrumentation();
+  const context = normalizeContext({ messages: [] });
+  const funded = nativeFundedProvider(() => undefined as unknown as NativeAuthority);
+  const research = nativeResearchProvider(() => undefined as unknown as NativeResearchAuthority);
+
+  let fundedReads = 0;
+  const unstableFundedModel = Object.defineProperty({}, 'id', {
+    enumerable: true,
+    get() {
+      fundedReads += 1;
+      return fundedReads === 1 ? 'model-v1' : 42;
+    },
+  });
+  const fundedReply = await instrumentation.interceptor!(
+    { type: 'model', turnId: 'turn-unstable-funded' },
+    { instanceId: 'conv-1' } as never,
+    () => funded.streamSimple(unstableFundedModel as never, context, {}).result(),
+  );
+  assert.equal(fundedReads, 1);
+  assert.equal(fundedReply.stopReason, 'error');
+  assert.equal(fundedReply.model, 'model-v1');
+
+  let researchReads = 0;
+  const unstableResearchModel = Object.defineProperty({}, 'id', {
+    enumerable: true,
+    get() {
+      researchReads += 1;
+      return researchReads === 1 ? NATIVE_RESEARCH_MODEL : { spoof: true };
+    },
+  });
+  const researchReply = await instrumentation.interceptor!(
+    { type: 'model', turnId: 'turn-unstable-research' },
+    { instanceId: 'conv-1' } as never,
+    () => research.streamSimple(unstableResearchModel as never, context, {}).result(),
+  );
+  assert.equal(researchReads, 1);
+  assert.equal(researchReply.stopReason, 'error');
+  assert.equal(researchReply.model, NATIVE_RESEARCH_MODEL);
+});
