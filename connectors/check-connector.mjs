@@ -169,6 +169,41 @@ function isPrivateIpv6Host(host) {
   return (first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80;
 }
 
+// IPv6 special-purpose prefixes the IANA registry marks non-global can
+// never name a public https host: documentation 2001:db8::/32 (RFC 3849),
+// benchmarking 2001:2::/48 (RFC 5180), discard-only 100::/64 (RFC 6666),
+// and Teredo 2001::/32 (RFC 4380). Expand the compressed form first: the
+// URL parser serialises [2001:db8::1] and [2001:0db8:0:0:0:0:0:1] the same
+// way, so compare full hextets, not string prefixes.
+function isSpecialUseIpv6Host(host) {
+  const match = /^\[([0-9a-f:]+)\]$/.exec(host);
+  if (!match) return false;
+  const [head, tail] = match[1].split('::');
+  const headParts = head === '' ? [] : head.split(':');
+  // No '::' means the address is written out in full (8 hextets).
+  if (tail === undefined) {
+    if (headParts.length !== 8) return false;
+    return isSpecialUseHextets(headParts);
+  }
+  const tailParts = tail === '' ? [] : tail.split(':');
+  const missing = 8 - headParts.length - tailParts.length;
+  if (missing < 1) return false;
+  return isSpecialUseHextets([
+    ...headParts,
+    ...Array(missing).fill('0'),
+    ...tailParts,
+  ]);
+}
+function isSpecialUseHextets(parts) {
+  const n = parts.map((h) => Number.parseInt(h, 16));
+  return (
+    (n[0] === 0x2001 && n[1] === 0x0db8) ||
+    (n[0] === 0x2001 && n[1] === 0x0002 && n[2] === 0) ||
+    (n[0] === 0x0100 && n[1] === 0 && n[2] === 0 && n[3] === 0) ||
+    (n[0] === 0x2001 && n[1] === 0)
+  );
+}
+
 // An https URL in a manifest must name a public host. A trailing root dot is
 // the same DNS name, and loopback is the whole 127.0.0.0/8 range plus the
 // whole 0.0.0.0/8 range (and their IPv4-mapped IPv6 forms), so redirect_uris
@@ -185,6 +220,7 @@ function isReservedHttpsHost(hostname) {
     isPrivateIpv4Host(host) ||
     isMappedPrivateIpv4(host) ||
     isPrivateIpv6Host(host) ||
+    isSpecialUseIpv6Host(host) ||
     host === '[::1]' ||
     host === '[::]' ||
     host.endsWith('.invalid')

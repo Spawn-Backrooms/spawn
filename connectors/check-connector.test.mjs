@@ -151,6 +151,13 @@ test('rejects unknown scopes, wildcards, non-loopback HTTP, query/hash/userinfo,
       'https://[fd00::1]/callback',
       'https://[fe80::1]/callback',
       'https://[::ffff:c0a8:101]/callback',
+    // IPv6 special-purpose prefixes the IANA registry marks non-global:
+    // documentation 2001:db8::/32, benchmarking 2001:2::/48, discard-only
+    // 100::/64, and Teredo 2001::/32 — none can name a public https host.
+    'https://[2001:db8::1]/callback',
+    'https://[2001:2::1]/callback',
+    'https://[100::1]/callback',
+    'https://[2001::1]/callback',
   ]) {
     assert.throws(
       () => validateConnectorManifest(
@@ -552,6 +559,11 @@ test('rejects loopback, reserved and non-canonical docs_url values', () => {
       'https://[fd00::1]/docs',
       'https://[fe80::1]/docs',
       'https://[::ffff:c0a8:101]/docs',
+    // Same four non-global IPv6 special-purpose prefixes as redirect_uris.
+    'https://[2001:db8::1]/docs',
+    'https://[2001:2::1]/docs',
+    'https://[100::1]/docs',
+    'https://[2001::1]/docs',
   ]) {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ docs_url }), ALLOWED_SCOPES),
@@ -562,6 +574,11 @@ test('rejects loopback, reserved and non-canonical docs_url values', () => {
   // Control: a mapped public address (::ffff:8.0.0.1) is still a public host.
   assert.equal(
     validateConnectorManifest(makeManifest({ docs_url: 'https://[::ffff:800:1]/docs' }), ALLOWED_SCOPES).host_id,
+    makeManifest().host_id,
+  );
+  // Control: a public IPv6 address is still a public host.
+  assert.equal(
+    validateConnectorManifest(makeManifest({ docs_url: 'https://[2606:4700:4700::1111]/docs' }), ALLOWED_SCOPES).host_id,
     makeManifest().host_id,
   );
 });
