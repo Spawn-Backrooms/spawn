@@ -188,8 +188,24 @@ export const contentWorkflowSaveCommand = z
     name: z.string().trim().min(1).max(100),
     summary: z.string().trim().max(2_000),
     tags: workflowTags,
-  })
+  }
   .strict();
+// trim().min(1) alone accepts notes made only of blank-rendering fillers
+// (e.g. U+2800 BRAILLE PATTERN BLANK, Hangul fillers, zero-width joiner):
+// they survive trimming yet render as nothing, so a review note would look
+// empty. visibleText validates a stripped copy only; the stored value is
+// unchanged, so notes mixing fillers with visible characters keep them.
+// U+11FF is deliberately not stripped, so it counts as visible.
+const visibleText = (max: number) =>
+    z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .refine((value) => value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").trim().length > 0, {
+            message: "Text must contain visible characters",
+    });
+
 export const contentWorkflowEvaluateCommand = z
   .object({
     workflow_id: id,
@@ -198,7 +214,7 @@ export const contentWorkflowEvaluateCommand = z
     expected_room_revision: revision,
     rubric_version: z.literal("content-quality-v1"),
     scores: contentWorkflowScores,
-    notes: z.string().trim().min(1).max(2_000),
+    notes: visibleText(2_000),
   })
   .strict();
 // The notes rule as a check only: a stored note is returned as it was
@@ -246,7 +262,7 @@ const contentWorkflowEvaluationBase = (
 /** A new evaluation meets the current rubric rule: manual_pass needs every
  * dimension to score at least 3. */
 export const contentWorkflowEvaluation =
-  contentWorkflowEvaluationBase(z.string().trim().min(1).max(2_000)).superRefine((evaluation, issue) => {
+  contentWorkflowEvaluationBase(visibleText(2_000)).superRefine((evaluation, issue) => {
     if (
       evaluation.result === "manual_pass" &&
       Object.values(evaluation.scores).some((score) => score < 3)
