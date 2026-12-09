@@ -689,10 +689,35 @@ def _caption_text_invalid(text: str) -> bool:
     return any((ord(char) < 0x20 and char not in "\t\n\r")
                or 0x7F <= ord(char) <= 0x9F
                or 0x202A <= ord(char) <= 0x202E
-               or 0x2066 <= ord(char) <= 0x2069 for char in text)
+               or 0x2066 <= ord(char) <= 0x2069 for char in text)    
 
 
-def validate_captions(captions: object, duration_ms: int) -> None:
+# Characters that render blank but survive str.strip(): zero-width and
+    # format code points (Default_Ignorable_Code_Point ranges), braille blank
+    # and Hangul fillers. A caption made only of these burns an empty subtitle
+    # line even though the strip() check keeps it.
+    _BLANK_RENDERING = frozenset(
+            "".join(chr(cp) for cp in range(0x200B, 0x2010))
+            + "".join(chr(cp) for cp in range(0x202A, 0x202F))
+            + "".join(chr(cp) for cp in range(0x2060, 0x2070))
+            + "".join(chr(cp) for cp in range(0xFE00, 0xFE10))
+            + "".join(chr(cp) for cp in range(0xE0100, 0xE01F0))
+            + "".join(chr(cp) for cp in range(0xE0020, 0xE0080))
+            + "\u00ad\u034f\u061c\u06dd\u070f\u0890\u0891\u08e2\u115f\u1160\u180e\u2800\u3164\ufeff\uffa0\U000e0001"
+    )
+    
+    
+    def has_visible_text(text: str) -> bool:
+            """True when text has a character that renders visibly.
+            
+                Whitespace and blank-rendering code points do not count. Joiners inside
+                    visible text (Thai word breaks, ZWJ emoji) still pass: only text with
+                        nothing visible at all is blank.
+                            """
+            return any(char not in _BLANK_RENDERING and not char.isspace() for char in text)
+        
+    
+    def validate_captions(captions: object, duration_ms: int) -> None:
     """Sentence-level caption rows consumed by the ASS generator."""
     if not isinstance(captions, list) or len(captions) > 32:
         raise PolicyError("REQUEST_INVALID")
@@ -703,7 +728,7 @@ def validate_captions(captions: object, duration_ms: int) -> None:
         # The ASS generator truncates sentence text to 240 UTF-16 units
         # (as do the Creator schema and the edit manifest), so admitting
         # longer text silently dropped its tail instead of rejecting it.
-        if not isinstance(text, str) or not _utf8_text(text) or _caption_text_invalid(text) or not text.strip() or len(text.encode("utf-16-le")) // 2 > MAX_CAPTION_TEXT:
+        if not isinstance(text, str) or not _utf8_text(text) or _caption_text_invalid(text) or not text.strip() or not has_visible_text(text) or len(text.encode("utf-16-le")) // 2 > MAX_CAPTION_TEXT:
             raise PolicyError("REQUEST_INVALID")
         start = caption["from_ms"]
         end = caption["to_ms"]
@@ -773,6 +798,7 @@ def validate_caption_words(words: object, duration_ms: int) -> None:
             or not _utf8_text(text)
             or _caption_text_invalid(text)
             or not text.strip()
+                        or not has_visible_text(text)
             or caption_word_text_units(text) > MAX_CAPTION_WORD_TEXT
         ):
             raise PolicyError("REQUEST_INVALID")
