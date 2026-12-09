@@ -207,3 +207,14 @@ class CompleteTrajectoryTest(unittest.TestCase):
         complete = _smooth_analysis(lambda *args: [None] * 10)
         self.assertEqual(complete("source", [(0, 10)], ["GENERAL"], 30, 640, 360, camera, None), [None] * 10)
 
+
+class WholeFrameFilterTest(unittest.TestCase):
+    def test_whole_frame_floors_sar_scaled_width_at_two_pixels(self):
+        from unittest.mock import patch
+        from spawn_clipper import framing
+        with patch.object(framing.subprocess, "run") as run:
+            framing._whole_frame(Path("in.mp4"), Path("out.mp4"))
+        argv = run.call_args[0][0]
+        vf = argv[argv.index("-vf") + 1]
+        self.assertIn("scale='max(2,trunc(iw*sar/2)*2)':ih,setsar=1,", vf)
+
