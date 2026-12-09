@@ -428,4 +428,48 @@ describe("creator-pipeline-records guards", () => {
     }
   });
 
+  it("enforces run shape, indexed pipeline_id, and finite next_attempt_at when archiving a run", () => {
+    const { db, sql } = makeDb();
+    try {
+      const records = new CreatorPipelineRecords(sql, scope);
+      const original = { run: { run_id: "r1", pipeline_id: "p1" } };
+      records.put("run", "room", "r1", original);
+
+      // Blank pipeline_id, non-object run, and non-finite next_attempt_at are rejected (422).
+      for (const bad of [
+        { run: { run_id: "r1", pipeline_id: "" } },
+        { run: { run_id: "r1", pipeline_id: "   " } },
+        { run: null },
+        { run: { run_id: "r1", pipeline_id: "p1", automation: { next_attempt_at: Number.NaN } } },
+        { run: { run_id: "r1", pipeline_id: "p1", automation: { next_attempt_at: 0 } } },
+      ]) {
+        expect(() =>
+          records.archive("run", "room", "r1", bad, "2026-12-02T00:00:00Z"),
+        ).toThrow(expect.objectContaining({ code: "CREATOR_RECORD_INVALID", status: 422 }));
+      }
+
+      // Foreign pipeline_id conflicts with the stored run index (409).
+      expect(() =>
+        records.archive(
+          "run",
+          "room",
+          "r1",
+          { run: { run_id: "r1", pipeline_id: "p2" } },
+          "2026-12-02T00:00:00Z",
+        ),
+      ).toThrow(expect.objectContaining({ code: "CREATOR_RECORD_SCOPE_CONFLICT", status: 409 }));
+
+      // Original live run and pipeline history remain intact after all rejections.
+      const historyBefore = records.history<typeof original>("room", "p1", {});
+      expect(historyBefore.runs.map(({ run }) => run.pipeline_id)).toEqual(["p1"]);
+
+      // Archiving with matching run_id and pipeline_id succeeds and stays readable in history.
+      records.archive("run", "room", "r1", original, "2026-12-02T00:00:00Z");
+      const historyAfter = records.history<typeof original>("room", "p1", {});
+      expect(historyAfter.runs.map(({ run }) => run.pipeline_id)).toEqual(["p1"]);
+    } finally {
+      db.close();
+    }
+  });
+
 });
