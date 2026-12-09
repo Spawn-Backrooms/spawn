@@ -174,10 +174,14 @@ function isPrivateIpv6Host(host) {
 // (RFC 6890), TEST-NET-1 192.0.2.0/24, TEST-NET-2 198.51.100.0/24 and
 // TEST-NET-3 203.0.113.0/24 (RFC 5737), and benchmarking 198.18.0.0/15
 // (RFC 2544). The ::ffff: mapped and :: compatible forms name the same
-// hosts, so they are refused too.
-function isSpecialUseIpv4(first, second, third) {
+// hosts, so they are refused too. The 192.0.0.0/24 rule excepts the
+// assignments inside it that the IANA registry marks globally reachable:
+// 192.0.0.0/29 (IPv4 Service Continuity Prefix, RFC 7335), 192.0.0.9
+// (PCP anycast, RFC 7723) and 192.0.0.10 (TURN anycast, RFC 8155).
+function isSpecialUseIpv4(first, second, third, fourth) {
   return (
-    (first === 192 && second === 0 && third === 0) ||
+    (first === 192 && second === 0 && third === 0 &&
+      !(fourth <= 7 || fourth === 9 || fourth === 10)) ||
     (first === 192 && second === 0 && third === 2) ||
     (first === 198 && second === 51 && third === 100) ||
     (first === 203 && second === 0 && third === 113) ||
@@ -187,19 +191,19 @@ function isSpecialUseIpv4(first, second, third) {
 function isSpecialUseIpv4Host(host) {
   const plain = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(host);
   if (plain) {
-    return isSpecialUseIpv4(Number(plain[1]), Number(plain[2]), Number(plain[3]));
+    return isSpecialUseIpv4(Number(plain[1]), Number(plain[2]), Number(plain[3]), Number(plain[4]));
   }
   const mapped = /^\[::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/.exec(host);
   if (mapped) {
     const high = Number.parseInt(mapped[1], 16);
     const low = Number.parseInt(mapped[2], 16);
-    return isSpecialUseIpv4(high >> 8, high & 0xff, low >> 8);
+    return isSpecialUseIpv4(high >> 8, high & 0xff, low >> 8, low & 0xff);
   }
   const compatible = /^\[::([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/.exec(host);
   if (!compatible) return false;
   const high = Number.parseInt(compatible[1], 16);
   const low = Number.parseInt(compatible[2], 16);
-  return isSpecialUseIpv4(high >> 8, high & 0xff, low >> 8);
+  return isSpecialUseIpv4(high >> 8, high & 0xff, low >> 8, low & 0xff);
 }
 
 // An https URL in a manifest must name a public host. A trailing root dot is
