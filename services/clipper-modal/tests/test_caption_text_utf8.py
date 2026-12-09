@@ -41,7 +41,36 @@ class CaptionTextUtf8(unittest.TestCase):
             parse_render_request(render(captions=captions))
         self.assertEqual(caught.exception.code, "REQUEST_INVALID")
 
-    def test_admitted_caption_text_can_be_written_as_utf8(self):
+    def test_blank_rendering_only_caption_is_rejected(self):
+                # U+2800, Hangul fillers, zero-width and FEFF render blank but survive
+                # str.strip(), so without has_visible_text they burned an empty line.
+                for text in ("\u2800", "\u115f\u1160", "\u200b\u200c\u200d", "\ufeff",
+                                                  "\u3164", "\u00ad", "\u200b\u2800\ufeff"):
+                                                                  captions = [{"from_ms": 0, "to_ms": 1_000, "text": text}]
+                                                                  with self.subTest(text=ascii(text)):
+                                                                                      with self.assertRaises(PolicyError) as caught:
+                                                                                                              parse_render_request(render(captions=captions))
+                                                                                                          self.assertEqual(caught.exception.code, "REQUEST_INVALID")
+                                                                      
+                                                          def test_blank_rendering_only_caption_word_is_rejected(self):
+                                                                      for text in ("\u2800", "\u200b\u200c"):
+                                                                                      words = [{"from_ms": 0, "to_ms": 400, "text": "ok"},
+                                                                                                                    {"from_ms": 400, "to_ms": 900, "text": text}]
+                                                                                      with self.subTest(text=ascii(text)):
+                                                                                                          with self.assertRaises(PolicyError) as caught:
+                                                                                                                                  parse_render_request(render(caption_words=words))
+                                                                                                                              self.assertEqual(caught.exception.code, "REQUEST_INVALID")
+                                                                                          
+                                                                              def test_visible_text_with_blank_rendering_joiners_is_accepted(self):
+                                                                                          # Joiners inside visible text stay accepted: Thai ZWSP breaks, ZWJ
+                                                                                          # emoji, and a braille blank inside a word.
+                                                                                          for text in ("Launch \u2800flow", "สวัสดี\u200bครับ", "\U0001F469\u200d\U0001F4BB"):
+                                                                                                          captions = [{"from_ms": 0, "to_ms": 1_000, "text": text}]
+                                                                                                          with self.subTest(text=ascii(text)):
+                                                                                                                              clip = parse_render_request(render(captions=captions))["clips"][0]
+                                                                                                                              self.assertEqual(clip["captions"][0]["text"], text)
+                                                                                                              
+                                                                                              def test_admitted_caption_text_can_be_written_as_utf8(self):
         # A complete surrogate pair is one emoji and stays accepted.
         captions = [{"from_ms": 0, "to_ms": 1_000, "text": "hello \U0001F600"}]
         clip = parse_render_request(render(captions=captions))["clips"][0]
