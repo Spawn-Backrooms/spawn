@@ -187,7 +187,7 @@ function isReservedHttpsHost(hostname) {
     isPrivateIpv6Host(host) ||
     host === '[::1]' ||
     host === '[::]' ||
-    host.endsWith('.invalid') ||
+    host === 'invalid' || host.endsWith('.invalid') ||
     // Special-use names that can never name a public https host: .local is
     // mDNS link-local naming, .test and .internal are reserved for private
     // use, and .home.arpa is reserved for home networks. Like .invalid and
