@@ -19,7 +19,19 @@ const TOOL_NAME_SEGMENT = /^[A-Za-z0-9_.-]{1,200}$/;
 const TOOL_CALL_ID_SEGMENT = /^[A-Za-z0-9_.:-]{1,200}$/;
 
 function isNonArrayObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
+  try {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+  } catch {
+    return false;
+  }
+}
+
+function readField(obj: Record<string, unknown>, key: string, code: string): unknown {
+  try {
+    return obj[key];
+  } catch {
+    throw new Error(code);
+  }
 }
 
 export function withNativeCallSite<T>(name: string, run: () => Promise<T>): Promise<T> {
@@ -34,24 +46,25 @@ export function nativeExecutionInstrumentation(): FlueInstrumentation {
     key: Symbol.for('spawn.native-runtime-context.v1'),
     observe() {},
     async interceptor(operation, flue, next) {
-      requireCondition(
-        isNonArrayObject(operation) && typeof operation.type === 'string' && operation.type.length > 0,
-        'NATIVE_CALL_SITE_INVALID',
-      );
+      requireCondition(isNonArrayObject(operation), 'NATIVE_CALL_SITE_INVALID');
+      const opType = readField(operation, 'type', 'NATIVE_CALL_SITE_INVALID');
+      requireCondition(typeof opType === 'string' && opType.length > 0, 'NATIVE_CALL_SITE_INVALID');
       requireCondition(isNonArrayObject(flue), 'NATIVE_MODEL_CONTEXT_REQUIRED');
       requireCondition(typeof next === 'function', 'NATIVE_CALL_SITE_INVALID');
       const current = context.getStore();
-      if (operation.type === 'task') {
+      if (opType === 'task') {
         requireCondition(current && /\/tool:task:[^/]+$/.test(current.callSite), 'NATIVE_TASK_CALL_SITE_REQUIRED');
       }
       let callSite = current?.callSite ?? 'root';
-      if (operation.type === 'tool') {
+      if (opType === 'tool') {
+        const toolName = readField(operation, 'toolName', 'NATIVE_CALL_SITE_INVALID');
+        const toolCallId = readField(operation, 'toolCallId', 'NATIVE_CALL_SITE_INVALID');
         requireCondition(
-          typeof operation.toolName === 'string' && TOOL_NAME_SEGMENT.test(operation.toolName) &&
-          typeof operation.toolCallId === 'string' && TOOL_CALL_ID_SEGMENT.test(operation.toolCallId),
+          typeof toolName === 'string' && TOOL_NAME_SEGMENT.test(toolName) &&
+          typeof toolCallId === 'string' && TOOL_CALL_ID_SEGMENT.test(toolCallId),
           'NATIVE_CALL_SITE_INVALID',
         );
-        callSite = `${callSite}/tool:${operation.toolName}:${operation.toolCallId}`;
+        callSite = `${callSite}/tool:${toolName}:${toolCallId}`;
       }
       return context.run({ flue, callSite }, next);
     },
