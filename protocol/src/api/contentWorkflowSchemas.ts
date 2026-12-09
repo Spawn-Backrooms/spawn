@@ -188,7 +188,7 @@ export const contentWorkflowSaveCommand = z
     name: z.string().trim().min(1).max(100),
     summary: z.string().trim().max(2_000),
     tags: workflowTags,
-  }
+  })
   .strict();
 // trim().min(1) alone accepts notes made only of blank-rendering fillers
 // (e.g. U+2800 BRAILLE PATTERN BLANK, Hangul fillers, zero-width joiner):
