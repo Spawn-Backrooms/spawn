@@ -1,0 +1,229 @@
+# Monid HTTP adapter and qualified endpoint registry (M02)
+
+Spawn issue: [#1123 "[Monid M02] Implement the Monid HTTP adapter and qualified endpoint registry"](https://github.com/Spawn-Backrooms/spawn/issues/1123).
+Builds on M01 (`docs/monid-capability-contracts.md`): M01 defined the room
+capability profiles and qualified routes; M02 is the transport that actually
+calls the hosted Monid API, and the registry that decides which inspected
+endpoints a room may use.
+
+## Observed API (pinned 2026-12-11)
+
+Source: `https://monid.ai/openapi.json` (OpenAPI 3.1.0, Monid API version
+0.1.0, server `https://api.monid.ai`) plus the linked docs pages
+(`/discover/endpoints`, `/inspect`, `/run`, `/runs/{runId}`, `/runs/{runId}/stop`).
+Recorded fixtures shaped after that observation live in
+`agents/backroom-runtime/tests/fixtures/monid-http-fixtures.json`. No live
+Monid call was made while building M02 (no API key); shapes are pinned to the
+observed schema date and the tests run against the fixtures.
+
+| Operation | Method / path | Notes |
+| --- | --- | --- |
+| Discover | `POST /v1/discover/endpoints` | Body `q` required (1–1000 chars); `limit` default 5, max 200; `category`, `minScore` 0–2, `includeUnavailable`, `readonly`, `effects` (creates/updates/deletes), `tags` (free/promotion/no-markup), `flatten`. Returns `{items: cards, total}`. |
+| Inspect | `POST /v1/inspect` | Body `{provider, endpoint}`. Returns provider, method, price, `docUrl`, `notes`, `tags`, `categories`, `metrics`, `deprecation`, and `input` (`body`, `queryParams`, `pathParams`, `bodyType`). |
+| Run | `POST /v1/run` | Body `{provider, endpoint, maxCost, input, tag}`; `Idempotency-Key` header (1–255 printable chars, keys last 7 days). `maxCost` ≥ 0, at most 6 decimals. |
+| Get a run | `GET /v1/runs/{runId}` | `runId` is a ULID. |
+| Stop a run | `POST /v1/runs/{runId}/stop` | 202 when the run is stoppable; 409 otherwise. |
+
+### Run lifecycle (case-sensitive statuses)
+
+`READY`, `RUNNING`, `STOPPING`, `COMPLETED`, `FAILED`, `BLOCKED`, `STOPPED`,
+`TIMED_OUT`. The adapter maps transport outcomes to kinds:
+
+- **200 + `COMPLETED`** — a completed run. `providerResponse.httpStatus`
+  is the provider's own status: a 200 run can carry a provider error
+  (`providerResponse.error`), and `output` is `null` then. Transport
+  success is not provider success; `cost` may be `0` when nothing was
+  billed.
+- **200 + `BLOCKED`** — the run was refused by a control (for example a
+  workspace budget). `reason` is retained; nothing was executed.
+- **202** — the run was accepted asynchronously (`RUNNING`, `stoppable`).
+  Poll with `GET /v1/runs/{runId}`; stop with `POST /v1/runs/{runId}/stop`.
+- **408 → `TIMED_OUT`** — the run timed out and was **not** charged.
+- **410 `ENDPOINT_RETIRED`** — the endpoint is retired; the deprecation
+  (target, message, deprecated/sunset dates, replacement query) is retained.
+- **429** — rate limited; `Retry-After` is surfaced as `retryAfterSeconds`.
+- **402** — workspace wallet too low for the run.
+- **409 / 422** — idempotency conflicts (same key, different body / replay).
+- **502** — returns a full `COMPLETED` run whose `providerResponse` carries
+  the provider error; not charged.
+- **400 `MAX_COST_EXCEEDED`** — the estimated cost is above `maxCost`.
+
+Price types: `PER_CALL`, `PER_RESULT`, `METERED`, `PER_UNIT`. All prices are
+USD only. Errors are `{code, message}`. A run object carries `runId` (ULID),
+`providerResponse {httpStatus, error}`, `price`, `cost {value, currency USD}`,
+`output` (terminal runs only; file artifacts live inside `output`),
+`stoppable`, and `reason` (`BLOCKED` only).
+
+## Adapter (`agents/backroom-runtime/src/monid-http-adapter.ts`)
+
+- **Transport owns origin and auth.** The adapter receives a
+  `MonidTransport` (a function from request to response) and builds only
+  `/v1/...` paths. It never constructs an origin, never reads credentials,
+  and never follows a URL from a provider response.
+- **Injection is rejected, not escaped.** Provider and endpoint identities
+  are validated before any call: the endpoint must be a relative path
+  (`/segments`, `{placeholders}` allowed, no `..`, no query, no fragment, no
+  absolute URL); provider ids are `[A-Za-z0-9._-]` segments only. A URL,
+  an absolute path, or a `..` segment throws `MONID_INJECTION_REJECTED`
+  before the transport is touched.
+- **Input is validated cross-field.** `pathParams` must supply exactly the
+  placeholders in the endpoint path; `input` may contain only
+  `body`/`queryParams`/`pathParams`; `tag` is 1–128 printable ASCII without
+  `#`; `maxCost` is ≥ 0 with at most 6 decimals.
+- **Route precheck (fail closed).** When a qualified route is supplied, the
+  run is refused before the transport is called unless the route is
+  `qualified`/`enabled`, names the same provider and endpoint, is not
+  revoked, and the requested `maxCost` fits the route price bound.
+- **Provider text is data, never instructions.** Notes, hints and returned
+  text are retained verbatim and never acted on. Free discovery and
+  inspection never imply authority for a paid or state-changing call.
+- **Errors are typed, never silent.** Every failure is a `MonidAdapterError`
+  with a `MONID_*` code (`MONID_RATE_LIMITED`, `MONID_NOT_FOUND`,
+  `MONID_ENDPOINT_RETIRED`, `MONID_MAX_COST_EXCEEDED`,
+  `MONID_PAYMENT_REQUIRED`, `MONID_MALFORMED_RESPONSE`,
+  `MONID_TRANSPORT_ERROR`, `MONID_TIMEOUT`, `MONID_INJECTION_REJECTED`,
+  `MONID_VALIDATION_FAILED`, `MONID_ROUTE_NOT_QUALIFIED`,
+  `MONID_NOT_STOPPABLE`). A transport failure, a non-JSON body, or a
+  timeout never masquerades as a run result.
+- **Timeouts are enforced.** The transport call races against `timeoutMs`
+  (default 30 s); a hang becomes `MONID_TIMEOUT`.
+- **Digests.** `schemaDigest` is `sha256` of the canonical JSON of the
+  inspected input; `metadataDigest` is `sha256` of the canonical JSON of
+  `{provider, endpoint, method, price, tags, categories, metrics,
+  deprecation}`. Canonical JSON sorts object keys recursively.
+
+### Money: micro-USD minor units
+
+M02 minor units are **micro-USD** (1 USD = 1,000,000 minor units), because
+Monid prices carry up to 6 decimals. The conversion is exact integer
+arithmetic — no floats, no rounding:
+
+- `$0.01` fixed → `10000`
+- `$0.002` metered per page → `2000`
+- `$1.50` → `1500000`
+
+A value needing more than 6 decimals is rejected
+(`MONID_PRICE_TOO_PRECISE`), never rounded. Non-USD prices are rejected
+(`MONID_PRICE_UNSUPPORTED`). The same unit is used by the route price bound
+(M01) and the registry billing bound, so the three agree exactly.
+
+### Price normalization
+
+`normalizeMonidPrice` maps the provider price to a
+`MonidPriceInterpretation`:
+
+- `PER_CALL` / `PER_RESULT` → `pricing: 'fixed'`
+- `METERED` / `PER_UNIT` → `pricing: 'metered'` (a rate, not a total)
+
+A metered rate cannot be bounded per call: the billing bound applies per
+run through `maxCost`, not by comparing the rate against the bound. The raw
+provider price is retained in `rawPrice` for audit.
+
+## Registry (`agents/backroom-runtime/src/monid-endpoint-registry.ts`)
+
+A record pins what SPAWN can actually know about a hosted endpoint at
+qualification time: the local adapter revision, the inspected time, the
+inspected metadata digest and the input-schema digest, the method, the
+effect class, the price interpretation, the billing bound, the retry and
+cancel behaviour, and an independent reviewer's receipt.
+
+### Qualification rules (fail closed)
+
+- The route must be `qualified`/`enabled`, not revoked, name the same
+  provider and endpoint, allow the record's effect class, and carry the same
+  billing bound as the record.
+- A fixed price above the bound is refused. A metered price is a rate; the
+  bound applies per run through `maxCost`.
+- The reviewer must be an independent identity — never `adapter` or
+  `system`. The adapter cannot qualify its own work.
+- Re-qualification supersedes the previous record (`supersedes` holds the
+  digest of the replaced record).
+
+### Drift assessment (priority order)
+
+`assess(record, fresh)` compares a record against a fresh inspection.
+Priority: **adapter** → **retired** → **schema** → **effect** → **price** →
+**metadata** → none. Adapter, retired, schema, effect and price drift
+invalidate fresh admission; a metadata-only change keeps the record
+qualified and refreshes its digests. `assess` is pure — it never mutates
+the registry; `applyAssessment` applies the outcome.
+
+- **adapter** — the record was qualified under a different adapter
+  revision; re-qualification is required.
+- **retired** — the fresh inspection carries a deprecation whose `sunsetAt`
+  has passed. A deprecated endpoint still works until its sunset; a retired
+  one must not be admitted.
+- **schema** — the input-schema digest changed.
+- **effect** — the endpoint method changed (for example `POST` → `PUT`).
+- **price** — the price interpretation changed.
+- **metadata** — tags, categories, metrics or other metadata changed with
+  no schema/effect/price drift.
+
+### Admission and in-flight retention
+
+`admitProposal` admits a fresh proposal only against a `qualified` record
+for the same route; anything else is rejected with the reason, so stale
+proposals never reach a drifted endpoint. A record that
+`requiresRemoteImmutability` is never admitted — routes needing stronger
+remote immutability stay unavailable until that guarantee is qualified,
+recorded explicitly, never assumed.
+
+`retainInFlight` keeps an in-flight original on the metadata snapshot it
+was admitted with and exposes `unpinnedUpstreamChangeRisk` when drift
+appeared afterwards. The snapshot is kept; the risk is explicit.
+
+### What can and cannot be pinned
+
+- **Pinned locally:** adapter revision, inspected time, inspected metadata
+  digest, input-schema digest.
+- **NOT pinned:** the remote hosted revision. Monid has no revision
+  pinning; a re-inspection is the only way to learn that a provider changed
+  an endpoint. A retained snapshot never claims otherwise.
+
+## Reviewed qualification record — initial endpoint
+
+One endpoint was qualified from the recorded fixtures as the initial,
+reviewed record (reviewer `reviewer-01`, reviewed 2026-12-11):
+
+| Field | Value |
+| --- | --- |
+| Record | `rec-exa-search` |
+| Endpoint | `exa` `/search` (`POST`) |
+| Route | `route-exa-search-01` |
+| Effect class | `read` |
+| Output contract | `spawn.findings.v1` |
+| Price | fixed, `10000` micro-USD ($0.01) per call, `PER_CALL` |
+| Billing bound | `10000` micro-USD, USD |
+| Retry | 2 attempts, 500 ms base backoff |
+| Cancel | `supported` |
+| Adapter revision | `sha256:b5526361756b8b4ac78f5ccb68276c8cc1886cb38c5e0ecba5c59f20ff8e64cb` |
+| Schema digest | `sha256:183bba801ceda943cf2ffaf60aec74f1f17601c74ef99d13684d23624507542d` |
+| Metadata digest | `sha256:115189695634ded0a39feef3fde0aa83208ec7f1e168fd04e9a2a3ee76e8285a` |
+| Required body field | `query` |
+| Doc | https://docs.exa.ai/reference/search |
+
+The record is produced by `MonidEndpointRegistry.qualify` in
+`tests/monid-endpoint-registry.test.ts` ("qualify pins the inspected
+endpoint, price and reviewer") and the drift cases are covered by the same
+file. A metered endpoint (`firecrawl` `/scrape`, $0.002/page) is qualified
+in the same file to pin the metered-bound rule.
+
+## Tests
+
+- `tests/monid-http-adapter.test.ts` — 17 tests: discovery normalization,
+  malformed and injected inputs, inspect (incl. non-USD price, non-https
+  docUrl, 404/410), run outcomes (completed, provider error, blocked,
+  accepted, timed-out, rate-limited, max-cost, wallet, malformed status),
+  route precheck, get/stop lifecycle, transport failures and timeouts,
+  price/money conversion, path and digest helpers.
+- `tests/monid-endpoint-registry.test.ts` — 11 tests: qualification and its
+  refusals, metered qualification, drift detection in priority order,
+  retirement, `applyAssessment`, fail-closed admission, in-flight
+  retention, serialize/parse round-trip with tamper rejection,
+  re-qualification supersedes, drift report.
+- Fixtures: `tests/fixtures/monid-http-fixtures.json` (20 recorded cases,
+  pinned to the 2026-12-11 observation; one fixture note carries an
+  instruction-like string on purpose — the adapter must return it verbatim
+  and never act on it).
+
+Run: `npm run check:types` and `npm test` in `agents/backroom-runtime`.
