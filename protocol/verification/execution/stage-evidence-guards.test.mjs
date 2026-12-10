@@ -86,12 +86,17 @@ test('ResearchStageEvidence accepts cross-realm Uint8Array bytes in direct_repla
   }
 });
 
-test('ResearchStageEvidence rejects detached ArrayBuffers, revoked Proxies, and forged byteLength fail-closed', async () => {
+test('ResearchStageEvidence rejects detached, out-of-bounds resized, revoked, and forged byteLength inputs while allowing valid empty input', async () => {
   const ab = new ArrayBuffer(4);
   const detached = new Uint8Array(ab);
   ab.transfer();
 
   const crossRealmDetached = vm.runInNewContext('const ab = new ArrayBuffer(4); const u = new Uint8Array(ab); ab.transfer(); u');
+
+  const rab = new ArrayBuffer(8, { maxByteLength: 16 });
+  const oobResized = new Uint8Array(rab, 0, 4);
+  rab.resize(2);
+  assert.equal(rab.detached, false);
 
   const { proxy: revoked, revoke } = Proxy.revocable(new Uint8Array([1, 2, 3, 4]), {});
   revoke();
@@ -103,10 +108,21 @@ test('ResearchStageEvidence rejects detached ArrayBuffers, revoked Proxies, and 
   }
   const oversizedForged = new ForgedBytes(4097);
 
-  for (const badInput of [detached, crossRealmDetached, revoked, oversizedForged, new Uint16Array([1, 2])]) {
+  for (const badInput of [detached, crossRealmDetached, oobResized, revoked, oversizedForged, new Uint16Array([1, 2])]) {
     const ctx = setup(() => ({ stage, fence: 'epoch-1', rule: RULE, input: badInput, artifact: artifactBytes }));
     try {
       await assert.rejects(ctx.evidence.evaluate(service, ctx.lease, stage), /invalid stage evidence bytes/);
+    } finally {
+      ctx.close();
+    }
+  }
+
+  // Control: valid empty Uint8Array inputs (both fixed and resizable backing) pass byte validation
+  // and proceed to direct replay (which rejects only because count.le32 expects non-zero newlines).
+  for (const validEmpty of [new Uint8Array(0), new Uint8Array(new ArrayBuffer(0, { maxByteLength: 16 }))]) {
+    const ctx = setup(() => ({ stage, fence: 'epoch-1', rule: RULE, input: validEmpty, artifact: artifactBytes }));
+    try {
+      await assert.rejects(ctx.evidence.evaluate(service, ctx.lease, stage), /disagrees/);
     } finally {
       ctx.close();
     }
