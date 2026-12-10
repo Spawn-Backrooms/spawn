@@ -3,10 +3,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { A, B, C, openFixtureWorkbench } from './fixture-host.mjs';
 
+const args = process.argv.slice(2);
+if (args.length > 1 || (args.length === 1 && args[0] !== '--keep')) {
+  throw Error('Usage: node protocol/workbench/demo.mjs [--keep]');
+}
+const keep = args.length === 1;
 const dir = mkdtempSync(join(tmpdir(), 'spawn-offline-demo-'));
-const keep = process.argv.includes('--keep');
-const host = openFixtureWorkbench(dir);
+let host;
 try {
+  host = openFixtureWorkbench(dir);
   const a = () => host.ws(A).conversation;
   const b = () => host.ws(B).conversation;
   const request = host.msg(A, B, 'demo-original', 'demo', null, 'Check the selected evidence.');
@@ -35,6 +40,6 @@ try {
   const drained = host.worker.drain();
   console.log(JSON.stringify({profile:'local-synthetic-only',original,unresolvedBeforeRecovery:before.unresolved,recovered,reply:read.text,researchStatus:researchStatus.state,researchAttempts:researchStatus.attempts,researchRecovered,absent,drain:drained,retainedDirectory:keep?dir:null},null,2));
 } finally {
-  host.close();
+  host?.close();
   if (!keep) rmSync(dir,{recursive:true,force:true});
 }
