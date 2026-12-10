@@ -4,6 +4,8 @@ An Observatory for SPAWN architecture and work: the preserved four-building asse
 
 ![SPAWN architectural cluster](web/assets/cluster-poster.jpg)
 
+Open the [Blender world checkpoint](authoring/world-checkpoint-v1/README.md) for the furnished GRAIN assembly, 111 editable room studies, 11 campus review files and the placement register.
+
 **Status: experimental design prototype.** The viewer and procedural model sources are reviewable together. The architectural roles, work routes and economic attachments are illustrative; this example is not connected to live SPAWN jobs or payments.
 
 ## Run from a clean checkout

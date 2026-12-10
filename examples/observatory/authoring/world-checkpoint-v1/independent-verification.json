@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "verification": "Independent read-only public payload inspection in Blender 4.3.2. All native file digests and private owner SHA-256 links were checked against the actual files.",
+  "native_files_checked": 136,
+  "native_payload_digest_sha256": "1be5ba0ebc1fb32ed38d976fa4c6b8447ecfb209fb5d768a034e48e135fffb59",
+  "serialized_native_blocks_inspected": 1734404,
+  "file_thumbnail_blocks": 0,
+  "serialized_packed_files": 0,
+  "nonempty_serialized_asset_previews": 0,
+  "decodable_embedded_reference_images": 0,
+  "host_private_path_or_credential_findings": 0,
+  "private_owner_hashes_checked": 136,
+  "original_node_image_or_font_bindings_verified_against_owner": 778,
+  "native_source_and_public_fingerprint_pairs": 13,
+  "sampled_fingerprints": "Compared vertices, mesh topology, UVs, face material indices, object transforms and hierarchy, curves, cameras, lights, canonical IDs, and asset catalog memberships. The source presentation board and its camera are removed where applicable. The world and SPLICE materials have public fallback nodes. Unassigned catalog materials can be pruned by a native save.",
+  "per_asset_previews_removed": {
+    "workflow": 536,
+    "equipment": 469
+  },
+  "public_raster_files": [
+    "overview.png"
+  ],
+  "overview_sha256": "c15662a48deebf347c36e36379be572a10db6805783a2076e909be976647c1e5",
+  "overview_workbench_geometry_pixels_unchanged_after_removing_images": 1215000,
+  "instrument_controls": "A local synthetic control containing a custom preview, a packed image and a file thumbnail triggered all three independent checks. The private reference-room control also triggered packed reference image detection.",
+  "linked_campuses_opened": 11,
+  "linked_camera_rooms_checked": 111,
+  "projected_sample_vertices": 2377,
+  "maximum_source_projection_error_px": 0.0
+}
