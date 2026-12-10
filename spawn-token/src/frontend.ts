@@ -22,13 +22,6 @@ export interface FrontendWalletBridge {
   reviewAndSubmit(intent:BackendLaunchEnvelope):Promise<{transaction_signature:string;outcome:'submitted'|'unknown'}>;
 }
 const UNAVAILABLE_REASON='A connected wallet with explicit transaction signing and supported network is required';
-function isRecord(value:unknown):value is Record<string,unknown> {
-  try {
-    return value!==null && typeof value==='object' && !Array.isArray(value);
-  } catch {
-    return false;
-  }
-}
 function readWalletSnapshot(wallet:unknown):{available:true;publicKey:string;supportedNetworks:readonly unknown[]}|{available:false;reason:string} {
   try {
     if (!isRecord(wallet)) return {available:false,reason:UNAVAILABLE_REASON};
