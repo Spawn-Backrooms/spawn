@@ -360,3 +360,76 @@ test('endpoint paths and digests', () => {
   assert.equal(sha256Digest('x'), sha256Digest('x'));
   assert.notEqual(sha256Digest('x'), sha256Digest('y'));
 });
+
+test('run refuses a route for a different provider or endpoint (fritzyy review on PR #1282)', async () => {
+  const { transport, calls } = transportFor('run-completed');
+  const adapter = new MonidHttpAdapter(transport);
+  const base = { provider: 'exa', endpoint: '/search', input: { body: { query: 'spawn' } }, maxCost: 0.01 };
+  // A qualified route for a cheap endpoint must never precheck a run against
+  // any other provider/endpoint.
+  await assert.rejects(
+    () => adapter.run({ ...base, provider: 'firecrawl' }, route()),
+    (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_ROUTE_MISMATCH',
+  );
+  await assert.rejects(
+    () => adapter.run({ ...base, endpoint: '/scrape' }, route()),
+    (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_ROUTE_MISMATCH',
+  );
+  assert.equal(calls.length, 0);
+});
+
+test('run with a route defaults maxCost from the route bound (fritzyy review on PR #1282)', async () => {
+  const { transport, calls } = transportFor('run-completed');
+  const adapter = new MonidHttpAdapter(transport);
+  // No maxCost on the request: the run is still bounded by the route, and
+  // the bound is sent to the provider so it enforces it too.
+  const result = await adapter.run({ provider: 'exa', endpoint: '/search', input: { body: { query: 'spawn' } } }, route());
+  assert.equal(result.kind, 'completed');
+  assert.equal(calls.length, 1);
+  assert.equal((calls[0].body as { maxCost?: number }).maxCost, 0.01);
+  // An explicit maxCost above the bound is still refused.
+  await assert.rejects(
+    () => adapter.run({ provider: 'exa', endpoint: '/search', input: { body: { query: 'spawn' } }, maxCost: 0.05 }, route()),
+    (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_MAX_COST_EXCEEDED',
+  );
+  assert.equal(calls.length, 1);
+});
+
+test('inspect rejects a response for a different endpoint (fritzyy review on PR #1282)', async () => {
+  const body = fixture('inspect-exa-search').response.body as Record<string, unknown>;
+  const wrongProvider = transportFor('inspect-exa-search', { body: { ...body, provider: 'other' } });
+  await assert.rejects(
+    () => new MonidHttpAdapter(wrongProvider.transport).inspect('exa', '/search'),
+    (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_MALFORMED_RESPONSE',
+  );
+  const wrongEndpoint = transportFor('inspect-exa-search', { body: { ...body, endpoint: '/other' } });
+  await assert.rejects(
+    () => new MonidHttpAdapter(wrongEndpoint.transport).inspect('exa', '/search'),
+    (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_MALFORMED_RESPONSE',
+  );
+});
+
+test('run input parts must be plain objects (fritzyy review on PR #1282)', async () => {
+  const { transport, calls } = transportFor('run-completed');
+  const adapter = new MonidHttpAdapter(transport);
+  const base = { provider: 'exa', endpoint: '/search', input: { body: { query: 'spawn' } } };
+  // A string or array body used to pass the key checks (string indices look
+  // like keys) and be sent as-is.
+  await assert.rejects(
+    () => adapter.run({ ...base, input: { body: 'abc' } as never }),
+    (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_VALIDATION_FAILED',
+  );
+  await assert.rejects(
+    () => adapter.run({ ...base, input: { body: ['x'] } as never }),
+    (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_VALIDATION_FAILED',
+  );
+  await assert.rejects(
+    () => adapter.run({ ...base, input: { queryParams: 'abc' } as never }),
+    (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_VALIDATION_FAILED',
+  );
+  await assert.rejects(
+    () => adapter.run({ ...base, input: { pathParams: [] } as never }),
+    (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_VALIDATION_FAILED',
+  );
+  assert.equal(calls.length, 0);
+});

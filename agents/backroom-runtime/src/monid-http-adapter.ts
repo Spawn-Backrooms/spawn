@@ -42,7 +42,7 @@ export const MONID_OPENAPI_VERSION = '0.1.0' as const;
 export const MONID_ADAPTER_VERSION = 'spawn.monid-http-adapter.v1' as const;
 /** Revision of this adapter + its pinned API snapshot. Bump on any change. */
 export const MONID_ADAPTER_REVISION =
-  'sha256:b5526361756b8b4ac78f5ccb68276c8cc1886cb38c5e0ecba5c59f20ff8e64cb' as const;
+  'sha256:f539c323671f7d3ac53f87cb3d89c0ef2a28c87464dcdf7124927a20825c0f95' as const;
 export const MONID_KNOWN_ADAPTER_VERSIONS = [MONID_ADAPTER_VERSION] as const;
 
 /** Run lifecycle statuses, exactly as the Monid API returns them (case-sensitive). */
@@ -449,6 +449,12 @@ function assertRecordOfPlainObjects(
   maxKeys: number,
 ): void {
   if (value === undefined) return;
+  // The cast at the call site cannot prove plain-objectness: a string or an
+  // array would pass the key checks below (string indices look like keys)
+  // and be sent as-is. Reject anything that is not a plain object.
+  if (!isPlainObject(value)) {
+    throw new MonidAdapterError('MONID_VALIDATION_FAILED', `Monid run input ${field} must be a plain object.`);
+  }
   const keys = Object.keys(value);
   if (keys.length > maxKeys) throw new MonidAdapterError('MONID_VALIDATION_FAILED', `Monid run input ${field} has too many keys.`);
   for (const key of keys) {
@@ -563,26 +569,39 @@ export class MonidHttpAdapter {
     if (status === 410) {
       throw this.errorFromBody('MONID_ENDPOINT_RETIRED', 'Monid endpoint is retired.', 410, json, this.deprecationFrom(json));
     }
-    return this.normalizeInspect(json, `inspect ${provider}${endpoint}`);
+    return this.normalizeInspect(json, `inspect ${provider}${endpoint}`, provider, endpoint);
   }
 
   /**
    * Start an endpoint run. A qualified M01 route may be supplied: the
    * adapter then refuses before calling when the route is not qualified/
-   * enabled or the price is outside the route's bound. Free discovery or
-   * inspection never implies authority for this call — `run()` is the only
-   * way to spend, and it always validates first.
+   * enabled, does not name the requested provider/endpoint, or the price
+   * is outside the route's bound. A supplied route always bounds the run:
+   * when the request carries no maxCost it defaults to the route's price
+   * bound, and the bound is always sent to the provider — a run with a
+   * route never spends without a bound. Free discovery or inspection never
+   * implies authority for this call — `run()` is the only way to spend,
+   * and it always validates first.
    */
   async run(request: MonidRunRequest, route?: MonidQualifiedRoute): Promise<MonidRunResult> {
     this.assertProvider(request.provider);
     this.assertEndpoint(request.endpoint);
     const input = this.validateRunInput(request.input, request.endpoint);
-    if (request.maxCost !== undefined) {
-      if (typeof request.maxCost !== 'number' || !Number.isFinite(request.maxCost) || request.maxCost < 0 || request.maxCost > 1_000_000_000) {
+    let maxCost = request.maxCost;
+    if (route !== undefined) {
+      if (route.providerId !== request.provider || route.endpointId !== request.endpoint) {
+        throw new MonidAdapterError('MONID_ROUTE_MISMATCH', 'Monid route does not name the requested provider/endpoint.');
+      }
+      // Default the bound from the route so a run with a route never spends
+      // unbounded: the bound is the route's per-run price cap.
+      if (maxCost === undefined) maxCost = Number(route.priceBound.maxCostMinor) / 1_000_000;
+    }
+    if (maxCost !== undefined) {
+      if (typeof maxCost !== 'number' || !Number.isFinite(maxCost) || maxCost < 0 || maxCost > 1_000_000_000) {
         throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid run maxCost must be a finite number >= 0.');
       }
-      const fixed = request.maxCost.toFixed(6);
-      if (Number(fixed) !== request.maxCost) {
+      const fixed = maxCost.toFixed(6);
+      if (Number(fixed) !== maxCost) {
         throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid run maxCost allows at most 6 decimals.');
       }
     }
@@ -592,7 +611,7 @@ export class MonidHttpAdapter {
     if (request.idempotencyKey !== undefined && (typeof request.idempotencyKey !== 'string' || !IDEMPOTENCY_PATTERN.test(request.idempotencyKey))) {
       throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid run idempotencyKey must be 1..255 printable ASCII.');
     }
-    if (route !== undefined) this.precheckRoute(route, request.maxCost);
+    if (route !== undefined) this.precheckRoute(route, maxCost);
     const headers: Record<string, string> = {};
     if (request.idempotencyKey !== undefined) headers['idempotency-key'] = request.idempotencyKey;
     const { json, status } = await this.callApi(
@@ -601,7 +620,7 @@ export class MonidHttpAdapter {
       {
         provider: request.provider,
         endpoint: request.endpoint,
-        ...(request.maxCost !== undefined ? { maxCost: request.maxCost } : {}),
+        ...(maxCost !== undefined ? { maxCost } : {}),
         ...(input !== undefined ? { input } : {}),
         ...(request.tag !== undefined ? { tag: request.tag } : {}),
       },
@@ -698,16 +717,20 @@ export class MonidHttpAdapter {
     if (route.revocationReason !== undefined) {
       throw new MonidAdapterError('MONID_ROUTE_NOT_QUALIFIED', 'Monid route is revoked.');
     }
-    if (maxCost !== undefined) {
-      let maxCostMinor: string;
-      try {
-        maxCostMinor = dollarsToMinor(maxCost);
-      } catch {
-        throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid run maxCost is out of range.');
-      }
-      if (BigInt(maxCostMinor) > BigInt(route.priceBound.maxCostMinor)) {
-        throw new MonidAdapterError('MONID_MAX_COST_EXCEEDED', 'Monid run maxCost exceeds the route price bound.');
-      }
+    // A run with a route always carries a bound: `run()` defaults maxCost
+    // from the route's price bound, so an undefined bound here is a bug,
+    // never a free pass to spend unbounded.
+    if (maxCost === undefined) {
+      throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid run with a route requires maxCost.');
+    }
+    let maxCostMinor: string;
+    try {
+      maxCostMinor = dollarsToMinor(maxCost);
+    } catch {
+      throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid run maxCost is out of range.');
+    }
+    if (BigInt(maxCostMinor) > BigInt(route.priceBound.maxCostMinor)) {
+      throw new MonidAdapterError('MONID_MAX_COST_EXCEEDED', 'Monid run maxCost exceeds the route price bound.');
     }
   }
 
@@ -742,13 +765,19 @@ export class MonidHttpAdapter {
     return parsed;
   }
 
-  private normalizeInspect(raw: unknown, source: string): MonidInspectedEndpoint {
+  private normalizeInspect(raw: unknown, source: string, provider: string, endpoint: string): MonidInspectedEndpoint {
     requirePlainObject(raw, 'MONID_MALFORMED_RESPONSE');
     if (typeof raw['provider'] !== 'string' || typeof raw['endpoint'] !== 'string') {
       throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', `Monid inspect response has no provider/endpoint (${source}).`);
     }
     this.assertProvider(raw['provider']);
     this.assertEndpoint(raw['endpoint']);
+    // The response must describe the endpoint that was asked for: a
+    // mismatched (or redirected) response would otherwise be normalized,
+    // digested and qualified as if it described the requested endpoint.
+    if (raw['provider'] !== provider || raw['endpoint'] !== endpoint) {
+      throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', `Monid inspect response is for a different endpoint (${source}).`);
+    }
     const price = raw['price'];
     if (!isPlainObject(price)) throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', `Monid inspect has no price (${source}).`);
     const docUrl = typeof raw['docUrl'] === 'string' ? raw['docUrl'] : undefined;

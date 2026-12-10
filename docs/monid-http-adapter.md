@@ -72,8 +72,20 @@ USD only. Errors are `{code, message}`. A run object carries `runId` (ULID),
   `#`; `maxCost` is ≥ 0 with at most 6 decimals.
 - **Route precheck (fail closed).** When a qualified route is supplied, the
   run is refused before the transport is called unless the route is
-  `qualified`/`enabled`, names the same provider and endpoint, is not
-  revoked, and the requested `maxCost` fits the route price bound.
+  `qualified`/`enabled`, names the same provider and endpoint as the
+  request, is not revoked, and the requested `maxCost` fits the route
+  price bound. When the request carries no `maxCost`, the route's price
+  bound is used as the bound and is sent to the provider — a run with a
+  route never spends unbounded.
+- **Inspect verifies the response identity.** A response naming a different
+  provider or endpoint than the one asked for is rejected as
+  `MONID_MALFORMED_RESPONSE`: a mismatched (or redirected) response can
+  never be normalized, digested and qualified as if it described the
+  requested endpoint.
+- **Run input parts must be plain objects.** `body`/`queryParams`/
+  `pathParams` that are strings or arrays are rejected with
+  `MONID_VALIDATION_FAILED` — a string's indices used to look like keys
+  and be sent as-is.
 - **Provider text is data, never instructions.** Notes, hints and returned
   text are retained verbatim and never acted on. Free discovery and
   inspection never imply authority for a paid or state-changing call.
@@ -134,8 +146,26 @@ cancel behaviour, and an independent reviewer's receipt.
   billing bound as the record.
 - A fixed price above the bound is refused. A metered price is a rate; the
   bound applies per run through `maxCost`.
-- The reviewer must be an independent identity — never `adapter` or
-  `system`. The adapter cannot qualify its own work.
+- Qualification requires a verified review receipt (`MonidReviewReceipt`,
+  version `spawn.monid-qualification.v1`): the receipt names the reviewer,
+  the adapter revision, the provider/endpoint, the inspected schema and
+  metadata digests, and the billing bound — and `qualify` verifies every
+  binding against the inspected endpoint before pinning it. A receipt for
+  a different revision, endpoint, digests or bound is refused
+  (`MONID_REGISTRY_RECEIPT_MISMATCH`); a self-review (`adapter`/`system`)
+  or a missing receipt is refused (`MONID_REGISTRY_REVIEW_INVALID`). A
+  caller-supplied reviewer label is not evidence: the label's shape alone
+  proves nothing about independence or authorization.
+- A fixture receipt (`kind: 'fixture'`) qualifies a record for drift
+  coverage, but that record can never admit a real call
+  (`MONID_PROPOSAL_FIXTURE_ONLY`). Only an independent receipt
+  (`kind: 'independent'`) can admit.
+- Record ids are digest-derived: a readable slug prefix plus the first 16
+  hex characters of `sha256(providerId + '\0' + endpointId)`. Distinct
+  endpoints can never collide — `/a-b` and `/a/b`, or long pairs differing
+  only past a truncation point, get different ids — and qualifying a
+  second endpoint under an id already held by a different endpoint is
+  refused.
 - Re-qualification supersedes the previous record (`supersedes` holds the
   digest of the replaced record).
 
@@ -170,11 +200,19 @@ registry — not the caller's copy — is the source of truth. A record the
 registry never stored cannot admit at all. A record that
 `requiresRemoteImmutability` is never admitted — routes needing stronger
 remote immutability stay unavailable until that guarantee is qualified,
-recorded explicitly, never assumed.
+recorded explicitly, never assumed. A fixture-only record is never admitted
+either — it exists for drift coverage, not for real calls.
+
+`qualify`, `get`, `list` and `applyAssessment` return detached deep copies:
+editing a returned record can never change the stored qualification or
+billing state.
 
 `retainInFlight` keeps an in-flight original on the metadata snapshot it
 was admitted with and exposes `unpinnedUpstreamChangeRisk` when drift
-appeared afterwards. The snapshot is kept; the risk is explicit.
+appeared afterwards. The snapshot is kept; the risk is explicit. The risk
+resolves against the **stored** record: a stale pre-invalidation copy
+reports the risk once the stored record is invalidated, and a record the
+registry never stored reports the risk (fail closed).
 
 ### What can and cannot be pinned
 
@@ -186,12 +224,15 @@ appeared afterwards. The snapshot is kept; the risk is explicit.
 
 ## Reviewed qualification record — initial endpoint
 
-One endpoint was qualified from the recorded fixtures as the initial,
-reviewed record (reviewer `reviewer-01`, reviewed 2026-12-11):
+One endpoint was qualified from the recorded fixtures as the initial
+record, with a **fixture** receipt (reviewer `reviewer-01`, reviewed
+2026-12-11). It is fixture-only: it exists for drift coverage in the
+tests and is **ineligible for real admission** — no independent review of
+this endpoint has happened yet.
 
 | Field | Value |
 | --- | --- |
-| Record | `rec-exa-search` |
+| Record | `rec-exa-search-74306353edd3025e` |
 | Endpoint | `exa` `/search` (`POST`) |
 | Route | `route-exa-search-01` |
 | Effect class | `read` |
@@ -200,7 +241,8 @@ reviewed record (reviewer `reviewer-01`, reviewed 2026-12-11):
 | Billing bound | `10000` micro-USD, USD |
 | Retry | 2 attempts, 500 ms base backoff |
 | Cancel | `supported` |
-| Adapter revision | `sha256:b5526361756b8b4ac78f5ccb68276c8cc1886cb38c5e0ecba5c59f20ff8e64cb` |
+| Review receipt | `q-rec-exa-search-01`, reviewer `reviewer-01`, kind `fixture` |
+| Adapter revision | `sha256:f539c323671f7d3ac53f87cb3d89c0ef2a28c87464dcdf7124927a20825c0f95` |
 | Schema digest | `sha256:183bba801ceda943cf2ffaf60aec74f1f17601c74ef99d13684d23624507542d` |
 | Metadata digest | `sha256:115189695634ded0a39feef3fde0aa83208ec7f1e168fd04e9a2a3ee76e8285a` |
 | Required body field | `query` |
@@ -214,16 +256,21 @@ in the same file to pin the metered-bound rule.
 
 ## Tests
 
-- `tests/monid-http-adapter.test.ts` — 17 tests: discovery normalization,
+- `tests/monid-http-adapter.test.ts` — 21 tests: discovery normalization,
   malformed and injected inputs, inspect (incl. non-USD price, non-https
-  docUrl, 404/410), run outcomes (completed, provider error, blocked,
-  accepted, timed-out, rate-limited, max-cost, wallet, malformed status),
-  route precheck, get/stop lifecycle, transport failures and timeouts,
-  price/money conversion, path and digest helpers.
-- `tests/monid-endpoint-registry.test.ts` — 11 tests: qualification and its
-  refusals, metered qualification, drift detection in priority order,
-  retirement, `applyAssessment`, fail-closed admission, in-flight
-  retention, serialize/parse round-trip with tamper rejection,
+  docUrl, 404/410, response-identity rejection), run outcomes (completed,
+  provider error, blocked, accepted, timed-out, rate-limited, max-cost,
+  wallet, malformed status), route precheck (incl. route-identity
+  mismatch and maxCost defaulting from the route bound), run-input
+  plain-object checks, get/stop lifecycle, transport failures and
+  timeouts, price/money conversion, path and digest helpers.
+- `tests/monid-endpoint-registry.test.ts` — 17 tests: qualification and its
+  refusals, verified review receipts (incl. mismatch and self-review
+  cases), fixture-only admission refusal, detached copies, record-id
+  collision cases, duplicate-id rejection, metered qualification, drift
+  detection in priority order, retirement, `applyAssessment`, fail-closed
+  admission, in-flight retention (incl. stale-copy and unstored-record
+  risk), serialize/parse round-trip with tamper rejection,
   re-qualification supersedes, drift report.
 - Fixtures: `tests/fixtures/monid-http-fixtures.json` (20 recorded cases,
   pinned to the 2026-12-11 observation; one fixture note carries an

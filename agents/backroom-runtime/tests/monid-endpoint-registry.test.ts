@@ -13,8 +13,10 @@ import {
   type MonidTransport,
 } from '../src/monid-http-adapter.ts';
 import {
+  MONID_QUALIFICATION_VERSION,
   MonidEndpointRegistry,
   type MonidQualifyInput,
+  type MonidReviewReceipt,
 } from '../src/monid-endpoint-registry.ts';
 
 const fixturesPath = fileURLToPath(new NodeURL('./fixtures/monid-http-fixtures.json', import.meta.url));
@@ -60,24 +62,53 @@ function route(overrides: Partial<MonidQualifiedRoute> = {}): MonidQualifiedRout
   };
 }
 
-function qualifyInput(overrides: Partial<MonidQualifyInput> = {}): MonidQualifyInput {
+/**
+ * A review receipt bound to the exact inspection being qualified. The
+ * default is the documented fixture receipt (reviewer `reviewer-01`, kind
+ * `fixture`): it qualifies a record for drift coverage but the record can
+ * never admit a real call. Pass `kind: 'independent'` where admission is
+ * under test.
+ */
+function reviewReceiptFor(inspected: MonidInspectedEndpoint, overrides: Partial<MonidReviewReceipt> = {}): MonidReviewReceipt {
   return {
+    version: MONID_QUALIFICATION_VERSION,
+    receiptId: 'q-rec-exa-search-01',
+    reviewer: 'reviewer-01',
+    reviewedAt: '2026-12-11T00:00:00.000Z',
+    adapterRevision: MONID_ADAPTER_REVISION,
+    providerId: inspected.providerId,
+    endpointId: inspected.endpointId,
+    schemaDigest: inspected.schemaDigest,
+    inspectedMetadataDigest: inspected.metadataDigest,
+    maxCostMinor: '10000',
+    kind: 'fixture',
+    ...overrides,
+  };
+}
+
+function qualifyInput(inspected: MonidInspectedEndpoint, overrides: Partial<MonidQualifyInput> = {}): MonidQualifyInput {
+  const input: MonidQualifyInput = {
     route: route(),
     effectClass: 'read',
     outputContract: 'spawn.findings.v1',
     billingBounds: { maxCostMinor: '10000', currency: 'USD' },
     retryBehavior: { maxAttempts: 2, baseBackoffMs: 500 },
-    reviewer: 'reviewer-01',
-    reviewedAt: '2026-12-11T00:00:00.000Z',
+    reviewReceipt: reviewReceiptFor(inspected),
     ...overrides,
   };
+  // Keep the receipt bound to the billing bound being tested, unless the
+  // test supplies its own receipt (for example a deliberately mismatched one).
+  if (overrides.reviewReceipt === undefined) {
+    input.reviewReceipt = reviewReceiptFor(inspected, { maxCostMinor: input.billingBounds.maxCostMinor });
+  }
+  return input;
 }
 
 test('qualify pins the inspected endpoint, price and reviewer', async () => {
   const inspected = await inspectedExa();
   const registry = new MonidEndpointRegistry();
-  const record = registry.qualify(inspected, qualifyInput());
-  assert.equal(record.recordId, 'rec-exa-search');
+  const record = registry.qualify(inspected, qualifyInput(inspected));
+  assert.equal(record.recordId, 'rec-exa-search-74306353edd3025e');
   assert.equal(record.providerId, 'exa');
   assert.equal(record.endpointId, '/search');
   assert.equal(record.routeId, 'route-exa-search-01');
@@ -105,7 +136,7 @@ test('qualify accepts a metered price; the bound applies per run, not per call',
     providerId: 'firecrawl',
     priceBound: { pricing: 'metered', maxCostMinor: '50000', currency: 'USD' },
   });
-  const record = registry.qualify(inspected, qualifyInput({ route: meteredRoute, billingBounds: { maxCostMinor: '50000', currency: 'USD' } }));
+  const record = registry.qualify(inspected, qualifyInput(inspected, { route: meteredRoute, billingBounds: { maxCostMinor: '50000', currency: 'USD' } }));
   assert.equal(record.priceInterpretation.pricing, 'metered');
   assert.equal(record.priceInterpretation.amountMinor, '2000');
   assert.equal(record.billingBounds.maxCostMinor, '50000');
@@ -116,24 +147,24 @@ test('qualify refuses bad routes, mismatches, price overruns and self-review', a
   const inspected = await inspectedExa();
   const registry = new MonidEndpointRegistry();
   const expectCode = (code: string) => (error: unknown) => error instanceof MonidAdapterError && error.code === code;
-  assert.throws(() => registry.qualify(inspected, qualifyInput({ route: route({ lifecycle: 'discovered' }) })), expectCode('MONID_REGISTRY_NOT_QUALIFIED'));
-  assert.throws(() => registry.qualify(inspected, qualifyInput({ route: route({ revocationReason: 'abuse' }) })), expectCode('MONID_REGISTRY_NOT_QUALIFIED'));
-  assert.throws(() => registry.qualify(inspected, qualifyInput({ route: route({ providerId: 'other' }) })), expectCode('MONID_REGISTRY_MISMATCH'));
-  assert.throws(() => registry.qualify(inspected, qualifyInput({ route: route({ endpointId: '/other' }) })), expectCode('MONID_REGISTRY_MISMATCH'));
-  assert.throws(() => registry.qualify(inspected, qualifyInput({ effectClass: 'financial' })), expectCode('MONID_REGISTRY_MISMATCH'));
-  assert.throws(() => registry.qualify(inspected, qualifyInput({ billingBounds: { maxCostMinor: '5000', currency: 'USD' } })), expectCode('MONID_REGISTRY_MISMATCH'));
+  assert.throws(() => registry.qualify(inspected, qualifyInput(inspected, { route: route({ lifecycle: 'discovered' }) })), expectCode('MONID_REGISTRY_NOT_QUALIFIED'));
+  assert.throws(() => registry.qualify(inspected, qualifyInput(inspected, { route: route({ revocationReason: 'abuse' }) })), expectCode('MONID_REGISTRY_NOT_QUALIFIED'));
+  assert.throws(() => registry.qualify(inspected, qualifyInput(inspected, { route: route({ providerId: 'other' }) })), expectCode('MONID_REGISTRY_MISMATCH'));
+  assert.throws(() => registry.qualify(inspected, qualifyInput(inspected, { route: route({ endpointId: '/other' }) })), expectCode('MONID_REGISTRY_MISMATCH'));
+  assert.throws(() => registry.qualify(inspected, qualifyInput(inspected, { effectClass: 'financial' })), expectCode('MONID_REGISTRY_MISMATCH'));
+  assert.throws(() => registry.qualify(inspected, qualifyInput(inspected, { billingBounds: { maxCostMinor: '5000', currency: 'USD' } })), expectCode('MONID_REGISTRY_MISMATCH'));
   const pricey = structuredClone(inspected);
   pricey.price = { ...pricey.price, amountMinor: '20000' };
-  assert.throws(() => registry.qualify(pricey, qualifyInput()), expectCode('MONID_REGISTRY_PRICE_EXCEEDS_BOUND'));
-  assert.throws(() => registry.qualify(inspected, qualifyInput({ reviewer: 'adapter' })), expectCode('MONID_REGISTRY_REVIEWER_INVALID'));
-  assert.throws(() => registry.qualify(inspected, qualifyInput({ reviewer: 'system' })), expectCode('MONID_REGISTRY_REVIEWER_INVALID'));
+  assert.throws(() => registry.qualify(pricey, qualifyInput(inspected)), expectCode('MONID_REGISTRY_PRICE_EXCEEDS_BOUND'));
+  assert.throws(() => registry.qualify(inspected, qualifyInput(inspected, { reviewReceipt: reviewReceiptFor(inspected, { reviewer: 'adapter' }) })), expectCode('MONID_REGISTRY_REVIEW_INVALID'));
+  assert.throws(() => registry.qualify(inspected, qualifyInput(inspected, { reviewReceipt: reviewReceiptFor(inspected, { reviewer: 'system' }) })), expectCode('MONID_REGISTRY_REVIEW_INVALID'));
   assert.equal(registry.list().length, 0);
 });
 
 test('assess finds no drift on a fresh inspection and is pure', async () => {
   const inspected = await inspectedExa();
   const registry = new MonidEndpointRegistry();
-  const record = registry.qualify(inspected, qualifyInput());
+  const record = registry.qualify(inspected, qualifyInput(inspected));
   const assessment = registry.assess(record, inspected, NOW);
   assert.equal(assessment.drift, 'none');
   assert.equal(assessment.invalidated, false);
@@ -144,7 +175,7 @@ test('assess finds no drift on a fresh inspection and is pure', async () => {
 test('assess detects schema, effect, price, metadata and adapter drift in priority order', async () => {
   const inspected = await inspectedExa();
   const registry = new MonidEndpointRegistry();
-  const record = registry.qualify(inspected, qualifyInput());
+  const record = registry.qualify(inspected, qualifyInput(inspected));
 
   const schemaChanged = structuredClone(inspected);
   schemaChanged.schemaDigest = D('e');
@@ -174,7 +205,7 @@ test('assess detects schema, effect, price, metadata and adapter drift in priori
 test('assess retires a record past its sunset', async () => {
   const inspected = await inspectedExa();
   const registry = new MonidEndpointRegistry();
-  const record = registry.qualify(inspected, qualifyInput());
+  const record = registry.qualify(inspected, qualifyInput(inspected));
   const retired = structuredClone(inspected);
   retired.deprecation = {
     target: 'exa#/search',
@@ -193,7 +224,7 @@ test('assess retires a record past its sunset', async () => {
 test('applyAssessment invalidates on drift, refreshes metadata-only changes, retires on sunset', async () => {
   const inspected = await inspectedExa();
   const registry = new MonidEndpointRegistry();
-  const record = registry.qualify(inspected, qualifyInput());
+  const record = registry.qualify(inspected, qualifyInput(inspected));
 
   const schemaChanged = structuredClone(inspected);
   schemaChanged.schemaDigest = D('e');
@@ -205,7 +236,7 @@ test('applyAssessment invalidates on drift, refreshes metadata-only changes, ret
 
   // A fresh registry: metadata-only drift keeps the record qualified and refreshes digests.
   const registry2 = new MonidEndpointRegistry();
-  const record2 = registry2.qualify(inspected, qualifyInput());
+  const record2 = registry2.qualify(inspected, qualifyInput(inspected));
   const metadataChanged = structuredClone(inspected);
   metadataChanged.metadataDigest = D('e');
   const metadataAssessment = registry2.assess(record2, metadataChanged, NOW);
@@ -217,10 +248,18 @@ test('applyAssessment invalidates on drift, refreshes metadata-only changes, ret
 test('admitProposal is fail closed and retainInFlight keeps the admitted snapshot', async () => {
   const inspected = await inspectedExa();
   const registry = new MonidEndpointRegistry();
-  const record = registry.qualify(inspected, qualifyInput());
+  const independent = qualifyInput(inspected, { reviewReceipt: reviewReceiptFor(inspected, { kind: 'independent' }) });
+  const record = registry.qualify(inspected, independent);
   assert.deepEqual(registry.admitProposal(record, 'route-exa-search-01'), { admitted: true });
   assert.equal(registry.admitProposal(record, 'route-other').admitted, false);
   assert.equal(registry.admitProposal(record, 'route-other').reason, 'MONID_PROPOSAL_ROUTE_MISMATCH');
+
+  // Retain before any drift: the admitted snapshot is kept, no risk.
+  const original = { runId: '01JGXYZABCDEFGHJKMNPQRSTVW', step: 1 };
+  const retained = registry.retainInFlight(record, original);
+  assert.equal(retained.original, original);
+  assert.equal(retained.metadataSnapshot.schemaDigest, record.schemaDigest);
+  assert.equal(retained.unpinnedUpstreamChangeRisk, false);
 
   const schemaChanged = structuredClone(inspected);
   schemaChanged.schemaDigest = D('e');
@@ -238,23 +277,25 @@ test('admitProposal is fail closed and retainInFlight keeps the admitted snapsho
     reason: 'MONID_PROPOSAL_NOT_QUALIFIED',
   });
 
-  const original = { runId: '01JGXYZABCDEFGHJKMNPQRSTVW', step: 1 };
-  const retained = registry.retainInFlight(record, original);
-  assert.equal(retained.original, original);
-  assert.equal(retained.metadataSnapshot.schemaDigest, record.schemaDigest);
-  assert.equal(retained.unpinnedUpstreamChangeRisk, false);
+  // Regression (fritzyy review on PR #1282): the STALE pre-invalidation
+  // copy must report the risk after invalidation — the risk resolves
+  // against the stored record, not the caller's copy. The snapshot itself
+  // stays the admitted one.
+  const retainedStale = registry.retainInFlight(record, original);
+  assert.equal(retainedStale.unpinnedUpstreamChangeRisk, true);
+  assert.equal(retainedStale.metadataSnapshot.schemaDigest, record.schemaDigest);
   const retainedAfterDrift = registry.retainInFlight(invalidated, original);
   assert.equal(retainedAfterDrift.unpinnedUpstreamChangeRisk, true);
   assert.equal(retainedAfterDrift.metadataSnapshot.schemaDigest, record.schemaDigest);
 
-  const immutable = registry.qualify(inspected, qualifyInput({ requiresRemoteImmutability: true }));
+  const immutable = registry.qualify(inspected, qualifyInput(inspected, { requiresRemoteImmutability: true }));
   assert.equal(registry.admitProposal(immutable, 'route-exa-search-01').reason, 'MONID_PROPOSAL_REMOTE_IMMUTABILITY_REQUIRED');
 });
 
 test('serialize and parse round-trip; tampered record ids are rejected', async () => {
   const inspected = await inspectedExa();
   const registry = new MonidEndpointRegistry();
-  const record = registry.qualify(inspected, qualifyInput());
+  const record = registry.qualify(inspected, qualifyInput(inspected));
   const parsed = MonidEndpointRegistry.parse(registry.serialize());
   assert.equal(parsed.get('exa', '/search')?.recordId, record.recordId);
   assert.equal(parsed.get('exa', '/search')?.lifecycle, 'qualified');
@@ -269,8 +310,8 @@ test('serialize and parse round-trip; tampered record ids are rejected', async (
 test('re-qualification supersedes the previous record', async () => {
   const inspected = await inspectedExa();
   const registry = new MonidEndpointRegistry();
-  const first = registry.qualify(inspected, qualifyInput());
-  const second = registry.qualify(inspected, qualifyInput({ reviewer: 'reviewer-02' }));
+  const first = registry.qualify(inspected, qualifyInput(inspected));
+  const second = registry.qualify(inspected, qualifyInput(inspected, { reviewReceipt: reviewReceiptFor(inspected, { reviewer: 'reviewer-02', receiptId: 'q-rec-exa-search-02' }) }));
   assert.equal(second.supersedes, sha256Digest(canonicalJson(first)));
   assert.equal(second.qualificationReceipt.reviewer, 'reviewer-02');
   assert.equal(registry.list().length, 1);
@@ -279,7 +320,7 @@ test('re-qualification supersedes the previous record', async () => {
 test('drift report states what can and cannot be pinned', async () => {
   const inspected = await inspectedExa();
   const registry = new MonidEndpointRegistry();
-  const record = registry.qualify(inspected, qualifyInput());
+  const record = registry.qualify(inspected, qualifyInput(inspected));
   const priceChanged = structuredClone(inspected);
   priceChanged.price = { ...priceChanged.price, amountMinor: '20000' };
   const assessment = registry.assess(record, priceChanged, NOW);
@@ -287,4 +328,153 @@ test('drift report states what can and cannot be pinned', async () => {
   assert.match(assessment.report, /Drift: price/);
   assert.match(assessment.report, /NOT pinned: the remote hosted revision/);
   assert.match(assessment.report, /never instructions/);
+});
+
+test('qualify requires a verified review receipt (gl4sspr1sm review on PR #1282)', async () => {
+  const inspected = await inspectedExa();
+  const registry = new MonidEndpointRegistry();
+  const expectMismatch = (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_REGISTRY_RECEIPT_MISMATCH';
+  const expectInvalid = (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_REGISTRY_REVIEW_INVALID';
+  // A receipt for a different adapter revision, endpoint, digests or billing
+  // bound is refused — a label is not proof of what was reviewed.
+  assert.throws(
+    () => registry.qualify(inspected, qualifyInput(inspected, { reviewReceipt: reviewReceiptFor(inspected, { adapterRevision: D('e') }) })),
+    expectMismatch,
+  );
+  assert.throws(
+    () => registry.qualify(inspected, qualifyInput(inspected, { reviewReceipt: reviewReceiptFor(inspected, { providerId: 'other' }) })),
+    expectMismatch,
+  );
+  assert.throws(
+    () => registry.qualify(inspected, qualifyInput(inspected, { reviewReceipt: reviewReceiptFor(inspected, { endpointId: '/other' }) })),
+    expectMismatch,
+  );
+  assert.throws(
+    () => registry.qualify(inspected, qualifyInput(inspected, { reviewReceipt: reviewReceiptFor(inspected, { schemaDigest: D('e') }) })),
+    expectMismatch,
+  );
+  assert.throws(
+    () => registry.qualify(inspected, qualifyInput(inspected, { reviewReceipt: reviewReceiptFor(inspected, { inspectedMetadataDigest: D('e') }) })),
+    expectMismatch,
+  );
+  assert.throws(
+    () => registry.qualify(inspected, qualifyInput(inspected, { reviewReceipt: reviewReceiptFor(inspected, { maxCostMinor: '5000' }) })),
+    expectMismatch,
+  );
+  // Self-review and a missing receipt are refused outright.
+  assert.throws(
+    () => registry.qualify(inspected, qualifyInput(inspected, { reviewReceipt: reviewReceiptFor(inspected, { reviewer: 'adapter' }) })),
+    expectInvalid,
+  );
+  assert.throws(
+    () => registry.qualify(inspected, { ...qualifyInput(inspected), reviewReceipt: undefined as never }),
+    expectInvalid,
+  );
+  assert.equal(registry.list().length, 0);
+});
+
+test('fixture receipts qualify but never admit (gl4sspr1sm review on PR #1282)', async () => {
+  const inspected = await inspectedExa();
+  const registry = new MonidEndpointRegistry();
+  // The documented Exa record is fixture-only: it qualifies for drift
+  // coverage, but it can never admit a real call.
+  const fixtureRecord = registry.qualify(inspected, qualifyInput(inspected));
+  assert.equal(fixtureRecord.qualificationReceipt.kind, 'fixture');
+  assert.deepEqual(registry.admitProposal(fixtureRecord, 'route-exa-search-01'), {
+    admitted: false,
+    reason: 'MONID_PROPOSAL_FIXTURE_ONLY',
+  });
+  // The same inspection with an independent receipt admits.
+  const independent = registry.qualify(
+    inspected,
+    qualifyInput(inspected, { reviewReceipt: reviewReceiptFor(inspected, { kind: 'independent', receiptId: 'q-rec-exa-search-02' }) }),
+  );
+  assert.equal(independent.qualificationReceipt.kind, 'independent');
+  assert.deepEqual(registry.admitProposal(independent, 'route-exa-search-01'), { admitted: true });
+});
+
+test('registry returns detached copies (gl4sspr1sm review on PR #1282)', async () => {
+  const inspected = await inspectedExa();
+  const registry = new MonidEndpointRegistry();
+  const record = registry.qualify(inspected, qualifyInput(inspected, { reviewReceipt: reviewReceiptFor(inspected, { kind: 'independent' }) }));
+  // Editing a returned record must not change stored qualification or
+  // billing state: qualify/get/list/applyAssessment all return copies.
+  const returned = registry.get('exa', '/search');
+  assert.ok(returned);
+  returned.lifecycle = 'invalidated';
+  returned.billingBounds.maxCostMinor = '1';
+  returned.qualificationReceipt.reviewer = 'mallory';
+  const stored = registry.get('exa', '/search');
+  assert.equal(stored?.lifecycle, 'qualified');
+  assert.equal(stored?.billingBounds.maxCostMinor, '10000');
+  assert.equal(stored?.qualificationReceipt.reviewer, 'reviewer-01');
+  assert.deepEqual(registry.admitProposal(returned, 'route-exa-search-01'), { admitted: true });
+
+  const listed = registry.list();
+  listed[0].lifecycle = 'retired';
+  assert.equal(registry.get('exa', '/search')?.lifecycle, 'qualified');
+
+  const schemaChanged = structuredClone(inspected);
+  schemaChanged.schemaDigest = D('e');
+  const applied = registry.applyAssessment(record, schemaChanged, registry.assess(record, schemaChanged, NOW));
+  applied.lifecycle = 'qualified';
+  assert.equal(registry.get('exa', '/search')?.lifecycle, 'invalidated');
+});
+
+test('record ids do not collide for similar endpoints (fritzyy review on PR #1282)', async () => {
+  const inspected = await inspectedExa();
+  const registry = new MonidEndpointRegistry();
+  // Under the old slug scheme both of these mapped to `a-b`.
+  const dash = structuredClone(inspected);
+  dash.endpointId = '/a-b';
+  const slash = structuredClone(inspected);
+  slash.endpointId = '/a/b';
+  const recordDash = registry.qualify(
+    dash,
+    qualifyInput(dash, { route: route({ endpointId: '/a-b', routeId: 'route-a-b' }) }),
+  );
+  const recordSlash = registry.qualify(
+    slash,
+    qualifyInput(slash, { route: route({ endpointId: '/a/b', routeId: 'route-a-slash-b' }) }),
+  );
+  assert.notEqual(recordDash.recordId, recordSlash.recordId);
+  assert.equal(registry.get('exa', '/a-b')?.routeId, 'route-a-b');
+  assert.equal(registry.get('exa', '/a/b')?.routeId, 'route-a-slash-b');
+  // Long pairs differing only past the old 199-char truncation also differ.
+  const longA = structuredClone(inspected);
+  longA.endpointId = `/${'a'.repeat(150)}`;
+  const longB = structuredClone(inspected);
+  longB.endpointId = `/${'a'.repeat(149)}b`;
+  const recordLongA = registry.qualify(
+    longA,
+    qualifyInput(longA, { route: route({ endpointId: longA.endpointId, routeId: 'route-long-a' }) }),
+  );
+  const recordLongB = registry.qualify(
+    longB,
+    qualifyInput(longB, { route: route({ endpointId: longB.endpointId, routeId: 'route-long-b' }) }),
+  );
+  assert.notEqual(recordLongA.recordId, recordLongB.recordId);
+  assert.equal(registry.get('exa', longA.endpointId)?.routeId, 'route-long-a');
+  assert.equal(registry.get('exa', longB.endpointId)?.routeId, 'route-long-b');
+});
+
+test('addValidated rejects a duplicate id for a different endpoint (fritzyy review on PR #1282)', async () => {
+  const inspected = await inspectedExa();
+  const registry = new MonidEndpointRegistry();
+  const record = registry.qualify(inspected, qualifyInput(inspected, { reviewReceipt: reviewReceiptFor(inspected, { kind: 'independent' }) }));
+  const forged = structuredClone(record);
+  forged.providerId = 'other';
+  assert.throws(
+    () => new MonidEndpointRegistry(MONID_ADAPTER_REVISION, [record, forged]),
+    (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_REGISTRY_INVALID',
+  );
+});
+
+test('retainInFlight on a record the registry never stored reports risk', async () => {
+  const inspected = await inspectedExa();
+  const registry = new MonidEndpointRegistry();
+  const record = registry.qualify(inspected, qualifyInput(inspected, { reviewReceipt: reviewReceiptFor(inspected, { kind: 'independent' }) }));
+  const retained = new MonidEndpointRegistry().retainInFlight(record, { runId: '01JGXYZABCDEFGHJKMNPQRSTVW' });
+  assert.equal(retained.unpinnedUpstreamChangeRisk, true);
+  assert.equal(retained.metadataSnapshot.schemaDigest, record.schemaDigest);
 });
