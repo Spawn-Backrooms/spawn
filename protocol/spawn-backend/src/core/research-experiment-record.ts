@@ -37,6 +37,7 @@ function bounded(value: unknown): void {
 }
 
 function snapshotBounded(value: unknown, invalidCode: string): unknown {
+  assert(typeof value !== "function" && typeof value !== "symbol", "RESEARCH_RECORD_NOT_JSON", 422);
   let snapshot: unknown;
   try {
     snapshot = structuredClone(value);
