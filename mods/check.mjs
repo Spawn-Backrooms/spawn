@@ -204,23 +204,40 @@ async function main() {
     if (previews.length > 1) errors.push(`${at}: v1 mods contain only one preview image`);
     for (const preview of previews) {
       // The extension is not evidence of an image: an empty or text file
-      // named preview.png would publish as a broken catalogue preview.
+      // named preview.png would publish as a broken catalogue preview. The
+      // magic bytes alone are not evidence either: a file holding only the
+      // 8-byte PNG signature (or the 12-byte RIFF/WEBP header) is a
+      // truncated image no decoder can render, so require the first chunk
+      // header too, and for PNG the closing IEND chunk at the end of file.
       let header = Buffer.alloc(0);
+      let tail = Buffer.alloc(0);
+      let size = 0;
       try {
         const handle = await open(join(dir, preview.name), "r");
         try {
-          const buffer = Buffer.alloc(12);
-          const { bytesRead } = await handle.read(buffer, 0, 12, 0);
+          size = (await handle.stat()).size;
+          const buffer = Buffer.alloc(33);
+          const { bytesRead } = await handle.read(buffer, 0, 33, 0);
           header = buffer.subarray(0, bytesRead);
+          if (size >= 12) {
+            const tailBuffer = Buffer.alloc(12);
+            const tailRead = await handle.read(tailBuffer, 0, 12, size - 12);
+            tail = tailBuffer.subarray(0, tailRead.bytesRead);
+          }
         } finally { await handle.close(); }
       } catch (error) {
         errors.push(`${relative(here, join(dir, preview.name))}: cannot read preview image (${error.message})`);
         continue;
       }
-      const isPng = preview.name === "preview.png" && header.length >= 8 &&
-        header.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-      const isWebp = preview.name === "preview.webp" && header.length >= 12 &&
-        header.toString("ascii", 0, 4) === "RIFF" && header.toString("ascii", 8, 12) === "WEBP";
+      const isPng = preview.name === "preview.png" && header.length >= 33 &&
+        header.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) &&
+        header.readUInt32BE(8) === 13 && header.toString("ascii", 12, 16) === "IHDR" &&
+        header.readUInt32BE(16) > 0 && header.readUInt32BE(20) > 0 &&
+        tail.equals(Buffer.from([0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]));
+      const isWebp = preview.name === "preview.webp" && header.length >= 16 &&
+        header.toString("ascii", 0, 4) === "RIFF" && header.toString("ascii", 8, 12) === "WEBP" &&
+        header.readUInt32LE(4) === size - 8 &&
+        ["VP8 ", "VP8L", "VP8X"].includes(header.toString("ascii", 12, 16));
       if (!isPng && !isWebp)
         errors.push(`${relative(here, join(dir, preview.name))}: preview image must be a ${preview.name.endsWith(".png") ? "PNG" : "WebP"} file`);
     }
