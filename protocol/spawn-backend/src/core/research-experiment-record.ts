@@ -24,7 +24,7 @@ function compareIds(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-function snapshotBounded(value: unknown): unknown {
+function bounded(value: unknown): void {
   let encoded: string | undefined;
   try {
     encoded = JSON.stringify(value);
@@ -34,15 +34,25 @@ function snapshotBounded(value: unknown): unknown {
   assert(encoded !== undefined, "RESEARCH_RECORD_NOT_JSON", 422);
   assert(new TextEncoder().encode(encoded).length <= RESEARCH_EXPERIMENT_LIMITS.recordBytes,
     "RESEARCH_RECORD_TOO_LARGE", 413);
-  return JSON.parse(encoded);
+}
+
+function snapshotBounded(value: unknown, invalidCode: string): unknown {
+  let snapshot: unknown;
+  try {
+    snapshot = structuredClone(value);
+  } catch {
+    throw new DomainError(invalidCode, 422);
+  }
+  bounded(snapshot);
+  return snapshot;
 }
 
 export function validateResearchPreregistration(value: unknown): ResearchPreregistration {
-  const snapshot = snapshotBounded(value);
+  const snapshot = snapshotBounded(value, "RESEARCH_PREREGISTRATION_INVALID");
   const parsed = researchPreregistration.safeParse(snapshot);
   assert(parsed.success, "RESEARCH_PREREGISTRATION_INVALID", 422);
   const plan = parsed.data;
-  snapshotBounded(plan);
+  bounded(plan);
   for (const [kind, values] of [
     ["MODEL", plan.models.map((item) => item.id)],
     ["TOOL", plan.tools.map((item) => item.id)],
@@ -187,8 +197,7 @@ function readValidationOptions(
     return expectedPreregistrationHash === undefined
       ? {}
       : { expectedPreregistrationHash };
-  } catch (error) {
-    if (error instanceof DomainError) throw error;
+  } catch {
     throw new DomainError("RESEARCH_RECORD_INVALID", 422);
   }
 }
@@ -198,11 +207,11 @@ export function validateResearchExperimentRecord(
   options: ResearchRecordValidationOptions = {},
 ): ResearchExperimentRecord {
   const resolvedOptions = readValidationOptions(options);
-  const snapshot = snapshotBounded(value);
+  const snapshot = snapshotBounded(value, "RESEARCH_RECORD_INVALID");
   const parsed = researchExperimentRecord.safeParse(snapshot);
   assert(parsed.success, "RESEARCH_RECORD_INVALID", 422);
   const record = parsed.data;
-  snapshotBounded(record);
+  bounded(record);
   const plan = validateResearchPreregistration(record.preregistration);
   assert(record.preregistration_sha256 === hash(plan), "RESEARCH_PREREGISTRATION_CHANGED", 422);
   if (resolvedOptions.expectedPreregistrationHash !== undefined)
