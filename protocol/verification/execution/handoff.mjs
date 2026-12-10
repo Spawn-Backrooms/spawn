@@ -24,7 +24,6 @@ function snapshotUint8Array(value, min, max, message) {
   try {
     if (typedArrayTag.call(value) !== 'Uint8Array') throw Error();
     const buf = viewBuffer.call(value);
-    if (buf.detached) throw Error();
     const length = viewLength.call(value);
     if (length < min || length > max) throw Error();
     return Buffer.from(new Uint8Array(buf, viewOffset.call(value), length));

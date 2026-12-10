@@ -102,3 +102,12 @@ test('handoff prepare and verifyRiscZeroReceipt validate and snapshot Uint8Array
     rmSync(tempDir, { recursive: true, force: true });
   }
 });
+
+test('prepare accepts attached input buffers with application metadata', async () => {
+  const work = selected(count);
+  const input = Uint8Array.from(work.input);
+  Object.defineProperty(input.buffer, 'detached', { value: 'workbench metadata' });
+  const prepared = await prepare(work.delivery, work.stage, input, work.artifact);
+  const expected = await prepare(work.delivery, work.stage, work.input, work.artifact);
+  assert.deepEqual(prepared, expected);
+});
