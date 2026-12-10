@@ -174,14 +174,20 @@ function isPrivateIpv6Host(host) {
 // (RFC 6890), TEST-NET-1 192.0.2.0/24, TEST-NET-2 198.51.100.0/24 and
 // TEST-NET-3 203.0.113.0/24 (RFC 5737), and benchmarking 198.18.0.0/15
 // (RFC 2544). The ::ffff: mapped and :: compatible forms name the same
-// hosts, so they are refused too. The 192.0.0.0/24 rule excepts the
-// assignments inside it that the IANA registry marks globally reachable:
-// 192.0.0.0/29 (IPv4 Service Continuity Prefix, RFC 7335), 192.0.0.9
-// (PCP anycast, RFC 7723) and 192.0.0.10 (TURN anycast, RFC 8155).
+// hosts, so they are refused too. Inside 192.0.0.0/24 only two
+// assignments are globally reachable per the IANA registry and stay
+// public: 192.0.0.9 (PCP anycast, RFC 7723) and 192.0.0.10 (TURN
+// anycast, RFC 8155). The service-continuity prefix 192.0.0.0/29
+// (RFC 7335) is itself marked non-global, so it refuses like the rest
+// of the /24. Multicast 224.0.0.0/4, reserved 240.0.0.0/4 and IPv6
+// multicast ff00::/8 are NOT duplicated here: they live in the
+// isPrivateIpv4/isPrivateIpv6Host predicates (see #1190), which need
+// only the first octet or hextet, while these ranges need all four
+// octets — one rule per host, in one branch.
 function isSpecialUseIpv4(first, second, third, fourth) {
   return (
     (first === 192 && second === 0 && third === 0 &&
-      !(fourth <= 7 || fourth === 9 || fourth === 10)) ||
+      fourth !== 9 && fourth !== 10) ||
     (first === 192 && second === 0 && third === 2) ||
     (first === 198 && second === 51 && third === 100) ||
     (first === 203 && second === 0 && third === 113) ||
