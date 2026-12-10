@@ -43,7 +43,9 @@ export function validate(data,schema,at=new Date().toISOString()){
   const receipt = e.ref.startsWith("receipt:sha256:");
   if (receipt) receiptRefs.push(e.ref);
   if (e.class === "public_source") {
-   if (!/^[a-f0-9]{40}$/.test(e.revision) || !e.ref.match(new RegExp("/(?:blob|commit)/"+e.revision+"(?:/|$)"))) {
+   const sourcePath = receipt ? "" : new URL(e.ref).pathname;
+   const sourceRevision = /^\/Spawn-Backrooms\/(?:spawn|backroom-rings)\/(?:blob|commit)\/([a-f0-9]{40})(?:\/|$)/.exec(sourcePath)?.[1];
+   if (sourceRevision !== e.revision) {
     fail(e.id, "public evidence must pin its source revision");
    }
   } else if (e.class === "synthetic") {
@@ -69,8 +71,10 @@ export function validate(data,schema,at=new Date().toISOString()){
   const same=(a,b)=>active[a].revision!==null&&active[a].revision===active[b].revision;
   if(active.tested.state==="synthetic_pass"&&(active.source.state!=="observed"||!same("tested","source")))fail(p.id,"synthetic test revision is not observed public source");
   if(active.tested.state==="native_pass"&&(active.source.state!=="native_observed"||!same("tested","source")))fail(p.id,"native test requires exact native source verdict");
+  if (active.tested.state === "native_pass" && (p.reviewer === "unassigned" || p.reviewer === p.implementation_owner ||
+      em.get(active.tested.evidence_id)?.reviewer !== p.reviewer)) fail(p.id, "native test requires the assigned independent reviewer");
   if(active.serving.state==="serving"&&(active.tested.state!=="native_pass"||!same("serving","tested")))fail(p.id,"serving requires exact native qualification");
-  if(active.enabled.state==="enabled"&&(active.serving.state!=="serving"||!same("enabled","serving")||p.implementation_owner==="unassigned"||p.reviewer==="unassigned"||p.implementation_owner===p.reviewer||!p.versions.harness||em.get(active.tested.evidence_id)?.reviewer!==p.reviewer||!p.room_kinds.length||p.roles.some(r=>r.binding==="unassigned")))fail(p.id,"activation requires serving, bound roles, owners, harness and kind");
+  if(active.enabled.state==="enabled"&&(active.serving.state!=="serving"||!same("enabled","serving")||p.implementation_owner==="unassigned"||!p.versions.harness||!p.room_kinds.length||p.roles.some(r=>r.binding==="unassigned")))fail(p.id,"activation requires serving, bound roles, owners, harness and kind");
   if(active.accepted.state==="accepted"){if(active.enabled.state!=="enabled"||!same("accepted","enabled")||em.get(active.accepted.evidence_id)?.reviewer!==p.reviewer)fail(p.id,"acceptance requires current exact activation and independent reviewer");else candidates.push(p.id);}
  }
  if(/github\.com\/(?!Spawn-Backrooms\/(?:spawn|backroom-rings)(?:\/|["\s]))|chatgpt\.com\/|libfile_|\/workspace\/|\/Users\//i.test(JSON.stringify(data)))fail("public boundary","restricted reference");

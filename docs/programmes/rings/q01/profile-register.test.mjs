@@ -61,6 +61,40 @@ function cases(register,schema,validate){
  test("valid unreferenced evidence is allowed", x => {
   ev(x, "source", "public_source");
  }, true);
+ for (const repository of ["spawn", "backroom-rings"]) {
+  for (const route of ["blob", "commit"]) {
+   test("pins a public " + repository + " " + route + " URL", x => {
+    observed(x);
+    const path = route === "blob" ? "/docs/register.md" : "";
+    x.evidence[0].ref = `https://github.com/Spawn-Backrooms/${repository}/${route}/${x.baseline.commit}${path}`;
+   }, true);
+  }
+ }
+ test("public evidence reads the revision from the GitHub ref, not a file path", x => {
+  observed(x);
+  x.evidence[0].ref = `https://github.com/Spawn-Backrooms/spawn/blob/${"0".repeat(40)}/archive/commit/${x.baseline.commit}`;
+ }, false);
+ const qualification = x => {
+  const p = x.profiles[0];
+  p.implementation_owner = "implementer";
+  p.reviewer = "reviewer";
+  p.stages.source = {state:"native_observed", ...ev(x, "source", "native_source")};
+  p.stages.tested = {state:"native_pass", ...ev(x, "test", "native_qualification")};
+ };
+ test("qualification with its recorded independent reviewer can precede activation", qualification, true);
+ test("qualification requires its recorded reviewer before activation", x => {
+  qualification(x);
+  x.evidence.find(e => e.class === "native_qualification").reviewer = "other";
+ }, false);
+ test("qualification requires an assigned independent reviewer", x => {
+  qualification(x);
+  x.profiles[0].reviewer = "unassigned";
+  x.evidence.find(e => e.class === "native_qualification").reviewer = "unassigned";
+ }, false);
+ test("implementation owner cannot qualify their own work before activation", x => {
+  qualification(x);
+  x.profiles[0].implementation_owner = x.profiles[0].reviewer;
+ }, false);
  return result;
 }
 const result=cases(register,schema,validate);
