@@ -46,11 +46,13 @@ export function runDemo({ keep = false, openWorkbench = openFixtureWorkbench, tm
   }
 }
 
-// Node resolves symlinks for import.meta.url but keeps process.argv[1] as typed, so a
-// checkout reached through a directory alias or a file link compared unequal here and the
-// demo exited 0 without running or reporting a usage error (same check as verify.mjs).
+// Run only when Node started this file as the main module. import.meta.main (Node >= 24.2)
+// is false when an inline or other caller imports the module, even through the path named
+// in argv[1]. Older Node 24 releases lack it: compare real paths, because Node resolves
+// symlinks for import.meta.url but keeps process.argv[1] as typed, and skip eval callers.
 function isCliEntry(entryArg) {
-  if (!entryArg) return false;
+  if (typeof import.meta.main === 'boolean') return import.meta.main;
+  if (!entryArg || process.execArgv.some(arg => /^(?:-[ep]|--eval|--print)(?:=|$)/.test(arg))) return false;
   const self = fileURLToPath(import.meta.url), entry = resolve(entryArg);
   try { return realpathSync(self) === realpathSync(entry); } catch { return self === entry; }
 }

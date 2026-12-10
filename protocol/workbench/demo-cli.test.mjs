@@ -81,10 +81,21 @@ test('workbench demo CLI behaves the same through a directory alias, a file link
   }
 });
 
-test('importing the workbench demo for runDemo never runs its CLI body', () => {
-  const imported = spawnSync(process.execPath,
-    ['--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(script).href)})`, join(tmpdir(), 'missing.mjs')],
+test('importing the workbench demo for runDemo never runs its CLI body', (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'spawn-demo-import-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const link = join(home, 'entry.mjs');
+  symlinkSync(script, link);
+  const code = 'const { runDemo } = await import(process.argv[1]); console.log(typeof runDemo)';
+  // argv[1] names the module itself (direct path and an existing link), then the caller's own flag.
+  for (const entry of [script, link]) {
+    const imported = spawnSync(process.execPath, ['--input-type=module', '-e', code, entry, '--inspect-exports'], { encoding: 'utf8' });
+    assert.equal(imported.status, 0, `${entry}: ${imported.stderr}`);
+    assert.equal(imported.stdout.trim(), 'function', `${entry} ran the demo while imported`);
+  }
+  const stray = spawnSync(process.execPath,
+    ['--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(script).href)})`, join(home, 'missing.mjs')],
     { encoding: 'utf8' });
-  assert.equal(imported.status, 0, imported.stderr);
-  assert.equal(imported.stdout, '');
+  assert.equal(stray.status, 0, stray.stderr);
+  assert.equal(stray.stdout, '');
 });
