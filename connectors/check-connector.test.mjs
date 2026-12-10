@@ -161,12 +161,19 @@ test('rejects unknown scopes, wildcards, non-loopback HTTP, query/hash/userinfo,
     'https://203.0.113.1/callback',
     'https://198.18.0.1/callback',
     // The 192.0.0.0/24 rule excepts only its globally-reachable
-    // assignments (192.0.0.0/29, 192.0.0.9, 192.0.0.10), so the dummy
-    // address and the first address past the TURN anycast still refuse;
-    // 198.19.0.1 pins the upper half of the benchmarking /15.
+    // assignments (192.0.0.9 PCP anycast, 192.0.0.10 TURN anycast); the
+    // service-continuity prefix 192.0.0.0/29 is itself non-global, so
+    // 192.0.0.0, 192.0.0.3 and 192.0.0.7 refuse in plain, mapped and
+    // compatible forms. 198.19.0.1 pins the upper half of the
+    // benchmarking /15.
+    'https://192.0.0.0/callback',
+    'https://192.0.0.3/callback',
+    'https://192.0.0.7/callback',
     'https://192.0.0.8/callback',
     'https://192.0.0.11/callback',
     'https://198.19.0.1/callback',
+    'https://[::ffff:c000:3]/callback',
+    'https://[::c000:3]/callback',
     'https://[::ffff:c613:1]/callback',
     'https://[::c613:1]/callback',
     'https://[::ffff:c000:a1]/callback',
@@ -580,15 +587,22 @@ test('rejects loopback, reserved and non-canonical docs_url values', () => {
       'https://[fd00::1]/docs',
       'https://[fe80::1]/docs',
       'https://[::ffff:c0a8:101]/docs',
-    // Same five special-use IPv4 ranges as redirect_uris.
+    // Same five special-use IPv4 ranges as redirect_uris, including the
+    // non-global 192.0.0.0/29 service-continuity prefix in plain, mapped
+    // and compatible forms.
     'https://192.0.0.170/docs',
     'https://192.0.2.1/docs',
     'https://198.51.100.1/docs',
     'https://203.0.113.1/docs',
     'https://198.18.0.1/docs',
+    'https://192.0.0.0/docs',
+    'https://192.0.0.3/docs',
+    'https://192.0.0.7/docs',
     'https://192.0.0.8/docs',
     'https://192.0.0.11/docs',
     'https://198.19.0.1/docs',
+    'https://[::ffff:c000:3]/docs',
+    'https://[::c000:3]/docs',
     'https://[::ffff:c613:1]/docs',
     'https://[::c613:1]/docs',
     'https://[::ffff:c000:a1]/docs',
@@ -622,13 +636,12 @@ test('rejects loopback, reserved and non-canonical docs_url values', () => {
 
 test('accepts globally-reachable IANA assignments and neighbours of special-use ranges', () => {
   // The IANA registry marks these globally reachable, so they stay public
-  // hosts: 192.0.0.0/29 service continuity, 192.0.0.9 PCP anycast and
-  // 192.0.0.10 TURN anycast — plain and mapped forms alike.
+  // hosts: 192.0.0.9 PCP anycast and 192.0.0.10 TURN anycast — plain and
+  // mapped forms alike. The 192.0.0.0/29 service-continuity prefix is
+  // marked non-global, so it is NOT excepted (see the refusal lists).
   for (const uri of [
-    'https://192.0.0.3/callback',
     'https://192.0.0.9/callback',
     'https://192.0.0.10/callback',
-    'https://[::ffff:c000:3]/callback',
     'https://[::ffff:c000:9]/callback',
     'https://[::ffff:c000:a]/callback',
     // Accepted neighbours pin the ranges exact: a /16 widening of
@@ -649,9 +662,10 @@ test('accepts globally-reachable IANA assignments and neighbours of special-use 
     );
   }
   for (const docs_url of [
-    'https://192.0.0.3/docs',
     'https://192.0.0.9/docs',
     'https://192.0.0.10/docs',
+    'https://[::ffff:c000:9]/docs',
+    'https://[::ffff:c000:a]/docs',
     'https://198.51.99.1/docs',
     'https://198.51.101.1/docs',
     'https://192.0.3.1/docs',
