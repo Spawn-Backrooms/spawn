@@ -37,6 +37,17 @@ describe('bigint-buffer substitute', () => {
     expect(substitute.toBufferLE(0x1234n, 0)).toEqual(Buffer.alloc(0));
   });
 
+  it('decodes the selected bytes of an attached buffer with custom metadata', () => {
+    const backing = new ArrayBuffer(4);
+    Object.defineProperty(backing, 'detached', { value: true });
+    const bytes = Buffer.from(backing, 1, 2);
+    bytes.set([1, 2]);
+
+    expect(substitute.toBigIntLE(bytes)).toBe(0x0201n);
+    expect(substitute.toBigIntBE(bytes)).toBe(0x0102n);
+    expect([...bytes]).toEqual([1, 2]);
+  });
+
   it('accepts cross-realm Uint8Array and rejects detached buffers and non-Uint8Array inputs', async () => {
     const vm = await import('node:vm');
     const crossRealm = vm.runInNewContext('new Uint8Array([0x01, 0x02])') as Buffer;
@@ -55,7 +66,7 @@ describe('bigint-buffer substitute', () => {
     detachedBuf.set([1, 2, 3, 4]);
     expect(Buffer.isBuffer(detachedBuf)).toBe(true);
     structuredClone(bufAb, { transfer: [bufAb] });
-    expect(bufAb.detached).toBe(true);
+    expect(() => new Uint8Array(bufAb)).toThrow(TypeError);
     expect(() => substitute.toBigIntLE(detachedBuf)).toThrow(TypeError);
     expect(() => substitute.toBigIntBE(detachedBuf)).toThrow(TypeError);
 
@@ -63,8 +74,8 @@ describe('bigint-buffer substitute', () => {
     const detachedSliceBuf = Buffer.from(slicedAb, 2, 4);
     detachedSliceBuf.set([5, 6, 7, 8]);
     expect(Buffer.isBuffer(detachedSliceBuf)).toBe(true);
-    slicedAb.transfer();
-    expect(slicedAb.detached).toBe(true);
+    structuredClone(slicedAb, { transfer: [slicedAb] });
+    expect(() => new Uint8Array(slicedAb)).toThrow(TypeError);
     expect(() => substitute.toBigIntLE(detachedSliceBuf)).toThrow(TypeError);
     expect(() => substitute.toBigIntBE(detachedSliceBuf)).toThrow(TypeError);
 

@@ -12,7 +12,7 @@ const typedArrayBuffer = Object.getOwnPropertyDescriptor(typedArrayProto, 'buffe
 const typedArrayByteOffset = Object.getOwnPropertyDescriptor(typedArrayProto, 'byteOffset').get;
 const typedArrayByteLength = Object.getOwnPropertyDescriptor(typedArrayProto, 'byteLength').get;
 
-function bytes(value) {
+function copyBytes(value) {
   if (value === null || typeof value !== 'object') {
     throw new TypeError('Expected a Buffer or Uint8Array');
   }
@@ -26,14 +26,12 @@ function bytes(value) {
     throw new TypeError('Expected a Buffer or Uint8Array');
   }
   const buf = typedArrayBuffer.call(value);
-  if (buf.detached) {
-    throw new TypeError('Detached ArrayBuffer is not supported');
-  }
-  return Buffer.from(buf, typedArrayByteOffset.call(value), typedArrayByteLength.call(value));
+  const view = new Uint8Array(buf, typedArrayByteOffset.call(value), typedArrayByteLength.call(value));
+  return Buffer.from(view);
 }
 
 function toBigIntLE(buf) {
-  const reversed = Buffer.from(bytes(buf));
+  const reversed = copyBytes(buf);
   reversed.reverse();
   const hex = reversed.toString('hex');
   if (hex.length === 0) return 0n;
@@ -41,7 +39,7 @@ function toBigIntLE(buf) {
 }
 
 function toBigIntBE(buf) {
-  const hex = bytes(buf).toString('hex');
+  const hex = copyBytes(buf).toString('hex');
   if (hex.length === 0) return 0n;
   return BigInt(`0x${hex}`);
 }
