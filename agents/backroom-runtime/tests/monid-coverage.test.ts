@@ -83,7 +83,7 @@ test('the generator writes the doc through a direct path, a directory alias and 
   rmSync(doc, { force: true });
   for (const entry of [script, link]) {
     const imported = spawnSync(process.execPath,
-      ['--input-type=module', '-e', 'await import(process.argv[1])', entry], { encoding: 'utf8' });
+      ['--input-type=module', '-e', "import { pathToFileURL } from 'node:url'; await import(pathToFileURL(process.argv[1]).href)", entry], { encoding: 'utf8' });
     assert.equal(imported.status, 0, `${entry}: ${imported.stderr}`);
     assert.equal(existsSync(doc), false, `importing ${entry} wrote the doc`);
   }
