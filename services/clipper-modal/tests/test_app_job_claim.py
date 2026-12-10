@@ -30,6 +30,7 @@ from spawn_clipper.policy import (
 
 SECRET = "test-secret"
 SIGNED = "https://account.r2.cloudflarestorage.com/bucket/object?X-Amz-Signature=abc"
+SIGNED_PUT = "https://account.r2.cloudflarestorage.com/bucket/result?X-Amz-Signature=def"
 
 
 class _RacingDict(dict):
@@ -144,7 +145,7 @@ def _job_body():
     return json.dumps({
         "job_id": "clipjob_abc",
         "source_get_url": SIGNED,
-        "suggestion_put_url": SIGNED,
+        "suggestion_put_url": SIGNED_PUT,
         "render_clips": False,
         "clip_put_urls": [],
         "max_clips": 3,
@@ -164,7 +165,7 @@ def _render_body():
         "source_bytes": 2048,
         "duration_ms": 30_000,
         "openshorts_commit": OPENSHORTS_COMMIT,
-        "clips": [{"put_url": SIGNED, "in_ms": 0, "out_ms": 5_000, "aspect": "9:16"}],
+        "clips": [{"put_url": SIGNED_PUT, "in_ms": 0, "out_ms": 5_000, "aspect": "9:16"}],
     }).encode()
 
 

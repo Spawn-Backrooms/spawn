@@ -5,13 +5,14 @@ import unittest
 
 from spawn_clipper.policy import OPENSHORTS_COMMIT, PolicyError, parse_job_request, parse_render_request
 
-PUT = "https://account.r2.cloudflarestorage.com/bucket/source?X-Amz-Signature=abc"
+PUT = "https://account.r2.cloudflarestorage.com/bucket/object?X-Amz-Signature=abc"
+SOURCE = "https://account.r2.cloudflarestorage.com/bucket/source?X-Amz-Signature=def"
 
 
 def job(**overrides):
     body = {
         "job_id": "clipjob_abc",
-        "source_get_url": PUT,
+        "source_get_url": SOURCE,
         "suggestion_put_url": PUT,
         "render_clips": False,
         "clip_put_urls": [],
@@ -29,7 +30,7 @@ def job(**overrides):
 def render(**overrides):
     body = {
         "job_id": "clipjob_abc",
-        "source_get_url": PUT,
+        "source_get_url": SOURCE,
         "source_sha256": "ab" * 32,
         "source_bytes": 2048,
         "duration_ms": 30_000,

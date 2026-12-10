@@ -399,6 +399,90 @@ class PolicyTest(unittest.TestCase):
         with self.assertRaises(PolicyError):
             parse_render_request(body)
 
+    def test_cross_field_duplicate_urls_are_rejected(self):
+        source = "https://account.r2.cloudflarestorage.com/bucket/source?X-Amz-Signature=abc"
+        suggestion = "https://account.r2.cloudflarestorage.com/bucket/suggestion?X-Amz-Signature=def"
+        clip = "https://account.r2.cloudflarestorage.com/bucket/clip?X-Amz-Signature=ghi"
+        # The runner downloads the source, PUTs each clip, then PUTs the
+        # suggestion last, so any URL shared across fields overwrites an
+        # object another field already read or wrote.
+        for overrides in (
+            {"source_get_url": source, "suggestion_put_url": source},
+            {
+                "source_get_url": source,
+                "suggestion_put_url": suggestion,
+                "render_clips": True,
+                "clip_put_urls": [suggestion],
+                "max_clips": 1,
+            },
+            {
+                "source_get_url": source,
+                "suggestion_put_url": suggestion,
+                "render_clips": True,
+                "clip_put_urls": [source],
+                "max_clips": 1,
+            },
+        ):
+            with self.subTest(overrides=overrides), self.assertRaises(PolicyError):
+                parse_job_request(_job(**overrides))
+        body = json.dumps({
+            "job_id": "render_clipjob_dup",
+            "source_get_url": source,
+            "source_sha256": "ab" * 32,
+            "source_bytes": 2048,
+            "duration_ms": 30_000,
+            "openshorts_commit": OPENSHORTS_COMMIT,
+            "clips": [{"in_ms": 0, "out_ms": 8_000, "aspect": "9:16", "put_url": source}],
+        }).encode()
+        with self.assertRaises(PolicyError):
+            parse_render_request(body)
+        # The same object under a different signature is still the same
+        # object: a GET-signed source and a PUT-signed suggestion/clip for
+        # one origin+path differ only in the query string. Spellings of
+        # the same origin (host case, trailing root dot, explicit :443)
+        # and fragments name that object too.
+        same_object = (
+            "https://account.r2.cloudflarestorage.com/bucket/source?X-Amz-Signature=zzz",
+            "https://ACCOUNT.r2.cloudflarestorage.com.:443/bucket/source?X-Amz-Signature=zzz#frag",
+            # httpx collapses dot segments before sending, and a
+            # percent-encoded unreserved character decodes to itself.
+            "https://account.r2.cloudflarestorage.com/bucket/./source?X-Amz-Signature=zzz",
+            "https://account.r2.cloudflarestorage.com/bucket/x/../source?X-Amz-Signature=zzz",
+            "https://account.r2.cloudflarestorage.com/bucket/%73ource?X-Amz-Signature=zzz",
+        )
+        for alias in same_object:
+            with self.subTest(alias=alias), self.assertRaises(PolicyError):
+                parse_job_request(_job(source_get_url=source, suggestion_put_url=alias))
+            with self.subTest(alias=alias), self.assertRaises(PolicyError):
+                parse_job_request(_job(
+                    source_get_url=source,
+                    suggestion_put_url=suggestion,
+                    render_clips=True,
+                    clip_put_urls=[alias],
+                    max_clips=1,
+                ))
+            render_body = json.loads(body)
+            render_body["clips"][0]["put_url"] = alias
+            with self.subTest(alias=alias), self.assertRaises(PolicyError):
+                parse_render_request(json.dumps(render_body).encode())
+        # Two clips PUT to one object under different signatures collide too.
+        with self.assertRaises(PolicyError):
+            parse_job_request(_job(
+                source_get_url=source,
+                suggestion_put_url=suggestion,
+                render_clips=True,
+                clip_put_urls=[clip, clip.replace("ghi", "jkl")],
+                max_clips=2,
+            ))
+        # Distinct URLs across every field stay admitted.
+        parse_job_request(_job(
+            source_get_url=source,
+            suggestion_put_url=suggestion,
+            render_clips=True,
+            clip_put_urls=[clip],
+            max_clips=1,
+        ))
+
     def test_direct_source_url_rejects_private_hosts_non_443_ports_and_platform_subdomains(self):
         for url in (
             "https://169.254.169.254/latest/meta-data",

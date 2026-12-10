@@ -199,6 +199,46 @@ def assert_direct_source_url(url: str) -> None:
         raise PolicyError("URL_INGEST_DISABLED") from error
 
 
+def _object_identity(url: str) -> tuple[str, str]:
+    """The storage object a signed URL names, ignoring its signature.
+
+    The same object reached through different request fields normally
+    carries different signatures (a GET signature for the source, a PUT
+    signature for a clip or the suggestion), so byte-identical URL
+    comparison misses the collision. Identity is the normalized host
+    (case, trailing root dot; the only admitted port is 443) plus the
+    path; query and fragment do not name a different object.
+    """
+    parsed = _parse_url(url, "REQUEST_INVALID")
+    host = (parsed.hostname or "").lower()
+    if host.endswith("."):
+        host = host[:-1]
+    # Percent-encoded unreserved characters decode to themselves, and
+    # the HTTP client collapses dot segments before sending, so neither
+    # spelling names a different object. Reserved encodings stay as-is
+    # (hex case normalized): %2F is not assumed to be a path separator.
+    def _decode_unreserved(match: re.Match) -> str:
+        char = chr(int(match.group(1), 16))
+        if char.isascii() and (char.isalnum() or char in "-._~"):
+            return char
+        return "%" + match.group(1).upper()
+
+    path = re.sub(r"%([0-9a-fA-F]{2})", _decode_unreserved, parsed.path or "/")
+    segments: list[str] = []
+    for segment in path.split("/"):
+        if segment == ".":
+            continue
+        if segment == "..":
+            if segments:
+                segments.pop()
+            continue
+        segments.append(segment)
+    normalized = "/".join(segments)
+    if path.endswith(("/.", "/..")) and not normalized.endswith("/"):
+        normalized += "/"
+    return host, normalized or "/"
+
+
 MAX_IMPORT_URL_LENGTH = 2048
 # Raw download cap in private scratch before the file is fitted to MAX_SOURCE_BYTES.
 MAX_IMPORT_DOWNLOAD_BYTES = 1024 * 1024 * 1024
@@ -389,7 +429,17 @@ def parse_job_request(raw: bytes) -> dict:
         raise PolicyError("ANALYSIS_PROTOCOL_UNSUPPORTED")
     if payload.get("analysis_protocol") and render:
         raise PolicyError("ANALYSIS_RENDER_UNSUPPORTED")
-    if len(set(urls)) != len(urls):
+    # Every URL names a different object: the runner downloads the source,
+    # PUTs each clip, then PUTs the suggestion last, so an object shared
+    # across fields would be overwritten after another field read or wrote
+    # it. Compare object identity, not the signed URL string: the same
+    # object under a GET signature and a PUT signature differs only in
+    # the query string.
+    identities = [
+        _object_identity(url)
+        for url in (payload["source_get_url"], payload["suggestion_put_url"], *urls)
+    ]
+    if len(set(identities)) != len(identities):
         raise PolicyError("REQUEST_INVALID")
     return payload
 
@@ -611,7 +661,8 @@ def parse_render_request(raw: bytes) -> dict:
     clips = payload.get("clips")
     if not isinstance(clips, list) or not 1 <= len(clips) <= MAX_CLIPS:
         raise PolicyError("REQUEST_INVALID")
-    put_urls = set()
+    source_identity = _object_identity(source)
+    put_identities = set()
     for clip in clips:
         if not isinstance(clip, dict):
             raise PolicyError("REQUEST_INVALID")
@@ -619,9 +670,14 @@ def parse_render_request(raw: bytes) -> dict:
         if not isinstance(put, str):
             raise PolicyError("REQUEST_INVALID")
         assert_direct_source_url(put)
-        if put in put_urls:
+        # A clip PUT must not land on the source object it was rendered
+        # from, nor on another clip's object. Identity ignores the
+        # signature query, so a PUT-signed alias of the GET-signed
+        # source still collides.
+        identity = _object_identity(put)
+        if identity == source_identity or identity in put_identities:
             raise PolicyError("REQUEST_INVALID")
-        put_urls.add(put)
+        put_identities.add(identity)
         start = clip.get("in_ms")
         end = clip.get("out_ms")
         if (

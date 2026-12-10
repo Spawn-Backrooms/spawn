@@ -16,7 +16,7 @@ def render(**clip_overrides):
     clip.update(clip_overrides)
     return json.dumps({
         "job_id": "render_utf8",
-        "source_get_url": PUT,
+        "source_get_url": "https://account.r2.cloudflarestorage.com/bucket/source?X-Amz-Signature=def",
         "source_sha256": "ab" * 32,
         "source_bytes": 2048,
         "duration_ms": 30_000,
