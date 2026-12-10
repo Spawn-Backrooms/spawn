@@ -180,6 +180,104 @@ function isPrivateIpv6Host(host) {
   return (first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80;
 }
 
+// Documentation, IETF-assignment and benchmarking IPv4 ranges can never
+// name a public https host: IETF protocol assignments 192.0.0.0/24
+// (RFC 6890), TEST-NET-1 192.0.2.0/24, TEST-NET-2 198.51.100.0/24 and
+// TEST-NET-3 203.0.113.0/24 (RFC 5737), and benchmarking 198.18.0.0/15
+// (RFC 2544). The ::ffff: mapped and :: compatible forms name the same
+// hosts, so they are refused too. Inside 192.0.0.0/24 only two
+// assignments are globally reachable per the IANA registry and stay
+// public: 192.0.0.9 (PCP anycast, RFC 7723) and 192.0.0.10 (TURN
+// anycast, RFC 8155). The service-continuity prefix 192.0.0.0/29
+// (RFC 7335) is itself marked non-global, so it refuses like the rest
+// of the /24. Multicast 224.0.0.0/4, reserved 240.0.0.0/4 and IPv6
+// multicast ff00::/8 are NOT duplicated here: they live in the
+// isPrivateIpv4/isPrivateIpv6Host predicates (see #1190), which need
+// only the first octet or hextet, while these ranges need all four
+// octets — one rule per host, in one branch.
+function isSpecialUseIpv4(first, second, third, fourth) {
+  return (
+    (first === 192 && second === 0 && third === 0 &&
+      fourth !== 9 && fourth !== 10) ||
+    (first === 192 && second === 0 && third === 2) ||
+    (first === 198 && second === 51 && third === 100) ||
+    (first === 203 && second === 0 && third === 113) ||
+    (first === 198 && second >= 18 && second <= 19)
+  );
+}
+function isSpecialUseIpv4Host(host) {
+  const plain = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(host);
+  if (plain) {
+    return isSpecialUseIpv4(Number(plain[1]), Number(plain[2]), Number(plain[3]), Number(plain[4]));
+  }
+  const mapped = /^\[::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/.exec(host);
+  if (mapped) {
+    const high = Number.parseInt(mapped[1], 16);
+    const low = Number.parseInt(mapped[2], 16);
+    return isSpecialUseIpv4(high >> 8, high & 0xff, low >> 8, low & 0xff);
+  }
+  const compatible = /^\[::([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/.exec(host);
+  if (!compatible) return false;
+  const high = Number.parseInt(compatible[1], 16);
+  const low = Number.parseInt(compatible[2], 16);
+  return isSpecialUseIpv4(high >> 8, high & 0xff, low >> 8, low & 0xff);
+}
+
+// Registry source: https://www.iana.org/assignments/iana-ipv6-special-registry/
+// Use the more-specific assignment when a globally reachable entry lies
+// within a non-global block.
+// Expand the compressed form first: the URL parser serialises
+// [2001:db8::1] and [2001:0db8:0:0:0:0:0:1] the same way, so compare
+// full hextets, not string prefixes.
+function isSpecialUseIpv6Host(host) {
+  const match = /^\[([0-9a-f:]+)\]$/.exec(host);
+  if (!match) return false;
+  const [head, tail] = match[1].split('::');
+  const headParts = head === '' ? [] : head.split(':');
+  // No '::' means the address is written out in full (8 hextets).
+  if (tail === undefined) {
+    if (headParts.length !== 8) return false;
+    return isSpecialUseHextets(headParts);
+  }
+  const tailParts = tail === '' ? [] : tail.split(':');
+  const missing = 8 - headParts.length - tailParts.length;
+  if (missing < 1) return false;
+  return isSpecialUseHextets([
+    ...headParts,
+    ...Array(missing).fill('0'),
+    ...tailParts,
+  ]);
+}
+function isSpecialUseHextets(parts) {
+  const n = parts.map((h) => Number.parseInt(h, 16));
+  if (n[0] === 0x2001 && n[1] < 0x0200) {
+    // IETF protocol assignments (2001::/23) default to non-global. These
+    // three /128 anycasts, AMT /32, AS112 /48, and two /28s are global.
+    const serviceAnycast = n[1] === 1 && n.slice(2, 7).every((h) => h === 0)
+      && n[7] >= 1 && n[7] <= 3;
+    const amt = n[1] === 3;
+    const as112 = n[1] === 4 && n[2] === 0x0112;
+    const orchidV2 = (n[1] & 0xfff0) === 0x0020;
+    const droneRemoteId = (n[1] & 0xfff0) === 0x0030;
+    return !(serviceAnycast || amt || as112 || orchidV2 || droneRemoteId);
+  }
+  return (
+    // Documentation 2001:db8::/32 and 3fff::/20 (top 4 bits of the
+    // second hextet clear: the /20 prefix is 0011 1111 1111 1111 0000).
+    (n[0] === 0x2001 && n[1] === 0x0db8) ||
+    (n[0] === 0x3fff && (n[1] & 0xf000) === 0) ||
+    // Discard-only 100::/64 and dummy prefix 100:0:0:1::/64.
+    (n[0] === 0x0100 && n[1] === 0 && n[2] === 0 && n[3] === 0) ||
+    (n[0] === 0x0100 && n[1] === 0 && n[2] === 0 && n[3] === 1) ||
+    // 6to4 2002::/16 and SRv6 SIDs 5f00::/16.
+    n[0] === 0x2002 ||
+    n[0] === 0x5f00 ||
+    // Local-use NAT64 64:ff9b:1::/48 (third hextet 1; the well-known
+    // prefix 64:ff9b::/96 has third hextet 0 and stays public).
+    (n[0] === 0x0064 && n[1] === 0xff9b && n[2] === 0x0001)
+  );
+}
+
 // An https URL in a manifest must name a public host. A trailing root dot is
 // the same DNS name, and loopback is the whole 127.0.0.0/8 range plus the
 // whole 0.0.0.0/8 range (and their IPv4-mapped IPv6 forms), so redirect_uris
@@ -194,9 +292,11 @@ function isReservedHttpsHost(hostname) {
     /^0\.\d+\.\d+\.\d+$/.test(host) ||
     isMappedLoopbackOrUnspecified(host) ||
     isPrivateIpv4Host(host) ||
+    isSpecialUseIpv4Host(host) ||
     isMappedPrivateIpv4(host) ||
     isCompatibleNonPublicIpv4(host) ||
     isPrivateIpv6Host(host) ||
+    isSpecialUseIpv6Host(host) ||
     host === '[::1]' ||
     host === '[::]' ||
     host === 'invalid' || host.endsWith('.invalid') ||
