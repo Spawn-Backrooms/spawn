@@ -25,8 +25,9 @@ function normalizeTransaction(value:unknown,code:string):Transaction {
       && Array.isArray(signatures),
       code
     );
-    if (value instanceof Transaction) return value;
-    return Transaction.from(serializeFn.call(candidate,{requireAllSignatures:false,verifySignatures:false}));
+    // Both signers retain their own transaction. Verify a private copy of its wire data.
+    const bytes=Buffer.from(serializeFn.call(candidate,{requireAllSignatures:false,verifySignatures:false}));
+    return Transaction.from(bytes);
   } catch (error) {
     if (error instanceof LaunchError) throw error;
     throw new LaunchError(code);
@@ -62,7 +63,8 @@ export function createWalletBridge(wallet:WalletAdapter,rpc:LaunchRpc,clock:Cloc
     abort(signal);
   }
   async function checkMessage(tx:Transaction,launch:PreparedLaunch):Promise<void> {
-    requireCondition(tx.serializeMessage().toString('base64') === launch.unsigned_message_base64 && await sha256(tx.serializeMessage()) === launch.message_hash,'WALLET_MESSAGE_CHANGED');
+    const message=tx.serializeMessage();
+    requireCondition(message.toString('base64') === launch.unsigned_message_base64 && await sha256(message) === launch.message_hash,'WALLET_MESSAGE_CHANGED');
   }
   return {
     get public_key(){return wallet.public_key;}, get supported_networks(){return wallet.supported_networks;},
