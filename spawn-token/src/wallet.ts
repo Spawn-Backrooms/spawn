@@ -1,7 +1,7 @@
 import { Transaction } from '@solana/web3.js';
 import bs58 from 'bs58';
 import { validatePreparedLaunch,lamports } from './launch.js';
-import { LaunchError, cloneStructured, requireCondition, sha256 } from './metadata.js';
+import { LaunchError, cloneStructured, isRecord, requireCondition, sha256 } from './metadata.js';
 import type { WalletAdapter, WalletBridge, LaunchRpc, Clock, PreparedLaunch, WalletSubmission } from './types.js';
 function isRecord(value:unknown):value is Record<string,unknown> {
   try {

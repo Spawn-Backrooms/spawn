@@ -157,6 +157,61 @@ test('rejects unknown scopes, wildcards, non-loopback HTTP, query/hash/userinfo,
       'https://[fd00::1]/callback',
       'https://[fe80::1]/callback',
       'https://[::ffff:c0a8:101]/callback',
+    // IPv6 special-purpose prefixes the IANA registry marks non-global:
+    // documentation 2001:db8::/32, benchmarking 2001:2::/48, discard-only
+    // 100::/64, and Teredo 2001::/32 — none can name a public https host.
+    'https://[2001:db8::1]/callback',
+    'https://[2001:2::1]/callback',
+    'https://[100::1]/callback',
+    'https://[2001::1]/callback',
+    // The rest of the registry's non-global entries: IETF protocol
+    // assignments 2001::/23 covers deprecated ORCHID 2001:10::/28 (full
+    // form pins the expansion), 6to4 2002::/16, documentation 3fff::/20
+    // (upper edge 3fff:fff::1 pins the /20 mask), SRv6 SIDs 5f00::/16,
+    // local-use NAT64 64:ff9b:1::/48 and dummy prefix 100:0:0:1::/64.
+    'https://[2001:10::1]/callback',
+    'https://[2001:0010:0:0:0:0:0:1]/callback',
+    'https://[2002:808:808::1]/callback',
+    'https://[3fff::1]/callback',
+    'https://[3fff:fff::1]/callback',
+    'https://[5f00::1]/callback',
+    'https://[64:ff9b:1::1]/callback',
+    'https://[100:0:0:1::1]/callback',
+    // IPv4 documentation, IETF-assignment and benchmarking ranges can
+    // never name a public https host: 192.0.0.0/24, 192.0.2.0/24,
+    // 198.51.100.0/24, 203.0.113.0/24 and 198.18.0.0/15 — plain, mapped
+    // and compatible forms alike.
+    'https://192.0.0.170/callback',
+    'https://192.0.2.1/callback',
+    'https://198.51.100.1/callback',
+    'https://203.0.113.1/callback',
+    'https://198.18.0.1/callback',
+    // The 192.0.0.0/24 rule excepts only its globally-reachable
+    // assignments (192.0.0.9 PCP anycast, 192.0.0.10 TURN anycast); the
+    // service-continuity prefix 192.0.0.0/29 is itself non-global, so
+    // 192.0.0.0, 192.0.0.3 and 192.0.0.7 refuse in plain, mapped and
+    // compatible forms. 198.19.0.1 pins the upper half of the
+    // benchmarking /15.
+    'https://192.0.0.0/callback',
+    'https://192.0.0.3/callback',
+    'https://192.0.0.7/callback',
+    'https://192.0.0.8/callback',
+    'https://192.0.0.11/callback',
+    'https://198.19.0.1/callback',
+    'https://[::ffff:c000:3]/callback',
+    'https://[::c000:3]/callback',
+    'https://[::ffff:c613:1]/callback',
+    'https://[::c613:1]/callback',
+    'https://[::ffff:c000:a1]/callback',
+    'https://[::ffff:c000:201]/callback',
+    'https://[::ffff:c633:6401]/callback',
+    'https://[::ffff:cb00:7101]/callback',
+    'https://[::ffff:c612:1]/callback',
+    'https://[::c000:a1]/callback',
+    'https://[::c000:201]/callback',
+    'https://[::c633:6401]/callback',
+    'https://[::cb00:7101]/callback',
+    'https://[::c612:1]/callback',
   ]) {
     assert.throws(
       () => validateConnectorManifest(
@@ -565,6 +620,49 @@ test('rejects loopback, reserved and non-canonical docs_url values', () => {
       'https://[fd00::1]/docs',
       'https://[fe80::1]/docs',
       'https://[::ffff:c0a8:101]/docs',
+    // Same non-global IPv6 special-purpose prefixes as redirect_uris,
+    // including the IETF 2001::/23 block, 6to4, 3fff::/20, SRv6 SIDs,
+    // local-use NAT64 and the dummy prefix.
+    'https://[2001:db8::1]/docs',
+    'https://[2001:2::1]/docs',
+    'https://[100::1]/docs',
+    'https://[2001::1]/docs',
+    'https://[2001:10::1]/docs',
+    'https://[2001:0010:0:0:0:0:0:1]/docs',
+    'https://[2002:808:808::1]/docs',
+    'https://[3fff::1]/docs',
+    'https://[3fff:fff::1]/docs',
+    'https://[5f00::1]/docs',
+    'https://[64:ff9b:1::1]/docs',
+    'https://[100:0:0:1::1]/docs',
+    // Same five special-use IPv4 ranges as redirect_uris, including the
+    // non-global 192.0.0.0/29 service-continuity prefix in plain, mapped
+    // and compatible forms.
+    'https://192.0.0.170/docs',
+    'https://192.0.2.1/docs',
+    'https://198.51.100.1/docs',
+    'https://203.0.113.1/docs',
+    'https://198.18.0.1/docs',
+    'https://192.0.0.0/docs',
+    'https://192.0.0.3/docs',
+    'https://192.0.0.7/docs',
+    'https://192.0.0.8/docs',
+    'https://192.0.0.11/docs',
+    'https://198.19.0.1/docs',
+    'https://[::ffff:c000:3]/docs',
+    'https://[::c000:3]/docs',
+    'https://[::ffff:c613:1]/docs',
+    'https://[::c613:1]/docs',
+    'https://[::ffff:c000:a1]/docs',
+    'https://[::ffff:c000:201]/docs',
+    'https://[::ffff:c633:6401]/docs',
+    'https://[::ffff:cb00:7101]/docs',
+    'https://[::ffff:c612:1]/docs',
+    'https://[::c000:a1]/docs',
+    'https://[::c000:201]/docs',
+    'https://[::c633:6401]/docs',
+    'https://[::cb00:7101]/docs',
+    'https://[::c612:1]/docs',
   ]) {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ docs_url }), ALLOWED_SCOPES),
@@ -577,4 +675,127 @@ test('rejects loopback, reserved and non-canonical docs_url values', () => {
     validateConnectorManifest(makeManifest({ docs_url: 'https://[::ffff:800:1]/docs' }), ALLOWED_SCOPES).host_id,
     makeManifest().host_id,
   );
+  // Control: a public IPv6 address is still a public host.
+  assert.equal(
+    validateConnectorManifest(makeManifest({ docs_url: 'https://[2606:4700:4700::1111]/docs' }), ALLOWED_SCOPES).host_id,
+    makeManifest().host_id,
+  );
+  // Control: a public IPv4 address is still a public host.
+  assert.equal(
+    validateConnectorManifest(makeManifest({ docs_url: 'https://8.8.8.8/docs' }), ALLOWED_SCOPES).host_id,
+    makeManifest().host_id,
+  );
+});
+
+test('accepts globally-reachable IANA assignments and neighbours of special-use ranges', () => {
+  // The IANA registry marks these globally reachable, so they stay public
+  // hosts: 192.0.0.9 PCP anycast and 192.0.0.10 TURN anycast — plain and
+  // mapped forms alike. The 192.0.0.0/29 service-continuity prefix is
+  // marked non-global, so it is NOT excepted (see the refusal lists).
+  for (const uri of [
+    'https://192.0.0.9/callback',
+    'https://192.0.0.10/callback',
+    'https://[::ffff:c000:9]/callback',
+    'https://[::ffff:c000:a]/callback',
+    // Accepted neighbours pin the ranges exact: a /16 widening of
+    // TEST-NET-2 or of the benchmarking /15 would refuse these.
+    'https://198.51.99.1/callback',
+    'https://198.51.101.1/callback',
+    'https://192.0.3.1/callback',
+    'https://198.17.0.1/callback',
+    'https://198.20.0.1/callback',
+  ]) {
+    assert.equal(
+      validateConnectorManifest(
+        makeManifest({ loopback_port_mode: 'none', redirect_uris: [uri] }),
+        ALLOWED_SCOPES,
+      ).redirect_count,
+      1,
+      uri,
+    );
+  }
+  for (const docs_url of [
+    'https://192.0.0.9/docs',
+    'https://192.0.0.10/docs',
+    'https://[::ffff:c000:9]/docs',
+    'https://[::ffff:c000:a]/docs',
+    'https://198.51.99.1/docs',
+    'https://198.51.101.1/docs',
+    'https://192.0.3.1/docs',
+    'https://198.17.0.1/docs',
+    'https://198.20.0.1/docs',
+  ]) {
+    assert.equal(
+      validateConnectorManifest(makeManifest({ docs_url }), ALLOWED_SCOPES).host_id,
+      makeManifest().host_id,
+      docs_url,
+    );
+  }
+});
+
+test('uses the most specific IANA classification in the IETF protocol assignments block', () => {
+  for (const host of [
+    '2001:1::1', '2001:1::2', '2001:1::3',
+    '2001:3:ffff::1', '2001:4:112:ffff::1',
+    '2001:20::1', '2001:2f:ffff::1', '2001:30::1', '2001:3f:ffff::1',
+  ]) {
+    const manifest = makeManifest({
+      docs_url: `https://[${host}]/docs`,
+      loopback_port_mode: 'none',
+      redirect_uris: [`https://[${host}]/callback`],
+    });
+    assert.doesNotThrow(() => validateConnectorManifest(manifest, ALLOWED_SCOPES), host);
+  }
+  for (const host of [
+    '2001:1::', '2001:1::4', '2001:1::1:1', '2001:2::1',
+    '2001:4:111::1', '2001:4:113::1', '2001:1f::1', '2001:40::1',
+  ]) {
+    const docs = makeManifest({ docs_url: `https://[${host}]/docs` });
+    const redirect = makeManifest({
+      loopback_port_mode: 'none', redirect_uris: [`https://[${host}]/callback`],
+    });
+    assert.throws(() => validateConnectorManifest(docs, ALLOWED_SCOPES), /docs_url_invalid/, host);
+    assert.throws(() => validateConnectorManifest(redirect, ALLOWED_SCOPES), /redirect_uri/, host);
+  }
+});
+
+test('accepts globally-reachable IPv6 special-purpose assignments and public controls', () => {
+  // The IANA registry marks these Global: True, so they stay public
+  // hosts: the NAT64 well-known prefix 64:ff9b::/96 and the AS112
+  // delegation 2620:4f:8000::/48 — in both manifest fields.
+  for (const uri of [
+    'https://[64:ff9b::808:808]/callback',
+    'https://[2620:4f:8000::1]/callback',
+    // Accepted neighbours pin the new rules exact: 2001:4860 is just
+    // outside the IETF 2001::/23 block, 3fff:f000 is just above the
+    // 3fff::/20 mask, and 64:ff9b:2::1 is the next NAT64 /48 over.
+    'https://[2001:4860:4860::8888]/callback',
+    'https://[2606:4700:4700::1111]/callback',
+    'https://[3fff:efff::1]/callback',
+    'https://[3fff:f000::1]/callback',
+    'https://[64:ff9b:2::1]/callback',
+  ]) {
+    assert.equal(
+      validateConnectorManifest(
+        makeManifest({ loopback_port_mode: 'none', redirect_uris: [uri] }),
+        ALLOWED_SCOPES,
+      ).redirect_count,
+      1,
+      uri,
+    );
+  }
+  for (const docs_url of [
+    'https://[64:ff9b::808:808]/docs',
+    'https://[2620:4f:8000::1]/docs',
+    'https://[2001:4860:4860::8888]/docs',
+    'https://[3fff:efff::1]/docs',
+    'https://[3fff:f000::1]/docs',
+    'https://[64:ff9b:2::1]/docs',
+  ]) {
+    assert.equal(
+      validateConnectorManifest(makeManifest({ docs_url }), ALLOWED_SCOPES).host_id,
+      makeManifest().host_id,
+      docs_url,
+    );
+  }
 });
