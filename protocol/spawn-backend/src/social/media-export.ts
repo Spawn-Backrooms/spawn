@@ -325,6 +325,14 @@ function jpeg(bytes: Uint8Array): Measurement {
         new Set(selectors).size === count &&
           selectors.every((id) => componentIds.includes(id)),
       );
+      // Each selector's second byte packs the DC and AC Huffman table
+      // identifiers (Td/Ta, ITU-T T.81 Annex B.2.3), each 0 to 3 like
+      // the DHT identifiers above; a larger nibble names a table no
+      // DHT segment could define.
+      for (let i = 0; i < count; i++) {
+        const tables = bytes[payload + 2 + 2 * i];
+        requireValue((tables >> 4) <= 3 && (tables & 0x0f) <= 3);
+      }
       scans++;
       let entropy = 0;
       // Stuffed bytes and restart markers belong to the scan. Every other marker
