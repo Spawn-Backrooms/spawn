@@ -1,5 +1,5 @@
 import { assert, bytes, hash } from "../common";
-import { add, div, mul, rational, type Rational } from "./causal/domain";
+import { add, compareCodeUnits, div, mul, rational, type Rational } from "./causal/domain";
 import { FIXED_REGISTER } from "./causal/controls-domain";
 import { resolveResearchRecords, type ResearchResolution } from "./research-resolution";
 import { historicalFactKnownAt, historicalExecutionKnownAt, historicalNativeIdentityAgrees } from "./historical-clock.mjs";
@@ -273,7 +273,9 @@ function features(registration: HistoricalRegistration, dataset: ResearchDataset
       record.clocks.available_at_ms >= split.start_ms && record.clocks.available_at_ms < at &&
       knownAt(record, dataset, record.clocks.available_at_ms))
       .map(record => record.clocks.available_at_ms!))];
-    donors.sort((a, b) => hash({ seed: registration.shuffle_seed, at, donor: a }).localeCompare(hash({ seed: registration.shuffle_seed, at, donor: b })));
+    donors.sort((a, b) => compareCodeUnits(
+      hash({ seed: registration.shuffle_seed, at, donor: a }), hash({ seed: registration.shuffle_seed, at, donor: b }),
+    ));
     requireFact(donors.length > 0, "HISTORICAL_DONOR_UNAVAILABLE");
     donor = donors[0];
     const resolved = resolve(donor);
@@ -313,11 +315,13 @@ function quantities(balances: readonly HistoricalBalance[]): Map<string, bigint>
 }
 function balancesOf(values: Map<string, bigint>): HistoricalBalance[] {
   requireFact(values.size <= LIMITS.assets, "HISTORICAL_ASSET_LIMIT");
-  return [...values].sort(([a], [b]) => a.localeCompare(b)).map(([asset_id, amount]) => ({ asset_id, raw: amount.toString() }));
+  return [...values].sort(([a], [b]) => compareCodeUnits(a, b)).map(([asset_id, amount]) => ({ asset_id, raw: amount.toString() }));
 }
 function nativePrice(registration: HistoricalRegistration, dataset: ResearchDataset, records: readonly TrustedResearchRecord[], asset: string, at: number): Rational {
   const candidates = records.filter((record): record is ExecutionRecord => record.payload.kind === "execution" &&
-    record.payload.native_asset_id === asset && record.payload.currency === registration.valuation_currency && knownAt(record, dataset, at) &&
+    record.payload.native_asset_id === asset && record.payload.currency === registration.valuation_currency &&
+    record.clocks.event_at_ms >= record.payload.decision_at_ms &&
+    historicalExecutionKnownAt(record, dataset.seal_at_ms!, record.payload.decision_at_ms, at) &&
     at - record.clocks.event_at_ms <= registration.mark_max_age_ms);
   requireFact(candidates.length > 0, "HISTORICAL_LIABILITY_MARK_UNAVAILABLE");
   const latest = candidates.reduce((a, b) => a.clocks.available_at_ms! >= b.clocks.available_at_ms! ? a : b);
@@ -785,7 +789,7 @@ export function summarizeCell(registration: HistoricalRegistration, input: Histo
     initial_equity: cell.initial_equity, net_equity: finalEquity,
     net_return: finalEquity && cell.initial_equity ? subtract(div(finalEquity, cell.initial_equity), ONE) : null,
     maximum_drawdown: drawdown, turnover_value: sum(cell.attempts.map(attempt => attempt.turnover_value)),
-    final_exposures: cell.balances, aggregate_charges: [...chargeTotals.values()].sort((a, b) => `${a.kind}:${a.asset_id}`.localeCompare(`${b.kind}:${b.asset_id}`)),
+    final_exposures: cell.balances, aggregate_charges: [...chargeTotals.values()].sort((a, b) => compareCodeUnits(`${a.kind}:${a.asset_id}`, `${b.kind}:${b.asset_id}`)),
     mean_base_weight_bps: average, target_mismatch_bps: average !== null && target !== null ? average - target : null,
     timing: cell.attempts.map(attempt => ({ decision_at_ms: attempt.decision_at_ms, actual_delay_ms: attempt.actual_delay_ms,
       outcome: attempt.outcome, reason: attempt.reason, input_hash: attempt.input_hash })),

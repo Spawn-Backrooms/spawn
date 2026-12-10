@@ -24,7 +24,7 @@ No live signing, custody keys, exchange credentials, external transport or provi
 
 ## Versioned offline hardening
 
-The new public candidate uses `risk-accounting.v2` and `historical-evaluation-kernel.v3`. The earlier v1/v2 results remain pinned to their previous source revision; do not change version labels on retained states or registrations to force replay.
+The public candidate uses `risk-accounting.v2`, `historical-evaluation-kernel.v4` and `causal-controls.v2`. Reproduce earlier registrations and results with their original revision. Version 4 values native fee liabilities using execution prices available after the corresponding fill. Historical outputs and donor selection use code-unit order for identifiers and hashes across host locales.
 
 - Paper mutation entrypoints validate plain data, exact fixture-mode provenance, the existing strict command and strategy schemas, bounded quote lists, and safe attempt identifiers before copying or applying a ledger change. Descriptor checks reject ordinary getters, functions, cycles and special dictionary keys; these checks are not a sandbox for hostile JS proxies. A plain-data node/depth ceiling is an additional public offline bound. Direct risk/decision entrypoints also reject foreign fixture labels.
 - Settlement reselects the exact admitted quote from the hashed original input and recomputes the expected reservation, rejecting changed, dropped or duplicate pending bindings. The deterministic tie-break now uses code-unit order rather than host locale. This is a behavior change, not a migration of native stored attempts.

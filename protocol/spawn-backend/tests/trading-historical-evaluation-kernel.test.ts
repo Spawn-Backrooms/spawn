@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { hash } from "../src/common";
 import { add, mul, rational } from "../src/trading/causal/domain";
 import { trustedResearchFixtureCorpus, TRUSTED_RESEARCH_FIXTURE_TIME } from "../src/trading/trusted-research-fixtures";
@@ -107,12 +107,41 @@ function training(fixture: ReturnType<typeof pureFixture>) {
 }
 
 describe("pure historical accounting over explicit synthetic records", () => {
+  it("replays the same balances, charges and hashes across host collations", () => {
+    const fixture = pureFixture(part => {
+      const executions = part.records.flatMap(record => record.payload.kind === "execution" ? [record.payload] : []);
+      for (const execution of executions) execution.native_asset_id = "Aa";
+      const cost = executions[0].costs.find(cost => cost.kind === "operating")!;
+      cost.asset_id = "Aa";
+      cost.amount_raw = "1";
+      cost.price_per_raw_unit = executions[0].native_price;
+    });
+    function replay(locale: string) {
+      const collator = new Intl.Collator(locale);
+      const compare = vi.spyOn(String.prototype, "localeCompare").mockImplementation(function (this: string, other: string) {
+        return collator.compare(this, other);
+      });
+      try {
+        const { canonical: cell, fit } = training(fixture);
+        return { cell, summary: summarizeCell(fixture.registration, cell, fit).summary };
+      } finally {
+        compare.mockRestore();
+      }
+    }
+    const us = replay("en-US"), dk = replay("da-DK");
+    expect(us.cell.balances.map(balance => balance.asset_id)).toEqual(["Aa", "ordinary-base", "stock-quote"]);
+    expect(us.summary.aggregate_charges.filter(cost => cost.kind === "operating").map(cost => cost.asset_id))
+      .toEqual(["Aa", "stock-quote"]);
+    expect(dk).toEqual(us);
+  });
+
   it("pins the immutable registration and rejects changes to thresholds, family, assets and record counts", () => {
     const fixture = pureFixture(), registration = clone(fixture.registration);
     expect(validateRegistration(registration, fixture.dataset)).toEqual(registration);
     expect(() => validateRegistration({ ...registration, activation: true }, fixture.dataset)).toThrow();
     expect(() => validateRegistration({ ...registration, implementation_version: "historical-evaluation-kernel.v1" }, fixture.dataset)).toThrow();
     expect(() => validateRegistration({ ...registration, implementation_version: "historical-evaluation-kernel.v2" }, fixture.dataset)).toThrow();
+    expect(() => validateRegistration({ ...registration, implementation_version: "historical-evaluation-kernel.v3" }, fixture.dataset)).toThrow();
     expect(() => validateRegistration({ ...registration, risk_day_rule: "post-attempt-equity" }, fixture.dataset)).toThrow();
     expect(() => validateRegistration({ ...registration, risk: { ...registration.risk, target_weight_bps: 6000 } }, fixture.dataset)).toThrow();
     expect(() => validateRegistration({ ...registration, inference: { ...registration.inference, family: registration.inference.family.slice(1) } }, fixture.dataset)).toThrow();
@@ -177,6 +206,26 @@ describe("pure historical accounting over explicit synthetic records", () => {
     expect(b.attempts[2].outcome).toBe("no_fill");
     expect(a.attempts.every(attempt => attempt.actual_delay_ms === 2000)).toBe(true);
     expect(b.attempts[2].charges.some(charge => charge.kind === "native")).toBe(false);
+  });
+
+  it("does not revalue an existing fee liability from a later execution before it fills", () => {
+    function replay(futureNativePrice: string) {
+      return training(pureFixture(part => {
+        const executions = part.records.filter(record => record.payload.kind === "execution");
+        const first = executions[0].payload, later = executions[3];
+        if (first.kind !== "execution" || later.payload.kind !== "execution") throw new Error("TEST_EXECUTION_REQUIRED");
+        const fee = first.costs.find(cost => cost.kind === "operating")!;
+        fee.asset_id = first.native_asset_id;
+        fee.amount_raw = "1";
+        fee.price_per_raw_unit = first.native_price;
+        later.payload.decision_at_ms = first.decision_at_ms + 19_000;
+        moveSourceClock(later, later.payload.decision_at_ms);
+        later.payload.native_price = { numerator: futureNativePrice, denominator: "1" };
+      })).canonical.attempts[2];
+    }
+    const baseline = replay("1"), changed = replay("1000000");
+    expect(baseline.outcome).toBe("filled");
+    expect(changed.outcome).toBe(baseline.outcome);
   });
 
   it("does not retroactively change earlier fills when a future fee-asset identity changes", () => {

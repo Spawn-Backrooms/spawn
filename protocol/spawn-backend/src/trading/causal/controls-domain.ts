@@ -4,6 +4,7 @@ import {
   registrationSchema,
   VERSION as A5,
   digest,
+  compareCodeUnits,
   validate,
   selected,
   pair,
@@ -17,7 +18,7 @@ import {
   type Rational,
   type Record,
 } from "./domain";
-export const CONTROLS_VERSION = "causal-controls.v1";
+export const CONTROLS_VERSION = "causal-controls.v2";
 export const controlsRegistrationSchema = registrationSchema
   .omit({ implementation_version: true, arms: true, fitting: true })
   .extend({
@@ -276,7 +277,8 @@ export function shuffledDonor(d: Dataset, r: ControlsRegistration, at: number) {
     ),
   ];
   times.sort((a, b) =>
-    digest({ seed: r.shuffle_seed, at, donor: a }).localeCompare(
+    compareCodeUnits(
+      digest({ seed: r.shuffle_seed, at, donor: a }),
       digest({ seed: r.shuffle_seed, at, donor: b }),
     ),
   );

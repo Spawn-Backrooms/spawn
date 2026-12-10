@@ -20,11 +20,11 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/causal/controls-domain.ts",
-      "git_blob_sha1": "fa8e7a584eef1ca2cc854c3b529b5ec8da2d825a"
+      "git_blob_sha1": "c12b19ea6e12dc5de206900b037f7372c6d6582b"
     },
     {
       "path": "protocol/spawn-backend/src/trading/causal/domain.ts",
-      "git_blob_sha1": "c41a547e303c3ecc93719a46c26670bca3492348"
+      "git_blob_sha1": "eca6ffc8d2c0351d4e8fe3ca2c1f2d904868a8ce"
     },
     {
       "path": "protocol/spawn-backend/src/trading/contracts.ts",
@@ -44,11 +44,11 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/historical-evaluation-contracts.ts",
-      "git_blob_sha1": "9affd8a410eab74abf37d52e1f4b4f2feb1bf912"
+      "git_blob_sha1": "8e2a1e84f2a9b30a3540a83b840edf7495d20fbf"
     },
     {
       "path": "protocol/spawn-backend/src/trading/historical-evaluation-kernel.ts",
-      "git_blob_sha1": "98fa99c671bf491d89def1f39c6b15eb032e2f4f"
+      "git_blob_sha1": "a70d9822bf106986f8ad14f93506277ec0cedd56"
     },
     {
       "path": "protocol/spawn-backend/src/trading/offline-boundary.d.mts",
@@ -104,7 +104,7 @@
     },
     {
       "path": "protocol/spawn-backend/tests/trading-historical-evaluation-kernel.test.ts",
-      "git_blob_sha1": "93624cf7a0636983d6f197f83bcfc1282476f54b"
+      "git_blob_sha1": "e5b64bb07c7e6a133feac4502693a17aef14cf53"
     },
     {
       "path": "protocol/spawn-backend/tests/trading-paper-kernel.test.ts",
@@ -170,7 +170,7 @@
   },
   "offline_candidate": {
     "accounting_version": "risk-accounting.v2",
-    "historical_implementation": "historical-evaluation-kernel.v3",
+    "historical_implementation": "historical-evaluation-kernel.v4",
     "previous_public_revision": "02c9b9fcdce8754d9340cf9718ae22b605dbc9af",
     "retained_originals": "Do not migrate old snapshots by relabeling. Reproduce with their original implementation/version."
   }

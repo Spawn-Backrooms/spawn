@@ -180,6 +180,10 @@ export function fail(code: string): never {
   throw new Error(code);
 }
 export const digest = (value: unknown) => hash(canonical(value));
+
+export function compareCodeUnits(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
 export function parse<T>(bytes: Uint8Array, schema: z.ZodType<T>): T {
   if (!(bytes instanceof Uint8Array) || bytes.length > LIMITS.bytes)
     fail("INPUT_BYTES_LIMIT");
