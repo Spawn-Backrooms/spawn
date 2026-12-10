@@ -24,7 +24,7 @@ function compareIds(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-function bounded(value: unknown): void {
+function snapshotBounded(value: unknown): unknown {
   let encoded: string | undefined;
   try {
     encoded = JSON.stringify(value);
@@ -34,14 +34,15 @@ function bounded(value: unknown): void {
   assert(encoded !== undefined, "RESEARCH_RECORD_NOT_JSON", 422);
   assert(new TextEncoder().encode(encoded).length <= RESEARCH_EXPERIMENT_LIMITS.recordBytes,
     "RESEARCH_RECORD_TOO_LARGE", 413);
+  return JSON.parse(encoded);
 }
 
 export function validateResearchPreregistration(value: unknown): ResearchPreregistration {
-  bounded(value);
-  const parsed = researchPreregistration.safeParse(value);
+  const snapshot = snapshotBounded(value);
+  const parsed = researchPreregistration.safeParse(snapshot);
   assert(parsed.success, "RESEARCH_PREREGISTRATION_INVALID", 422);
   const plan = parsed.data;
-  bounded(plan);
+  snapshotBounded(plan);
   for (const [kind, values] of [
     ["MODEL", plan.models.map((item) => item.id)],
     ["TOOL", plan.tools.map((item) => item.id)],
@@ -169,22 +170,27 @@ export interface ResearchRecordValidationOptions {
 function readValidationOptions(
   options: unknown,
 ): { expectedPreregistrationHash?: string } {
-  assert(
-    options !== null && typeof options === "object" && !Array.isArray(options),
-    "RESEARCH_RECORD_INVALID",
-    422,
-  );
-  const expectedPreregistrationHash = (options as ResearchRecordValidationOptions)
-    .expectedPreregistrationHash;
-  assert(
-    expectedPreregistrationHash === undefined ||
-      typeof expectedPreregistrationHash === "string",
-    "RESEARCH_RECORD_INVALID",
-    422,
-  );
-  return expectedPreregistrationHash === undefined
-    ? {}
-    : { expectedPreregistrationHash };
+  try {
+    assert(
+      options !== null && typeof options === "object" && !Array.isArray(options),
+      "RESEARCH_RECORD_INVALID",
+      422,
+    );
+    const expectedPreregistrationHash = (options as ResearchRecordValidationOptions)
+      .expectedPreregistrationHash;
+    assert(
+      expectedPreregistrationHash === undefined ||
+        typeof expectedPreregistrationHash === "string",
+      "RESEARCH_RECORD_INVALID",
+      422,
+    );
+    return expectedPreregistrationHash === undefined
+      ? {}
+      : { expectedPreregistrationHash };
+  } catch (error) {
+    if (error instanceof DomainError) throw error;
+    throw new DomainError("RESEARCH_RECORD_INVALID", 422);
+  }
 }
 
 export function validateResearchExperimentRecord(
@@ -192,11 +198,11 @@ export function validateResearchExperimentRecord(
   options: ResearchRecordValidationOptions = {},
 ): ResearchExperimentRecord {
   const resolvedOptions = readValidationOptions(options);
-  bounded(value);
-  const parsed = researchExperimentRecord.safeParse(value);
+  const snapshot = snapshotBounded(value);
+  const parsed = researchExperimentRecord.safeParse(snapshot);
   assert(parsed.success, "RESEARCH_RECORD_INVALID", 422);
   const record = parsed.data;
-  bounded(record);
+  snapshotBounded(record);
   const plan = validateResearchPreregistration(record.preregistration);
   assert(record.preregistration_sha256 === hash(plan), "RESEARCH_PREREGISTRATION_CHANGED", 422);
   if (resolvedOptions.expectedPreregistrationHash !== undefined)
