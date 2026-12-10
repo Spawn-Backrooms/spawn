@@ -52,7 +52,7 @@ export function runDemo({ keep = false, openWorkbench = openFixtureWorkbench, tm
 // symlinks for import.meta.url but keeps process.argv[1] as typed, and skip eval callers.
 function isCliEntry(entryArg) {
   if (typeof import.meta.main === 'boolean') return import.meta.main;
-  if (!entryArg || process.execArgv.some(arg => /^(?:-[ep]|--eval|--print)(?:=|$)/.test(arg))) return false;
+  if (!entryArg || process.execArgv.some(arg => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
   const self = fileURLToPath(import.meta.url), entry = resolve(entryArg);
   try { return realpathSync(self) === realpathSync(entry); } catch { return self === entry; }
 }
