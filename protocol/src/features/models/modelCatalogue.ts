@@ -53,14 +53,24 @@ export const catalogueSchema = z
   });
 export type ModelCatalogue = z.infer<typeof catalogueSchema>;
 const nonBlankString = z.string().trim().min(1);
-// A reason is display text, so keep it verbatim; only blankness is refused.
-// A whitespace-only reason is the same missing explanation as null, which
-// the availability consistency checks below already reject.
+// Route identifiers need visible content while retaining script shaping.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\u115F]/gu;
+const nonBlankVisible = z
+  .string()
+  .trim()
+  .refine((value) => value.replace(BLANK_RENDERING, "").trim().length > 0, {
+    message: "Must not be empty or whitespace-only",
+  });
+// Retained reasons keep the reader's previous shape; blank-rendering text
+// gets a display fallback without rejecting healthy rows in the snapshot.
 const nonBlankReason = z
   .string()
   .refine((value) => value.trim().length > 0, {
     message: "Must not be empty or whitespace-only",
-  });
+  })
+  .transform(value => value.replace(BLANK_RENDERING, "").trim().length > 0
+    ? value
+    : "Reason unavailable");
 export const modelRecommendationSchema = z
   .object({
     recommended_model_id: nonBlankString.nullable(),
@@ -103,8 +113,8 @@ export const modelOptionsSchema = z
         generation_routes: z
           .array(
             z.object({
-              route_id: nonBlankString,
-              pricing_version: nonBlankString,
+              route_id: nonBlankVisible,
+              pricing_version: nonBlankVisible,
             }),
           )
           .refine(
@@ -207,9 +217,10 @@ export function friendlyRouteName(
   );
   if (matched) return friendlyModelName(matched.display.name);
   // A variant suffix is meaningful; never reduce :free/:batch to the suffix alone.
-  return (model.model.split("/").at(-1) || model.model)
+  const shown = (model.model.split("/").at(-1) || model.model)
     .replace(/[-_]/g, " ")
     .replace(/^gpt\b/i, "GPT");
+  return hasVisibleContent(shown) ? shown : "Model name unavailable";
 }
 /** Exact decimal display; no floating-point conversion or billing mutation. */
 export function basePrice(value: unknown): string {
@@ -281,7 +292,7 @@ export function executionRoute(
 export function priceDetails(model: CatalogueModel) {
   return model.display.additional_prices.map((price) => ({
     key: price.dimension,
-    label: hasVisibleContent(price.dimension)
+    label: hasVisibleContent(price.dimension.replaceAll("_", " "))
       ? price.dimension.replaceAll("_", " ")
       : "Price dimension unavailable",
     price:

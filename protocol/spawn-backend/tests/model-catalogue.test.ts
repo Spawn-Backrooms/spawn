@@ -99,6 +99,56 @@ describe("modelCatalogue executionRoute and outputPriceSummary", () => {
     expect(options.models).toEqual(models);
   });
 
+    it("checks the price label through the catalogue reader", () => {
+      const model = makeModel();
+      const snapshot = {
+        schema_version: "spawn.model-catalogue.v1",
+        fetched_at: "2026-12-01T00:00:00Z",
+        source_catalogue_sha256: "a".repeat(64),
+        total_count: 1,
+        complete: true,
+        links: { next: null },
+        models: [model],
+      };
+      for (const dimension of ["_", "__"]) {
+        const row = {
+          dimension,
+          unit: null as string | null,
+          usd_per_unit: "0.01",
+          status: "unit_unavailable" as const,
+        };
+        model.display.additional_price_dimensions = [row.dimension];
+        model.display.additional_prices = [{ ...row }];
+        const [detail] = priceDetails(catalogueSchema.parse(snapshot).models[0]);
+        expect(detail.key).toBe(dimension);
+        expect(detail.label).toBe("Price dimension unavailable");
+        expect(detail).toEqual({
+          key: dimension,
+          label: "Price dimension unavailable",
+          price: "Unit unverified",
+          unit: null,
+        });
+      }
+      const row = {
+        dimension: "_",
+        unit: null as string | null,
+        usd_per_unit: "0.01",
+        status: "unit_unavailable" as const,
+      };
+      model.display.additional_price_dimensions = ["image_output"];
+      for (const unit of ["\u2800", "image", null]) {
+        model.display.additional_prices = [
+          { ...row, dimension: "image_output", status: "known" as const, unit },
+      ];
+        const result = catalogueSchema.safeParse(snapshot);
+        expect(result.success).toBe(false);
+        if (!result.success)
+          expect(result.error.issues[0].message).toBe(
+            "Inconsistent additional price unit",
+        );
+      }
+    });
+  
   it("keeps both provider rows readable when one name needs a display fallback", () => {
     // One provider's display name is only U+200C, which renders as nothing.
     // The catalogue must still read — both models — and the blank name must
@@ -523,6 +573,87 @@ describe("modelCatalogue authorization, deduplication, and options guards", () =
         generation_routes: [],
       }),
     ).toBe(false);
+  });
+
+  it.each(["unavailable_reason", "coordinator_unavailable_reason"] as const)("keeps a healthy selectable sibling when %s needs a display fallback", async field => {
+    const { modelOptionsSchema } = await import("../../src/features/models/modelCatalogue");
+    const baseDisplay = makeModel().display;
+    const healthy = {
+      ...baseDisplay,
+      available: true,
+      unavailable_reason: null,
+      generation_routes: [{ route_id: "route_1", pricing_version: "v1" }],
+    };
+    const parseOptions = (reason: string, displayedReason: string) => {
+      const other = {
+        ...baseDisplay,
+        model_selection_id: "vendor/other",
+        name: "Other",
+        available: field === "coordinator_unavailable_reason",
+        unavailable_reason: field === "unavailable_reason" ? reason : null,
+        ...(field === "coordinator_unavailable_reason"
+          ? { coordinator_available: false, coordinator_unavailable_reason: reason }
+          : {}),
+        generation_routes: [],
+      };
+      const snapshot = {
+        schema_version: "spawn.model-options.v1",
+        snapshot_sha256: "a".repeat(64),
+        observed_at: "2026-12-01T00:00:00Z",
+        models: [healthy, other],
+      };
+      const result = modelOptionsSchema.parse(snapshot);
+      expect(result.models).toEqual([healthy, { ...other, [field]: displayedReason }]);
+      expect(result.snapshot_sha256).toBe(snapshot.snapshot_sha256);
+      expect(other[field]).toBe(reason);
+    };
+    for (const blank of [
+      "\u200C", "\u200B", "\u2800", "\u3164", " \u200C ", "\u200E",
+      "\uFE0E", "\u2063", "\u2061", "\u00AD", "\u061C", "\u034F",
+    ]) parseOptions(blank, "Reason unavailable");
+    for (const reason of ["provider quota exceeded", "می‌خواهم"]) parseOptions(reason, reason);
+  });
+
+  it("rejects blank-rendering generation route ids and pricing versions", async () => {
+    const { modelOptionsSchema } = await import(
+      "../../src/features/models/modelCatalogue"
+    );
+    const baseDisplay = makeModel().display;
+    const parseOptions = (routes: Array<Record<string, string>>) =>
+      modelOptionsSchema.safeParse({
+        schema_version: "spawn.model-options.v1",
+        snapshot_sha256: "a".repeat(64),
+        observed_at: "2026-12-01T00:00:00Z",
+        models: [
+          {
+            ...baseDisplay,
+            available: true,
+            unavailable_reason: null,
+            generation_routes: routes,
+          },
+        ],
+      }).success;
+    // A route id / pricing version renders in the model-options listing, so
+    // a value of only blank-rendering characters is an unusable, invisible
+    // identifier — the same hole #1078 closed for model_selection_id and
+    // price dimensions, here in generation_routes, which has no referential
+    // check to catch it.
+    for (const blankOnly of ["\u200C\u200D", "\u2800", "\u200E", "\u00AD", "\u1160"]) {
+      expect(parseOptions([{ route_id: blankOnly, pricing_version: "v1" }])).toBe(
+        false,
+      );
+      expect(parseOptions([{ route_id: "r1", pricing_version: blankOnly }])).toBe(
+        false,
+      );
+    }
+    expect(parseOptions([{ route_id: "r1", pricing_version: "v1" }])).toBe(true);
+    for (const value of ["\u11FF", "\u115F\u1160\u11FF"]) {
+      expect(parseOptions([{ route_id: value, pricing_version: "v1" }])).toBe(true);
+      expect(parseOptions([{ route_id: "r1", pricing_version: value }])).toBe(true);
+    }
+    expect(
+      parseOptions([{ route_id: "vendor/\u06af\u0632\u0627\u0631\u0634", pricing_version: "v1" }]),
+    ).toBe(true);
   });
 });
 
