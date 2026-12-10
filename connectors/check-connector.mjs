@@ -170,11 +170,20 @@ function isPrivateIpv6Host(host) {
 }
 
 // IPv6 special-purpose prefixes the IANA registry marks non-global can
-// never name a public https host: documentation 2001:db8::/32 (RFC 3849),
-// benchmarking 2001:2::/48 (RFC 5180), discard-only 100::/64 (RFC 6666),
-// and Teredo 2001::/32 (RFC 4380). Expand the compressed form first: the
-// URL parser serialises [2001:db8::1] and [2001:0db8:0:0:0:0:0:1] the same
-// way, so compare full hextets, not string prefixes.
+// never name a public https host. The registry's own parent entry,
+// IETF protocol assignments 2001::/23 (RFC 2928), covers Teredo
+// 2001::/32 (RFC 4380), benchmarking 2001:2::/48 (RFC 5180) and
+// deprecated ORCHID 2001:10::/28 (RFC 4843) in one rule; the rest are
+// documentation 2001:db8::/32 (RFC 3849) and 3fff::/20 (RFC 9637),
+// discard-only 100::/64 (RFC 6666), dummy prefix 100:0:0:1::/64
+// (RFC 9780), 6to4 2002::/16 (RFC 3056), SRv6 SIDs 5f00::/16
+// (RFC 9602) and local-use NAT64 64:ff9b:1::/48 (RFC 8215). Two
+// registry entries inside these shapes stay public and are NOT refused:
+// the NAT64 well-known prefix 64:ff9b::/96 (RFC 6052, Global: True) and
+// the AS112 delegation 2620:4f:8000::/48 (RFC 7534, Global: True).
+// Expand the compressed form first: the URL parser serialises
+// [2001:db8::1] and [2001:0db8:0:0:0:0:0:1] the same way, so compare
+// full hextets, not string prefixes.
 function isSpecialUseIpv6Host(host) {
   const match = /^\[([0-9a-f:]+)\]$/.exec(host);
   if (!match) return false;
@@ -197,10 +206,22 @@ function isSpecialUseIpv6Host(host) {
 function isSpecialUseHextets(parts) {
   const n = parts.map((h) => Number.parseInt(h, 16));
   return (
+    // IETF protocol assignments 2001::/23: first hextet 0x2001 with the
+    // second hextet below 0x0200 (top 7 bits clear).
+    (n[0] === 0x2001 && (n[1] & 0xfe00) === 0) ||
+    // Documentation 2001:db8::/32 and 3fff::/20 (top 4 bits of the
+    // second hextet clear: the /20 prefix is 0011 1111 1111 1111 0000).
     (n[0] === 0x2001 && n[1] === 0x0db8) ||
-    (n[0] === 0x2001 && n[1] === 0x0002 && n[2] === 0) ||
+    (n[0] === 0x3fff && (n[1] & 0xf000) === 0) ||
+    // Discard-only 100::/64 and dummy prefix 100:0:0:1::/64.
     (n[0] === 0x0100 && n[1] === 0 && n[2] === 0 && n[3] === 0) ||
-    (n[0] === 0x2001 && n[1] === 0)
+    (n[0] === 0x0100 && n[1] === 0 && n[2] === 0 && n[3] === 1) ||
+    // 6to4 2002::/16 and SRv6 SIDs 5f00::/16.
+    n[0] === 0x2002 ||
+    n[0] === 0x5f00 ||
+    // Local-use NAT64 64:ff9b:1::/48 (third hextet 1; the well-known
+    // prefix 64:ff9b::/96 has third hextet 0 and stays public).
+    (n[0] === 0x0064 && n[1] === 0xff9b && n[2] === 0x0001)
   );
 }
 
