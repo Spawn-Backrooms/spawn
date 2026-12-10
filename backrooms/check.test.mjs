@@ -932,3 +932,19 @@ test("a FIFO proposal is reported instead of being skipped", () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+
+test("a missing proposals or examples directory is reported instead of passing unchecked", () => {
+  for (const folder of ["proposals", "examples"]) {
+    const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
+    try {
+      cpSync(here, dir, { recursive: true });
+      rmSync(join(dir, folder), { recursive: true, force: true });
+      const result = spawnSync(process.execPath, [join(dir, "check.mjs")], { encoding: "utf8" });
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(result.stderr, new RegExp(`${folder}: cannot read directory`));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
