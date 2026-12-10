@@ -53,9 +53,20 @@ describe('bigint-buffer substitute', () => {
     const bufAb = new ArrayBuffer(4);
     const detachedBuf = Buffer.from(bufAb);
     detachedBuf.set([1, 2, 3, 4]);
+    expect(Buffer.isBuffer(detachedBuf)).toBe(true);
     structuredClone(bufAb, { transfer: [bufAb] });
+    expect(bufAb.detached).toBe(true);
     expect(() => substitute.toBigIntLE(detachedBuf)).toThrow(TypeError);
     expect(() => substitute.toBigIntBE(detachedBuf)).toThrow(TypeError);
+
+    const slicedAb = new ArrayBuffer(8);
+    const detachedSliceBuf = Buffer.from(slicedAb, 2, 4);
+    detachedSliceBuf.set([5, 6, 7, 8]);
+    expect(Buffer.isBuffer(detachedSliceBuf)).toBe(true);
+    slicedAb.transfer();
+    expect(slicedAb.detached).toBe(true);
+    expect(() => substitute.toBigIntLE(detachedSliceBuf)).toThrow(TypeError);
+    expect(() => substitute.toBigIntBE(detachedSliceBuf)).toThrow(TypeError);
 
     const { proxy: revoked, revoke } = Proxy.revocable(new Uint8Array([1]), {});
     revoke();
