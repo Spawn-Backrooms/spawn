@@ -256,6 +256,26 @@ describe("Index Allocation v1 and exact paper accounting", () => {
     const scheduled = run(between.state, inputFor(between.state, OPEN + HALF_HOUR));
     expect(scheduled.receipt.status).toBe("filled");
   });
+  it("preserves the next opening after a closed-session read on the old grid", () => {
+    const definition = indexAllocationDefinition(INDEX_FIXTURE_INSTRUMENT);
+    const hour = 3_600_000;
+    definition.decision_interval_ms = 20 * hour;
+    const state = createPortfolio({
+      ...initial().strategy,
+      definition,
+      definition_hash: hash(definition),
+    }).state;
+    const afterClose = MONDAY + 20 * hour,
+      nextOpen = MONDAY + 24 * hour;
+    const prior = inputFor(state, afterClose, "500000000", MONDAY);
+    prior.snapshot.session.status = "closed";
+    const refused = run(state, prior);
+    expect(refused.receipt.reason).toBe("REGULAR_SESSION_REQUIRED");
+    const next = (s: PaperPortfolio) =>
+      run(s, inputFor(s, nextOpen, "500000000", nextOpen));
+    expect(next(state).receipt.status).toBe("filled");
+    expect(next(refused.state).receipt.status).toBe("filled");
+  });
   it("still uses the slot when a scheduled read is refused", () => {
     const expired = inputFor(initial(), OPEN);
     expired.snapshot.issuer_evidence_expires_at_ms = OPEN;
