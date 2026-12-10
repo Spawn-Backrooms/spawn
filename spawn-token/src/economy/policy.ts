@@ -68,40 +68,13 @@ export function snapshotOwnEnumerableObject<T>(value:T,code:string,cloneCode=cod
  let ownKeys:(string|symbol)[];
  try{proto=Object.getPrototypeOf(value);ownKeys=Reflect.ownKeys(value);}catch{throw new LaunchError(code);}
  requireCondition(proto===Object.prototype||proto===null,code);
- const dataEntries:[string,unknown][]=[];
- const getterEntries:[string,()=>unknown][]=[];
+ const materialized:Record<string,unknown>={};
  for(const key of ownKeys){
   requireCondition(typeof key==='string',code);
   let desc:PropertyDescriptor|undefined;
   try{desc=Object.getOwnPropertyDescriptor(value,key);}catch{throw new LaunchError(code);}
-  requireCondition(desc!==undefined&&desc.enumerable===true,code);
-  if('value' in desc){
-   dataEntries.push([key,desc.value]);
-  }else{
-   requireCondition(typeof desc.get==='function',code);
-   getterEntries.push([key,desc.get]);
-  }
- }
- const materialized:Record<string,unknown>={};
- for(const [key,entryValue] of dataEntries){
-  Object.defineProperty(materialized,key,{value:entryValue,enumerable:true,writable:true,configurable:true});
- }
- for(const [key,getter] of getterEntries){
-  let readValue:unknown;
-  try{readValue=getter.call(value);}catch{throw new LaunchError(code);}
-  Object.defineProperty(materialized,key,{value:readValue,enumerable:true,writable:true,configurable:true});
- }
- if(getterEntries.length>0){
-  let afterProto:unknown;
-  let afterKeys:(string|symbol)[];
-  try{afterProto=Object.getPrototypeOf(value);afterKeys=Reflect.ownKeys(value);}catch{throw new LaunchError(code);}
-  requireCondition(afterProto===proto&&afterKeys.length===ownKeys.length,code);
-  for(let i=0;i<ownKeys.length;i++)requireCondition(afterKeys[i]===ownKeys[i],code);
-  for(const [key,entryValue] of dataEntries){
-   let afterDesc:PropertyDescriptor|undefined;
-   try{afterDesc=Object.getOwnPropertyDescriptor(value,key);}catch{throw new LaunchError(code);}
-   requireCondition(afterDesc!==undefined&&afterDesc.enumerable===true&&'value' in afterDesc&&Object.is(afterDesc.value,entryValue),code);
-  }
+  requireCondition(desc!==undefined&&desc.enumerable===true&&'value' in desc,code);
+  Object.defineProperty(materialized,key,{value:desc.value,enumerable:true,writable:true,configurable:true});
  }
  return cloneStructured(materialized,cloneCode) as T;
 }
