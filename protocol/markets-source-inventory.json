@@ -68,7 +68,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/paper.ts",
-      "git_blob_sha1": "4735c03ca3132c33dad0adb0c0c61a8abfc420cf"
+      "git_blob_sha1": "b9a40609330f685ea419e91841bb8436a8fc30ec"
     },
     {
       "path": "protocol/spawn-backend/src/trading/policy.ts",
@@ -108,7 +108,7 @@
     },
     {
       "path": "protocol/spawn-backend/tests/trading-paper-kernel.test.ts",
-      "git_blob_sha1": "c4d2679cb628676179012ee3db8c70ac22189f73"
+      "git_blob_sha1": "1d85bc580b47c02d92cf3b30fde6dfd6cb4ab914"
     }
   ],
   "adaptations": [

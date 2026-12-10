@@ -243,6 +243,26 @@ describe("Index Allocation v1 and exact paper accounting", () => {
       "BENCHMARK_RAW_CAPACITY",
     );
   });
+  it("does not let a refused read outside the schedule delay the next scheduled decision", () => {
+    const early = inputFor(initial(), OPEN - 2000);
+    const preOpen = run(initial(), early);
+    expect(preOpen.receipt.reason).toBe("REGULAR_SESSION_REQUIRED");
+    const opening = run(preOpen.state, inputFor(preOpen.state, OPEN));
+    expect(opening.receipt.status).toBe("filled");
+    const expired = inputFor(initial(), OPEN + 1000);
+    expired.snapshot.issuer_evidence_expires_at_ms = OPEN + 1000;
+    const between = run(initial(), expired);
+    expect(between.receipt.reason).toBe("ISSUER_EVIDENCE_UNAVAILABLE");
+    const scheduled = run(between.state, inputFor(between.state, OPEN + HALF_HOUR));
+    expect(scheduled.receipt.status).toBe("filled");
+  });
+  it("still uses the slot when a scheduled read is refused", () => {
+    const expired = inputFor(initial(), OPEN);
+    expired.snapshot.issuer_evidence_expires_at_ms = OPEN;
+    const refused = run(initial(), expired);
+    expect(refused.receipt.reason).toBe("ISSUER_EVIDENCE_UNAVAILABLE");
+    expect(refused.state.last_decision_at_ms).toBe(OPEN);
+  });
   it("admits at most one scheduled decision and caps gross daily turnover across both sides", () => {
     const first = run(initial(), inputFor(initial()));
     const soon = run(first.state, inputFor(first.state, OPEN + 1000));
