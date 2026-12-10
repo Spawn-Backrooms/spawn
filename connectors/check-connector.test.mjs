@@ -158,6 +158,19 @@ test('rejects unknown scopes, wildcards, non-loopback HTTP, query/hash/userinfo,
     'https://[2001:2::1]/callback',
     'https://[100::1]/callback',
     'https://[2001::1]/callback',
+    // The rest of the registry's non-global entries: IETF protocol
+    // assignments 2001::/23 covers deprecated ORCHID 2001:10::/28 (full
+    // form pins the expansion), 6to4 2002::/16, documentation 3fff::/20
+    // (upper edge 3fff:fff::1 pins the /20 mask), SRv6 SIDs 5f00::/16,
+    // local-use NAT64 64:ff9b:1::/48 and dummy prefix 100:0:0:1::/64.
+    'https://[2001:10::1]/callback',
+    'https://[2001:0010:0:0:0:0:0:1]/callback',
+    'https://[2002:808:808::1]/callback',
+    'https://[3fff::1]/callback',
+    'https://[3fff:fff::1]/callback',
+    'https://[5f00::1]/callback',
+    'https://[64:ff9b:1::1]/callback',
+    'https://[100:0:0:1::1]/callback',
   ]) {
     assert.throws(
       () => validateConnectorManifest(
@@ -559,11 +572,21 @@ test('rejects loopback, reserved and non-canonical docs_url values', () => {
       'https://[fd00::1]/docs',
       'https://[fe80::1]/docs',
       'https://[::ffff:c0a8:101]/docs',
-    // Same four non-global IPv6 special-purpose prefixes as redirect_uris.
+    // Same non-global IPv6 special-purpose prefixes as redirect_uris,
+    // including the IETF 2001::/23 block, 6to4, 3fff::/20, SRv6 SIDs,
+    // local-use NAT64 and the dummy prefix.
     'https://[2001:db8::1]/docs',
     'https://[2001:2::1]/docs',
     'https://[100::1]/docs',
     'https://[2001::1]/docs',
+    'https://[2001:10::1]/docs',
+    'https://[2001:0010:0:0:0:0:0:1]/docs',
+    'https://[2002:808:808::1]/docs',
+    'https://[3fff::1]/docs',
+    'https://[3fff:fff::1]/docs',
+    'https://[5f00::1]/docs',
+    'https://[64:ff9b:1::1]/docs',
+    'https://[100:0:0:1::1]/docs',
   ]) {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ docs_url }), ALLOWED_SCOPES),
@@ -581,4 +604,45 @@ test('rejects loopback, reserved and non-canonical docs_url values', () => {
     validateConnectorManifest(makeManifest({ docs_url: 'https://[2606:4700:4700::1111]/docs' }), ALLOWED_SCOPES).host_id,
     makeManifest().host_id,
   );
+});
+
+test('accepts globally-reachable IPv6 special-purpose assignments and public controls', () => {
+  // The IANA registry marks these Global: True, so they stay public
+  // hosts: the NAT64 well-known prefix 64:ff9b::/96 and the AS112
+  // delegation 2620:4f:8000::/48 — in both manifest fields.
+  for (const uri of [
+    'https://[64:ff9b::808:808]/callback',
+    'https://[2620:4f:8000::1]/callback',
+    // Accepted neighbours pin the new rules exact: 2001:4860 is just
+    // outside the IETF 2001::/23 block, 3fff:f000 is just above the
+    // 3fff::/20 mask, and 64:ff9b:2::1 is the next NAT64 /48 over.
+    'https://[2001:4860:4860::8888]/callback',
+    'https://[2606:4700:4700::1111]/callback',
+    'https://[3fff:efff::1]/callback',
+    'https://[3fff:f000::1]/callback',
+    'https://[64:ff9b:2::1]/callback',
+  ]) {
+    assert.equal(
+      validateConnectorManifest(
+        makeManifest({ loopback_port_mode: 'none', redirect_uris: [uri] }),
+        ALLOWED_SCOPES,
+      ).redirect_count,
+      1,
+      uri,
+    );
+  }
+  for (const docs_url of [
+    'https://[64:ff9b::808:808]/docs',
+    'https://[2620:4f:8000::1]/docs',
+    'https://[2001:4860:4860::8888]/docs',
+    'https://[3fff:efff::1]/docs',
+    'https://[3fff:f000::1]/docs',
+    'https://[64:ff9b:2::1]/docs',
+  ]) {
+    assert.equal(
+      validateConnectorManifest(makeManifest({ docs_url }), ALLOWED_SCOPES).host_id,
+      makeManifest().host_id,
+      docs_url,
+    );
+  }
 });
