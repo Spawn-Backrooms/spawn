@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { run } from "../../src/api/schemas";
+import { run, runDiagnostics, session } from "../../src/api/schemas";
 
 describe("API schemas run transform", () => {
   it("merges partial usage object with top-level spent_micro_usd and held_micro_usd", () => {
@@ -43,5 +43,63 @@ describe("API schemas run transform", () => {
     expect(parsed.attempt_id).toBe("att-2");
     expect(parsed.attempt_count).toBe(2);
     expect(parsed.error).toBeNull();
+  });
+});
+
+describe("API session collaboration capabilities", () => {
+  const capabilities = {
+    list_agents: false,
+    list_tasks: false,
+    list_chats: false,
+    save_user_memory: false,
+    publish_projection: false,
+    wallet_auth: false,
+    token_launch: false,
+    live_inference: false,
+  };
+
+  it("preserves explicit availability and accepts older sessions", () => {
+    const input = { authenticated: false, project_id: null, capabilities };
+    expect(session.parse(input).capabilities).not.toHaveProperty("research_exchange");
+    expect(session.parse(input).capabilities).not.toHaveProperty("engineering_coordination");
+
+    expect(session.parse({
+      ...input,
+      authenticated: true,
+      project_id: "project-1",
+      capabilities: { ...capabilities, research_exchange: true, engineering_coordination: false },
+    }).capabilities).toMatchObject({ research_exchange: true, engineering_coordination: false });
+  });
+
+  it("rejects a non-boolean collaboration capability", () => {
+    const parsed = session.safeParse({
+      authenticated: false,
+      project_id: null,
+      capabilities: { ...capabilities, engineering_coordination: "false" },
+    });
+    expect(parsed.success).toBe(false);
+  });
+});
+
+describe("API runDiagnostics call_id uniqueness", () => {
+  const baseCall = (call_id: string) => ({
+    call_id,
+    state: "settled" as const,
+    held_micro_usd: "100",
+    spent_micro_usd: "80",
+    diagnostic: { version: 1 as const, evidence_complete: true },
+  });
+
+  it("rejects duplicate call_id entries and accepts distinct call_ids", () => {
+    expect(
+      runDiagnostics.safeParse({
+        calls: [baseCall("call-1"), baseCall("call-2")],
+      }).success,
+    ).toBe(true);
+    expect(
+      runDiagnostics.safeParse({
+        calls: [baseCall("call-1"), baseCall("call-1")],
+      }).success,
+    ).toBe(false);
   });
 });
