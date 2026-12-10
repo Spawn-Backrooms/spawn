@@ -29,7 +29,7 @@ A capability alone never grants permission, and permission alone never makes an 
 
 ## Route lifecycle
 
-`discovered → inspected → qualified → enabled` is not a single step. Discovery and inspection establish knowledge only; qualification establishes that the endpoint, adapter, semantics, price bound and idempotency behavior were reviewed by a qualification owner within a validity window. Enablement is a separate, room-local binding: a qualified route is still not executable until a room binding enables it for that room. `unavailable` and `retired` routes never execute; a route with a revocation reason never executes.
+`discovered → inspected → qualified → enabled` is not a single step. Discovery and inspection establish knowledge only; qualification establishes that the endpoint, adapter, semantics, price bound and idempotency behavior were reviewed by a qualification owner within a validity window. Enablement is a separate, room-local binding: a qualified route is still not executable until a room binding enables it for that room. A binding's optional `expiresAt` bounds that enablement: an enabled binding whose `expiresAt` is already past never executes (`MONID_BINDING_EXPIRED`), and a malformed clock (`nowMs` not finite) fails closed (`MONID_CLOCK_INVALID`). `unavailable` and `retired` routes never execute; a route with a revocation reason never executes.
 
 A discovered endpoint cannot become executable merely through a model statement, catalog entry, role name or room template. Model proposals are untrusted plans (`authority: 'none'`) and are never consulted when deciding executability — only a qualified route plus an enabled room binding can enable execution. Provider read-only metadata (an inspected metadata digest) is evidence of inspection only, never execution authority.
 
@@ -43,7 +43,7 @@ A discovered endpoint cannot become executable merely through a model statement,
 | `financial` | Financial action |
 | `persistent` | Persistent-resource creation / renewal |
 
-A stage requirement lists the effects it allows. A route may execute only the effects the stage allows; a route carrying any other effect class is refused with `MONID_EFFECT_NOT_PERMITTED`.
+A stage requirement lists the effects it allows. A route may execute only the effects the stage allows; a route carrying any other effect class is refused with `MONID_EFFECT_NOT_PERMITTED`. The profile's `allowedEffects` is the room-level ceiling on top of that: a route effect outside the profile's list is refused even when the stage allows it, so a narrower profile always narrows what the room can execute. It is never purely descriptive.
 
 ## Dispatch kinds
 

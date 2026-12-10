@@ -71,23 +71,26 @@ export const externalToolPort = z
 export type ExternalToolPort = z.infer<typeof externalToolPort>;
 
 /** Negotiate the external-tool port version: accept only a version both sides
- * support. Anything else fails explicitly instead of falling back silently
- * to a different contract. */
+ * support and this code knows. Anything else fails explicitly instead of
+ * falling back silently to a different contract, and an unknown version can
+ * never be "negotiated" into acceptance. */
 export function negotiateExternalToolPortVersion(
   supportedVersions: readonly string[],
   requestedVersion: string,
 ): string {
-  if (!supportedVersions.includes(requestedVersion)) {
+  if (
+    !(monidExternalToolPortVersions as readonly string[]).includes(requestedVersion) ||
+    !supportedVersions.includes(requestedVersion)
+  ) {
     throw new Error("MONID_EXTERNAL_TOOL_PORT_VERSION_NOT_SUPPORTED");
   }
   return requestedVersion;
 }
 
 /** A retained v1 native work requirement analysis is not an external-tool
- * port: it carries no port version at all, so it must never be read as one. */
+ * port: it carries no port version at all, so it must never be read as one.
+ * The guard validates the whole port shape, not just the version field, so
+ * a bare `{ version }` object never narrows to a fully-typed port. */
 export function isExternalToolPort(value: unknown): value is ExternalToolPort {
-  if (typeof value !== "object" || value === null) return false;
-  return (
-    (value as { version?: unknown }).version === monidExternalToolPortVersion
-  );
+  return externalToolPort.safeParse(value).success;
 }

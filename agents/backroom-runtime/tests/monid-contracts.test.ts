@@ -197,6 +197,33 @@ test('an enabled route cannot execute an effect the stage does not allow', () =>
     { executable: false, reason: 'MONID_EFFECT_NOT_PERMITTED' });
 });
 
+test('an expired room binding cannot execute even when the route is in window', () => {
+  // Binding expired yesterday; the route itself is in window (valid until 2027-06-01).
+  const expired = binding({ expiresAt: '2026-12-09T00:00:00.000Z' });
+  assert.deepEqual(isRouteExecutableForRoom(profile(), route(), expired, 'step-01', NOW),
+    { executable: false, reason: 'MONID_BINDING_EXPIRED' });
+  assert.throws(() => assertRouteExecutableForRoom(profile(), route(), expired, 'step-01', NOW),
+    /MONID_BINDING_EXPIRED/);
+  // A binding expiring in the future still executes, as does one with no expiry.
+  const live = binding({ expiresAt: '2027-01-01T00:00:00.000Z' });
+  assert.deepEqual(isRouteExecutableForRoom(profile(), route(), live, 'step-01', NOW), { executable: true });
+  assert.deepEqual(isRouteExecutableForRoom(profile(), route(), binding(), 'step-01', NOW), { executable: true });
+  // A malformed clock fails closed: NaN compares false against both window ends.
+  assert.deepEqual(isRouteExecutableForRoom(profile(), route(), binding(), 'step-01', Number.NaN),
+    { executable: false, reason: 'MONID_CLOCK_INVALID' });
+});
+
+test('the profile allowedEffects ceiling binds even when the stage allows the effect', () => {
+  const wideStage = requirement({ allowedEffects: ['read', 'financial'] });
+  const narrowProfile = profile({ allowedEffects: ['read'], stageRequirements: [wideStage] });
+  const financial = route({ routeId: 'route-pay-01', effectClasses: ['financial'] });
+  const payBinding = binding({ routeId: 'route-pay-01' });
+  assert.deepEqual(isRouteExecutableForRoom(narrowProfile, financial, payBinding, 'step-01', NOW),
+    { executable: false, reason: 'MONID_EFFECT_NOT_PERMITTED' });
+  // An effect the profile allows still executes.
+  assert.deepEqual(isRouteExecutableForRoom(narrowProfile, route(), binding(), 'step-01', NOW), { executable: true });
+});
+
 test('unavailable, retired, revoked and expired routes fail closed', () => {
   assert.deepEqual(isRouteExecutableForRoom(profile(), route({ lifecycle: 'unavailable' }), binding(), 'step-01', NOW),
     { executable: false, reason: 'MONID_ROUTE_UNAVAILABLE' });
@@ -235,6 +262,30 @@ test('a new room gets the default interface and truthfully reports unavailable c
   const readRoute = route({ routeId: 'route-read-01' });
   const readBinding = binding({ roomId: 'room-new-01', routeId: 'route-read-01' });
   assert.deepEqual(unavailableCapabilities(fresh, [readRoute], [readBinding], NOW), [
+    { stageId: 'step-01', effectClass: 'artifact', reason: 'MONID_NO_ENABLED_ROUTE' },
+  ]);
+});
+
+test('unavailableCapabilities does not let another room’s binding shadow this room’s enabled binding', () => {
+  const fresh = defaultProfileForRoom({
+    roomId: 'room-new-01',
+    sourceDefinitionHash: D('a'),
+    profileRevision: D('b'),
+    roomRevision: D('c'),
+    workflowRevision: D('d'),
+    stageRequirements: [requirement()],
+    outputContract: 'spawn.findings.v1',
+    acceptanceContract: 'spawn.findings-acceptance.v1',
+    reviewer: 'reviewer-01',
+    continuationPoint: 'step-02',
+    actorAssignment: { actorId: 'agent-new-01', role: 'researcher' },
+  });
+  const readRoute = route({ routeId: 'route-read-01' });
+  // Another room's binding for the same route is listed first; the room's own
+  // enabled binding must still cover the effect.
+  const otherRoomBinding = binding({ roomId: 'room-other-01', routeId: 'route-read-01' });
+  const ownBinding = binding({ roomId: 'room-new-01', routeId: 'route-read-01' });
+  assert.deepEqual(unavailableCapabilities(fresh, [readRoute], [otherRoomBinding, ownBinding], NOW), [
     { stageId: 'step-01', effectClass: 'artifact', reason: 'MONID_NO_ENABLED_ROUTE' },
   ]);
 });

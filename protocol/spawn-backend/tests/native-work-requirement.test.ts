@@ -54,6 +54,22 @@ describe("Monid external-tool port (M01)", () => {
     ).toThrow("MONID_EXTERNAL_TOOL_PORT_VERSION_NOT_SUPPORTED");
   });
 
+  it("negotiates only a version this code knows, even when both sides list it", () => {
+    expect(() =>
+      negotiateExternalToolPortVersion(
+        ["spawn.monid-external-tool-port.v2"],
+        "spawn.monid-external-tool-port.v2",
+      ),
+    ).toThrow("MONID_EXTERNAL_TOOL_PORT_VERSION_NOT_SUPPORTED");
+  });
+
+  it("isExternalToolPort validates the whole port, not just its version", () => {
+    expect(isExternalToolPort({ version: monidExternalToolPortVersion })).toBe(false);
+    expect(isExternalToolPort({ ...port(), request_digest: "not-a-digest" })).toBe(false);
+    expect(isExternalToolPort({ ...port(), supported_versions: [] })).toBe(false);
+    expect(isExternalToolPort(port())).toBe(true);
+  });
+
   it("never reads a retained v1 native requirement as an external-tool port", () => {
     const retained = nativeWorkRequirementAnalysis.parse({
       required_capabilities: ["research.cited_findings"],

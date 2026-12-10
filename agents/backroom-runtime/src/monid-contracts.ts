@@ -297,10 +297,12 @@ export type MonidExecutableCheck =
 /**
  * Decide whether a route may execute for one room and stage right now.
  * Fails closed: any unknown version, any unqualified/disabled/expired/revoked
- * route, any binding mismatch, any effect outside the stage's allowance, or a
- * missing stage requirement means "not executable". A model proposal, catalog
- * entry, role name or room template is never consulted here and can never
- * enable a route: only a qualified route plus an enabled room binding can.
+ * route, any binding mismatch, any expired room binding, any effect outside
+ * the stage's allowance or the profile's room-level ceiling, a malformed
+ * clock, or a missing stage requirement means "not executable". A model
+ * proposal, catalog entry, role name or room template is never consulted
+ * here and can never enable a route: only a qualified route plus an enabled
+ * room binding can.
  */
 export function isRouteExecutableForRoom(
   profile: MonidRoomCapabilityProfile,
@@ -333,11 +335,19 @@ export function isRouteExecutableForRoom(
   if (binding.roomId !== profile.roomId || binding.routeId !== route.routeId) {
     return { executable: false, reason: 'MONID_ROUTE_BINDING_MISMATCH' };
   }
+  if (!Number.isFinite(nowMs)) {
+    return { executable: false, reason: 'MONID_CLOCK_INVALID' };
+  }
+  if (binding.expiresAt !== undefined && nowMs > Date.parse(binding.expiresAt)) {
+    return { executable: false, reason: 'MONID_BINDING_EXPIRED' };
+  }
   const requirement = profile.stageRequirements.find((stage) => stage.stageId === stageId);
   if (requirement === undefined) {
     return { executable: false, reason: 'MONID_STAGE_REQUIREMENT_MISSING' };
   }
-  const forbidden = route.effectClasses.filter((effect) => !requirement.allowedEffects.includes(effect));
+  const forbidden = route.effectClasses.filter(
+    (effect) => !requirement.allowedEffects.includes(effect) || !profile.allowedEffects.includes(effect),
+  );
   if (forbidden.length > 0) {
     return { executable: false, reason: 'MONID_EFFECT_NOT_PERMITTED' };
   }
@@ -415,7 +425,7 @@ export function unavailableCapabilities(
       const covered = routes.some((route) => {
         if (!route.effectClasses.includes(effect)) return false;
         const check = isRouteExecutableForRoom(profile, route,
-          bindings.find((binding) => binding.routeId === route.routeId),
+          bindings.find((binding) => binding.routeId === route.routeId && binding.roomId === profile.roomId),
           requirement.stageId, nowMs);
         return check.executable;
       });
