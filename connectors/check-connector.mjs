@@ -169,18 +169,9 @@ function isPrivateIpv6Host(host) {
   return (first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80;
 }
 
-// IPv6 special-purpose prefixes the IANA registry marks non-global can
-// never name a public https host. The registry's own parent entry,
-// IETF protocol assignments 2001::/23 (RFC 2928), covers Teredo
-// 2001::/32 (RFC 4380), benchmarking 2001:2::/48 (RFC 5180) and
-// deprecated ORCHID 2001:10::/28 (RFC 4843) in one rule; the rest are
-// documentation 2001:db8::/32 (RFC 3849) and 3fff::/20 (RFC 9637),
-// discard-only 100::/64 (RFC 6666), dummy prefix 100:0:0:1::/64
-// (RFC 9780), 6to4 2002::/16 (RFC 3056), SRv6 SIDs 5f00::/16
-// (RFC 9602) and local-use NAT64 64:ff9b:1::/48 (RFC 8215). Two
-// registry entries inside these shapes stay public and are NOT refused:
-// the NAT64 well-known prefix 64:ff9b::/96 (RFC 6052, Global: True) and
-// the AS112 delegation 2620:4f:8000::/48 (RFC 7534, Global: True).
+// Registry source: https://www.iana.org/assignments/iana-ipv6-special-registry/
+// Use the more-specific assignment when a globally reachable entry lies
+// within a non-global block.
 // Expand the compressed form first: the URL parser serialises
 // [2001:db8::1] and [2001:0db8:0:0:0:0:0:1] the same way, so compare
 // full hextets, not string prefixes.
@@ -205,10 +196,18 @@ function isSpecialUseIpv6Host(host) {
 }
 function isSpecialUseHextets(parts) {
   const n = parts.map((h) => Number.parseInt(h, 16));
+  if (n[0] === 0x2001 && n[1] < 0x0200) {
+    // IETF protocol assignments (2001::/23) default to non-global. These
+    // three /128 anycasts, AMT /32, AS112 /48, and two /28s are global.
+    const serviceAnycast = n[1] === 1 && n.slice(2, 7).every((h) => h === 0)
+      && n[7] >= 1 && n[7] <= 3;
+    const amt = n[1] === 3;
+    const as112 = n[1] === 4 && n[2] === 0x0112;
+    const orchidV2 = (n[1] & 0xfff0) === 0x0020;
+    const droneRemoteId = (n[1] & 0xfff0) === 0x0030;
+    return !(serviceAnycast || amt || as112 || orchidV2 || droneRemoteId);
+  }
   return (
-    // IETF protocol assignments 2001::/23: first hextet 0x2001 with the
-    // second hextet below 0x0200 (top 7 bits clear).
-    (n[0] === 0x2001 && (n[1] & 0xfe00) === 0) ||
     // Documentation 2001:db8::/32 and 3fff::/20 (top 4 bits of the
     // second hextet clear: the /20 prefix is 0011 1111 1111 1111 0000).
     (n[0] === 0x2001 && n[1] === 0x0db8) ||

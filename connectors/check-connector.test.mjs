@@ -606,6 +606,32 @@ test('rejects loopback, reserved and non-canonical docs_url values', () => {
   );
 });
 
+test('uses the most specific IANA classification in the IETF protocol assignments block', () => {
+  for (const host of [
+    '2001:1::1', '2001:1::2', '2001:1::3',
+    '2001:3:ffff::1', '2001:4:112:ffff::1',
+    '2001:20::1', '2001:2f:ffff::1', '2001:30::1', '2001:3f:ffff::1',
+  ]) {
+    const manifest = makeManifest({
+      docs_url: `https://[${host}]/docs`,
+      loopback_port_mode: 'none',
+      redirect_uris: [`https://[${host}]/callback`],
+    });
+    assert.doesNotThrow(() => validateConnectorManifest(manifest, ALLOWED_SCOPES), host);
+  }
+  for (const host of [
+    '2001:1::', '2001:1::4', '2001:1::1:1', '2001:2::1',
+    '2001:4:111::1', '2001:4:113::1', '2001:1f::1', '2001:40::1',
+  ]) {
+    const docs = makeManifest({ docs_url: `https://[${host}]/docs` });
+    const redirect = makeManifest({
+      loopback_port_mode: 'none', redirect_uris: [`https://[${host}]/callback`],
+    });
+    assert.throws(() => validateConnectorManifest(docs, ALLOWED_SCOPES), /docs_url_invalid/, host);
+    assert.throws(() => validateConnectorManifest(redirect, ALLOWED_SCOPES), /redirect_uri/, host);
+  }
+});
+
 test('accepts globally-reachable IPv6 special-purpose assignments and public controls', () => {
   // The IANA registry marks these Global: True, so they stay public
   // hosts: the NAT64 well-known prefix 64:ff9b::/96 and the AS112
