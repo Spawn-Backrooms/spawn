@@ -506,8 +506,30 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
     assert.match(text.stderr, /preview\.webp: preview image must be a WebP file/);
 
     rmSync(join(modDir, "preview.webp"));
+    // The magic bytes alone are a truncated image, not a preview: a file
+    // holding only the PNG signature (or only the RIFF/WEBP header) has no
+    // image data a decoder could render.
     writeFileSync(join(modDir, "preview.png"),
       Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    const truncatedPng = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
+      encoding: "utf8",
+    });
+    assert.equal(truncatedPng.status, 1, truncatedPng.stdout);
+    assert.match(truncatedPng.stderr, /preview\.png: preview image must be a PNG file/);
+
+    rmSync(join(modDir, "preview.png"));
+    writeFileSync(join(modDir, "preview.webp"),
+      Buffer.from([0x52, 0x49, 0x46, 0x46, 4, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]));
+    const truncatedWebp = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
+      encoding: "utf8",
+    });
+    assert.equal(truncatedWebp.status, 1, truncatedWebp.stdout);
+    assert.match(truncatedWebp.stderr, /preview\.webp: preview image must be a WebP file/);
+
+    rmSync(join(modDir, "preview.webp"));
+    writeFileSync(join(modDir, "preview.png"), Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=",
+      "base64"));
     const signed = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
       encoding: "utf8",
     });
