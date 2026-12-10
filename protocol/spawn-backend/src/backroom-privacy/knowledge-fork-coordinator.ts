@@ -75,7 +75,7 @@ function validObjects(objects: readonly ForkObject[]): boolean {
   return true;
 }
 function sameScope(a: ForkScope, b: ForkScope): boolean {
-  return a.ownerId === b.ownerId && a.projectId === b.projectId;
+  return record(a) && record(b) && a.ownerId === b.ownerId && a.projectId === b.projectId;
 }
 type RefusalReason = Extract<ForkReply, {state:"refused"}>["reason"];
 function refused(reason: RefusalReason): ForkReply {
@@ -117,13 +117,17 @@ export async function coordinateKnowledgeFork(
   if (!opaque(recipient.ownerId) || !opaque(recipient.projectId) ||
       !opaque(original.releaseId) || !hex(original.manifestSha256)) return refused("invalid_selection");
   const result = await port.reserveOrRead(recipient, original);
+  if (!record(result)) return { state: "pending" };
   if (result.state === "refused") return hostRefusal(result.reason);
   if (result.state === "pending") return { state: "pending" };
   if (result.state === "ready") {
     if (result.active !== false || !opaque(result.childId) || !opaque(result.operationId)) throw Error("FORK_CHILD_INVALID");
     return { state: "ready", operationId: result.operationId, childId: result.childId, active: false };
   }
-  const r = structuredClone(result.reservation);
+  if (result.state !== "reserved" || !record(result.reservation) ||
+      !record(result.reservation.recipient)) return { state: "pending" };
+  let r: ForkReservation;
+  try { r = structuredClone(result.reservation); } catch { throw Error("FORK_RESERVATION_INVALID"); }
   if (!sameScope(r.recipient, recipient) || r.releaseId !== original.releaseId ||
       r.manifestSha256 !== original.manifestSha256) return refused("changed_request");
   if (!opaque(r.operationId) || !opaque(r.fence)) throw Error("FORK_RESERVATION_INVALID");
@@ -237,9 +241,15 @@ export function verifiedKnowledgeForkPort(codec: QualifiedReleaseCodec, host: Ve
       // The host must authenticate retained disclosure before replay; an expired
       // release can have an authorized historical receipt without a new admission.
       const old = await host.readOriginal(recipient, original);
+      if (!record(old)) return admissionPending;
       if (old.state !== 'absent') return old;
       const loaded = await host.readManifest(recipient, original);
-      if (loaded.state !== 'available') return loaded.state === 'pending' ? admissionPending : denied;
+      if (!record(loaded)) return admissionPending;
+      switch (loaded.state) {
+        case 'available': break;
+        case 'refused': return denied;
+        default: return admissionPending;
+      }
       const canonical = loaded.canonical;
       if (typeof canonical !== 'string' || canonical.length > 65536) return invalid;
       const wire = new TextEncoder().encode(canonical);
@@ -247,7 +257,7 @@ export function verifiedKnowledgeForkPort(codec: QualifiedReleaseCodec, host: Ve
       let release: ReleaseHeader;
       try { release = codec.decodeCanonicalKnowledgeReleaseSelection(canonical); }
       catch { return invalid; }
-      if (release.schemaVersion !== 'backrooms.knowledge.release-selection.v1' || release.authority !== 'context_only' || release.childState !== 'inactive' || release.releaseId !== original.releaseId || !sameScope(release.recipient, recipient) || !inWindow(release, host.now()) || !Array.isArray(release.selection) || release.selection.length < 1 || release.selection.length > 128) return invalid;
+      if (!record(release) || release.schemaVersion !== 'backrooms.knowledge.release-selection.v1' || release.authority !== 'context_only' || release.childState !== 'inactive' || release.releaseId !== original.releaseId || !sameScope(release.recipient, recipient) || !inWindow(release, host.now()) || !Array.isArray(release.selection) || release.selection.length < 1 || release.selection.length > 128) return invalid;
       const ids: string[] = [];
       for (let i = 0; i < release.selection.length; i++) {
         if (!Object.hasOwn(release.selection, i)) return invalid;
@@ -257,14 +267,24 @@ export function verifiedKnowledgeForkPort(codec: QualifiedReleaseCodec, host: Ve
         ids.push(item.selectionId);
       }
       const first = await host.authorize(recipient, original, canonical);
-      if (first.state !== 'current') return first.state === 'pending' ? admissionPending : denied;
+      if (!record(first)) return admissionPending;
+      switch (first.state) {
+        case 'current': break;
+        case 'refused': return denied;
+        default: return admissionPending;
+      }
       if (!opaque(first.fence)) return invalid;
       const fence = first.fence;
       const objects: ForkObject[] = [];
       let total = 0;
       for (const selectionId of ids) {
         const object = await host.readObject(recipient, original, selectionId, fence);
-        if (object.state !== 'available') return object.state === 'pending' ? admissionPending : denied;
+        if (!record(object)) return admissionPending;
+        switch (object.state) {
+          case 'available': break;
+          case 'refused': return denied;
+          default: return admissionPending;
+        }
         if (!(object.bytes instanceof Uint8Array) || object.bytes.byteLength > MAX_FORK_OBJECT_BYTES || total + object.bytes.byteLength > MAX_FORK_TOTAL_BYTES) return invalid;
         const bytes = new Uint8Array(object.bytes);
         const size = bytes.length;
@@ -281,13 +301,24 @@ export function verifiedKnowledgeForkPort(codec: QualifiedReleaseCodec, host: Ve
         } catch { return invalid; }
       }
       const last = await host.authorize(recipient, original, canonical);
-      if (last.state !== 'current') return last.state === 'pending' ? admissionPending : denied;
+      if (!record(last)) return admissionPending;
+      switch (last.state) {
+        case 'current': break;
+        case 'refused': return denied;
+        default: return admissionPending;
+      }
       if (last.fence !== fence || !inWindow(release, host.now())) return admissionPending;
       const result = await host.reserveVerified(recipient, original, canonical, fence, Object.freeze(objects));
       // A newly returned reservation cannot silently replace verified pins.
       // The native transaction is responsible for preventing the bad allocation;
       // this guard refuses to stage any bytes on a mismatched returned reservation.
-      if (result.state === 'reserved' && (!sameScope(result.reservation.recipient, recipient) || result.reservation.releaseId !== original.releaseId || result.reservation.manifestSha256 !== original.manifestSha256 || !sameObjects(result.reservation.objects, objects))) return { state: 'pending' };
+      if (!record(result)) return admissionPending;
+      if (result.state === 'reserved') {
+        const { reservation } = result;
+        if (!record(reservation) || !sameScope(reservation.recipient, recipient) ||
+            reservation.releaseId !== original.releaseId || reservation.manifestSha256 !== original.manifestSha256 ||
+            !sameObjects(reservation.objects, objects)) return admissionPending;
+      }
       return result;
     },
     readSelected: (r, o) => host.readSelected(r, o),

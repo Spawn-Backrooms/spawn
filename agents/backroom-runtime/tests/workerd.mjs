@@ -72,6 +72,8 @@ const references = new Set();
 let upgradeEvidence;
 let externalRequests = 0;
 const start = () => new Miniflare(convertV4MiniflareOptions({
+  // Synthetic qualification uses placeholder metadata without contacting Cloudflare.
+  cf: false,
   log: new Log(LogLevel.ERROR), resourcePersistencePath: persist,
   workers: [{
     name: 'fixture', modules: deployment.modules, modulesRoot: path.dirname(deployment.scriptPath),
@@ -157,6 +159,30 @@ try {
     await post('/conflicting-dispatch', { ref: binding.binding_ref }, 409);
     await post('/read', { ref: binding.binding_ref, submissionId: 'sub_foreign' }, 409);
   });
+  await check('an accepted work preference reaches the user task and its grant is checked after restart', async () => {
+    const binding = await post('/configure-preference', { name: 'preference' });
+    const ref = binding.binding_ref;
+    references.add(ref);
+    const first = await send(ref);
+    assert.equal((await read(ref, first)).text, 'native conformance complete');
+    const before = await snapshot(ref);
+    assert.equal(before.gateway.length, 1);
+    const wire = JSON.parse(before.gateway[0].input.request.wire_text);
+    const users = wire.messages.filter(message => message.role === 'user');
+    assert.equal(users.length, 1);
+    assert.deepEqual(JSON.parse(users[0].content), {
+      task: binding.message, work_preference: { kind: 'preference', authority: 'context_only', text: 'Prefer a written handoff.' },
+    });
+    assert.ok(!JSON.stringify([wire.tools, ...wire.messages.filter(m => m.role !== 'user')]).includes('Prefer a written handoff.'));
+    await runtime.dispose();
+    runtime = start();
+    await runtime.ready;
+    assert.equal((await send(ref)).submissionId, first.submissionId);
+    await post('/revoke-preference', { ref });
+    await post('/send', { ref }, 409);
+    await post('/read', { ref, submissionId: first.submissionId }, 409);
+    assert.deepEqual((await snapshot(ref)).gateway, before.gateway);
+  });
   await check('lost admission acknowledgment across separate durable objects', async () => {
     const binding = await configure('lost_ack');
     await post('/send', { ref: binding.binding_ref }, 409);
@@ -189,6 +215,21 @@ try {
       }
     });
   }
+  await check('a tool call id reused by a later turn summarizes the later text', async () => {
+    const binding = await configure('reused_call_id');
+    const receipt = await send(binding.binding_ref);
+    assert.equal((await read(binding.binding_ref, receipt)).text, 'native conformance complete');
+    const state = await snapshot(binding.binding_ref);
+    const roots = state.effects.map(effect => JSON.parse(effect.request.wire_text))
+      .filter(wire => wire.messages.at(-1)?.role === 'tool');
+    assert.equal(roots.length, 2);
+    const results = roots.map(wire => JSON.parse(wire.messages.at(-1).content).text);
+    assert.deepEqual(results, ['summary of the first text', 'summary of the second text']);
+    const summaries = state.effects.filter(effect => effect.request.call_site.includes('/summary:0/'))
+      .map(effect => JSON.parse(effect.request.wire_text).messages.filter(message => message.role === 'user')
+        .map(message => message.content));
+    assert.deepEqual(summaries, [['first reused text'], ['second reused text']]);
+  });
   for (const scenario of ['tool_wrong_operation', 'tool_wrong_evidence']) {
     await check(`${scenario} cannot checkpoint foreign output or expose it to a model`, async () => {
       const binding = await configure(scenario);

@@ -12,6 +12,10 @@ A coordinator retains an agenda, question and assignment. Separate source/target
 - External self funding means no platform charge for the producing leg, not proof of actual external cost. Native modes require separate approved budget authority; wire carries a reference, never a balance or spendable allowance. Only the native ledger can reserve, settle and reconcile.
 - Native adapter must persist originals/outbox with causal state, check current permission before fresh effects, dedupe replay by scoped original key + exact envelope hash, and reconcile unknown outcomes. The test store is in-memory, sequential, synthetic and **not** a native implementation; no concurrency, actual privacy boundary, provider billing or transport outage was exercised. Test storage and checker are not production attestations.
 
+### Retained Git paths
+
+Fresh Git-source admission and capture reject Windows reserved device names, forbidden filename characters and case-colliding selected paths. `parseRetainedEnvelope` validates stored v1 envelopes with the original case-sensitive path grammar so previously accepted records remain readable under current authority. Retained snapshot reads, consent reads and revocation, exact transport replays and receipt recovery preserve the original paths, bytes and digest inputs. They do not normalize or rename files, create a new grant, or permit filesystem materialization. A replay must match an existing stored original; a new append, receive, consent or capture still passes the stricter portable-path validation.
+
 ### Conversation and review
 
 Either party can clarify a pending request. Its recipient can accept or decline, and its requester can cancel. The synthetic profile allows one active specialist and three distinct specialist requests in total per parent. Replaying the same request consumes no further slot. Decline, cancellation, withdrawal or delivery of the accepted specialist’s candidate releases the active slot. The receiving room reviews the returned evidence separately.
@@ -25,3 +29,5 @@ From the public repository root, run `cd protocol && npm ci --ignore-scripts && 
 ## Native handoff
 
 Keep existing collaboration v1 contracts, room delegation, native assignment authority, private disclosure policy, accounting and artifact validation unchanged. Port reviewed code into the canonical private source/export manifest. Next: mounted two-project + same-owner/different-room tests with durable inbox/outbox and exact independent read grants; qualified private disclosure; actual specialist capability admission; host and checker adapters. Use #62/#63 for separate official checker qualification and #50 for original-effect invariants. No live compute, funding, upstream submission or public result is authorized by this change.
+
+The [detached execution receipt example](../verification/execution/README.md) verifies one candidate and stage with either a RISC Zero native composite receipt or an OpenVM native application proof. The receiving host selects the profile and checks the existing canonical delivery envelope, stage, input bytes and selected artifact against that proof.

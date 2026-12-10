@@ -636,6 +636,29 @@ it.each([
       }),
     ).rejects.toThrow("BULL_PEER_RETURN_DENIED");
     canRead = true;
+    // The adapter may return a fresh snapshot or reuse a cached object.
+    // Neither can change the selected reviewed payment while bytes are read.
+    for (const shared of [false, true]) {
+      const original = child.read(id)!;
+      let reads = 0;
+      const readChanged: typeof readOrder = async () => {
+        reads++;
+        return shared ? original : reads === 1 ? original : {
+          ...original,
+          review: { ...original.review!, receipt_id: "different-review" },
+        };
+      };
+      await expect(receive(id, readChanged, async () => {
+        if (shared) original.review!.receipt_id = "different-review";
+        return selected();
+      })).rejects.toThrow("BULL_PEER_ORIGINAL_REQUIRED");
+      expect(reads).toBe(2);
+      expect(parentSql.db.prepare("SELECT applied,artifact,receipt FROM stage").get()).toEqual({
+        applied: 0, artifact: null, receipt: null,
+      });
+      expect(parentSql.db.prepare("SELECT receipt FROM bull_peer_commissions").get()).toEqual({ receipt: null });
+      expect(parentSql.db.prepare("SELECT disposition FROM holds").get()).toEqual({ disposition: "held" });
+    }
     parentSql.exec("UPDATE stage SET revision=4");
     await expect(receive(id, readOrder, selected)).rejects.toThrow(
       "BULL_PEER_STAGE_CHANGED",
@@ -687,4 +710,159 @@ it.each([
     childSql.db.close();
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+it("reports a corrupt stored peer request as BULL_PEER_REQUEST_CORRUPT", async () => {
+  const sql = new TestSql();
+  const parent = new BullPeerCommissions(
+    sql,
+    (fn) => sql.transaction(fn),
+    {} as never,
+    () => 1800000000000,
+  );
+  sql.db
+    .prepare(
+      "INSERT INTO bull_peer_commissions(source_project,source_room,parent_order,stage,revision,child,digest,request,receipt) VALUES(?,?,?,?,?,?,?,?,?)",
+    )
+    .run("project-buyer", "room-buyer", "parent-order", "review-edit", 3, "child-1", hash("digest"), "{broken", null);
+  await expect(
+    parent.releaseInput("child-1", {} as never, async () => null, async () => new Uint8Array()),
+  ).rejects.toThrow(
+    expect.objectContaining({ code: "BULL_PEER_REQUEST_CORRUPT", status: 500 }),
+  );
+});
+
+it("reports a corrupt stored peer receipt as BULL_PEER_RECEIPT_CORRUPT", async () => {
+  const sql = new TestSql();
+  const parent = new BullPeerCommissions(
+    sql,
+    (fn) => sql.transaction(fn),
+    {} as never,
+    () => 1800000000000,
+  );
+  const request = {
+    parent_order_id: "parent-order",
+    stage_id: "review-edit",
+    stage_revision: 3,
+    buyer: { project_id: "project-buyer", installation_id: "buyer", room_id: "room-buyer" },
+    provider: { project_id: "project-provider", installation_id: "seller", room_id: "room-provider" },
+    selected_input: {
+      artifact_id: "artifact-1",
+      revision: 1,
+      content_hash: hash("content"),
+      export_grant_id: "grant-1",
+      export_grant_epoch: 4,
+      license_hash: hash("license"),
+      classification: "private",
+    },
+    service_revision: hash("service revision"),
+    max_micro_usdc: "25000000",
+  };
+  sql.db
+    .prepare(
+      "INSERT INTO bull_peer_commissions(source_project,source_room,parent_order,stage,revision,child,digest,request,receipt) VALUES(?,?,?,?,?,?,?,?,?)",
+    )
+    .run("project-buyer", "room-buyer", "parent-order", "review-edit", 3, "child-1", hash("digest"), JSON.stringify(request), "{broken");
+  await expect(
+    parent.receive("child-1", async () => null, async () => new Uint8Array()),
+  ).rejects.toThrow(
+    expect.objectContaining({ code: "BULL_PEER_RECEIPT_CORRUPT", status: 500 }),
+  );
+});
+
+it("reports a stored empty peer receipt as BULL_PEER_RECEIPT_CORRUPT before a child lookup", async () => {
+  const sql = new TestSql();
+  const parent = new BullPeerCommissions(
+    sql,
+    (fn) => sql.transaction(fn),
+    {} as never,
+    () => 1800000000000,
+  );
+  const request = {
+    parent_order_id: "parent-order",
+    stage_id: "review-edit",
+    stage_revision: 3,
+    buyer: { project_id: "project-buyer", installation_id: "buyer", room_id: "room-buyer" },
+    provider: { project_id: "project-provider", installation_id: "seller", room_id: "room-provider" },
+    selected_input: {
+      artifact_id: "artifact-1",
+      revision: 1,
+      content_hash: hash("content"),
+      export_grant_id: "grant-1",
+      export_grant_epoch: 4,
+      license_hash: hash("license"),
+      classification: "private",
+    },
+    service_revision: hash("service revision"),
+    max_micro_usdc: "25000000",
+  };
+  sql.db
+    .prepare(
+      "INSERT INTO bull_peer_commissions(source_project,source_room,parent_order,stage,revision,child,digest,request,receipt) VALUES(?,?,?,?,?,?,?,?,?)",
+    )
+    .run("project-buyer", "room-buyer", "parent-order", "review-edit", 3, "child-1", hash("digest"), JSON.stringify(request), "");
+  let lookedUp = false;
+  await expect(
+    parent.receive("child-1", async () => { lookedUp = true; return null; }, async () => new Uint8Array()),
+  ).rejects.toThrow(
+    expect.objectContaining({ code: "BULL_PEER_RECEIPT_CORRUPT", status: 500 }),
+  );
+  expect(lookedUp).toBe(false);
+});
+
+it("reports a receipt corrupted to empty between read and commit as BULL_PEER_RECEIPT_CORRUPT without applying the stage", async () => {
+  const sql = new TestSql();
+  let applied = false;
+  const parent = new BullPeerCommissions(
+    sql,
+    (fn) => sql.transaction(fn),
+    {
+      canReconcileUnreviewedRelease: () => true,
+      applyUnreviewedRelease: () => { applied = true; return true; },
+    } as never,
+    () => 1800000000000,
+  );
+  const request = {
+    parent_order_id: "parent-order",
+    stage_id: "review-edit",
+    stage_revision: 3,
+    buyer: { project_id: "project-buyer", installation_id: "buyer", room_id: "room-buyer" },
+    provider: { project_id: "project-provider", installation_id: "seller", room_id: "room-provider" },
+    selected_input: {
+      artifact_id: "artifact-1",
+      revision: 1,
+      content_hash: hash("content"),
+      export_grant_id: "grant-1",
+      export_grant_epoch: 4,
+      license_hash: hash("license"),
+      classification: "private",
+    },
+    service_revision: hash("service revision"),
+    max_micro_usdc: "25000000",
+  };
+  const terms = {
+    order_id: "child-1",
+    peer_request_digest: hash(request),
+  };
+  sql.db
+    .prepare(
+      "INSERT INTO bull_peer_commissions(source_project,source_room,parent_order,stage,revision,child,digest,request,receipt) VALUES(?,?,?,?,?,?,?,?,?)",
+    )
+    .run("project-buyer", "room-buyer", "parent-order", "review-edit", 3, "child-1", hash(terms), JSON.stringify(request), null);
+  const order = {
+    terms,
+    order_digest: hash(terms),
+    status: "released_unreviewed",
+    terminal: { kind: "release", amount_micro: "25000000", transaction_hash: "0x" + "f".repeat(64) },
+    observed_settlement: { review_chronology: "unproven" },
+  };
+  await expect(
+    parent.receive("child-1", async () => {
+      sql.db.prepare("UPDATE bull_peer_commissions SET receipt='' WHERE child=?").run("child-1");
+      return order as never;
+    }, async () => new Uint8Array()),
+  ).rejects.toThrow(
+    expect.objectContaining({ code: "BULL_PEER_RECEIPT_CORRUPT", status: 500 }),
+  );
+  expect(applied).toBe(false);
 });

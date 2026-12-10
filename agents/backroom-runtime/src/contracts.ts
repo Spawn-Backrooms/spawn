@@ -28,6 +28,16 @@ function isRealCalendarTimestamp(value: string): boolean {
   );
 }
 
+const preferenceHash = v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/));
+export const workPreferenceSchema = v.strictObject({
+  version: v.literal('spawn.accepted-work-preference.v1'), selectionId: identifier, releaseId: identifier, operationId: identifier,
+  manifestSha256: preferenceHash, revisionBindingDigest: preferenceHash, objectSha256: preferenceHash,
+  source: v.strictObject({ ownerId: identifier, projectId: identifier, roomId: preferenceHash }),
+  recipient: v.strictObject({ ownerId: identifier, projectId: identifier, audienceId: identifier }), childId: identifier,
+  acceptedRevision: preferenceHash, reviewReceipt: preferenceHash, acceptanceReceipt: preferenceHash, authorityReceipt: preferenceHash,
+});
+export type AcceptedWorkPreference = v.InferOutput<typeof workPreferenceSchema>;
+
 export const bindingSchema = v.strictObject({
   version: v.literal('spawn.native-runtime-binding.v1'),
   binding_ref: identifier,
@@ -48,6 +58,7 @@ export const bindingSchema = v.strictObject({
   max_output_tokens: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(2048)),
   deadline_ms: time,
   message: v.pipe(v.string(), v.minLength(1), v.maxLength(32_768)),
+  work_preference: v.optional(workPreferenceSchema),
 });
 export type NativeWorkBinding = v.InferOutput<typeof bindingSchema>;
 
@@ -134,11 +145,32 @@ export interface NativeAuthority {
   resolveConversation(conversationId: string): Promise<unknown>;
   executeModel(request: NativeModelRequest): Promise<unknown>;
   executeTool(request: NativeToolRequest): Promise<unknown>;
+  /** Each preference method must preserve its ordinary operation's grants and original identity.
+   * Prepare atomically pins this exact binding/pin per work command, checks current recipient acceptance,
+   * disclosure destination, retrieval purpose, epoch, correction and expiry before releasing the UTF-8 text.
+   * Re-check those permissions at each effect or disclosure, including retries. An installed host that
+   * cannot fence an effect must refuse it. Previously accepted plaintext is not a new grant. */
+  preparePreferenceDispatch?(intent: NativeDispatchIntent, pin: AcceptedWorkPreference): Promise<string>;
+  executePreferenceModel?(request: NativeModelRequest, pin: AcceptedWorkPreference): Promise<unknown>;
+  executePreferenceTool?(request: NativeToolRequest, pin: AcceptedWorkPreference): Promise<unknown>;
+  readPreferenceAdmission?(intent: NativeDispatchIntent, pin: AcceptedWorkPreference): Promise<unknown>;
   stop(bindingRef: string): Promise<void>;
 }
 
 export function requireCondition(value: unknown, code: string): asserts value {
   if (!value) throw new Error(code);
+}
+
+export function nativeConversationError(value: unknown, fallbackCode: string): Error {
+  try {
+    if (value instanceof Error) {
+      const message = value.message;
+      if (typeof message === 'string' && message.startsWith('NATIVE_')) return value;
+    }
+  } catch {
+    // Error inspection can itself throw when the conversation provider supplies the value.
+  }
+  return new Error(fallbackCode);
 }
 
 export function interruptible<T>(
@@ -160,6 +192,7 @@ export function interruptible<T>(
   }
   return new Promise((resolve, reject) => {
     let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const finish = (complete: () => void) => {
       if (settled) return;
       settled = true;
@@ -168,11 +201,25 @@ export function interruptible<T>(
       complete();
     };
     const abort = () => finish(() => reject(new Error(codes.aborted)));
-    const timer = setTimeout(
-      () => finish(() => reject(new Error(codes.deadlineExceeded))),
-      Math.min(60_000, Math.max(0, deadline - Date.now())),
-    );
+    // Deadlines can be minutes out, so cap each timer arm at 60s and re-arm
+    // instead of rejecting when the first arm fires before the deadline.
+    const arm = () => {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        finish(() => reject(new Error(codes.deadlineExceeded)));
+        return;
+      }
+      timer = setTimeout(arm, Math.min(60_000, remaining));
+    };
+    arm();
     signal?.addEventListener('abort', abort, { once: true });
+    // arm() can settle synchronously when the deadline passes between the
+    // deadline pre-check and its own clock read; finish() then ran before this
+    // listener existed, so its cleanup missed it. Remove it here instead.
+    if (settled) {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+    }
     pending.then(
       value => finish(() => resolve(value)),
       error => finish(() => reject(error)),
@@ -215,6 +262,9 @@ export function canonicalJson(input: unknown): string {
 }
 
 export async function sha256(text: string): Promise<string> {
+  // TextEncoder replaces lone surrogates with U+FFFD, so distinct strings
+  // would hash alike; refuse text that has no UTF-8 encoding.
+  requireCondition(typeof text === 'string' && text.isWellFormed(), 'NATIVE_HASH_TEXT_INVALID');
   const bytes = new TextEncoder().encode(text);
   return 'sha256:' + Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
     byte => byte.toString(16).padStart(2, '0')).join('');
@@ -240,10 +290,45 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null;
 }
 
+function snapshotOwnDataObject(value: unknown): Record<string, unknown> {
+  let ownKeys: Array<string | symbol>;
+  try {
+    requireCondition(isPlainObject(value), 'NATIVE_BINDING_INVALID');
+    ownKeys = Reflect.ownKeys(value);
+  } catch (error) {
+    if (error instanceof Error && error.message === 'NATIVE_BINDING_INVALID') throw error;
+    throw new Error('NATIVE_BINDING_INVALID');
+  }
+  const copy: Record<string, unknown> = Object.create(null);
+  for (const key of ownKeys) {
+    let desc: PropertyDescriptor | undefined;
+    try {
+      desc = Object.getOwnPropertyDescriptor(value, key);
+    } catch {
+      throw new Error('NATIVE_BINDING_INVALID');
+    }
+    // Workers RPC adds a non-enumerable disposer to every object it returns.
+    if (key === Symbol.dispose && desc?.enumerable === false) continue;
+    requireCondition(typeof key === 'string', 'NATIVE_BINDING_INVALID');
+    requireCondition(desc !== undefined && desc.enumerable && 'value' in desc, 'NATIVE_BINDING_INVALID');
+    copy[key] = desc.value;
+  }
+  return copy;
+}
+
 export function parseBinding(raw: unknown, bindingRef?: string): NativeWorkBinding {
-  // valibot reads inherited fields, so a binding must be a plain object of its own fields.
-  requireCondition(isPlainObject(raw), 'NATIVE_BINDING_INVALID');
-  const binding = v.parse(bindingSchema, raw);
+  // valibot reads inherited fields and getters, so snapshot own enumerable data descriptors
+  // into null-prototype objects before schema validation, matching parseResearchBinding.
+  const ownBinding = snapshotOwnDataObject(raw);
+  if (Object.prototype.hasOwnProperty.call(ownBinding, 'work_preference') && ownBinding.work_preference !== undefined) {
+    const ownPref = snapshotOwnDataObject(ownBinding.work_preference);
+    requireCondition(Object.prototype.hasOwnProperty.call(ownPref, 'source'), 'NATIVE_BINDING_INVALID');
+    requireCondition(Object.prototype.hasOwnProperty.call(ownPref, 'recipient'), 'NATIVE_BINDING_INVALID');
+    ownPref.source = snapshotOwnDataObject(ownPref.source);
+    ownPref.recipient = snapshotOwnDataObject(ownPref.recipient);
+    ownBinding.work_preference = ownPref;
+  }
+  const binding = v.parse(bindingSchema, ownBinding);
   requireCondition(bindingRef === undefined || binding.binding_ref === bindingRef, 'NATIVE_BINDING_MISMATCH');
   return binding;
 }

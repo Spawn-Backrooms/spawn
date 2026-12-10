@@ -336,6 +336,34 @@ describe("funded Bull order through the scoped conversation router", () => {
     },
   );
 
+  it("refuses a malformed funding or settlement hash with a typed error and accepts mixed-case hex", async () => {
+    const input = draft(),
+      order = await reserve(input),
+      id = order.terms.order_id;
+    expect(() => journal.bindFundingTransaction(id, "not-a-hash")).toThrow(
+      "INVALID_EXTERNAL_REQUEST",
+    );
+    expect(() => journal.bindFundingTransaction(id, "0x123")).toThrow(
+      "INVALID_EXTERNAL_REQUEST",
+    );
+    expect(() => journal.planSettlement(id, "release", "not-a-hash")).toThrow(
+      "INVALID_EXTERNAL_REQUEST",
+    );
+    // Hex case carries no meaning: a checksummed hash binds and is stored lowercase.
+    journal.bindFundingTransaction(id, "0x" + "A".repeat(64));
+    expect(journal.read(id)?.funding_tx).toBe(fundingTx);
+    await journal.confirmFunding(id, async () => lock);
+    await journal.admitWork(
+      id,
+      async () => lock,
+      () => id,
+    );
+    journal.recordDelivery(id, delivery);
+    journal.recordReview(id, review(order));
+    const intent = journal.planSettlement(id, "release", "0x" + "E".repeat(64));
+    expect(intent.settlement_intent?.transaction_hash).toBe(releaseTx);
+  });
+
   it("recovers a single original from a lost funding reply through delivery, review and release", async () => {
     const input = draft(),
       original = await reserve(input),
@@ -727,4 +755,48 @@ describe("funded Bull order through the scoped conversation router", () => {
       expect.objectContaining({ code: "BULL_ORDER_CORRUPT", status: 500 }),
     );
   });
+  it("reports a valid-JSON wrong-shape stored order as BULL_ORDER_CORRUPT", async () => {
+    const order = await reserve(),
+      id = order.terms.order_id;
+    for (const body of ["null", '"x"', "42", "true", "[]"]) {
+      sql.db
+        .prepare("UPDATE bull_funded_orders SET body=? WHERE order_id=?")
+        .run(body, id);
+      expect(() => journal.read(id)).toThrow(
+        expect.objectContaining({ code: "BULL_ORDER_CORRUPT", status: 500 }),
+      );
+    }
+  });
+
+  it("reports a valid-JSON object-shaped wrong stored order as BULL_ORDER_CORRUPT", async () => {
+    const order = await reserve(),
+      id = order.terms.order_id;
+    // decode() alone cannot catch these: they parse as objects, so without
+    // the terms-shape check read() returned the husk and the Bull
+    // settlement/attestation paths crashed with a raw TypeError on
+    // order.terms.* instead of failing closed.
+    for (const body of ["{}", '{"terms":null}', '{"terms":[]}']) {
+      sql.db
+        .prepare("UPDATE bull_funded_orders SET body=? WHERE order_id=?")
+        .run(body, id);
+      expect(() => journal.read(id)).toThrow(
+        expect.objectContaining({ code: "BULL_ORDER_CORRUPT", status: 500 }),
+      );
+    }
+  });
+
+  it("reports a valid-JSON wrong-shape stored work receipt as BULL_ORDER_CORRUPT", async () => {
+    const order = await funded(),
+      id = order.terms.order_id;
+    journal.recordDelivery(id, delivery);
+    for (const body of ["null", '"x"', "42", "true", "[]"]) {
+      sql.db
+        .prepare("UPDATE bull_order_work_receipts SET body=? WHERE order_id=?")
+        .run(body, id);
+      expect(() => journal.workHistory(id)).toThrow(
+        expect.objectContaining({ code: "BULL_ORDER_CORRUPT", status: 500 }),
+      );
+    }
+  });
+
 });

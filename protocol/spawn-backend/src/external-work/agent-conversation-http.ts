@@ -13,7 +13,7 @@ import {
   type BullOrder,
 } from "./bull-funded-order";
 import { routeBullServices, type BullServicePorts } from "./bull-service-http";
-import { boundedBytes } from "./request-body";
+import { boundedBytes, isJsonMediaType } from "./request-body";
 import type { ExternalPrincipal } from "./contracts";
 import {
   AgentConversationStore,
@@ -26,11 +26,24 @@ import {
   type DirectoryBackroom,
 } from "./agent-conversations";
 
+function parseInput<T>(schema: z.ZodType<T>, value: unknown): T {
+  const parsed = schema.safeParse(value);
+  assert(parsed.success, "INVALID_EXTERNAL_REQUEST", 422);
+  return parsed.data;
+}
+
 export async function routeAgentConversations(
   request: Request,
   ports: {
     enabled: boolean;
     bullServices?: BullServicePorts;
+    /** Hosted callers must supply the singleton provider-egress transport. */
+    bullProviderFetch?: typeof fetch;
+    /** Resolve a room-bound transport using the current authenticated principal and
+     * retained original draft. This resolver must not perform provider requests. */
+    bullPlannerFetch?(principal: ExternalPrincipal, original: Readonly<{
+      conversationId: string; draftId: string; terms: string;
+    }>): Promise<typeof fetch>;
     store: AgentConversationStore;
     authorize(
       scope: "conversations:read" | "conversations:write",
@@ -125,17 +138,21 @@ export async function routeAgentConversations(
     await fresh();
     data = listConversationTargets();
   } else if (request.method === "GET" && path === "/conversations") {
-    const cursor = z
-      .string()
-      .regex(/^[A-Za-z0-9_-]{1,128}$/)
-      .optional()
-      .parse(url.searchParams.get("cursor") ?? undefined);
     assert(
-      [...url.searchParams.keys()].every((key) => key === "cursor"),
+      [...url.searchParams.keys()].every((key) => key === "cursor") &&
+        url.searchParams.getAll("cursor").length <= 1,
       "INVALID_EXTERNAL_REQUEST",
       422,
     );
+    const cursor = parseInput(
+      z
+        .string()
+        .regex(/^[A-Za-z0-9_-]{1,128}$/)
+        .optional(),
+      url.searchParams.get("cursor") ?? undefined,
+    );
     data = ports.store.list(await actorFor(await fresh()), cursor);
+    await fresh();
   } else if (request.method === "GET" && path.endsWith("/bull-order")) {
     const id = /^\/conversations\/([A-Za-z0-9_-]{1,128})\/bull-order$/.exec(
       path,
@@ -182,7 +199,7 @@ export async function routeAgentConversations(
   } else {
     assert(request.method === "POST" && !url.search, "METHOD_NOT_ALLOWED", 405);
     assert(
-      request.headers.get("content-type")?.split(";")[0] === "application/json",
+      isJsonMediaType(request.headers.get("content-type")),
       "JSON_REQUIRED",
       415,
     );
@@ -199,7 +216,7 @@ export async function routeAgentConversations(
     }
     const actor = await actorFor(initial);
     if (path === "/conversations") {
-      const input = conversationOpenSchema.parse(raw);
+      const input = parseInput(conversationOpenSchema, raw);
       const directory =
         input.target.kind === "backroom"
           ? await ports.directory().catch(() => [])
@@ -223,7 +240,7 @@ export async function routeAgentConversations(
         path,
       )?.[1];
       assert(id, "NOT_FOUND", 404);
-      const input = conversationMessageSchema.parse(raw);
+      const input = parseInput(conversationMessageSchema, raw);
       assert(input.conversation_id === id, "CONVERSATION_CHANGED", 409);
       await fresh();
       data = ports.store.send(actor, input);
@@ -232,7 +249,7 @@ export async function routeAgentConversations(
         path,
       )?.[1];
       assert(id, "NOT_FOUND", 404);
-      const input = conversationAgreeSchema.parse(raw);
+      const input = parseInput(conversationAgreeSchema, raw);
       assert(input.conversation_id === id, "CONVERSATION_CHANGED", 409);
       await fresh();
       data = ports.store.agree(actor, input);
@@ -251,9 +268,9 @@ export async function routeAgentConversations(
         403,
       );
       const observation = path.endsWith("/bull-observation")
-        ? bullHireObservationInput.parse(raw)
+        ? parseInput(bullHireObservationInput, raw)
         : null;
-      const input = observation ?? bullHireInput.parse(raw);
+      const input = observation ?? parseInput(bullHireInput, raw);
       assert(input.conversation_id === id, "CONVERSATION_CHANGED", 409);
       await fresh();
       const current = () =>
@@ -263,9 +280,20 @@ export async function routeAgentConversations(
           input,
         );
       const plan = current();
-      data = observation
-        ? await readBullHireObservation(plan, observation.agreement_id)
-        : await readBullHireQuote(plan);
+      if (observation) {
+        data = await readBullHireObservation(plan, observation.agreement_id, ports.bullProviderFetch);
+      } else {
+        const transport = ports.bullPlannerFetch
+          ? await ports.bullPlannerFetch(await fresh(), {
+              conversationId: id, draftId: input.draft_id, terms: plan.request.terms,
+            })
+          : ports.bullProviderFetch;
+        // Resolving the canonical room may be asynchronous. Recheck both authority
+        // and the exact original before allowing any unsigned provider request.
+        await fresh();
+        assert(current().request.terms === plan.request.terms, "CONVERSATION_TRANSCRIPT_CHANGED", 409);
+        data = await readBullHireQuote(plan, transport);
+      }
       await fresh();
       assert(
         current().request.terms === plan.request.terms,
@@ -287,7 +315,7 @@ export async function routeAgentConversations(
         "EXTERNAL_SCOPE_REQUIRED",
         403,
       );
-      const input = bullFundingInput.parse(raw);
+      const input = parseInput(bullFundingInput, raw);
       assert(input.conversation_id === id, "CONVERSATION_CHANGED", 409);
       const prepare = () => {
         const conversation = ports.store.read(actor, id);
@@ -365,7 +393,7 @@ export async function routeAgentConversations(
           path,
         )?.[1];
       assert(id, "NOT_FOUND", 404);
-      const input = conversationDraftSchema.parse(raw);
+      const input = parseInput(conversationDraftSchema, raw);
       assert(input.conversation_id === id, "CONVERSATION_CHANGED", 409);
       await fresh();
       data = ports.store.draft(actor, input);

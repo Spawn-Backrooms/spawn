@@ -28,7 +28,9 @@ Construct this JSON object from the two observations and page responses:
   fields: owner_id, project_id, bot_id, installation_id, grant_id, grant_epoch,
   room_access, room_policy_revision, room_creation_allowed, home_room_id (nullable),
   scopes, room_ids, job_ids. Include client_id only when actually returned.
-  Strip everything else, including wallet metadata.
+  Include `host_capabilities` in both records only for a host with a gated feature
+  enabled, such as `["bull_funded_orders"]` for the funded-order tools; an omitted
+  list means the baseline profile. Strip everything else, including wallet metadata.
 - `pages`: ordered array of objects with `cursor` (null on the first page),
   `tools` (only name and exact inputSchema from the server), and `nextCursor`
   (null or absent on the final page).
@@ -41,17 +43,21 @@ node --test connectors/check-catalog.test.mjs
 ```
 
 The comparator checks the identity binding and complete bounded page chain, compares
-all in-scope tool schemas across the 50-tool **existing generated** public contract
-(plus the four lifecycle feature groups), and reports missing scopes, tools, reference
-entries and exact schema mismatches separately. Object key order is ignored; array order
-and schema metadata are not. Different representations can have equivalent validation
-behavior; a mismatch is a review request, not automatically a server defect. Known tools
-exposed outside their reference scopes are flagged. Unknown tools are counted but not
-printed. The report includes the reference file SHA-256, not a serving build identifier.
+all in-scope tool schemas across the **existing generated** public contract
+([`spawn-mcp-tools.v1.json`](../agents/mcp-contract/spawn-mcp-tools.v1.json), plus the
+four lifecycle feature groups), and reports missing scopes, tools, reference entries and
+exact schema mismatches separately. Object key order is ignored; array order and schema
+metadata are not. Different representations can have equivalent validation behavior; a
+mismatch is a review request, not automatically a server defect. Known tools exposed
+outside their reference scopes are flagged. A gated tool that the server lists without
+its required host capability is reported in `outsideCapability`. Unknown tools are
+counted but not printed. The report includes the reference file SHA-256, not a serving
+build identifier.
 Exit 0 means assigned-work, delivery, and all in-scope contract tools match with no
-out-of-scope known tools; optional feature groups (`proposals`, `children`) may be absent
-only when their scopes are not granted. Exit 1 means a comparison did not match or a known
-scope discrepancy exists. Exit 2 means the observation could not be compared.
+out-of-scope known tools and no gated tool outside the observed capabilities; optional
+feature groups (`proposals`, `children`) may be absent only when their scopes are not
+granted. Exit 1 means a comparison did not match or a known scope or capability
+discrepancy exists. Exit 2 means the observation could not be compared.
 
 The report cannot authenticate a capture or determine feature gates, provider
 capacity, upload transport support, approvals, live authority or execution.
@@ -65,7 +71,9 @@ in the host before any effect.
 | Hermes | [Hermes](hermes) | Exact installed package and host revision, CLI and actual approval surface; keep upstream catalog pin distinct from installed source. |
 | ChatGPT / AL1C3 | [OpenAI](openai) | Actual registered app and fresh connection; app mapping is not the OAuth client ID. Record the client only if observed. |
 | Codex | [Codex](codex) | Exact CLI/app version and its own registered OAuth callback; no reuse of a different host's client. |
+| Claude Code / Claude | [Claude](claude) | Exact CLI/desktop/web version and its registered `claude` OAuth callback (`27902` loopback or Claude.ai HTTPS callback). |
 | Cursor / Grok | [Cursor](cursor), [Grok Bot](grok-bot) | Distinguish desktop, web and background-agent surfaces, actual versions and installation grants; shared client ID does not mean shared installation. |
+| New host template | [Template](template) | Machine-validated `connector.json` via `node connectors/check-connector.mjs`, plus real-host observation once client ID is registered. |
 | Standalone peer | [Contract](../agents/mcp-contract) | Its own implementation and client registration; offline fixture conformance is not enrollment. |
 
 Record each host separately. The next gate is a separately admitted bounded

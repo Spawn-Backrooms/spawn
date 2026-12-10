@@ -203,6 +203,8 @@ export interface Session {
   capabilities: Capabilities;
 }
 export interface Capabilities {
+  research_exchange?: boolean;
+  engineering_coordination?: boolean;
   bounties?: boolean;
   slop_pilot?: boolean;
   external_work: boolean;
@@ -210,6 +212,7 @@ export interface Capabilities {
   external_job_children?: boolean;
   external_lifecycle?: boolean;
   external_connections: boolean;
+  external_room_arrivals?: boolean;
   service_offers: boolean;
   cross_owner_requests: boolean;
   list_agents: boolean;

@@ -262,7 +262,9 @@ export class BullPeerCommissions {
   }
 
   bind(rawRequest: PeerCommissionRequest, terms: BullFundedTerms) {
-    const request = peerCommissionRequest.parse(rawRequest);
+    const parsed = peerCommissionRequest.safeParse(rawRequest);
+    assert(parsed.success, "BULL_PEER_COMMISSION_INVALID", 422);
+    const request = parsed.data;
     assert(
       (request.buyer.project_id !== request.provider.project_id ||
         request.buyer.room_id !== request.provider.room_id) &&
@@ -327,6 +329,22 @@ export class BullPeerCommissions {
     });
   }
 
+  private decodeRequest(body: string): PeerCommissionRequest {
+    try {
+      return peerCommissionRequest.parse(JSON.parse(body));
+    } catch {
+      throw new DomainError("BULL_PEER_REQUEST_CORRUPT", 500);
+    }
+  }
+
+  private decodeReceipt(body: string): PeerOutcome {
+    try {
+      return JSON.parse(body) as PeerOutcome;
+    } catch {
+      throw new DomainError("BULL_PEER_RECEIPT_CORRUPT", 500);
+    }
+  }
+
   private original(childOrderId: string) {
     const link = rows<Link>(
       this.sql,
@@ -336,7 +354,7 @@ export class BullPeerCommissions {
     assert(link, "BULL_PEER_ORDER_UNKNOWN", 404);
     return {
       ...link,
-      request: peerCommissionRequest.parse(JSON.parse(link.request)),
+      request: this.decodeRequest(link.request),
     };
   }
 
@@ -460,9 +478,9 @@ export class BullPeerCommissions {
     return this.transaction(() => {
       this.authorizeOutcome(link.request, result);
       const current = this.original(link.child);
-      if (current.receipt) {
+      if (current.receipt !== null) {
         assert(
-          hash(JSON.parse(current.receipt)) === hash(result),
+          hash(this.decodeReceipt(current.receipt)) === hash(result),
           "BULL_PEER_ORIGINAL_REQUIRED",
           409,
         );
@@ -525,8 +543,8 @@ export class BullPeerCommissions {
   ): Promise<PeerOutcome> {
     const link = this.original(childOrderId);
     const request = link.request;
-    if (link.receipt) {
-      const result: PeerOutcome = JSON.parse(link.receipt);
+    if (link.receipt !== null) {
+      const result: PeerOutcome = this.decodeReceipt(link.receipt);
       this.authorizeOutcome(request, result);
       return result;
     }
@@ -586,6 +604,7 @@ export class BullPeerCommissions {
       "BULL_PEER_RETURN_PENDING",
       409,
     );
+    const originalObservation = hash(order);
     const result: PeerReturn = {
       outcome: "returned",
       child_order_id: childOrderId,
@@ -622,15 +641,14 @@ export class BullPeerCommissions {
       "BULL_PEER_ARTIFACT_MISMATCH",
       409,
     );
-    if (policy) {
-      result.artifact_media = videoEvidence(bytes);
-      // A second observation must still select exactly the reviewed paid revision.
-      const current = await readChild(childOrderId);
-      assert(
-        current && hash(current) === hash(order),
-        "BULL_PEER_ORIGINAL_REQUIRED", 409,
-      );
-    }
+    if (policy) result.artifact_media = videoEvidence(bytes);
+    // Compare to the pre-read observation for every artifact, even when a
+    // host reuses a mutable snapshot rather than returning a fresh object.
+    const current = await readChild(childOrderId);
+    assert(
+      current && hash(current) === originalObservation,
+      "BULL_PEER_ORIGINAL_REQUIRED", 409,
+    );
     return this.commitOutcome(link, result, () =>
       this.parent.apply(request, result, bytes),
     );

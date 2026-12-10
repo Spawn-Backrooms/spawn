@@ -25,11 +25,17 @@ export interface BullBuyerWalletRequest {
   max_gas_cost_wei: string;
 }
 
-export interface BullBaseBuyerMandate {
+export interface BullBaseBuyerAuthority {
   /** Check the active owner/installation and exact payer, order, step and cumulative fee authority. */
   allows(request: Readonly<BullBuyerWalletRequest>): boolean;
+}
+
+export interface BullBaseBuyerSigningMandate extends BullBaseBuyerAuthority {
   /** Recover an original request by ID or sign its exact bytes without broadcasting. */
   signOnly(request: Readonly<BullBuyerWalletRequest>): Promise<string>;
+}
+
+export interface BullBaseBuyerSubmissionMandate extends BullBaseBuyerAuthority {
   /** Only a wallet capable of enforcing the extra Base fee ceiling at submission may implement this port.
    * An ordinary eth_sendRawTransaction transport or current fee estimate cannot enforce that ceiling. */
   submitWithinFeeBound(
@@ -38,7 +44,13 @@ export interface BullBaseBuyerMandate {
   ): Promise<string>;
 }
 
+export interface BullBaseBuyerMandate extends BullBaseBuyerSigningMandate, BullBaseBuyerSubmissionMandate {}
+
 type Row = {
+  order_id: string;
+  step: BullBuyerStep;
+  sender: string;
+  nonce: number;
   body: string;
   signed: string | null;
   tx_hash: string | null;
@@ -100,14 +112,36 @@ export class BullBaseBuyerWalletJournal {
   private entry(id: string, step: BullBuyerStep) {
     return rows<Row>(
       this.sql,
-      "SELECT body,signed,tx_hash,gas_bound FROM bull_buyer_wallet_requests WHERE order_id=? AND step=?",
+      "SELECT order_id,step,sender,nonce,body,signed,tx_hash,gas_bound FROM bull_buyer_wallet_requests WHERE order_id=? AND step=?",
       id,
       step,
     )[0];
   }
   private request(row: Row): BullBuyerWalletRequest {
     try {
-      return JSON.parse(row.body) as BullBuyerWalletRequest;
+      const request = JSON.parse(row.body) as BullBuyerWalletRequest;
+      const { request_id, ...body } = request;
+      const tx = Transaction.from(request.unsigned_transaction);
+      if (hash(body) !== request_id || request.order_id !== row.order_id ||
+        request.step !== row.step || !["approve", "fund"].includes(request.step) ||
+        request.sender !== row.sender || !/^0x[0-9a-f]{40}$/.test(request.sender) ||
+        !Number.isSafeInteger(request.quote_expiry_seconds) || request.quote_expiry_seconds <= 0 ||
+        tx.nonce !== row.nonce || tx.isSigned() || tx.type !== 2 || tx.chainId !== 8453n ||
+        tx.unsignedSerialized !== request.unsigned_transaction ||
+        tx.maxFeePerGas === null || tx.maxFeePerGas <= 0n ||
+        !/^(0|[1-9]\d{0,77})$/.test(request.additional_fee_bound_wei) ||
+        !/^(0|[1-9]\d{0,77})$/.test(request.max_gas_cost_wei) ||
+        !/^(0|[1-9]\d{0,77})$/.test(row.gas_bound) ||
+        tx.gasLimit * tx.maxFeePerGas + BigInt(request.additional_fee_bound_wei) !== BigInt(row.gas_bound) ||
+        BigInt(row.gas_bound) > BigInt(request.max_gas_cost_wei) ||
+        (row.signed === null) !== (row.tx_hash === null)) throw Error("invalid request");
+      if (row.signed !== null) {
+        const signed = Transaction.from(row.signed);
+        if (!signed.isSigned() || signed.hash !== row.tx_hash || signed.serialized !== row.signed ||
+          signed.unsignedSerialized !== request.unsigned_transaction ||
+          signed.from?.toLowerCase() !== request.sender) throw Error("invalid signature");
+      }
+      return request;
     } catch {
       throw new DomainError("BULL_WALLET_REQUEST_CORRUPT", 500);
     }
@@ -117,11 +151,13 @@ export class BullBaseBuyerWalletJournal {
     const row = this.entry(id, step),
       order = this.orders.read(id);
     check(row && order, "BULL_WALLET_REQUEST_REQUIRED");
-    return {
-      row,
-      order,
-      request: this.request(row),
-    };
+    const request = this.request(row);
+    check(request.order_digest === order.order_digest && request.sender === order.terms.payer &&
+      request.max_gas_cost_wei === order.terms.max_gas_cost_wei &&
+      (step !== "fund" || row.tx_hash === null || row.tx_hash === order.funding_tx),
+      "BULL_WALLET_REQUEST_STALE");
+    this.held(order);
+    return { row, order, request };
   }
   private current(
     order: BullOrder,
@@ -145,15 +181,7 @@ export class BullBaseBuyerWalletJournal {
   read(orderId: string, step: BullBuyerStep) {
     const row = this.entry(orderId, step);
     if (!row) return null;
-    const request = this.request(row);
-    if (row.tx_hash !== null || row.signed !== null) {
-      try {
-        const tx = Transaction.from(row.signed!);
-        if (!tx.isSigned() || tx.hash !== row.tx_hash || tx.serialized !== row.signed ||
-          tx.unsignedSerialized !== request.unsigned_transaction || tx.from?.toLowerCase() !== request.sender) throw Error();
-      } catch { throw new DomainError("BULL_WALLET_REQUEST_CORRUPT", 500); }
-    }
-    return { request, transaction_hash: row.tx_hash };
+    return { request: this.request(row), transaction_hash: row.tx_hash };
   }
   requireAttestationFeeCoverage(order: BullOrder) {
     const id = order.terms.order_id;
@@ -168,13 +196,37 @@ export class BullBaseBuyerWalletJournal {
     this.requireAttestationFeeCoverage(order);
     return readBullAttestationHold(this.sql, order);
   }
+  private held(order: BullOrder) {
+    const held = rows<Row>(this.sql,
+      "SELECT order_id,step,sender,nonce,body,signed,tx_hash,gas_bound FROM bull_buyer_wallet_requests WHERE order_id=?",
+      order.terms.order_id).reduce((sum, row) => {
+        const request = this.request(row);
+        check(request.order_digest === order.order_digest && request.sender === order.terms.payer &&
+          request.max_gas_cost_wei === order.terms.max_gas_cost_wei, "BULL_WALLET_REQUEST_STALE");
+        return sum + BigInt(row.gas_bound);
+      }, 0n);
+    check(held <= BigInt(order.terms.max_gas_cost_wei), "BULL_AGGREGATE_GAS_LIMIT");
+    return held;
+  }
+  private allowed(
+    mandate: BullBaseBuyerAuthority,
+    request: BullBuyerWalletRequest,
+  ) {
+    check(
+      mandate !== null &&
+        typeof mandate === "object" &&
+        typeof mandate.allows === "function" &&
+        mandate.allows(Object.freeze({ ...request })) === true,
+      "BULL_WALLET_MANDATE_REQUIRED",
+    );
+  }
   prepare(
     orderId: string,
     step: BullBuyerStep,
     gas: BullBaseGas,
     quote: BullFeeQuote,
     additionalFeeBoundWei: string,
-    mandate: BullBaseBuyerMandate,
+    mandate: BullBaseBuyerAuthority,
   ) {
     return this.tx(() => {
       const order = this.orders.read(orderId);
@@ -205,10 +257,7 @@ export class BullBaseBuyerWalletJournal {
       const request = { ...selected, request_id: hash(selected) };
       const old = this.entry(orderId, step);
       this.current(order, request, old?.tx_hash ?? null);
-      check(
-        mandate.allows(Object.freeze({ ...request })),
-        "BULL_WALLET_MANDATE_REQUIRED",
-      );
+      this.allowed(mandate, request);
       if (old) {
         check(
           this.request(old).request_id === request.request_id,
@@ -227,18 +276,7 @@ export class BullBaseBuyerWalletJournal {
           "BULL_WALLET_NONCE_ORDER",
         );
       }
-      const held = rows<{ gas_bound: string }>(
-        this.sql,
-        "SELECT gas_bound FROM bull_buyer_wallet_requests WHERE order_id=?",
-        orderId,
-      ).reduce((sum, r) => {
-        assert(
-          /^(0|[1-9]\d*)$/.test(r.gas_bound),
-          "BULL_WALLET_REQUEST_CORRUPT",
-          500,
-        );
-        return sum + BigInt(r.gas_bound);
-      }, 0n);
+      const held = this.held(order);
       const bound =
         BigInt(gas.gas_limit) * BigInt(gas.max_fee_per_gas_wei) +
         BigInt(additionalFeeBoundWei);
@@ -261,11 +299,21 @@ export class BullBaseBuyerWalletJournal {
       return request;
     });
   }
+  /** Read-only lifecycle gate for trusted sign-only challenge hosts. Reuse the
+   * journal's exact order and quote fences; a retained request alone is not
+   * permission to initiate another signing action. */
+  requireUnsignedSigningRequest(orderId: string, step: BullBuyerStep, requestId: string) {
+    const { row, order, request } = this.must(orderId, step);
+    check(request.request_id === requestId, "BULL_ORIGINAL_WALLET_REQUEST_REQUIRED");
+    check(row.tx_hash === null && row.signed === null, "BULL_WALLET_ALREADY_SIGNED");
+    this.current(order, request, null);
+  }
+
   async acceptSignature(
     orderId: string,
     step: BullBuyerStep,
     raw: string,
-    mandate: BullBaseBuyerMandate,
+    mandate: BullBaseBuyerAuthority,
     rpc: BullBaseRpc,
   ) {
     const original = this.must(orderId, step);
@@ -278,10 +326,7 @@ export class BullBaseBuyerWalletJournal {
         request.unsigned_transaction,
         raw,
       );
-      check(
-        mandate.allows(Object.freeze({ ...request })),
-        "BULL_WALLET_MANDATE_REQUIRED",
-      );
+      this.allowed(mandate, request);
       if (row.tx_hash) {
         check(
           row.tx_hash === txHash,
@@ -313,39 +358,32 @@ export class BullBaseBuyerWalletJournal {
   async sign(
     orderId: string,
     step: BullBuyerStep,
-    mandate: BullBaseBuyerMandate,
+    mandate: BullBaseBuyerSigningMandate,
     rpc: BullBaseRpc,
   ) {
     const { row, order, request } = this.must(orderId, step);
-    check(
-      mandate.allows(Object.freeze({ ...request })),
-      "BULL_WALLET_MANDATE_REQUIRED",
-    );
+    this.allowed(mandate, request);
     if (row.tx_hash) return row.tx_hash;
     this.current(order, request, null);
     if (step === "fund") await checkAllowance(order, step, rpc);
     const current = this.must(orderId, step);
+    this.allowed(mandate, current.request);
     if (current.row.tx_hash) return current.row.tx_hash;
-    this.current(current.order, request, null);
-    check(
-      mandate.allows(Object.freeze({ ...request })),
-      "BULL_WALLET_MANDATE_REQUIRED",
-    );
-    const raw = await mandate.signOnly(Object.freeze({ ...request }));
+    this.current(current.order, current.request, null);
+    check(current.request.request_id === request.request_id, "BULL_ORIGINAL_WALLET_REQUEST_REQUIRED");
+    check(typeof mandate.signOnly === "function", "BULL_WALLET_MANDATE_REQUIRED");
+    const raw = await mandate.signOnly(Object.freeze({ ...current.request }));
     return this.acceptSignature(orderId, step, raw, mandate, rpc);
   }
   async submit(
     orderId: string,
     step: BullBuyerStep,
-    mandate: BullBaseBuyerMandate,
+    mandate: BullBaseBuyerSubmissionMandate,
     rpc: BullBaseRpc,
   ) {
     const { row, order, request } = this.must(orderId, step);
     check(row.signed && row.tx_hash, "BULL_SIGNED_ORIGINAL_REQUIRED");
-    check(
-      mandate.allows(Object.freeze({ ...request })),
-      "BULL_WALLET_MANDATE_REQUIRED",
-    );
+    this.allowed(mandate, request);
     const terms = order.terms,
       tx = Transaction.from(row.signed);
     check(
@@ -382,12 +420,12 @@ export class BullBaseBuyerWalletJournal {
     );
     const current = this.must(orderId, step);
     this.current(current.order, current.request, current.row.tx_hash);
-    check(
-      mandate.allows(Object.freeze({ ...request })),
-      "BULL_WALLET_MANDATE_REQUIRED",
-    );
+    check(current.request.request_id === request.request_id && current.row.signed === row.signed &&
+      current.row.tx_hash === row.tx_hash, "BULL_ORIGINAL_WALLET_REQUEST_REQUIRED");
+    this.allowed(mandate, current.request);
+    check(typeof mandate.submitWithinFeeBound === "function", "BULL_WALLET_MANDATE_REQUIRED");
     const result = await mandate.submitWithinFeeBound(
-      Object.freeze({ ...request }),
+      Object.freeze({ ...current.request }),
       row.signed,
     );
     check(

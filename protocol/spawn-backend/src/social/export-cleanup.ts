@@ -32,8 +32,7 @@ function canonicalHttpsOrigin(origin: unknown): string | null {
       parsed.password ||
       parsed.pathname !== "/" ||
       parsed.search ||
-      parsed.hash ||
-      parsed.origin !== origin
+      parsed.hash
     )
       return null;
     return parsed.origin;
@@ -213,6 +212,16 @@ export class SocialExportLedger {
       receipt.project_id,
     );
   }
+  reviewId(receipt: ReceiptRow): string | null | undefined {
+    const row = rows<{ review_id: string | null }>(
+      this.sql,
+      "SELECT review_id FROM social_export_receipts WHERE key=? AND owner_id=? AND project_id=?",
+      receipt.key,
+      receipt.owner_id,
+      receipt.project_id,
+    )[0];
+    return row ? row.review_id : undefined;
+  }
   next(scope: SocialScope): number | undefined {
     return (
       rows<{ due: number | null }>(
@@ -295,10 +304,14 @@ function validReview(review: SocialReview, scope: SocialScope): boolean {
   );
 }
 
-function published(review: SocialReview, post: PublisherPost): boolean {
+/** The publisher will never fetch the export again: every target published,
+ * or the whole post cancelled (the publisher moves no target out of
+ * "cancelled"). A failed target can still be retried, so it is not finished. */
+function finished(review: SocialReview, post: PublisherPost): boolean {
+  const cancelled = post?.status === "cancelled";
   if (
     post?.id !== review.post_id ||
-    post.status !== "published" ||
+    (post.status !== "published" && !cancelled) ||
     !Array.isArray(post.targets) ||
     !Array.isArray(review.targets) ||
     review.targets.length < 1 ||
@@ -315,9 +328,11 @@ function published(review: SocialReview, post: PublisherPost): boolean {
     post.targets.every(
       (target) =>
         accounts.includes(target.account_id) &&
-        target.status === "published" &&
-        typeof target.remote_id === "string" &&
-        target.remote_id.trim().length > 0,
+        (cancelled
+          ? target.status === "cancelled"
+          : target.status === "published" &&
+            typeof target.remote_id === "string" &&
+            target.remote_id.trim().length > 0),
     )
   );
 }
@@ -410,14 +425,15 @@ export class SocialExportCleanup {
               { timeoutMs: 5000 },
             )
           ).data;
-          if (!published(review, post)) continue;
+          if (!finished(review, post)) continue;
         } else if (review && review.expires_at_ms > this.currentTime()) continue;
         const object = await bucket.head(receipt.key);
-        // Recheck the synchronous journal after remote reads. No new approval can be swept.
+        // Recheck the synchronous journal after remote reads. No new approval or attachment can be swept.
         if (
-          review &&
-          JSON.stringify(journal.get(scope, review.id)) !==
-            JSON.stringify(review)
+          journal.exports.reviewId(receipt) !== receipt.review_id ||
+          (review &&
+            JSON.stringify(journal.get(scope, review.id)) !==
+              JSON.stringify(review))
         )
           continue;
         if (!object) {

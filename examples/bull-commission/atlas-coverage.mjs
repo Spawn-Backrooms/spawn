@@ -1,6 +1,7 @@
+import { realpathSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { hash } from "./plan.mjs";
 const coverageModule = new URL(
@@ -33,20 +34,29 @@ export function projectBullCatalogue(rooms, nativeTargets) {
     version: 1,
     rooms: rooms
       .map((room) => {
-        const roles = new Map(
-          room.residents.map((role) => [role.id, role.kind]),
-        );
+        const roles = new Map();
+        for (const role of room.residents) {
+          if (roles.has(role.id))
+            throw new Error(`Duplicate resident ${role.id} in room ${room.id}`);
+          roles.set(role.id, role.kind);
+        }
         return {
           id: room.id,
           definition_hash: hash(room),
           input: room.brief,
           deliverable: room.output,
           acceptance: room.acceptance,
-          stages: room.workflow.map((step) => ({
+          stages: room.workflow.map((step) => {
+            if (!roles.has(step.roleId))
+              throw new Error(
+                `Unknown resident ${step.roleId} for stage ${step.id} in room ${room.id}`,
+              );
+            return {
             id: step.id,
             contributor: roles.get(step.roleId),
             evidence: step.manualEvidence ?? "text",
-          })),
+            };
+          }),
           exchanges: room.exchanges.map((edge) => ({
             target: edge.target,
             request: edge.description,
@@ -107,8 +117,18 @@ async function main(args) {
       "\n}\n",
   );
 }
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(resolve(process.argv[1])).href
-)
-  await main(process.argv.slice(2));
+// Node resolves symlinks for import.meta.url but keeps process.argv[1] as typed,
+// so a lexical comparison skipped main() for a linked script or directory: the
+// command printed nothing and exited 0, which reads as an empty register.
+function isCliEntry(entryArg) {
+  if (!entryArg) return false;
+  const self = fileURLToPath(import.meta.url);
+  const entry = resolve(entryArg);
+  try {
+    return realpathSync(self) === realpathSync(entry);
+  } catch {
+    return self === entry;
+  }
+}
+
+if (isCliEntry(process.argv[1])) await main(process.argv.slice(2));

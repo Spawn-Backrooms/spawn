@@ -23,6 +23,7 @@ import {
   prepareBaseBullBuyerTransaction,
   verifyBaseBullFundingEnvelope,
 } from "../src/external-work/bull-base-signed";
+import { qualifyCircleBullBaseBuyerSignature, type CircleBullBuyerConnection } from "../src/external-work/bull-circle-base-buyer";
 import { historical, terms, quote, quoted } from "./bull-base-signed-fixtures";
 import { TestSql } from "./sql";
 
@@ -146,6 +147,15 @@ it("rejects signed repricing, substituted payable calls, appended calldata, and 
     expect(() =>
       verifyBaseBullFundingEnvelope(terms, changed, BULL_BASE_FEE_SIGNER, now),
     ).toThrow();
+  const wrongCall = await testPayer.signTransaction({ ...tx.toJSON(), data: "0xdeadbeef" });
+  const mismatch = expect.objectContaining({ code: "BULL_BASE_SIGNING_MISMATCH", status: 409 });
+  for (const malformed of ["0x02ff", wrongCall]) {
+    expect(() => verifyBaseBullFundingEnvelope(terms, malformed, BULL_BASE_FEE_SIGNER, now))
+      .toThrow(mismatch);
+  }
+  expect(() => prepareBaseBullBuyerTransaction(
+    terms, "approve", gas, { ...quote, signature: "0x" + "11".repeat(64) + "00" }, BULL_BASE_FEE_SIGNER, now,
+  )).toThrow(mismatch);
   expect(() =>
     prepareBaseBullBuyerTransaction(
       terms,
@@ -161,6 +171,14 @@ it("constructs the pre-approval request and validates the provider-selected expi
   const conversation: Parameters<typeof prepareBaseBullOrderQuote>[0] =
     JSON.parse(JSON.stringify(quoted.conv));
   const now = quoted.response.expiresAt - 3600;
+  const wrongCall = {
+    ...quoted.response,
+    steps: quoted.response.steps.map((step, index) => index === 1
+      ? { ...step, transaction: { ...step.transaction, data: "0xdeadbeef" } }
+      : step),
+  };
+  expect(() => acceptBaseBullOrderQuote(conversation, quoted.input, wrongCall, now))
+    .toThrow(expect.objectContaining({ code: "BULL_BASE_SIGNING_MISMATCH", status: 409 }));
   expect(prepareBaseBullOrderQuote(conversation, quoted.input).terms).toBe(
     quoted.request_commitment,
   );
@@ -295,6 +313,95 @@ describe("Base buyer mandate and original wallet requests", () => {
     rmSync(directory, { recursive: true, force: true });
   });
   const id = terms.order_id;
+
+  type CircleUserWallet = Extract<CircleBullBuyerConnection, { product: "user-controlled" }>;
+  const circleWallet = (readOriginal: CircleUserWallet["readOriginal"]): CircleUserWallet => ({
+    product: "user-controlled", accountType: "EOA", blockchain: "EVM",
+    address: testPayer.address, readOriginal,
+  });
+
+  it("journals one exact user-approved Circle funding envelope and recovers the hash without broadcasting", async () => {
+    allowance = BigInt(terms.amount_micro);
+    const authority = { allows: mandate.allows };
+    const original = journal.prepare(id, "fund", gas, quote, "2000", authority);
+    const signed = await testPayer.signTransaction(Transaction.from(original.unsigned_transaction));
+    const readOriginal = vi.fn<CircleUserWallet["readOriginal"]>(async requestId => ({
+      requestId, signedTransaction: signed,
+    }));
+    const connection = circleWallet(readOriginal);
+    const digest = Transaction.from(signed).hash;
+    await expect(qualifyCircleBullBaseBuyerSignature(journal, id, "fund", connection, authority, rpc))
+      .resolves.toEqual({ transactionHash: digest, source: "verified_circle_result" });
+    expect(readOriginal).toHaveBeenCalledWith(original.request_id, {
+      blockchain: "EVM", walletAddress: terms.payer, rawTransaction: original.unsigned_transaction,
+    });
+    expect(orders.read(id)?.funding_tx).toBe(digest);
+    sql.db.close();
+    open();
+    await expect(qualifyCircleBullBaseBuyerSignature(journal, id, "fund", connection, authority, rpc))
+      .resolves.toEqual({ transactionHash: digest, source: "existing_journal" });
+    expect(readOriginal).toHaveBeenCalledTimes(1);
+    expect(observed.size).toBe(0);
+  });
+
+  it("rechecks the caller's current grant when a concurrent signer journals the original during allowance lookup", async () => {
+    allowance = BigInt(terms.amount_micro);
+    const request = journal.prepare(id, "fund", gas, quote, "0", mandate);
+    const signed = await testPayer.signTransaction(Transaction.from(request.unsigned_transaction));
+    let active = true;
+    const lookup = vi.fn<CircleUserWallet["readOriginal"]>();
+    const concurrent: typeof rpc = async (method, args) => {
+      if (method === "eth_call" && active) {
+        await journal.acceptSignature(id, "fund", signed, mandate, rpc);
+        active = false;
+      }
+      return rpc(method, args);
+    };
+    await expect(qualifyCircleBullBaseBuyerSignature(journal, id, "fund", circleWallet(lookup),
+      { allows: () => active }, concurrent)).rejects.toThrow("BULL_WALLET_MANDATE_REQUIRED");
+    expect(lookup).not.toHaveBeenCalled();
+    await expect(qualifyCircleBullBaseBuyerSignature(journal, id, "fund", circleWallet(lookup), mandate, rpc))
+      .resolves.toEqual({ transactionHash: Transaction.from(signed).hash, source: "existing_journal" });
+    expect(lookup).not.toHaveBeenCalled();
+  });
+
+  it("holds the Circle CLI, smart accounts, wrong payer and unaffordable requests before a challenge", async () => {
+    const readOriginal = vi.fn<CircleUserWallet["readOriginal"]>();
+    const wallet = circleWallet(readOriginal);
+    const authority = { allows: mandate.allows };
+    const sign = (connection: CircleBullBuyerConnection) =>
+      qualifyCircleBullBaseBuyerSignature(journal, id, "approve", connection, authority, rpc);
+    expect(() => journal.prepare(id, "approve", gas, quote, terms.max_gas_cost_wei, authority))
+      .toThrow("BULL_AGGREGATE_GAS_LIMIT");
+    journal.prepare(id, "approve", gas, quote, "0", authority);
+    await expect(sign({ product: "agent-cli" })).rejects.toThrow("BULL_CIRCLE_RAW_SIGNING_UNAVAILABLE");
+    await expect(sign({ ...wallet, accountType: "SCA" })).rejects.toThrow("BULL_CIRCLE_EVM_EOA_REQUIRED");
+    await expect(sign({ ...wallet, blockchain: "SOL" })).rejects.toThrow("BULL_CIRCLE_EVM_EOA_REQUIRED");
+    await expect(sign({ ...wallet, address: terms.payee })).rejects.toThrow("BULL_WALLET_MANDATE_REQUIRED");
+    expect(readOriginal).not.toHaveBeenCalled();
+    expect(journal.read(id, "approve")?.transaction_hash).toBeNull();
+  });
+
+  it("rejects a substituted Circle result, changed transaction and revoked approval", async () => {
+    let active = true;
+    const authority = { allows: () => active };
+    const original = journal.prepare(id, "approve", gas, quote, "0", authority);
+    const tx = Transaction.from(original.unsigned_transaction);
+    const signed = await testPayer.signTransaction(tx);
+    const changed = await testPayer.signTransaction({ ...tx.toJSON(), nonce: tx.nonce + 1 });
+    const sign = (readOriginal: CircleUserWallet["readOriginal"]) =>
+      qualifyCircleBullBaseBuyerSignature(journal, id, "approve", circleWallet(readOriginal), authority, rpc);
+    await expect(sign(async () => null)).rejects.toThrow("BULL_CIRCLE_ORIGINAL_SIGNATURE_PENDING");
+    await expect(sign(async () => ({ requestId: "other", signedTransaction: signed })))
+      .rejects.toThrow("BULL_ORIGINAL_WALLET_REQUEST_REQUIRED");
+    await expect(sign(async requestId => ({ requestId, signedTransaction: changed })))
+      .rejects.toThrow("BULL_BASE_SIGNING_MISMATCH");
+    await expect(sign(async requestId => {
+      active = false;
+      return { requestId, signedTransaction: signed };
+    })).rejects.toThrow("BULL_WALLET_MANDATE_REQUIRED");
+    expect(journal.read(id, "approve")?.transaction_hash).toBeNull();
+  });
   it("seals requests and the original funding hash before effects, recovers lost signing and broadcast replies", async () => {
     const pending = journal.prepare(id, "approve", gas, quote, "2000", mandate);
     const fund = journal.prepare(
@@ -457,6 +564,25 @@ describe("Base buyer mandate and original wallet requests", () => {
     expect(wallet.submitWithinFeeBound).not.toHaveBeenCalled();
     expect(offlineRpc).not.toHaveBeenCalled();
   });
+  it("rejects a valid-JSON wrong-shape stored wallet request as BULL_WALLET_REQUEST_CORRUPT", async () => {
+    journal.prepare(id, "approve", gas, quote, "2000", mandate);
+    const corrupt = expect.objectContaining({
+      code: "BULL_WALLET_REQUEST_CORRUPT",
+      status: 500,
+    });
+    for (const body of ["null", '"x"', "42", "true", "[]"]) {
+      sql.db
+        .prepare(
+          "UPDATE bull_buyer_wallet_requests SET body=? WHERE order_id=? AND step=?",
+        )
+        .run(body, id, "approve");
+      expect(() => journal.read(id, "approve")).toThrow(corrupt);
+      expect(() =>
+        journal.prepare(id, "approve", gas, quote, "2000", mandate),
+      ).toThrow(corrupt);
+    }
+  });
+
 
   it("requires a readable stored gas bound before reserving the next step", () => {
     journal.prepare(id, "approve", gas, quote, "2000", mandate);
@@ -481,5 +607,121 @@ describe("Base buyer mandate and original wallet requests", () => {
       }),
     );
     expect(journal.read(id, "fund")).toBeNull();
+  });
+
+  it("rejects plausible but corrupted buyer rows before authority, RPC, signing or submission after restart", async () => {
+    const request = journal.prepare(id, "approve", gas, quote, "2000", mandate);
+    const original = await journal.sign(id, "approve", mandate, rpc);
+    const signed = await testPayer.signTransaction(Transaction.from(request.unsigned_transaction));
+    const different = await testPayer.signTransaction({
+      ...Transaction.from(request.unsigned_transaction).toJSON(), nonce: gas.nonce + 1,
+    });
+    const validBound = (BigInt(gas.gas_limit) * BigInt(gas.max_fee_per_gas_wei) + 2000n).toString();
+    const corrupt = expect.objectContaining({ code: "BULL_WALLET_REQUEST_CORRUPT", status: 500 });
+    const cases = [
+      [JSON.stringify({ ...request, additional_fee_bound_wei: "0" }), validBound, signed, original, gas.nonce],
+      [JSON.stringify(request), "0", signed, original, gas.nonce],
+      [JSON.stringify(request), validBound, different, original, gas.nonce],
+      [JSON.stringify(request), validBound, signed, null, gas.nonce],
+      [JSON.stringify(request), validBound, signed, original, gas.nonce + 1],
+    ] as const;
+    for (const values of cases) {
+      sql.db.prepare("UPDATE bull_buyer_wallet_requests SET body=?,gas_bound=?,signed=?,tx_hash=?,nonce=? WHERE order_id=? AND step='approve'").run(...values, id);
+      sql.db.close();
+      open();
+      const authority = vi.fn(() => true);
+      const wallet = { allows: authority, signOnly: vi.fn(mandate.signOnly), submitWithinFeeBound: vi.fn(mandate.submitWithinFeeBound) };
+      const offlineRpc = vi.fn(rpc);
+      expect(() => journal.read(id, "approve")).toThrow(corrupt);
+      await expect(journal.sign(id, "approve", wallet, offlineRpc)).rejects.toThrow(corrupt);
+      await expect(journal.submit(id, "approve", wallet, offlineRpc)).rejects.toThrow(corrupt);
+      expect(authority).not.toHaveBeenCalled();
+      expect(wallet.signOnly).not.toHaveBeenCalled();
+      expect(wallet.submitWithinFeeBound).not.toHaveBeenCalled();
+      expect(offlineRpc).not.toHaveBeenCalled();
+      // Reopen on the next iteration with a statement tied to the current database.
+      sql.db.prepare("UPDATE bull_buyer_wallet_requests SET body=?,gas_bound=?,signed=?,tx_hash=?,nonce=? WHERE order_id=? AND step='approve'")
+        .run(JSON.stringify(request), validBound, signed, original, gas.nonce, id);
+    }
+  });
+
+  it("rechecks the retained fee reservation after the final asynchronous simulation", async () => {
+    journal.prepare(id, "approve", gas, quote, "2000", mandate);
+    await journal.sign(id, "approve", mandate, rpc);
+    const submit = vi.fn(mandate.submitWithinFeeBound);
+    const corruptAfterSimulation: typeof rpc = async (method, args) => {
+      const result = await rpc(method, args);
+      if (method === "eth_call" && !(args[0] as { data: string }).data.startsWith("0xdd62ed3e")) {
+        sql.db.prepare("UPDATE bull_buyer_wallet_requests SET gas_bound='0' WHERE order_id=? AND step='approve'").run(id);
+      }
+      return result;
+    };
+    await expect(journal.submit(id, "approve", { ...mandate, submitWithinFeeBound: submit }, corruptAfterSimulation))
+      .rejects.toThrow(expect.objectContaining({ code: "BULL_WALLET_REQUEST_CORRUPT", status: 500 }));
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("rejects a mandate without signOnly or submitWithinFeeBound with BULL_WALLET_MANDATE_REQUIRED", async () => {
+    journal.prepare(id, "approve", gas, quote, "2000", mandate);
+    // An allows-only mandate (the shape signOnlyAuthority() returns) must fail with the typed
+    // 409, not an untyped TypeError from the raw call — same class of bug #808 fixed for allows.
+    const allowsOnly = { allows: () => true };
+    await expect(
+      journal.sign(id, "approve", allowsOnly as unknown as BullBaseBuyerMandate, rpc),
+    ).rejects.toThrow("BULL_WALLET_MANDATE_REQUIRED");
+
+    await journal.sign(id, "approve", mandate, rpc);
+    const noSubmit = { allows: () => true, signOnly: mandate.signOnly };
+    await expect(
+      journal.submit(id, "approve", noSubmit as unknown as BullBaseBuyerMandate, rpc),
+    ).rejects.toThrow("BULL_WALLET_MANDATE_REQUIRED");
+  });
+
+  it("requires an explicit boolean true from mandate.allows across prepare, acceptSignature, sign, and submit", async () => {
+    const badAuthorities: unknown[] = [
+      null,
+      undefined,
+      {},
+      { allows: "yes" },
+      { allows: () => "no" },
+      { allows: () => 1 },
+      { allows: () => ({}) },
+    ];
+    for (const bad of badAuthorities) {
+      expect(() =>
+        journal.prepare(
+          id,
+          "approve",
+          gas,
+          quote,
+          "2000",
+          bad as BullBaseBuyerMandate,
+        ),
+      ).toThrow("BULL_WALLET_MANDATE_REQUIRED");
+    }
+    expect(journal.read(id, "approve")).toBeNull();
+
+    const prepared = journal.prepare(id, "approve", gas, quote, "2000", mandate);
+    const signed = await testPayer.signTransaction(
+      Transaction.from(prepared.unsigned_transaction),
+    );
+    const truthyMandate = {
+      allows: (() => "no") as unknown as () => boolean,
+      signOnly: vi.fn(mandate.signOnly),
+      submitWithinFeeBound: vi.fn(mandate.submitWithinFeeBound),
+    };
+    await expect(
+      journal.acceptSignature(id, "approve", signed, truthyMandate, rpc),
+    ).rejects.toThrow("BULL_WALLET_MANDATE_REQUIRED");
+    await expect(
+      journal.sign(id, "approve", truthyMandate, rpc),
+    ).rejects.toThrow("BULL_WALLET_MANDATE_REQUIRED");
+    expect(truthyMandate.signOnly).not.toHaveBeenCalled();
+
+    await journal.sign(id, "approve", mandate, rpc);
+    await expect(
+      journal.submit(id, "approve", truthyMandate, rpc),
+    ).rejects.toThrow("BULL_WALLET_MANDATE_REQUIRED");
+    expect(truthyMandate.submitWithinFeeBound).not.toHaveBeenCalled();
   });
 });
