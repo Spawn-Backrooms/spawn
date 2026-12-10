@@ -226,6 +226,17 @@ test('admitProposal is fail closed and retainInFlight keeps the admitted snapsho
   schemaChanged.schemaDigest = D('e');
   const invalidated = registry.applyAssessment(record, schemaChanged, registry.assess(record, schemaChanged, NOW));
   assert.equal(registry.admitProposal(invalidated, 'route-exa-search-01').admitted, false);
+  // Regression (Slopbot review on PR #1282): the ORIGINAL record object,
+  // returned before the invalidation, must not admit afterwards — admission
+  // resolves against the registry's stored record, not the caller's copy.
+  const staleRetry = registry.admitProposal(record, 'route-exa-search-01');
+  assert.equal(staleRetry.admitted, false);
+  assert.equal(staleRetry.reason, 'MONID_DRIFT_SCHEMA');
+  // A record the registry never stored cannot admit either.
+  assert.deepEqual(new MonidEndpointRegistry().admitProposal(record, 'route-exa-search-01'), {
+    admitted: false,
+    reason: 'MONID_PROPOSAL_NOT_QUALIFIED',
+  });
 
   const original = { runId: '01JGXYZABCDEFGHJKMNPQRSTVW', step: 1 };
   const retained = registry.retainInFlight(record, original);

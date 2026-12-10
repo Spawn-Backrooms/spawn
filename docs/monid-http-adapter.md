@@ -163,7 +163,11 @@ the registry; `applyAssessment` applies the outcome.
 
 `admitProposal` admits a fresh proposal only against a `qualified` record
 for the same route; anything else is rejected with the reason, so stale
-proposals never reach a drifted endpoint. A record that
+proposals never reach a drifted endpoint. Admission resolves against the
+registry's **stored** record, never the caller-supplied copy: a record object
+returned before an invalidation cannot admit afterwards, because the
+registry — not the caller's copy — is the source of truth. A record the
+registry never stored cannot admit at all. A record that
 `requiresRemoteImmutability` is never admitted — routes needing stronger
 remote immutability stay unavailable until that guarantee is qualified,
 recorded explicitly, never assumed.

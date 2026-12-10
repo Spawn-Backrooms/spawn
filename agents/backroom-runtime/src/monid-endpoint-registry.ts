@@ -356,17 +356,22 @@ export class MonidEndpointRegistry {
   }
 
   /**
-   * Admit a fresh proposal against a record. Fail closed: only a qualified
+   * Admit a fresh proposal against a record. Fail closed: admission resolves
+   * against the registry's STORED record, never the caller-supplied copy —
+   * a record object returned before an invalidation cannot admit afterwards,
+   * because the registry is the source of truth. Only a stored `qualified`
    * record for the same route admits; anything else is rejected with the
    * reason, so stale proposals never reach a drifted endpoint.
    */
   admitProposal(record: MonidQualifiedEndpointRecord, routeId: string): MonidProposalAdmission {
-    if (record.routeId !== routeId) return { admitted: false, reason: 'MONID_PROPOSAL_ROUTE_MISMATCH' };
-    if (record.lifecycle === 'retired') return { admitted: false, reason: 'MONID_PROPOSAL_ROUTE_RETIRED' };
-    if (record.lifecycle === 'invalidated') {
-      return { admitted: false, reason: record.invalidationReason ?? 'MONID_PROPOSAL_ROUTE_INVALIDATED' };
+    const stored = this.records.get(record.recordId);
+    if (stored === undefined) return { admitted: false, reason: 'MONID_PROPOSAL_NOT_QUALIFIED' };
+    if (record.routeId !== routeId || stored.routeId !== routeId) return { admitted: false, reason: 'MONID_PROPOSAL_ROUTE_MISMATCH' };
+    if (stored.lifecycle === 'retired') return { admitted: false, reason: 'MONID_PROPOSAL_ROUTE_RETIRED' };
+    if (stored.lifecycle === 'invalidated') {
+      return { admitted: false, reason: stored.invalidationReason ?? 'MONID_PROPOSAL_ROUTE_INVALIDATED' };
     }
-    if (record.requiresRemoteImmutability) {
+    if (stored.requiresRemoteImmutability) {
       return { admitted: false, reason: 'MONID_PROPOSAL_REMOTE_IMMUTABILITY_REQUIRED' };
     }
     return { admitted: true };
