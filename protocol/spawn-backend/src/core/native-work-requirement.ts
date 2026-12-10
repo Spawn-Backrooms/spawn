@@ -36,3 +36,58 @@ export const nativeWorkRequirementAnalysis = z
 export type NativeWorkRequirementAnalysis = z.infer<
   typeof nativeWorkRequirementAnalysis
 >;
+
+/** Versioned external-tool port (Monid program M01, Spawn issue #1122).
+ * Additive: retained v1 native work requirements keep their exact meaning
+ * and are never reinterpreted as external-tool requests. A port names the
+ * room/stage/revision and the exact request digest; it carries no authority
+ * by itself — executability still needs a qualified route plus an enabled
+ * room binding (see agents/backroom-runtime/src/monid-contracts.ts). */
+export const monidExternalToolPortVersion =
+  "spawn.monid-external-tool-port.v1" as const;
+export const monidExternalToolPortVersions = [
+  monidExternalToolPortVersion,
+] as const;
+
+const externalToolPortDigest = z
+  .string()
+  .regex(/^sha256:[a-f0-9]{64}$/);
+const externalToolPortId = z
+  .string()
+  .regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/);
+
+export const externalToolPort = z
+  .object({
+    version: z.literal(monidExternalToolPortVersion),
+    port_id: externalToolPortId,
+    room_id: externalToolPortId,
+    stage_id: externalToolPortId,
+    workflow_revision: externalToolPortDigest,
+    requested_version: z.string().min(1).max(128),
+    supported_versions: z.array(z.string().min(1).max(128)).min(1).max(8),
+    request_digest: externalToolPortDigest,
+  })
+  .strict();
+export type ExternalToolPort = z.infer<typeof externalToolPort>;
+
+/** Negotiate the external-tool port version: accept only a version both sides
+ * support. Anything else fails explicitly instead of falling back silently
+ * to a different contract. */
+export function negotiateExternalToolPortVersion(
+  supportedVersions: readonly string[],
+  requestedVersion: string,
+): string {
+  if (!supportedVersions.includes(requestedVersion)) {
+    throw new Error("MONID_EXTERNAL_TOOL_PORT_VERSION_NOT_SUPPORTED");
+  }
+  return requestedVersion;
+}
+
+/** A retained v1 native work requirement analysis is not an external-tool
+ * port: it carries no port version at all, so it must never be read as one. */
+export function isExternalToolPort(value: unknown): value is ExternalToolPort {
+  if (typeof value !== "object" || value === null) return false;
+  return (
+    (value as { version?: unknown }).version === monidExternalToolPortVersion
+  );
+}

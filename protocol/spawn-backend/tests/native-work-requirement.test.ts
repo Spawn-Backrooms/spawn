@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import {
+  externalToolPort,
+  isExternalToolPort,
+  monidExternalToolPortVersion,
+  monidExternalToolPortVersions,
+  nativeWorkRequirementAnalysis,
+  negotiateExternalToolPortVersion,
+} from "../src/core/native-work-requirement";
+
+const digest = (ch: string) => `sha256:${ch.repeat(64)}`;
+
+function port(overrides: Record<string, unknown> = {}) {
+  return {
+    version: monidExternalToolPortVersion,
+    port_id: "port-01",
+    room_id: "room-01",
+    stage_id: "step-01",
+    workflow_revision: digest("d"),
+    requested_version: monidExternalToolPortVersion,
+    supported_versions: [...monidExternalToolPortVersions],
+    request_digest: digest("3"),
+    ...overrides,
+  };
+}
+
+describe("Monid external-tool port (M01)", () => {
+  it("parses a valid versioned port", () => {
+    const parsed = externalToolPort.parse(port());
+    expect(parsed.version).toBe(monidExternalToolPortVersion);
+    expect(parsed.room_id).toBe("room-01");
+  });
+
+  it("rejects an unknown port version and a malformed digest", () => {
+    expect(() =>
+      externalToolPort.parse(port({ version: "spawn.monid-external-tool-port.v2" })),
+    ).toThrow();
+    expect(() => externalToolPort.parse(port({ request_digest: "not-a-digest" }))).toThrow();
+    expect(() => externalToolPort.parse(port({ supported_versions: [] }))).toThrow();
+  });
+
+  it("negotiates only a version both sides support", () => {
+    expect(
+      negotiateExternalToolPortVersion(
+        monidExternalToolPortVersions,
+        monidExternalToolPortVersion,
+      ),
+    ).toBe(monidExternalToolPortVersion);
+    expect(() =>
+      negotiateExternalToolPortVersion(
+        monidExternalToolPortVersions,
+        "spawn.monid-external-tool-port.v2",
+      ),
+    ).toThrow("MONID_EXTERNAL_TOOL_PORT_VERSION_NOT_SUPPORTED");
+  });
+
+  it("never reads a retained v1 native requirement as an external-tool port", () => {
+    const retained = nativeWorkRequirementAnalysis.parse({
+      required_capabilities: ["research.cited_findings"],
+      unmet_requirements: [],
+      requires_additional_authority: false,
+      rationale: "The supplied sources cover the question.",
+    });
+    expect(isExternalToolPort(retained)).toBe(false);
+    expect(isExternalToolPort(port())).toBe(true);
+    expect(isExternalToolPort({ version: "spawn.monid-external-tool-port.v2" })).toBe(false);
+    expect(isExternalToolPort(null)).toBe(false);
+  });
+});
