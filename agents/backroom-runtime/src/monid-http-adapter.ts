@@ -42,7 +42,7 @@ export const MONID_OPENAPI_VERSION = '0.1.0' as const;
 export const MONID_ADAPTER_VERSION = 'spawn.monid-http-adapter.v1' as const;
 /** Revision of this adapter + its pinned API snapshot. Bump on any change. */
 export const MONID_ADAPTER_REVISION =
-  'sha256:f539c323671f7d3ac53f87cb3d89c0ef2a28c87464dcdf7124927a20825c0f95' as const;
+  'sha256:45e282b2cece896bf73e2fab27b07a6d87034b857bc55419d3e7e533c6b866c6' as const;
 export const MONID_KNOWN_ADAPTER_VERSIONS = [MONID_ADAPTER_VERSION] as const;
 
 /** Run lifecycle statuses, exactly as the Monid API returns them (case-sensitive). */
@@ -634,7 +634,7 @@ export class MonidHttpAdapter {
     this.assertRunId(runId);
     const { json, status } = await this.callApi('GET', `/v1/runs/${runId}`);
     if (status === 404) throw this.errorFromBody('MONID_NOT_FOUND', 'Monid run not found.', 404, json);
-    return this.normalizeRunResponse(json, status, 'getRun');
+    return this.normalizeRunResponse(json, status, 'getRun', runId);
   }
 
   /** Ask the platform to stop a run. Only stoppable runs can be stopped; poll getRun until STOPPED. */
@@ -851,8 +851,13 @@ export class MonidHttpAdapter {
    * Normalize any run-shaped response. HTTP status and provider outcome are
    * kept apart on purpose: a 200 can be BLOCKED, a 502 body can still be a
    * COMPLETED run with a provider error, and a 408 body is a TIMED_OUT run.
+   * When `expectedRunId` is given (the `getRun` poll path), the response
+   * must name that run: a mismatched (or redirected) response carrying a
+   * different valid ULID is rejected as malformed instead of being returned
+   * as if it described the requested run. `run()` passes no expected id
+   * because it mints the id.
    */
-  private normalizeRunResponse(json: unknown, httpStatus: number, source: string): MonidRunResult {
+  private normalizeRunResponse(json: unknown, httpStatus: number, source: string, expectedRunId?: string): MonidRunResult {
     if (httpStatus === 400) throw this.errorFromBody('MONID_MAX_COST_EXCEEDED', 'Monid run failed validation or exceeded maxCost.', 400, json);
     if (httpStatus === 401) throw this.errorFromBody('MONID_UNAUTHORIZED', 'Monid API key is missing, invalid, expired or revoked.', 401, json);
     if (httpStatus === 402) throw this.errorFromBody('MONID_PAYMENT_REQUIRED', 'Monid workspace wallet balance is too low.', 402, json);
@@ -872,6 +877,9 @@ export class MonidHttpAdapter {
     const runId = json['runId'];
     if (typeof runId !== 'string' || !ULID_PATTERN.test(runId)) {
       throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', `Monid run has no ULID runId (${source}).`);
+    }
+    if (expectedRunId !== undefined && runId !== expectedRunId) {
+      throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', `Monid run response runId does not match the requested run (${source}).`);
     }
     const status = json['status'];
     if (typeof status !== 'string' || !isMonidRunStatus(status)) {

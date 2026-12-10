@@ -82,6 +82,11 @@ USD only. Errors are `{code, message}`. A run object carries `runId` (ULID),
   `MONID_MALFORMED_RESPONSE`: a mismatched (or redirected) response can
   never be normalized, digested and qualified as if it described the
   requested endpoint.
+- **getRun verifies the response run identity.** A `GET /v1/runs/{id}`
+  response naming a different `runId` than the one polled is rejected as
+  `MONID_MALFORMED_RESPONSE`: the other run's status, output and cost can
+  never be returned as if they belonged to the requested run. `run()` is
+  unconstrained here because it mints the id.
 - **Run input parts must be plain objects.** `body`/`queryParams`/
   `pathParams` that are strings or arrays are rejected with
   `MONID_VALIDATION_FAILED` — a string's indices used to look like keys
@@ -242,7 +247,7 @@ this endpoint has happened yet.
 | Retry | 2 attempts, 500 ms base backoff |
 | Cancel | `supported` |
 | Review receipt | `q-rec-exa-search-01`, reviewer `reviewer-01`, kind `fixture` |
-| Adapter revision | `sha256:f539c323671f7d3ac53f87cb3d89c0ef2a28c87464dcdf7124927a20825c0f95` |
+| Adapter revision | `sha256:45e282b2cece896bf73e2fab27b07a6d87034b857bc55419d3e7e533c6b866c6` |
 | Schema digest | `sha256:183bba801ceda943cf2ffaf60aec74f1f17601c74ef99d13684d23624507542d` |
 | Metadata digest | `sha256:115189695634ded0a39feef3fde0aa83208ec7f1e168fd04e9a2a3ee76e8285a` |
 | Required body field | `query` |
@@ -256,13 +261,14 @@ in the same file to pin the metered-bound rule.
 
 ## Tests
 
-- `tests/monid-http-adapter.test.ts` — 21 tests: discovery normalization,
+- `tests/monid-http-adapter.test.ts` — 22 tests: discovery normalization,
   malformed and injected inputs, inspect (incl. non-USD price, non-https
   docUrl, 404/410, response-identity rejection), run outcomes (completed,
   provider error, blocked, accepted, timed-out, rate-limited, max-cost,
   wallet, malformed status), route precheck (incl. route-identity
   mismatch and maxCost defaulting from the route bound), run-input
-  plain-object checks, get/stop lifecycle, transport failures and
+  plain-object checks, get/stop lifecycle (incl. getRun response-identity
+  rejection), transport failures and
   timeouts, price/money conversion, path and digest helpers.
 - `tests/monid-endpoint-registry.test.ts` — 17 tests: qualification and its
   refusals, verified review receipts (incl. mismatch and self-review
@@ -272,7 +278,7 @@ in the same file to pin the metered-bound rule.
   admission, in-flight retention (incl. stale-copy and unstored-record
   risk), serialize/parse round-trip with tamper rejection,
   re-qualification supersedes, drift report.
-- Fixtures: `tests/fixtures/monid-http-fixtures.json` (20 recorded cases,
+- Fixtures: `tests/fixtures/monid-http-fixtures.json` (21 recorded cases,
   pinned to the 2026-12-11 observation; one fixture note carries an
   instruction-like string on purpose — the adapter must return it verbatim
   and never act on it).

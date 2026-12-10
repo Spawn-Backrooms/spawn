@@ -315,6 +315,14 @@ test('getRun and stop follow the run lifecycle', async () => {
   await assert.rejects(() => new MonidHttpAdapter(mismatched.transport).stop('01JGX222222222222222222222'), (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_MALFORMED_RESPONSE');
 });
 
+test('getRun rejects a response naming a different run', async () => {
+  // The fixture body carries a different valid ULID than the run being
+  // polled: a mismatched (or redirected) GET /v1/runs/{id} response must
+  // never be returned as if it described the requested run.
+  const adapter = new MonidHttpAdapter(transportFor('get-run-mismatched-runid').transport);
+  await assert.rejects(() => adapter.getRun(RUN_ID), (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_MALFORMED_RESPONSE');
+});
+
 test('transport failures, non-JSON and timeouts are typed errors, never run results', async () => {
   const throwing: MonidTransport = async () => {
     throw new Error('boom');
