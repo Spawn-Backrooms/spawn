@@ -210,6 +210,7 @@ async function main() {
       // truncated image no decoder can render, so require the first chunk
       // header too, and for PNG the closing IEND chunk at the end of file.
       let header = Buffer.alloc(0);
+      let hasPngIdat = false;
       let tail = Buffer.alloc(0);
       let size = 0;
       try {
@@ -224,6 +225,24 @@ async function main() {
             const tailRead = await handle.read(tailBuffer, 0, 12, size - 12);
             tail = tailBuffer.subarray(0, tailRead.bytesRead);
           }
+          // A PNG signature + IHDR + IEND carries no image data: require an
+          // IDAT chunk before the closing IEND, walking chunk headers from
+          // just after IHDR (offset 33) so ancillary chunks may precede it.
+          if (preview.name === "preview.png" && header.length >= 33) {
+            let offset = 33;
+            while (offset + 8 <= size - 12) {
+              const chunk = Buffer.alloc(8);
+              const chunkRead = await handle.read(chunk, 0, 8, offset);
+              if (chunkRead.bytesRead < 8) break;
+              if (chunk.toString("ascii", 4, 8) === "IDAT") {
+                hasPngIdat = true;
+                break;
+              }
+              const chunkLength = chunk.readUInt32BE(0);
+              if (chunkLength > size) break;
+              offset += 12 + chunkLength;
+            }
+          }
         } finally { await handle.close(); }
       } catch (error) {
         errors.push(`${relative(here, join(dir, preview.name))}: cannot read preview image (${error.message})`);
@@ -232,11 +251,15 @@ async function main() {
       const isPng = preview.name === "preview.png" && header.length >= 33 &&
         header.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) &&
         header.readUInt32BE(8) === 13 && header.toString("ascii", 12, 16) === "IHDR" &&
+        hasPngIdat &&
         header.readUInt32BE(16) > 0 && header.readUInt32BE(20) > 0 &&
         tail.equals(Buffer.from([0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]));
-      const isWebp = preview.name === "preview.webp" && header.length >= 16 &&
+      // A 16-byte RIFF/WEBP/VP8 header has no chunk-size field or image data.
+      const isWebp = preview.name === "preview.webp" && header.length >= 20 &&
         header.toString("ascii", 0, 4) === "RIFF" && header.toString("ascii", 8, 12) === "WEBP" &&
         header.readUInt32LE(4) === size - 8 &&
+        header.readUInt32LE(16) > 0 &&
+        20 + header.readUInt32LE(16) <= size &&
         ["VP8 ", "VP8L", "VP8X"].includes(header.toString("ascii", 12, 16));
       if (!isPng && !isWebp)
         errors.push(`${relative(here, join(dir, preview.name))}: preview image must be a ${preview.name.endsWith(".png") ? "PNG" : "WebP"} file`);
