@@ -111,6 +111,15 @@ async function main(args) {
     throw new Error(
       "Usage: atlas-coverage.mjs [--export <discovery/catalog.ts> <output.json>]",
     );
+  // The export writes args[2] unconditionally; naming the input catalogue
+  // (directly or through a symlink alias) would destroy the source it just
+  // projected, after a successful-looking run.
+  const samePath = (a, b) => {
+    try { return realpathSync(a) === realpathSync(b); }
+    catch { return resolve(a) === resolve(b); }
+  };
+  if (samePath(args[1], args[2]))
+    throw new Error('Export output must not overwrite the input catalogue');
   const catalogue = pathToFileURL(resolve(args[1]));
   const root = new URL("./", catalogue);
   const hook = registerHooks({

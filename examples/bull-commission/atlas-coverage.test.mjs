@@ -116,3 +116,19 @@ test('projection keeps native targets from a one-shot iterable', t => {
     { id: 'target-2', room_id: 'room-1' },
   ]);
 });
+
+test('export refuses to overwrite its input catalogue', t => {
+  const home = mkdtempSync(join(tmpdir(), 'bull-atlas-overwrite-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const input = join(home, 'catalog.ts');
+  const source = 'export const discoveryRooms = [];\nexport const nativeExchangeTargets = [];\n';
+  writeFileSync(input, source);
+  const alias = join(home, 'alias.ts');
+  symlinkSync(input, alias);
+  for (const output of [input, alias]) {
+    const result = run(command, '--export', input, output);
+    assert.equal(result.status, 1, output);
+    assert.match(result.stderr, /must not overwrite the input catalogue/);
+    assert.equal(readFileSync(input, 'utf8'), source);
+  }
+});
