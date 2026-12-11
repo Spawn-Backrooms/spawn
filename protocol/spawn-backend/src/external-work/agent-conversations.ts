@@ -858,6 +858,25 @@ export class AgentConversationStore {
     if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
       throw new DomainError("CONVERSATION_CORRUPT", 500);
     }
+    // A stored row that parses as an object but carries no usable thread is
+    // corrupt: allowed(), view() and list() dereference opened_by, target,
+    // messages and agreements before any fail-closed check can run, so it
+    // surfaced as a raw TypeError instead of CONVERSATION_CORRUPT. A
+    // full-shape schema is deliberately not enforced here — stored rows from
+    // older writers must keep reading — only the exact crash preconditions.
+    const record = (value: unknown) =>
+      value !== null && typeof value === "object" && !Array.isArray(value);
+    const stored = parsed as Partial<Stored>;
+    if (
+      !record(stored.opened_by) ||
+      !record(stored.target) ||
+      !Array.isArray(stored.messages) ||
+      !stored.messages.every(record) ||
+      !Array.isArray(stored.agreements) ||
+      !stored.agreements.every(record)
+    ) {
+      throw new DomainError("CONVERSATION_CORRUPT", 500);
+    }
     return parsed as Stored;
   }
 
