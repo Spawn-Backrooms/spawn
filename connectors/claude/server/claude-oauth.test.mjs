@@ -369,6 +369,18 @@ test("redirectUriMatches only relaxes the port for loopback hosts", () => {
   assert.ok(!redirectUriMatches("http://user:pass@localhost/cb", "http://user:pass@localhost/cb"));
 });
 
+test("configured callback keeps an at-sign inside query data", async () => {
+  const uri = CLAUDE_HOSTED_CALLBACK + "?source=team://@design";
+  const oauth = createClaudeOAuth({
+    httpsRedirects: [uri],
+    fetch: fakeFetch({ [HOSTED_ID]: hostedDoc({ redirect_uris: [uri] }) }),
+  });
+  const client = await oauth.resolveMetadataClient(HOSTED_ID);
+  assert.deepEqual(client.redirectUris, [uri]);
+  assert.ok(redirectUriMatches(uri, uri));
+  assert.ok(redirectUriMatches("http://localhost/cb?next=https://@design", "http://localhost:9/cb?next=https://@design"));
+});
+
 test("loopback callbacks carrying a fragment or userinfo are dropped from the client document", async () => {
   const doc = {
     client_id: CODE_ID,

@@ -104,7 +104,16 @@ function parseScope(scope) {
  * empty for a bare "@", so check the raw string as well as the parsed URL.
  */
 function redirectHasForbiddenComponents(uri) {
-  if (typeof uri !== "string" || uri.includes("#") || /:\/\/[^/?#]*@/.test(uri)) return true;
+  if (typeof uri !== "string" || uri.includes("#")) return true;
+  // Only an "@" inside the authority is userinfo; one in path/query data
+  // (e.g. "?source=team://@design") is ordinary callback data.
+  const authorityStart = uri.indexOf("://");
+  if (authorityStart !== -1) {
+    const rest = uri.slice(authorityStart + 3);
+    const authorityEnd = rest.search(/[/?#\\]/);
+    const authority = authorityEnd === -1 ? rest : rest.slice(0, authorityEnd);
+    if (authority.includes("@")) return true;
+  }
   try {
     const url = new URL(uri);
     return url.username !== "" || url.password !== "" || url.hash !== "";
