@@ -5,8 +5,13 @@ import { MODEL_ID, PROVIDER_ID, SUMMARY_MODEL_ID, TOOL_VERSION, canonicalJson, r
 import { withNativeCallSite } from '../execution-context.ts';
 import { nativeAuthority } from '../runtime.ts';
 
+// Same shapes the binding contract enforces (contracts.ts bindingSchema):
+// an initial-data payload that bypasses the bridge must not hand the native
+// authority an empty binding_ref or a non-digest binding_hash.
 const initialData = v.strictObject({
-  binding_ref: v.string(), binding_hash: v.string(), tool_version: v.literal(TOOL_VERSION), work_preference: v.optional(workPreferenceSchema),
+  binding_ref: v.pipe(v.string(), v.regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/)),
+  binding_hash: v.pipe(v.string(), v.regex(/^sha256:[a-f0-9]{64}$/)),
+  tool_version: v.literal(TOOL_VERSION), work_preference: v.optional(workPreferenceSchema),
 });
 
 export function Backroom() {
