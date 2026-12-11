@@ -94,6 +94,30 @@ function parseWireJson(text: string, code: string): any {
   }
 }
 
+// A lone surrogate can arrive as an ASCII JSON escape, so the recorded
+// response text hashes cleanly while JSON.parse materializes a string with
+// no UTF-8 encoding; distinct lone surrogates then collapse to U+FFFD for
+// every downstream UTF-8 consumer, as sha256() in contracts.ts already
+// refuses for raw text. Walk iteratively: argument nesting is bounded only
+// by the response byte cap, not by a safe recursion depth.
+function isWellFormedJson(value: unknown): boolean {
+  const pending: unknown[] = [value];
+  while (pending.length > 0) {
+    const current = pending.pop();
+    if (typeof current === 'string') {
+      if (!current.isWellFormed()) return false;
+    } else if (Array.isArray(current)) {
+      for (const item of current) pending.push(item);
+    } else if (current !== null && typeof current === 'object') {
+      for (const [key, item] of Object.entries(current)) {
+        if (!key.isWellFormed()) return false;
+        pending.push(item);
+      }
+    }
+  }
+  return true;
+}
+
 function readSystemSections(rawSections: unknown, code: string): Record<string, string | null> | undefined {
   if (rawSections === undefined) return undefined;
   requireCondition(rawSections !== null && typeof rawSections === 'object' && !Array.isArray(rawSections), code);
@@ -342,7 +366,8 @@ export function assistantFromResponse(rawText: string, model: Model<Api>, httpSt
   requireCondition(typeof modelId === 'string' && modelId.length > 0, 'NATIVE_RESPONSE_INVALID');
   const raw = parseWireJson(rawText, 'NATIVE_RESPONSE_INVALID');
   if (httpStatus === 400 && raw?.error?.code === 'context_length_exceeded') {
-    const responseId = typeof raw.id === 'string' && raw.id.length > 0 ? raw.id : undefined;
+    const responseId = typeof raw.id === 'string' && raw.id.length > 0 && raw.id.isWellFormed()
+      ? raw.id : undefined;
     requireCondition(Number.isSafeInteger(modelContextWindow), 'NATIVE_RESPONSE_INVALID');
     return { role: 'assistant', content: [], api: WIRE_PROTOCOL, provider: PROVIDER_ID, model: modelId,
       responseId, stopReason: 'error',
@@ -359,7 +384,8 @@ export function assistantFromResponse(rawText: string, model: Model<Api>, httpSt
   requireCondition(choice && typeof choice === 'object' && !Array.isArray(choice), 'NATIVE_RESPONSE_INVALID');
   const value = choice.message;
   requireCondition(value && typeof value === 'object' && !Array.isArray(value) && value.role === 'assistant' &&
-    (value.content === null || typeof value.content === 'string'), 'NATIVE_RESPONSE_INVALID');
+    (value.content === null || (typeof value.content === 'string' && value.content.isWellFormed())),
+  'NATIVE_RESPONSE_INVALID');
   const content: AssistantMessage['content'] = value.content ? [{ type: 'text', text: value.content }] : [];
   if (value.tool_calls !== undefined) {
     requireCondition(Array.isArray(value.tool_calls) && value.tool_calls.length <= 8, 'NATIVE_TOOL_CALLS_INVALID');
@@ -373,7 +399,8 @@ export function assistantFromResponse(rawText: string, model: Model<Api>, httpSt
       ids.add(call.id);
       requireCondition(TOOL_NAME_PATTERN.test(call.function.name), 'NATIVE_TOOL_NAME_INVALID');
       const args = parseWireJson(call.function.arguments, 'NATIVE_TOOL_ARGUMENTS_INVALID');
-      requireCondition(args && typeof args === 'object' && !Array.isArray(args), 'NATIVE_TOOL_ARGUMENTS_INVALID');
+      requireCondition(args && typeof args === 'object' && !Array.isArray(args) && isWellFormedJson(args),
+        'NATIVE_TOOL_ARGUMENTS_INVALID');
       content.push({ type: 'toolCall', id: call.id, name: call.function.name, arguments: args });
     }
   }
