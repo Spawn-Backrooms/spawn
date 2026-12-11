@@ -472,7 +472,14 @@ export function createClaudeOAuth(config = {}) {
     // From here on the redirect_uri is trusted, so errors can go back to Claude.
     const fail = (code, description) => new OAuthError(code, description, { redirectable: true });
     if (params.get("response_type") !== "code") throw fail("unsupported_response_type", "response_type must be code");
-    if (!params.get("code_challenge")) throw fail("invalid_request", "code_challenge is required");
+    // An S256 challenge is the unpadded base64url SHA-256 of the verifier
+    // (RFC 7636 section 4.2): exactly 43 characters. Any other shape can
+    // never match a verifier, so refuse it before the consent screen
+    // instead of issuing a code that is guaranteed to fail at the token
+    // endpoint.
+    if (!/^[A-Za-z0-9_-]{43}$/.test(params.get("code_challenge") ?? "")) {
+      throw fail("invalid_request", "code_challenge must be an S256 challenge");
+    }
     if (params.get("code_challenge_method") !== "S256") {
       throw fail("invalid_request", "code_challenge_method must be S256");
     }
@@ -514,7 +521,11 @@ export function createClaudeOAuth(config = {}) {
     if (!client.grantTypes.includes(grantType ?? "")) {
       throw new OAuthError("unauthorized_client", "Grant type not allowed for this client");
     }
-    if (grantType === "authorization_code" && !params.get("code_verifier")) {
+    // RFC 7636 section 4.1: a verifier is 43-128 unreserved characters.
+    if (
+      grantType === "authorization_code" &&
+      !/^[A-Za-z0-9._~-]{43,128}$/.test(params.get("code_verifier") ?? "")
+    ) {
       throw new OAuthError("invalid_grant", "code_verifier is required");
     }
     const resource = params.get("resource");
