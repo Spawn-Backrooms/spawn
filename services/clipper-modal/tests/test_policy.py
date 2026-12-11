@@ -399,6 +399,46 @@ class PolicyTest(unittest.TestCase):
         with self.assertRaises(PolicyError):
             parse_render_request(body)
 
+    def test_a_put_url_may_not_reuse_the_source_or_suggestion_url(self):
+        # Duplicate clip put URLs are refused because two writes to one
+        # signed URL overwrite each other; the same collision across roles
+        # (a clip or suggestion PUT landing on the source object, or an
+        # import PUT landing on its own direct source) destroys the input
+        # the job is still reading.
+        source = "https://account.r2.cloudflarestorage.com/bucket/source?X-Amz-Signature=abc"
+        with self.assertRaises(PolicyError):
+            parse_job_request(_job(suggestion_put_url=source))
+        with self.assertRaises(PolicyError):
+            parse_job_request(
+                _job(render_clips=True, clip_put_urls=[source], max_clips=1)
+            )
+        suggestion = "https://account.r2.cloudflarestorage.com/bucket/suggestion?X-Amz-Signature=def"
+        with self.assertRaises(PolicyError):
+            parse_job_request(
+                _job(render_clips=True, clip_put_urls=[suggestion], max_clips=1)
+            )
+        render = json.dumps({
+            "job_id": "render_clipjob_collision",
+            "source_get_url": source,
+            "source_sha256": "ab" * 32,
+            "source_bytes": 2048,
+            "duration_ms": 30_000,
+            "openshorts_commit": OPENSHORTS_COMMIT,
+            "clips": [{
+                "in_ms": 0, "out_ms": 8_000, "aspect": "9:16", "put_url": source,
+            }],
+        }).encode()
+        with self.assertRaises(PolicyError):
+            parse_render_request(render)
+        with self.assertRaises(PolicyError):
+            parse_import_request(json.dumps({
+                "job_id": "srcimport_collision",
+                "source_url": source,
+                "put_url": source,
+                "max_bytes": 2048,
+                "max_duration_ms": 30_000,
+            }).encode())
+
     def test_direct_source_url_rejects_private_hosts_non_443_ports_and_platform_subdomains(self):
         for url in (
             "https://169.254.169.254/latest/meta-data",
