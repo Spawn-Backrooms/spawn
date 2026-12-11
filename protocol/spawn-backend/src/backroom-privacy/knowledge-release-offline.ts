@@ -9,6 +9,13 @@ export const OFFLINE_RELEASE_VERIFIER = 'spawn.knowledge-release.offline-verifie
 export const OFFLINE_RELEASE_RECEIPT = 'spawn.knowledge-release.receipt.v1' as const;
 export const OFFLINE_RELEASE_POLICY = 'spawn.knowledge-release.offline-policy.v1' as const;
 
+// The fork coordinator caps the same canonical release selection at 65536
+// bytes before decoding it; a retained receipt must not hand the codec a
+// larger string than that boundary ever admits.
+const MAX_CANONICAL_RELEASE_BYTES = 65_536;
+const canonicalReleaseWithinBound = (value: unknown): value is string =>
+  typeof value === 'string' && new TextEncoder().encode(value).length <= MAX_CANONICAL_RELEASE_BYTES;
+
 /** Serialize the existing Rings attestation, retaining only the signed selection and detached evidence. */
 export function encodeOfflineReleaseReceipt(attested: { canonicalRelease: string; evidence: DualReleaseEvidence }) {
   const canonicalReleaseField = readOwnEnumerableData(attested, 'canonicalRelease');
@@ -22,7 +29,7 @@ export function encodeOfflineReleaseReceipt(attested: { canonicalRelease: string
   const bindingField = readOwnEnumerableData(evidence, 'binding');
   const ed25519Field = readOwnEnumerableData(evidence, 'ed25519');
   const mlDsa65Field = readOwnEnumerableData(evidence, 'mlDsa65');
-  if (typeof canonicalRelease !== 'string' || !profileField.ok || !bindingField.ok || !ed25519Field.ok || !mlDsa65Field.ok) {
+  if (!canonicalReleaseWithinBound(canonicalRelease) || !profileField.ok || !bindingField.ok || !ed25519Field.ok || !mlDsa65Field.ok) {
     throw new TypeError('INVALID_RELEASE_ATTESTATION');
   }
   const profile = profileField.value;
@@ -136,7 +143,7 @@ export async function verifyOfflineKnowledgeRelease(
   if (!hasOnlyDataFields(receipt, ['schema', 'canonicalRelease', 'evidence'])) return refuse('invalid_receipt');
   if (receipt.schema !== OFFLINE_RELEASE_RECEIPT) return refuse('unsupported_receipt');
   const { canonicalRelease, evidence } = receipt;
-  if (typeof canonicalRelease !== 'string') return refuse('invalid_receipt');
+  if (!canonicalReleaseWithinBound(canonicalRelease)) return refuse('invalid_receipt');
   if (!hasOnlyDataFields(evidence, ['profile', 'binding', 'ed25519', 'mlDsa65'])) return refuse('invalid_evidence');
   if (evidence.profile !== DUAL_RELEASE_PROFILE) return refuse('unsupported_profile');
   if (!isReleaseKeyBinding(evidence.binding)) return refuse('invalid_evidence');
