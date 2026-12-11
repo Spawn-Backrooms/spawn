@@ -268,7 +268,11 @@ export function checkTemplate(template, where, status) {
   }
   for (const field of ["required_work_capabilities", "optional_work_capabilities"]) {
     const list = template[field];
-    if (!check(errors, `${where}.${field}`, Array.isArray(list) && new Set(list).size === list.length, "must be a list without duplicates")) continue;
+    // Only CAPABILITIES.length distinct known capabilities exist, so a longer
+    // list is necessarily duplicate or unknown entries. Refuse it by length
+    // before the duplicate Set and one error per entry: a 100,000-entry list
+    // otherwise produced 100,000 errors (29 MB joined) from one template.
+    if (!check(errors, `${where}.${field}`, Array.isArray(list) && list.length <= CAPABILITIES.length && new Set(list).size === list.length, "must be a list without duplicates")) continue;
     for (const capability of list)
       check(errors, `${where}.${field}`, CAPABILITIES.includes(capability), `unknown capability "${capability}"; use one of ${CAPABILITIES.join(", ")}`);
   }

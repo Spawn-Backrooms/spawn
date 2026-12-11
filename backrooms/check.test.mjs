@@ -432,6 +432,23 @@ test("art.pixel_grid does not replace the art minimum and unknown capabilities a
   assert.ok(unknown.some((error) => error.includes('unknown capability "art.hologram"')));
 });
 
+test("an oversized capability list is refused by length, not one error per entry", () => {
+  // Only CAPABILITIES.length distinct known capabilities exist, so a longer
+  // list is necessarily duplicates or unknowns. It must cost one error, not
+  // a duplicate Set plus an unknown-capability error for every entry.
+  const template = artTemplate(["art.image_generate"],
+    Array.from({ length: 10_000 }, (_, i) => `bogus.${i}`));
+  const errors = checkTemplate(template, "test", "proposed");
+  assert.equal(errors.filter((error) => error.includes(".optional_work_capabilities")).length, 1);
+  assert.ok(errors[0].includes("must be a list without duplicates"));
+  // Every known capability at once is still within the bound.
+  const all = artTemplate(["art.image_generate"],
+    ["text.generate", "research.cited_findings", "research.web_search", "coding.diff_review",
+     "coding.repository_write", "art.pixel_grid", "video.render", "avatar.live_session",
+     "avatar.image_generate", "media.upload"]);
+  assert.deepEqual(checkTemplate(all, "test", "proposed"), []);
+});
+
 
 // A proposal whose JSON value is not an object must produce a validation
 // error, not an uncaught TypeError from the CLI's file-name checks.
