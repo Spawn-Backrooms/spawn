@@ -292,7 +292,28 @@ export const autonomousAdmissionSchema = z
   .refine((v) => v.expires_at_ms >= v.admitted_at_ms, {
     path: ["expires_at_ms"],
     message: "expires_at_ms must not precede admitted_at_ms",
-  });
+  })
+  .refine(
+    (v) => {
+      // The two deltas are the pinned market's two legs: naming one asset
+      // twice (or a foreign asset) would leave the other leg's debit/credit
+      // unconstrained by the admission that supposedly bounds it.
+      const legs = new Set([
+        v.market_pin.base_asset.asset_id,
+        v.market_pin.quote_asset.asset_id,
+      ]);
+      const deltaIds = v.asset_deltas.map((delta) => delta.asset_id);
+      const feeIds = v.fee_reserves.map((reserve) => reserve.asset_id);
+      return (
+        deltaIds.length === legs.size &&
+        deltaIds.every((id) => legs.has(id)) &&
+        new Set(deltaIds).size === deltaIds.length &&
+        new Set(feeIds).size === feeIds.length &&
+        v.expires_at_ms > v.admitted_at_ms
+      );
+    },
+    "Admission deltas must name each pinned market leg once and expire after admission",
+  );
 export type AutonomousAdmission = z.infer<typeof autonomousAdmissionSchema>;
 
 export interface AutonomousBalance {
