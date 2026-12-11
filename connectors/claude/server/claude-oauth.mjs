@@ -279,7 +279,10 @@ export function createClaudeOAuth(config = {}) {
       const claims = await verifyToken(token);
       if (!claims) return unauthorizedResponse({ description: "The SPAWN sign-in has expired" });
       const audiences = [claims.resource, claims.aud].flat().filter((v) => typeof v === "string");
-      if (audiences.length > 0 && !audiences.some((v) => isAcceptedResource(v))) {
+      // No string audience at all is not a pass: the token has to be bound
+      // to one of this server's two resource identifiers, so an empty or
+      // non-string aud/resource claim is challenged like a foreign one.
+      if (!audiences.some((v) => isAcceptedResource(v))) {
         return unauthorizedResponse({ description: "The token was issued for another resource" });
       }
       return handler(request);
