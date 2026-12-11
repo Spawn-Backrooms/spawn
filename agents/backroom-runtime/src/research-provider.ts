@@ -9,7 +9,16 @@ import { parseResearchBinding, researchReplySchema } from './research-contracts.
 import { selectResearchOriginal } from './research-wire.ts';
 
 function abortable<T>(pending: Promise<T>, signal?: AbortSignal): Promise<T> {
-  if (signal?.aborted) {
+  // The signal is caller-supplied: a broken stand-in whose aborted getter or
+  // listener registration throws must fail closed as an abort, never throw
+  // out of a promise callback and leave the turn unsettled.
+  let preAborted = false;
+  try {
+    preAborted = signal?.aborted === true;
+  } catch {
+    preAborted = true;
+  }
+  if (preAborted) {
     void pending.catch(() => {});
     return Promise.reject(new Error('NATIVE_RESEARCH_ABORTED'));
   }
@@ -19,11 +28,19 @@ function abortable<T>(pending: Promise<T>, signal?: AbortSignal): Promise<T> {
     const finish = (complete: () => void) => {
       if (settled) return;
       settled = true;
-      signal.removeEventListener('abort', onAbort);
+      try {
+        signal.removeEventListener('abort', onAbort);
+      } catch {
+        // Listener cleanup must not prevent settlement.
+      }
       complete();
     };
     const onAbort = () => finish(() => reject(new Error('NATIVE_RESEARCH_ABORTED')));
-    signal.addEventListener('abort', onAbort, { once: true });
+    try {
+      signal.addEventListener('abort', onAbort, { once: true });
+    } catch {
+      finish(() => reject(new Error('NATIVE_RESEARCH_ABORTED')));
+    }
     pending.then(
       value => finish(() => resolve(value)),
       error => finish(() => reject(error)),
