@@ -167,7 +167,11 @@ function transition(state: RecipientState, c: RecipientCommand): RecipientTransi
   let initialSources = state.initialSources;
   let known = state.known;
   if (!state.accepted && intersects(state.initialSources,[c.target])) {
-    if (c.correction === "superseded" && c.replacement) {
+    // A replacement that is already blocked offers nothing usable: amending
+    // the genesis to it would demand a blocked pin at review and brick the
+    // recipient even when other genesis sources remain, so it drops the
+    // target like a retraction instead.
+    if (c.correction === "superseded" && c.replacement && !intersects(state.blocked, [c.replacement])) {
       initialSources = union(state.initialSources.filter((pin) => pinKey(pin) !== pinKey(c.target)), [c.replacement]);
       // The replacement is now part of the amended genesis, so it must also be
       // known: otherwise a later correction retracting it is refused as
