@@ -44,7 +44,14 @@ export function Backroom() {
         requireCondition(typeof native.executePreferenceTool === 'function', 'NATIVE_PREFERENCE_AUTHORITY_REQUIRED');
         return { output: validate(await native.executePreferenceTool(request, binding.work_preference)) };
       }
-      const output = validate(await step.do('read-original-v1', async () => validate(await nativeAuthority().executeTool(request))));
+      // Flue keys a step memo by tool call id and step name only. A later turn may declare an
+      // id again (wire.ts consumes an id at its first result), so the name also binds the
+      // evidence_ref, as native_summarize_v1 binds its text: a reused id reading different
+      // evidence must not replay the earlier read into the evidence_ref validation.
+      const output = validate(await step.do(
+        `read-original-v1:${(await sha256(canonicalJson(input.evidence_ref))).slice(7)}`,
+        async () => validate(await nativeAuthority().executeTool(request)),
+      ));
       return { output };
     },
   });
