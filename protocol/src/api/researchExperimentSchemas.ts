@@ -168,6 +168,39 @@ export const researchPreregistration = z.object({
       "endpoints",
       "endpoint_id",
     );
+    // An endpoint is a comparison between two roster conditions: the domain
+    // validator rejects a control/treatment pair that names a condition
+    // outside the roster or the same condition on both sides
+    // (RESEARCH_ENDPOINT_COMPARISON), so the schema alone must not accept
+    // a self-comparison or a dangling condition reference either.
+    const conditionIds = new Set(
+      value.conditions.map((item) => item.condition_id),
+    );
+    for (let i = 0; i < value.endpoints.length; i++) {
+      const endpoint = value.endpoints[i]!;
+      if (!conditionIds.has(endpoint.control_condition_id)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["endpoints", i, "control_condition_id"],
+          message: "control_condition_id must reference a condition in conditions",
+        });
+      }
+      if (!conditionIds.has(endpoint.treatment_condition_id)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["endpoints", i, "treatment_condition_id"],
+          message: "treatment_condition_id must reference a condition in conditions",
+        });
+      } else if (
+        endpoint.treatment_condition_id === endpoint.control_condition_id
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["endpoints", i, "treatment_condition_id"],
+          message: "treatment_condition_id must differ from control_condition_id",
+        });
+      }
+    }
   });
 export type ResearchPreregistration = z.infer<typeof researchPreregistration>;
 
