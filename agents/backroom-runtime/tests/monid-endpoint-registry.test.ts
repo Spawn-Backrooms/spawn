@@ -151,6 +151,7 @@ test('qualify pins the inspected endpoint, price and reviewer', async () => {
   assert.equal(record.requiresRemoteImmutability, false);
   assert.equal(record.schemaDigest, inspected.schemaDigest);
   assert.equal(record.inspectedMetadataDigest, inspected.metadataDigest);
+  assert.equal(record.reviewedMetadataDigest, inspected.metadataDigest);
   assert.equal(registry.get('exa', '/search')?.recordId, record.recordId);
   assert.equal(registry.listQualified().length, 1);
 });
@@ -406,6 +407,59 @@ test('restore refuses unverified independent records (gl4sspr1sm re-review on PR
     admitted: false,
     reason: 'MONID_PROPOSAL_FIXTURE_ONLY',
   });
+});
+
+test('restore binds the receipt to the enclosing record (gl4sspr1sm re-review on PR #1282)', async () => {
+  const inspected = await inspectedExa();
+  const receipt = reviewReceiptFor(inspected, { kind: 'independent' });
+  const registry = trustedRegistry(receipt);
+  const record = registry.qualify(inspected, qualifyInput(inspected, { reviewReceipt: receipt }));
+  const expectMismatch = (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_REGISTRY_RECEIPT_MISMATCH';
+  const tamperedWith = (mutate: (parsed: Array<Record<string, unknown>>) => void) => {
+    const parsed = JSON.parse(registry.serialize()) as Array<Record<string, unknown>>;
+    mutate(parsed);
+    return JSON.stringify(parsed);
+  };
+  const restore = (text: string) =>
+    MonidEndpointRegistry.parse(text, MONID_ADAPTER_REVISION, { reviewVerifier: verifierFor(receipt) });
+  // A valid trusted receipt transplanted into a record with a different
+  // billing ceiling, schema digest, adapter revision or reviewed metadata
+  // digest must fail closed at restore — the receipt was verified in
+  // isolation, but it authorizes none of those records.
+  assert.throws(
+    () =>
+      restore(
+        tamperedWith((parsed) => {
+          (parsed[0]['billingBounds'] as Record<string, unknown>)['maxCostMinor'] = '5000';
+        }),
+      ),
+    expectMismatch,
+  );
+  assert.throws(
+    () => restore(tamperedWith((parsed) => { parsed[0]['schemaDigest'] = D('e'); })),
+    expectMismatch,
+  );
+  assert.throws(
+    () => restore(tamperedWith((parsed) => { parsed[0]['adapterRevision'] = D('e'); })),
+    expectMismatch,
+  );
+  assert.throws(
+    () => restore(tamperedWith((parsed) => { parsed[0]['reviewedMetadataDigest'] = D('e'); })),
+    expectMismatch,
+  );
+  // A metadata-only refresh moves the latest observation but keeps the
+  // reviewed evidence: the refreshed record still restores and admits.
+  const metadataChanged = structuredClone(inspected);
+  metadataChanged.metadataDigest = D('e');
+  const refreshed = registry.applyAssessment(record, metadataChanged, registry.assess(record, metadataChanged, NOW));
+  assert.equal(refreshed.lifecycle, 'qualified');
+  assert.equal(refreshed.inspectedMetadataDigest, D('e'));
+  assert.equal(refreshed.reviewedMetadataDigest, inspected.metadataDigest);
+  const refreshedRegistry = new MonidEndpointRegistry(MONID_ADAPTER_REVISION, [refreshed], {
+    reviewVerifier: verifierFor(receipt),
+  });
+  assert.equal(refreshedRegistry.get('exa', '/search')?.recordId, record.recordId);
+  assert.deepEqual(refreshedRegistry.admitProposal(refreshed, 'route-exa-search-01'), { admitted: true });
 });
 
 test('drift report states what can and cannot be pinned', async () => {

@@ -36,6 +36,17 @@ import {
  *   verifier wired, real admission is held and the receipt is refused.
  *   The same check runs when records are restored, so a serialized
  *   record cannot smuggle an unverified review back in.
+ * - A receipt is verified in isolation, but that proves nothing about
+ *   the record carrying it: qualification and restore share one invariant
+ *   check binding the receipt to the enclosing record (provider,
+ *   endpoint, adapter revision, schema digest, reviewed metadata digest
+ *   and billing ceiling). A valid trusted receipt transplanted into a
+ *   different record fails closed at restore time.
+ * - The record keeps the reviewed metadata digest
+ *   (`reviewedMetadataDigest`, the evidence) separate from the latest
+ *   observation (`inspectedMetadataDigest`): a metadata-only refresh
+ *   moves the observation but never rewrites the evidence, so a
+ *   refreshed record still restores without a new review.
  */
 
 export const MONID_ENDPOINT_RECORD_VERSION = 'spawn.monid-endpoint-record.v1' as const;
@@ -194,6 +205,14 @@ export const monidQualifiedEndpointRecordSchema = v.strictObject({
   adapterRevision: digest,
   inspectedAt: timestamp,
   inspectedMetadataDigest: digest,
+  /**
+   * The metadata digest as reviewed — the evidence. It is set at
+   * qualification time and never moves afterwards: a metadata-only refresh
+   * updates `inspectedMetadataDigest` (the latest observation) but leaves
+   * this field alone, so a refreshed record still restores against the
+   * original receipt without rewriting the evidence.
+   */
+  reviewedMetadataDigest: digest,
   schemaDigest: digest,
   method: monidHttpMethodSchema,
   effectClass: v.picklist(['read', 'artifact', 'external', 'financial', 'persistent']),
@@ -304,6 +323,42 @@ function parseReviewReceipt(raw: unknown): MonidReviewReceipt {
 }
 
 /**
+ * The immutable fields a review receipt authorizes. Qualification and
+ * record restore share this ONE invariant check: the receipt must bind the
+ * provider, endpoint, adapter revision, schema digest, reviewed metadata
+ * digest and billing ceiling of the record it authorizes. A receipt
+ * verified in isolation proves nothing about the record that carries it —
+ * a valid trusted receipt transplanted into a record with different
+ * reviewed values must fail closed, so `admitProposal` can never treat a
+ * restored record as authority for evidence that reviewed something else.
+ */
+interface MonidReviewedFields {
+  providerId: string;
+  endpointId: string;
+  adapterRevision: string;
+  schemaDigest: string;
+  /** The metadata digest as reviewed (the evidence), not the latest observation. */
+  reviewedMetadataDigest: string;
+  maxCostMinor: string;
+}
+
+function assertReceiptBindsReviewedFields(receipt: MonidReviewReceipt, fields: MonidReviewedFields): void {
+  if (
+    receipt.providerId !== fields.providerId ||
+    receipt.endpointId !== fields.endpointId ||
+    receipt.adapterRevision !== fields.adapterRevision ||
+    receipt.schemaDigest !== fields.schemaDigest ||
+    receipt.inspectedMetadataDigest !== fields.reviewedMetadataDigest ||
+    receipt.maxCostMinor !== fields.maxCostMinor
+  ) {
+    throw new MonidAdapterError(
+      'MONID_REGISTRY_RECEIPT_MISMATCH',
+      'Monid review receipt does not bind the record it authorizes (provider, endpoint, adapter revision, schema digest, reviewed metadata digest or billing bound mismatch).',
+    );
+  }
+}
+
+/**
  * The qualified endpoint registry. Records are plain validated JSON, so a
  * registry can be serialized, stored, and re-parsed without losing the
  * fail-closed checks.
@@ -361,19 +416,19 @@ export class MonidEndpointRegistry {
     // name an independent reviewer (never the adapter itself), and bind
     // exactly this adapter revision, endpoint, inspected digests and billing
     // bound. A bare reviewer label proves nothing about what was reviewed.
+    // The binding check is the shared qualification/restore invariant
+    // (`assertReceiptBindsReviewedFields`): the same fields are checked
+    // again when a record is restored, so a receipt cannot be transplanted
+    // into a different record.
     const receipt = parseReviewReceipt(input.reviewReceipt);
-    if (receipt.adapterRevision !== this.adapterRevision) {
-      throw new MonidAdapterError('MONID_REGISTRY_RECEIPT_MISMATCH', 'Monid review receipt is for a different adapter revision.');
-    }
-    if (receipt.providerId !== inspected.providerId || receipt.endpointId !== inspected.endpointId) {
-      throw new MonidAdapterError('MONID_REGISTRY_RECEIPT_MISMATCH', 'Monid review receipt is for a different endpoint.');
-    }
-    if (receipt.schemaDigest !== inspected.schemaDigest || receipt.inspectedMetadataDigest !== inspected.metadataDigest) {
-      throw new MonidAdapterError('MONID_REGISTRY_RECEIPT_MISMATCH', 'Monid review receipt is for different inspected digests.');
-    }
-    if (receipt.maxCostMinor !== input.billingBounds.maxCostMinor) {
-      throw new MonidAdapterError('MONID_REGISTRY_RECEIPT_MISMATCH', 'Monid review receipt is for a different billing bound.');
-    }
+    assertReceiptBindsReviewedFields(receipt, {
+      providerId: inspected.providerId,
+      endpointId: inspected.endpointId,
+      adapterRevision: this.adapterRevision,
+      schemaDigest: inspected.schemaDigest,
+      reviewedMetadataDigest: inspected.metadataDigest,
+      maxCostMinor: input.billingBounds.maxCostMinor,
+    });
     // An 'independent' receipt is a claim, not verification: only a
     // trusted verifier can confirm that an authorized independent
     // reviewer actually issued this exact receipt. Without one, real
@@ -400,6 +455,7 @@ export class MonidEndpointRegistry {
       adapterRevision: this.adapterRevision,
       inspectedAt: inspected.inspectedAt,
       inspectedMetadataDigest: inspected.metadataDigest,
+      reviewedMetadataDigest: inspected.metadataDigest,
       schemaDigest: inspected.schemaDigest,
       method: inspected.method,
       effectClass: input.effectClass,
@@ -508,6 +564,10 @@ export class MonidEndpointRegistry {
         invalidationReason: `MONID_DRIFT_${assessment.drift.toUpperCase()}`,
       };
     } else if (assessment.drift === 'metadata') {
+      // Metadata-only refresh: the latest observation moves, but the
+      // reviewed evidence does not — `reviewedMetadataDigest` is left
+      // untouched, so the record still restores against the original
+      // receipt without rewriting the evidence.
       updated = {
         ...stored,
         inspectedAt: fresh.inspectedAt,
@@ -531,8 +591,10 @@ export class MonidEndpointRegistry {
    *
    * The stored `kind` is not the verification: every stored 'independent'
    * record passed the trusted review verifier at `qualify` or restore
-   * time, so by construction a stored independent receipt is a verified
-   * one. The `kind` check below is defense in depth — fixture records
+   * time, and its receipt's bindings were checked against the enclosing
+   * record at both times (see `assertReceiptBindsReviewedFields`), so by
+   * construction a stored independent receipt is a verified one bound to
+   * this exact record. The `kind` check below is defense in depth — fixture records
    * (drift coverage only) can never admit a real call.
    */
   admitProposal(record: MonidQualifiedEndpointRecord, routeId: string): MonidProposalAdmission {
@@ -663,10 +725,30 @@ export class MonidEndpointRegistry {
     if (validated.qualificationReceipt.kind === 'independent') {
       this.requireVerifiedReceipt(validated.qualificationReceipt);
     }
+    // The duplicate-id guard runs before the receipt binding below: a
+    // record reusing an id already held by a different endpoint is a
+    // registry-integrity violation, refused as such before the receipt is
+    // even considered. Either way the forgery fails closed.
     const existing = this.records.get(validated.recordId);
     if (existing !== undefined && (existing.providerId !== validated.providerId || existing.endpointId !== validated.endpointId)) {
       throw new MonidAdapterError('MONID_REGISTRY_INVALID', 'Monid record id is already used by a different endpoint.');
     }
+    // The verifier confirms the receipt in isolation, but that proves
+    // nothing about the record carrying it: the enclosing provider,
+    // endpoint, adapter revision, schema digest, reviewed metadata digest
+    // and billing ceiling must match the reviewed values — the SAME
+    // invariant `qualify` enforces. A valid trusted receipt transplanted
+    // into a different record fails closed here, so `admitProposal` can
+    // never treat a restored record as authority for evidence that
+    // reviewed something else.
+    assertReceiptBindsReviewedFields(validated.qualificationReceipt, {
+      providerId: validated.providerId,
+      endpointId: validated.endpointId,
+      adapterRevision: validated.adapterRevision,
+      schemaDigest: validated.schemaDigest,
+      reviewedMetadataDigest: validated.reviewedMetadataDigest,
+      maxCostMinor: validated.billingBounds.maxCostMinor,
+    });
     this.records.set(validated.recordId, validated);
   }
 }

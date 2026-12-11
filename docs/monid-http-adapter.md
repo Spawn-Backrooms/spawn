@@ -177,6 +177,20 @@ cancel behaviour, and an independent reviewer's receipt.
   `independent` record has therefore passed the verifier at `qualify`
   or restore time — the stored `kind` alone is never the verification;
   `admitProposal` still refuses fixture records as defense in depth.
+- Qualification and restore share one invariant check
+  (`assertReceiptBindsReviewedFields`): the receipt must bind the
+  enclosing record's provider, endpoint, adapter revision, schema digest,
+  reviewed metadata digest and billing ceiling. `qualify` checks it
+  against the inspected endpoint; `addValidated` (restore) checks it
+  against the restored record — a valid trusted receipt transplanted
+  into a record with different reviewed values fails closed
+  (`MONID_REGISTRY_RECEIPT_MISMATCH`), so a restored record can never
+  borrow authority for evidence that reviewed something else.
+- The record keeps the reviewed metadata digest
+  (`reviewedMetadataDigest`, the evidence) separate from the latest
+  observation (`inspectedMetadataDigest`): a metadata-only refresh moves
+  the observation but never rewrites the evidence, so a refreshed record
+  still restores against the original receipt without a new review.
 - A fixture receipt (`kind: 'fixture'`) qualifies a record for drift
   coverage, but that record can never admit a real call
   (`MONID_PROPOSAL_FIXTURE_ONLY`). Only an independent receipt
@@ -196,7 +210,9 @@ cancel behaviour, and an independent reviewer's receipt.
 Priority: **adapter** → **retired** → **schema** → **effect** → **price** →
 **metadata** → none. Adapter, retired, schema, effect and price drift
 invalidate fresh admission; a metadata-only change keeps the record
-qualified and refreshes its digests. `assess` is pure — it never mutates
+qualified and refreshes the observed digest (`inspectedMetadataDigest`)
+while the reviewed digest (`reviewedMetadataDigest`) stays as evidence.
+`assess` is pure — it never mutates
 the registry; `applyAssessment` applies the outcome.
 
 - **adapter** — the record was qualified under a different adapter
@@ -286,10 +302,13 @@ in the same file to pin the metered-bound rule.
   plain-object checks, get/stop lifecycle (incl. getRun response-identity
   rejection), transport failures and
   timeouts, price/money conversion, path and digest helpers.
-- `tests/monid-endpoint-registry.test.ts` — 19 tests: qualification and its
+- `tests/monid-endpoint-registry.test.ts` — 20 tests: qualification and its
   refusals, verified review receipts (incl. mismatch and self-review
   cases), unverified independent receipts refused at `qualify` and at
   restore (incl. allowlist-verifier acceptance of the exact receipt),
+  restore binding the receipt to the enclosing record (incl. a valid
+  trusted receipt with a mismatched record failing closed, and a
+  metadata-refreshed record still restoring),
   fixture-only admission refusal, detached copies, record-id
   collision cases, duplicate-id rejection, metered qualification, drift
   detection in priority order, retirement, `applyAssessment`, fail-closed
