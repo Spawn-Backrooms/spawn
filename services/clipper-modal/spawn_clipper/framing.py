@@ -141,7 +141,6 @@ def reframe_clip(source: Path, output: Path, core_root: str, mode: str = "auto")
     if mode == "contain":
         _whole_frame(source, output)
         return "whole_frame"
-    assert_core_checkout(core_root)
     if core_root not in sys.path:
         sys.path.insert(0, core_root)
     # Set BEFORE imports and override cached module flags too. A rendering job
@@ -151,6 +150,9 @@ def reframe_clip(source: Path, output: Path, core_root: str, mode: str = "auto")
     os.environ["REFRAME_ENGINE"] = "v2"
     os.environ["GENERAL_CONTENT_HEIGHT_RATIO"] = "0"
     try:
+        # Inside the fallback boundary: a missing core checkout is a
+        # whole-frame fallback, never an import of some other `main`.
+        assert_core_checkout(core_root)
         import main
         import reframe_v2
         import screencast_layout
