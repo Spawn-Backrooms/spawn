@@ -8,6 +8,9 @@ function denseStrings(value:unknown,code:string):string[]{
   const out:string[]=[];
   for(let i=0;i<value.length;i++){
     requireCondition(i in value&&typeof value[i]==='string'&&value[i].length>0,code);
+    // A Solana transaction carries each signer's signature once; a repeated
+    // entry is not a signature list any real transaction could have.
+    requireCondition(!out.includes(value[i] as string),code);
     out.push(value[i] as string);
   }
   return out;
@@ -113,7 +116,8 @@ export function createSolanaRpcAdapters(connection:Connection):{launch:LaunchRpc
       const values=result.value;
       requireCondition(Array.isArray(values),'INVALID_SIGNATURE_STATUS');
       if(values.length===0)return null;
-      requireCondition(0 in values,'INVALID_SIGNATURE_STATUS');
+      // One signature was asked for; extra statuses are not evidence about it.
+      requireCondition(values.length===1&&0 in values,'INVALID_SIGNATURE_STATUS');
       const value=values[0];
       if(value===null||value===undefined)return null;
       requireCondition(typeof value==='object'&&!Array.isArray(value)&&Object.hasOwn(value,'err'),'INVALID_SIGNATURE_STATUS');
@@ -164,7 +168,16 @@ export function createSolanaRpcAdapters(connection:Connection):{launch:LaunchRpc
       requireCondition(context!=null&&typeof context==='object'&&!Array.isArray(context),'STALE_ACCOUNT_CONTEXT');
       const slot=context.slot;
       requireCondition(Number.isSafeInteger(slot)&&slot>=minimum_slot,'STALE_ACCOUNT_CONTEXT');
-      return result.value??null;
+      const value=result.value;
+      if(value===null||value===undefined)return null;
+      // The declared return is AccountInfo<Buffer> | null; an incoherent RPC
+      // value must not reach the receipt verifier dressed as chain evidence.
+      requireCondition(typeof value==='object'&&!Array.isArray(value)
+        &&typeof value.executable==='boolean'
+        &&Number.isSafeInteger(value.lamports)&&value.lamports>=0
+        &&value.owner!==null&&typeof value.owner==='object'&&typeof value.owner.toBase58==='function'
+        &&value.data instanceof Uint8Array,'INVALID_ACCOUNT_INFO');
+      return value;
     }
   };
   return {launch,receipt};
