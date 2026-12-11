@@ -65,9 +65,20 @@ export type SessionRevocationIntent = z.infer<typeof revocationSchema>;
 export type SessionRevocationAck = z.infer<typeof revocationAckSchema>;
 
 /** Copy bounded plain JSON data without invoking getters, toJSON or iterators.
- * This is structural validation only, never an authority check. */
+ * This is structural validation only, never an authority check. The per-node
+ * depth/key bounds do not bound the copy on their own: a shared-reference
+ * graph whose 16 keys per level all point at one child expands to 16 ** depth
+ * leaves from a handful of objects, so the total node count is budgeted too.
+ * The largest session schema holds under 16 nodes; 256 leaves ample headroom. */
 export function sessionData(value: unknown, depth = 0): unknown {
-  assert(depth <= 8, "INVALID_SESSION_INPUT", 422);
+  return copySessionData(value, depth, { remaining: 256 });
+}
+function copySessionData(
+  value: unknown,
+  depth: number,
+  budget: { remaining: number },
+): unknown {
+  assert(depth <= 8 && budget.remaining-- > 0, "INVALID_SESSION_INPUT", 422);
   if (value === null || typeof value === "boolean") return value;
   if (typeof value === "string") {
     assert(value.length <= 512, "INVALID_SESSION_INPUT", 422);
@@ -100,7 +111,7 @@ export function sessionData(value: unknown, depth = 0): unknown {
       422,
     );
     Object.defineProperty(copy, key, {
-      value: sessionData(descriptor.value, depth + 1),
+      value: copySessionData(descriptor.value, depth + 1, budget),
       enumerable: true,
     });
   }
