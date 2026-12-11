@@ -27,13 +27,17 @@ export function registeredAppMapping(appId) {
  */
 async function canonicalPath(inputPath) {
   const MAX_SYMLINK_HOPS = 40;
+  // Only Windows treats a backslash as a separator. On POSIX it is an
+  // ordinary filename character, so splitting on it would canonicalize a
+  // different path than the OS resolves for a segment like `a\b`.
+  const segmentSplit = process.platform === "win32" ? /[\\/]+/ : /\//;
   const raw = isAbsolute(inputPath)
     ? inputPath
     : `${process.cwd()}${sep}${inputPath}`;
   const parsedRoot = parse(raw).root;
   const queue = raw
     .slice(parsedRoot.length)
-    .split(/[\\/]+/)
+    .split(segmentSplit)
     .filter((segment) => segment.length > 0 && segment !== ".");
   let current = parsedRoot;
   let hops = 0;
@@ -62,7 +66,7 @@ async function canonicalPath(inputPath) {
       const targetRoot = parse(linkTarget).root;
       const targetSegments = linkTarget
         .slice(targetRoot.length)
-        .split(/[\\/]+/)
+        .split(segmentSplit)
         .filter((part) => part.length > 0 && part !== ".");
       if (targetRoot) {
         current = targetRoot;
