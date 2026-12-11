@@ -1,0 +1,108 @@
+import { createHash } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import type {
+  RecipientScope,
+  RecipientState,
+} from "../src/backroom-privacy/knowledge-recipient-lifecycle.ts";
+import {
+  buildAcceptedPreferencePin,
+  type RetrievedWorkPreference,
+} from "../src/backroom-privacy/knowledge-run-preference.ts";
+
+const hash = (value: string) =>
+  createHash("sha256").update(value).digest("hex");
+
+function fixture() {
+  const scope: RecipientScope = {
+    ownerId: "recipient",
+    projectId: "project",
+    childId: "local-child",
+  };
+  const text = "Number each handoff item.";
+  const view: RetrievedWorkPreference = {
+    selectionId: "sel",
+    operationId: "op",
+    releaseId: "release",
+    mediaType: "text/plain",
+    purpose: "retrieve",
+    text,
+    source: { ownerId: "donor", projectId: "donor-project", roomId: "room" },
+    recipient: {
+      ownerId: scope.ownerId,
+      projectId: scope.projectId,
+      audienceId: "team",
+    },
+    manifestSha256: hash("manifest"),
+    revisionBindingDigest: hash("signed blinded revision"),
+    objectSha256: hash(text),
+  };
+  const source = {
+    releaseDigest: view.manifestSha256,
+    revisionDigest: view.revisionBindingDigest,
+  };
+  const state = {
+    initialCandidate: view.objectSha256,
+    initialSources: [source],
+    epoch: 0,
+    known: [source],
+    blocked: [],
+    pending: null,
+    accepted: {
+      candidate: view.objectSha256,
+      predecessor: null,
+      epoch: 0,
+      sources: [source],
+      reviewReceipt: hash("review"),
+      verdict: "supports",
+      revision: hash("local revision"),
+      acceptanceReceipt: hash("accept"),
+      authorityReceipt: hash("authority"),
+    },
+  } as unknown as RecipientState;
+  return { scope, state, view };
+}
+
+describe("buildAcceptedPreferencePin identity fields", () => {
+  it("builds a pin for a well-formed accepted preference", () => {
+    const { scope, state, view } = fixture();
+    const pin = buildAcceptedPreferencePin(scope, state, view);
+    expect(pin.selectionId).toBe("sel");
+    expect(pin.source).toEqual(view.source);
+    expect(pin.recipient).toEqual(view.recipient);
+  });
+
+  it("refuses blank or non-string identity fields instead of sealing them into the pin", () => {
+    const { scope, state, view } = fixture();
+    for (const bad of [
+      { ...view, selectionId: "" },
+      { ...view, releaseId: "   " },
+      { ...view, operationId: 42 },
+      { ...view, source: { ...view.source, roomId: "" } },
+      { ...view, recipient: { ...view.recipient, audienceId: "" } },
+    ]) {
+      expect(() =>
+        buildAcceptedPreferencePin(
+          scope,
+          state,
+          bad as unknown as RetrievedWorkPreference,
+        ),
+      ).toThrowError("WORK_PREFERENCE_NOT_ACCEPTED");
+    }
+    expect(() =>
+      buildAcceptedPreferencePin({ ...scope, childId: "" }, state, view),
+    ).toThrowError("WORK_PREFERENCE_NOT_ACCEPTED");
+  });
+
+  it("does not copy undeclared fields from source or recipient into the pin", () => {
+    const { scope, state, view } = fixture();
+    const pin = buildAcceptedPreferencePin(scope, state, {
+      ...view,
+      source: { ...view.source, injected: "x" },
+      recipient: { ...view.recipient, injected: "y" },
+    } as unknown as RetrievedWorkPreference);
+    expect(pin.source).toEqual(view.source);
+    expect(pin.recipient).toEqual(view.recipient);
+    expect(pin.source).not.toHaveProperty("injected");
+    expect(pin.recipient).not.toHaveProperty("injected");
+  });
+});
