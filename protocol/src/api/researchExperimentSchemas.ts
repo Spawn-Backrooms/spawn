@@ -202,7 +202,51 @@ const attempt = z.object({
       z.object({ status: z.literal("missing"), reason: text }).strict(),
     ]),
   }).strict()).max(RESEARCH_EXPERIMENT_LIMITS.endpoints),
-}).strict();
+}).strict().superRefine((attempt, ctx) => {
+  // The domain validator pairs attempt status with its timestamps
+  // (RESEARCH_UNSTARTED_TIMESTAMPS / RESEARCH_TERMINAL_TIMESTAMPS /
+  // RESEARCH_ATTEMPT_TIME_ORDER), so the schema alone must not accept an
+  // attempt that ends before it starts, ends without starting, carries
+  // timestamps before it starts, or reaches a terminal status without them.
+  const notStarted =
+    attempt.status === "planned" || attempt.status === "not_started";
+  if (notStarted && (attempt.started_at !== null || attempt.ended_at !== null)) {
+    ctx.addIssue({
+      code: "custom",
+      path: [attempt.started_at !== null ? "started_at" : "ended_at"],
+      message: "A not-started attempt must not carry timestamps",
+    });
+  }
+  if (
+    (attempt.status === "completed" ||
+      attempt.status === "failed" ||
+      attempt.status === "abandoned") &&
+    (attempt.started_at === null || attempt.ended_at === null)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: [attempt.started_at === null ? "started_at" : "ended_at"],
+      message: "A terminal attempt must carry started_at and ended_at",
+    });
+  }
+  if (attempt.ended_at !== null && attempt.started_at === null) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["ended_at"],
+      message: "ended_at requires started_at",
+    });
+  } else if (
+    attempt.started_at !== null &&
+    attempt.ended_at !== null &&
+    Date.parse(attempt.ended_at) < Date.parse(attempt.started_at)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["ended_at"],
+      message: "ended_at must not precede started_at",
+    });
+  }
+});
 
 const money = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("external_cost"), micro_usd: amount, basis: z.enum(["observed", "estimated"]), evidence: researchArtifactReference }).strict(),
