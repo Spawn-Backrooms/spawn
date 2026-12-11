@@ -373,6 +373,51 @@ test("redirectUriMatches only relaxes the port for loopback hosts", () => {
   assert.ok(!redirectUriMatches("http://example.com/cb", "http://example.com:9/cb"));
   assert.ok(!redirectUriMatches("http://127.0.0.1/cb", "http://127.0.0.1:9/cb?x=1"));
   assert.ok(!redirectUriMatches("not a url", "http://127.0.0.1/cb"));
+  // An exact string match must not admit components the port-relaxed path
+  // refuses: a fragment (even a bare "#") or userinfo in a redirect_uri.
+  assert.ok(!redirectUriMatches("http://localhost/cb#frag", "http://localhost/cb#frag"));
+  assert.ok(!redirectUriMatches("http://localhost/cb#", "http://localhost/cb#"));
+  assert.ok(!redirectUriMatches("http://user:pass@localhost/cb", "http://user:pass@localhost/cb"));
+});
+
+test("configured callback keeps an at-sign inside query data", async () => {
+  const uri = CLAUDE_HOSTED_CALLBACK + "?source=team://@design";
+  const oauth = createClaudeOAuth({
+    httpsRedirects: [uri],
+    fetch: fakeFetch({ [HOSTED_ID]: hostedDoc({ redirect_uris: [uri] }) }),
+  });
+  const client = await oauth.resolveMetadataClient(HOSTED_ID);
+  assert.deepEqual(client.redirectUris, [uri]);
+  assert.ok(redirectUriMatches(uri, uri));
+  assert.ok(redirectUriMatches("http://localhost/cb?next=https://@design", "http://localhost:9/cb?next=https://@design"));
+});
+
+test("loopback callbacks carrying a fragment or userinfo are dropped from the client document", async () => {
+  const doc = {
+    client_id: CODE_ID,
+    client_name: "Claude Code",
+    redirect_uris: [
+      "http://localhost/callback#frag",
+      "http://user:pass@127.0.0.1/callback",
+      "http://localhost/callback",
+    ],
+    grant_types: ["authorization_code", "refresh_token"],
+    response_types: ["code"],
+    token_endpoint_auth_method: "none",
+  };
+  const oauth = createClaudeOAuth({ fetch: fakeFetch({ [CODE_ID]: doc }) });
+  const client = await oauth.resolveMetadataClient(CODE_ID);
+  assert.deepEqual(client.redirectUris, ["http://localhost/callback"]);
+  await rejects(
+    oauth.validateAuthorizeRequest(
+      authorizeParams({ client_id: CODE_ID, redirect_uri: "http://localhost/callback#frag" }),
+    ),
+    "invalid_request",
+  );
+  const onlyBad = createClaudeOAuth({
+    fetch: fakeFetch({ [CODE_ID]: { ...doc, redirect_uris: ["http://localhost/callback#frag"] } }),
+  });
+  await rejects(onlyBad.resolveMetadataClient(CODE_ID), "invalid_client");
 });
 
 test("token endpoint: CIMD clients are public, need a verifier and a matching resource", async () => {

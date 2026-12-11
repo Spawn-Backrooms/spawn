@@ -99,10 +99,35 @@ function parseScope(scope) {
 }
 
 /**
+ * A redirect_uri must not carry a fragment (RFC 6749 3.1.2) or userinfo.
+ * URL.hash is empty for a bare trailing "#", and username/password are
+ * empty for a bare "@", so check the raw string as well as the parsed URL.
+ */
+function redirectHasForbiddenComponents(uri) {
+  if (typeof uri !== "string" || uri.includes("#")) return true;
+  // Only an "@" inside the authority is userinfo; one in path/query data
+  // (e.g. "?source=team://@design") is ordinary callback data.
+  const authorityStart = uri.indexOf("://");
+  if (authorityStart !== -1) {
+    const rest = uri.slice(authorityStart + 3);
+    const authorityEnd = rest.search(/[/?#\\]/);
+    const authority = authorityEnd === -1 ? rest : rest.slice(0, authorityEnd);
+    if (authority.includes("@")) return true;
+  }
+  try {
+    const url = new URL(uri);
+    return url.username !== "" || url.password !== "" || url.hash !== "";
+  } catch {
+    return true;
+  }
+}
+
+/**
  * Port-agnostic loopback match (RFC 8252 7.3), also applied to localhost
  * because Claude Code declares it. Everything else must match exactly.
  */
 export function redirectUriMatches(registered, requested) {
+  if (redirectHasForbiddenComponents(registered) || redirectHasForbiddenComponents(requested)) return false;
   if (registered === requested) return true;
   let a;
   let b;
@@ -127,6 +152,7 @@ export function redirectUriMatches(registered, requested) {
 }
 
 function isLoopbackRedirect(uri) {
+  if (redirectHasForbiddenComponents(uri)) return false;
   try {
     const u = new URL(uri);
     return u.protocol === "http:" && LOOPBACK_HOSTS.has(u.hostname);
@@ -338,6 +364,7 @@ export function createClaudeOAuth(config = {}) {
     const allowedRedirects = doc.redirect_uris.filter(
       (uri) =>
         typeof uri === "string" &&
+        !redirectHasForbiddenComponents(uri) &&
         (clientId === HOSTED_CLIENT_ID ? httpsRedirects.has(uri) : allowLoopback && isLoopbackRedirect(uri)),
     );
     if (allowedRedirects.length === 0) {
