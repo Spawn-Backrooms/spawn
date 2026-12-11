@@ -20,6 +20,7 @@ from spawn_clipper.policy import (
 )
 
 PUT = "https://account.r2.cloudflarestorage.com/bucket/object?X-Amz-Signature=abc"
+SOURCE = "https://account.r2.cloudflarestorage.com/bucket/source?X-Amz-Signature=def"
 # json.dumps writes the lone surrogate as the ASCII escape "\ud800", so every
 # body below is valid UTF-8 on the wire and decodes back to the same string.
 BROKEN = "https://cdn.example.com/talk\ud800.mp4"
@@ -39,7 +40,7 @@ def import_body(**overrides):
 
 def job_body(**overrides):
     body = {
-        "job_id": "clipjob_abc", "source_get_url": PUT, "suggestion_put_url": PUT,
+        "job_id": "clipjob_abc", "source_get_url": SOURCE, "suggestion_put_url": PUT,
         "render_clips": False, "clip_put_urls": [], "max_clips": 3, "aspect": "9:16",
         "source_sha256": "ab" * 32, "source_bytes": 2048, "duration_ms": 30_000,
         "openshorts_commit": OPENSHORTS_COMMIT,
@@ -48,7 +49,7 @@ def job_body(**overrides):
     return json.dumps(body).encode()
 
 
-def render_body(source=PUT, put=PUT):
+def render_body(source=SOURCE, put=PUT):
     return json.dumps({
         "job_id": "clipjob_abc", "source_get_url": source, "source_sha256": "ab" * 32,
         "source_bytes": 2048, "duration_ms": 30_000, "openshorts_commit": OPENSHORTS_COMMIT,
