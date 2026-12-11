@@ -54,6 +54,23 @@ describe("scientific experiment records", () => {
     expect(summary.amortized_actual_per_eligible_scheduled_attempt).toBeNull();
   });
 
+  it("rejects a preregistration whose question renders blank", () => {
+    const record = fixture();
+    record.preregistration.question = "\u2800";
+    expect(() => validateResearchPreregistration(record.preregistration))
+      .toThrow("RESEARCH_PREREGISTRATION_INVALID");
+    record.preregistration.question = "Does shared memory improve transfer?";
+    expect(validateResearchPreregistration(record.preregistration).question)
+      .toBe("Does shared memory improve transfer?");
+  });
+
+  it("rejects a condition description that renders blank", () => {
+    const record = fixture();
+    record.preregistration.conditions[0].description = "\u115F";
+    expect(() => validateResearchPreregistration(record.preregistration))
+      .toThrow("RESEARCH_PREREGISTRATION_INVALID");
+  });
+
   it("rejects a changed preregistration instead of trusting its old digest", () => {
     const record = fixture();
     record.preregistration.endpoints[0].metric = "A different outcome selected after observation";
