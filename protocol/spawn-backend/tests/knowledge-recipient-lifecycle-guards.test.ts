@@ -291,3 +291,25 @@ test("a candidate fenced by a second pre-acceptance supersede stays refused", as
     applyRecipientCommand(port, SCOPE, reviewCmd("review-c", HEX_C, 2, [PIN_C])),
   ).resolves.toEqual({ state: "reviewed", candidate: HEX_C });
 });
+
+test("a pre-acceptance supersede onto an already-blocked pin does not amend the genesis to that pin", async () => {
+  const { port, read } = memoryPort(initialRecipientState(HEX_A, [PIN_A, PIN_B, PIN_C]));
+  // PIN_B is retracted first, leaving the genesis [PIN_A, PIN_C].
+  await expect(
+    applyRecipientCommand(port, SCOPE, correctionCmd("notice-1", PIN_B, "retracted", null)),
+  ).resolves.toEqual({ state: "correction_recorded", quarantined: true });
+  expect(read().initialSources).toEqual([PIN_A, PIN_C]);
+  // Superseding PIN_A onto the already-blocked PIN_B offers no usable
+  // replacement: the genesis must drop PIN_A like a retraction, not amend
+  // to [PIN_B, PIN_C], which no review could ever pass (PIN_B is blocked)
+  // even though PIN_C remains reviewable on its own.
+  await expect(
+    applyRecipientCommand(port, SCOPE, correctionCmd("notice-2", PIN_A, "superseded", PIN_B)),
+  ).resolves.toEqual({ state: "correction_recorded", quarantined: true });
+  expect(read().epoch).toBe(2);
+  expect(read().initialSources).toEqual([PIN_C]);
+  expect(read().blocked).toEqual([PIN_A, PIN_B]);
+  await expect(
+    applyRecipientCommand(port, SCOPE, reviewCmd("review-1", HEX_D, 2, [PIN_C])),
+  ).resolves.toEqual({ state: "reviewed", candidate: HEX_D });
+});
