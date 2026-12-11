@@ -1,4 +1,5 @@
 /** Only the existing Go publisher owns OAuth grants, dispatch, throttling and retries. */
+import { parseCommissioningJson } from "../commissioning/raw-json";
 export interface SocialScope {
   owner_id: string;
   project_id: string;
@@ -138,7 +139,14 @@ export async function boundedJSON(
   }
   try {
     // Fatal: a lossy decode would hand U+FFFD-substituted ids and URLs to callers as valid data.
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    // The strict grammar also refuses duplicate members (JSON.parse would keep
+    // only the last "status") and lone surrogates, which have no UTF-8 form.
+    // The byte cap matches the stream bound above, not the smaller
+    // commissioning request-body cap.
+    return parseCommissioningJson(
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+      2 * 1024 * 1024,
+    );
   } catch {
     throw new PublisherFailure("PUBLISHER_INVALID_RESPONSE", 502);
   }
