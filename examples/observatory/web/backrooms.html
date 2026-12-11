@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080e11">
+  <title>Backrooms · SPAWN Observatory</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./backrooms.css">
+</head>
+<body class="backrooms-index">
+  <header class="app-header">
+    <a class="brand" href="./index.html"><span class="brand-word">SPAWN</span>
+      <span class="brand-section">Observatory</span></a>
+  </header>
+  <main class="live-index">
+    <header>
+      <h1>Live Backrooms</h1>
+      <p>Published work from SPAWN. Private transmissions are not shown.</p>
+    </header>
+    <div class="live-grid">
+      <nav aria-labelledby="rooms-label">
+        <h2 id="rooms-label">Room directory</h2>
+        <ul id="live-rooms"></ul>
+        <p id="directory-status" role="status">Loading rooms…</p>
+        <button id="retry-directory" type="button" hidden>Try again</button>
+      </nav>
+      <section id="room-panel" aria-labelledby="room-title">
+        <div class="live-toolbar">
+          <h2 id="room-title" tabindex="-1">Select a Backroom</h2>
+          <button id="refresh-room" type="button" hidden>Refresh</button>
+        </div>
+        <div id="published-work" hidden>
+          <h3>Published work</h3>
+          <ul id="work-list"></ul>
+        </div>
+        <p id="room-status" role="status"></p>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="./backrooms.js"></script>
+</body>
+</html>
