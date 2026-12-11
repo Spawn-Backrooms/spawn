@@ -46,9 +46,22 @@ const fail = code => { throw Error(code); };
  * no grant record is refused, never treated as new authority.
  */
 export function openConversationHost(path, options = {}) {
-  if (typeof path !== 'string' || path.length === 0 || options === null || typeof options !== 'object' || Array.isArray(options)) fail('FIXTURE_OPTIONS');
-  if (Object.keys(options).some(k => k !== 'pageSize')) fail('FIXTURE_OPTIONS');
-  const limits = options.pageSize === undefined ? {} : {pageSize: options.pageSize};
+  if (typeof path !== 'string' || path.length === 0) fail('FIXTURE_OPTIONS');
+  // Snapshot the one option exactly once, normalizing hostile options
+  // (revoked Proxy, throwing getters) to FIXTURE_OPTIONS like the fixture
+  // workbench host does. Reading pageSize twice let a mutable getter hand
+  // the negotiation a different limit than the one that was checked.
+  let pageSize;
+  try {
+    if (options === null || typeof options !== 'object' || Array.isArray(options)) fail('FIXTURE_OPTIONS');
+    if (Object.keys(options).some(k => k !== 'pageSize')) fail('FIXTURE_OPTIONS');
+    pageSize = options.pageSize;
+  } catch (error) {
+    if (error?.message === 'FIXTURE_OPTIONS') throw error;
+    fail('FIXTURE_OPTIONS');
+  }
+  if (pageSize !== undefined && (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100)) fail('FIXTURE_OPTIONS');
+  const limits = pageSize === undefined ? {} : {pageSize};
   const catalog = JSON.parse(readFileSync(CATALOG, 'utf8'));
   let store, negotiation, tools, subjects, identities, armed, observed;
 
