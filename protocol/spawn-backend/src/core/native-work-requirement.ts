@@ -21,6 +21,22 @@ export const workDecisionCapabilities = [
   "video.render",
 ] as const;
 export type WorkDecisionCapability = (typeof workDecisionCapabilities)[number];
+// Chars that render as nothing but are not whitespace, so trim() does not
+// strip them: Default_Ignorable_Code_Point covers the Hangul fillers
+// (U+115F/U+1160/U+3164/U+FFA0) and the joiners (U+200C/U+200D); U+2800
+// (Braille blank) is not in that property and is listed explicitly. The
+// assessment is shown to the owner in a work-decision quote, so it must
+// contain visible text -- the same guard memeLookSchemas.ts enforces.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
+export const hasVisibleText = (value: string) =>
+    value.replace(BLANK_RENDERING, "").trim().length > 0;
+const visibleText = (max: number) =>
+    z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .refine(hasVisibleText, "Must contain visible text");
 
 /** Model-authored requirement analysis, never authority or factual readiness. */
 export const nativeWorkRequirementAnalysis = z
@@ -28,9 +44,9 @@ export const nativeWorkRequirementAnalysis = z
     // The advertised strict schema is {type:"array", maxItems:4, items:{enum}}
     // without uniqueItems, so a repeated capability is a conforming answer.
     required_capabilities: z.array(z.enum(workDecisionCapabilities)).max(4),
-    unmet_requirements: z.array(z.string().trim().min(1).max(512)).max(6),
+    unmet_requirements: z.array(visibleText(512)).max(6),
     requires_additional_authority: z.boolean(),
-    rationale: z.string().trim().min(1).max(1024),
+    rationale: visibleText(1024),
   })
   .strict();
 export type NativeWorkRequirementAnalysis = z.infer<
