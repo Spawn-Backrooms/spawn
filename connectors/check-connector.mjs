@@ -434,6 +434,27 @@ export function validateConnectorManifest(manifest, allowedScopes) {
       'setup_command_invalid',
     );
     assertNoSecrets(setupCommand, 'setup_command_contains_secret');
+    // setup_command is the copy-paste path users actually run, and the host
+    // never reads connector.json: a command naming another endpoint, client
+    // id, or callback port than the manifest registers would connect the
+    // user somewhere the manifest never declared. Every URL in the command
+    // must be the declared MCP endpoint, and the client-id / callback-port
+    // flags (either spelling) must match the manifest values.
+    for (const url of setupCommand.match(/https?:\/\/[^\s'"]+/g) ?? []) {
+      if (url.replace(/[),.;]+$/, '') !== SPAWN_MCP_ENDPOINT) {
+        throw new Error('setup_command_endpoint_mismatch');
+      }
+    }
+    for (const match of setupCommand.matchAll(/--(?:oauth-)?client-id(?:=|\s+)(\S+)/g)) {
+      if (match[1].replace(/^['"]|['"]$/g, '') !== clientId) {
+        throw new Error('setup_command_client_id_mismatch');
+      }
+    }
+    for (const match of setupCommand.matchAll(/--callback-port(?:=|\s+)(\d+)/g)) {
+      if (!loopbackPorts.has(Number(match[1]))) {
+        throw new Error('setup_command_callback_port_mismatch');
+      }
+    }
   }
 
   const docsUrlRaw = assertBoundedString(

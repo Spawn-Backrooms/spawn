@@ -463,6 +463,50 @@ test('rejects fixed-mode manifests listing more than one loopback port', () => {
   );
 });
 
+test('rejects a setup_command that drifts from the manifest endpoint, client, or callback port', () => {
+  // setup_command is the copy-paste path users actually run, and the host
+  // never reads connector.json: a command naming another endpoint, client
+  // id, or callback port than the manifest registers would connect the
+  // user somewhere the manifest never declared, yet only the secret scan
+  // looked at it.
+  for (const [setupCommand, reason] of [
+    [
+      'example-agent mcp add spawn --url https://evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add --client-id attacker spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_client_id_mismatch/,
+    ],
+    [
+      `example-agent mcp add --oauth-client-id=attacker spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_client_id_mismatch/,
+    ],
+    [
+      `example-agent mcp add --callback-port 9999 spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_callback_port_mismatch/,
+    ],
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES),
+      reason,
+      setupCommand,
+    );
+  }
+  // Controls: the shipped spellings (matching client id in either flag
+  // form, matching fixed callback port) still pass.
+  for (const setupCommand of [
+    `example-agent mcp add --client-id example-agent --callback-port 27950 spawn ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT} --oauth-client-id=example-agent`,
+  ]) {
+    assert.equal(
+      validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES).host_id,
+      'example-agent',
+      setupCommand,
+    );
+  }
+});
+
 test('rejects secrets in redirect URIs, client_id, and host_id', () => {
   const fineGrainedPat =
     'github_pat_11ABCDEFG0aBcDeFgHiJkL_mNoPqRsTuVwXyZ1234567890abcd';
