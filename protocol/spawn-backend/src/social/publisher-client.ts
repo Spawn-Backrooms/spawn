@@ -240,10 +240,16 @@ export class PublisherClient {
     // encoded slash, backslash, control byte or space inside a segment can
     // carry the signed request outside /v1/ even though the URL parser keeps
     // the segment intact. Refuse the same encoded bytes the lifecycle route
-    // guard refuses; the query string is untouched.
+    // guard refuses; the query string is untouched. An empty segment is the
+    // same class of escape: a router that cleans the path collapses
+    // /v1/posts//publish to /v1/posts/publish, a different route than the
+    // caller built, so refuse double slashes in the pathname too, as the
+    // lifecycle guard does.
+    const pathname = path.split("?", 1)[0];
     if (
+      pathname.includes("//") ||
       /%(?:2[35fF]|3[fF]|5[cC]|0[0-9a-fA-F]|1[0-9a-fA-F]|20|7[fF])/.test(
-        path.split("?", 1)[0],
+        pathname,
       )
     )
       throw new PublisherFailure("SOCIAL_ROUTE_INVALID", 400);
