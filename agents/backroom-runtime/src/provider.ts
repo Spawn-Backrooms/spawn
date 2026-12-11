@@ -101,6 +101,10 @@ export function nativeFundedProvider(authority: () => NativeAuthority): Provider
       requireCondition(result.state === 'recorded', 'NATIVE_EFFECT_OUTCOME_UNKNOWN');
       requireCondition(await sha256(result.response_text) === result.response_sha256, 'NATIVE_RESPONSE_HASH_MISMATCH');
       const message = assistantFromResponse(result.response_text, model, result.http_status);
+      // The binding caps this funded call's generation; a recorded response
+      // reporting more completion tokens than the cap cannot describe the
+      // authorized call, so its usage is not accounting evidence for it.
+      requireCondition(message.usage.output <= binding.max_output_tokens, 'NATIVE_USAGE_REQUIRED');
       // An OpenAI-shape context error carries no top-level id, and assistantFromResponse
       // leaves responseId unset for it. Only that error may omit the id; any id that is
       // present, and every completion, must match the recorded provider request.
