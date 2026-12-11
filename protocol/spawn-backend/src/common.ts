@@ -85,11 +85,38 @@ function unwrapJsonValue(v: unknown, key: string): unknown {
   }
   return v;
 }
+// Depth and node count alone do not bound expansion: a shared-object DAG
+// (the same child referenced from both keys, ~21 levels deep) or an array
+// repeating one long string expands to tens of millions of output
+// characters from a tiny in-memory graph, and hash() then encodes the
+// whole expansion. Charge every visited node plus every string/key
+// character against one budget well above the largest legitimate input
+// (a research record is capped at 1 MiB, a content graph at 256 KiB) and
+// fail closed before materializing the expansion. The depth cap keeps a
+// deeply nested value from overflowing the stack first.
+const CANONICAL_BUDGET = 2_097_152;
+const CANONICAL_MAX_DEPTH = 512;
+interface CanonicalBudget {
+  remaining: number;
+}
+function chargeCanonical(budget: CanonicalBudget, units: number): void {
+  budget.remaining -= units;
+  if (budget.remaining < 0) {
+    throw new TypeError("Converting too large a structure to canonical JSON");
+  }
+}
 function canonicalValue(
   raw: unknown,
   key: string,
   seen: Set<object>,
+  budget: CanonicalBudget,
+  depth: number,
 ): string | undefined {
+  if (depth > CANONICAL_MAX_DEPTH) {
+    throw new TypeError("Converting too deeply nested a structure to canonical JSON");
+  }
+  chargeCanonical(budget, 1);
+  if (typeof raw === "string") chargeCanonical(budget, raw.length);
   const isWrapperObj = raw !== null && typeof raw === "object";
   if (isWrapperObj && seen.has(raw)) {
     throw new TypeError("Converting circular structure to JSON");
@@ -111,7 +138,7 @@ function canonicalValue(
         const len = v.length;
         const items: string[] = [];
         for (let i = 0; i < len; i++) {
-          const encoded = canonicalValue(v[i], String(i), seen);
+          const encoded = canonicalValue(v[i], String(i), seen, budget, depth + 1);
           items.push(encoded === undefined ? "null" : encoded);
         }
         return "[" + items.join(",") + "]";
@@ -119,7 +146,8 @@ function canonicalValue(
       const rec = v as Record<string, unknown>;
       const entries: string[] = [];
       for (const k of Object.keys(rec).sort()) {
-        const encoded = canonicalValue(rec[k], k, seen);
+        chargeCanonical(budget, k.length);
+        const encoded = canonicalValue(rec[k], k, seen, budget, depth + 1);
         if (encoded !== undefined) {
           entries.push(JSON.stringify(k) + ":" + encoded);
         }
@@ -133,7 +161,10 @@ function canonicalValue(
   }
 }
 export function canonical(v: unknown): string {
-  return canonicalValue(v, "", new Set()) ?? "undefined";
+  return (
+    canonicalValue(v, "", new Set(), { remaining: CANONICAL_BUDGET }, 0) ??
+    "undefined"
+  );
 }
 export function hash(v: unknown): string {
   return (
