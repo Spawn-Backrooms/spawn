@@ -57,7 +57,12 @@ export const bindingSchema = v.strictObject({
   model_id: v.literal(MODEL_ID),
   max_output_tokens: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(2048)),
   deadline_ms: time,
-  message: v.pipe(v.string(), v.minLength(1), v.maxLength(32_768)),
+  // The message is the dispatched work command: it must render as a task and
+  // have a UTF-8 encoding, as the preference path already requires of its
+  // task text. Zero-width format characters alone render blank.
+  message: v.pipe(v.string(), v.minLength(1), v.maxLength(32_768),
+    v.check(value => value.isWellFormed() &&
+      value.replace(/[\u200b\u2060\ufeff]/gu, '').trim().length > 0)),
   work_preference: v.optional(workPreferenceSchema),
 });
 export type NativeWorkBinding = v.InferOutput<typeof bindingSchema>;
