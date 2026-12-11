@@ -432,17 +432,34 @@ const POST_DISPATCH_PHASES = new Set<string>([
   "cancel_pending",
 ]);
 
+const STATUS_PHASES = new Set<string>([
+  "draft", "requested", "needs_input", "quoted", "approval_pending",
+  "accepted", "reserve_pending", "reserved", "queued", "executing",
+  // Legacy phase the post-dispatch set below already recognises.
+  "running",
+  "input_pending", "approval_pending_execution", "review_pending",
+  "revision_requested", "delivering", "delivered", "blocked",
+  "cancel_pending", "cancelled", "rejected", "expired", "failed",
+]);
+const STATUS_BUDGETS = new Set<string>([
+  // "reserved" is the legacy budget value existing callers still carry.
+  "none", "reserve_pending", "reserved", "held", "unknown", "settlement_pending",
+  "settled", "release_pending", "released",
+]);
+
 /** Local cancellation never claims a remote revoke, provider undo, or financial refund. */
 export function cancellationStatus(
   status: CommissionStatus,
   dispatchCommitted: boolean,
 ): CommissionStatus {
+  // Phase and budget are closed enums in CommissionStatus. A value outside its
+  // enum (a stored "delivered " or "settled ") must fail closed here:
+  // treating it as an ordinary pre-dispatch phase would cancel a delivered
+  // order, and an unrecognised budget would fall through to release_pending.
   assert(
     isPlainRecord(status) &&
-      typeof status.phase === "string" &&
-      status.phase.trim().length > 0 &&
-      typeof status.budget === "string" &&
-      status.budget.trim().length > 0 &&
+      STATUS_PHASES.has(status.phase) &&
+      STATUS_BUDGETS.has(status.budget) &&
       typeof dispatchCommitted === "boolean",
     "COMMISSION_CONTRACT_INVALID",
     422,
