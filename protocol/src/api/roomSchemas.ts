@@ -545,6 +545,34 @@ export const workflow = z.object({
         message: "workflow steps must reference a role in role_snapshot",
       });
     }
+    // Artifact id lists are rosters, like taskLink.artifact_ids and the
+    // artifact provenance lists, which already reject a repeated id: the
+    // same artifact listed twice in one step (or twice on the workflow)
+    // is the same output counted twice.
+    const stepArtifactIds = new Set<string>();
+    for (let j = 0; j < step.artifact_ids.length; j++) {
+      const artifactId = step.artifact_ids[j]!;
+      if (stepArtifactIds.has(artifactId)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["steps", i, "artifact_ids", j],
+          message: "Duplicate artifact_id in workflow step artifact_ids",
+        });
+      }
+      stepArtifactIds.add(artifactId);
+    }
+  }
+  const workflowArtifactIds = new Set<string>();
+  for (let i = 0; i < value.artifact_ids.length; i++) {
+    const artifactId = value.artifact_ids[i]!;
+    if (workflowArtifactIds.has(artifactId)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["artifact_ids", i],
+        message: "Duplicate artifact_id in workflow artifact_ids",
+      });
+    }
+    workflowArtifactIds.add(artifactId);
   }
 });
 export const association = z
