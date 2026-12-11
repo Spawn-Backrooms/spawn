@@ -30,7 +30,12 @@ import {
  * - Routes requiring stronger remote immutability stay unavailable until
  *   that guarantee is qualified (recorded explicitly, never assumed).
  * - Qualification needs an independent reviewer: the adapter cannot
- *   qualify its own work.
+ *   qualify its own work. An 'independent' receipt is a claim, not
+ *   verification — the registry only accepts one a trusted review
+ *   verifier has confirmed (see `MonidReviewVerifier`); without a
+ *   verifier wired, real admission is held and the receipt is refused.
+ *   The same check runs when records are restored, so a serialized
+ *   record cannot smuggle an unverified review back in.
  */
 
 export const MONID_ENDPOINT_RECORD_VERSION = 'spawn.monid-endpoint-record.v1' as const;
@@ -84,6 +89,13 @@ export type MonidEndpointLifecycle = v.InferOutput<typeof monidEndpointLifecycle
  * admission — `admitProposal` refuses it. A real review is `kind:
  * 'independent'`; the adapter cannot qualify its own work and never issues
  * receipts for itself.
+ *
+ * A receipt object alone proves nothing about who issued it: `kind:
+ * 'independent'` is a claim until the registry's trusted review verifier
+ * (`MonidReviewVerifier`, wired by the host) confirms this exact receipt.
+ * Without a verifier, `qualify` refuses an independent receipt and record
+ * restore refuses an independent record — real admission stays held until
+ * the boundary is wired.
  */
 export const monidReviewReceiptSchema = v.strictObject({
   version: v.literal(MONID_QUALIFICATION_VERSION),
@@ -100,6 +112,77 @@ export const monidReviewReceiptSchema = v.strictObject({
   notes: v.optional(longText(2048)),
 });
 export type MonidReviewReceipt = v.InferOutput<typeof monidReviewReceiptSchema>;
+
+/**
+ * A trusted review verifier: the boundary that turns a caller-supplied
+ * receipt into a verified review. The registry never trusts a receipt's
+ * `kind: 'independent'` claim on its own — `qualify` and record restore
+ * both require the configured verifier to confirm this exact receipt
+ * (receipt id, reviewer, adapter revision, endpoint, inspected digests
+ * and billing bound). When no verifier is wired, no independent receipt
+ * can be accepted and real admission is held: fixture receipts still
+ * qualify for drift coverage, but they can never admit a real call.
+ *
+ * A host wires a verifier whose trust root it controls — for example an
+ * allowlist of reviews the maintainer actually issued (see
+ * `createAllowlistReviewVerifier`). The verifier is a runtime dependency
+ * of the registry instance; it is never serialized with the records, so a
+ * restored registry must be given the same (or an equivalent) verifier
+ * before it can accept real-admission records again.
+ */
+export interface MonidReviewVerifier {
+  /** True only when this exact receipt was issued by an authorized independent reviewer. */
+  verifyReceipt(receipt: MonidReviewReceipt): boolean;
+}
+
+/** One trusted review, as recorded by the host that issued it. */
+export interface MonidTrustedReviewEntry {
+  receiptId: string;
+  reviewer: string;
+  adapterRevision: string;
+  providerId: string;
+  endpointId: string;
+  schemaDigest: string;
+  inspectedMetadataDigest: string;
+  maxCostMinor: string;
+}
+
+/**
+ * A verifier backed by an explicit allowlist of trusted reviews. A receipt
+ * verifies only when every binding matches an entry exactly — same receipt
+ * id, reviewer, adapter revision, endpoint, inspected digests and billing
+ * bound. A receipt that merely claims to be independent, or one whose
+ * bindings differ from the recorded review, does not verify.
+ */
+export function createAllowlistReviewVerifier(entries: readonly MonidTrustedReviewEntry[]): MonidReviewVerifier {
+  const trusted = new Set(entries.map((entry) => canonicalJson(entry)));
+  return {
+    verifyReceipt(receipt: MonidReviewReceipt): boolean {
+      return trusted.has(
+        canonicalJson({
+          receiptId: receipt.receiptId,
+          reviewer: receipt.reviewer,
+          adapterRevision: receipt.adapterRevision,
+          providerId: receipt.providerId,
+          endpointId: receipt.endpointId,
+          schemaDigest: receipt.schemaDigest,
+          inspectedMetadataDigest: receipt.inspectedMetadataDigest,
+          maxCostMinor: receipt.maxCostMinor,
+        }),
+      );
+    },
+  };
+}
+
+export interface MonidEndpointRegistryOptions {
+  /**
+   * Trusted review verifier (see `MonidReviewVerifier`). When absent, an
+   * 'independent' receipt is refused outright: real admission is held
+   * until a trusted verifier is wired. Fixture receipts are unaffected —
+   * they qualify for drift coverage but never admit.
+   */
+  reviewVerifier?: MonidReviewVerifier;
+}
 
 /** One independently reviewed qualification record for one endpoint. */
 export const monidQualifiedEndpointRecordSchema = v.strictObject({
@@ -150,6 +233,9 @@ export interface MonidQualifyInput {
    * checks the receipt against the adapter revision, the endpoint, the
    * inspected digests and the billing bound — a bare reviewer label is
    * not accepted, because a label proves nothing about what was reviewed.
+   * An 'independent' receipt is additionally confirmed by the registry's
+   * trusted review verifier; without a verifier wired it is refused
+   * outright, because a claim of independence is not verification.
    */
   reviewReceipt: MonidReviewReceipt;
   /** True when the room needs a remote-immutability guarantee this record cannot prove. */
@@ -225,12 +311,15 @@ function parseReviewReceipt(raw: unknown): MonidReviewReceipt {
 export class MonidEndpointRegistry {
   private readonly records = new Map<string, MonidQualifiedEndpointRecord>();
   private readonly adapterRevision: string;
+  private readonly reviewVerifier?: MonidReviewVerifier;
 
   constructor(
     adapterRevision: string = MONID_ADAPTER_REVISION,
     initialRecords: readonly MonidQualifiedEndpointRecord[] = [],
+    options: MonidEndpointRegistryOptions = {},
   ) {
     this.adapterRevision = adapterRevision;
+    this.reviewVerifier = options.reviewVerifier;
     if (!/^sha256:[a-f0-9]{64}$/.test(adapterRevision)) {
       throw new MonidAdapterError('MONID_REGISTRY_INVALID', 'Monid registry adapterRevision must be a sha256 digest.');
     }
@@ -284,6 +373,15 @@ export class MonidEndpointRegistry {
     }
     if (receipt.maxCostMinor !== input.billingBounds.maxCostMinor) {
       throw new MonidAdapterError('MONID_REGISTRY_RECEIPT_MISMATCH', 'Monid review receipt is for a different billing bound.');
+    }
+    // An 'independent' receipt is a claim, not verification: only a
+    // trusted verifier can confirm that an authorized independent
+    // reviewer actually issued this exact receipt. Without one, real
+    // admission is held — the receipt is refused outright rather than
+    // qualified on trust. Fixture receipts need no verifier: they are
+    // test-generated by definition and can never admit a real call.
+    if (receipt.kind === 'independent') {
+      this.requireVerifiedReceipt(receipt);
     }
     if (!isValidIdentifier(input.outputContract)) {
       throw new MonidAdapterError('MONID_REGISTRY_INVALID', 'Monid output contract is invalid.');
@@ -430,6 +528,12 @@ export class MonidEndpointRegistry {
    * because the registry is the source of truth. Only a stored `qualified`
    * record for the same route admits; anything else is rejected with the
    * reason, so stale proposals never reach a drifted endpoint.
+   *
+   * The stored `kind` is not the verification: every stored 'independent'
+   * record passed the trusted review verifier at `qualify` or restore
+   * time, so by construction a stored independent receipt is a verified
+   * one. The `kind` check below is defense in depth — fixture records
+   * (drift coverage only) can never admit a real call.
    */
   admitProposal(record: MonidQualifiedEndpointRecord, routeId: string): MonidProposalAdmission {
     const stored = this.records.get(record.recordId);
@@ -512,7 +616,11 @@ export class MonidEndpointRegistry {
     return JSON.stringify(this.list(), null, 2);
   }
 
-  static parse(text: string, adapterRevision: string = MONID_ADAPTER_REVISION): MonidEndpointRegistry {
+  static parse(
+    text: string,
+    adapterRevision: string = MONID_ADAPTER_REVISION,
+    options: MonidEndpointRegistryOptions = {},
+  ): MonidEndpointRegistry {
     let raw: unknown;
     try {
       raw = JSON.parse(text) as unknown;
@@ -527,11 +635,34 @@ export class MonidEndpointRegistry {
       }
       return validated;
     });
-    return new MonidEndpointRegistry(adapterRevision, records);
+    return new MonidEndpointRegistry(adapterRevision, records, options);
+  }
+
+  /**
+   * Refuse an 'independent' receipt no trusted verifier has confirmed.
+   * The registry never accepts a bare claim of independence: without a
+   * verifier wired, or when the verifier does not recognize this exact
+   * receipt, real admission stays held.
+   */
+  private requireVerifiedReceipt(receipt: MonidReviewReceipt): void {
+    if (this.reviewVerifier === undefined || !this.reviewVerifier.verifyReceipt(receipt)) {
+      throw new MonidAdapterError(
+        'MONID_REGISTRY_REVIEW_UNVERIFIED',
+        'Monid review receipt is not verified by a trusted reviewer lookup; real admission is held until a trusted verifier is wired.',
+      );
+    }
   }
 
   private addValidated(record: MonidQualifiedEndpointRecord): void {
     const validated = v.parse(monidQualifiedEndpointRecordSchema, record, { abortEarly: true });
+    // A record restored from serialized JSON is checked the same way as a
+    // freshly qualified one: an 'independent' receipt must pass the
+    // trusted verifier, or the restore is refused — a serialized record
+    // cannot smuggle an unverified review back in. Fixture records
+    // restore without a verifier (they can never admit a real call).
+    if (validated.qualificationReceipt.kind === 'independent') {
+      this.requireVerifiedReceipt(validated.qualificationReceipt);
+    }
     const existing = this.records.get(validated.recordId);
     if (existing !== undefined && (existing.providerId !== validated.providerId || existing.endpointId !== validated.endpointId)) {
       throw new MonidAdapterError('MONID_REGISTRY_INVALID', 'Monid record id is already used by a different endpoint.');

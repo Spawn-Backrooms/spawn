@@ -161,6 +161,22 @@ cancel behaviour, and an independent reviewer's receipt.
   or a missing receipt is refused (`MONID_REGISTRY_REVIEW_INVALID`). A
   caller-supplied reviewer label is not evidence: the label's shape alone
   proves nothing about independence or authorization.
+- An `independent` receipt is a claim, not verification: the registry
+  only accepts one a trusted review verifier (`MonidReviewVerifier`,
+  wired by the host when the registry is constructed) has confirmed —
+  receipt id, reviewer, adapter revision, endpoint, inspected digests
+  and billing bound, all matched exactly. Without a verifier, or when
+  the verifier does not recognize this exact receipt, `qualify` refuses
+  it outright (`MONID_REGISTRY_REVIEW_UNVERIFIED`): real admission is
+  held until a trusted verifier is wired. The same check runs when
+  records are restored (`MonidEndpointRegistry.parse` / constructor
+  records), so a serialized record cannot smuggle an unverified review
+  back in. The shipped verifier is an explicit allowlist
+  (`createAllowlistReviewVerifier`): the host records the reviews the
+  maintainer actually issued, and only those receipts verify. A stored
+  `independent` record has therefore passed the verifier at `qualify`
+  or restore time — the stored `kind` alone is never the verification;
+  `admitProposal` still refuses fixture records as defense in depth.
 - A fixture receipt (`kind: 'fixture'`) qualifies a record for drift
   coverage, but that record can never admit a real call
   (`MONID_PROPOSAL_FIXTURE_ONLY`). Only an independent receipt
@@ -270,9 +286,11 @@ in the same file to pin the metered-bound rule.
   plain-object checks, get/stop lifecycle (incl. getRun response-identity
   rejection), transport failures and
   timeouts, price/money conversion, path and digest helpers.
-- `tests/monid-endpoint-registry.test.ts` — 17 tests: qualification and its
+- `tests/monid-endpoint-registry.test.ts` — 19 tests: qualification and its
   refusals, verified review receipts (incl. mismatch and self-review
-  cases), fixture-only admission refusal, detached copies, record-id
+  cases), unverified independent receipts refused at `qualify` and at
+  restore (incl. allowlist-verifier acceptance of the exact receipt),
+  fixture-only admission refusal, detached copies, record-id
   collision cases, duplicate-id rejection, metered qualification, drift
   detection in priority order, retirement, `applyAssessment`, fail-closed
   admission, in-flight retention (incl. stale-copy and unstored-record
