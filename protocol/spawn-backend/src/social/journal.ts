@@ -379,9 +379,24 @@ export class SocialJournal implements SocialJournalPort {
       )
         return;
       const observation: PostObservation = { ...prior, state: "unknown" };
+      // One publisher version is one state: a same-version observation may
+      // only restate the stored status and target statuses. A contradictory
+      // same-version flip stays unknown instead of becoming the terminal
+      // observation that lets the export be cleaned up.
+      const sameVersionRestates =
+        !prior.version ||
+        post.version > prior.version ||
+        (post.version === prior.version &&
+          post.status === prior.status &&
+          prior.targets !== null &&
+          post.targets.every(
+            (target) =>
+              prior.targets!.find((stored) => stored.id === target.id)
+                ?.status === target.status,
+          ));
       if (
         qualifiedPost(review, post) &&
-        (!prior.version || post.version >= prior.version) &&
+        sameVersionRestates &&
         (!prior.targets ||
           hash(identities(prior.targets)) === hash(identities(post.targets)))
       ) {
