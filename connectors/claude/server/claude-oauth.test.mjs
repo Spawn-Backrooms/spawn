@@ -165,6 +165,29 @@ test("withBearerChallenge sends 401 for no token, a bad token or a foreign audie
   assert.ok(challenged.headers.get("www-authenticate").includes("resource_metadata="));
 });
 
+test("withBearerChallenge sends 401 when the token carries no audience for this resource", async () => {
+  const oauth = createClaudeOAuth();
+  const ok = async () => new Response("ok");
+  // A verified token whose claims name no resource at all (or name it in a
+  // shape that is not a string / list of strings) is not bound to this MCP
+  // server: the audience check must not pass just because there was no
+  // string audience to compare.
+  const claimsByToken = {
+    empty: {},
+    "aud-number": { aud: 123 },
+    "aud-list-of-numbers": { aud: [123] },
+    "resource-object": { resource: { url: MCP_URL } },
+    "aud-empty-list": { aud: [] },
+    bound: { aud: ["https://elsewhere.example", MCP_URL] },
+  };
+  const handler = oauth.withBearerChallenge(ok, async (token) => claimsByToken[token] ?? null);
+  const post = (token) =>
+    handler(new Request(MCP_URL, { method: "POST", headers: { authorization: `Bearer ${token}` }, body: "{}" }));
+  for (const token of ["empty", "aud-number", "aud-list-of-numbers", "resource-object", "aud-empty-list"])
+    assert.equal((await post(token)).status, 401, token);
+  assert.equal((await post("bound")).status, 200);
+});
+
 test("a valid Claude hosted-app authorize request resolves through CIMD", async () => {
   const calls = [];
   const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: hostedDoc() }, calls) });
