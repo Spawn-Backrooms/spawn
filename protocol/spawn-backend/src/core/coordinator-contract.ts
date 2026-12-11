@@ -506,6 +506,31 @@ function planReferencesValid(plan: z.infer<typeof planSchema>): boolean {
   return plan.steps.every((step) => visit(step.step_id));
 }
 
+/** The research prompts promise one researcher plus exactly one final
+ * synthesis that directly depends on every research step. A multi-step
+ * plan without that synthesis — or whose synthesis skips a research step —
+ * spends the quoted calls and then orphans the findings nobody consumes.
+ * A single-step plan stays allowed: one researcher can research and
+ * synthesize in one deliverable, as the one-step budget instruction says. */
+function researchSynthesisValid(
+  plan: z.infer<typeof planSchema>,
+  contract: CoordinatorPlanOutputContract,
+): boolean {
+  if (contract.room_kind !== "research" || plan.steps.length < 2) return true;
+  const roleByKey = new Map(
+    plan.specialists.map((entry) => [entry.key, entry.role] as const),
+  );
+  const researchSteps = plan.steps.filter(
+    (step) => roleByKey.get(step.specialist_key) === "researcher",
+  );
+  const synthesisSteps = plan.steps.filter(
+    (step) => roleByKey.get(step.specialist_key) === "synthesizer",
+  );
+  if (researchSteps.length === 0 || synthesisSteps.length !== 1) return false;
+  const dependsOn = new Set(synthesisSteps[0]!.depends_on);
+  return researchSteps.every((step) => dependsOn.has(step.step_id));
+}
+
 /** Validate the entire original plan before a lossless internal action projection. */
 export function coordinatorPlanOutput(
   source: string,
@@ -526,7 +551,8 @@ export function coordinatorPlanOutput(
     parsed.data.steps.every(
       (step) => step.depends_on.length < contract.max_steps,
     ) &&
-    planReferencesValid(parsed.data);
+    planReferencesValid(parsed.data) &&
+    researchSynthesisValid(parsed.data, contract);
   if (!parsed.success)
     diagnostic?.({
       structured_output_rejection: "schema",
