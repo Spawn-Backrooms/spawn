@@ -136,7 +136,16 @@ export const researchDatasetSchema = z.object({
   intervals: z.tuple([researchIntervalSchema, researchIntervalSchema, researchIntervalSchema]),
   source_event_ids: z.array(researchId).max(384),
   untouched_scope: z.literal("native_sql_owner_only"), live_execution_available: z.literal(false),
-}).strict();
+}).strict().refine(v =>
+  // Intervals are positional (train, calibration, final) and the resolver
+  // indexes them by partition name, while the kernel already requires this
+  // exact order. A repeated partition would leave another absent yet still
+  // resolve its records; the asset tuple is a pair, never one asset twice.
+  v.partitions[0].partition === "train" &&
+  v.partitions[1].partition === "calibration" &&
+  v.partitions[2].partition === "final" &&
+  v.assets[0].asset_id !== v.assets[1].asset_id,
+  "Dataset partitions must be train, calibration, final with distinct assets");
 export type ResearchDataset = z.infer<typeof researchDatasetSchema>;
 export type ResearchDatasetSelector = Pick<ResearchDataset, "id" | "state" | "manifest_hash" | "qualification" | "reason">;
 
