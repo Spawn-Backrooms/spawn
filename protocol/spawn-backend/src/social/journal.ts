@@ -137,6 +137,14 @@ function terminalPost(
   status: string | null,
   targets: PublisherPost["targets"] | null,
 ): boolean {
+  // A wholly cancelled post is final too: the publisher moves no target
+  // out of "cancelled" (see finished() in export-cleanup.ts). A cancelled
+  // target beside any other status is not terminal here.
+  if (status === "cancelled")
+    return (
+      !!targets?.length &&
+      targets.every((target) => target.status === "cancelled")
+    );
   if (
     !targets?.length ||
     !targets.every(
