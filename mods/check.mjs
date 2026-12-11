@@ -234,12 +234,14 @@ async function main() {
               const chunk = Buffer.alloc(8);
               const chunkRead = await handle.read(chunk, 0, 8, offset);
               if (chunkRead.bytesRead < 8) break;
+              const chunkLength = chunk.readUInt32BE(0);
+              // The complete chunk (header, declared data, CRC) must end
+              // before the closing IEND; a truncated IDAT is not image data.
+              if (offset + 12 + chunkLength > size - 12) break;
               if (chunk.toString("ascii", 4, 8) === "IDAT") {
                 hasPngIdat = true;
                 break;
               }
-              const chunkLength = chunk.readUInt32BE(0);
-              if (chunkLength > size) break;
               offset += 12 + chunkLength;
             }
           }
