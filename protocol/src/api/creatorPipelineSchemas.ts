@@ -409,6 +409,21 @@ export const creatorRun = z
   })
   .strict()
   .superRefine((value, ctx) => {
+    // A settled run has no next attempt: the continuation store schedules
+    // a due row from any next_attempt_at it is handed, so a completed,
+    // failed or cancelled run still carrying one would be re-delivered as
+    // due work. The exception is a cancellation still pending — that
+    // retry is what lets the cancellation itself complete.
+    if (
+      value.state !== "running" &&
+      !value.cancellation_pending &&
+      value.automation.next_attempt_at !== null
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["automation", "next_attempt_at"],
+        message: "A terminal run must not schedule a next attempt",
+      });
     if (value.pipeline_id !== value.review.pipeline_id)
       ctx.addIssue({
         code: "custom",
