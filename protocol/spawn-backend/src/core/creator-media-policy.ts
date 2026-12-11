@@ -112,6 +112,14 @@ export function assertCreatorVideoHeader(
     let value = keepMarker ? first : first & ((1 << (8 - width)) - 1);
     for (let i = 1; i < width; i++) value = value * 256 + bytes[offset + i];
     assert(Number.isSafeInteger(value), "CREATOR_CLIP_CONTAINER_INVALID", 422);
+    // A size VINT with every data bit set is EBML's reserved unknown-size
+    // marker, not that number; the header and its leaf children must carry
+    // a known size (a literal 127 is encoded 0x407F, never 0xFF).
+    assert(
+      keepMarker || value !== 2 ** (7 * width) - 1,
+      "CREATOR_CLIP_CONTAINER_INVALID",
+      422,
+    );
     return { width, value };
   };
   const header = vint(4);
