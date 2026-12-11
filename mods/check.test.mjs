@@ -556,7 +556,22 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
     assert.match(pngWithoutIdat.stderr, /preview\.png: preview image must be a PNG file/);
     rmSync(join(modDir, "preview.png"));
 
-        writeFileSync(join(modDir, "preview.png"), Buffer.from(
+        // An IDAT header whose declared data/CRC run past the closing IEND is
+    // a truncated preview, even though the IEND tail is present.
+    writeFileSync(
+      join(modDir, "preview.png"),
+      Buffer.concat([
+        validPng.subarray(0, validPng.length - 20),
+        validPng.subarray(validPng.length - 12),
+      ]),
+    );
+    const truncatedIdat = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
+      encoding: "utf8",
+    });
+    assert.equal(truncatedIdat.status, 1, truncatedIdat.stdout);
+    assert.match(truncatedIdat.stderr, /preview\.png: preview image must be a PNG file/);
+    rmSync(join(modDir, "preview.png"));
+    writeFileSync(join(modDir, "preview.png"), Buffer.from(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
       "base64"));
     const signed = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
