@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, symlink } from "node:fs/promises";
+import { access, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -111,3 +111,25 @@ test("rejects cyclic dangling symlinks with ELOOP", async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test(
+  "rejects a POSIX backslash filename inside the template instead of canonicalizing it outside",
+  { skip: process.platform === "win32" },
+  async () => {
+    // On POSIX `\` is a filename character, so this is one directory named
+    // `sub\..\..\evil` inside the template. Splitting on `\` invented `..`
+    // segments, canonicalized the path outside the template, let the guard
+    // pass, created that directory inside the template, and only then did
+    // cp refuse to copy the template into itself.
+    const inside = join(TEMPLATE, String.raw`sub\..\..\evil`);
+    try {
+      await assert.rejects(
+        prepareRegistered(BARE, inside),
+        /Output must be outside the template/,
+      );
+      await assert.rejects(access(inside), { code: "ENOENT" });
+    } finally {
+      await rm(inside, { recursive: true, force: true });
+    }
+  },
+);
