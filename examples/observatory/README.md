@@ -4,6 +4,8 @@ An Observatory for SPAWN architecture and work: the preserved four-building asse
 
 ![SPAWN architectural cluster](web/assets/cluster-poster.jpg)
 
+**[F01 team assembly](authoring/formation-f01/README.md)** brings the 111 Backrooms into one proposed 11-campus layout. Start with the [geometry fieldbook](authoring/formation-f01/team/Formation-fieldbook.pdf), [site ledger](authoring/formation-f01/layout/sites.csv) or [review tracker](authoring/formation-f01/team/Formation-handoff.xlsx). Keep the two Blender authoring folders together for editing.
+
 Open the [Blender world checkpoint](authoring/world-checkpoint-v1/README.md) for the furnished GRAIN assembly, 111 editable room studies, 11 campus review files and the placement register.
 
 **Status: experimental design prototype.** The viewer and procedural model sources are reviewable together. The architectural roles, work routes and economic attachments are illustrative; this example is not connected to live SPAWN jobs or payments.

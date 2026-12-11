@@ -1,0 +1,8 @@
+# SHA256SUMS covers exact bytes on every platform, including the CRLF site export.
+* -text
+*.csv whitespace=cr-at-eol
+*.blend binary
+*.jpg binary
+*.pdf binary
+*.png binary
+*.xlsx binary
