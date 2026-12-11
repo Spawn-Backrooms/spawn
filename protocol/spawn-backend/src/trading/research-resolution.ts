@@ -58,6 +58,12 @@ export function resolveResearchRecords(dataset: ResearchDataset, records: readon
     for (const record of records) {
       const c = record.clocks;
       if (c.event_at_ms > atMs || record.payload.kind === "execution") continue;
+      // A known clock bound after the cut proves the revision cannot govern
+      // yet, so an unknown availability timestamp on it must not refuse the
+      // cut either; at the bound itself the unknown still blocks.
+      if (c.effective_from_ms > atMs ||
+        (c.historical_first_available_at_ms !== null && c.historical_first_available_at_ms > atMs) ||
+        (c.available_at_ms !== null && c.available_at_ms > atMs)) continue;
       if (c.historical_first_available_at_ms === null || c.available_at_ms === null) {
         blocked.set(record.lineage, { revision: record.revision, reason: "RESEARCH_FIRST_AVAILABILITY_UNKNOWN" });
         continue;

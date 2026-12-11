@@ -91,4 +91,24 @@ describe("research resolution availability refusals", () => {
     expect(result.status).toBe("refused");
     expect(result.reason).toBe("RESEARCH_FIRST_AVAILABILITY_UNKNOWN");
   });
+
+  it.each(["historical_first_available_at_ms", "effective_from_ms"] as const)(
+    "keeps revision 3 until revision 4 reaches its known %s bound", field => {
+      // Revision 4's availability is unknown, but a known clock bound proves
+      // it cannot govern until after the cut, so revision 3 still resolves.
+      // At the bound itself the unknown availability must refuse again.
+      const { dataset, records } = fixture(part => {
+        if (part.partition !== "train") return;
+        const mark = part.records.find(record => record.id === "train-ordinary-base-mark-3")!;
+        mark.clocks = { ...mark.clocks, available_at_ms: null, [field]: cut + 1 };
+      });
+      const train = records.get("train")!;
+      const at = (t: number) => {
+        const result = resolveResearchRecords(dataset, train, t);
+        return [result.status, result.reason,
+          result.records.find(record => record.lineage === "train-ordinary-base-marks")?.revision];
+      };
+      expect(at(cut)).toEqual(["resolved", null, 3]);
+      expect(at(cut + 1)).toEqual(["refused", "RESEARCH_FIRST_AVAILABILITY_UNKNOWN", 3]);
+    });
 });
