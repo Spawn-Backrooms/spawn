@@ -3,8 +3,13 @@ import * as v from 'valibot';
 import { useInitialData, useModel } from '@flue/runtime';
 import { NATIVE_RESEARCH_MODEL, NATIVE_RESEARCH_PROVIDER } from '../native-research-contract.ts';
 
+// Same shapes the research binding contract enforces
+// (research-contracts.ts researchBindingSchema): system_instructions is
+// returned verbatim as this agent's prompt, so it keeps the contract bound.
 const initialData = v.strictObject({
-  binding_ref: v.string(), binding_hash: v.string(), system_instructions: v.string(),
+  binding_ref: v.pipe(v.string(), v.regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/)),
+  binding_hash: v.pipe(v.string(), v.regex(/^sha256:[a-f0-9]{64}$/)),
+  system_instructions: v.pipe(v.string(), v.minLength(1), v.maxLength(32768)),
 });
 
 /** A separately versioned one-call INDEX-09 role. No tools, subagents, hooks,
