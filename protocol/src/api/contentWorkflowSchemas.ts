@@ -361,6 +361,22 @@ export const comfyGraphInspection = z
         message: "Sum of class node counts cannot exceed node_count",
       });
     }
+    // Invalid nodes are counted in node_count but omitted from classes,
+    // so a shortfall is legitimate only alongside the error that caused
+    // it. A structurally valid report has no invalid nodes: its classes
+    // must account for every node, and the graph it inspected was
+    // non-empty (the inspector refuses an empty graph as an error).
+    if (
+      inspection.structurally_valid &&
+      (inspection.node_count < 1 || classNodeTotal !== inspection.node_count)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["classes"],
+        message:
+          "Structurally valid inspection classes must account for every node",
+      });
+    }
   });
 export type ComfyGraphInspection = z.infer<typeof comfyGraphInspection>;
 
