@@ -209,6 +209,11 @@ export function inspectComfyGraph(text: string): ComfyGraphInspection {
   let omitted = 0;
   let omittedErrors = 0;
   const issue = (entry: Issue) => {
+    // A lone surrogate cannot round-trip through UTF-8; never echo one.
+    if (entry.node_id !== undefined && !entry.node_id.isWellFormed())
+      delete entry.node_id;
+    if (entry.input !== undefined && !entry.input.isWellFormed())
+      delete entry.input;
     if (entry.severity === "error") errors++;
     if (omitted === 0 && report.issues.length < CONTENT_WORKFLOW_LIMITS.graphIssues) {
       report.issues.push(entry);
@@ -272,9 +277,11 @@ export function inspectComfyGraph(text: string): ComfyGraphInspection {
     for (const [nodeId, item] of entries) {
       if (
         !nodeId.trim() ||
+        !nodeId.isWellFormed() ||
         !record(item) ||
         typeof item.class_type !== "string" ||
         !item.class_type.trim() ||
+        !item.class_type.isWellFormed() ||
         Array.from(item.class_type).length > 160 ||
         !record(item.inputs)
       ) {
@@ -292,6 +299,7 @@ export function inspectComfyGraph(text: string): ComfyGraphInspection {
         (item.override_display_id !== undefined &&
           (typeof item.override_display_id !== "string" ||
             !item.override_display_id.trim() ||
+            !item.override_display_id.isWellFormed() ||
             Array.from(item.override_display_id).length > 160))
       )
         issue({
@@ -341,7 +349,7 @@ export function inspectComfyGraph(text: string): ComfyGraphInspection {
     }
     for (const [nodeId, node] of nodes) {
       for (const [input, inputValue] of Object.entries(node.inputs)) {
-        if (!input.trim()) {
+        if (!input.trim() || !input.isWellFormed()) {
           issue({
             severity: "error",
             code: "INVALID_INPUT_NAME",
@@ -366,6 +374,7 @@ export function inspectComfyGraph(text: string): ComfyGraphInspection {
           inputValue.length !== 2 ||
           typeof inputValue[0] !== "string" ||
           !inputValue[0].trim() ||
+          !inputValue[0].isWellFormed() ||
           Array.from(inputValue[0]).length > 160 ||
           typeof inputValue[1] !== "number" ||
           !Number.isSafeInteger(inputValue[1]) ||

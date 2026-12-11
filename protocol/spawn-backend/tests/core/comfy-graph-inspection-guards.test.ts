@@ -177,4 +177,36 @@ describe("inspectComfyGraph boundary guards", () => {
     ).toBe(true);
     expect(stringReport.structurally_valid).toBe(false);
   });
+
+  it("rejects lone surrogates in node ids, class types, input names and links", () => {
+    // JSON.parse accepts "\ud800", but a lone surrogate is not Unicode
+    // text: it cannot round-trip through UTF-8 (TextEncoder substitutes
+    // U+FFFD), so distinct ids/classes collapse and the report would echo
+    // a string no consumer can reproduce.
+    const cases: Array<[string, string]> = [
+      // class_type
+      ['{"a":{"class_type":"Save\\ud800Image","inputs":{}},"s":{"class_type":"SaveImage","inputs":{}}}', "INVALID_NODE"],
+      // node id
+      ['{"\\ud800":{"class_type":"SaveImage","inputs":{}}}', "INVALID_NODE"],
+      // input name
+      ['{"s":{"class_type":"SaveImage","inputs":{"\\ud800":1}}}', "INVALID_INPUT_NAME"],
+      // link source id
+      ['{"s":{"class_type":"SaveImage","inputs":{"images":["\\ud800",0]}}}', "INVALID_LINK"],
+      // override_display_id
+      ['{"s":{"class_type":"SaveImage","inputs":{},"override_display_id":"\\ud800"}}', "INVALID_NODE_METADATA"],
+    ];
+    for (const [raw, code] of cases) {
+      const report = inspectComfyGraph(raw);
+      expect(report.structurally_valid).toBe(false);
+      expect(report.issues.some((item) => item.code === code)).toBe(true);
+      expect(comfyGraphInspection.parse(report)).toEqual(report);
+      // Nothing the report echoes may contain a lone surrogate.
+      for (const entry of report.classes) expect(entry.class_type.isWellFormed()).toBe(true);
+      for (const item of report.issues) {
+        expect(item.message.isWellFormed()).toBe(true);
+        if (item.node_id !== undefined) expect(item.node_id.isWellFormed()).toBe(true);
+        if (item.input !== undefined) expect(item.input.isWellFormed()).toBe(true);
+      }
+    }
+  });
 });
