@@ -72,6 +72,24 @@ export const CONVERSATION_LIMITS = Object.freeze({
 
 const keySchema = z.string().regex(/^[\x21-\x7e]{1,160}$/);
 const text = z.string().trim().min(1).max(CONVERSATION_LIMITS.max_body);
+// Chars that render as nothing but are not whitespace, so trim() does not
+// strip them: Default_Ignorable_Code_Point covers the Hangul fillers
+// (U+115F/U+1160/U+3164/U+FFA0) and the joiners (U+200C/U+200D); U+2800
+// (Braille blank) is not in that property and is listed explicitly.
+// Same guard as memeLookSchemas.ts / affiliateExecutionSchemas.ts: a draft
+// proposal whose title, summary, deliverable, or acceptance criterion
+// renders blank has no visible content for the owner to approve.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
+const visibleText = (max: number) =>
+    z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .refine(
+            (v) => v.replace(BLANK_RENDERING, "").trim().length > 0,
+            "Must contain visible text",
+          );
 export const conversationTargetSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("backroom"), alias: z.enum(aliases) }).strict(),
   z
@@ -106,11 +124,11 @@ export const conversationDraftSchema = z
     acknowledge_unconfirmed_counterparty: z.boolean().optional(),
     proposal: z
       .object({
-        title: z.string().trim().min(1).max(100),
-        summary: z.string().trim().min(1).max(2000),
-        deliverable: z.string().trim().min(1).max(4096),
+        title:visibleText(100),
+        summary: visibleText(2000),
+        deliverable: visibleText(4096),
         acceptance_criteria: z
-          .array(z.string().trim().min(1).max(4096))
+          .array(visibleText(4096))
           .min(1)
           .max(16),
         proposed_micro_usdc: moneySchema.nullable().optional(),
