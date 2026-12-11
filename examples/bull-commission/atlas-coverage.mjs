@@ -30,10 +30,35 @@ const snapshot = new URL(
 /** Export only fields shown in the public atlas. A runtime workspace, room roster,
  * operator grant, private artifact or wallet is never an input to this projection. */
 export function projectBullCatalogue(rooms, nativeTargets) {
+  // Room, stage and native-target ids key the projected catalogue (the
+  // acceptance register requires their union to be unique), and an exchange
+  // must name one of them. Duplicate residents already throw below; hold the
+  // other identities to the same rule instead of emitting an ambiguous atlas.
+  const roomIds = new Set();
+  for (const room of rooms) {
+    if (roomIds.has(room.id)) throw new Error(`Duplicate room ${room.id}`);
+    roomIds.add(room.id);
+  }
+  const targetIds = new Set();
+  for (const [id] of nativeTargets) {
+    if (targetIds.has(id) || roomIds.has(id))
+      throw new Error(`Duplicate native target ${id}`);
+    targetIds.add(id);
+  }
   return {
     version: 1,
     rooms: rooms
       .map((room) => {
+        const stageIds = new Set();
+        for (const step of room.workflow) {
+          if (stageIds.has(step.id))
+            throw new Error(`Duplicate stage ${step.id} in room ${room.id}`);
+          stageIds.add(step.id);
+        }
+        for (const edge of room.exchanges) {
+          if (!roomIds.has(edge.target) && !targetIds.has(edge.target))
+            throw new Error(`Unknown exchange target ${edge.target} in room ${room.id}`);
+        }
         const roles = new Map();
         for (const role of room.residents) {
           if (roles.has(role.id))
