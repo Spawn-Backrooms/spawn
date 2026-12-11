@@ -137,8 +137,12 @@ function isLoopbackRedirect(uri) {
 
 function parseMaxAge(cacheControl) {
   if (!cacheControl) return null;
-  if (/\bno-store\b/i.test(cacheControl)) return 0;
-  const match = /\bmax-age=(\d+)/i.exec(cacheControl);
+  // no-cache allows storing only with revalidation before reuse, which
+  // this cache does not do, so it expires immediately like no-store.
+  // Anchor directives to the start or a comma so an extension directive
+  // merely ending in one of these names does not count.
+  if (/(?:^|,)\s*no-(?:store|cache)(?:\s*=|\s*(?:,|$))/i.test(cacheControl)) return 0;
+  const match = /(?:^|,)\s*max-age=(\d+)/i.exec(cacheControl);
   return match ? Number(match[1]) * 1000 : null;
 }
 
