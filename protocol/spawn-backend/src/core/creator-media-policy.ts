@@ -69,6 +69,8 @@ export function assertCreatorVideoHeader(
     const size = new DataView(bytes.buffer, bytes.byteOffset, 4).getUint32(0);
     assert(
       size >= 16 &&
+        // ftyp payload is major_brand + minor_version + 4-byte brands.
+        size % 4 === 0 &&
         size <= 4096 &&
         bytes.length >= size &&
         [
@@ -190,7 +192,7 @@ export function assertCreatorSourceHeader(
   }
   assert(size >= headerBytes && size <= expectedBytes - offset, "CREATOR_SOURCE_CONTAINER_INVALID", 422);
   if (text(bytes, 4, "ftyp")) {
-    assert(size >= headerBytes + 8 && bytes.length >= headerBytes + 8 && text(bytes, headerBytes, "qt  "),
+    assert(size >= headerBytes + 8 && size % 4 === 0 && bytes.length >= headerBytes + 8 && text(bytes, headerBytes, "qt  "),
       "CREATOR_SOURCE_CONTAINER_INVALID", 422);
     return { state: "verified" };
   }

@@ -404,4 +404,36 @@ describe("creator-media-policy guards", () => {
     });
     expect(realBoundedCancelled).toBe(true);
   });
+
+  it("rejects an ftyp box whose size cuts a four-byte brand in half", () => {
+    // An ftyp payload is major_brand(4) + minor_version(4) +
+    // compatible_brands(4 each), so the box size must be a multiple of 4.
+    // Sizes 17-19 and 21-23 end inside a brand; media-export already
+    // requires this alignment for the same box.
+    for (const size of [17, 18, 19, 21, 22, 23]) {
+      const mp4 = new Uint8Array(24);
+      new DataView(mp4.buffer).setUint32(0, size);
+      mp4.set([0x66, 0x74, 0x79, 0x70], 4); // ftyp
+      mp4.set([0x69, 0x73, 0x6f, 0x6d], 8); // isom
+      expect(() => assertCreatorVideoHeader(mp4, "video/mp4")).toThrow(
+        expect.objectContaining({ code: "CREATOR_CLIP_CONTAINER_INVALID" }),
+      );
+
+      const qt = new Uint8Array(24);
+      new DataView(qt.buffer).setUint32(0, size);
+      qt.set([0x66, 0x74, 0x79, 0x70], 4); // ftyp
+      qt.set([0x71, 0x74, 0x20, 0x20], 8); // "qt  "
+      expect(() =>
+        assertCreatorSourceHeader(qt, {
+          sha256: "a".repeat(64),
+          bytes: qt.length,
+          mime_type: "video/quicktime",
+        }),
+      ).toThrow(
+        expect.objectContaining({ code: "CREATOR_SOURCE_CONTAINER_INVALID" }),
+      );
+    }
+    // Aligned sizes still verify.
+    expect(() => assertCreatorVideoHeader(makeMp4Header(), "video/mp4")).not.toThrow();
+  });
 });
