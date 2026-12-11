@@ -525,10 +525,39 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
     });
     assert.equal(truncatedWebp.status, 1, truncatedWebp.stdout);
     assert.match(truncatedWebp.stderr, /preview\.webp: preview image must be a WebP file/);
-
+    // A WebP header naming a VP8 chunk but carrying no chunk-size field
+    // (RIFF + size + WEBP + "VP8 ") is not a preview either.
+    writeFileSync(
+      join(modDir, "preview.webp"),
+      Buffer.from([
+        0x52, 0x49, 0x46, 0x46, 8, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56,
+        0x50, 0x38, 0x20,
+      ]),
+    );
+    const headerOnlyWebp = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
+      encoding: "utf8",
+    });
+    assert.equal(headerOnlyWebp.status, 1, headerOnlyWebp.stdout);
+    assert.match(headerOnlyWebp.stderr, /preview\.webp: preview image must be a WebP file/);
     rmSync(join(modDir, "preview.webp"));
-    writeFileSync(join(modDir, "preview.png"), Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=",
+    // PNG signature + IHDR + IEND, with no IDAT chunk, carries no image data.
+    const validPng = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64",
+    );
+    writeFileSync(
+      join(modDir, "preview.png"),
+      Buffer.concat([validPng.subarray(0, 33), validPng.subarray(validPng.length - 12)]),
+    );
+    const pngWithoutIdat = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
+      encoding: "utf8",
+    });
+    assert.equal(pngWithoutIdat.status, 1, pngWithoutIdat.stdout);
+    assert.match(pngWithoutIdat.stderr, /preview\.png: preview image must be a PNG file/);
+    rmSync(join(modDir, "preview.png"));
+
+        writeFileSync(join(modDir, "preview.png"), Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
       "base64"));
     const signed = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
       encoding: "utf8",
