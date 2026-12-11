@@ -92,7 +92,14 @@ export function validatePublicMetadata(value: unknown): PublicMetadata {
   };
   return Object.freeze(normalized) as unknown as PublicMetadata;
 }
-function serializeCanonical(value: unknown, seen: Set<object>): string {
+// The sibling canonicalJson implementations cap nesting at 32
+// (agents/backroom-runtime contracts) or 16 (research-exchange); without a
+// cap a deeply nested value overflows the stack with a raw RangeError
+// instead of the typed LaunchError every other non-canonical shape gets.
+// Every value hashed here (launch parameters, review, plan, receipt) is
+// only a few levels deep.
+function serializeCanonical(value: unknown, seen: Set<object>, depth = 0): string {
+  requireCondition(depth <= 32, 'NON_CANONICAL_VALUE');
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value);
   if (typeof value === 'number') {
     requireCondition(Number.isSafeInteger(value) && !Object.is(value, -0), 'NON_CANONICAL_NUMBER');
@@ -126,7 +133,7 @@ function serializeCanonical(value: unknown, seen: Set<object>): string {
           throw new LaunchError('NON_CANONICAL_VALUE');
         }
         requireCondition(descriptor !== undefined && descriptor.enumerable === true && 'value' in descriptor, 'NON_CANONICAL_VALUE');
-        items.push(serializeCanonical(descriptor.value, seen));
+        items.push(serializeCanonical(descriptor.value, seen, depth + 1));
       }
       return `[${items.join(',')}]`;
     }
@@ -152,7 +159,7 @@ function serializeCanonical(value: unknown, seen: Set<object>): string {
       entries.push([key, descriptor.value]);
     }
     entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return `{${entries.map(([key, entryValue]) => `${JSON.stringify(key)}:${serializeCanonical(entryValue, seen)}`).join(',')}}`;
+    return `{${entries.map(([key, entryValue]) => `${JSON.stringify(key)}:${serializeCanonical(entryValue, seen, depth + 1)}`).join(',')}}`;
   } finally {
     seen.delete(value);
   }
@@ -172,6 +179,10 @@ function isUint8Array(value: unknown): value is Uint8Array {
 export async function sha256(value: string | Uint8Array): Promise<string> {
   let bytes: Uint8Array<ArrayBuffer>;
   if (typeof value === 'string') {
+    // TextEncoder writes a lone surrogate as U+FFFD, so distinct strings
+    // would hash alike; refuse text that has no UTF-8 encoding, as the
+    // backroom-runtime sha256 already does.
+    requireCondition(!LONE_SURROGATE.test(value), 'INVALID_HASH_INPUT');
     bytes = new TextEncoder().encode(value);
   } else {
     requireCondition(isUint8Array(value), 'INVALID_HASH_INPUT');
