@@ -53,6 +53,19 @@ describe("conversation draft price currency", () => {
     expect(conversationDraftSchema.safeParse({ ...base, proposal: { ...proposal, proposed_micro_usdc: "25000000" } }).success).toBe(true);
   });
 
+    it("refuses a draft proposal whose title, summary, deliverable, or acceptance criterion renders blank", () => {
+          const base = { conversation_id: "c", idempotency_key: "d", transcript_hash: "sha256:" + "0".repeat(64) };
+          const blanks = ["\u2800", "\u115f\u1160", "\u200d", " \u2800 "];
+          for (const blank of blanks) {
+                  expect(conversationDraftSchema.safeParse({ ...base, proposal: { ...proposal, title: blank } }).success).toBe(false);
+                  expect(conversationDraftSchema.safeParse({ ...base, proposal: { ...proposal, summary: blank } }).success).toBe(false);
+                  expect(conversationDraftSchema.safeParse({ ...base, proposal: { ...proposal, deliverable: blank } }).success).toBe(false);
+                  expect(conversationDraftSchema.safeParse({ ...base, proposal: { ...proposal, acceptance_criteria: [blank] } }).success).toBe(false);
+          }
+          expect(conversationDraftSchema.safeParse({ ...base, proposal: { ...proposal, title: "Launch \u2800flow" } }).success).toBe(true);
+          expect(conversationDraftSchema.safeParse({ ...base, proposal }).success).toBe(true);
+    });
+
   it("the generated tool refuses the same draft with CONVERSATION_INVALID and stores nothing", () => {
     const { store, tools, args } = host();
     try {
