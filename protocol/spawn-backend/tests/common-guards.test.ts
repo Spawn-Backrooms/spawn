@@ -37,6 +37,24 @@ describe("common.ts guards", () => {
     expect(noSecrets(`key ASIA${"E5".repeat(8)}`)).toBe(false);
   });
 
+  it("noSecrets rejects labeled secrets whose label is quoted, as in pasted JSON config", () => {
+    // A generic labeled value has no recognizable credential shape, so the
+    // label check is the only thing that can refuse it. Quoting the label
+    // (JSON, a JS object literal, or JSON nested inside another JSON string)
+    // must not slip past that check.
+    expect(noSecrets('{"api_key":"a1b2c3d4e5f6a7b8"}')).toBe(false);
+    expect(noSecrets('{"api_key": "a1b2c3d4e5f6a7b8"}')).toBe(false);
+    expect(noSecrets("{'access_token': 'a1b2c3d4e5f6a7b8'}")).toBe(false);
+    expect(noSecrets('{"password":"correcthorsebatterystaple"}')).toBe(false);
+    expect(noSecrets('{\\"api_key\\":\\"a1b2c3d4e5f6a7b8\\"}')).toBe(false);
+    // Short, empty, and null quoted values still pass, as do unquoted ones.
+    expect(noSecrets('{"api_key":"short"}')).toBe(true);
+    expect(noSecrets('{"api_key":""}')).toBe(true);
+    expect(noSecrets('{"api_key":null}')).toBe(true);
+    expect(noSecrets('{"password":"hunter2"}')).toBe(true);
+    expect(noSecrets('the "password" field is required')).toBe(true);
+  });
+
   it("remoteDomainError enforces non-retryable BETA_TOKEN_REQUIRED without details and trims padded codes", () => {
     const withoutDetails = remoteDomainError(
       402,
