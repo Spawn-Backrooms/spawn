@@ -176,8 +176,13 @@ export function noSecrets(s: string): boolean {
   // Bearer prefix precedes it. AWS key ids are upper-case, so that shape is
   // matched case-sensitively, as in those checkers: under the i flag any
   // 20-letter word starting "asia" (asianamericanstudies.cornell.edu) matched.
+  // The labeled-value alternative allows an optionally escaped quote after
+  // the label and before the value, so a secret pasted as JSON config
+  // ({"api_key":"..."}) is refused like the unquoted api_key=... form; the
+  // value itself excludes quotes so a short quoted value stays under the
+  // same 8-character threshold as an unquoted one.
   return (
-    !/(?:\bBearer\s+[A-Za-z0-9._~+/-]{12,}=*|\bsk-[A-Za-z0-9_-]{12,}|\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:api[_ -]?key|access[_ -]?token|password)\s*[:=]\s*\S{8,})/i.test(
+    !/(?:\bBearer\s+[A-Za-z0-9._~+/-]{12,}=*|\bsk-[A-Za-z0-9_-]{12,}|\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:api[_ -]?key|access[_ -]?token|password)\\?["']?\s*[:=]\s*\\?["']?[^\s"']{8,})/i.test(
       s,
     ) && !/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/.test(s)
   );
