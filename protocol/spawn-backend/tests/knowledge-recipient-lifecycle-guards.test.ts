@@ -257,6 +257,65 @@ test("a pre-acceptance supersede followed by a retraction of the replacement blo
   expect(recipientLocalReuse(read())).toBeNull();
 });
 
+test("a post-acceptance supersede followed by a retraction of the replacement blocks the replacement pin", async () => {
+  const { port, read } = memoryPort(initialRecipientState(HEX_A, [PIN_A]));
+  await expect(
+    applyRecipientCommand(port, SCOPE, reviewCmd("review-1", HEX_A, 0, [PIN_A])),
+  ).resolves.toEqual({ state: "reviewed", candidate: HEX_A });
+  await expect(
+    applyRecipientCommand(port, SCOPE, acceptCmd("accept-1", HEX_A, 0, HEX_D)),
+  ).resolves.toEqual({ state: "accepted", revision: HEX_D });
+
+  // The accepted source is superseded after acceptance. The replacement is
+  // disclosed to the recipient by this correction, so it must become known
+  // just like a pre-acceptance replacement: otherwise a correction targeting
+  // it is refused as unrelated and the pin can never be blocked.
+  await expect(
+    applyRecipientCommand(port, SCOPE, correctionCmd("notice-1", PIN_A, "superseded", PIN_B)),
+  ).resolves.toEqual({ state: "correction_recorded", quarantined: true });
+  expect(read().epoch).toBe(1);
+  expect(read().known).toEqual([PIN_A, PIN_B]);
+  expect(read().blocked).toEqual([PIN_A]);
+
+  // Retracting the replacement must succeed and block it.
+  await expect(
+    applyRecipientCommand(port, SCOPE, correctionCmd("notice-2", PIN_B, "retracted", null)),
+  ).resolves.toEqual({ state: "correction_recorded", quarantined: true });
+  expect(read().blocked).toEqual([PIN_A, PIN_B]);
+
+  // A review built on the retracted replacement must be quarantined, not
+  // accepted with a pin the donor already retracted.
+  await expect(
+    applyRecipientCommand(port, SCOPE, {
+      kind: "review",
+      id: "review-2",
+      review: {
+        candidate: HEX_C,
+        predecessor: HEX_D,
+        epoch: 1,
+        sources: [PIN_B],
+        reviewReceipt: HEX_C,
+        verdict: "supports",
+      },
+    }),
+  ).resolves.toEqual({ state: "refused", reason: "quarantined" });
+  // Nothing is pending, so there is nothing to accept.
+  await expect(
+    applyRecipientCommand(port, SCOPE, {
+      kind: "accept",
+      id: "accept-2",
+      candidate: HEX_C,
+      predecessor: HEX_D,
+      epoch: 1,
+      reviewReceipt: HEX_C,
+      revision: HEX_C,
+      acceptanceReceipt: HEX_B,
+      authorityReceipt: HEX_A,
+    }),
+  ).resolves.toEqual({ state: "refused", reason: "stale" });
+  expect(recipientLocalReuse(read())).toBeNull();
+});
+
 test("a pre-acceptance retraction of one genesis source leaves the rest reviewable", async () => {
   const { port, read } = memoryPort(initialRecipientState(HEX_A, [PIN_A, PIN_B]));
   await expect(
