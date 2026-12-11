@@ -14,6 +14,7 @@ import {
 } from "./bull-funded-order";
 import { routeBullServices, type BullServicePorts } from "./bull-service-http";
 import { boundedBytes, isJsonMediaType } from "./request-body";
+import { parseCommissioningJson } from "../commissioning/raw-json";
 import type { ExternalPrincipal } from "./contracts";
 import {
   AgentConversationStore,
@@ -205,13 +206,17 @@ export async function routeAgentConversations(
     );
     let raw: unknown;
     try {
-      raw = JSON.parse(
-        new TextDecoder("utf-8", { fatal: true }).decode(
+      // Same strict grammar as the Bull services routes in this router:
+      // duplicate members, lone surrogates and a BOM are refused instead of
+      // being silently collapsed by JSON.parse / the UTF-8 decoder.
+      raw = parseCommissioningJson(
+        new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
           await boundedBytes(request, 65536),
         ),
       );
     } catch (error) {
-      if (error instanceof DomainError) throw error;
+      if (error instanceof DomainError && error.code !== "INVALID_JSON")
+        throw error;
       throw new DomainError("INVALID_JSON", 422);
     }
     const actor = await actorFor(initial);
