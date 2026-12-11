@@ -187,6 +187,35 @@ export async function prepareModelRequest(binding: NativeWorkBinding, bindingHas
       timestamp: typeof ts === 'number' ? ts : 0,
     });
   }
+  // getCurrentTools keeps only the last declaration under a name, so two
+  // declarations in one toolsAdded batch would silently shadow the first
+  // schema instead of refusing the ambiguous roster. A later batch may
+  // still replace a tool, as the transcript format intends.
+  for (let i = 0; i < snapshotMessages.length; i++) {
+    if (roles[i] !== 'system') continue;
+    let added: unknown;
+    try {
+      added = readOptionalOwnData(snapshotMessages[i], 'toolsAdded', 'NATIVE_TOOL_PARAMETERS_INVALID');
+    } catch (error) {
+      if (error instanceof Error && /^NATIVE_[A-Z_]+$/.test(error.message)) throw error;
+      throw new Error('NATIVE_TOOL_PARAMETERS_INVALID');
+    }
+    if (added === undefined) continue;
+    const batchNames = new Set<string>();
+    for (const entry of readDenseParts(added, 'NATIVE_TOOL_PARAMETERS_INVALID')) {
+      if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) continue;
+      let name: unknown;
+      try {
+        name = readOptionalOwnData(entry, 'name', 'NATIVE_TOOL_PARAMETERS_INVALID');
+      } catch (error) {
+        if (error instanceof Error && /^NATIVE_[A-Z_]+$/.test(error.message)) throw error;
+        throw new Error('NATIVE_TOOL_PARAMETERS_INVALID');
+      }
+      if (typeof name !== 'string') continue;
+      requireCondition(!batchNames.has(name), 'NATIVE_TOOL_NAME_INVALID');
+      batchNames.add(name);
+    }
+  }
   let rawTools: ReturnType<typeof getCurrentTools>;
   try {
     rawTools = getCurrentTools(snapshotMessages);
@@ -302,10 +331,15 @@ export async function prepareModelRequest(binding: NativeWorkBinding, bindingHas
       throw new Error('NATIVE_MESSAGE_ROLE_NOT_QUALIFIED');
     }
   }
+  const declaredToolNames = new Set<string>();
   const tools = rawTools.map(tool => {
     requireCondition(tool !== null && typeof tool === 'object' && !Array.isArray(tool), 'NATIVE_TOOL_PARAMETERS_INVALID');
-    requireCondition(typeof tool.name === 'string' && TOOL_NAME_PATTERN.test(tool.name),
+    // A tool call names only the function, so two declarations under one
+    // name leave which schema the call answers to ambiguous on the wire.
+    requireCondition(typeof tool.name === 'string' && TOOL_NAME_PATTERN.test(tool.name) &&
+      !declaredToolNames.has(tool.name),
       'NATIVE_TOOL_NAME_INVALID');
+    declaredToolNames.add(tool.name);
     requireCondition(typeof tool.description === 'string' &&
       tool.parameters !== null && typeof tool.parameters === 'object' && !Array.isArray(tool.parameters),
     'NATIVE_TOOL_PARAMETERS_INVALID');
