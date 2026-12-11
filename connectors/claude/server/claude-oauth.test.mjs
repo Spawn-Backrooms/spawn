@@ -246,6 +246,13 @@ test("PKCE S256, response_type code and a matching resource are required", async
   const noChallenge = authorizeParams();
   noChallenge.delete("code_challenge");
   await rejects(oauth.validateAuthorizeRequest(noChallenge), "invalid_request");
+  // An S256 challenge is the unpadded base64url SHA-256 of the verifier:
+  // exactly 43 characters. Anything else can never match a verifier at
+  // the token endpoint, so refuse it before consent instead of issuing
+  // a code that is guaranteed to fail.
+  for (const badChallenge of ["x", "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-c", "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM=", "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw+cM"]) {
+    await rejects(oauth.validateAuthorizeRequest(authorizeParams({ code_challenge: badChallenge })), "invalid_request");
+  }
   await rejects(oauth.validateAuthorizeRequest(authorizeParams({ response_type: "token" })), "unsupported_response_type");
   await rejects(
     oauth.validateAuthorizeRequest(authorizeParams({ resource: `${ISSUER}/api/v1/markets` })),
@@ -377,7 +384,7 @@ test("redirectUriMatches only relaxes the port for loopback hosts", () => {
 
 test("token endpoint: CIMD clients are public, need a verifier and a matching resource", async () => {
   const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: hostedDoc() }) });
-  const base = { client_id: HOSTED_ID, grant_type: "authorization_code", code: "c", code_verifier: "v", redirect_uri: CLAUDE_HOSTED_CALLBACK };
+  const base = { client_id: HOSTED_ID, grant_type: "authorization_code", code: "c", code_verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk", redirect_uri: CLAUDE_HOSTED_CALLBACK };
   assert.equal((await oauth.validateTokenClient(base)).clientId, HOSTED_ID);
   assert.equal(
     (await oauth.validateTokenClient({ client_id: HOSTED_ID, grant_type: "refresh_token", refresh_token: "r" })).clientId,
@@ -386,6 +393,11 @@ test("token endpoint: CIMD clients are public, need a verifier and a matching re
   await rejects(oauth.validateTokenClient({ ...base, client_secret: "s" }), "invalid_client");
   await rejects(oauth.validateTokenClient(base, new Headers({ authorization: "Basic eDp5" })), "invalid_client");
   await rejects(oauth.validateTokenClient({ ...base, code_verifier: "" }), "invalid_grant");
+  // RFC 7636 verifiers are 43-128 unreserved characters; a shorter or
+  // out-of-alphabet verifier cannot be the one the challenge was made from.
+  for (const badVerifier of ["v", "a".repeat(42), "a".repeat(129), `${"a".repeat(42)}+`]) {
+    await rejects(oauth.validateTokenClient({ ...base, code_verifier: badVerifier }), "invalid_grant");
+  }
   await rejects(oauth.validateTokenClient({ ...base, grant_type: "client_credentials" }), "unauthorized_client");
   await rejects(oauth.validateTokenClient({ ...base, resource: "https://elsewhere.example" }), "invalid_target");
 });
