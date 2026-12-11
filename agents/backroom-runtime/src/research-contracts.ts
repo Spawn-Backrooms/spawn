@@ -50,8 +50,15 @@ export const researchBindingSchema = v.strictObject({
   conversation_id: v.pipe(v.string(), v.minLength(1), v.maxLength(650)), delivery_key: identifier,
   protocol: v.literal(NATIVE_RESEARCH_PROTOCOL), runtime_owner: v.literal(NATIVE_RESEARCH_OWNER),
   normalization_version: v.literal(NATIVE_RESEARCH_NORMALIZATION), transport: v.literal('synthetic_native'),
-  system_instructions: v.pipe(v.string(), v.minLength(1), v.maxLength(32768)),
-  message: v.pipe(v.string(), v.minLength(1), v.maxLength(131072)),
+  // The instructions and message are the exact funded call: each must render
+  // as text and have a UTF-8 encoding. Zero-width format characters alone
+  // render blank, and a lone surrogate is not the hashed text once encoded.
+  system_instructions: v.pipe(v.string(), v.minLength(1), v.maxLength(32768),
+    v.check(value => value.isWellFormed() &&
+      value.replace(/[\u200b\u2060\ufeff]/gu, '').trim().length > 0)),
+  message: v.pipe(v.string(), v.minLength(1), v.maxLength(131072),
+    v.check(value => value.isWellFormed() &&
+      value.replace(/[\u200b\u2060\ufeff]/gu, '').trim().length > 0)),
   date_label: v.pipe(v.string(), v.check(isValidCalendarDateLabel)),
   wire_sha256: digest, max_output_tokens: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(2048)),
   deadline_ms: nonNegativeSafeInteger,
