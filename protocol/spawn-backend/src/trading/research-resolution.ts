@@ -49,14 +49,28 @@ export function resolveResearchRecords(dataset: ResearchDataset, records: readon
     assert(interval && atMs >= interval.start_ms && atMs < interval.end_ms, "RESEARCH_CUT_OUTSIDE_PARTITION", 422);
     const selected = new Map<string, TrustedResearchRecord>();
     let reason: string | null = null;
+    // A revision whose availability cannot be proven at the cut only blocks
+    // resolution when it could still be the governing revision: a later
+    // selected revision with proven availability supersedes it, while a
+    // blocked revision after the selected one might have landed before the
+    // cut and cannot be skipped causally.
+    const blocked = new Map<string, { revision: number; reason: string }>();
     for (const record of records) {
       const c = record.clocks;
       if (c.event_at_ms > atMs || record.payload.kind === "execution") continue;
-      if (c.historical_first_available_at_ms === null || c.available_at_ms === null) { reason = "RESEARCH_FIRST_AVAILABILITY_UNKNOWN"; continue; }
+      if (c.historical_first_available_at_ms === null || c.available_at_ms === null) {
+        blocked.set(record.lineage, { revision: record.revision, reason: "RESEARCH_FIRST_AVAILABILITY_UNKNOWN" });
+        continue;
+      }
       if (c.available_at_ms > atMs || c.historical_first_available_at_ms > atMs || c.effective_from_ms > atMs) continue;
-      if (mode === "contemporaneous" && c.locally_usable_at_ms > atMs) { reason = "RESEARCH_NOT_LOCALLY_AVAILABLE"; continue; }
+      if (mode === "contemporaneous" && c.locally_usable_at_ms > atMs) {
+        blocked.set(record.lineage, { revision: record.revision, reason: "RESEARCH_NOT_LOCALLY_AVAILABLE" });
+        continue;
+      }
       selected.set(record.lineage, record);
     }
+    for (const [lineage, block] of blocked)
+      if (block.revision > (selected.get(lineage)?.revision ?? 0)) reason = block.reason;
     const values = [...selected.values()].filter(record => {
       if (record.clocks.expires_at_ms <= atMs) { reason = "RESEARCH_EVIDENCE_EXPIRED"; return false; }
       if (record.payload.kind === "gap" && record.payload.interval.start_ms <= atMs && atMs < record.payload.interval.end_ms)
