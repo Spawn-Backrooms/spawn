@@ -137,7 +137,7 @@ export const researchPreregistration = z.object({
     const checkUnique = <T>(
       items: readonly T[],
       keyOf: (item: T) => string,
-      collection: string,
+      collection: string | readonly (string | number)[],
       field: string,
     ) => {
       const seen = new Set<string>();
@@ -146,8 +146,14 @@ export const researchPreregistration = z.object({
         if (seen.has(key)) {
           ctx.addIssue({
             code: "custom",
-            path: [collection, i, field],
-            message: `Duplicate ${field} in ${collection}`,
+            path: [
+              ...(Array.isArray(collection) ? collection : [collection]),
+              i,
+              field,
+            ],
+            message: `Duplicate ${field} in ${
+              Array.isArray(collection) ? collection.join(".") : collection
+            }`,
           });
         }
         seen.add(key);
@@ -168,6 +174,31 @@ export const researchPreregistration = z.object({
       "endpoints",
       "endpoint_id",
     );
+    // Reference lists are rosters too: the domain validator rejects a
+    // repeated model/tool/control reference (RESEARCH_DUPLICATE_*_REFERENCE),
+    // so the schema alone must not accept one either.
+    for (let i = 0; i < value.conditions.length; i++) {
+      checkUnique(
+        value.conditions[i]!.model_ids,
+        (item) => item,
+        ["conditions", i, "model_ids"],
+        "model_id",
+      );
+      checkUnique(
+        value.conditions[i]!.tool_ids,
+        (item) => item,
+        ["conditions", i, "tool_ids"],
+        "tool_id",
+      );
+    }
+    for (let i = 0; i < value.controls.length; i++) {
+      checkUnique(
+        value.controls[i]!.condition_ids,
+        (item) => item,
+        ["controls", i, "condition_ids"],
+        "condition_id",
+      );
+    }
   });
 export type ResearchPreregistration = z.infer<typeof researchPreregistration>;
 
