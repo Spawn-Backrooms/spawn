@@ -292,8 +292,16 @@ export const comfyGraphInspection = z
     format: z.literal("comfy-api"),
     structurally_valid: z.boolean(),
     execution_status: z.literal("not_admitted"),
-    node_count: z.number().int().nonnegative(),
-    link_count: z.number().int().nonnegative(),
+    node_count: z
+      .number()
+      .int()
+      .nonnegative()
+      .max(CONTENT_WORKFLOW_LIMITS.graphNodes),
+    link_count: z
+      .number()
+      .int()
+      .nonnegative()
+      .max(CONTENT_WORKFLOW_LIMITS.graphLinks),
     signature_snapshot: z.string().max(200),
     classes: z
       .array(
@@ -338,6 +346,20 @@ export const comfyGraphInspection = z
         code: "custom",
         path: ["structurally_valid"],
         message: "structurally_valid cannot be true when error issues are present",
+      });
+    }
+    // The inspector sets structurally_valid from its error count
+    // (errors === 0), and an omitted-error truncation still leaves an
+    // error-severity ISSUES_TRUNCATED entry, so an invalid report
+    // always carries at least one error issue.
+    if (
+      !inspection.structurally_valid &&
+      !inspection.issues.some((entry) => entry.severity === "error")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["structurally_valid"],
+        message: "structurally_valid cannot be false without an error issue",
       });
     }
     const seenClasses = new Set<string>();
