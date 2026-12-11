@@ -227,14 +227,30 @@ export class ContentWorkflowRecords {
   }
 
   /** A record ID is written once. Re-sending the stored record (same canonical
-   * hash) is an idempotent replay; other content under that ID is a conflict. */
-  private replayed(
+   * hash) is an idempotent replay; other content under that ID is a conflict.
+   * The current schemas trim some text fields, so a schema-valid padded
+   * record is stored in its parsed canonical form: storing the raw padding
+   * would make the record as read back hash differently and turn its own
+   * replay into a conflict. A record the current schema refuses (for
+   * example a stored pre-rule record being replayed byte for byte) keeps
+   * its raw snapshot, so replay matching and the typed refusal in insert
+   * behave exactly as before. Returns null when the send is a replay. */
+  private prepare(
     kind: "workflow" | "evaluation",
     id: string,
     room: string,
     workflow: string,
-    bodyHash: string,
-  ): boolean {
+    snap: RecordSnapshot,
+    schema: z.ZodType<unknown>,
+  ): RecordSnapshot | null {
+    const parsed = schema.safeParse(snap.parsed);
+    const canonical: RecordSnapshot | null = parsed.success
+      ? {
+          body: JSON.stringify(parsed.data),
+          bodyHash: hash(parsed.data),
+          parsed: parsed.data as Record<string, unknown>,
+        }
+      : null;
     const stored = rows<RecordRow>(
       this.sql,
       "SELECT id,room,workflow,body,body_hash FROM content_workflow_records WHERE owner=? AND project=? AND room=? AND kind=? AND id=?",
@@ -244,13 +260,15 @@ export class ContentWorkflowRecords {
       kind,
       id,
     )[0];
-    if (!stored) return false;
+    if (!stored) return canonical ?? snap;
     assert(
-      stored.workflow === workflow && stored.body_hash === bodyHash,
+      stored.workflow === workflow &&
+        (stored.body_hash === snap.bodyHash ||
+          stored.body_hash === canonical?.bodyHash),
       "CONTENT_WORKFLOW_RECORD_CONFLICT",
       409,
     );
-    return true;
+    return null;
   }
 
   private insert(
@@ -290,23 +308,22 @@ export class ContentWorkflowRecords {
     const snap = this.snapshot(entry);
     const workflowId = this.requireId(snap.parsed.workflow_id);
     const roomId = this.requireId(snap.parsed.room_id);
-    if (
-      this.replayed(
-        "workflow",
-        workflowId,
-        roomId,
-        workflowId,
-        snap.bodyHash,
-      )
-    )
-      return;
+    const prepared = this.prepare(
+      "workflow",
+      workflowId,
+      roomId,
+      workflowId,
+      snap,
+      contentWorkflowEntry,
+    );
+    if (!prepared) return;
     assert(
       this.count(roomId, "workflow") <
         CONTENT_WORKFLOW_LIMITS.workflowsPerRoom,
       "CONTENT_WORKFLOW_LIBRARY_FULL",
       409,
     );
-    this.insert("workflow", workflowId, roomId, workflowId, snap);
+    this.insert("workflow", workflowId, roomId, workflowId, prepared);
   }
 
   addEvaluation(evaluation: ContentWorkflowEvaluation): void {
@@ -315,16 +332,15 @@ export class ContentWorkflowRecords {
     const workflowId = this.requireId(snap.parsed.workflow_id);
     const evaluationId = this.requireId(snap.parsed.evaluation_id);
     const workflow = this.get(room, workflowId);
-    if (
-      this.replayed(
-        "evaluation",
-        evaluationId,
-        room,
-        workflowId,
-        snap.bodyHash,
-      )
-    )
-      return;
+    const prepared = this.prepare(
+      "evaluation",
+      evaluationId,
+      room,
+      workflowId,
+      snap,
+      contentWorkflowEvaluation,
+    );
+    if (!prepared) return;
     assert(
       this.count(room, "evaluation") <
         CONTENT_WORKFLOW_LIMITS.evaluationsPerRoom &&
@@ -338,7 +354,7 @@ export class ContentWorkflowRecords {
       evaluationId,
       room,
       workflowId,
-      snap,
+      prepared,
       workflow.definition,
     );
   }
