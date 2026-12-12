@@ -22,7 +22,7 @@ RELIEF-04,Film & visual art,study,earlier,5,0,5,#study/RELIEF-04
 RUSHES-03,Film & visual art,study,F03,5,0,5,#study/RUSHES-03
 SALON-06,Film & visual art,original,F03,6,1,7,#room/SALON-06
 SIDECAR-08,Film & visual art,study,F03,4,1,5,#study/SIDECAR-08
-SPLICE-01,Film & visual art,study,earlier,4,2,6,#study/SPLICE-01
+SPLICE-01,Film & visual art,study,earlier,6,0,6,#study/SPLICE-01
 TURNAROUND-12,Film & visual art,original,F03,4,1,5,#room/TURNAROUND-12
 BEND-19,Writing & music,original,earlier,2,3,5,#room/BEND-19
 CURFEW-23,Writing & music,study,F03,4,1,5,#study/CURFEW-23
@@ -39,7 +39,7 @@ SPLITSHEET-24,Writing & music,original,F03,4,1,5,#room/SPLITSHEET-24
 COUNTERFOIL-29,Research & public life,original,F03,6,0,6,#room/COUNTERFOIL-29
 DOCKET-28,Research & public life,study,F03,5,1,6,#study/DOCKET-28
 FIELDNOTE-26,Research & public life,original,earlier,1,5,6,#room/FIELDNOTE-26
-KINLOOM-27,Research & public life,original,F03,3,3,6,#room/KINLOOM-27
+KINLOOM-27,Research & public life,original,F03,4,2,6,#room/KINLOOM-27
 LOTMARK-31,Research & public life,original,F03,5,1,6,#room/LOTMARK-31
 NIGHTWIRE-32,Research & public life,original,earlier,1,5,6,#room/NIGHTWIRE-32
 ODDLIGHT-99,Research & public life,original,F03,5,1,6,#room/ODDLIGHT-99
@@ -52,23 +52,23 @@ CUTDECK-46,Learning & reflection,original,earlier,1,6,7,#room/CUTDECK-46
 GLOSS-47,Learning & reflection,original,F03,4,3,7,#room/GLOSS-47
 KEDAI-35,Learning & reflection,original,F03,6,0,6,#room/KEDAI-35
 LOOPBACK-69,Learning & reflection,original,F03,7,0,7,#room/LOOPBACK-69
-NIGHTJAR-48,Learning & reflection,preserved,existing shell,0,8,8,#room/NIGHTJAR-48
+NIGHTJAR-48,Learning & reflection,preserved,existing shell,2,6,8,#room/NIGHTJAR-48
 PARALLAX-37,Learning & reflection,original,F03,2,5,7,#room/PARALLAX-37
 SHOEBOX-36,Learning & reflection,original,F03,5,2,7,#room/SHOEBOX-36
-BLINDSTAIR-42,Games & worlds,original,F03,4,4,8,#room/BLINDSTAIR-42
+BLINDSTAIR-42,Games & worlds,original,F03,6,2,8,#room/BLINDSTAIR-42
 CHIMERA-00,Games & worlds,original,earlier,1,6,7,#room/CHIMERA-00
 COINOP-40,Games & worlds,original,earlier,1,5,6,#room/COINOP-40
 DICEWELL-38,Games & worlds,original,F03,12,1,13,#room/DICEWELL-38
 DRAFTLOT-71,Games & worlds,study,F03,6,1,7,#study/DRAFTLOT-71
-SCENESHOP-44,Games & worlds,original,earlier,2,6,8,#room/SCENESHOP-44
+SCENESHOP-44,Games & worlds,original,earlier,7,1,8,#room/SCENESHOP-44
 SIDECANON-45,Games & worlds,original,F03,4,3,7,#room/SIDECANON-45
 TOUCHLINE-41,Games & worlds,study,earlier,6,2,8,#study/TOUCHLINE-41
 TWENTY-43,Games & worlds,original,F03,4,3,7,#room/TWENTY-43
-WAYBILL-39,Games & worlds,original,earlier,2,7,9,#room/WAYBILL-39
+WAYBILL-39,Games & worlds,original,earlier,9,0,9,#room/WAYBILL-39
 COVERS-53,Food & kitchens,study,F03,6,1,7,#study/COVERS-53
 CRISPER-54,Food & kitchens,original,F03,6,0,6,#room/CRISPER-54
 DAYBREAK-58,Food & kitchens,original,earlier,1,5,6,#room/DAYBREAK-58
-DRUMHOUR-55,Food & kitchens,original,earlier,1,6,7,#room/DRUMHOUR-55
+DRUMHOUR-55,Food & kitchens,original,earlier,7,0,7,#room/DRUMHOUR-55
 EMBER-51,Food & kitchens,original,F03,4,3,7,#room/EMBER-51
 LASTEGG-57,Food & kitchens,original,earlier,1,5,6,#room/LASTEGG-57
 PINCH-52,Food & kitchens,original,earlier,1,6,7,#room/PINCH-52
@@ -78,8 +78,8 @@ CHILANGO-60,Travel & places,original,earlier,2,4,6,#room/CHILANGO-60
 FALSEWALL-66,Travel & places,original,earlier,1,4,5,#room/FALSEWALL-66
 FLIGHTCASE-63,Travel & places,study,earlier,4,2,6,#study/FLIGHTCASE-63
 GROUNDLEVEL-68,Travel & places,original,F03,4,1,5,#room/GROUNDLEVEL-68
-LANDING-62,Travel & places,original,F03,3,3,6,#room/LANDING-62
-LAYOVER-59,Travel & places,original,F03,2,3,5,#room/LAYOVER-59
+LANDING-62,Travel & places,original,F03,4,2,6,#room/LANDING-62
+LAYOVER-59,Travel & places,original,F03,3,2,5,#room/LAYOVER-59
 RESERVE-64,Travel & places,original,F03,4,2,6,#room/RESERVE-64
 THIRDPLACE-61,Travel & places,original,F03,4,2,6,#room/THIRDPLACE-61
 BLUEICE-72,Sport & clubs,original,F03,5,2,7,#room/BLUEICE-72

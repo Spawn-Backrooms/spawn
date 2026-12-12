@@ -1,8 +1,17 @@
-# F04 equipment review
+# Observatory furnishings · F04
 
-The [equipment register](FURNISHING-EQUIPMENT.csv) tracks the 141 earlier equipment entries awaiting review in 45 rooms at the start of F04. Open the route from the last column in the private viewer. Check the existing shell and equipment before placing a component. Record a pre-existing part separately so it does not become a duplicate. The [room register](FURNISHING-COVERAGE.csv) tracks all 111 sites.
+F04 accounts for **419 of 668 furnishing observations** across 111 rooms. The private assembly retains 144 placements and adds 7 room assemblies covering 22 more observations. Another 5 were verified in existing geometry.
 
-F03 left a further 104 supporting details to inspect and 31 records on hold for source evidence. Keep the registered shells and previous placements unchanged. Preserve unknown markings as unresolved. Use the approved room portrait for scale and location, and exclude people and source photographs from imported surfaces.
+Of the 249 open records, 121 need an equipment review, 97 concern supporting details and 31 await source evidence.
+
+The [room register](FURNISHING-COVERAGE.csv) shows current totals and viewer routes. The [equipment register](FURNISHING-EQUIPMENT.csv) tracks the 141 equipment entries in 45 rooms at the start of F04. Each counts once, even when a retained part and an addition both contribute. These counts describe physical representation. Visual approval, interaction and walkability require separate review.
+
+- DRUMHOUR-55 adds four machines, the cart and the chair around the retained mechanism. The dated plates use modeled engravings.
+- WAYBILL-39 retains the projector and gearbox. The workbench, instruments and seating fit around them.
+- BLINDSTAIR-42 already contains a curved guard and stair flight. NIGHTJAR-48 retains its reader and recessed entrance. Sightline shielding and the concealed functions remain unverified.
+- SPLICE-01 keeps the cassettes and adds the selection reader only in the optional study.
+
+Keep original shells and placements unchanged. Exclude people and source photographs from equipment. The earlier counts below describe the F03 checkpoint.
 
 # Observatory furnishings · F03
 

@@ -7,8 +7,8 @@ BAROMETER-96,Commerce & finance,Calibration fan,pending review,#room/BAROMETER-9
 BAROMETER-96,Commerce & finance,Miss gallery,pending review,#room/BAROMETER-96
 BEND-19,Writing & music,Dual playback comb,pending review,#room/BEND-19
 BEND-19,Writing & music,Target fret spine,pending review,#room/BEND-19
-BLINDSTAIR-42,Games & worlds,Curved safety rail,pending review,#room/BLINDSTAIR-42
-BLINDSTAIR-42,Games & worlds,Parallax stair cassette,pending review,#room/BLINDSTAIR-42
+BLINDSTAIR-42,Games & worlds,Curved safety rail,existing geometry,#room/BLINDSTAIR-42
+BLINDSTAIR-42,Games & worlds,Parallax stair cassette,existing geometry,#room/BLINDSTAIR-42
 BREADBOARD-78,Engineering & making,Pin-map lattice,pending review,#room/BREADBOARD-78
 BREADBOARD-78,Engineering & making,Trace comparator,pending review,#room/BREADBOARD-78
 BREADBOARD-78,Engineering & making,Deviation socket rack,pending review,#room/BREADBOARD-78
@@ -48,10 +48,10 @@ DAYBREAK-58,Food & kitchens,Shift signoff dock,pending review,#room/DAYBREAK-58
 DERMIS-05,Film & visual art,Input privacy cassette,pending review,#room/DERMIS-05
 DERMIS-05,Film & visual art,Scale aperture pair,pending review,#room/DERMIS-05
 DERMIS-05,Film & visual art,Wearer decision latch,pending review,#room/DERMIS-05
-DRUMHOUR-55,Food & kitchens,Dual hour-counter tracks,pending review,#room/DRUMHOUR-55
-DRUMHOUR-55,Food & kitchens,Dated image lamina,pending review,#room/DRUMHOUR-55
-DRUMHOUR-55,Food & kitchens,Maintenance ticket spine,pending review,#room/DRUMHOUR-55
-DRUMHOUR-55,Food & kitchens,Technician escalation stop,pending review,#room/DRUMHOUR-55
+DRUMHOUR-55,Food & kitchens,Dual hour-counter tracks,placed,#room/DRUMHOUR-55
+DRUMHOUR-55,Food & kitchens,Dated image lamina,placed,#room/DRUMHOUR-55
+DRUMHOUR-55,Food & kitchens,Maintenance ticket spine,placed,#room/DRUMHOUR-55
+DRUMHOUR-55,Food & kitchens,Technician escalation stop,placed,#room/DRUMHOUR-55
 DYELOT-92,Engineering & making,Swatch pin grid,pending review,#room/DYELOT-92
 DYELOT-92,Engineering & making,Observation comparator,pending review,#room/DYELOT-92
 DYELOT-92,Engineering & making,Stock shutter strip,pending review,#room/DYELOT-92
@@ -82,13 +82,13 @@ INDEX-09,Native Backrooms,Edition-index silo,pending review,#room/INDEX-09
 INDEX-09,Native Backrooms,Citation comparison fork,pending review,#room/INDEX-09
 INDEX-09,Native Backrooms,Correction release sleeve,pending review,#room/INDEX-09
 INDEX-09,Native Backrooms,Exact-edition evidence carrier,pending review,#room/INDEX-09
-KINLOOM-27,Research & public life,Correction septum,pending review,#room/KINLOOM-27
-LANDING-62,Travel & places,Route exception lantern,pending review,#room/LANDING-62
+KINLOOM-27,Research & public life,Correction septum,placed,#room/KINLOOM-27
+LANDING-62,Travel & places,Route exception lantern,placed,#room/LANDING-62
 LASTEGG-57,Food & kitchens,Batter stage viewport,pending review,#room/LASTEGG-57
 LASTEGG-57,Food & kitchens,Egg-function gate,pending review,#room/LASTEGG-57
 LASTEGG-57,Food & kitchens,Ratio/time specimen manifold,pending review,#room/LASTEGG-57
 LASTEGG-57,Food & kitchens,Texture/pairing notebook dock,pending review,#room/LASTEGG-57
-LAYOVER-59,Travel & places,Open-leg refuge,pending review,#room/LAYOVER-59
+LAYOVER-59,Travel & places,Open-leg refuge,placed,#room/LAYOVER-59
 MOTH-07,Native Backrooms,Public art brief sleeve,pending review,#room/MOTH-07
 MOTH-07,Native Backrooms,Motif exposure rack,pending review,#room/MOTH-07
 MOTH-07,Native Backrooms,Journal privacy blind,pending review,#room/MOTH-07
@@ -99,7 +99,7 @@ NAMEPLATE-87,Commerce & finance,Candidate cut stencil,pending review,#room/NAMEP
 NEEDLEDROP-18,Writing & music,Track approval reader,pending review,#room/NEEDLEDROP-18
 NEEDLEDROP-18,Writing & music,Beat-index transition strip,pending review,#room/NEEDLEDROP-18
 NEEDLEDROP-18,Writing & music,Rehearsal delta recorder,pending review,#room/NEEDLEDROP-18
-NIGHTJAR-48,Learning & reflection,Shielded entrance and curved inner passage,pending review,#room/NIGHTJAR-48
+NIGHTJAR-48,Learning & reflection,Shielded entrance and curved inner passage,existing geometry,#room/NIGHTJAR-48
 NIGHTWIRE-32,Research & public life,Citizen intake petals,pending review,#room/NIGHTWIRE-32
 NIGHTWIRE-32,Research & public life,Dated edition rack,pending review,#room/NIGHTWIRE-32
 NIGHTWIRE-32,Research & public life,Correction overprint press,pending review,#room/NIGHTWIRE-32
@@ -121,22 +121,22 @@ ROUNDBELL-75,Sport & clubs,Clip cue tram,pending review,#room/ROUNDBELL-75
 ROUNDBELL-75,Sport & clubs,Attendance slugs,pending review,#room/ROUNDBELL-75
 ROUNDBELL-75,Sport & clubs,Private athlete reflection alcove,pending review,#room/ROUNDBELL-75
 ROUNDBELL-75,Sport & clubs,Comparison clip permission gate,pending review,#room/ROUNDBELL-75
-SCENESHOP-44,Games & worlds,Tiered audience benches,pending review,#room/SCENESHOP-44
-SCENESHOP-44,Games & worlds,Scene handoff spool,pending review,#room/SCENESHOP-44
-SCENESHOP-44,Games & worlds,Rights approval clasp,pending review,#room/SCENESHOP-44
+SCENESHOP-44,Games & worlds,Tiered audience benches,placed,#room/SCENESHOP-44
+SCENESHOP-44,Games & worlds,Scene handoff spool,placed,#room/SCENESHOP-44
+SCENESHOP-44,Games & worlds,Rights approval clasp,placed,#room/SCENESHOP-44
 SHELFTEST-93,Commerce & finance,Chart-and-measure twin rulers,pending review,#room/SHELFTEST-93
 SHELFTEST-93,Commerce & finance,Fit observation pockets,pending review,#room/SHELFTEST-93
 SHELFTEST-93,Commerce & finance,Mismatch witnesses,pending review,#room/SHELFTEST-93
 SIGHTLINE-73,Sport & clubs,Obstruction overlay frame,pending review,#room/SIGHTLINE-73
 SIGHTLINE-73,Sport & clubs,Bay coordinate tile maps,pending review,#room/SIGHTLINE-73
-SPLICE-01,Film & visual art,Contribution evidence cassette,pending review,#study/SPLICE-01
-SPLICE-01,Film & visual art,Director selection clasp,pending review,#study/SPLICE-01
+SPLICE-01,Film & visual art,Contribution evidence cassette,existing geometry,#study/SPLICE-01
+SPLICE-01,Film & visual art,Director selection clasp,placed,#study/SPLICE-01
 VARIANT-89,Commerce & finance,Mark-reading cradle,pending review,#room/VARIANT-89
 VARIANT-89,Commerce & finance,Condition grade slat,pending review,#room/VARIANT-89
 VARIANT-89,Commerce & finance,Matched comparison socket pair,pending review,#room/VARIANT-89
 VARIANT-89,Commerce & finance,Ambiguity witness drawer,pending review,#room/VARIANT-89
-WAYBILL-39,Games & worlds,Route plotting table,pending review,#room/WAYBILL-39
-WAYBILL-39,Games & worlds,Origin checkpoint cartridge,pending review,#room/WAYBILL-39
-WAYBILL-39,Games & worlds,Supply/time split ledger,pending review,#room/WAYBILL-39
-WAYBILL-39,Games & worlds,Touring cinema stop silhouettes,pending review,#room/WAYBILL-39
-WAYBILL-39,Games & worlds,Separated diary drawers,pending review,#room/WAYBILL-39
+WAYBILL-39,Games & worlds,Route plotting table,placed,#room/WAYBILL-39
+WAYBILL-39,Games & worlds,Origin checkpoint cartridge,placed,#room/WAYBILL-39
+WAYBILL-39,Games & worlds,Supply/time split ledger,placed,#room/WAYBILL-39
+WAYBILL-39,Games & worlds,Touring cinema stop silhouettes,placed,#room/WAYBILL-39
+WAYBILL-39,Games & worlds,Separated diary drawers,placed,#room/WAYBILL-39
