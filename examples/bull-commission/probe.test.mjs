@@ -60,6 +60,16 @@ test('readQuoteJson refuses a body of unbounded empty chunks', async () => {
     },
   }));
   await assert.rejects(() => readQuoteJson(empty, 4), /exceeds 4 bytes/);
+  // Empty chunks beside a body within the cap do not refuse it, however
+  // many chunks the delivery used in total.
+  const mixed = new Response(new ReadableStream({
+    start(controller) {
+      for (let i = 0; i < 10; i++) controller.enqueue(new Uint8Array());
+      for (const byte of new TextEncoder().encode('{"ok":true}')) controller.enqueue(new Uint8Array([byte]));
+      controller.close();
+    },
+  }));
+  assert.deepEqual(await readQuoteJson(mixed, 16), { ok: true });
 });
 
 test('rejects a quote whose agreement expiry does not match the requested expiryHours', () => {

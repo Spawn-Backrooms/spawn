@@ -198,16 +198,19 @@ async function readJson(path, read) {
   if (!response.ok || !response.body) throw new Error(`Bull registry unavailable: ${path}`);
   const reader = response.body.getReader();
   const chunks = [];
+  let emptyChunks = 0;
   let size = 0;
   try {
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      // Empty chunks add no bytes, so bound the chunk count too: otherwise a
-      // body of endless empty chunks grows the chunks array without limit.
-      if (size > 256 * 1024 || chunks.length >= 256 * 1024) throw new Error(`Bull registry too large: ${path}`);
-      chunks.push(Buffer.from(value));
+      // Empty chunks add no bytes, so bound their count too: otherwise a
+      // body of endless empty chunks spins without reaching the byte cap.
+      // Only empty chunks count (and they are not buffered), so a body
+      // within the cap is never refused for how it was chunked.
+      if (size > 256 * 1024 || (value.byteLength === 0 && ++emptyChunks > 256 * 1024)) throw new Error(`Bull registry too large: ${path}`);
+      if (value.byteLength > 0) chunks.push(Buffer.from(value));
     }
   } finally { await reader.cancel(); }
   const bytes = Buffer.concat(chunks);

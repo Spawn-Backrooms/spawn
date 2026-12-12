@@ -58,16 +58,19 @@ export async function readQuoteJson(response, maxBytes = 256 * 1024) {
   if (!response.body) throw new Error('Bull template planner returned no body');
   const reader = response.body.getReader();
   const chunks = [];
+  let emptyChunks = 0;
   let size = 0;
   try {
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      // Empty chunks add no bytes, so bound the chunk count too: otherwise a
-      // body of endless empty chunks grows the chunks array without limit.
-      if (size > maxBytes || chunks.length >= maxBytes) throw new Error('Bull template planner response exceeds ' + maxBytes + ' bytes');
-      chunks.push(Buffer.from(value));
+      // Empty chunks add no bytes, so bound their count too: otherwise a
+      // body of endless empty chunks spins without reaching the byte cap.
+      // Only empty chunks count (and they are not buffered), so a body
+      // within the cap is never refused for how it was chunked.
+      if (size > maxBytes || (value.byteLength === 0 && ++emptyChunks > maxBytes)) throw new Error('Bull template planner response exceeds ' + maxBytes + ' bytes');
+      if (value.byteLength > 0) chunks.push(Buffer.from(value));
     }
   } finally {
     await reader.cancel().catch(() => {});
