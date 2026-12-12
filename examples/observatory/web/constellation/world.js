@@ -8,6 +8,7 @@ import { makeOptics, shadeLamps } from './optics.js';
 import { makeEngravings, plaqueFrame } from './engraving.js';
 import { makeBeams } from './beams.js';
 import { planConduits } from './routing.js';
+import { checkPropBytes, makePropLayer, readPropManifest } from './props.js';
 import { Labels } from './labels.js';
 
 const $ = id => document.getElementById(id);
@@ -26,10 +27,10 @@ export async function readJSON(url) {
   return response.json();
 }
 
-async function model(path, record) {
+async function model(path, record, {signal, checkBytes} = {}) {
   const url = new URL(path, import.meta.url);
   if (url.origin !== location.origin) throw Error('Local assets required');
-  const response = await fetch(url, { credentials:'omit', redirect:'error' });
+  const response = await fetch(url, { credentials:'omit', redirect:'error', signal });
   if (!response.ok) throw Error('Missing model');
   const bytes = await response.arrayBuffer();
   if (record) {
@@ -39,6 +40,7 @@ async function model(path, record) {
       throw Error('Asset integrity mismatch');
     }
   }
+  checkBytes?.(bytes);
   return (await loader.parseAsync(bytes, '')).scene;
 }
 
@@ -179,7 +181,10 @@ export async function createWorld(data, placements, navigate, notify, preview) {
   const optics = makeOptics(glass,lamps,lettering);
   const beams = makeBeams(scene,routes,sockets,paths);
   let width, height, campus, focus, pair, mode, visible = all, reported = new Set();
-  let structure, requests, scheduled = false, built = false, detailIndex;
+  let structure, requests, scheduled = false, built = false, detailIndex, props;
+  function showProps() {
+    props?.show(renderer && mode === 'room' && !inspectPlate ? focus : null);
+  }
   const layerNames = ['structure','ties','flows','links'];
   function refresh() {
     if (!mode) return;
@@ -277,6 +282,7 @@ export async function createWorld(data, placements, navigate, notify, preview) {
     viewport.style.cursor = '';
     viewport.dataset.quality = 'changing';
     labels.highlight(null);
+    showProps();
     layers();
     resize(true);
   }
@@ -509,6 +515,23 @@ export async function createWorld(data, placements, navigate, notify, preview) {
     schedule();
   }
 
+  // The release enables this only when a verified private prop bundle is present.
+  if (renderer && studio && document.documentElement.dataset.props === 'installed') {
+    readJSON(new URL('props/placements.json',assets)).then(manifest => {
+      const index = readPropManifest(manifest,sites);
+      props = makePropLayer(index,
+        (record,signal) => model(new URL('props/' + record.file,assets),record,{signal,checkBytes:checkPropBytes}),
+        count => { viewport.dataset.propInstances = String(count); schedule(); },
+        (assetId,error) => {
+          console.warn('Could not load prop',assetId,error);
+          notify('Some props could not be loaded.');
+        });
+      showProps();
+    }).catch(error => {
+      console.warn('Could not load prop placements',error);
+      notify('Prop placements unavailable.');
+    });
+  }
   assemble().catch(error => {
     console.error(error);
     $('progress').textContent = 'World assets incomplete · Directory available';

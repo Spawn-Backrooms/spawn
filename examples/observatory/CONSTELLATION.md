@@ -72,6 +72,35 @@ The separate studio package keeps texture-bearing assets outside the repository.
 3. Run `node scripts/constellation-release.mjs "$STUDIO"`. It validates all 111 model identities, their GLB byte hashes and their campus membership, and checks the original GLBs when the delivery folders are adjacent. It stages a standalone frontend in the studio directory. An optional `assets/directory.json` holds a dated public routing lookup. [The reader](web/constellation/directory.js) matches each listing by native ID and exact room name.
 4. Run `HOST=127.0.0.1 node "$STUDIO/serve.mjs"` and open [the local studio](http://127.0.0.1:3000/). Keep the asset directory private. There is no automatic upload or CDN publish.
 
+## Optional studio props
+
+A studio can add static equipment to a selected room by bundling its reviewed GLBs beside `assets/props/placements.json`. The public viewer ships without this bundle. A room-only view attaches its instances beneath the existing shell placement. Leaving that room releases the instances and their GPU resources. Campus, pair and engraving views keep their existing presentation.
+
+```json
+{
+  "version": 1,
+  "assets": {
+    "parcel-trial": {
+      "file": "parcel-trial.glb",
+      "bytes": 1234,
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    }
+  },
+  "instances": [
+    {
+      "id": "parcel-trial-on-tray",
+      "roomId": "PARCEL-90",
+      "assetId": "parcel-trial",
+      "matrix": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]
+    }
+  ]
+}
+```
+
+The example uses a placeholder digest, byte count and identity matrix. Supply the actual binary metadata and a measured **asset-to-raw-shell** transform. The matrix uses glTF's right-handed Y-up axes and column-major order. It preserves the asset's internal node transforms. The shell parent supplies the registered site transform, including its scale. To fit a metre-authored prop using a world-space transform, compute `inverse(siteMatrix) × propWorldMatrix`. Register each instance under an exact room ID, including the space and capitalization of `The Backrooms`. Reuse asset IDs for repeated geometry and give each instance a unique ID.
+
+Package each prop as a static GLB with embedded buffers and images. Use a local filename consisting of letters, digits, periods, underscores and hyphens. Keep only that manifest and its listed GLBs in the props directory. The studio release checks their digests and references before enabling the layer. Opening the public viewer or a studio built without a prop bundle makes zero prop requests. A failed prop transfer leaves the room available. Reselect the room after correcting or restoring an asset to retry.
+
 ## Connect project observations
 
 Mount the viewer and its relative resources at the signed-in SPAWN origin over HTTPS. **Catalog → Check project access** reads the current session from `/api/v1/auth/session`, validates the local public atlas and reads `/api/v1/projects/{project_id}/backrooms/bull-coverage` with that session. The client accepts a complete owner-scoped ordinary-room census matching the pinned definition hashes and request vocabulary. Ambiguous room instances cannot bind a checkpoint. Access failures, incomplete evidence and unknown formats leave catalog mode available. There is no polling or local storage. Clear the snapshot explicitly, by leaving the tab, or after five minutes.

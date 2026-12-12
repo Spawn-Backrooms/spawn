@@ -1,6 +1,7 @@
 // Build the private studio frontend around its prebuilt local assets.
 // node scripts/constellation-release.mjs PATH/TO/F01-World
 import assert from 'node:assert/strict';
+import {verifyPropBundle} from './constellation-prop-bundle.mjs';
 import {createHash} from 'node:crypto';
 import {createReadStream} from 'node:fs';
 import {access, copyFile, lstat, mkdir, open, readFile, readdir, realpath, rename, stat, writeFile} from 'node:fs/promises';
@@ -115,7 +116,8 @@ async function verifyStudio(studio) {
     sameKeys(idsInFile, campusRooms.get(number), 'Overview geometry room nodes in campus ' + number);
     overviewBytes += info.bytes;
   }
-  return {rooms: ids.length, campuses: campusRooms.size, originalFilesRehashed: originalsPresent ? ids.length : 0, detailBytes, overviewBytes};
+  const props = await verifyPropBundle(path.join(assets,'props'),new Set(ids));
+  return {rooms: ids.length, campuses: campusRooms.size, originalFilesRehashed: originalsPresent ? ids.length : 0, detailBytes, overviewBytes, props};
 }
 
 async function copyAtomic(src, dest) {
@@ -153,8 +155,10 @@ async function release() {
   const tags = source.match(/<html\b[^>]*>/gi) ?? [];
   assert.equal(tags.length, 1, 'Expected one root html element');
   const hasDirectory = await exists(path.join(studio,'assets/directory.json'));
-  const rootTag = tags[0].replace(/\sdata-edition\s*=\s*(?:"[^"]*"|'[^']*')/i, '').replace(/>$/,
-    hasDirectory ? ' data-edition="studio" data-directory="snapshot">' : ' data-edition="studio">');
+  const flags = ['data-edition="studio"'];
+  if (hasDirectory) flags.push('data-directory="snapshot"');
+  if (verified.props?.instances) flags.push('data-props="installed"');
+  const rootTag = tags[0].replace(/\sdata-edition\s*=\s*(?:"[^"]*"|'[^']*')/i, '').replace(/>$/, ' ' + flags.join(' ') + '>');
   const markup = source.replace(tags[0], rootTag);
   for (const file of ['constellation.html', 'index.html']) {
     const destination = path.join(studio, file);
