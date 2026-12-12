@@ -709,6 +709,30 @@ export const launch = z.object({
     });
   }
   if (
+    value.verified_receipt &&
+    value.mint_public_key !== undefined &&
+    value.verified_receipt.mint_address !== value.mint_public_key
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["verified_receipt", "mint_address"],
+      message:
+        "launch.verified_receipt.mint_address must match launch.mint_public_key",
+    });
+  }
+  if (
+    value.verified_receipt &&
+    value.parameters?.mint_public_key !== undefined &&
+    value.verified_receipt.mint_address !== value.parameters.mint_public_key
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["verified_receipt", "mint_address"],
+      message:
+        "launch.verified_receipt.mint_address must match launch.parameters.mint_public_key",
+    });
+  }
+  if (
     value.signing &&
     value.verified_mint_address !== null &&
     !value.signing.required_signer_public_keys.includes(
