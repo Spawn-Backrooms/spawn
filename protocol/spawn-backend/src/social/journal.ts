@@ -135,8 +135,12 @@ function terminalPost(
   status: string | null,
   targets: PublisherPost["targets"] | null,
 ): boolean {
+  if (!targets?.length) return false;
+  // A cancelled post is finished, as export cleanup already treats it:
+  // the publisher moves no target out of "cancelled".
+  if (status === "cancelled")
+    return targets.every((target) => target.status === "cancelled");
   if (
-    !targets?.length ||
     !targets.every(
       (target) => target.status === "published" || target.status === "failed",
     )
