@@ -355,9 +355,13 @@ async def _read_capped_body(request, limit: int) -> bytes | None:
     declared = request.headers.get("content-length")
     if isinstance(declared, str):
         declared = declared.strip()
+        # Leading zeros are valid in Content-Length (1*DIGIT) and do not
+        # change the value; strip them like the importer does, or a small
+        # body declared as e.g. 00000123 is refused as oversize unread.
         # Compare by length first: int() refuses absurdly long digit strings.
+        stripped = declared.lstrip("0") or "0"
         if declared.isascii() and declared.isdigit() and (
-            len(declared) > len(str(limit)) or int(declared) > limit
+            len(stripped) > len(str(limit)) or int(stripped) > limit
         ):
             return None
     chunks = []
