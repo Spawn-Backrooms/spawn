@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { preferenceTaskMessage } from './work-preference.ts';
+import { assertPreferenceTask, preferenceTaskMessage } from './work-preference.ts';
 import {
   bindingIdentity, nativeConversationError, parseBinding, receiptSchema, requireCondition,
   type NativeAuthority, type NativeDispatchReceipt,
@@ -62,6 +62,10 @@ export class NativeRuntimeBridge {
     const conversation = this.openConversation(intent.conversation_id);
     let message = binding.message;
     if (pin) {
+      // The task is already known: refuse a blank-rendering one before
+      // preparePreferenceDispatch records or recovers the immutable intent,
+      // so a rejected send leaves no prepared intent with no dispatch.
+      assertPreferenceTask(binding.message);
       const preparePreferenceDispatch = this.native.preparePreferenceDispatch;
       requireCondition(typeof preparePreferenceDispatch === 'function', 'NATIVE_PREFERENCE_AUTHORITY_REQUIRED');
       const text = await Reflect.apply(preparePreferenceDispatch, this.native, [structuredClone(intent), structuredClone(pin)]);

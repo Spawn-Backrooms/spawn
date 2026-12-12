@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
-import type { AcceptedWorkPreference } from '../src/contracts.ts';
+import { NativeRuntimeBridge } from '../src/bridge.ts';
+import type { AcceptedWorkPreference, NativeAuthority } from '../src/contracts.ts';
+import { fixtureBinding } from './native-fixture.ts';
 import { preferenceTaskMessage } from '../src/work-preference.ts';
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -22,7 +24,7 @@ const pinFor = (text: string): AcceptedWorkPreference => ({
 // nothing; both were accepted when the pin hash matched the blank text.
 test('preferenceTaskMessage refuses a blank-rendering task', () => {
   const text = 'Prefer concise checklists.';
-  for (const task of ['   ', '\n\t ', '​', '⁠﻿']) {
+  for (const task of ['   ', '\n\t ', '\u200b', '\u2060\ufeff', '\u2800', '\u200c', '\u200d', '\u00ad', '\u034f', '\u115f\u1160', '\u3164', '\uffa0', '\ufe0f', '\u0000']) {
     assert.throws(
       () => preferenceTaskMessage(task, text, pinFor(text)),
       /NATIVE_PREFERENCE_TASK_INVALID/,
@@ -32,7 +34,7 @@ test('preferenceTaskMessage refuses a blank-rendering task', () => {
 });
 
 test('preferenceTaskMessage refuses a blank-rendering preference text', () => {
-  for (const text of ['   ', '​', '⁠﻿']) {
+  for (const text of ['   ', '\u200b', '\u2060\ufeff', '\u2800', '\u200c']) {
     assert.throws(
       () => preferenceTaskMessage('run checks', text, pinFor(text)),
       /NATIVE_PREFERENCE_CONTENT_CHANGED/,
@@ -47,4 +49,36 @@ test('preferenceTaskMessage still serializes a visible task and preference', () 
     task: 'run checks',
     work_preference: { kind: 'preference', authority: 'context_only', text },
   });
+});
+
+test('bridge refuses a blank-rendering preference task before preparing intent, retained read/abort still work', async () => {
+  const text = 'Prefer concise checklists.';
+  const binding = await fixtureBinding('preference_blank', {
+    message: '\u2800', work_preference: pinFor(text),
+  });
+  const receipt = { submissionId: 'sub', uid: 'original', acceptedAt: '2026-12-01T00:00:00.000Z' };
+  const calls = { preparePreference: 0, prepare: 0, dispatch: 0, admission: 0, stop: 0, abort: 0 };
+  const authority = {
+    resolveWork: async () => binding,
+    preparePreferenceDispatch: async () => { calls.preparePreference++; return text; },
+    prepareDispatch: async () => { calls.prepare++; },
+    recordAdmission: async () => { calls.admission++; },
+    readAdmission: async () => receipt,
+    readPreferenceAdmission: async () => receipt,
+    stop: async () => { calls.stop++; },
+  } as unknown as NativeAuthority;
+  const bridge = new NativeRuntimeBridge(authority, () => ({
+    async dispatch() { calls.dispatch++; return receipt; },
+    async read() { return 'retained transcript'; },
+    async abort() { calls.abort++; },
+  }));
+  await assert.rejects(bridge.send(binding.binding_ref), /NATIVE_PREFERENCE_TASK_INVALID/);
+  assert.deepEqual(
+    { preparePreference: calls.preparePreference, prepare: calls.prepare,
+      dispatch: calls.dispatch, admission: calls.admission },
+    { preparePreference: 0, prepare: 0, dispatch: 0, admission: 0 });
+  assert.equal(await bridge.read(binding.binding_ref, receipt.submissionId), 'retained transcript');
+  await bridge.abort(binding.binding_ref);
+  assert.equal(calls.stop, 1);
+  assert.equal(calls.abort, 1);
 });
