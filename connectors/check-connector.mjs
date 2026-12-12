@@ -263,6 +263,24 @@ function isNat64EmbeddedNonPublicIpv4(host) {
     isSpecialUseIpv4(first, second, low >> 8, low & 0xff);
 }
 
+// The IPv4-translated prefix ::ffff:0:0:0/96 (RFC 2765 SIIT) also embeds
+// its IPv4 address in the last 32 bits, one zero hextet further right than
+// the mapped form: [::ffff:0:7f00:1] is 127.0.0.1 through a translator,
+// not a public host. The mapped patterns above anchor on exactly two
+// hextets after ffff, so they never see the three-hextet translated
+// serialisation. The embedded address gets the same non-public ranges as
+// the NAT64 form; an embedded public address stays valid, like the
+// mapped, compatible and NAT64 forms.
+function isTranslatedNonPublicIpv4(host) {
+  const match = /^\[::ffff:0:([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/.exec(host);
+  if (!match) return false;
+  const high = Number.parseInt(match[1], 16);
+  const low = Number.parseInt(match[2], 16);
+  const first = high >> 8, second = high & 0xff;
+  return first === 0 || first === 127 || isPrivateIpv4(first, second) ||
+    isSpecialUseIpv4(first, second, low >> 8, low & 0xff);
+}
+
 // Registry source: https://www.iana.org/assignments/iana-ipv6-special-registry/
 // Use the more-specific assignment when a globally reachable entry lies
 // within a non-global block.
@@ -353,6 +371,7 @@ function isReservedHttpsHost(hostname) {
     isMappedPrivateIpv4(host) ||
     isCompatibleNonPublicIpv4(host) ||
     isNat64EmbeddedNonPublicIpv4(host) ||
+    isTranslatedNonPublicIpv4(host) ||
     isPrivateIpv6Host(host) ||
     isSpecialUseIpv6Host(host) ||
     host === '[::1]' ||
