@@ -120,7 +120,12 @@ export const run = z
           attempt_id: requiredRunIdentifier("attempt_id"),
           number: nonneg,
           state: str,
-          error_code: str.nullable(),
+          // A non-null error_code names the failure; a blank-rendering
+          // one would be derived into a blank top-level error below.
+          error_code: requiredRunIdentifier(
+            "error_code",
+            "run.attempts error_code must contain visible text when present",
+          ).nullable(),
         }),
       )
       .refine(
@@ -140,7 +145,17 @@ export const run = z
     spent_micro_usd: decimal.optional(),
     held_micro_usd: decimal.optional(),
     output: str.nullable().optional(),
-    error: z.object({ code: str, message: str }).nullable().optional(),
+    error: z
+      .object({
+        // An error whose code renders as nothing names no failure.
+        code: requiredRunIdentifier(
+          "error.code",
+          "run.error.code must contain visible text",
+        ),
+        message: str,
+      })
+      .nullable()
+      .optional(),
     clarification: z
       .object({ clarification_id: id, question: str })
       .nullable()

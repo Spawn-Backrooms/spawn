@@ -131,4 +131,37 @@ describe("run top-level attempt_id/error mirrors", () => {
       run.safeParse({ ...baseRun, state: "succeeded", error: null }).success,
     ).toBe(true);
   });
+
+  it("rejects a blank-rendering error code, stated or on the latest attempt", () => {
+    for (const code of ["", " ", "\u200b"]) {
+      const parsed = run.safeParse({
+        ...baseRun,
+        error: { code, message: "" },
+      });
+      expect(parsed.success, JSON.stringify(code)).toBe(false);
+      if (!parsed.success) {
+        expect(parsed.error.issues).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ path: ["error", "code"] }),
+          ]),
+        );
+      }
+    }
+    const derived = run.safeParse({
+      ...baseRun,
+      attempts: [
+        { attempt_id: "att_1", number: 1, state: "failed", error_code: " " },
+      ],
+    });
+    expect(derived.success).toBe(false);
+    if (!derived.success) {
+      expect(derived.error.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            path: ["attempts", 0, "error_code"],
+          }),
+        ]),
+      );
+    }
+  });
 });
