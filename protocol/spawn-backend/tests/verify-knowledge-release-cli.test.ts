@@ -72,6 +72,7 @@ syncBuiltinESMExports();
     ["within the size limit", "{}" + " ".repeat(512 * 1024 - 2), 1],
     ["over the size limit", "{}" + " ".repeat(512 * 1024 - 1), 2],
     ["invalid JSON", "{", 2],
+    ["duplicate JSON keys", '{"a":1,"a":2}', 2],
     ["invalid UTF-8", Buffer.from([0xff]), 2],
   ] as const)("preserves handling for regular files %s", (_label, bytes, expected) => {
     const dir = mkdtempSync(join(tmpdir(), "vkr-cli-bounded-"));
