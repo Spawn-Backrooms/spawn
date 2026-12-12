@@ -337,8 +337,16 @@ export const comfyGraphInspection = z
     format: z.literal("comfy-api"),
     structurally_valid: z.boolean(),
     execution_status: z.literal("not_admitted"),
-    node_count: z.number().int().nonnegative(),
-    link_count: z.number().int().nonnegative(),
+    node_count: z
+      .number()
+      .int()
+      .nonnegative()
+      .max(CONTENT_WORKFLOW_LIMITS.graphNodes),
+    link_count: z
+      .number()
+      .int()
+      .nonnegative()
+      .max(CONTENT_WORKFLOW_LIMITS.graphLinks),
     signature_snapshot: z.string().max(200),
     classes: z
       .array(
