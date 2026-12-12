@@ -352,7 +352,7 @@ export const comfyGraphInspection = z
       .array(
         z
           .object({
-            class_type: z.string().max(160),
+            class_type: visibleText(160),
             node_count: z.number().int().positive(),
             dependency_status: z.literal("unverified"),
             output_count: z.number().int().nonnegative().nullable(),
@@ -405,17 +405,30 @@ export const comfyGraphInspection = z
       });
     }
     const seenClasses = new Set<string>();
+    // Class types are labels: a spelling carrying an invisible format
+    // character renders as the same class, so it is the same entry.
+    const classKey = (value: string): string =>
+      value
+        .normalize("NFC")
+        .replace(/[\t\n\v\f\r\u0085]/gu, " ")
+        .replace(
+          /[\p{Default_Ignorable_Code_Point}\u2800\u0000-\u001f\u007f-\u009f]/gu,
+          "",
+        )
+        .replace(/\s+/gu, " ")
+        .trim()
+        .normalize("NFC");
     let classNodeTotal = 0;
     for (let i = 0; i < inspection.classes.length; i++) {
       const entry = inspection.classes[i]!;
-      if (seenClasses.has(entry.class_type)) {
+      if (seenClasses.has(classKey(entry.class_type))) {
         ctx.addIssue({
           code: "custom",
           path: ["classes", i, "class_type"],
           message: "Duplicate class_type in inspection classes",
         });
       }
-      seenClasses.add(entry.class_type);
+      seenClasses.add(classKey(entry.class_type));
       classNodeTotal += entry.node_count;
     }
     if (classNodeTotal > inspection.node_count) {
