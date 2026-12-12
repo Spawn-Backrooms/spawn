@@ -414,4 +414,57 @@ describe("roomSchemas artifact-kind, uniqueness, and numeric guards", () => {
       config.safeParse(researchConfig(["é".repeat(1025)])).success,
     ).toBe(false);
   });
+
+    it("rejects blank-rendering-only token_identity name and symbol", () => {
+      // A token name/symbol of only blank-rendering characters passes min(1)
+        // but renders as nothing wherever the room's token is listed.
+          for (const blank of [
+                  "\u200B",
+                  "\u200C\u200D",
+                  "\u2800",
+                  "\u3164",
+                  "\u115F\u1160",
+                  "\uFFA0",
+                  "\u2060",
+                  "\u00AD",
+                  "\u034F",
+                  " \u2800 ",
+                  "   ",
+                ]) {
+                  expect(
+                            room.safeParse({
+                                        ...baseRoom,
+                                        token_identity: { name: blank, symbol: "SOL" },
+                            }).success,
+                            JSON.stringify(blank),
+                          ).toBe(false);
+                  expect(
+                            room.safeParse({
+                                        ...baseRoom,
+                                        token_identity: { name: "Spawn Token", symbol: blank },
+                            }).success,
+                            JSON.stringify(blank),
+                          ).toBe(false);
+          }
+          // Visible names/symbols — including shaping characters inside words —
+          // still parse.
+          expect(
+                  room.safeParse({
+                            ...baseRoom,
+                            token_identity: { name: "Spawn Token", symbol: "SOL" },
+                  }).success,
+                ).toBe(true);
+          expect(
+                  room.safeParse({
+                            ...baseRoom,
+                            token_identity: { name: "Launch \u2800flow", symbol: "L\u2800F" },
+                  }).success,
+                ).toBe(true);
+          expect(
+                  room.safeParse({
+                            ...baseRoom,
+                            token_identity: { name: "A\u200DB", symbol: "AB" },
+                  }).success,
+                ).toBe(true);
+    });
 });
