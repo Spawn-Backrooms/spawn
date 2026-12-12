@@ -75,15 +75,39 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
       (issue as { params?: { research_endpoint_comparison?: unknown } }).params
         ?.research_endpoint_comparison === true;
     const issues = parsed.error.issues;
-    const codes = issues.map((issue) => referenceCode(issue.path));
+    // Domain check order: duplicate references (conditions, then
+    // controls), matched components, holdout overlap, endpoint
+    // comparisons last.
+    const precedence = [
+      "RESEARCH_DUPLICATE_MODEL_REFERENCE",
+      "RESEARCH_DUPLICATE_TOOL_REFERENCE",
+      "RESEARCH_DUPLICATE_CONTROL_REFERENCE",
+      "RESEARCH_MATCHED_COMPONENTS_DIFFER",
+      "RESEARCH_HOLDOUT_OVERLAP",
+      "RESEARCH_ENDPOINT_COMPARISON",
+    ];
+    const codes = issues.map((issue) => {
+      const tagged = (issue as { params?: { researchCode?: unknown } })
+        .params?.researchCode;
+      return (
+        referenceCode(issue.path) ??
+        (endpointComparison(issue)
+          ? "RESEARCH_ENDPOINT_COMPARISON"
+          : typeof tagged === "string"
+            ? tagged
+            : null)
+      );
+    });
     assert(
       issues.length > 0 &&
-        issues.every((issue, i) => codes[i] !== null || endpointComparison(issue)),
+        codes.every((code) => code !== null && precedence.includes(code)),
       "RESEARCH_PREREGISTRATION_INVALID",
       422,
     );
     throw new DomainError(
-      codes.find((code) => code !== null) ?? "RESEARCH_ENDPOINT_COMPARISON",
+      codes
+        .filter((code): code is string => code !== null)
+        .sort((a, b) => precedence.indexOf(a) - precedence.indexOf(b))[0]!,
       422,
     );
   }
