@@ -209,18 +209,26 @@ export const run = z
         });
       }
     }
+    const error =
+      value.error ??
+      (attempt?.error_code
+        ? {
+            code: attempt.error_code,
+            message: attempt.error_code.replaceAll("_", " ").toLowerCase(),
+          }
+        : null);
+    if (value.state === "succeeded" && error !== null) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["error"],
+        message: "run.error must be null when run.state is succeeded",
+      });
+    }
     return {
       ...value,
       attempt_id: value.attempt_id ?? attempt?.attempt_id,
       attempt_count: value.attempt_count ?? value.attempts?.length,
-      error:
-        value.error ??
-        (attempt?.error_code
-          ? {
-              code: attempt.error_code,
-              message: attempt.error_code.replaceAll("_", " ").toLowerCase(),
-            }
-          : null),
+      error,
       usage: {
         spent_micro_usd: value.usage?.spent_micro_usd ?? value.spent_micro_usd,
         held_micro_usd: value.usage?.held_micro_usd ?? value.held_micro_usd,

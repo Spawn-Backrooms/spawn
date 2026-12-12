@@ -100,4 +100,35 @@ describe("run top-level attempt_id/error mirrors", () => {
       }).success,
     ).toBe(true);
   });
+
+  it("rejects a succeeded run carrying an error, stated or derived from its latest attempt", () => {
+    const stated = run.safeParse({
+      ...baseRun,
+      state: "succeeded",
+      error: { code: "TIMEOUT", message: "timeout" },
+    });
+    expect(stated.success).toBe(false);
+    if (!stated.success) {
+      expect(stated.error.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            path: ["error"],
+            message: "run.error must be null when run.state is succeeded",
+          }),
+        ]),
+      );
+    }
+    expect(
+      run.safeParse({
+        ...baseRun,
+        state: "succeeded",
+        attempts: [
+          { attempt_id: "att_1", number: 1, state: "failed", error_code: "TIMEOUT" },
+        ],
+      }).success,
+    ).toBe(false);
+    expect(
+      run.safeParse({ ...baseRun, state: "succeeded", error: null }).success,
+    ).toBe(true);
+  });
 });
