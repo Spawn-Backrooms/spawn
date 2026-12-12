@@ -39,7 +39,7 @@ from spawn_clipper.policy import (
     validate_caption_words,
     windows_from_transcript,
 )
-from spawn_clipper.transcript import normalize_transcript
+from spawn_clipper.transcript import has_visible_text, normalize_transcript
 
 CORE_ROOT = os.environ.get("OPENSHORTS_ROOT", "/opt/openshorts")
 MAX_SHORTS_SCAN = 64
@@ -241,9 +241,11 @@ def _transcript(raw: object, duration_ms: int) -> dict:
         end = _seconds_to_ms(segment.get("end", 0))
         if start is None or end is None:
             continue
-        text = str(segment.get("text") or "").strip()
-        if text and 0 <= start < end <= duration_ms:
-            normalized = {"start_ms": start, "end_ms": end, "text": text[:500]}
+        text = str(segment.get("text") or "").strip()[:500]
+        # Visibility is tested on the 500 characters actually retained:
+        # visible text past the cut cannot rescue a blank stored caption.
+        if text and has_visible_text(text) and 0 <= start < end <= duration_ms:
+            normalized = {"start_ms": start, "end_ms": end, "text": text}
             words = _transcript_words(segment.get("words"), start, end)
             if words:
                 normalized["words"] = words
@@ -271,7 +273,7 @@ def _transcript_words(raw: object, start: int, end: int) -> list[dict]:
         if word_start is None or word_end is None:
             return []
         text = word["word"].strip()
-        if not text or caption_word_text_units(text) > MAX_CAPTION_WORD_TEXT or not previous_end <= word_start < word_end <= end:
+        if not text or not has_visible_text(text) or caption_word_text_units(text) > MAX_CAPTION_WORD_TEXT or not previous_end <= word_start < word_end <= end:
             return []
         words.append({"start_ms": word_start, "end_ms": word_end, "text": text})
         previous_end = word_end

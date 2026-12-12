@@ -47,6 +47,50 @@ class TranscriptEvidenceTest(unittest.TestCase):
         self.assertEqual(value["evidence"]["empty_segments"], 1)
         self.assertEqual(normalized({"segments": []})["segments"], [])
 
+    def test_bidi_only_segment_is_rejected_not_counted_empty(self):
+        # Prohibited bidi controls keep their TRANSCRIPT_TEXT_INVALID
+        # rejection even though they are also blank-rendering-only.
+        for text in ("\u202e", "\u2066\u200b"):
+            with self.subTest(text=text):
+                with self.assertRaises(PolicyError) as caught:
+                    normalized({"segments": [{"start": 0, "end": 1, "text": text}]})
+                self.assertEqual(caught.exception.code, "TRANSCRIPT_TEXT_INVALID")
+
+    def test_runner_visibility_uses_retained_500_characters(self):
+        # Visible text past the 500-character cut cannot rescue a caption
+        # whose retained text is entirely Braille blanks.
+        value = _transcript({"segments": [
+            {"start": 0, "end": 1, "text": "\u2800" * 500 + "Scene"},
+        ]}, 2000)
+        self.assertEqual(value["segments"], [])
+
+    def test_blank_rendering_only_segments_and_words_are_empty(self):
+        # strip() removes none of these, so a segment of only zero-width /
+        # filler characters was retained as a caption that displays blank,
+        # and evidence counted it as retained speech instead of empty.
+        for text in ("\u200b", "\u2800", "\ufeff", "\u200d", "\u2060", " \u3164 ", "\u115f\u1160"):
+            with self.subTest(text=text):
+                value = normalized({"segments": [
+                    {"start": 0, "end": 1, "text": text},
+                    {"start": 1, "end": 2, "text": "Done."},
+                ]})
+                self.assertEqual([s["text"] for s in value["segments"]], ["Done."])
+                self.assertEqual(value["evidence"]["empty_segments"], 1)
+                self.assertEqual(_transcript({"segments": [
+                    {"start": 0, "end": 1, "text": text},
+                ]}, 2000)["segments"], [])
+        # A blank-only word drops the word timings, not the sentence, on
+        # both the evidence path and the legacy word normalizer.
+        raw = {"segments": [{"start": 0, "end": 2, "text": "Hello world", "words": [
+            {"start": .1, "end": .4, "word": "\u200b"},
+        ]}]}
+        self.assertNotIn("words", normalized(raw)["segments"][0])
+        self.assertEqual(_transcript_words(raw["segments"][0]["words"], 0, 2000), [])
+        # Zero-width characters inside visible text stay allowed (word-break
+        # hints and joiners in real scripts).
+        value = normalized({"segments": [{"start": 0, "end": 1, "text": "hello\u200bworld"}]})
+        self.assertEqual(value["segments"][0]["text"], "hello\u200bworld")
+
     def test_keeps_overlapping_speech_in_source_order(self):
         value = normalized({"segments": [
             {"start": 4, "end": 8, "text": "Second."},
