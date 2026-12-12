@@ -414,6 +414,8 @@ function png(bytes: Uint8Array): Measurement {
   let color = 0;
   let depth = 0;
   let palette = false;
+  let paletteEntries = 0;
+  let transparency = false;
   let imageData = 0;
   let dataStarted = false;
   let dataEnded = false;
@@ -462,8 +464,11 @@ function png(bytes: Uint8Array): Measurement {
     } else {
       requireValue(count > 1 && width > 0);
       if (type === "PLTE") {
+        // tRNS follows PLTE even when PLTE is only a suggested palette
+        // (truecolour); a tRNS already seen makes this PLTE misplaced.
         requireValue(
           !palette &&
+            !transparency &&
             !dataStarted &&
             color !== 0 &&
             color !== 4 &&
@@ -473,6 +478,26 @@ function png(bytes: Uint8Array): Measurement {
             (color !== 3 || length / 3 <= 2 ** depth),
         );
         palette = true;
+        paletteEntries = length / 3;
+      } else if (type === "tRNS") {
+        // tRNS (ISO/IEC 15948) declares transparency the colour type does
+        // not already carry: a 2-byte grey sample for type 0, three 2-byte
+        // RGB samples for type 2, or one alpha byte per palette entry for
+        // type 3. Types 4 and 6 have an alpha channel and must not carry
+        // it. It appears at most once, after PLTE and before IDAT.
+        requireValue(
+          !transparency &&
+            !dataStarted &&
+            (color === 0
+              ? length === 2
+              : color === 2
+                ? length === 6
+                : color === 3 &&
+                  palette &&
+                  length >= 1 &&
+                  length <= paletteEntries),
+        );
+        transparency = true;
       } else if (type === "IDAT") {
         requireValue(!dataEnded && (color !== 3 || palette));
         dataStarted = true;
