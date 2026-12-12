@@ -133,3 +133,11 @@ cmp "$BUILD/lights.json" web/constellation/lights.json
 blender --offline-mode -b --factory-startup --disable-autoexec -t 1 --python-exit-code 1 -P scripts/constellation-sockets.py -- --assets "$STUDIO/assets" --check
 blender -b authoring/shells-f01/Observatory-Review.blend --offline-mode --disable-autoexec --python-exit-code 1 -P scripts/constellation-paths.py -- --check
 ```
+
+### Interior studies
+
+In the private studio, select **View interior study** in an eligible room or navigate to `/#study/THUMBPRINT-81`. The button returns to the registered original. Changing rooms, opening an engraving or tracing a connection also leaves the study. The overview, lamp controls and campus placements use the original room registry.
+
+The optional `assets/studies/placements.json` follows the prop format above. It also needs a `sourceHashes` object that maps each room ID to its original Tripo SHA-256. For each participating room, include exactly one instance with `kind` set to `interior`, its own asset and an identity transform. Set the remaining instances to `kind` equal to `prop`. Export both in the local, Y-up coordinates of the original room. Keep the scene scale and global transform on its existing parent.
+
+The release validates these files and sets the studio flag. Opening a study loads only the selected set. Until the viewer has verified and parsed all its models, the original stays visible. An interrupted load releases staged resources. The public edition has no study files or transfers.

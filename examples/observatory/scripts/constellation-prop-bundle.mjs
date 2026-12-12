@@ -5,7 +5,7 @@ import {lstat, readFile, readdir} from 'node:fs/promises';
 import path from 'node:path';
 import {checkPropBytes, readPropManifest} from '../web/constellation/props.js';
 
-export async function verifyPropBundle(directory, roomIds) {
+export async function verifyPropBundle(directory, roomIds, parseManifest = readPropManifest) {
   let info;
   try { info = await lstat(directory); }
   catch (error) { if (error.code === 'ENOENT') return null; throw error; }
@@ -13,7 +13,7 @@ export async function verifyPropBundle(directory, roomIds) {
   const manifestFile = path.join(directory,'placements.json');
   assert((await lstat(manifestFile)).isFile(), 'Expected a regular prop manifest');
   const manifest = JSON.parse(await readFile(manifestFile,'utf8'));
-  const {assets,rooms} = readPropManifest(manifest,roomIds);
+  const {assets,rooms} = parseManifest(manifest,roomIds);
   const allowed = new Set(['placements.json']);
   for (const [assetId,asset] of assets) {
     allowed.add(asset.file);

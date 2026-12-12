@@ -69,7 +69,7 @@ async function start() {
   const campuses = new Map(data.campuses.map(c => [c.id,c]));
   const position = new Map(placements.rooms.map(p => [p.id,p]));
   let campus, room, members, tab = 'Work', observed = new Map(), snapshot = '', activeRequest, expire;
-  let pair, returnTab, inspecting;
+  let pair, returnTab, inspecting, studying;
   const preview = makePreview(data.rooms,matchMedia('(prefers-reduced-motion: reduce)').matches);
   const world = await createWorld(data,placements,navigate,notify,preview);
 
@@ -166,7 +166,7 @@ async function start() {
     else route();
   }
   function up() {
-    if (inspecting) {
+    if (inspecting || studying) {
       navigate('room',room.id);
     } else if (pair) {
       returnTab='Connections';
@@ -187,7 +187,9 @@ async function start() {
     let key;
     try { key = decodeURIComponent(id || ''); } catch { key = ''; }
     room = pair ? rooms.get(prior && [pair.from,pair.to].includes(prior.id) ? prior.id : pair.from) :
-      ['room','engraving'].includes(kind) && rooms.get(key);
+      ['room','engraving','study'].includes(kind) && rooms.get(key);
+    studying=kind==='study' && !!room && world.studyRooms.has(room.id);
+    if (kind==='study' && !studying) notify('Interior study unavailable.');
     inspecting=kind==='engraving' && !!room;
     if (inspecting) preview.enabled=preview.engraving=true;
     campus = room ? campuses.get(room.campusId) : kind === 'campus' && campuses.get(key);
@@ -209,7 +211,7 @@ async function start() {
     $('inspect').setAttribute('aria-pressed',!!inspecting);
     $('inspect').title=inspecting?'Return to room':'Inspect engraved name';
     $('inspect').innerHTML=icon(inspecting?'back':'search')+(inspecting?'Room':'Engraving');
-    world.show(campus,room,pair,inspecting);
+    world.show(campus,room,pair,inspecting,studying);
   }
   function roomRow(r,n,secondary) {
     return '<button data-room="'+esc(r.id)+'" class="room-row'+(observed.has(r.id)?' reported':'')+'">'+
@@ -236,6 +238,15 @@ async function start() {
     panel.innerHTML = head+'<div class="tabs">'+tabs+'</div><div class="reading scroller"></div>'+
       '<div class="panel-foot"><span class="sub">'+(i+1)+' of '+members.length+' in campus</span>'+
       step(-1,'Previous')+step(1,'Next')+'</div>';
+    if (world.studyRooms.has(room.id) && !inspecting) {
+      const button = document.createElement('button');
+      button.id = 'study';
+      button.className = 'action';
+      button.textContent = studying ? 'Study · Return to original' : 'View interior study';
+      button.setAttribute('aria-pressed',String(studying));
+      button.onclick = () => navigate(studying ? 'room' : 'study',room.id);
+      panel.querySelector('.panel-head').append(button);
+    }
     fillTab();
   }
   function fillTab() {

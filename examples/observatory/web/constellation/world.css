@@ -243,3 +243,7 @@ summary{cursor:pointer;color:var(--mint)}
   #inspect{padding:0 6px;font-size:11px}
   #stage[data-scope=room] #browse{font-size:0;padding:0 9px;gap:0}
 }
+
+#study{margin-top:10px;color:var(--mint);height:31px;font-size:12px}
+#study[aria-pressed=true]{background:#11322b;border-color:#3c856a}
+@media(max-height:620px){#study{height:26px;margin-top:4px}}

@@ -9,6 +9,7 @@ import {Group, Matrix4, Vector3} from '../web/vendor/three.module.js';
 import {GLTFLoader} from '../web/vendor/GLTFLoader.js';
 import {checkPropBytes, checkPropDocument, makePropLayer, readPropManifest} from '../web/constellation/props.js';
 import {verifyPropBundle} from './constellation-prop-bundle.mjs';
+import {makeStudyLayer, readStudyManifest} from '../web/constellation/studies.js';
 
 const roomIds = new Set(['PARCEL-90','The Backrooms']);
 const doc = {
@@ -110,4 +111,73 @@ test('studio package verifies optional presence, exact binary digests and direct
   await assert.rejects(verifyPropBundle(dir,roomIds),/digest/);
   await writeFile(path.join(dir,'trial.glb'),binary);await writeFile(path.join(dir,'unlisted.png'),'x');
   await assert.rejects(verifyPropBundle(dir,roomIds),/Unlisted/);
+});
+
+const sources = new Map([['PARCEL-90','a'.repeat(64)]]);
+function study() {
+  const m = manifest();
+  m.sourceHashes = Object.fromEntries(sources);
+  m.assets.shell = {...m.assets.trial, file:'interior.glb'};
+  for (const row of m.instances) row.kind = 'prop';
+  m.instances.unshift({id:'interior',roomId:'PARCEL-90',assetId:'shell',kind:'interior',
+    matrix:new Matrix4().toArray()});
+  return m;
+}
+
+test('interior study requires one shell at identity, signed source match and separate props',()=>{
+  assert.equal(readStudyManifest(study(),sources).interiors.size,1);
+  for (const edit of [
+    m => delete m.sourceHashes, m => m.sourceHashes['PARCEL-90']='f'.repeat(64),
+    m => m.instances[0].matrix[13]=.12, m => m.instances.splice(1),
+    m => m.instances[1].kind='interior', m => m.instances[1].assetId='shell',
+    m => m.instances.shift(), m => delete m.instances[1].kind
+  ]) {
+    const m=study(); edit(m);
+    assert.throws(()=>readStudyManifest(m,sources));
+  }
+});
+
+test('a study commits after all models load, with independent prop visibility and clean return',async()=>{
+  const s=site('PARCEL-90'), donor=new Group();
+  s.root.add(donor);
+  let count=0, releases=0;
+  const layer=makeStudyLayer(readStudyManifest(study(),sources),async()=>{
+    assert.deepEqual(s.root.children,[donor]);
+    const m=await parse();
+    m.children[0].geometry.addEventListener('dispose',()=>releases++);
+    return m;
+  },(_,n)=>{count=n;},assert.fail);
+  await layer.show(s);
+  assert.equal(count,2);
+  const [furniture, shell]=s.root.children[1].children;
+  assert.equal(furniture.name,'Props | PARCEL-90');
+  assert.equal(furniture.children.length,2);
+  assert.equal(shell.name,'interior');
+  assert.equal(shell.parent.parent,s.root);
+  assert.deepEqual(shell.getWorldPosition(new Vector3()).toArray(),[10,2,-3]);
+  await layer.show(null);
+  assert.equal(releases,2);
+  assert.deepEqual(s.root.children,[donor]);
+  assert.equal(count,0);
+});
+
+test('failure or cancellation midway never overlays a partial interior',async()=>{
+  for(const abort of [true,false]) {
+    const s=site('PARCEL-90');
+    let release=0, errors=0;
+    const layer=makeStudyLayer(readStudyManifest(study(),sources),async(record,signal)=>{
+      if(record.file==='trial.glb') {
+        if (!abort) throw Error('Missing furniture');
+        layer.clear();
+        assert(signal.aborted);
+      }
+      const m=await parse();
+      m.children[0].geometry.addEventListener('dispose',()=>release++);
+      return m;
+    },(_,n)=>assert.equal(n,0),()=>errors++);
+    await layer.show(s);
+    assert.equal(s.root.children.length,0);
+    assert.equal(release,abort?2:1);
+    assert.equal(errors,abort?0:1);
+  }
 });

@@ -1,6 +1,7 @@
 // Build the private studio frontend around its prebuilt local assets.
 // node scripts/constellation-release.mjs PATH/TO/F01-World
 import assert from 'node:assert/strict';
+import {readStudyManifest} from '../web/constellation/studies.js';
 import {verifyPropBundle} from './constellation-prop-bundle.mjs';
 import {createHash} from 'node:crypto';
 import {createReadStream} from 'node:fs';
@@ -117,7 +118,10 @@ async function verifyStudio(studio) {
     overviewBytes += info.bytes;
   }
   const props = await verifyPropBundle(path.join(assets,'props'),new Set(ids));
-  return {rooms: ids.length, campuses: campusRooms.size, originalFilesRehashed: originalsPresent ? ids.length : 0, detailBytes, overviewBytes, props};
+  const sourceHashes = new Map(Object.entries(detail)
+    .map(([id,room]) => [id, room.original_sha256]));
+  const studies = await verifyPropBundle(path.join(assets,'studies'),sourceHashes,readStudyManifest);
+  return {studies, rooms: ids.length, campuses: campusRooms.size, originalFilesRehashed: originalsPresent ? ids.length : 0, detailBytes, overviewBytes, props};
 }
 
 async function copyAtomic(src, dest) {
@@ -157,6 +161,7 @@ async function release() {
   const hasDirectory = await exists(path.join(studio,'assets/directory.json'));
   const flags = ['data-edition="studio"'];
   if (hasDirectory) flags.push('data-directory="snapshot"');
+  if (verified.studies?.instances) flags.push('data-studies="installed"');
   if (verified.props?.instances) flags.push('data-props="installed"');
   const rootTag = tags[0].replace(/\sdata-edition\s*=\s*(?:"[^"]*"|'[^']*')/i, '').replace(/>$/, ' ' + flags.join(' ') + '>');
   const markup = source.replace(tags[0], rootTag);

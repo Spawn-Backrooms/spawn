@@ -9,6 +9,7 @@ import { makeEngravings, plaqueFrame } from './engraving.js';
 import { makeBeams } from './beams.js';
 import { planConduits } from './routing.js';
 import { checkPropBytes, makePropLayer, readPropManifest } from './props.js';
+import { makeStudyLayer, readStudyManifest } from './studies.js';
 import { Labels } from './labels.js';
 
 const $ = id => document.getElementById(id);
@@ -182,8 +183,34 @@ export async function createWorld(data, placements, navigate, notify, preview) {
   const beams = makeBeams(scene,routes,sockets,paths);
   let width, height, campus, focus, pair, mode, visible = all, reported = new Set();
   let structure, requests, scheduled = false, built = false, detailIndex, props;
+  let studies, studySite, studyRequested = false;
+  const studyRooms = new Set();
+  if (renderer && studio && document.documentElement.dataset.studies === 'installed') {
+    try {
+      const expected = new Map(placements.rooms.map(p => [p.id, p.sourceSha256]));
+      const index = readStudyManifest(await readJSON(new URL('studies/placements.json',assets)), expected);
+      studies = makeStudyLayer(index,
+        (record, signal) => model(new URL('studies/' + record.file,assets),record,{signal,checkBytes:checkPropBytes}),
+        (site, count) => {
+          studySite = site;
+          viewport.dataset.studyInstances = String(count);
+          schedule();
+        },
+        error => {
+          console.warn('Could not load interior study', error);
+          notify('Interior unavailable. Returning to the original room.');
+          navigate('room',focus.room.id);
+        });
+      for (const id of index.rooms.keys()) studyRooms.add(id);
+    } catch (error) {
+      console.warn('Interior studies unavailable', error);
+      notify('Interior studies unavailable.');
+    }
+  }
   function showProps() {
-    props?.show(renderer && mode === 'room' && !inspectPlate ? focus : null);
+    const selected = renderer && mode === 'room' && !inspectPlate ? focus : null;
+    props?.show(studyRequested ? null : selected);
+    studies?.show(studyRequested ? selected : null);
   }
   const layerNames = ['structure','ties','flows','links'];
   function refresh() {
@@ -253,6 +280,11 @@ export async function createWorld(data, placements, navigate, notify, preview) {
           .transformDirection(focus.root.matrix);
       }
     }
+    // A shallow inspection angle clears EARWORM's deep left door return.
+    // Returning to the original always restores the registered portrait.
+    if (studyRequested && focus?.room.id === 'EARWORM-20') {
+      dir.set(1,.065,-.085).transformDirection(focus.root.matrix);
+    }
     let subjects=visible;
     if (pair) {
       const span=visible[1].center.clone().sub(visible[0].center);
@@ -269,7 +301,8 @@ export async function createWorld(data, placements, navigate, notify, preview) {
     schedule();
   }
 
-  function show(selectedCampus, selectedRoom, edge=null, engravingView=false) {
+  function show(selectedCampus, selectedRoom, edge=null, engravingView=false, study=false) {
+    studyRequested = study && studyRooms.has(selectedRoom?.id) && !edge && !engravingView;
     inspectPlate=engravingView;
     pair = edge;
     mode = edge?'pair':selectedRoom?'room':selectedCampus?'campus':'world';
@@ -391,8 +424,8 @@ export async function createWorld(data, placements, navigate, notify, preview) {
         engraving(site,preview.enabled && preview.engraving && readName);
       }
       const detail = !!site.detail && wanted.includes(site);
-      if (site.low) site.low.visible = !detail;
-      if (site.detail) site.detail.visible = detail;
+      if (site.low) site.low.visible = !detail && site !== studySite;
+      if (site.detail) site.detail.visible = detail && site !== studySite;
       const model = detail ? site.detail : site.low;
       if (studio && model && site.root.visible) {
         shadeLamps(model,preview.enabled && (!preview.lamps || preview.state(site.room.id)!=='active'));
@@ -400,10 +433,10 @@ export async function createWorld(data, placements, navigate, notify, preview) {
     }
     pump();
     if (built) {
-      const pending = focus && wanted.some(s=>!s.detail && !failed.has(s));
+      const pending = studyRequested ? !studySite : focus && wanted.some(s=>!s.detail && !failed.has(s));
       $('progress').hidden = !!renderer && !pending;
       $('progress').textContent = !renderer ? '3D unavailable · Directory mode' : pending ? 'Loading close view…' : '';
-      viewport.dataset.quality = !renderer ? 'labels' : focus?.detail?.visible ? 'detail' : 'overview';
+      viewport.dataset.quality = !renderer ? 'labels' : studySite ? 'study' : focus?.detail?.visible ? 'detail' : 'overview';
       viewport.dataset.backend = status.gpu;
     }
     key.position.copy(vector([-.55,.9,.65]).applyQuaternion(camera.quaternion));
@@ -537,5 +570,5 @@ export async function createWorld(data, placements, navigate, notify, preview) {
     $('progress').textContent = 'World assets incomplete · Directory available';
   });
   document.addEventListener('visibilitychange',schedule);
-  return { show, fit, zoom, status, refresh, routes, setObserved(ids) { reported = ids; schedule(); } };
+  return { show, fit, zoom, status, refresh, routes, studyRooms, setObserved(ids) { reported = ids; schedule(); } };
 }
