@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { preferenceTaskMessage } from './work-preference.ts';
+import { preferenceTaskMessage, requirePreferenceTaskFits } from './work-preference.ts';
 import {
   bindingIdentity, nativeConversationError, parseBinding, receiptSchema, requireCondition,
   type NativeAuthority, type NativeDispatchReceipt,
@@ -64,6 +64,10 @@ export class NativeRuntimeBridge {
     if (pin) {
       const preparePreferenceDispatch = this.native.preparePreferenceDispatch;
       requireCondition(typeof preparePreferenceDispatch === 'function', 'NATIVE_PREFERENCE_AUTHORITY_REQUIRED');
+      // Preparing pins the binding/pin and releases the preference text; a
+      // task that can never fit beside that text must fail before that
+      // side-effect, like the conversation-handle check above.
+      requirePreferenceTaskFits(binding.message);
       const text = await Reflect.apply(preparePreferenceDispatch, this.native, [structuredClone(intent), structuredClone(pin)]);
       message = preferenceTaskMessage(binding.message, text, pin);
     } else {
