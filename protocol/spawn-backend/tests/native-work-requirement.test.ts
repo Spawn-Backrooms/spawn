@@ -83,3 +83,16 @@ describe("Monid external-tool port (M01)", () => {
     expect(isExternalToolPort(null)).toBe(false);
   });
 });
+
+describe("native work requirement analysis", () => {
+    it("rejects blank-rendering-only unmet requirements and rationale", () => {
+          const blank = "\u2800";
+          const base = { required_capabilities: [], requires_additional_authority: true };
+          expect(() => nativeWorkRequirementAnalysis.parse({ ...base, unmet_requirements: [blank], rationale: "Supplied sources suffice." })).toThrow();
+          expect(() => nativeWorkRequirementAnalysis.parse({ ...base, unmet_requirements: [], rationale: blank })).toThrow();
+          expect(
+                  nativeWorkRequirementAnalysis.parse({ ...base, unmet_requirements: ["Needs web browsing"], rationale: "Launch \u2800flow needs browsing." }),
+                ).toMatchObject({ rationale: "Launch \u2800flow needs browsing." });
+    });
+});
+  
