@@ -824,21 +824,34 @@ export class AgentConversationStore {
       "DELETE FROM agent_conversation_events WHERE at<=?",
       now - CONVERSATION_LIMITS.window_ms,
     );
-    const count = rows<{ n: number }>(
+    const window = rows<{ n: number; oldest: number | null }>(
       this.sql,
-      "SELECT COUNT(*) n FROM agent_conversation_events WHERE installation=? AND kind=? AND at>?",
+      "SELECT COUNT(*) n, MIN(at) oldest FROM agent_conversation_events WHERE installation=? AND kind=? AND at>?",
       installation,
       kind,
       now - CONVERSATION_LIMITS.window_ms,
-    )[0].n;
-    if (count >= limit)
+    )[0];
+    if (window.n >= limit) {
+      // The next slot frees when the oldest event leaves the window;
+      // a fixed hint would send callers back long before then.
+      const retryAfterSeconds = Math.max(
+        1,
+        Math.ceil(
+          ((window.oldest ?? now) + CONVERSATION_LIMITS.window_ms - now) /
+            1000,
+        ),
+      );
       throw new DomainError(
         "CONVERSATION_RATE_LIMITED",
         429,
         true,
         "Too many conversation requests. Retry later.",
-        { retryable: true, details: { retry_after_seconds: 60 } },
+        {
+          retryable: true,
+          details: { retry_after_seconds: retryAfterSeconds },
+        },
       );
+    }
     this.sql.exec(
       "INSERT INTO agent_conversation_events(installation,kind,at) VALUES(?,?,?)",
       installation,
