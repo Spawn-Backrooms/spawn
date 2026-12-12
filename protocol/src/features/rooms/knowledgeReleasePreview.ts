@@ -167,7 +167,16 @@ export function makeReleasePreviewRequest(catalog: ReleaseCatalog, offerId: stri
   // An offer carries at most 128 items and a preview request at most 128
   // selections, so a longer list can never succeed; refuse it by length
   // before cloning or scanning caller-controlled elements.
-  if (Array.isArray(selected) && selected.length > 128) return fail();
+  let overlong: boolean;
+  try {
+    overlong = Array.isArray(selected) && selected.length > 128;
+  } catch {
+    // Array.isArray itself throws on a revoked proxy, and a hostile proxy
+    // can throw from its length trap; both must surface as the stable
+    // release-preview failure, not a native TypeError.
+    return fail();
+  }
+  if (overlong) return fail();
   const c = safeClone(catalog);
   const sel = safeClone(selected);
   if (!record(c,["source","catalogId","expiresAt","offers"]) || !source(c.source) || !id(c.catalogId) ||

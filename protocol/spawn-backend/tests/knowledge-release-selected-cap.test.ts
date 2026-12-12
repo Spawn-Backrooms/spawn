@@ -80,4 +80,29 @@ describe("makeReleasePreviewRequest selected bound", () => {
     ).toThrow(/Release preview is unavailable/);
     expect(reads).toBe(0);
   });
+
+  it("keeps the stable failure for revoked or throwing selections", () => {
+    // Array.isArray throws a native TypeError on a revoked proxy, and a
+    // hostile proxy can throw from its length trap; neither may escape
+    // as-is instead of the stable release-preview failure.
+    const revoked = Proxy.revocable(["know-1"], {});
+    revoked.revoke();
+    expect(() =>
+      makeReleasePreviewRequest(
+        makeCatalog(),
+        "offer-1",
+        revoked.proxy,
+        1_000,
+      ),
+    ).toThrow(/Release preview is unavailable/);
+    const throwingLength = new Proxy(["know-1"], {
+      get(target, prop, receiver) {
+        if (prop === "length") throw new Error("hostile length");
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    expect(() =>
+      makeReleasePreviewRequest(makeCatalog(), "offer-1", throwingLength, 1_000),
+    ).toThrow(/Release preview is unavailable/);
+  });
 });
