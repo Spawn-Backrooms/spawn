@@ -1,5 +1,14 @@
 # Observatory F01 · Empty shells
 
+> [!IMPORTANT]
+> **Preserve each original Tripo shell.** [111 source models and checksums](tripo-originals.csv) · [Staged work on hold](finish/). The linked Blender assembly is the earlier placement study. It includes previous adaptations and does not represent the untouched Tripo set.
+
+Use the original GLB for each room as the visual source in the private workspace. The register records its file hash, byte length and triangle count. It contains no production download links or texture maps. Check the approved portrait and empty views before any change. Retain the room’s own doorway, roof profile, glazing, width, depth and height. Keep object placement and runtime derivatives separate from the source.
+
+Where a sill or approach conflicts with the site, first evaluate the placement and the connecting landing. Document the exact conflict with a matched view and measured clearances. Obtain a room-specific design decision before cutting, stretching or rebuilding a shell. A passage test is evidence about access, not an architectural target.
+
+## Previous placement checkpoint
+
 **111 of 111 shells placed in the working assembly** · 111 four-view sets ready · 111 models generated · 111 GLBs saved
 
 Checkpoint at 2026-12-12 10:28 UTC. [All 111 sites and depth measurements](rooms.csv) · [Original formation](../formation-f01/README.md) · [PR #802](https://github.com/Spawn-Backrooms/spawn/pull/802)

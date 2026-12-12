@@ -1,14 +1,17 @@
+> [!WARNING]
+> **Design hold.** The staged remodels and drawings in this folder are for diagnosis only. Do not install them or use their doorway sizes or shell dimensions to guide construction. The [original Tripo register](../tripo-originals.csv) identifies each source model. The current master remains the earlier working assembly.
+
 # Measured Backrooms · 111 plans and sections
 
 [Assembly](../) · [Campus comparisons](../campuses/) · [Rebuild a drawing](section-tools/) · [Eleven depth samples per site](../rooms.csv)
 
-Each sheet cuts the installed mesh in plan and front-to-back section at the same scale. Dimensions are in metres and include exterior protrusions. The mint line measures a single clear span at its marked height. It does not establish a walkable route.
+Each sheet cuts the candidate mesh in plan and front-to-back section at the same scale. Dimensions are in metres and include exterior protrusions. The mint line measures a single clear span at its marked height. It does not establish a walkable route.
 
-Blender 4.3.2 reproduced all 111 drawings byte-for-byte from the corresponding geometry-only libraries. This is the drawing checkpoint. The linked geometry is being synchronized with the master.
+Blender 4.3.2 reproduced all 111 drawings byte-for-byte from the corresponding geometry-only libraries. Geometry synchronization was stopped after review. These drawings describe the unapproved test meshes only.
 
 ![CATGPT-00 · drum and dome](sections/CATGPT-00.svg)
 
-## Eight priority repairs
+## Eight staged experiments
 
 | Site | Room | Drawing | Work measured |
 |---|---|---|
