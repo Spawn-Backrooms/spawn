@@ -650,6 +650,17 @@ export const workflow = z.object({
       }
       runs.add(step.run_id);
     }
+    if (
+      step.state === "failed" &&
+      (step.error_code === null ||
+        !/[^\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/u.test(step.error_code))
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["steps", i, "error_code"],
+        message: "failed workflow steps must include a visible error_code",
+      });
+    }
   }
 });
 export const association = z
