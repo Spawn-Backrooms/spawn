@@ -137,7 +137,16 @@ export const runDiagnostics = z.object({
   calls: z
     .array(
       z.object({
-        call_id: id.max(160),
+        // A call identifier that renders as nothing (empty, whitespace,
+        // zero-width, braille blank, control-only) names no call in the
+        // receipt, however unique it is among the other blank ids.
+        call_id: str.max(160).refine(
+          (value) =>
+            value
+              .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+              .trim().length > 0,
+          { message: "runDiagnostics call_id must contain visible text" },
+        ),
         state: z.enum([
           "reserved",
           "dispatched",
