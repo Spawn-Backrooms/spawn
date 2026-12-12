@@ -43,6 +43,20 @@ export const agent = z.object({
   visibility,
   verified_mint_address: str.nullable().optional(),
 });
+// A run identifier that renders as nothing (empty, whitespace, zero-width,
+// braille blank) is not an identifier: agent_id / model_route_id / attempt_id
+// must be absent or carry visible text, like run_id (id) above. A blank
+// attempt_id otherwise survives the transform below when no complete attempt
+// history is present to contradict it.
+const BLANK_RENDERING_RUN_ID =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
+const visibleRunIdentifier = (field: string) =>
+  str
+    .refine(
+      (value) => value.replace(BLANK_RENDERING_RUN_ID, "").trim().length > 0,
+      { message: `run.${field} must contain visible text when present` },
+    )
+    .optional();
 export const run = z
   .object({
     run_id: id,
@@ -55,10 +69,10 @@ export const run = z
       "failed",
       "cancelled",
     ]),
-    agent_id: str.optional(),
+    agent_id: visibleRunIdentifier("agent_id"),
     agent_version: nonneg.optional(),
-    model_route_id: str.optional(),
-    attempt_id: str.optional(),
+    model_route_id: visibleRunIdentifier("model_route_id"),
+    attempt_id: visibleRunIdentifier("attempt_id"),
     attempt_count: nonneg.optional(),
     attempts: z
       .array(
