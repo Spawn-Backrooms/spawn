@@ -1,6 +1,11 @@
 import { Connection,Message,PublicKey,VersionedTransaction } from '@solana/web3.js';
 import { LaunchError,requireCondition } from './metadata.js';
 import type { LaunchRpc,ReceiptRpc,Lamports,SimulationQuote } from './types.js';
+// instanceof Uint8Array fails for bytes from another JavaScript realm
+// (node:vm, a worker, an iframe); the intrinsic @@toStringTag getter does
+// not. Buffer still passes.
+const typedArrayTag=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Array.prototype),Symbol.toStringTag)?.get;
+function isUint8Array(value:unknown):value is Uint8Array{return typedArrayTag?.call(value)==='Uint8Array';}
 function numberLamports(value:number):Lamports{requireCondition(Number.isSafeInteger(value)&&value>=0,'UNSAFE_RPC_LAMPORT_AMOUNT');return String(value) as Lamports;}
 function safeSlot(value:unknown,code:string):number{requireCondition(typeof value==='number'&&Number.isSafeInteger(value)&&value>=0,code);return value;}
 function denseStrings(value:unknown,code:string):string[]{
@@ -176,7 +181,7 @@ export function createSolanaRpcAdapters(connection:Connection):{launch:LaunchRpc
         &&typeof value.executable==='boolean'
         &&Number.isSafeInteger(value.lamports)&&value.lamports>=0
         &&value.owner!==null&&typeof value.owner==='object'&&typeof value.owner.toBase58==='function'
-        &&value.data instanceof Uint8Array,'INVALID_ACCOUNT_INFO');
+        &&isUint8Array(value.data),'INVALID_ACCOUNT_INFO');
       return value;
     }
   };

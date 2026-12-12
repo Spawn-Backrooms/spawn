@@ -1,5 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {PublicKey,type Connection} from '@solana/web3.js';
+import {runInNewContext} from 'node:vm';
 import {createSolanaRpcAdapters} from '../src/rpc.js';
 
 // The receipt adapter validates the shape of every other RPC result it
@@ -34,6 +35,13 @@ describe('receipt RPC adapter refuses incoherent result shapes',()=>{
  ])('refuses an account value that is %s',async(_name,value)=>{
   const {receipt}=adapters({getAccountInfoAndContext:async()=>({context:{slot:9},value})});
   await expect(receipt.getAccount(PublicKey.default.toBase58(),0)).rejects.toMatchObject({code:'INVALID_ACCOUNT_INFO'});
+ });
+ it('returns an account whose data bytes come from another realm',async()=>{
+  const ForeignUint8Array=runInNewContext('Uint8Array') as typeof Uint8Array;
+  const foreign={...info,data:new ForeignUint8Array([1,2,3])};
+  expect(foreign.data instanceof Uint8Array).toBe(false);
+  const {receipt}=adapters({getAccountInfoAndContext:async()=>({context:{slot:9},value:foreign})});
+  await expect(receipt.getAccount(PublicKey.default.toBase58(),0)).resolves.toBe(foreign);
  });
  it('still returns a well-formed account and a missing account',async()=>{
   const present=adapters({getAccountInfoAndContext:async()=>({context:{slot:9},value:info})});
