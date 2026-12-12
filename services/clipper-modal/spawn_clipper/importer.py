@@ -18,6 +18,7 @@ import socket
 import subprocess
 import tempfile
 import threading
+from decimal import ROUND_CEILING, Decimal, InvalidOperation, localcontext
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
@@ -412,17 +413,29 @@ def _duration_ms(probe: dict) -> int:
         raise PolicyError("IMPORT_FORMAT_UNSUPPORTED") from error
     if not math.isfinite(seconds) or seconds <= 0:
         raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
-    scaled = seconds * 1000
-    if not math.isfinite(scaled):
+    if not math.isfinite(seconds * 1000):
         raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
     # Ceil, never round down: callers compare this value against
     # max_duration_ms, and rounding let a 60.0004s output pass a 60s cap
     # as 60000ms (check_platform_info already compares the exact duration).
+    # Take the ceiling of the decimal ffprobe reported, not of the binary
+    # float: float("2.007000") * 1000 is 2007.0000000000002, whose ceiling
+    # refuses a file sitting exactly on a 2007ms cap. The float parse
+    # above still bounds the value (non-finite and absurd durations are
+    # refused there); the localcontext keeps the scaling exact however
+    # many digits the probe string carries.
     # A duration under half a millisecond is still refused, as before: it
     # rounded to 0 and would reach video_bitrate_kbps' division by it.
-    if scaled < 0.5:
+    try:
+        decimal_seconds = Decimal(str(raw))
+    except InvalidOperation as error:
+        raise PolicyError("IMPORT_FORMAT_UNSUPPORTED") from error
+    with localcontext() as context:
+        context.prec = max(28, len(decimal_seconds.as_tuple().digits) + 4)
+        scaled = decimal_seconds * 1000
+    if scaled < Decimal("0.5"):
         raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
-    return math.ceil(scaled)
+    return int(scaled.to_integral_value(rounding=ROUND_CEILING))
 
 
 def _streams(probe: dict) -> tuple[dict | None, dict | None]:
