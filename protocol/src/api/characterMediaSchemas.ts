@@ -448,7 +448,9 @@ export const characterJob = z
       ),
     // A non-null error_code must name an error: blank or blank-rendering
     // only text (zero-width, braille blank, ...) is neither null nor a
-    // code, and trim() alone would let it through.
+    // code, and trim() alone would let it through. Null stays valid in
+    // every state: settling a failed job's cost re-records it without a
+    // code, clearing error_code.
     error_code: z
       .string()
       .refine(
@@ -473,16 +475,7 @@ export const characterJob = z
       "released",
     ]),
   })
-  .strict()
-  .superRefine((job, ctx) => {
-    if (job.state === "failed" && job.error_code === null) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["error_code"],
-        message: "Failed character job must include an error_code",
-      });
-    }
-  });
+  .strict();
 export const characterStatus = z
   .object({ workflow: characterWorkflow, job: characterJob.nullable() })
   .strict()
