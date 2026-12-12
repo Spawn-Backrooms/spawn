@@ -246,49 +246,58 @@ export function validateResearchExperimentRecord(
   const snapshot = snapshotBounded(value, "RESEARCH_RECORD_INVALID");
   const parsed = researchExperimentRecord.safeParse(snapshot);
   if (!parsed.success) {
-    // The attempt-timestamp rules also live in the schema (tagged with
-    // params.researchCode) so schema-alone parsing rejects them; when they
-    // are the sole failure, preserve the domain validator's typed refusal
-    // instead of collapsing it to RESEARCH_RECORD_INVALID. Order by attempt
-    // index, then the domain check order (unstarted, terminal, time order),
-    // so e.g. a terminal attempt ending without starting still reports
-    // RESEARCH_TERMINAL_TIMESTAMPS.
-    const precedence = [
-      "RESEARCH_UNSTARTED_TIMESTAMPS",
-      "RESEARCH_TERMINAL_TIMESTAMPS",
-      "RESEARCH_ATTEMPT_TIME_ORDER",
-    ];
+    // Schema-alone refusals tagged with params.researchCode (the
+    // attempt-timestamp rules and the resource-accounting rules) preserve the domain
+    // validator's typed refusal when they are the sole failure, instead
+    // of collapsing to RESEARCH_RECORD_INVALID.
+    // Each entry is [phase, sub-order]: phases follow the domain checks
+    // below, and issues inside one loop sort by their record index first.
+    const order: Record<string, readonly [number, number]> = {
+      RESEARCH_UNSTARTED_TIMESTAMPS: [0, 0],
+      RESEARCH_TERMINAL_TIMESTAMPS: [0, 1],
+      RESEARCH_ATTEMPT_TIME_ORDER: [0, 2],
+      RESEARCH_RESOURCE_ATTEMPT: [1, 0],
+      RESEARCH_INHERITED_COST_BINDING: [1, 1],
+      RESEARCH_TRANSFER_DUPLICATES_USAGE: [1, 2],
+      RESEARCH_HUMAN_EFFORT_MISSING: [1, 3],
+      RESEARCH_RECORDED_RESOURCE_MISSING: [2, 0],
+      RESEARCH_RESOURCE_NOT_APPLICABLE: [2, 1],
+      RESEARCH_PROVIDER_COST_UNACCOUNTED: [3, 0],
+    };
     const tagged = parsed.error.issues.map((issue) => ({
       code: (issue as { params?: { researchCode?: unknown } }).params
         ?.researchCode,
-      attempt: typeof issue.path[1] === "number" ? issue.path[1] : 0,
+      duplicate: issue.params?.researchDuplicateCode,
+      index: typeof issue.path[1] === "number" ? issue.path[1] : 0,
     }));
-    if (
+    const taggedOnly =
       tagged.length > 0 &&
       tagged.every(
         (item) =>
-          typeof item.code === "string" && precedence.includes(item.code),
-      )
-    ) {
-      tagged.sort(
-        (a, b) =>
-          a.attempt - b.attempt ||
-          precedence.indexOf(a.code as string) -
-            precedence.indexOf(b.code as string),
+          (typeof item.code === "string" && item.code in order) ||
+          typeof item.duplicate === "string",
       );
-      throw new DomainError(tagged[0]!.code as string, 422);
+    if (taggedOnly && !tagged.some((item) => typeof item.duplicate === "string")) {
+      const ranked = tagged
+        .filter(
+          (item): item is typeof item & { code: string } =>
+            typeof item.code === "string",
+        )
+        .sort((a, b) => {
+          const [phaseA, subA] = order[a.code]!;
+          const [phaseB, subB] = order[b.code]!;
+          return phaseA - phaseB || a.index - b.index || subA - subB;
+        });
+      throw new DomainError(ranked[0]!.code, 422);
     }
-    // A record whose only schema problem is a duplicate id (the schema
-    // tags those issues with params.researchDuplicateCode) must keep the
-    // domain's specific RESEARCH_DUPLICATE_* refusal below, in the
-    // domain's own order, instead of the generic RESEARCH_RECORD_INVALID.
-    // Every tagged duplicate is refused by a unique() check below before
-    // this function can return. Preserve the owned snapshot for these checks.
-    const duplicateOnly = parsed.error.issues.length > 0 &&
-      parsed.error.issues.every((issue) =>
-        issue.code === "custom" &&
-        typeof issue.params?.researchDuplicateCode === "string");
-    assert(duplicateOnly, "RESEARCH_RECORD_INVALID", 422);
+    // A record whose only schema problems are duplicate ids (tagged with
+    // params.researchDuplicateCode), alone or beside the tagged refusals
+    // above, must keep the domain's specific refusal below, in the
+    // domain's own order (hash and manifest checks included), instead of
+    // the generic RESEARCH_RECORD_INVALID. Every such issue is refused by
+    // a check below before this function can return. Preserve the owned
+    // snapshot for these checks.
+    assert(taggedOnly, "RESEARCH_RECORD_INVALID", 422);
   }
   const record = parsed.success ? parsed.data : snapshot as ResearchExperimentRecord;
   bounded(record);
