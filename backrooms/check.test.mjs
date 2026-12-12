@@ -431,6 +431,42 @@ test("research questions must not repeat after NFC normalization", () => {
   assert.equal(errors.filter((error) => error.includes(".config.questions") && error.includes("without duplicates")).length, 1);
 });
 
+test("duplicate keys that differ only in internal whitespace are one key", () => {
+  // Questions, section headings and shot ids identify slots/sections/shots
+  // and render with whitespace collapsed, so a double space, tab or
+  // non-breaking space must not let the same entry in twice.
+  for (const pair of [
+    ["What is X?", "What  is X?"],
+    ["What is X?", "What\tis X?"],
+    ["What is X?", "What\u00a0is X?"],
+  ]) {
+    const errors = checkTemplate(researchTemplate(pair), "test", "proposed");
+    assert.equal(
+      errors.filter((error) => error.includes(".config.questions") && error.includes("without duplicates")).length,
+      1,
+      `expected duplicate question error for ${JSON.stringify(pair)}: ${JSON.stringify(errors)}`,
+    );
+  }
+  const sections = researchTemplate(["Only one question?"]);
+  sections.output_sections = ["Key Findings", "Key\tFindings", "Key\u00a0Findings"];
+  assert.equal(
+    checkTemplate(sections, "test", "proposed")
+      .filter((error) => error.includes("must not repeat a section heading")).length,
+    2,
+  );
+  const shot = (shot_id) => ({ shot_id, description: "Shot.", duration_seconds: null });
+  for (const pair of [["intro 1", "intro  1"], ["intro 1", "intro\u00a01"]]) {
+    const errors = checkTemplate(videoTemplate(pair.map(shot)), "test", "proposed");
+    assert.ok(
+      errors.some((error) => error.includes(".config.shots[1].shot_id") && error.includes("unique")),
+      `expected duplicate shot_id error for ${JSON.stringify(pair)}: ${JSON.stringify(errors)}`,
+    );
+  }
+  // Distinct entries that merely contain whitespace still pass.
+  assert.deepEqual(checkTemplate(researchTemplate(["What is X?", "What is Y?"]), "test", "proposed"), []);
+  assert.deepEqual(checkTemplate(videoTemplate([shot("intro 1"), shot("intro 2")]), "test", "proposed"), []);
+});
+
 test("sparse template lists are reported, not skipped", () => {
   const questions = researchTemplate(["Only one question?", ,]);
   assert.ok(checkTemplate(questions, "test", "proposed").some((error) => error.includes(".config.questions[1]")), "sparse question");
