@@ -612,13 +612,30 @@ export const publicRoom = z
       }
     }
   });
+// A launch identifier that renders as nothing (empty, whitespace,
+// zero-width, braille blank) is not an identifier: mint_public_key (on the
+// launch and its parameters), transaction_signature, verified_mint_address
+// and verified_receipt.mint_address are plain strings, so "" parsed as a
+// real mint or signature -- and blank values even satisfy the cross-field
+// equality checks below when they agree with each other. Absence is already
+// spelled by omission (mint_public_key) or null (transaction_signature,
+// verified_mint_address), so a present value must carry visible text under
+// the blank-rendering rule used elsewhere in the protocol schemas.
+const BLANK_RENDERING_LAUNCH_ID =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
+const visibleLaunchIdentifier = (field: string) =>
+  str.refine(
+    (value) =>
+      value.replace(BLANK_RENDERING_LAUNCH_ID, "").trim().length > 0,
+    { message: `launch.${field} must contain visible text when present` },
+  );
 export const launchParameters = z.object({
   name: str,
   symbol: str,
   description: str,
   metadata_uri: str,
   mode: z.literal("creation_only"),
-  mint_public_key: str.optional(),
+  mint_public_key: visibleLaunchIdentifier("parameters.mint_public_key").optional(),
 });
 export const launch = z.object({
   // A malformed quote-aware response must never fall back to the legacy DTO.
@@ -644,7 +661,7 @@ export const launch = z.object({
   parameters_hash: id,
   prepared_launch: z.unknown().optional(),
   parameters: launchParameters.optional(),
-  mint_public_key: str.optional(),
+  mint_public_key: visibleLaunchIdentifier("mint_public_key").optional(),
   signing: z
     .object({
       unsigned_message_base64: id,
@@ -670,15 +687,15 @@ export const launch = z.object({
     })
     .nullable()
     .optional(),
-  transaction_signature: str.nullable(),
-  verified_mint_address: str.nullable(),
+  transaction_signature: visibleLaunchIdentifier("transaction_signature").nullable(),
+  verified_mint_address: visibleLaunchIdentifier("verified_mint_address").nullable(),
   unavailable_reason: str.nullable().optional(),
   verified_receipt: z
     .object({
       slot: nonneg,
       network: str,
       creator_public_key: str,
-      mint_address: str,
+      mint_address: visibleLaunchIdentifier("verified_receipt.mint_address"),
       wallet_public_key: str,
       status: z.literal("finalized"),
     })
