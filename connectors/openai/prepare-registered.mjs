@@ -4,6 +4,12 @@ import { dirname, join, parse, resolve, relative, isAbsolute, sep } from "node:p
 import { fileURLToPath } from "node:url";
 
 const template = resolve(dirname(fileURLToPath(import.meta.url)), "spawn");
+// Only the platform separator splits a path into segments. On POSIX a
+// backslash is an ordinary filename character, so splitting on it would
+// invent `..` segments the OS never sees: `<template>/sub\..\..\evil` is a
+// single directory inside the template, not a path escaping it, and must
+// not canonicalize to somewhere outside.
+const SEGMENT_SEPARATOR = sep === "\\" ? /[\\/]+/ : /\/+/;
 export function registeredAppMapping(appId) {
   // OpenAI displays the registered app's technical ID with a `plugin_` prefix
   // (the browser URL shows `plugin_asdk_app_...`); the canonical ID stored in
@@ -33,7 +39,7 @@ async function canonicalPath(inputPath) {
   const parsedRoot = parse(raw).root;
   const queue = raw
     .slice(parsedRoot.length)
-    .split(/[\\/]+/)
+    .split(SEGMENT_SEPARATOR)
     .filter((segment) => segment.length > 0 && segment !== ".");
   let current = parsedRoot;
   let hops = 0;
@@ -62,7 +68,7 @@ async function canonicalPath(inputPath) {
       const targetRoot = parse(linkTarget).root;
       const targetSegments = linkTarget
         .slice(targetRoot.length)
-        .split(/[\\/]+/)
+        .split(SEGMENT_SEPARATOR)
         .filter((part) => part.length > 0 && part !== ".");
       if (targetRoot) {
         current = targetRoot;
