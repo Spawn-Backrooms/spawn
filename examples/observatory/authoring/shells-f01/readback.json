@@ -2,14 +2,24 @@
   "schema": "public-shell-reopen/1",
   "passed": true,
   "blender": "4.3.2",
-  "assembly_sha256": "6c7e70321d2ddf4e7fb9bc3829c6c3c4cfadf49f1e0831e6fe31d8846a4af23c",
-  "placements_sha256": "b490173e9e492b465def46e01b9491c263b7876a5adcec829d609dfaa183d25a",
+  "assembly_sha256": "5c6f575c0dafbad5d0d61f4394a015868861c29596688f2a30229abbe1379dc2",
+  "placements_sha256": "f4eba7f3358c0dac59b296876f830ac1772ffbc69baf79096819a97e3b4ba3e4",
   "registered_sites_verified": 111,
-  "original_sites_retained": 78,
-  "replaced_sites_verified": 33,
+  "original_sites_retained": 70,
+  "replaced_sites_verified": 41,
   "protected_GRAIN_components": 0,
-  "relative_libraries_verified": 143,
+  "relative_libraries_verified": 151,
   "replacements": {
+    "HALFROLL-11": {
+      "site": "F01-02-07",
+      "sill_error_m": 2.9802322387695312e-08,
+      "front_vector_error": 2.1696418193818683e-07,
+      "proxy_sha256": "be63e8801ca3fe716f7aa32996b8527075c8a418a441458019d929d76d4cc87d",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71992,
+      "bounds_error_m": 1.4901161193847656e-06
+    },
     "CROSSING-49": {
       "site": "F01-05-05",
       "sill_error_m": 8.529922399520072e-06,
@@ -49,6 +59,16 @@
       "evaluated_meshes": 1,
       "triangles": 71992,
       "bounds_error_m": 2.6226043701171875e-06
+    },
+    "GLOSS-47": {
+      "site": "F01-05-10",
+      "sill_error_m": 0.0,
+      "front_vector_error": 8.429369702178807e-08,
+      "proxy_sha256": "16a44e35d9f8efe2dc4dc7a5c84b0e481847f43c474cd9a6e26e7666d08bb162",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71991,
+      "bounds_error_m": 1.043081283569336e-07
     },
     "PINCH-52": {
       "site": "F01-07-01",
@@ -320,6 +340,56 @@
       "triangles": 71937,
       "bounds_error_m": 3.933906555175781e-06
     },
+    "GRAFT-98": {
+      "site": "F01-10-11",
+      "sill_error_m": 1.9073486328125e-06,
+      "front_vector_error": 1.744136200952474e-07,
+      "proxy_sha256": "40fd0cbd2aa4808bbb0d8ea0b379de4ca2783f6cc2bb996e976a74c69fa79dc5",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71872,
+      "bounds_error_m": 1.9073486328125e-06
+    },
+    "PARVALUE-94": {
+      "site": "F01-11-02",
+      "sill_error_m": 3.814697265625e-06,
+      "front_vector_error": 1.884864366154897e-07,
+      "proxy_sha256": "aeb80a92fd9204e1349156c078089107cbb7af0eb5389da43947e5d01562a7a8",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71769,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "VARIANT-89": {
+      "site": "F01-11-03",
+      "sill_error_m": 5.478441854990033e-06,
+      "front_vector_error": 8.429369702178807e-08,
+      "proxy_sha256": "88bcee9057ee6d46d468c7e149fc49fa7346785cc3a92bf0c10a2e35e7f6e316",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71985,
+      "bounds_error_m": 4.0531158447265625e-06
+    },
+    "BACKLABEL-84": {
+      "site": "F01-11-04",
+      "sill_error_m": 4.264961199760036e-06,
+      "front_vector_error": 1.6049041769309353e-07,
+      "proxy_sha256": "3e99fcd5ea693d5abc60ba6981a8fab07a5176c4506785f322825129745e758b",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71897,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "PARCEL-90": {
+      "site": "F01-11-07",
+      "sill_error_m": 5.478441854990033e-06,
+      "front_vector_error": 1.3328003749250113e-07,
+      "proxy_sha256": "ac8122dce6125dab0448e44750b41b325b31f14d1b4c5e62643797ce167ab1b0",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71944,
+      "bounds_error_m": 3.814697265625e-06
+    },
     "NAMEPLATE-87": {
       "site": "F01-11-09",
       "sill_error_m": 4.264961199760036e-06,
@@ -338,6 +408,16 @@
       "bearing_extensions": 0,
       "evaluated_meshes": 1,
       "triangles": 71987,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "SNAGLIST-86": {
+      "site": "F01-11-12",
+      "sill_error_m": 5.3947966093944364e-06,
+      "front_vector_error": 1.1920928955078125e-07,
+      "proxy_sha256": "a3dac86ba45c11d782aa58c6710034a0b3c0fb7ea03c913b167a44785b55e430",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71980,
       "bounds_error_m": 3.814697265625e-06
     }
   }
