@@ -19,7 +19,16 @@ const sameDecimal = (a: string, b: string) => {
   return normalize(a) === normalize(b);
 };
 export const model = z.object({
-  route_id: id,
+  // A route/pricing/schema name that renders as nothing (empty,
+  // whitespace, zero-width, braille blank, control-only) names nothing;
+  // null pricing_version stays the explicit "unknown".
+  route_id: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "model.route_id must contain visible text" },
+  ),
   provider: str,
   model: str,
   purpose: z.enum(["generation", "decision"]),
@@ -27,13 +36,25 @@ export const model = z.object({
   authorized: z.boolean().optional(),
   input_token_limit: nonneg,
   output_token_limit: nonneg,
-  pricing_version: str.nullable(),
+  pricing_version: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "model.pricing_version must contain visible text" },
+  ).nullable(),
   configured: z.boolean().optional(),
   available: z.boolean().optional(),
   unavailable_reason: str.nullable().optional(),
   input_micro_usd_per_token: decimal.nullable(),
   output_micro_usd_per_token: decimal.nullable(),
-  supported_output_schema: str.optional(),
+  supported_output_schema: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "model.supported_output_schema must contain visible text" },
+  ).optional(),
 }).refine(
   (value) =>
     value.available !== true ||
