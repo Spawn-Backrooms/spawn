@@ -415,12 +415,14 @@ def _duration_ms(probe: dict) -> int:
     scaled = seconds * 1000
     if not math.isfinite(scaled):
         raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
-    milliseconds = int(round(scaled))
-    # A nonzero sub-millisecond duration rounds to 0, which would reach
-    # video_bitrate_kbps and divide by zero before run_import's own check.
-    if milliseconds < 1:
+    # Ceil, never round down: callers compare this value against
+    # max_duration_ms, and rounding let a 60.0004s output pass a 60s cap
+    # as 60000ms (check_platform_info already compares the exact duration).
+    # A duration under half a millisecond is still refused, as before: it
+    # rounded to 0 and would reach video_bitrate_kbps' division by it.
+    if scaled < 0.5:
         raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
-    return milliseconds
+    return math.ceil(scaled)
 
 
 def _streams(probe: dict) -> tuple[dict | None, dict | None]:
