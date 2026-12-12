@@ -37,7 +37,7 @@ import {maps,W,H} from './layout.mjs';
     if(chamberPowered&&x===keyAt[0]&&y===keyAt[1]){n.hasKey=true;n.message='Key found. Go east.';}
     // Staying on spikes while they rise kills even if they have lowered
     // again by the end of a long wait: the interval crossed a cycle start.
-    if(hazard(r,x,y)&&(active(n.time)||(x===s.x&&y===s.y&&(active(s.time)||(n.time/4|0)>(s.time/4|0))))){n.phase=DEAD;n.message='Spikes! Retry.';}
+    if(hazard(r,x,y)&&(active(n.time)||(x===s.x&&y===s.y&&(active(s.time)||Math.floor(n.time/4)>Math.floor(s.time/4))))){n.phase=DEAD;n.message='Spikes! Retry.';}
     if(r===2&&x===exit[0]&&y===exit[1]&&n.hasKey){n.phase=WON;n.message='Signal restored!';}
     return n;
   }
