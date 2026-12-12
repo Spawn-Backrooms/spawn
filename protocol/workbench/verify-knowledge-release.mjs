@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { verifyOfflineKnowledgeRelease } from '../spawn-backend/src/backroom-privacy/knowledge-release-offline.ts';
+import { parseManifestJson } from '../../connectors/check-catalog.mjs';
 
 const usage = 'node verify-knowledge-release.mjs --rings <trusted-built-backrooms-dir> --release <receipt.json> --trust <receiver-policy.json>';
 // Accommodates a fully JSON-escaped 65,536-byte Rings manifest and its signatures.
@@ -21,7 +22,13 @@ async function readJson(path) {
       length += bytesRead;
     }
     if (length > maxJsonBytes) throw Error('input_too_large');
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, length)));
+    // Reject duplicate object keys at any depth, like every sibling
+    // checker (mods, backrooms, connector catalog, pilot package):
+    // JSON.parse keeps only the last duplicate, so a receipt or trust
+    // policy carrying two values for one field would be verified as the
+    // second while a reader that keeps the first sees a different
+    // receipt or a different receiver policy.
+    return parseManifestJson(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, length)));
   } finally {
     await file.close();
   }
