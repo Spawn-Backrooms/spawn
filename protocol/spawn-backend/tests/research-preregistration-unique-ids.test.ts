@@ -67,4 +67,27 @@ describe("schemas researchPreregistration uniqueness", () => {
     });
     expect(parsed.success).toBe(false);
   });
+
+  it("rejects an analysis unit that differs from the assignment unit", () => {
+    const plan = basePreregistration();
+    const parsed = researchPreregistration.safeParse({
+      ...plan,
+      assignment: { ...plan.assignment, analysis_unit: "room" as const },
+    });
+    expect(parsed.success).toBe(false);
+  });
+
+  it("rejects sharing interference declared at room level", () => {
+    const plan = basePreregistration();
+    const parsed = researchPreregistration.safeParse({
+      ...plan,
+      assignment: {
+        ...plan.assignment,
+        unit: "room" as const,
+        analysis_unit: "room" as const,
+        sharing_interference: true,
+      },
+    });
+    expect(parsed.success).toBe(false);
+  });
 });
