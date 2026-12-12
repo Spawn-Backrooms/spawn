@@ -39,6 +39,19 @@ describe("content workflow tag uniqueness", () => {
     ).toBe(false);
   });
 
+  it("rejects the same tag separated by a tab, without folding it onto the joined spelling", () => {
+    expect(
+      contentWorkflowSaveCommand.safeParse(
+        makeSave(["deep fried", "deep\tfried"]),
+      ).success,
+    ).toBe(false);
+    expect(
+      contentWorkflowSaveCommand.safeParse(
+        makeSave(["deep\tfried", "deepfried"]),
+      ).success,
+    ).toBe(true);
+  });
+
   it("rejects the same tag padded with an invisible character at either boundary", () => {
     expect(
       contentWorkflowSaveCommand.safeParse(makeSave(["hero", "hero \u200b"]))

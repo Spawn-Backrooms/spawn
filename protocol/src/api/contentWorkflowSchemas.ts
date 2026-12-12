@@ -164,7 +164,11 @@ const visibleText = (max: number) =>
 const workflowTagKey = (tag: string): string =>
   tag
     .normalize("NFC")
-    // Control characters render as nothing (or as a replacement glyph)
+    // Whitespace controls separate words, so they become a space before
+    // the strip below: stripping them first would key "deep\tfried" as
+    // "deepfried" instead of "deep fried".
+    .replace(/[\t\n\v\f\r\u0085]/gu, " ")
+    // Remaining control characters render as nothing (or as a replacement glyph)
     // inside a label, so they are stripped like the invisible format
     // characters; trimming happens after stripping and collapsing, so
     // "hero \u200b" and "\u200b hero" key the same as "hero".
