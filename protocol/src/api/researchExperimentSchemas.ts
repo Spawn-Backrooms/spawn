@@ -411,6 +411,25 @@ const analysis = z.object({
     }
     represented.add(excluded.attempt_id);
   }
+  // An uncertainty interval is the range the estimate is reported
+  // with: the domain validator refuses an interval whose estimate is
+  // missing or outside it (RESEARCH_UNCERTAINTY_INTERVAL), so the
+  // schema alone must not accept a point estimate its own interval
+  // excludes either. Tag the issue with the domain code so the record
+  // parse boundary keeps that specific refusal.
+  if (
+    analysis.uncertainty.kind === "interval" &&
+    (analysis.estimate === null ||
+      analysis.estimate < analysis.uncertainty.lower ||
+      analysis.estimate > analysis.uncertainty.upper)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["estimate"],
+      message: "estimate must lie within the uncertainty interval",
+      params: { researchCode: "RESEARCH_UNCERTAINTY_INTERVAL" },
+    });
+  }
 });
 
 export const researchExperimentRecord = z.object({
