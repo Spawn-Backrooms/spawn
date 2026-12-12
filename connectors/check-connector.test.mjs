@@ -486,6 +486,18 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
       `example-agent mcp add --callback-port 9999 spawn ${SPAWN_MCP_ENDPOINT}`,
       /setup_command_callback_port_mismatch/,
     ],
+    [
+      `example-agent mcp add --callback-port "9999" spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_callback_port_mismatch/,
+    ],
+    [
+      `example-agent mcp add --callback-port='9999' spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_callback_port_mismatch/,
+    ],
+    [
+      `example-agent mcp add --callback-port 27950junk spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_callback_port_mismatch/,
+    ],
   ]) {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES),
@@ -498,6 +510,8 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
   for (const setupCommand of [
     `example-agent mcp add --client-id example-agent --callback-port 27950 spawn ${SPAWN_MCP_ENDPOINT}`,
     `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT} --oauth-client-id=example-agent`,
+    `example-agent mcp add --callback-port "27950" spawn ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add --callback-port='27950' spawn ${SPAWN_MCP_ENDPOINT}`,
   ]) {
     assert.equal(
       validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES).host_id,

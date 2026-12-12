@@ -450,8 +450,14 @@ export function validateConnectorManifest(manifest, allowedScopes) {
         throw new Error('setup_command_client_id_mismatch');
       }
     }
-    for (const match of setupCommand.matchAll(/--callback-port(?:=|\s+)(\d+)/g)) {
-      if (!loopbackPorts.has(Number(match[1]))) {
+    for (const match of setupCommand.matchAll(
+      /--callback-port(?:=|\s+)("[^"]*"|'[^']*'|\S+)/g,
+    )) {
+      // The shell strips quotes, so a quoted port is still the port the
+      // host will use; require the whole value to be that port, not a
+      // digit prefix of some other argument.
+      const port = match[1].replace(/^['"]|['"]$/g, '');
+      if (!/^\d+$/.test(port) || !loopbackPorts.has(Number(port))) {
         throw new Error('setup_command_callback_port_mismatch');
       }
     }
