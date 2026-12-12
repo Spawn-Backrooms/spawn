@@ -36,11 +36,12 @@ An installation with only public CLI output still lacks the independent wallet/s
 From the repository root with Node 24 and tar, obtain either pinned package archive and run the fixture. The check accepts only the 1.4.0 and 1.5.0 archives whose SHA-512 digests match their pinned npm registry metadata. It rejects other archives before reading or evaluating package code. It then runs the published create and list handlers and JSON formatter from the matching source map. All session, challenge, and provider calls use fixtures. It supplies two records with identical public fields and different provider identities and references and checks the actual JSON in both cases.
 
 ```sh
-npm pack @circle-fin/cli@1.4.0 --ignore-scripts --pack-destination /tmp
-node --experimental-vm-modules protocol/verification/circle-enrollment-cli-evidence.mjs /tmp/circle-fin-cli-1.4.0.tgz
+circle_out=$(mktemp -d)
+npm pack @circle-fin/cli@1.4.0 --ignore-scripts --pack-destination "$circle_out"
+node --experimental-vm-modules protocol/verification/circle-enrollment-cli-evidence.mjs "$circle_out/circle-fin-cli-1.4.0.tgz"
 
-npm pack @circle-fin/cli@1.5.0 --ignore-scripts --pack-destination /tmp
-node --experimental-vm-modules protocol/verification/circle-enrollment-cli-evidence.mjs /tmp/circle-fin-cli-1.5.0.tgz
+npm pack @circle-fin/cli@1.5.0 --ignore-scripts --pack-destination "$circle_out"
+node --experimental-vm-modules protocol/verification/circle-enrollment-cli-evidence.mjs "$circle_out/circle-fin-cli-1.5.0.tgz"
 ```
 
 Each invocation reports the version identified by the archive's digest:
