@@ -336,6 +336,16 @@ export class SocialJournal implements SocialJournalPort {
       JSON.stringify(observation),
       hash(observation),
     );
+    // The scope fence above updates zero rows when a stored row for this
+    // review belongs to another scope. That must fail closed: returning a
+    // revision that was never persisted would make observe() silently
+    // drop every later publisher state for this review.
+    const saved = this.observation(scope, reviewId);
+    if (!saved || hash(saved) !== hash(observation))
+      throw new SocialJournalError(
+        "SOCIAL_OBSERVATION_INTEGRITY_FAILED",
+        503,
+      );
   }
   /** Existing outbound post calls receive a durable observation revision first.
    * A lost response or an older GET cannot turn a newer retry into terminal. */
