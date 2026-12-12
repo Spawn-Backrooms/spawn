@@ -11,14 +11,14 @@ export const model = z.object({
   provider: str.refine(
     (value) =>
       value
-        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu, "")
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
         .trim().length > 0,
     { message: "model.provider must contain visible text" },
   ),
   model: str.refine(
     (value) =>
       value
-        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu, "")
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
         .trim().length > 0,
     { message: "model.model must contain visible text" },
   ),
