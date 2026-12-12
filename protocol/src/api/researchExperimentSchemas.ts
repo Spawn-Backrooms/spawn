@@ -29,7 +29,26 @@ export const RESEARCH_EVIDENCE_CLASSES = [
 ] as const;
 
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/);
-const text = z.string().trim().min(1).max(2_000);
+// Chars that render as nothing but are not whitespace, so trim() does not
+// strip them: Default_Ignorable_Code_Point covers the Hangul fillers
+// (U+115F/U+1160/U+3164/U+FFA0) and the joiners (U+200C/U+200D); U+2800
+// (Braille blank) is not in that property and is listed explicitly.
+// \p{White_Space} is also stripped in this validation-only check because
+// JavaScript trim() does not remove U+0085 (NEXT LINE).
+// U+11FF is NOT stripped: it is HANGUL JONGSEONG SSANGNIEUN, a real
+// trailing consonant that renders visibly in isolation.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
+const visibleText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .refine(
+      (v) => v.replace(BLANK_RENDERING, "").trim().length > 0,
+      "Must contain visible text",
+    );
+const text = visibleText(2_000);
 const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/);
 const integer = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const amount = z.string().regex(/^(0|[1-9][0-9]{0,59})$/);
@@ -37,7 +56,7 @@ const timestamp = z.iso.datetime();
 export const researchArtifactReference = z.object({
   ref: id,
   sha256: digest,
-  version: z.string().trim().min(1).max(200),
+  version: visibleText(200),
 }).strict();
 
 const revision = z.discriminatedUnion("status", [
@@ -46,8 +65,8 @@ const revision = z.discriminatedUnion("status", [
 ]);
 const component = z.object({
   id,
-  provider: z.string().trim().min(1).max(200),
-  name: z.string().trim().min(1).max(200),
+  provider: visibleText(200),
+  name: visibleText(200),
   revision,
   configuration_sha256: digest,
 }).strict();
@@ -63,7 +82,7 @@ const endpoint = z.object({
   claim: z.enum(RESEARCH_CLAIMS),
   role: z.enum(["primary", "secondary"]),
   metric: text,
-  unit: z.string().trim().min(1).max(100),
+  unit: visibleText(100),
   direction: z.enum(["higher_is_better", "lower_is_better"]),
   control_condition_id: id,
   treatment_condition_id: id,
