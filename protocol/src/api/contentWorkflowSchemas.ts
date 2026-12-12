@@ -367,7 +367,10 @@ export type ComfyGraphInspection = z.infer<typeof comfyGraphInspection>;
 export const contentWorkflowCatalog = z
   .object({
     catalog_version: z.literal("content-workflows-v1"),
-    checked_at: z.string(),
+    // The shipped catalog carries an ISO date; fixtures also use a full
+    // ISO datetime. Anything else (blank, free text, an impossible
+    // calendar date) is not a freshness stamp a reader can trust.
+    checked_at: z.union([z.iso.date(), z.iso.datetime()]),
     native_presets: z.array(z.string().trim().min(1).max(80)).max(6),
     providers: z
       .array(
