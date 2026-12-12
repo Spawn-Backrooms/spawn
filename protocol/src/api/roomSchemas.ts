@@ -664,6 +664,16 @@ export const workflow = z.object({
         message: "failed workflow steps must include a visible error_code",
       });
     }
+    // The mirror of the failed-step rule above: a succeeded step
+    // carrying an error_code renders as a success with a failure
+    // attached, so a reader cannot tell which outcome to trust.
+    if (step.state === "succeeded" && step.error_code !== null) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["steps", i, "error_code"],
+        message: "succeeded workflow steps must not include an error_code",
+      });
+    }
   }
 });
 export const association = z
