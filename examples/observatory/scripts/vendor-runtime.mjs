@@ -11,6 +11,7 @@ const installed = JSON.parse(await fs.readFile(path.join(threeRoot, 'package.jso
 if (installed.version !== '0.180.0') throw new Error('Expected the pinned Three.js 0.180.0 package. Run npm ci --ignore-scripts.');
 const files = {
   'three.module.js': 'build/three.module.js',
+  'three.webgpu.min.js': 'build/three.webgpu.min.js',
   'three.core.js': 'build/three.core.js',
   'OrbitControls.js': 'examples/jsm/controls/OrbitControls.js',
   'GLTFLoader.js': 'examples/jsm/loaders/GLTFLoader.js',
@@ -23,7 +24,7 @@ const expected = new Map();
 for (const [destination, source] of Object.entries(files)) {
   let content = await fs.readFile(path.join(threeRoot, source), 'utf8');
   if (destination.endsWith('.js')) {
-    content = content.replaceAll("from 'three'", "from './three.module.js'")
+    content = content.replaceAll('./three.core.min.js', './three.core.js').replaceAll("from 'three'", "from './three.module.js'")
       .replaceAll("from '../utils/BufferGeometryUtils.js'", "from './BufferGeometryUtils.js'");
   }
   expected.set(destination, Buffer.from(content));
