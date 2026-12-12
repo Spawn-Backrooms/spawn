@@ -414,6 +414,7 @@ function png(bytes: Uint8Array): Measurement {
   let color = 0;
   let depth = 0;
   let palette = false;
+  const hdrExif = new Set<string>();
   let imageData = 0;
   let dataStarted = false;
   let dataEnded = false;
@@ -473,6 +474,46 @@ function png(bytes: Uint8Array): Measurement {
             (color !== 3 || length / 3 <= 2 ** depth),
         );
         palette = true;
+      } else if (["cICP", "mDCV", "cLLI", "eXIf"].includes(type)) {
+        // PNG third-edition HDR/EXIF ancillary chunks: each appears at most
+        // once, cICP/mDCV/cLLI precede PLTE and IDAT, and eXIf precedes
+        // IDAT. Their payloads have fixed shapes (cICP 4 bytes with matrix
+        // coefficients 0 for RGB and a 0/1 range flag, mDCV 24 bytes with
+        // chromaticities stored x50000, cLLI 8 bytes, eXIf a TIFF header),
+        // so duplicated, misplaced or truncated metadata must not measure
+        // as a valid PNG.
+        requireValue(!hdrExif.has(type) && !dataStarted);
+        hdrExif.add(type);
+        if (type === "eXIf") {
+          requireValue(length >= 8);
+          const little = bytes[start] === 0x49 && bytes[start + 1] === 0x49;
+          const big = bytes[start] === 0x4d && bytes[start + 1] === 0x4d;
+          requireValue(little || big);
+          const ifd = little
+            ? view.getUint32(start + 4, true)
+            : view.getUint32(start + 4);
+          requireValue(
+            (little
+              ? bytes[start + 2] === 42 && bytes[start + 3] === 0
+              : bytes[start + 2] === 0 && bytes[start + 3] === 42) &&
+              ifd >= 8 &&
+              ifd < length,
+          );
+        } else {
+          requireValue(!palette);
+          if (type === "cICP")
+            requireValue(
+              length === 4 && bytes[start + 2] === 0 && bytes[start + 3] <= 1,
+            );
+          else if (type === "cLLI") requireValue(length === 8);
+          else
+            requireValue(
+              length === 24 &&
+                Array.from({ length: 8 }, (_, i) =>
+                  view.getUint16(start + 2 * i),
+                ).every((value) => value <= 50000),
+            );
+        }
       } else if (type === "IDAT") {
         requireValue(!dataEnded && (color !== 3 || palette));
         dataStarted = true;
