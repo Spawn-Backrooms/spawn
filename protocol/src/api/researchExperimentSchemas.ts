@@ -319,6 +319,24 @@ const attempt = z.object({
       params: { researchCode: "RESEARCH_ATTEMPT_TIME_ORDER" },
     });
   }
+  // One measurement per endpoint: the domain validator requires the
+  // measurements to cover each endpoint exactly once
+  // (RESEARCH_MEASUREMENT_COVERAGE), but the schema alone accepted a
+  // second measurement for one endpoint, which readers using find()
+  // silently drop in favour of the first. Tag the issue with the domain
+  // code so the record parse boundary keeps that specific refusal.
+  const seen = new Set<string>();
+  for (const [i, measurement] of attempt.measurements.entries()) {
+    if (seen.has(measurement.endpoint_id)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["measurements", i, "endpoint_id"],
+        message: "Duplicate endpoint_id in measurements",
+        params: { researchDuplicateCode: "RESEARCH_MEASUREMENT_COVERAGE" },
+      });
+    }
+    seen.add(measurement.endpoint_id);
+  }
 });
 
 const money = z.discriminatedUnion("kind", [
@@ -359,7 +377,41 @@ const analysis = z.object({
   excluded_attempts: z.array(z.object({ attempt_id: id, reason: text }).strict()).max(RESEARCH_EXPERIMENT_LIMITS.attempts),
   evidence: researchArtifactReference.nullable(),
   interpretation: text,
-}).strict();
+}).strict().superRefine((analysis, ctx) => {
+  // Each attempt is represented exactly once: the domain validator
+  // requires included + excluded to cover every attempt once
+  // (RESEARCH_ANALYSIS_DROPPED_ATTEMPT), but the schema alone accepted an
+  // attempt counted twice, or both included and excluded, in one
+  // analysis. Tag the issues with the domain code so the record parse
+  // boundary keeps that specific refusal.
+  const represented = new Set<string>();
+  for (const [i, attemptId] of analysis.included_attempt_ids.entries()) {
+    if (represented.has(attemptId)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["included_attempt_ids", i],
+        message: "Attempt represented more than once in analysis",
+        params: {
+          researchDuplicateCode: "RESEARCH_ANALYSIS_DROPPED_ATTEMPT",
+        },
+      });
+    }
+    represented.add(attemptId);
+  }
+  for (const [i, excluded] of analysis.excluded_attempts.entries()) {
+    if (represented.has(excluded.attempt_id)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["excluded_attempts", i, "attempt_id"],
+        message: "Attempt represented more than once in analysis",
+        params: {
+          researchDuplicateCode: "RESEARCH_ANALYSIS_DROPPED_ATTEMPT",
+        },
+      });
+    }
+    represented.add(excluded.attempt_id);
+  }
+});
 
 export const researchExperimentRecord = z.object({
   schema_version: z.literal("spawn.research-experiment.v1"),
