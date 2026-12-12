@@ -569,6 +569,10 @@ function webp(bytes: Uint8Array): Measurement {
   let count = 0;
   let canvas: { width: number; height: number } | undefined;
   let frame: { width: number; height: number } | undefined;
+  let featureFlags = 0;
+  let lossless = false;
+  let losslessAlpha = false;
+  const extended = new Set<string>();
   while (offset < bytes.length) {
     requireValue(++count <= 4096 && offset + 8 <= bytes.length);
     const type = ascii(bytes, offset, 4);
@@ -595,6 +599,7 @@ function webp(bytes: Uint8Array): Measurement {
           bytes[start + 2] === 0 &&
           bytes[start + 3] === 0,
       );
+      featureFlags = bytes[start];
       const u24 = (at: number) =>
         bytes[at] | (bytes[at + 1] << 8) | (bytes[at + 2] << 16);
       canvas = imageDimensions(u24(start + 4) + 1, u24(start + 7) + 1);
@@ -619,10 +624,20 @@ function webp(bytes: Uint8Array): Measurement {
       requireValue(!frame && length > 5 && bytes[start] === 0x2f);
       const bits = view.getUint32(start + 1, true);
       requireValue(bits >>> 29 === 0);
+      lossless = true;
+      losslessAlpha = ((bits >>> 28) & 1) === 1;
       frame = imageDimensions(
         (bits & 0x3fff) + 1,
         ((bits >>> 14) & 0x3fff) + 1,
       );
+    } else if (["ICCP", "ALPH", "EXIF", "XMP "].includes(type)) {
+      // Extended chunks sit in a fixed order around the frame chunk: the
+      // colour profile and the alpha bitstream before it, the metadata
+      // after it. Each may appear at most once.
+      requireValue(
+        (type === "ICCP" || type === "ALPH") === !frame && !extended.has(type),
+      );
+      extended.add(type);
     }
     offset = end + (length & 1);
   }
@@ -630,6 +645,26 @@ function webp(bytes: Uint8Array): Measurement {
   requireValue(
     !canvas || (canvas.width === frame.width && canvas.height === frame.height),
   );
+  if (canvas) {
+    // The VP8X feature flags are the file's own index of its extended
+    // chunks (WebP extended format): a flag with no chunk, or a chunk no
+    // flag names, is a file decoders and metadata readers read two ways.
+    // Alpha is the sharp case: a lossy frame carries it in an ALPH chunk,
+    // a lossless frame in its own bitstream, never both.
+    requireValue(((featureFlags & 0x20) !== 0) === extended.has("ICCP"));
+    requireValue(((featureFlags & 0x08) !== 0) === extended.has("EXIF"));
+    requireValue(((featureFlags & 0x04) !== 0) === extended.has("XMP "));
+    requireValue(
+      lossless
+        ? !extended.has("ALPH") &&
+            ((featureFlags & 0x10) !== 0) === losslessAlpha
+        : ((featureFlags & 0x10) !== 0) === extended.has("ALPH"),
+    );
+  } else {
+    // Without a VP8X chunk this is the simple format, which holds the
+    // frame chunk alone; extended chunks have no flags to declare them.
+    requireValue(extended.size === 0);
+  }
   return { mime_type: "image/webp", ...frame };
 }
 
