@@ -124,7 +124,6 @@ export const config = z.discriminatedUnion("kind", [
             message: "Question must be at most 2048 bytes",
           }),
         
-      )
       // No .min()/.max() here either: empty research drafts stay valid
       // and retained rooms with more than 16 questions must still decode
       // (CONTRIBUTING.md, #19). New writes and backrooms/check.mjs
