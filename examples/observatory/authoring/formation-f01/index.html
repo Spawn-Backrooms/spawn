@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" data-edition="public">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#15261f">
+<title>Formation geometry · SPAWN Observatory</title>
+<link rel="stylesheet" href="atlas/formation.css">
+<script defer src="atlas/formation-data.js"></script><script defer src="atlas/formation.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to formation</a>
+<header><div class="wrap top"><a href="#world" class="brand" aria-label="SPAWN Observatory overview"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SPAWN</b><span class="brand-sub">Observatory</span></a>
+<nav aria-label="Review sections"><a href="#world">World</a><a href="#campuses">Campuses</a><a href="#rooms">Rooms</a><a href="#handoff">Handoff</a></nav></div></header>
+<main id="main">
+<section id="world" class="wrap section world-section" aria-labelledby="title"><div class="intro"><div><div class="eyebrow" id="revision">Observatory · Formation</div><h1 id="title">Campus formation</h1><p>Inspect 111 room sites in the public Blender model. The markers show projected campus centers.</p></div><div class="headline-stats"><div><strong>11</strong><span>Campuses</span></div><div><strong>111</strong><span>Room sites</span></div></div></div>
+<div class="world-layout"><figure class="world-figure"><div class="figure-bar"><h2>World geometry</h2><div id="view-tabs" class="image-tabs" aria-label="World camera"></div></div><div class="img-map" id="world-map"></div><figcaption class="figure-foot"><div class="mode-label"><span class="lit-dot"></span><a id="world-caption" title="Open camera and projection record"></a></div><button type="button" id="labels" aria-pressed="true">Hide campus labels</button><a id="world-full">Full render ↗</a></figcaption></figure>
+<aside class="campus-sidebar" aria-labelledby="campus-key"><div class="aside-title"><h2 id="campus-key">Campus key</h2><span>Rooms</span></div><div id="campus-key-list"></div></aside></div>
+<div class="map-downloads" id="world-drawings"></div></section>
+<section id="campuses" class="wrap section" aria-labelledby="campus-title"><div class="section-heading"><div><div class="eyebrow">Campus scale</div><h2 id="campus-title">Campus views</h2></div><p>Select a campus to locate its room sites and entrances in the geometry model.</p></div><div class="campus-grid" id="campus-grid"></div></section>
+<section id="rooms" class="wrap section" aria-labelledby="room-title"><div class="section-heading"><div><div class="eyebrow">Room scale</div><h2 id="room-title">Room index</h2></div><p>Search by room ID, site ID or campus.</p></div>
+<form id="filter-form" role="search"><div class="search-field"><label for="query">Search rooms</label><input id="query" type="search" placeholder="Room, site or campus" autocomplete="off"></div><div class="campus-field"><label for="campus-filter">Campus</label><select id="campus-filter"><option value="">All campuses</option></select></div><button id="clear" type="button">Clear</button></form><div class="list-head"><h3 id="room-total" aria-live="polite"></h3></div><div class="room-grid" id="room-list"></div><p id="room-empty" hidden>No matching rooms. Clear the filters to see the roster.</p><button class="more" id="room-more" type="button"></button><div class="entry-review" id="entrance-review"><div><h3>Entrances under review</h3><p>Four sites have approach or threshold limitations. Two entrance locations are inferred.</p></div><div class="exception-grid" id="exception-grid"></div></div></section>
+<section id="handoff" class="handoff"><div class="wrap"><div class="section-heading"><div><div class="eyebrow">Production files</div><h2>Geometry handoff</h2></div><p id="disposition"></p></div><div class="handoff-grid"><div><h3>Review &amp; coordination</h3><div id="team-links"></div></div><div><h3 id="file-section-title">Blender &amp; site data</h3><div id="tech-links"></div><p class="edition-note" id="edition-note"></p></div><div><h3>Geometry checks</h3><div id="check-links"></div></div><div><h3>Issue owners <small>GitHub ↗</small></h3><div id="issue-links"></div></div></div></div></section>
+</main>
+<footer class="wrap"><span>SPAWN Observatory</span><a href="#world">Back to world ↑</a></footer>
+<dialog id="detail" aria-labelledby="detail-title"><div class="dialog-head"><button id="modal-back" type="button">← World</button><button type="button" id="modal-close" aria-label="Close detail">Close <span aria-hidden="true">×</span></button></div><div class="detail-body" id="detail-body"></div></dialog>
+<noscript>Enable JavaScript to explore the local room and campus index. <a href="layout/sites.csv">Open the room coordinates.</a></noscript>
+</body></html>

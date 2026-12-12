@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="838" viewBox="0 0 1280 838" role="img" aria-labelledby="title description"><title id="title">CHALKMARK-65 · measured shell sections</title><desc id="description">A horizontal cut and a longitudinal cut through the actual installed shell, drawn at the same scale. Full exterior depth 5.18 metres.</desc>
+<style>text{font-family:Arial,Helvetica,sans-serif;fill:#e7eee8}.mono{font-family:monospace}.label{font-weight:600;letter-spacing:1.7px}.title{font-weight:650}</style>
+<rect x="0.00" y="0.00" width="1280.00" height="838.00" fill="#101a17"/>
+<text x="38.00" y="39.00" font-size="14" class="label" text-anchor="start" style="fill:#65efac">SPAWN  /  OBSERVATORY</text>
+<text x="38.00" y="99.00" font-size="46" class="title" text-anchor="start">CHALKMARK-65</text>
+<text x="1243.00" y="46.00" font-size="19" class="mono" text-anchor="end" style="fill:#c7d9d1">F01-08-08</text>
+<text x="1243.00" y="75.00" font-size="17" class="" text-anchor="end" style="fill:#95a9a1">Travel &amp; places</text>
+<path d="M36.00 122.00L1244.00 122.00" fill="none" stroke="#33473e" stroke-width="1"/>
+<rect x="36.00" y="145.00" width="588.00" height="429.00" fill="#15221f"/>
+<text x="57.00" y="180.00" font-size="24" class="title" text-anchor="start">Horizontal section</text>
+<text x="57.00" y="205.00" font-size="14" class="" text-anchor="start" style="fill:#95a9a1">1.84 m above the lowest mesh edge</text>
+<rect x="159.68" y="236.00" width="342.63" height="280.00" fill="none" stroke="#465a50" stroke-dasharray="2 5"/>
+<path d="M183.67,505.79L183.10,506.53L182.62,506.62L175.65,506.73L175.12,506.51L174.64,506.47L174.06,505.77L174.06,500.42L173.79,500.14L172.68,500.18L172.32,499.87L172.29,499.23L172.08,499.05L164.79,499.09L162.92,498.93L162.71,498.61L162.55,497.88L162.47,487.40L162.98,486.88L169.53,486.14L169.98,486.02L170.13,485.77L169.79,483.08L169.62,474.58L169.53,474.46L166.23,474.41L165.83,474.26L164.83,473.13L164.78,461.87L165.43,461.38L171.67,461.68L172.31,461.70L172.40,461.53L172.48,437.91L172.33,411.82L172.50,378.36L172.40,342.48L172.50,302.11L172.49,285.43L172.41,285.12L172.26,285.03L164.58,285.04L164.19,284.91L163.92,284.45L163.87,284.07L163.88,275.29L163.98,273.77L165.09,272.89L170.07,272.91L170.40,272.66L169.91,268.37L169.90,264.33L170.29,261.13L169.96,260.95L163.27,260.51L162.69,260.23L162.46,259.87L162.42,249.57L162.49,249.24L162.80,248.81L163.38,248.21L163.56,248.17L172.70,248.09L173.07,245.29L173.34,244.93L173.96,244.86L174.15,244.66L174.17,239.20L175.22,238.32L181.95,238.28L183.14,238.41L183.74,239.92L183.68,244.51L184.03,244.69L215.76,244.88L248.18,244.81L248.64,244.96L251.95,244.78L273.99,244.66L288.26,245.02L306.96,244.69L326.14,244.93L338.19,244.67L360.73,245.02L371.99,244.75L412.28,244.88L441.04,244.70L467.74,244.81L482.76,244.67L483.02,244.47L483.13,238.65L483.87,237.66L484.62,237.45L494.23,237.57L495.05,238.51L495.11,238.79L495.01,249.32L494.19,250.27L490.11,250.56L489.86,250.82L489.83,375.27L489.69,398.75L489.81,406.08L489.84,439.87L489.77,479.15L489.92,497.06L493.97,497.43L494.92,498.21L495.07,498.55L495.14,509.23L494.39,510.02L493.70,510.22L484.11,510.24L483.65,509.81L483.08,509.02L483.01,504.52L482.76,504.13L482.44,504.14M183.67,505.66L183.67,504.04M183.67,499.15L183.65,498.37L183.67,498.36M204.30,499.15L204.40,505.40L204.67,506.05L204.95,506.22L205.82,506.35L208.80,506.28L209.46,505.49L209.54,503.87L209.82,503.83L210.44,504.13L211.08,504.12M287.83,501.45L288.10,501.74L288.71,501.83L288.50,502.51L288.51,503.85L288.60,503.98L289.81,504.08L290.21,503.74L289.96,501.84L290.23,501.76L290.59,501.45L290.58,500.11M287.83,501.02L287.84,500.23L287.84,500.18M397.04,499.97L397.04,501.52L397.64,501.83L397.47,502.36L397.38,503.76L397.83,504.08L398.68,504.09L399.09,503.85L398.98,502.43L398.81,501.94L398.90,501.81L399.46,501.75L399.63,501.60L399.67,499.95" fill="none" fill-rule="evenodd" stroke="#c1cfc2" stroke-width="1.05" stroke-linejoin="round"/>
+<path d="M183.67,505.79L183.67,505.78L183.67,505.66M183.67,504.04L183.67,499.15M183.67,498.36L184.88,497.35L187.27,497.01L200.45,497.04L202.60,497.36L203.30,498.05L204.23,498.15" fill="none" fill-rule="evenodd" stroke="#c1cfc2" stroke-width="1.05" stroke-linejoin="round"/>
+<path d="M211.08,505.23L226.35,506.32L269.03,506.22L287.83,505.78M211.08,504.53L226.35,505.62L269.03,505.52L287.83,505.08M290.91,505.70L311.71,505.21L354.40,504.91L396.44,505.55M290.91,505.00L311.71,504.51L354.40,504.21L396.44,504.85M399.87,505.55L439.76,505.35L482.44,505.57M399.87,504.85L439.76,504.65L482.44,504.87" fill="none" fill-rule="evenodd" stroke="#c1cfc2" stroke-width="1.05" stroke-linejoin="round"/>
+<path d="M211.08,506.07L211.08,503.58L211.08,499.60M287.83,506.62L287.83,502.64L287.83,500.15M290.91,506.54L290.91,504.05L290.91,500.07M396.44,506.39L396.44,502.42L396.44,499.93M399.87,506.39L399.87,503.90L399.87,499.92M482.44,506.41L482.44,502.44L482.44,499.95" fill="none" fill-rule="evenodd" stroke="#c1cfc2" stroke-width="1.05" stroke-linejoin="round"/>
+<path d="M336.14,409.60L336.14,356.40L349.50,356.40L349.50,409.60Z" fill="#395346" fill-rule="evenodd" stroke="#c1cfc2" stroke-width="1.05" stroke-linejoin="round"/>
+<path d="M183.67,497.68L183.67,260.36L482.44,260.36L482.44,499.97M204.23,499.14L209.94,499.55L211.08,499.63M287.83,500.18L288.79,500.15L290.91,500.10M396.44,499.95L399.87,499.95" fill="none" fill-rule="evenodd" stroke="#c1cfc2" stroke-width="1.05" stroke-linejoin="round"/>
+<path d="M183.67,494.58L183.67,492.90L204.23,492.90L204.23,494.58Z" fill="#395346" fill-rule="evenodd" stroke="#c1cfc2" stroke-width="1.05" stroke-linejoin="round"/>
+<path d="M365.26 231.00L365.26 521.00" fill="none" stroke="#a1bbb3" stroke-width="0.85" stroke-dasharray="6 5"/>
+<text x="508.32" y="514.00" font-size="12" class="mono" text-anchor="start" style="fill:#95a9a1">F</text>
+<text x="508.32" y="246.00" font-size="12" class="mono" text-anchor="start" style="fill:#95a9a1">R</text>
+<path d="M365.26 503.02L365.26 261.70" fill="none" stroke="#65efac" stroke-width="2.7"/>
+<path d="M361.26 503.02L369.26 503.02" fill="none" stroke="#65efac" stroke-width="1.3"/>
+<path d="M361.26 261.70L369.26 261.70" fill="none" stroke="#65efac" stroke-width="1.3"/>
+<path d="M159.68 548.00L502.32 548.00" fill="none" stroke="#95a9a1" stroke-width="1"/>
+<path d="M159.68 544.00L159.68 552.00" fill="none" stroke="#95a9a1" stroke-width="1"/>
+<path d="M502.32 544.00L502.32 552.00" fill="none" stroke="#95a9a1" stroke-width="1"/>
+<text x="331.00" y="566.00" font-size="13" class="mono" text-anchor="middle" style="fill:#c7d9d1">Full width  6.34 m</text>
+<rect x="656.00" y="145.00" width="588.00" height="429.00" fill="#15221f"/>
+<text x="677.00" y="180.00" font-size="24" class="title" text-anchor="start">Longitudinal section</text>
+<text x="677.00" y="205.00" font-size="14" class="" text-anchor="start" style="fill:#95a9a1">At 60% of the width from the front-left edge</text>
+<rect x="809.00" y="283.78" width="280.00" height="184.44" fill="none" stroke="#465a50" stroke-dasharray="2 5"/>
+<path d="M817.76,321.04L817.02,320.98L816.30,320.64L815.44,319.52L815.60,311.05L816.36,309.90L816.69,309.68L817.20,308.84L821.34,309.04L823.33,309.70L823.83,308.03L824.29,307.71L830.59,307.88L830.99,306.80L831.15,305.98L831.70,305.69L834.03,305.70L834.93,306.17L835.70,306.25L835.85,306.58L836.46,306.92L835.72,307.40L835.75,307.69L835.62,307.81L838.31,308.51L838.38,307.67L838.16,307.35L836.75,305.88L835.28,304.78L834.80,304.19L834.65,303.74L834.63,302.18L836.64,300.35L837.11,300.17L841.18,300.17L841.76,300.31L846.60,300.36L863.94,300.07L862.54,298.01L862.46,297.17L862.61,294.84L863.46,294.11L865.91,293.98L884.29,294.08L885.13,294.92L885.25,295.28L884.85,300.78L884.96,300.99L888.28,300.17L890.79,300.12L891.11,300.13L891.22,300.25L893.37,300.36L893.51,300.26L893.51,300.41L897.84,300.75L915.18,300.45L922.58,300.46L938.05,300.92L964.17,300.83L982.23,300.32L1005.18,300.77L1007.94,300.61L1009.76,300.16L1010.86,300.09L1014.21,300.20L1017.36,301.06L1017.51,300.69L1017.09,295.17L1018.16,294.08L1026.28,293.96L1038.73,294.05L1039.51,294.60L1039.87,295.01L1039.90,295.56L1039.87,298.60L1038.95,299.65L1039.02,300.13L1046.82,300.17L1048.53,300.30L1065.35,300.14L1067.73,302.17L1067.70,303.30L1067.59,303.84L1066.22,305.41L1063.74,307.81L1063.82,308.26L1065.92,307.98L1065.83,307.53L1065.99,307.37L1067.00,307.03L1067.14,307.14L1067.45,306.28L1068.12,305.90L1068.19,305.75L1071.04,305.82L1071.27,306.12L1071.66,307.85L1078.07,307.69L1078.53,307.95L1078.86,309.54L1079.25,309.90L1081.11,309.07L1084.82,308.78L1085.33,309.03L1085.87,310.01L1086.59,310.71L1086.72,311.22L1086.72,319.59L1086.16,320.47L1085.53,320.94L1080.40,321.36L1080.12,321.58L1080.03,334.19L1080.15,446.68L1080.24,446.92L1081.46,446.90L1084.48,447.21L1087.41,447.66L1087.79,447.82L1088.71,449.23L1088.79,454.49L1088.71,456.32L1088.45,457.53L1087.07,458.86L1080.33,458.80L1079.96,466.94L1079.89,467.24L1079.21,467.76L1069.90,467.84L1059.97,467.75L1055.69,467.49L1052.03,467.17L1050.04,466.38L1048.03,465.77L1029.63,465.68L1018.43,465.77L1003.50,465.62L991.05,465.74L979.79,465.45L972.08,465.65L969.16,465.26L966.59,464.63L966.33,464.72L966.08,464.65L966.00,464.76L965.66,466.65L964.21,467.75L938.40,467.78L937.92,467.76L937.49,467.55L936.58,466.82L936.21,464.93L935.82,464.52L933.52,465.27L927.94,465.67L921.01,465.53L911.14,465.66L886.54,465.62L883.64,465.80L879.06,465.70L851.76,465.76L847.93,467.03L844.10,467.49L839.53,467.75L823.30,467.82L822.49,467.37L822.23,466.65L821.92,458.83L817.81,458.91L814.80,458.70L813.67,457.43L813.50,456.51L813.52,449.83L813.70,448.97L814.14,448.14L814.58,447.63L821.00,446.82L821.10,446.74L820.88,446.39L820.83,444.61" fill="none" fill-rule="evenodd" stroke="#c1cfc2" stroke-width="1.05" stroke-linejoin="round"/>
+<path d="M819.93,444.61L819.93,352.97L819.93,321.04M820.63,444.61L820.63,352.97L820.63,321.04" fill="none" fill-rule="evenodd" stroke="#c1cfc2" stroke-width="1.05" stroke-linejoin="round"/>
+<path d="M819.09,444.61L820.76,444.61L825.55,444.61M819.09,321.04L823.88,321.04L825.55,321.04" fill="none" fill-rule="evenodd" stroke="#c1cfc2" stroke-width="1.05" stroke-linejoin="round"/>
+<path d="M825.53,444.80L886.53,444.80L1064.64,444.80" fill="none" fill-rule="evenodd" stroke="#c1cfc2" stroke-width="1.05" stroke-linejoin="round"/>
+<path d="M825.53,321.04L886.53,321.04L1064.64,321.04" fill="none" fill-rule="evenodd" stroke="#c1cfc2" stroke-width="1.05" stroke-linejoin="round"/>
+<path d="M825.53,444.80L825.53,444.61M1064.64,444.80L1064.64,413.29L1064.64,321.04" fill="none" fill-rule="evenodd" stroke="#c1cfc2" stroke-width="1.05" stroke-linejoin="round"/>
+<path d="M862.81,322.66L862.81,320.39L863.03,320.39L863.03,320.17L868.54,320.17L868.54,320.39L868.76,320.39L868.76,322.66L868.54,322.66L868.54,322.87L863.03,322.87L863.03,322.66Z" fill="#395346" fill-rule="evenodd" stroke="#c1cfc2" stroke-width="1.05" stroke-linejoin="round"/>
+<path d="M864.65,323.16L864.74,322.82L866.83,322.82L866.92,322.91L866.83,323.25L864.74,323.25Z" fill="#395346" fill-rule="evenodd" stroke="#c1cfc2" stroke-width="1.05" stroke-linejoin="round"/>
+<path d="M804.00 368.62L1094.00 368.62" fill="none" stroke="#a1bbb3" stroke-width="0.85" stroke-dasharray="6 5"/>
+<path d="M821.98 368.62L1063.30 368.62" fill="none" stroke="#65efac" stroke-width="2.7"/>
+<path d="M821.98 364.62L821.98 372.62" fill="none" stroke="#65efac" stroke-width="1.3"/>
+<path d="M1063.30 364.62L1063.30 372.62" fill="none" stroke="#65efac" stroke-width="1.3"/>
+<text x="809.00" y="482.22" font-size="10" class="label" text-anchor="start" style="fill:#95a9a1">FRONT</text>
+<text x="1089.00" y="482.22" font-size="10" class="label" text-anchor="end" style="fill:#95a9a1">REAR</text>
+<path d="M809.00 548.00L1089.00 548.00" fill="none" stroke="#95a9a1" stroke-width="1"/>
+<path d="M809.00 544.00L809.00 552.00" fill="none" stroke="#95a9a1" stroke-width="1"/>
+<path d="M1089.00 544.00L1089.00 552.00" fill="none" stroke="#95a9a1" stroke-width="1"/>
+<text x="949.00" y="566.00" font-size="13" class="mono" text-anchor="middle" style="fill:#c7d9d1">Outer depth  5.18 m</text>
+<text x="38.00" y="603.00" font-size="13" class="label" text-anchor="start" style="fill:#65efac">SAMPLED CLEAR DEPTH</text>
+<text x="38.00" y="646.00" font-size="35" class="title" text-anchor="start">4.46 m</text>
+<text x="38.00" y="673.00" font-size="14" class="" text-anchor="start" style="fill:#95a9a1">From 0.24 to 4.70 m behind the front edge.</text>
+<text x="485.00" y="603.00" font-size="13" class="label" text-anchor="start" style="fill:#c7d9d1">EXTERIOR WIDTH NEAR EACH END</text>
+<text x="485.00" y="636.00" font-size="21" class="" text-anchor="start">Front  6.15 m</text>
+<text x="485.00" y="664.00" font-size="21" class="" text-anchor="start">Rear   6.16 m</text>
+<text x="485.00" y="689.00" font-size="13" class="" text-anchor="start" style="fill:#95a9a1">Full-height footprint at 5% and 95% of depth.</text>
+<text x="942.00" y="603.00" font-size="13" class="label" text-anchor="start" style="fill:#c7d9d1">LANE EDGE POSITIONS</text>
+<text x="942.00" y="636.00" font-size="20" class="" text-anchor="start">Front  0.08 m</text>
+<text x="942.00" y="663.00" font-size="20" class="" text-anchor="start">Rear   5.17 m</text>
+<text x="942.00" y="689.00" font-size="13" class="" text-anchor="start" style="fill:#95a9a1">Measured from the frontmost exterior.</text>
+<path d="M36.00 714.00L1244.00 714.00" fill="none" stroke="#33473e" stroke-width="1"/>
+<path d="M39.00 743.00L70.00 743.00" fill="none" stroke="#c7d9d1" stroke-width="2.1"/>
+<text x="83.00" y="748.00" font-size="15" class="" text-anchor="start" style="fill:#c7d9d1">Mesh section</text>
+<path d="M244.00 743.00L275.00 743.00" fill="none" stroke="#65efac" stroke-width="2.7"/>
+<text x="289.00" y="748.00" font-size="15" class="" text-anchor="start" style="fill:#c7d9d1">Surveyed clear run</text>
+<path d="M507.00 743.00L538.00 743.00" fill="none" stroke="#a1bbb3" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="551.00" y="748.00" font-size="15" class="" text-anchor="start" style="fill:#c7d9d1">Companion cut</text>
+<rect x="1007.00" y="739.00" width="54.08" height="4.00" fill="#c7d9d1"/>
+<rect x="1061.08" y="739.00" width="54.08" height="4.00" fill="#657a6e"/>
+<path d="M1007.00 736.00L1007.00 745.00" fill="none" stroke="#c7d9d1" stroke-width="1"/>
+<path d="M1115.15 736.00L1115.15 745.00" fill="none" stroke="#c7d9d1" stroke-width="1"/>
+<text x="1127.15" y="744.00" font-size="13" class="mono" text-anchor="start" style="fill:#c7d9d1">2 m</text>
+<text x="38.00" y="787.00" font-size="14" class="" text-anchor="start" style="fill:#95a9a1">Longest verified sampled run. Endpoint uncertainty is one local sample pitch, approximately 0.06 m.</text>
+<text x="38.00" y="811.00" font-size="14" class="" text-anchor="start" style="fill:#95a9a1">Front (F) is the registered facade. Rear (R) is opposite. Both drawings share one physical scale.</text>
+</svg>

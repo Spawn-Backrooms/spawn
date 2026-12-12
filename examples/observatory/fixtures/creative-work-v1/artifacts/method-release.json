@@ -1,0 +1,33 @@
+{
+  "mode": "fixture",
+  "release_id": "creative:method:restoration:v1",
+  "algorithm": "binary-mask-frozen-patch-v1",
+  "objects": [
+    {
+      "role": "mask",
+      "artifact_id": "creative:edit-mask",
+      "revision": "1",
+      "sha256": "sha256:fd0002352fd4c20f22f22d2d05de6af7483c6840fa9added8b1eed192c5d597f"
+    },
+    {
+      "role": "patch",
+      "artifact_id": "creative:corrected-master",
+      "revision": "2",
+      "sha256": "sha256:5a1370a0bd7b7920c09740bf97cf10bdf9c1b27a61474837381abc85a3453ccd"
+    }
+  ],
+  "origin_contribution": {
+    "artifact_id": "creative:restoration-contribution",
+    "revision": "1",
+    "sha256": "sha256:c41916e1871ddeb12e03d5bbb1ee151127e54216e406730963d484a933173f5a"
+  },
+  "inherited_authority": [],
+  "live_source_access_required": false,
+  "permitted_transformations": [
+    "inspect",
+    "copy",
+    "derive"
+  ],
+  "license": "Apache-2.0",
+  "evaluation_scope": "Reapply this accepted patch to the bundled synthetic input. No general restoration-quality claim."
+}

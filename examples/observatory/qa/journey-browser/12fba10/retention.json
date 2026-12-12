@@ -1,0 +1,65 @@
+{
+  "format": "observatory-browser-artifact-retention/v1",
+  "source_head": "12fba107b05f2e464490af48172fa799775e734f",
+  "workflow_run_id": 47724891253,
+  "workflow_run_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47724891253",
+  "browser_job_id": 146320748390,
+  "artifact_id": 16019227807,
+  "artifact_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47724891253/artifacts/16019227807",
+  "archive_bytes": 2011335,
+  "archive_sha256": "394868c49bf4417941a5da0508875a4e48466b20b3ce80255adff3dde723f4b5",
+  "retention": "The ten downloaded files are preserved byte-for-byte. This manifest was added after the run; the raw receipt is unchanged.",
+  "browser_inputs_verified": 53,
+  "files": [
+    {
+      "path": "journey-browser.json",
+      "bytes": 14374,
+      "sha256": "e245201eed5e3eeb65a2e91f66d425037202fefb267cd8c21885cc613f611361"
+    },
+    {
+      "path": "journey-clips-output.png",
+      "bytes": 311144,
+      "sha256": "f50534136f994862da20d09fb08f5505a8c7d63df4acc79752d9830166376551"
+    },
+    {
+      "path": "journey-desktop.png",
+      "bytes": 262330,
+      "sha256": "2cce83f4160353652c7bd499defa4c1ccb1e22b76a91c7d06c5649102b0d66af"
+    },
+    {
+      "path": "journey-diagram.png",
+      "bytes": 327972,
+      "sha256": "4c69b9b14da3c01ef5cef634b256e7b243a142b800a54b0189339ab23d2d1952"
+    },
+    {
+      "path": "journey-fixture-export.json",
+      "bytes": 69437,
+      "sha256": "a0ad71e5d5dbe18b3287d30862b03e4273e27d0e81aa4c0fbb6e98ec81560560"
+    },
+    {
+      "path": "journey-grain-interior.png",
+      "bytes": 205023,
+      "sha256": "cf34c7d22b1c741093b5abd045f39f30302ef318ffcc758f931fa6f3bba31f65"
+    },
+    {
+      "path": "journey-graphics-fallback.png",
+      "bytes": 326177,
+      "sha256": "ea667ef5d411b32e8e3588f6832b5914a14c162b68cbe5ceb5a3b2c9c051d94a"
+    },
+    {
+      "path": "journey-portrait-reduced-motion.png",
+      "bytes": 249546,
+      "sha256": "48423b8adae9f2fd3c2c9754038fdcbbf1533889ace1f3f4350c198241175d8c"
+    },
+    {
+      "path": "journey-restoration-comparison.png",
+      "bytes": 176551,
+      "sha256": "cfcf8f535a2ed3f0cf98adb97e3ac2e78429b25d834b64554c5c98578c8aa2eb"
+    },
+    {
+      "path": "journey-semantic-comparison.png",
+      "bytes": 182396,
+      "sha256": "087e8eead897456710f80417559f8e477a35fba52cb98a964b2bd695aad54ea8"
+    }
+  ]
+}

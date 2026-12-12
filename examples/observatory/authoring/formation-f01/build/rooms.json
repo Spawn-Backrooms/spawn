@@ -1,0 +1,3962 @@
+{
+  "AL1C3-00": {
+    "arrivals_exception": null,
+    "campus": "Native Backrooms",
+    "door": [
+      -2.6225,
+      -2.15,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 19837,
+    "geometry_objects": 216,
+    "hi": [
+      3.92,
+      3.43,
+      3.249189
+    ],
+    "library": "../world-checkpoint-v1/rooms/01_Native-Backrooms/AL1C3-00/AL1C3-00.blend",
+    "library_bytes": 391583,
+    "library_sha256": "3b26fb1612cb0903e1af9841818601a7920f75ff2f00edd0cb6f4c60cfab8ffe",
+    "lo": [
+      -3.92,
+      -2.6399,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/01_Native-Backrooms/AL1C3-00/AL1C3-00.blend",
+    "sha256": "096bf54494ff01ab14610bc2494314f9910e95b18a9281975e1ace862c061208",
+    "source_sha256": "096bf54494ff01ab14610bc2494314f9910e95b18a9281975e1ace862c061208",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "BACKLABEL-84": {
+    "arrivals_exception": null,
+    "campus": "Commerce & finance",
+    "door": [
+      -2.916915,
+      -2.633,
+      0.5579
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 26832,
+    "geometry_objects": 228,
+    "hi": [
+      4.116,
+      4.116,
+      3.6759
+    ],
+    "library": "../world-checkpoint-v1/rooms/11_Commerce-and-finance/BACKLABEL-84/BACKLABEL-84.blend",
+    "library_bytes": 429937,
+    "library_sha256": "d13176b51e7054d4341f2b68090f3a20b5eaac6bd3a6929e6cfb98f94578641f",
+    "lo": [
+      -4.116,
+      -3.1229,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/11_Commerce-and-finance/BACKLABEL-84/BACKLABEL-84.blend",
+    "sha256": "8bc46a02bd9be63bdb84556824d08ba9f5b10f0c87d10cfb14b4fbf848882802",
+    "source_sha256": "8bc46a02bd9be63bdb84556824d08ba9f5b10f0c87d10cfb14b4fbf848882802",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "BAROMETER-96": {
+    "arrivals_exception": null,
+    "campus": "Commerce & finance",
+    "door": [
+      -2.418,
+      -2.813,
+      0.5684
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Flush graphite entry leaf",
+    "door_width": 0.924,
+    "evaluated_vertices": 18728,
+    "geometry_objects": 156,
+    "hi": [
+      3.097,
+      2.161,
+      4.6059
+    ],
+    "library": "../world-checkpoint-v1/rooms/11_Commerce-and-finance/BAROMETER-96/BAROMETER-96.blend",
+    "library_bytes": 393092,
+    "library_sha256": "b877ff25a38e09cb3963a69ed398061ca21f8802eb905fff1777f7983fa22c57",
+    "lo": [
+      -3.097,
+      -3.193,
+      0.2564
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/11_Commerce-and-finance/BAROMETER-96/BAROMETER-96.blend",
+    "sha256": "ff6e3cb03132a6652c73583c607f3cbda71a97c4a66125e4bb8fae83450fe4b5",
+    "source_sha256": "ff6e3cb03132a6652c73583c607f3cbda71a97c4a66125e4bb8fae83450fe4b5",
+    "threshold_object": "Entry sill"
+  },
+  "BEATMAP-21": {
+    "arrivals_exception": null,
+    "campus": "Film & visual art",
+    "door": [
+      3.5355,
+      -1.667,
+      1.426
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 18011,
+    "geometry_objects": 195,
+    "hi": [
+      4.998,
+      2.744,
+      4.397226
+    ],
+    "library": "../world-checkpoint-v1/rooms/02_Film-and-visual-art/BEATMAP-21/BEATMAP-21.blend",
+    "library_bytes": 396101,
+    "library_sha256": "f6adfccc1454a5bf30f7d252c08f10bc182078f166025adc2b2702ce22130baa",
+    "lo": [
+      -4.998,
+      -2.1569,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/02_Film-and-visual-art/BEATMAP-21/BEATMAP-21.blend",
+    "sha256": "5ed782d339a54d82e320974ff11eed4c07c231f7f8753e73d4d49a976ff475ab",
+    "source_sha256": "5ed782d339a54d82e320974ff11eed4c07c231f7f8753e73d4d49a976ff475ab",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "BEND-19": {
+    "arrivals_exception": null,
+    "campus": "Writing & music",
+    "door": [
+      -2.777824,
+      -2.081,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 18409,
+    "geometry_objects": 172,
+    "hi": [
+      4.116,
+      3.332,
+      3.5914
+    ],
+    "library": "../world-checkpoint-v1/rooms/03_Writing-and-music/BEND-19/BEND-19.blend",
+    "library_bytes": 405363,
+    "library_sha256": "26179c29190873816e8e0b148242e46e49af14762994edbda6a8ccb025183f70",
+    "lo": [
+      -4.116,
+      -2.5709,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/03_Writing-and-music/BEND-19/BEND-19.blend",
+    "sha256": "169621ba42b5f235e1170fac30c410481404d227d7792b05ebc42cfdac55f558",
+    "source_sha256": "169621ba42b5f235e1170fac30c410481404d227d7792b05ebc42cfdac55f558",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "BLINDSTAIR-42": {
+    "arrivals_exception": "The reference does not show a unique entrance. This threshold and normal use the furnished modeled leaf.",
+    "campus": "Games & worlds",
+    "door": [
+      3.812877,
+      -1.9085,
+      0.4583
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "Concealed side entrance | flush leaf",
+    "door_width": 0.83,
+    "evaluated_vertices": 26447,
+    "geometry_objects": 344,
+    "hi": [
+      4.214,
+      3.626,
+      3.6083
+    ],
+    "library": "../world-checkpoint-v1/rooms/06_Games-and-worlds/BLINDSTAIR-42/BLINDSTAIR-42.blend",
+    "library_bytes": 452148,
+    "library_sha256": "6e6a60cdbf59f437c267b2563f3f89d2e606c4ff36fe083831e1552c344505d7",
+    "lo": [
+      -4.214,
+      -2.7689,
+      0.0
+    ],
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "path": "rooms/06_Games-and-worlds/BLINDSTAIR-42/BLINDSTAIR-42.blend",
+    "sha256": "3893eb00b1cec3032351a15559ec6b3379b4b604e47ec45805c0643fbce2eb8e",
+    "source_sha256": "3893eb00b1cec3032351a15559ec6b3379b4b604e47ec45805c0643fbce2eb8e",
+    "threshold_object": null
+  },
+  "BLUEICE-72": {
+    "arrivals_exception": null,
+    "campus": "Sport & clubs",
+    "door": [
+      2.674517,
+      -3.064,
+      0.539689
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.68,
+    "evaluated_vertices": 29678,
+    "geometry_objects": 244,
+    "hi": [
+      4.116,
+      4.116,
+      3.71377
+    ],
+    "library": "../world-checkpoint-v1/rooms/09_Sport-and-clubs/BLUEICE-72/BLUEICE-72.blend",
+    "library_bytes": 456021,
+    "library_sha256": "4b02376360ab19d5c5db26d2d0d8650bdadb5a9fd09eed71d1dbf43b78022bb3",
+    "lo": [
+      -4.116,
+      -3.182,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/09_Sport-and-clubs/BLUEICE-72/BLUEICE-72.blend",
+    "sha256": "73bf60be7ae1bb1eea779009211167fa8718b4b3d0cf8693e836b68065b659ed",
+    "source_sha256": "73bf60be7ae1bb1eea779009211167fa8718b4b3d0cf8693e836b68065b659ed",
+    "threshold_object": null
+  },
+  "BOTTLECAP-85": {
+    "arrivals_exception": null,
+    "campus": "Commerce & finance",
+    "door": [
+      2.989794,
+      -2.633,
+      0.5579
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 30702,
+    "geometry_objects": 217,
+    "hi": [
+      4.116,
+      4.116,
+      3.6759
+    ],
+    "library": "../world-checkpoint-v1/rooms/11_Commerce-and-finance/BOTTLECAP-85/BOTTLECAP-85.blend",
+    "library_bytes": 429871,
+    "library_sha256": "cc8e3e1383331d2c633f17673eeadce4e8b719d127da0a8605737f7f94ff707e",
+    "lo": [
+      -4.116,
+      -3.1229,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/11_Commerce-and-finance/BOTTLECAP-85/BOTTLECAP-85.blend",
+    "sha256": "0b07150b204dd11fe64cd53e76d94162fdcdfda99db5625138ff4cac7ac32d54",
+    "source_sha256": "0b07150b204dd11fe64cd53e76d94162fdcdfda99db5625138ff4cac7ac32d54",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "BREADBOARD-78": {
+    "arrivals_exception": null,
+    "campus": "Engineering & making",
+    "door": [
+      2.721676,
+      -2.581,
+      0.447891
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.6813,
+    "evaluated_vertices": 28627,
+    "geometry_objects": 209,
+    "hi": [
+      3.92,
+      3.43,
+      3.8744
+    ],
+    "library": "../world-checkpoint-v1/rooms/10_Engineering-and-making/BREADBOARD-78/BREADBOARD-78.blend",
+    "library_bytes": 429176,
+    "library_sha256": "e5128b58195c51ec94404931d5943ad7875d7586f2d3842bb8b4807a95e290a3",
+    "lo": [
+      -3.92,
+      -2.699,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/10_Engineering-and-making/BREADBOARD-78/BREADBOARD-78.blend",
+    "sha256": "648bd9f3bfecc1188b9ed4b8822c94dcf4b957d21a22ed641d04cd8e94b80c35",
+    "source_sha256": "648bd9f3bfecc1188b9ed4b8822c94dcf4b957d21a22ed641d04cd8e94b80c35",
+    "threshold_object": null
+  },
+  "CALIPER-10": {
+    "arrivals_exception": null,
+    "campus": "Engineering & making",
+    "door": [
+      2.449548,
+      -2.15,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 20171,
+    "geometry_objects": 183,
+    "hi": [
+      3.92,
+      3.43,
+      3.600826
+    ],
+    "library": "../world-checkpoint-v1/rooms/10_Engineering-and-making/CALIPER-10/CALIPER-10.blend",
+    "library_bytes": 399368,
+    "library_sha256": "76fefcdf3a05072dadc4b5cd824b349664e02046983d68c9b5cefc7aa7862db1",
+    "lo": [
+      -3.92,
+      -2.6399,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/10_Engineering-and-making/CALIPER-10/CALIPER-10.blend",
+    "sha256": "64c95f0c7d9bdc9a25321b113d9ce7c2dae7a3065ae4863f2ff12e55972160bf",
+    "source_sha256": "64c95f0c7d9bdc9a25321b113d9ce7c2dae7a3065ae4863f2ff12e55972160bf",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "CARRY-34": {
+    "arrivals_exception": null,
+    "campus": "Learning & reflection",
+    "door": [
+      -2.479641,
+      -2.357,
+      0.4903
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 20877,
+    "geometry_objects": 211,
+    "hi": [
+      4.312,
+      3.724,
+      3.638985
+    ],
+    "library": "../world-checkpoint-v1/rooms/05_Learning-and-reflection/CARRY-34/CARRY-34.blend",
+    "library_bytes": 385430,
+    "library_sha256": "8ff8088bd96a22923aebedfe43641cc4785d33f6d57d0f3d756a23819d091fc6",
+    "lo": [
+      -4.312,
+      -2.8469,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/05_Learning-and-reflection/CARRY-34/CARRY-34.blend",
+    "sha256": "adbfc692246813d5644df631effb27fbd780bb5b5d08627b32658ca6fb77d4b0",
+    "source_sha256": "adbfc692246813d5644df631effb27fbd780bb5b5d08627b32658ca6fb77d4b0",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "CASTING-80": {
+    "arrivals_exception": null,
+    "campus": "Engineering & making",
+    "door": [
+      2.1425,
+      -2.15,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 25627,
+    "geometry_objects": 213,
+    "hi": [
+      3.92,
+      3.43,
+      4.42
+    ],
+    "library": "../world-checkpoint-v1/rooms/10_Engineering-and-making/CASTING-80/CASTING-80.blend",
+    "library_bytes": 379539,
+    "library_sha256": "f48a887d4b25b871f1e90190426e16113bb99e08c52794ba063597700d336dba",
+    "lo": [
+      -3.92,
+      -3.43,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/10_Engineering-and-making/CASTING-80/CASTING-80.blend",
+    "sha256": "b97af5c7349484862632fd26f795869f87a984acc7a03ab41b099496aac27cab",
+    "source_sha256": "b97af5c7349484862632fd26f795869f87a984acc7a03ab41b099496aac27cab",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "CATGPT-00": {
+    "arrivals_exception": null,
+    "campus": "Native Backrooms",
+    "door": [
+      -2.845329,
+      -2.29168,
+      0.5458
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Flush graphite entry leaf",
+    "door_width": 1.1912,
+    "evaluated_vertices": 20981,
+    "geometry_objects": 177,
+    "hi": [
+      4.700581,
+      3.513166,
+      5.374209
+    ],
+    "library": "../world-checkpoint-v1/rooms/01_Native-Backrooms/CATGPT-00/CATGPT-00.blend",
+    "library_bytes": 427952,
+    "library_sha256": "c281c5d26b71c4762dcc61b12ad38037f47b60eee878918d1acaee9a41251f25",
+    "lo": [
+      -4.700581,
+      -3.3367,
+      0.1583
+    ],
+    "normal": [
+      -0.516543,
+      -0.856261,
+      0.0
+    ],
+    "path": "rooms/01_Native-Backrooms/CATGPT-00/CATGPT-00.blend",
+    "sha256": "abd102442c35d3eac475b3ae00f44dc4245613778e9d5a1babf70cd578ff5820",
+    "source_sha256": "abd102442c35d3eac475b3ae00f44dc4245613778e9d5a1babf70cd578ff5820",
+    "threshold_object": "Entry sill"
+  },
+  "CHALKMARK-65": {
+    "arrivals_exception": null,
+    "campus": "Travel & places",
+    "door": [
+      -2.3555,
+      -2.288,
+      0.5241
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 17442,
+    "geometry_objects": 204,
+    "hi": [
+      3.168,
+      2.886,
+      4.988
+    ],
+    "library": "../world-checkpoint-v1/rooms/08_Travel-and-places/CHALKMARK-65/CHALKMARK-65.blend",
+    "library_bytes": 384018,
+    "library_sha256": "911fc038fe45012114c102550d5cf2a0f6572d59a19eb87846307de19dca79c7",
+    "lo": [
+      -3.168,
+      -2.738,
+      0.2226
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/08_Travel-and-places/CHALKMARK-65/CHALKMARK-65.blend",
+    "sha256": "0f091bc73a5d2830dfc5f2f4265e62fff1885300ae08a1f631fb4c9dc2d3a162",
+    "source_sha256": "0f091bc73a5d2830dfc5f2f4265e62fff1885300ae08a1f631fb4c9dc2d3a162",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "CHAR-67": {
+    "arrivals_exception": null,
+    "campus": "Native Backrooms",
+    "door": [
+      -2.7885,
+      -2.081,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 21415,
+    "geometry_objects": 241,
+    "hi": [
+      4.116,
+      3.332,
+      3.85055
+    ],
+    "library": "../world-checkpoint-v1/rooms/01_Native-Backrooms/CHAR-67/CHAR-67.blend",
+    "library_bytes": 389791,
+    "library_sha256": "e55bfce0c27aab10c6b44b00e6767484dfd783a8390f3b4b64fe8f57c3224a76",
+    "lo": [
+      -4.116,
+      -2.531,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/01_Native-Backrooms/CHAR-67/CHAR-67.blend",
+    "sha256": "3d6dacc3ef4308046337417765dd9079e989865450ad315f42d1c7a8a7f506d2",
+    "source_sha256": "3d6dacc3ef4308046337417765dd9079e989865450ad315f42d1c7a8a7f506d2",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "CHILANGO-60": {
+    "arrivals_exception": null,
+    "campus": "Travel & places",
+    "door": [
+      -2.9348,
+      -2.288,
+      0.5241
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.82,
+    "evaluated_vertices": 17408,
+    "geometry_objects": 163,
+    "hi": [
+      3.7228,
+      1.921,
+      3.6181
+    ],
+    "library": "../world-checkpoint-v1/rooms/08_Travel-and-places/CHILANGO-60/CHILANGO-60.blend",
+    "library_bytes": 395836,
+    "library_sha256": "0b2498b1446e905c957722bb19680a5c4b1d1c09c8b14aa75d7c0cfb27f5db2d",
+    "lo": [
+      -3.7778,
+      -2.8999,
+      0.2861
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/08_Travel-and-places/CHILANGO-60/CHILANGO-60.blend",
+    "sha256": "f448a9895c573a23e7c4cdbab04b6c030674fd96a34757ba6cb5bec9bcc0d626",
+    "source_sha256": "f448a9895c573a23e7c4cdbab04b6c030674fd96a34757ba6cb5bec9bcc0d626",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "CHIMERA-00": {
+    "arrivals_exception": null,
+    "campus": "Games & worlds",
+    "door": [
+      2.580074,
+      -2.288,
+      0.4903
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 20523,
+    "geometry_objects": 217,
+    "hi": [
+      4.214,
+      3.626,
+      3.8913
+    ],
+    "library": "../world-checkpoint-v1/rooms/06_Games-and-worlds/CHIMERA-00/CHIMERA-00.blend",
+    "library_bytes": 394711,
+    "library_sha256": "f3d77991d0cf51e1c454426b00520559712c1f9539c79938315f4284b42f29be",
+    "lo": [
+      -4.214,
+      -2.738,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/06_Games-and-worlds/CHIMERA-00/CHIMERA-00.blend",
+    "sha256": "f3cae2e96217c5c7515bda8a599d27d0adf3a47e11b7e7124b55fc279a20d94f",
+    "source_sha256": "f3cae2e96217c5c7515bda8a599d27d0adf3a47e11b7e7124b55fc279a20d94f",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "CLIPS-00": {
+    "arrivals_exception": null,
+    "campus": "Native Backrooms",
+    "door": [
+      -3.076087,
+      -1.667,
+      1.426
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 27747,
+    "geometry_objects": 299,
+    "hi": [
+      4.998,
+      2.744,
+      4.549
+    ],
+    "library": "../world-checkpoint-v1/rooms/01_Native-Backrooms/CLIPS-00/CLIPS-00.blend",
+    "library_bytes": 453308,
+    "library_sha256": "fb2f3d8fa7a16b6b05a5e04f92ae12c0612674f46033e86afa69cf9248950072",
+    "lo": [
+      -4.998,
+      -2.1569,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/01_Native-Backrooms/CLIPS-00/CLIPS-00.blend",
+    "sha256": "16a1cd0bd05de2e4aea16ef0b9faa2edece57df919a1db7d02db15520968894a",
+    "source_sha256": "16a1cd0bd05de2e4aea16ef0b9faa2edece57df919a1db7d02db15520968894a",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "COINOP-40": {
+    "arrivals_exception": null,
+    "campus": "Games & worlds",
+    "door": [
+      2.679687,
+      -2.288,
+      0.4903
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 19633,
+    "geometry_objects": 214,
+    "hi": [
+      4.214,
+      3.626,
+      3.8913
+    ],
+    "library": "../world-checkpoint-v1/rooms/06_Games-and-worlds/COINOP-40/COINOP-40.blend",
+    "library_bytes": 373405,
+    "library_sha256": "5f3bfc238ec95aa3677f7b1117d7bc15592ba0df1d93fc3832374ac508852557",
+    "lo": [
+      -4.214,
+      -2.738,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/06_Games-and-worlds/COINOP-40/COINOP-40.blend",
+    "sha256": "2c8fc026dc6f8daeb69d157aae794c7c49c9fed42c5658ce35fa411ec79faac3",
+    "source_sha256": "2c8fc026dc6f8daeb69d157aae794c7c49c9fed42c5658ce35fa411ec79faac3",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "CONTRARY-33": {
+    "arrivals_exception": null,
+    "campus": "Learning & reflection",
+    "door": [
+      3.004,
+      -2.357,
+      0.4903
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.9,
+    "evaluated_vertices": 23128,
+    "geometry_objects": 257,
+    "hi": [
+      3.934,
+      3.04,
+      3.987926
+    ],
+    "library": "../world-checkpoint-v1/rooms/05_Learning-and-reflection/CONTRARY-33/CONTRARY-33.blend",
+    "library_bytes": 390313,
+    "library_sha256": "f2a117f861f0af7f1f59b30eb74467936774301a944939a30c20acecbacc2ed3",
+    "lo": [
+      -3.869,
+      -2.8469,
+      0.2553
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/05_Learning-and-reflection/CONTRARY-33/CONTRARY-33.blend",
+    "sha256": "c1e5ef7a386de985f0649173ea65baf2ba3507cb16f1b9f91832a3d02a9dc4bc",
+    "source_sha256": "c1e5ef7a386de985f0649173ea65baf2ba3507cb16f1b9f91832a3d02a9dc4bc",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "COUNTERFOIL-29": {
+    "arrivals_exception": null,
+    "campus": "Research & public life",
+    "door": [
+      2.419701,
+      -2.857,
+      0.975479
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.68,
+    "evaluated_vertices": 24155,
+    "geometry_objects": 243,
+    "hi": [
+      3.822,
+      3.822,
+      3.7786
+    ],
+    "library": "../world-checkpoint-v1/rooms/04_Research-and-public-life/COUNTERFOIL-29/COUNTERFOIL-29.blend",
+    "library_bytes": 380912,
+    "library_sha256": "cdefb99bf05702f9e89171f77b580a7849cd4d9d33579f561a0d302958c56711",
+    "lo": [
+      -3.822,
+      -2.975,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/04_Research-and-public-life/COUNTERFOIL-29/COUNTERFOIL-29.blend",
+    "sha256": "70f661aa726068ab4d0d40823a42849456dec93557ec42e8924b4b6b99c778a6",
+    "source_sha256": "70f661aa726068ab4d0d40823a42849456dec93557ec42e8924b4b6b99c778a6",
+    "threshold_object": null
+  },
+  "COVERS-53": {
+    "arrivals_exception": null,
+    "campus": "Food & kitchens",
+    "door": [
+      -2.292848,
+      -1.670352,
+      0.438
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 24013,
+    "geometry_objects": 231,
+    "hi": [
+      4.018,
+      3.234,
+      2.9776
+    ],
+    "library": "../world-checkpoint-v1/rooms/07_Food-and-kitchens/COVERS-53/COVERS-53.blend",
+    "library_bytes": 410844,
+    "library_sha256": "e6af786feb6f84996aa656c350555df815bee5019a488fe6137b89aa8b1f0187",
+    "lo": [
+      -4.018,
+      -2.5305,
+      0.0
+    ],
+    "normal": [
+      -0.942642,
+      -0.333807,
+      0.0
+    ],
+    "path": "rooms/07_Food-and-kitchens/COVERS-53/COVERS-53.blend",
+    "sha256": "4ccb1bc76363dab12f93e8b36a1aa84ca121694a9608a575679da15c2f268a34",
+    "source_sha256": "4ccb1bc76363dab12f93e8b36a1aa84ca121694a9608a575679da15c2f268a34",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "CRISPER-54": {
+    "arrivals_exception": null,
+    "campus": "Food & kitchens",
+    "door": [
+      -2.620429,
+      -2.012,
+      0.4396
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 32204,
+    "geometry_objects": 277,
+    "hi": [
+      4.018,
+      3.234,
+      3.5576
+    ],
+    "library": "../world-checkpoint-v1/rooms/07_Food-and-kitchens/CRISPER-54/CRISPER-54.blend",
+    "library_bytes": 444712,
+    "library_sha256": "5da4e5d1295e1e6f66f0f541f42f3041f0166d283c0fd5d8a5108313dcc2f731",
+    "lo": [
+      -4.018,
+      -2.5019,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/07_Food-and-kitchens/CRISPER-54/CRISPER-54.blend",
+    "sha256": "bed1c826cbe53e485bd3ca645b6c9ad7ab97c900022e1df558304e18ada59b14",
+    "source_sha256": "bed1c826cbe53e485bd3ca645b6c9ad7ab97c900022e1df558304e18ada59b14",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "CROSSING-49": {
+    "arrivals_exception": null,
+    "campus": "Learning & reflection",
+    "door": [
+      2.776158,
+      -2.357,
+      0.4903
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 26181,
+    "geometry_objects": 253,
+    "hi": [
+      4.312,
+      3.724,
+      3.8913
+    ],
+    "library": "../world-checkpoint-v1/rooms/05_Learning-and-reflection/CROSSING-49/CROSSING-49.blend",
+    "library_bytes": 379371,
+    "library_sha256": "be8d5a0d0d09103f74336f31b8cfd135c74a38c46e4f26cb239b20f324885016",
+    "lo": [
+      -4.312,
+      -2.8469,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/05_Learning-and-reflection/CROSSING-49/CROSSING-49.blend",
+    "sha256": "f8dbe5312a8d31cbea93259d49d61c7795bab97353d3befbd7d4fc606cb37718",
+    "source_sha256": "f8dbe5312a8d31cbea93259d49d61c7795bab97353d3befbd7d4fc606cb37718",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "CURBSIDE-88": {
+    "arrivals_exception": null,
+    "campus": "Commerce & finance",
+    "door": [
+      -2.889,
+      -2.633,
+      0.5299
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8,
+    "evaluated_vertices": 23972,
+    "geometry_objects": 186,
+    "hi": [
+      3.69,
+      2.161,
+      3.5959
+    ],
+    "library": "../world-checkpoint-v1/rooms/11_Commerce-and-finance/CURBSIDE-88/CURBSIDE-88.blend",
+    "library_bytes": 426878,
+    "library_sha256": "f8147a6042b2ecb553494c155d7024d76c90a8af82b36798216e26b76a231d1b",
+    "lo": [
+      -3.69,
+      -3.123176,
+      0.3209
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/11_Commerce-and-finance/CURBSIDE-88/CURBSIDE-88.blend",
+    "sha256": "4147f4cd4c7118c140a2cb0205555138b4b7a58b742e6255e0103437bc63e1c5",
+    "source_sha256": "4147f4cd4c7118c140a2cb0205555138b4b7a58b742e6255e0103437bc63e1c5",
+    "threshold_object": "Raised loading gallery floor"
+  },
+  "CURFEW-23": {
+    "arrivals_exception": null,
+    "campus": "Writing & music",
+    "door": [
+      -3.3765,
+      -2.081,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 21727,
+    "geometry_objects": 191,
+    "hi": [
+      4.159,
+      3.332,
+      3.213191
+    ],
+    "library": "../world-checkpoint-v1/rooms/03_Writing-and-music/CURFEW-23/CURFEW-23.blend",
+    "library_bytes": 374120,
+    "library_sha256": "1bcd2f1cb63051b789413b9814aace92f27922ee856432bd5119edcce6bf0b73",
+    "lo": [
+      -4.159,
+      -2.5709,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/03_Writing-and-music/CURFEW-23/CURFEW-23.blend",
+    "sha256": "e8bbb624a1e1e14264aea151e067f0d9c54914b6ece00b74b266273a7da150c9",
+    "source_sha256": "e8bbb624a1e1e14264aea151e067f0d9c54914b6ece00b74b266273a7da150c9",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "CUTDECK-46": {
+    "arrivals_exception": null,
+    "campus": "Learning & reflection",
+    "door": [
+      -2.9545,
+      -2.357,
+      0.4903
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 20277,
+    "geometry_objects": 226,
+    "hi": [
+      4.312,
+      3.724,
+      3.544895
+    ],
+    "library": "../world-checkpoint-v1/rooms/05_Learning-and-reflection/CUTDECK-46/CUTDECK-46.blend",
+    "library_bytes": 368626,
+    "library_sha256": "a6089228e022ab717d2a6d124e61036dc80939a8e2d7e279af737c6303b7e339",
+    "lo": [
+      -4.312,
+      -2.807,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/05_Learning-and-reflection/CUTDECK-46/CUTDECK-46.blend",
+    "sha256": "f35070a6665368b8ff268b866865f3f172c79ea96cfca5c9136b7b1d6591e5c1",
+    "source_sha256": "f35070a6665368b8ff268b866865f3f172c79ea96cfca5c9136b7b1d6591e5c1",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "DAYBREAK-58": {
+    "arrivals_exception": null,
+    "campus": "Food & kitchens",
+    "door": [
+      -2.7055,
+      -2.012,
+      0.4396
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 21525,
+    "geometry_objects": 187,
+    "hi": [
+      4.018,
+      3.234,
+      3.461211
+    ],
+    "library": "../world-checkpoint-v1/rooms/07_Food-and-kitchens/DAYBREAK-58/DAYBREAK-58.blend",
+    "library_bytes": 389889,
+    "library_sha256": "881bd6292599e0434b1e47b7e053071aeda83cbfe3558439f1a8ebea38227548",
+    "lo": [
+      -4.018,
+      -2.5019,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/07_Food-and-kitchens/DAYBREAK-58/DAYBREAK-58.blend",
+    "sha256": "b23b79e40c28612b34da5a37cd09992def05747603c6ada038d888506aa958bc",
+    "source_sha256": "b23b79e40c28612b34da5a37cd09992def05747603c6ada038d888506aa958bc",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "DERMIS-05": {
+    "arrivals_exception": null,
+    "campus": "Film & visual art",
+    "door": [
+      2.6225,
+      -2.15,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 20855,
+    "geometry_objects": 185,
+    "hi": [
+      3.92,
+      3.43,
+      3.27467
+    ],
+    "library": "../world-checkpoint-v1/rooms/02_Film-and-visual-art/DERMIS-05/DERMIS-05.blend",
+    "library_bytes": 397105,
+    "library_sha256": "fe7dd14590aafa93bafe6754869d55b81f985c3ec9a34120df72b61ba6a23da3",
+    "lo": [
+      -3.92,
+      -2.6399,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/02_Film-and-visual-art/DERMIS-05/DERMIS-05.blend",
+    "sha256": "54433bc2f233a7cd58273eb785da557ea657107df926493e9636a717273a3784",
+    "source_sha256": "54433bc2f233a7cd58273eb785da557ea657107df926493e9636a717273a3784",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "DICEWELL-38": {
+    "arrivals_exception": null,
+    "campus": "Games & worlds",
+    "door": [
+      -3.012155,
+      -3.402,
+      0.362
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Entry | swing leaf on left hinge",
+    "door_width": 0.7976,
+    "evaluated_vertices": 65946,
+    "geometry_objects": 1186,
+    "hi": [
+      4.302756,
+      3.626,
+      4.6095
+    ],
+    "library": "../world-checkpoint-v1/featured/DICEWELL-38/DICEWELL-38.blend",
+    "library_bytes": 325190,
+    "library_sha256": "16ec19409a862a468c88c5dbedf85927462f026ec52d6eb032c497e9407dc1d6",
+    "lo": [
+      -4.285,
+      -3.844,
+      -0.295
+    ],
+    "normal": [
+      0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "featured/DICEWELL-38/DICEWELL-38.blend",
+    "sha256": "2454aba48c97fb5773a9bfe21e6286e4a33fb455c09a7eec6ede2819e19842ea",
+    "source_sha256": "2454aba48c97fb5773a9bfe21e6286e4a33fb455c09a7eec6ede2819e19842ea",
+    "threshold_object": "Entry | continuous raised landing"
+  },
+  "DOCKET-28": {
+    "arrivals_exception": null,
+    "campus": "Research & public life",
+    "door": [
+      2.746156,
+      -2.806,
+      0.962
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 21027,
+    "geometry_objects": 196,
+    "hi": [
+      3.822,
+      3.822,
+      4.116868
+    ],
+    "library": "../world-checkpoint-v1/rooms/04_Research-and-public-life/DOCKET-28/DOCKET-28.blend",
+    "library_bytes": 377606,
+    "library_sha256": "65f923ee6733801c0ab96ef27cbe1b65aa254b7ffb2ca5719d8b14b419988a7a",
+    "lo": [
+      -3.822,
+      -2.924,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/04_Research-and-public-life/DOCKET-28/DOCKET-28.blend",
+    "sha256": "129daea52f6960b40fb9029197d73ca3dfa3befb60c8318dd776f2983b1f3174",
+    "source_sha256": "129daea52f6960b40fb9029197d73ca3dfa3befb60c8318dd776f2983b1f3174",
+    "threshold_object": null
+  },
+  "DOGEAR-13": {
+    "arrivals_exception": null,
+    "campus": "Writing & music",
+    "door": [
+      -2.773697,
+      -2.081,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 23979,
+    "geometry_objects": 212,
+    "hi": [
+      4.116,
+      3.332,
+      3.5914
+    ],
+    "library": "../world-checkpoint-v1/rooms/03_Writing-and-music/DOGEAR-13/DOGEAR-13.blend",
+    "library_bytes": 398061,
+    "library_sha256": "1cea5b046fda3dc18d0ee06a14cc3fc0f1dac4279cd8d8cfc75662a74374fff6",
+    "lo": [
+      -4.116,
+      -2.5709,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/03_Writing-and-music/DOGEAR-13/DOGEAR-13.blend",
+    "sha256": "b6846cacfbb54fca47605536dcc93a5ea0ce88059d102899d063a49a15e37fa2",
+    "source_sha256": "b6846cacfbb54fca47605536dcc93a5ea0ce88059d102899d063a49a15e37fa2",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "DRAFTLOT-71": {
+    "arrivals_exception": null,
+    "campus": "Games & worlds",
+    "door": [
+      -2.8715,
+      -2.288,
+      0.4903
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 18555,
+    "geometry_objects": 219,
+    "hi": [
+      4.214,
+      3.626,
+      3.806763
+    ],
+    "library": "../world-checkpoint-v1/rooms/06_Games-and-worlds/DRAFTLOT-71/DRAFTLOT-71.blend",
+    "library_bytes": 381223,
+    "library_sha256": "b2f013006d413f20220d444a8991f4aa3299af95a2382cbc8e22db7592dcdafd",
+    "lo": [
+      -4.214,
+      -2.738,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/06_Games-and-worlds/DRAFTLOT-71/DRAFTLOT-71.blend",
+    "sha256": "6a3c9dc87d0259d5dc67480fddbe81e3188b0482dd1a30f35b7ade3800dfc92f",
+    "source_sha256": "6a3c9dc87d0259d5dc67480fddbe81e3188b0482dd1a30f35b7ade3800dfc92f",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "DRUMHOUR-55": {
+    "arrivals_exception": null,
+    "campus": "Food & kitchens",
+    "door": [
+      -2.7055,
+      -2.012,
+      0.4396
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 27839,
+    "geometry_objects": 201,
+    "hi": [
+      4.018,
+      3.234,
+      3.199126
+    ],
+    "library": "../world-checkpoint-v1/rooms/07_Food-and-kitchens/DRUMHOUR-55/DRUMHOUR-55.blend",
+    "library_bytes": 424929,
+    "library_sha256": "aa457bc9be18ca27646e80a2f8cf0f215f6f3568491bb67b7281394bde1b76f8",
+    "lo": [
+      -4.018,
+      -2.5019,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/07_Food-and-kitchens/DRUMHOUR-55/DRUMHOUR-55.blend",
+    "sha256": "bc0c0cfb28702cf2ad13e594a0e11c27c820e833d0d3c7c9e226f20d8d964f03",
+    "source_sha256": "bc0c0cfb28702cf2ad13e594a0e11c27c820e833d0d3c7c9e226f20d8d964f03",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "DYELOT-92": {
+    "arrivals_exception": null,
+    "campus": "Engineering & making",
+    "door": [
+      2.386808,
+      -2.15,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 18817,
+    "geometry_objects": 204,
+    "hi": [
+      3.92,
+      3.43,
+      3.5914
+    ],
+    "library": "../world-checkpoint-v1/rooms/10_Engineering-and-making/DYELOT-92/DYELOT-92.blend",
+    "library_bytes": 393052,
+    "library_sha256": "986646346d423d8597fb18aef15e273e9d80526e06bb0668ee264d6b5327ea60",
+    "lo": [
+      -3.92,
+      -2.6399,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/10_Engineering-and-making/DYELOT-92/DYELOT-92.blend",
+    "sha256": "e3231d695b957d9646e08025b9357d283842445b52eaf61e6be2418fcbcc2740",
+    "source_sha256": "e3231d695b957d9646e08025b9357d283842445b52eaf61e6be2418fcbcc2740",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "EARWORM-20": {
+    "arrivals_exception": null,
+    "campus": "Writing & music",
+    "door": [
+      -3.27637,
+      -2.081,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 26555,
+    "geometry_objects": 192,
+    "hi": [
+      4.116,
+      3.332,
+      3.5914
+    ],
+    "library": "../world-checkpoint-v1/rooms/03_Writing-and-music/EARWORM-20/EARWORM-20.blend",
+    "library_bytes": 456585,
+    "library_sha256": "c7e56446874f45a754f665ee443a71cee59967c403ae271ae0c423c81ef6a3b3",
+    "lo": [
+      -4.116,
+      -2.5709,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/03_Writing-and-music/EARWORM-20/EARWORM-20.blend",
+    "sha256": "9cbdcad539cbc1ba6448da05231ebc2b52232c2afba30a53df86a3acadeb4d08",
+    "source_sha256": "9cbdcad539cbc1ba6448da05231ebc2b52232c2afba30a53df86a3acadeb4d08",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "ECHO-19": {
+    "arrivals_exception": null,
+    "campus": "Native Backrooms",
+    "door": [
+      -2.7885,
+      -2.081,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 20709,
+    "geometry_objects": 199,
+    "hi": [
+      4.116,
+      3.332,
+      3.517266
+    ],
+    "library": "../world-checkpoint-v1/rooms/01_Native-Backrooms/ECHO-19/ECHO-19.blend",
+    "library_bytes": 380106,
+    "library_sha256": "d1003a846d6a39fbeed00f4187490af3fae092f59e2e635325200cb7b3d4396d",
+    "lo": [
+      -4.116,
+      -2.5709,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/01_Native-Backrooms/ECHO-19/ECHO-19.blend",
+    "sha256": "b963154627ce1f396eeb31fc58349962ed4113f7a8f6229de356ceac45571766",
+    "source_sha256": "b963154627ce1f396eeb31fc58349962ed4113f7a8f6229de356ceac45571766",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "ELSEWHERE-16": {
+    "arrivals_exception": null,
+    "campus": "Writing & music",
+    "door": [
+      2.1585,
+      -2.081,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 21999,
+    "geometry_objects": 174,
+    "hi": [
+      4.116,
+      3.332,
+      3.881639
+    ],
+    "library": "../world-checkpoint-v1/rooms/03_Writing-and-music/ELSEWHERE-16/ELSEWHERE-16.blend",
+    "library_bytes": 389258,
+    "library_sha256": "4a4902d7a26dfa0ef6d704ab10da9f01175d7eccd50dd394fdacc2746ea1e3fa",
+    "lo": [
+      -4.116,
+      -2.5709,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/03_Writing-and-music/ELSEWHERE-16/ELSEWHERE-16.blend",
+    "sha256": "ae10f68d172f47fa334095205794e0881f04f375e485223d7924db29832d90b3",
+    "source_sha256": "ae10f68d172f47fa334095205794e0881f04f375e485223d7924db29832d90b3",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "EMBER-51": {
+    "arrivals_exception": null,
+    "campus": "Food & kitchens",
+    "door": [
+      3.011572,
+      -2.443,
+      0.419807
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.68,
+    "evaluated_vertices": 18011,
+    "geometry_objects": 198,
+    "hi": [
+      4.018,
+      3.234,
+      3.5576
+    ],
+    "library": "../world-checkpoint-v1/rooms/07_Food-and-kitchens/EMBER-51/EMBER-51.blend",
+    "library_bytes": 387130,
+    "library_sha256": "5583453d71e14961f15c1c80d44294805dc1311887fdd9656aa352721a10d14e",
+    "lo": [
+      -4.018,
+      -2.561,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/07_Food-and-kitchens/EMBER-51/EMBER-51.blend",
+    "sha256": "c7cef07d074622ad639eb346cd45edf39112f2c9b19d64c22b3c052799b3cff3",
+    "source_sha256": "c7cef07d074622ad639eb346cd45edf39112f2c9b19d64c22b3c052799b3cff3",
+    "threshold_object": null
+  },
+  "FALSEWALL-66": {
+    "arrivals_exception": null,
+    "campus": "Travel & places",
+    "door": [
+      2.6225,
+      -2.15,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 18939,
+    "geometry_objects": 181,
+    "hi": [
+      3.92,
+      3.43,
+      3.69652
+    ],
+    "library": "../world-checkpoint-v1/rooms/08_Travel-and-places/FALSEWALL-66/FALSEWALL-66.blend",
+    "library_bytes": 379593,
+    "library_sha256": "4facd6fc082121105c08532551c7020d3a1214bf1eeefc3ba0411919eb80f5d3",
+    "lo": [
+      -3.92,
+      -2.6,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/08_Travel-and-places/FALSEWALL-66/FALSEWALL-66.blend",
+    "sha256": "330460a05ba5f8b97e31377983c0c94b9f0af7ee09b7e3313708107c01d3915a",
+    "source_sha256": "330460a05ba5f8b97e31377983c0c94b9f0af7ee09b7e3313708107c01d3915a",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "FIELDNOTE-26": {
+    "arrivals_exception": null,
+    "campus": "Research & public life",
+    "door": [
+      2.718122,
+      -2.426,
+      0.994
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 19415,
+    "geometry_objects": 192,
+    "hi": [
+      3.822,
+      3.822,
+      4.112
+    ],
+    "library": "../world-checkpoint-v1/rooms/04_Research-and-public-life/FIELDNOTE-26/FIELDNOTE-26.blend",
+    "library_bytes": 382205,
+    "library_sha256": "a18d23668075f6ac4bc99f0d651401888fc44422ddbe02afd9c34963f066c8ab",
+    "lo": [
+      -3.822,
+      -2.9159,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/04_Research-and-public-life/FIELDNOTE-26/FIELDNOTE-26.blend",
+    "sha256": "986bf600d30cd5bd240dd2307f0c1cce04406697042dabaaff21de26c6d8cdf6",
+    "source_sha256": "986bf600d30cd5bd240dd2307f0c1cce04406697042dabaaff21de26c6d8cdf6",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "FLIGHTCASE-63": {
+    "arrivals_exception": null,
+    "campus": "Travel & places",
+    "door": [
+      4.081532,
+      -2.719,
+      0.532574
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.68,
+    "evaluated_vertices": 22278,
+    "geometry_objects": 164,
+    "hi": [
+      4.578133,
+      3.626,
+      4.090385
+    ],
+    "library": "../world-checkpoint-v1/rooms/08_Travel-and-places/FLIGHTCASE-63/FLIGHTCASE-63.blend",
+    "library_bytes": 396100,
+    "library_sha256": "d67c19879dd66fc023a59ea9c4ed75a46b5e4563eda452f0967e7352da883698",
+    "lo": [
+      -4.214,
+      -2.886,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/08_Travel-and-places/FLIGHTCASE-63/FLIGHTCASE-63.blend",
+    "sha256": "b451c035c40541a8aec2ec33ec49d1616ec0cc9b166fab00e9e5991326f419fc",
+    "source_sha256": "b451c035c40541a8aec2ec33ec49d1616ec0cc9b166fab00e9e5991326f419fc",
+    "threshold_object": "Observed entry | solid threshold"
+  },
+  "FLYPOST-22": {
+    "arrivals_exception": null,
+    "campus": "Writing & music",
+    "door": [
+      -2.5305,
+      -2.468,
+      0.5346
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Flush graphite entry leaf",
+    "door_width": 0.945,
+    "evaluated_vertices": 14690,
+    "geometry_objects": 153,
+    "hi": [
+      3.225892,
+      2.886,
+      4.988
+    ],
+    "library": "../world-checkpoint-v1/rooms/03_Writing-and-music/FLYPOST-22/FLYPOST-22.blend",
+    "library_bytes": 365113,
+    "library_sha256": "bb2c0817ec531203211b61528c0382987b71cb6f5ced18d94a9b7acb8d018ec2",
+    "lo": [
+      -3.168,
+      -2.738,
+      0.2226
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/03_Writing-and-music/FLYPOST-22/FLYPOST-22.blend",
+    "sha256": "1e0f1f0d3e70ae363cb1dfb8c8398044c99071b03d9bbef6b97fecdfc4931ac1",
+    "source_sha256": "1e0f1f0d3e70ae363cb1dfb8c8398044c99071b03d9bbef6b97fecdfc4931ac1",
+    "threshold_object": "Entry sill"
+  },
+  "FOURTRACK-17": {
+    "arrivals_exception": null,
+    "campus": "Writing & music",
+    "door": [
+      -2.418,
+      -2.261,
+      0.4839
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Flush graphite entry leaf",
+    "door_width": 0.924,
+    "evaluated_vertices": 18529,
+    "geometry_objects": 194,
+    "hi": [
+      3.276,
+      2.618,
+      4.056
+    ],
+    "library": "../world-checkpoint-v1/rooms/03_Writing-and-music/FOURTRACK-17/FOURTRACK-17.blend",
+    "library_bytes": 385895,
+    "library_sha256": "b5ed3169ebe963dfecdca4aa5bc18ab862292cca34c6b795b25c3f9810ad82b8",
+    "lo": [
+      -3.276,
+      -2.521,
+      0.1719
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/03_Writing-and-music/FOURTRACK-17/FOURTRACK-17.blend",
+    "sha256": "cc323023c33d86014f485b7b03649908ff6a1d7b9a56db793df05ea7f6c83b6b",
+    "source_sha256": "cc323023c33d86014f485b7b03649908ff6a1d7b9a56db793df05ea7f6c83b6b",
+    "threshold_object": "Entry sill"
+  },
+  "GHOSTBOX-67": {
+    "arrivals_exception": null,
+    "campus": "Film & visual art",
+    "door": [
+      2.232118,
+      -2.857,
+      0.916606
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.68,
+    "evaluated_vertices": 23373,
+    "geometry_objects": 207,
+    "hi": [
+      3.822,
+      3.822,
+      3.532
+    ],
+    "library": "../world-checkpoint-v1/rooms/02_Film-and-visual-art/GHOSTBOX-67/GHOSTBOX-67.blend",
+    "library_bytes": 376639,
+    "library_sha256": "e999447d5abb6804d1c95677336687a16c767064f1d760abdffdb71a9859c674",
+    "lo": [
+      -3.822,
+      -2.975,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/02_Film-and-visual-art/GHOSTBOX-67/GHOSTBOX-67.blend",
+    "sha256": "42bf695fc161eb37c213bb5d841713d7c4c7534c1fdb3cde4f317b4936eb0172",
+    "source_sha256": "42bf695fc161eb37c213bb5d841713d7c4c7534c1fdb3cde4f317b4936eb0172",
+    "threshold_object": null
+  },
+  "GLOSS-47": {
+    "arrivals_exception": null,
+    "campus": "Learning & reflection",
+    "door": [
+      2.535203,
+      -2.357,
+      0.4903
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 22015,
+    "geometry_objects": 218,
+    "hi": [
+      4.312,
+      3.724,
+      3.6083
+    ],
+    "library": "../world-checkpoint-v1/rooms/05_Learning-and-reflection/GLOSS-47/GLOSS-47.blend",
+    "library_bytes": 369572,
+    "library_sha256": "e22132e0550107cbf24d339ec5961bfa9b38ea24027d962fa94b193c4dd296a8",
+    "lo": [
+      -4.312,
+      -2.8469,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/05_Learning-and-reflection/GLOSS-47/GLOSS-47.blend",
+    "sha256": "5b5bad353ca568c28dcf2b626e27fb76080e991272948ac72a71bee15c054e1b",
+    "source_sha256": "5b5bad353ca568c28dcf2b626e27fb76080e991272948ac72a71bee15c054e1b",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "GRAFT-98": {
+    "arrivals_exception": null,
+    "campus": "Engineering & making",
+    "door": [
+      2.576667,
+      -2.15,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 28659,
+    "geometry_objects": 350,
+    "hi": [
+      3.92,
+      3.43,
+      4.42
+    ],
+    "library": "../world-checkpoint-v1/rooms/10_Engineering-and-making/GRAFT-98/GRAFT-98.blend",
+    "library_bytes": 406256,
+    "library_sha256": "300127b4ea7cd6235fc1019fe70ed77d4ebd2065d7830cd9153254e5d4324802",
+    "lo": [
+      -3.92,
+      -3.43,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/10_Engineering-and-making/GRAFT-98/GRAFT-98.blend",
+    "sha256": "b1cd14f09f29cc017551ac1241fa8f427f496742dd73acadf81becac71d9591e",
+    "source_sha256": "b1cd14f09f29cc017551ac1241fa8f427f496742dd73acadf81becac71d9591e",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "GROUNDLEVEL-68": {
+    "arrivals_exception": null,
+    "campus": "Travel & places",
+    "door": [
+      2.9545,
+      -2.357,
+      0.4903
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 22921,
+    "geometry_objects": 161,
+    "hi": [
+      4.312,
+      3.724,
+      3.173095
+    ],
+    "library": "../world-checkpoint-v1/rooms/08_Travel-and-places/GROUNDLEVEL-68/GROUNDLEVEL-68.blend",
+    "library_bytes": 358439,
+    "library_sha256": "30889dae304715f45094719a85e7765a2ee1d018d21bc667347456df0db1bfdb",
+    "lo": [
+      -4.312,
+      -2.8469,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/08_Travel-and-places/GROUNDLEVEL-68/GROUNDLEVEL-68.blend",
+    "sha256": "79d7c426e0d0cca4cf542a0c737e54399346da9b14edb6cae7ab3fabcae3a9f4",
+    "source_sha256": "79d7c426e0d0cca4cf542a0c737e54399346da9b14edb6cae7ab3fabcae3a9f4",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "GUTTER-07": {
+    "arrivals_exception": null,
+    "campus": "Film & visual art",
+    "door": [
+      -2.276,
+      -2.33,
+      0.4839
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Flush graphite entry leaf",
+    "door_width": 0.924,
+    "evaluated_vertices": 18228,
+    "geometry_objects": 191,
+    "hi": [
+      2.995,
+      2.52,
+      4.42
+    ],
+    "library": "../world-checkpoint-v1/rooms/02_Film-and-visual-art/GUTTER-07/GUTTER-07.blend",
+    "library_bytes": 387535,
+    "library_sha256": "58d44fba5641066b7a85d529fbc0633236c5873fe99fe2af90f082bbf85c4263",
+    "lo": [
+      -3.252,
+      -2.68,
+      0.1719
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/02_Film-and-visual-art/GUTTER-07/GUTTER-07.blend",
+    "sha256": "321c2fdc7ddd4989fed52123bbc92b9e2cae50cd27b9f5728320a0d406d70aa9",
+    "source_sha256": "321c2fdc7ddd4989fed52123bbc92b9e2cae50cd27b9f5728320a0d406d70aa9",
+    "threshold_object": "Entry sill"
+  },
+  "HALFROLL-11": {
+    "arrivals_exception": null,
+    "campus": "Film & visual art",
+    "door": [
+      3.05645,
+      -2.098,
+      1.409507
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.7701,
+    "evaluated_vertices": 18601,
+    "geometry_objects": 203,
+    "hi": [
+      4.998,
+      2.744,
+      4.549
+    ],
+    "library": "../world-checkpoint-v1/rooms/02_Film-and-visual-art/HALFROLL-11/HALFROLL-11.blend",
+    "library_bytes": 384777,
+    "library_sha256": "c1c50dce0ece7b5088d3abeca016bc7cac3be2a9630af8b433ef32e67ae1c987",
+    "lo": [
+      -4.998,
+      -2.216,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/02_Film-and-visual-art/HALFROLL-11/HALFROLL-11.blend",
+    "sha256": "f4e301f02b903a1a2f6df5128c2ef9c341255badb712efc00d3729c86d524e01",
+    "source_sha256": "f4e301f02b903a1a2f6df5128c2ef9c341255badb712efc00d3729c86d524e01",
+    "threshold_object": null
+  },
+  "HOTMIC-15": {
+    "arrivals_exception": null,
+    "campus": "Writing & music",
+    "door": [
+      2.298044,
+      -2.512,
+      0.452207
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.68,
+    "evaluated_vertices": 22201,
+    "geometry_objects": 194,
+    "hi": [
+      4.116,
+      3.332,
+      3.8744
+    ],
+    "library": "../world-checkpoint-v1/rooms/03_Writing-and-music/HOTMIC-15/HOTMIC-15.blend",
+    "library_bytes": 420718,
+    "library_sha256": "6ab58f5ad799d046293c232e0d094bb5a2b5b4076f16cb941cde0b5462ef89ee",
+    "lo": [
+      -4.116,
+      -2.63,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/03_Writing-and-music/HOTMIC-15/HOTMIC-15.blend",
+    "sha256": "8e8523f24af6cf1d9f7732dea73008b3ee6266bcff21543ae05459955e86277a",
+    "source_sha256": "8e8523f24af6cf1d9f7732dea73008b3ee6266bcff21543ae05459955e86277a",
+    "threshold_object": null
+  },
+  "INDEX-09": {
+    "arrivals_exception": null,
+    "campus": "Native Backrooms",
+    "door": [
+      -3.270446,
+      -1.842166,
+      1.0495
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Flush graphite entry leaf",
+    "door_width": 0.9799,
+    "evaluated_vertices": 19622,
+    "geometry_objects": 201,
+    "hi": [
+      4.227273,
+      3.643222,
+      4.302
+    ],
+    "library": "../world-checkpoint-v1/rooms/01_Native-Backrooms/INDEX-09/INDEX-09.blend",
+    "library_bytes": 382167,
+    "library_sha256": "06868369259bd556af1b9bfc4cef2969bbe2db40cf3854917229ec97ae033f75",
+    "lo": [
+      -4.227273,
+      -3.409222,
+      0.662
+    ],
+    "normal": [
+      -0.753142,
+      -0.657858,
+      0.0
+    ],
+    "path": "rooms/01_Native-Backrooms/INDEX-09/INDEX-09.blend",
+    "sha256": "c988ef77d65566d90e30324160c242fbb105f519f13e6c0eb3b3b097d775fc55",
+    "source_sha256": "c988ef77d65566d90e30324160c242fbb105f519f13e6c0eb3b3b097d775fc55",
+    "threshold_object": "Entry sill"
+  },
+  "KEDAI-35": {
+    "arrivals_exception": null,
+    "campus": "Learning & reflection",
+    "door": [
+      -2.9545,
+      -2.357,
+      0.4903
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 20063,
+    "geometry_objects": 192,
+    "hi": [
+      4.312,
+      3.724,
+      3.655187
+    ],
+    "library": "../world-checkpoint-v1/rooms/05_Learning-and-reflection/KEDAI-35/KEDAI-35.blend",
+    "library_bytes": 373771,
+    "library_sha256": "bcd5d3e191a87f6b73b6560f1e0364be357b4428c9238e335e9272c8135af973",
+    "lo": [
+      -4.312,
+      -2.807,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/05_Learning-and-reflection/KEDAI-35/KEDAI-35.blend",
+    "sha256": "003f6fa7404db75dacb9f1231c2ae02a0055c0f068956e54a60abddea007be35",
+    "source_sha256": "003f6fa7404db75dacb9f1231c2ae02a0055c0f068956e54a60abddea007be35",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "KERF-82": {
+    "arrivals_exception": null,
+    "campus": "Engineering & making",
+    "door": [
+      2.6225,
+      -2.15,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 17713,
+    "geometry_objects": 191,
+    "hi": [
+      3.92,
+      3.43,
+      3.0114
+    ],
+    "library": "../world-checkpoint-v1/rooms/10_Engineering-and-making/KERF-82/KERF-82.blend",
+    "library_bytes": 384808,
+    "library_sha256": "4770beef476fc028f4c0bd0503b658389b0657782654c1b22a92b4d54d9ace09",
+    "lo": [
+      -3.92,
+      -2.6399,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/10_Engineering-and-making/KERF-82/KERF-82.blend",
+    "sha256": "69857e4f352e5f1d74b28ab4bc6b16cfe3eb6c6e45299bb0d7cf67e56903dd83",
+    "source_sha256": "69857e4f352e5f1d74b28ab4bc6b16cfe3eb6c6e45299bb0d7cf67e56903dd83",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "KINLOOM-27": {
+    "arrivals_exception": null,
+    "campus": "Research & public life",
+    "door": [
+      1.89579,
+      -2.331,
+      -0.063
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "KINLOOM | Central entrance | recessed door leaf",
+    "door_width": 0.8,
+    "evaluated_vertices": 16710,
+    "geometry_objects": 231,
+    "hi": [
+      6.262,
+      2.172,
+      5.152
+    ],
+    "library": "../world-checkpoint-v1/rooms/04_Research-and-public-life/KINLOOM-27/KINLOOM-27.blend",
+    "library_bytes": 366686,
+    "library_sha256": "42724852e8d4d9adfc286214415064ce86620e7a25a3cd43cd80b89077d86150",
+    "lo": [
+      -3.688,
+      -2.851,
+      -0.803164
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/04_Research-and-public-life/KINLOOM-27/KINLOOM-27.blend",
+    "sha256": "8e90283599b9d929122d788c7b7ddae318181f9274ef8d00672a2708c8d96724",
+    "source_sha256": "8e90283599b9d929122d788c7b7ddae318181f9274ef8d00672a2708c8d96724",
+    "threshold_object": "Privacy core | threshold"
+  },
+  "LANDING-62": {
+    "arrivals_exception": null,
+    "campus": "Travel & places",
+    "door": [
+      2.612036,
+      -2.719,
+      0.504848
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.68,
+    "evaluated_vertices": 19668,
+    "geometry_objects": 217,
+    "hi": [
+      4.214,
+      3.626,
+      3.406145
+    ],
+    "library": "../world-checkpoint-v1/rooms/08_Travel-and-places/LANDING-62/LANDING-62.blend",
+    "library_bytes": 398331,
+    "library_sha256": "42e248509292f3bf8f069dbcb82fb234af984857c1001bf66bd2fcb4cc7dbf4f",
+    "lo": [
+      -4.214,
+      -2.886,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/08_Travel-and-places/LANDING-62/LANDING-62.blend",
+    "sha256": "95c2e4e384e88c21416e35350e020bb5622f2791be5555e6ad5e4f80fed7c7a9",
+    "source_sha256": "95c2e4e384e88c21416e35350e020bb5622f2791be5555e6ad5e4f80fed7c7a9",
+    "threshold_object": null
+  },
+  "LASTEGG-57": {
+    "arrivals_exception": null,
+    "campus": "Food & kitchens",
+    "door": [
+      -2.7055,
+      -2.012,
+      0.4396
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 22319,
+    "geometry_objects": 200,
+    "hi": [
+      4.018,
+      3.234,
+      3.234462
+    ],
+    "library": "../world-checkpoint-v1/rooms/07_Food-and-kitchens/LASTEGG-57/LASTEGG-57.blend",
+    "library_bytes": 418300,
+    "library_sha256": "97b185285837397c06b6f736b40eabf9667b688a27a3890519c723117f5cd7f4",
+    "lo": [
+      -4.018,
+      -2.5019,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/07_Food-and-kitchens/LASTEGG-57/LASTEGG-57.blend",
+    "sha256": "3b9f8abe6e913b0748d49dc5c1d35c624a1acacace30c2e6ba76db1e014329cc",
+    "source_sha256": "3b9f8abe6e913b0748d49dc5c1d35c624a1acacace30c2e6ba76db1e014329cc",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "LATCH-03": {
+    "arrivals_exception": null,
+    "campus": "Native Backrooms",
+    "door": [
+      -2.6225,
+      -2.15,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 19777,
+    "geometry_objects": 220,
+    "hi": [
+      3.92,
+      3.43,
+      3.135145
+    ],
+    "library": "../world-checkpoint-v1/rooms/01_Native-Backrooms/LATCH-03/LATCH-03.blend",
+    "library_bytes": 394727,
+    "library_sha256": "23e1db282ccd43138dea029d5a0fd94e81c72a2238dc80dc2b0ec903020cbddb",
+    "lo": [
+      -3.92,
+      -2.6399,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/01_Native-Backrooms/LATCH-03/LATCH-03.blend",
+    "sha256": "2d029bfb18e5b415f462edf343fb40d22921bd0ed253fd0f0045ede5054e68df",
+    "source_sha256": "2d029bfb18e5b415f462edf343fb40d22921bd0ed253fd0f0045ede5054e68df",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "LAYOVER-59": {
+    "arrivals_exception": null,
+    "campus": "Travel & places",
+    "door": [
+      2.521778,
+      -2.565,
+      0.4921
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Transit | closed east door",
+    "door_width": 0.6778,
+    "evaluated_vertices": 15456,
+    "geometry_objects": 165,
+    "hi": [
+      3.153,
+      1.956,
+      3.6721
+    ],
+    "library": "../world-checkpoint-v1/rooms/08_Travel-and-places/LAYOVER-59/LAYOVER-59.blend",
+    "library_bytes": 366917,
+    "library_sha256": "056aa2a977cdbacf3d452b2ab1dff348e51678e7cfbe5921d8ece228d8f42b9c",
+    "lo": [
+      -3.133,
+      -2.723,
+      -0.4579
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/08_Travel-and-places/LAYOVER-59/LAYOVER-59.blend",
+    "sha256": "1c2d6db2d7334734c84eb5aae862bc5045c702a0514539f8b784b3fe22a285f9",
+    "source_sha256": "1c2d6db2d7334734c84eb5aae862bc5045c702a0514539f8b784b3fe22a285f9",
+    "threshold_object": "East platform edge"
+  },
+  "LIVERY-83": {
+    "arrivals_exception": null,
+    "campus": "Film & visual art",
+    "door": [
+      2.6225,
+      -2.15,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 19355,
+    "geometry_objects": 198,
+    "hi": [
+      3.92,
+      3.43,
+      3.407414
+    ],
+    "library": "../world-checkpoint-v1/rooms/02_Film-and-visual-art/LIVERY-83/LIVERY-83.blend",
+    "library_bytes": 389348,
+    "library_sha256": "89493b2c70a166758a4e5afc1585ae0c5dd2318697df707cd7886aa151888de8",
+    "lo": [
+      -3.92,
+      -2.6399,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/02_Film-and-visual-art/LIVERY-83/LIVERY-83.blend",
+    "sha256": "ae92a6ed37080a82d0fdacbce846b8ecab301ec1198b93ed3b6fa4676da02b1d",
+    "source_sha256": "ae92a6ed37080a82d0fdacbce846b8ecab301ec1198b93ed3b6fa4676da02b1d",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "LOOPBACK-69": {
+    "arrivals_exception": null,
+    "campus": "Learning & reflection",
+    "door": [
+      -2.4265,
+      -2.357,
+      0.4903
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 25809,
+    "geometry_objects": 222,
+    "hi": [
+      4.312,
+      3.724,
+      3.7283
+    ],
+    "library": "../world-checkpoint-v1/rooms/05_Learning-and-reflection/LOOPBACK-69/LOOPBACK-69.blend",
+    "library_bytes": 379093,
+    "library_sha256": "dfb36ab957a2f31d2436642b8bfb0253f217ba98cdffb7ee50e47b2a6f0d75bd",
+    "lo": [
+      -4.312,
+      -2.807,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/05_Learning-and-reflection/LOOPBACK-69/LOOPBACK-69.blend",
+    "sha256": "ec2db4bca77a97502eb82d04d15f580f346fa48163e9207b0ef0606ee7acf188",
+    "source_sha256": "ec2db4bca77a97502eb82d04d15f580f346fa48163e9207b0ef0606ee7acf188",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "LOTMARK-31": {
+    "arrivals_exception": null,
+    "campus": "Research & public life",
+    "door": [
+      -2.840533,
+      -2.426,
+      0.994
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 20351,
+    "geometry_objects": 215,
+    "hi": [
+      3.822,
+      3.822,
+      4.160398
+    ],
+    "library": "../world-checkpoint-v1/rooms/04_Research-and-public-life/LOTMARK-31/LOTMARK-31.blend",
+    "library_bytes": 377697,
+    "library_sha256": "f0a9a643b736e213b6857faae581c1aca5020b47823967644847d8ada9cbb5bc",
+    "lo": [
+      -3.822,
+      -2.9159,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/04_Research-and-public-life/LOTMARK-31/LOTMARK-31.blend",
+    "sha256": "e8da3921758a52d22766f6fd7f44ba6e7fdd299672f12338d21f3f891cefc512",
+    "source_sha256": "e8da3921758a52d22766f6fd7f44ba6e7fdd299672f12338d21f3f891cefc512",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "MAGPIE-77": {
+    "arrivals_exception": null,
+    "campus": "Engineering & making",
+    "door": [
+      2.386692,
+      -2.15,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 19169,
+    "geometry_objects": 201,
+    "hi": [
+      3.92,
+      3.43,
+      3.5914
+    ],
+    "library": "../world-checkpoint-v1/rooms/10_Engineering-and-making/MAGPIE-77/MAGPIE-77.blend",
+    "library_bytes": 419512,
+    "library_sha256": "d26f572abc603e3c3fc9da4602e66868f43bd6ae1c0aea88a73ea07a26038526",
+    "lo": [
+      -3.92,
+      -2.6399,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/10_Engineering-and-making/MAGPIE-77/MAGPIE-77.blend",
+    "sha256": "dab29bc626afa3c11dbf1694fb634a91ee1325f7dbe8378cef106b470b6ade2d",
+    "source_sha256": "dab29bc626afa3c11dbf1694fb634a91ee1325f7dbe8378cef106b470b6ade2d",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "MARGIN-14": {
+    "arrivals_exception": null,
+    "campus": "Writing & music",
+    "door": [
+      -2.813576,
+      -2.357,
+      0.4903
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 18323,
+    "geometry_objects": 189,
+    "hi": [
+      4.312,
+      3.724,
+      3.6083
+    ],
+    "library": "../world-checkpoint-v1/rooms/03_Writing-and-music/MARGIN-14/MARGIN-14.blend",
+    "library_bytes": 371216,
+    "library_sha256": "3099d76d931b3d8a3cccd4300b108ac7691816dd47503cffc29338718880eb7b",
+    "lo": [
+      -4.312,
+      -2.8469,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/03_Writing-and-music/MARGIN-14/MARGIN-14.blend",
+    "sha256": "df4a3c67b939edf596b71aba886153b26186cfaa87af13b6c65bff0c6118e113",
+    "source_sha256": "df4a3c67b939edf596b71aba886153b26186cfaa87af13b6c65bff0c6118e113",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "MOTH-07": {
+    "arrivals_exception": null,
+    "campus": "Native Backrooms",
+    "door": [
+      -2.7195,
+      -1.667,
+      1.426
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 19029,
+    "geometry_objects": 220,
+    "hi": [
+      4.998,
+      2.744,
+      4.558948
+    ],
+    "library": "../world-checkpoint-v1/rooms/01_Native-Backrooms/MOTH-07/MOTH-07.blend",
+    "library_bytes": 407762,
+    "library_sha256": "0f35f85073a1a8473fe9afaed58372c1706ddd7dfe3f3bb8404b67234af70076",
+    "lo": [
+      -4.998,
+      -2.1569,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/01_Native-Backrooms/MOTH-07/MOTH-07.blend",
+    "sha256": "bada4fae38502cdb5be2e619b7b44e024b177a326ba629b0811fc2ad14e1749c",
+    "source_sha256": "bada4fae38502cdb5be2e619b7b44e024b177a326ba629b0811fc2ad14e1749c",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "NAMEPLATE-87": {
+    "arrivals_exception": null,
+    "campus": "Commerce & finance",
+    "door": [
+      -2.328,
+      -2.813,
+      0.5684
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Flush graphite entry leaf",
+    "door_width": 1.0752,
+    "evaluated_vertices": 13162,
+    "geometry_objects": 167,
+    "hi": [
+      3.392,
+      2.161,
+      3.7159
+    ],
+    "library": "../world-checkpoint-v1/rooms/11_Commerce-and-finance/NAMEPLATE-87/NAMEPLATE-87.blend",
+    "library_bytes": 389633,
+    "library_sha256": "dab55424909b104095f7698b04bfc2adf10a792306f91be62a45009f78b4faad",
+    "lo": [
+      -3.392,
+      -3.073,
+      0.2564
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/11_Commerce-and-finance/NAMEPLATE-87/NAMEPLATE-87.blend",
+    "sha256": "bdfc413161ea9737301283990d348d3160ca6fccfaab9e9303a0610c46c6b582",
+    "source_sha256": "bdfc413161ea9737301283990d348d3160ca6fccfaab9e9303a0610c46c6b582",
+    "threshold_object": "Entry sill"
+  },
+  "NEEDLEDROP-18": {
+    "arrivals_exception": null,
+    "campus": "Writing & music",
+    "door": [
+      -2.591784,
+      -2.081,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 23471,
+    "geometry_objects": 209,
+    "hi": [
+      4.116,
+      3.332,
+      3.5914
+    ],
+    "library": "../world-checkpoint-v1/rooms/03_Writing-and-music/NEEDLEDROP-18/NEEDLEDROP-18.blend",
+    "library_bytes": 389749,
+    "library_sha256": "0486e8bb61aefbbb97c7e479ab1afc34ee9592018c2e53d66066b33c813e8f23",
+    "lo": [
+      -4.116,
+      -2.5709,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/03_Writing-and-music/NEEDLEDROP-18/NEEDLEDROP-18.blend",
+    "sha256": "c9d217b03612f5b6464581d95c8e40d16c0efe03426c345c5f9f1cdf0db1138d",
+    "source_sha256": "c9d217b03612f5b6464581d95c8e40d16c0efe03426c345c5f9f1cdf0db1138d",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "NIB-09": {
+    "arrivals_exception": null,
+    "campus": "Film & visual art",
+    "door": [
+      2.34226,
+      -2.581,
+      0.456764
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.68,
+    "evaluated_vertices": 20017,
+    "geometry_objects": 209,
+    "hi": [
+      3.92,
+      3.43,
+      3.397231
+    ],
+    "library": "../world-checkpoint-v1/rooms/02_Film-and-visual-art/NIB-09/NIB-09.blend",
+    "library_bytes": 419809,
+    "library_sha256": "225713ca1a4527d6821881720427b717ca6b0e493f85a3db09b0697517f7379b",
+    "lo": [
+      -3.92,
+      -2.699,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/02_Film-and-visual-art/NIB-09/NIB-09.blend",
+    "sha256": "3ace927efae10c1296bca4480fcf7721fc9bbfba52e16617200e1ce26bffe5ed",
+    "source_sha256": "3ace927efae10c1296bca4480fcf7721fc9bbfba52e16617200e1ce26bffe5ed",
+    "threshold_object": null
+  },
+  "NIGHTJAR-48": {
+    "arrivals_exception": null,
+    "campus": "Learning & reflection",
+    "door": [
+      1.736942,
+      -2.420102,
+      0.4308
+    ],
+    "door_basis": "Registered physical portal sill from four native reveal corners; adjacent walkable top surface sampled",
+    "door_object": "Rebated limestone threshold",
+    "door_width": 1.5568,
+    "evaluated_vertices": 44552,
+    "geometry_objects": 119,
+    "hi": [
+      4.411036,
+      2.914756,
+      3.90869
+    ],
+    "library": "../world-checkpoint-v1/rooms/05_Learning-and-reflection/NIGHTJAR-48/NIGHTJAR-48.blend",
+    "library_bytes": 630038,
+    "library_sha256": "9cf02180602a8e2be59b17cd4a5e63a4cb2fd0249aa65d0f64298d4ea5989b03",
+    "lo": [
+      -4.323148,
+      -3.142308,
+      -0.501179
+    ],
+    "normal": [
+      0.367887,
+      -0.929871,
+      0.0
+    ],
+    "path": "rooms/05_Learning-and-reflection/NIGHTJAR-48/NIGHTJAR-48.blend",
+    "sha256": "2e84f2e2b915d73018cd9afb6faeba926c951250dacd33e5586c385a6a78e438",
+    "source_sha256": "2e84f2e2b915d73018cd9afb6faeba926c951250dacd33e5586c385a6a78e438",
+    "threshold_object": "Opaque lens casting | fitted compound curvature"
+  },
+  "NIGHTWIRE-32": {
+    "arrivals_exception": null,
+    "campus": "Research & public life",
+    "door": [
+      -3.337881,
+      -2.831,
+      0.953808
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 20617,
+    "geometry_objects": 209,
+    "hi": [
+      5.3673,
+      3.822,
+      4.232
+    ],
+    "library": "../world-checkpoint-v1/rooms/04_Research-and-public-life/NIGHTWIRE-32/NIGHTWIRE-32.blend",
+    "library_bytes": 373942,
+    "library_sha256": "e121e358345a1005ab742c9958644574eccb583a9032b3110714067b14c073d3",
+    "lo": [
+      -5.3673,
+      -2.9909,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/04_Research-and-public-life/NIGHTWIRE-32/NIGHTWIRE-32.blend",
+    "sha256": "04a431ac1e604991ce60d0047a29e6ceb51b9e7b7487e8d23dabf0b3b339779f",
+    "source_sha256": "04a431ac1e604991ce60d0047a29e6ceb51b9e7b7487e8d23dabf0b3b339779f",
+    "threshold_object": "NIGHTWIRE | continuous exterior sill below the display"
+  },
+  "ODDLIGHT-99": {
+    "arrivals_exception": null,
+    "campus": "Research & public life",
+    "door": [
+      2.741237,
+      -1.610481,
+      1.0045
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Flush graphite entry leaf",
+    "door_width": 1.4532,
+    "evaluated_vertices": 16482,
+    "geometry_objects": 162,
+    "hi": [
+      3.4706,
+      2.017,
+      4.015
+    ],
+    "library": "../world-checkpoint-v1/rooms/04_Research-and-public-life/ODDLIGHT-99/ODDLIGHT-99.blend",
+    "library_bytes": 344304,
+    "library_sha256": "cea21c61877a18bbdba7229a479126c605b226cb31a8f8172b7c7fa7929ebeaf",
+    "lo": [
+      -3.4806,
+      -2.896,
+      0.698
+    ],
+    "normal": [
+      0.757213,
+      -0.653168,
+      0.0
+    ],
+    "path": "rooms/04_Research-and-public-life/ODDLIGHT-99/ODDLIGHT-99.blend",
+    "sha256": "fa17660a9b13f7e074b038bf43283001002910772d94506089d7ce47fe62bbdc",
+    "source_sha256": "fa17660a9b13f7e074b038bf43283001002910772d94506089d7ce47fe62bbdc",
+    "threshold_object": "Entry sill"
+  },
+  "ODDWEEK-95": {
+    "arrivals_exception": null,
+    "campus": "Commerce & finance",
+    "door": [
+      2.2845,
+      -2.633,
+      0.5579
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 30894,
+    "geometry_objects": 230,
+    "hi": [
+      4.116,
+      4.116,
+      3.7959
+    ],
+    "library": "../world-checkpoint-v1/rooms/11_Commerce-and-finance/ODDWEEK-95/ODDWEEK-95.blend",
+    "library_bytes": 442627,
+    "library_sha256": "e24d42e6dcf6eafd7f3e9a279efe6032de1779db7e8095683f48aadfc9eb4702",
+    "lo": [
+      -4.116,
+      -3.083,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/11_Commerce-and-finance/ODDWEEK-95/ODDWEEK-95.blend",
+    "sha256": "2ce3f94703c3504c187fd7fd772eb41737542ba00a96b5f23ec0339898f61795",
+    "source_sha256": "2ce3f94703c3504c187fd7fd772eb41737542ba00a96b5f23ec0339898f61795",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "PARALLAX-37": {
+    "arrivals_exception": null,
+    "campus": "Learning & reflection",
+    "door": [
+      2.54606,
+      -2.656,
+      0.4563
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Stepped east access leaf",
+    "door_width": 0.7185,
+    "evaluated_vertices": 20455,
+    "geometry_objects": 233,
+    "hi": [
+      4.312,
+      3.724,
+      4.104
+    ],
+    "library": "../world-checkpoint-v1/rooms/05_Learning-and-reflection/PARALLAX-37/PARALLAX-37.blend",
+    "library_bytes": 355097,
+    "library_sha256": "302afc9ac0de11d84a2ab3730f4f7992b78093c2a6e978b7e8f74a1938c1c78a",
+    "lo": [
+      -4.312,
+      -3.724,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/05_Learning-and-reflection/PARALLAX-37/PARALLAX-37.blend",
+    "sha256": "c4752be3b486981df10aa172dc808778dea6b896f556fab5276103e9f043685c",
+    "source_sha256": "c4752be3b486981df10aa172dc808778dea6b896f556fab5276103e9f043685c",
+    "threshold_object": "Floor_Stone"
+  },
+  "PARCEL-90": {
+    "arrivals_exception": null,
+    "campus": "Commerce & finance",
+    "door": [
+      2.2815,
+      -2.33,
+      0.4839
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Flush graphite entry leaf",
+    "door_width": 0.9685,
+    "evaluated_vertices": 17332,
+    "geometry_objects": 194,
+    "hi": [
+      2.995,
+      2.52,
+      4.42
+    ],
+    "library": "../world-checkpoint-v1/rooms/11_Commerce-and-finance/PARCEL-90/PARCEL-90.blend",
+    "library_bytes": 373001,
+    "library_sha256": "a4696126e5a25bcae6193c6078626d3f201c9cd662d246f2f8466d42c805d882",
+    "lo": [
+      -3.255464,
+      -2.59,
+      0.1719
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/11_Commerce-and-finance/PARCEL-90/PARCEL-90.blend",
+    "sha256": "009e0eaf56a5725c630a538dc3a3f62f55ead4c87347e463001fba00ff3ab588",
+    "source_sha256": "009e0eaf56a5725c630a538dc3a3f62f55ead4c87347e463001fba00ff3ab588",
+    "threshold_object": "Entry sill"
+  },
+  "PARVALUE-94": {
+    "arrivals_exception": null,
+    "campus": "Commerce & finance",
+    "door": [
+      -3.144972,
+      -2.633,
+      0.5579
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 24874,
+    "geometry_objects": 210,
+    "hi": [
+      4.116,
+      4.116,
+      3.6759
+    ],
+    "library": "../world-checkpoint-v1/rooms/11_Commerce-and-finance/PARVALUE-94/PARVALUE-94.blend",
+    "library_bytes": 414695,
+    "library_sha256": "57b4ad7bf5ace280ab1d1857e67851a4c404069d010c3ebf9f5e12c15c300318",
+    "lo": [
+      -4.116,
+      -3.1229,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/11_Commerce-and-finance/PARVALUE-94/PARVALUE-94.blend",
+    "sha256": "b6019ebe27bf2d742eb426fc6347f5ec1bd01af89a49e746d3b574c601b0109c",
+    "source_sha256": "b6019ebe27bf2d742eb426fc6347f5ec1bd01af89a49e746d3b574c601b0109c",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "PETTY-25": {
+    "arrivals_exception": null,
+    "campus": "Writing & music",
+    "door": [
+      -2.702085,
+      -2.357,
+      0.4903
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 15961,
+    "geometry_objects": 176,
+    "hi": [
+      4.312,
+      3.724,
+      3.8913
+    ],
+    "library": "../world-checkpoint-v1/rooms/03_Writing-and-music/PETTY-25/PETTY-25.blend",
+    "library_bytes": 355595,
+    "library_sha256": "d203c4bb992bf2a95f500b3f8fb233a876a797327f05c4ae3ad0e3003c1e3de3",
+    "lo": [
+      -4.312,
+      -2.807,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/03_Writing-and-music/PETTY-25/PETTY-25.blend",
+    "sha256": "9826d33e8ad81bc2fd4f716b3122e323cdf1965160368eb00141dda09ccde3bd",
+    "source_sha256": "9826d33e8ad81bc2fd4f716b3122e323cdf1965160368eb00141dda09ccde3bd",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "PINCH-52": {
+    "arrivals_exception": null,
+    "campus": "Food & kitchens",
+    "door": [
+      2.680869,
+      -2.012,
+      0.4396
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 20983,
+    "geometry_objects": 197,
+    "hi": [
+      4.018,
+      3.234,
+      3.6726
+    ],
+    "library": "../world-checkpoint-v1/rooms/07_Food-and-kitchens/PINCH-52/PINCH-52.blend",
+    "library_bytes": 401558,
+    "library_sha256": "ec44913ee570dd7b3b6e60457e9c6ff498ee795a67cb99378bfab4c390f2e499",
+    "lo": [
+      -4.018,
+      -2.462,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/07_Food-and-kitchens/PINCH-52/PINCH-52.blend",
+    "sha256": "f48984bd52b46f479aae83ddaaf73814915ac657deaeeede663e38f62729bec8",
+    "source_sha256": "f48984bd52b46f479aae83ddaaf73814915ac657deaeeede663e38f62729bec8",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "PORTAGE-79": {
+    "arrivals_exception": null,
+    "campus": "Engineering & making",
+    "door": [
+      2.6225,
+      -2.15,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 24213,
+    "geometry_objects": 218,
+    "hi": [
+      3.92,
+      3.43,
+      3.297921
+    ],
+    "library": "../world-checkpoint-v1/rooms/10_Engineering-and-making/PORTAGE-79/PORTAGE-79.blend",
+    "library_bytes": 428648,
+    "library_sha256": "2926359142e5eebefe5cf089e7988e1626a9e5bbb8ef3b343326a11fdc752be5",
+    "lo": [
+      -3.92,
+      -2.6399,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/10_Engineering-and-making/PORTAGE-79/PORTAGE-79.blend",
+    "sha256": "28dbc0f819c61a092a8c850dba954a8c603c1150060075648732cbe69a6136ae",
+    "source_sha256": "28dbc0f819c61a092a8c850dba954a8c603c1150060075648732cbe69a6136ae",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "PRESSBOX-74": {
+    "arrivals_exception": null,
+    "campus": "Sport & clubs",
+    "door": [
+      1.401882,
+      -2.481,
+      1.027
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "East service | door leaf",
+    "door_width": 0.67,
+    "evaluated_vertices": 17358,
+    "geometry_objects": 146,
+    "hi": [
+      1.886882,
+      -0.541,
+      6.484023
+    ],
+    "library": "../world-checkpoint-v1/rooms/09_Sport-and-clubs/PRESSBOX-74/PRESSBOX-74.blend",
+    "library_bytes": 349081,
+    "library_sha256": "f9f76e408401b817401b114de6ae983b3b4f35ffed351405e8969a33f1ae7085",
+    "lo": [
+      -1.642,
+      -2.851,
+      0.642
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/09_Sport-and-clubs/PRESSBOX-74/PRESSBOX-74.blend",
+    "sha256": "84f6b3f1f620b6c13af36fd14844c572d92dc40daa240d15cff1e0413abf4636",
+    "source_sha256": "84f6b3f1f620b6c13af36fd14844c572d92dc40daa240d15cff1e0413abf4636",
+    "threshold_object": null
+  },
+  "RAVEL-12": {
+    "arrivals_exception": "The reference does not show a unique entrance. This threshold and normal use the furnished modeled leaf.",
+    "campus": "Native Backrooms",
+    "door": [
+      0.0,
+      3.460266,
+      1.0495
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Flush graphite entry leaf",
+    "door_width": 1.0967,
+    "evaluated_vertices": 16866,
+    "geometry_objects": 243,
+    "hi": [
+      4.227273,
+      3.715266,
+      4.297
+    ],
+    "library": "../world-checkpoint-v1/rooms/01_Native-Backrooms/RAVEL-12/RAVEL-12.blend",
+    "library_bytes": 392182,
+    "library_sha256": "7f74145f3a4381a5a72ca169e6e136cc2b1efa8f71de8ac5a4cf6651094749f7",
+    "lo": [
+      -4.227273,
+      -3.45116,
+      0.662
+    ],
+    "normal": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "path": "rooms/01_Native-Backrooms/RAVEL-12/RAVEL-12.blend",
+    "sha256": "a3941d0a2e279452bbb79494827ef89435f5c084b913a2f037d3bd6ba824e2e0",
+    "source_sha256": "a3941d0a2e279452bbb79494827ef89435f5c084b913a2f037d3bd6ba824e2e0",
+    "threshold_object": "Entry sill"
+  },
+  "RELIEF-04": {
+    "arrivals_exception": null,
+    "campus": "Film & visual art",
+    "door": [
+      3.898973,
+      -2.581,
+      0.455768
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.68,
+    "evaluated_vertices": 17063,
+    "geometry_objects": 198,
+    "hi": [
+      4.8906,
+      3.43,
+      4.22265
+    ],
+    "library": "../world-checkpoint-v1/rooms/02_Film-and-visual-art/RELIEF-04/RELIEF-04.blend",
+    "library_bytes": 391709,
+    "library_sha256": "b44da8cb44b719474bead639efe48e4fd950be2122200ac425458fc08e3f1fd1",
+    "lo": [
+      -4.8906,
+      -2.699,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/02_Film-and-visual-art/RELIEF-04/RELIEF-04.blend",
+    "sha256": "af9c3884c04402c02f4681f9ffb816d185bdeda7e146de8c1e7d29d71cbfa5a7",
+    "source_sha256": "af9c3884c04402c02f4681f9ffb816d185bdeda7e146de8c1e7d29d71cbfa5a7",
+    "threshold_object": null
+  },
+  "RESERVE-64": {
+    "arrivals_exception": null,
+    "campus": "Travel & places",
+    "door": [
+      2.8715,
+      -2.288,
+      0.5241
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 19728,
+    "geometry_objects": 216,
+    "hi": [
+      4.214,
+      3.626,
+      3.408026
+    ],
+    "library": "../world-checkpoint-v1/rooms/08_Travel-and-places/RESERVE-64/RESERVE-64.blend",
+    "library_bytes": 391216,
+    "library_sha256": "66d3ff115dc18309804e7e5bb275501445eb33be6df0f682e0ae66b099bc917c",
+    "lo": [
+      -4.214,
+      -2.886,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/08_Travel-and-places/RESERVE-64/RESERVE-64.blend",
+    "sha256": "fbc19cc9028a672788e84285d15cc5ebb866a5954aecad990a40b700613a98bc",
+    "source_sha256": "fbc19cc9028a672788e84285d15cc5ebb866a5954aecad990a40b700613a98bc",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "RIGBAY-91": {
+    "arrivals_exception": null,
+    "campus": "Engineering & making",
+    "door": [
+      2.249603,
+      -2.15,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 20939,
+    "geometry_objects": 178,
+    "hi": [
+      3.92,
+      3.43,
+      3.5914
+    ],
+    "library": "../world-checkpoint-v1/rooms/10_Engineering-and-making/RIGBAY-91/RIGBAY-91.blend",
+    "library_bytes": 425893,
+    "library_sha256": "d43e4fc069e98ce5eff11a031600bb0ad8d8c79f0d5ca2f6b752b95f50282b49",
+    "lo": [
+      -3.92,
+      -2.6399,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/10_Engineering-and-making/RIGBAY-91/RIGBAY-91.blend",
+    "sha256": "a56c40ec8b7fc055be9482973840a7cca40f27399186f24a381717371155f91c",
+    "source_sha256": "a56c40ec8b7fc055be9482973840a7cca40f27399186f24a381717371155f91c",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "ROUNDBELL-75": {
+    "arrivals_exception": null,
+    "campus": "Sport & clubs",
+    "door": [
+      -2.928519,
+      -2.219,
+      0.4565
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 23956,
+    "geometry_objects": 223,
+    "hi": [
+      4.704,
+      3.528,
+      3.5745
+    ],
+    "library": "../world-checkpoint-v1/rooms/09_Sport-and-clubs/ROUNDBELL-75/ROUNDBELL-75.blend",
+    "library_bytes": 392529,
+    "library_sha256": "0315e8d2d30267465adca49aecdb7fef2bff0d05faf428b0e4cbd0490ef62ba6",
+    "lo": [
+      -4.704,
+      -2.7089,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/09_Sport-and-clubs/ROUNDBELL-75/ROUNDBELL-75.blend",
+    "sha256": "de88f3d3c9e8dc2f5db73632c15996c22ce820246dab7985eb561cb4b84d872b",
+    "source_sha256": "de88f3d3c9e8dc2f5db73632c15996c22ce820246dab7985eb561cb4b84d872b",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "RUSHES-03": {
+    "arrivals_exception": null,
+    "campus": "Film & visual art",
+    "door": [
+      3.000248,
+      -1.667,
+      1.426
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 19965,
+    "geometry_objects": 183,
+    "hi": [
+      4.998,
+      2.744,
+      4.549
+    ],
+    "library": "../world-checkpoint-v1/rooms/02_Film-and-visual-art/RUSHES-03/RUSHES-03.blend",
+    "library_bytes": 361719,
+    "library_sha256": "766c4bb378a0d1a210c5ec49268b6842511c1b111d1b24a87dcd468b30411358",
+    "lo": [
+      -4.998,
+      -2.1569,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/02_Film-and-visual-art/RUSHES-03/RUSHES-03.blend",
+    "sha256": "c837a8d091fbf34cd033a4448bc38a1a8cf75f6b83cc8735d292e6bc58fbac52",
+    "source_sha256": "c837a8d091fbf34cd033a4448bc38a1a8cf75f6b83cc8735d292e6bc58fbac52",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "SALON-06": {
+    "arrivals_exception": null,
+    "campus": "Film & visual art",
+    "door": [
+      2.5395,
+      -2.426,
+      0.994
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 19871,
+    "geometry_objects": 209,
+    "hi": [
+      3.822,
+      3.822,
+      3.532
+    ],
+    "library": "../world-checkpoint-v1/rooms/02_Film-and-visual-art/SALON-06/SALON-06.blend",
+    "library_bytes": 379726,
+    "library_sha256": "8251975adc4b2ac3b84646845ef8c2e6264a5e41aef2e2254641fba502cfa19d",
+    "lo": [
+      -3.822,
+      -2.9159,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/02_Film-and-visual-art/SALON-06/SALON-06.blend",
+    "sha256": "6091d8d1f0c3caed6f05fe5ae5a36758f865b19d9ecdc4f57bca61379bf1d63d",
+    "source_sha256": "6091d8d1f0c3caed6f05fe5ae5a36758f865b19d9ecdc4f57bca61379bf1d63d",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "SCENESHOP-44": {
+    "arrivals_exception": null,
+    "campus": "Games & worlds",
+    "door": [
+      2.549231,
+      -2.719,
+      0.466833
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.68,
+    "evaluated_vertices": 26872,
+    "geometry_objects": 210,
+    "hi": [
+      4.214,
+      3.626,
+      3.845975
+    ],
+    "library": "../world-checkpoint-v1/rooms/06_Games-and-worlds/SCENESHOP-44/SCENESHOP-44.blend",
+    "library_bytes": 415286,
+    "library_sha256": "82e695f1f662db6d4255a37ac046ebb4b9506045822567547ecfdcd6f4e7238f",
+    "lo": [
+      -4.214,
+      -2.837,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/06_Games-and-worlds/SCENESHOP-44/SCENESHOP-44.blend",
+    "sha256": "e4120b100608aa992a4b30817278301363b38f35a0a4da6e259a0f60e22ca55a",
+    "source_sha256": "e4120b100608aa992a4b30817278301363b38f35a0a4da6e259a0f60e22ca55a",
+    "threshold_object": null
+  },
+  "SHELFTEST-93": {
+    "arrivals_exception": null,
+    "campus": "Commerce & finance",
+    "door": [
+      2.60457,
+      -2.633,
+      0.5579
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 27374,
+    "geometry_objects": 209,
+    "hi": [
+      4.116,
+      4.116,
+      3.6759
+    ],
+    "library": "../world-checkpoint-v1/rooms/11_Commerce-and-finance/SHELFTEST-93/SHELFTEST-93.blend",
+    "library_bytes": 420746,
+    "library_sha256": "09306724f42346e302b0a28a112f3371541b665ed88832511c73810007ca6104",
+    "lo": [
+      -4.116,
+      -3.1229,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/11_Commerce-and-finance/SHELFTEST-93/SHELFTEST-93.blend",
+    "sha256": "58bb31679421f7effd19b04a416021d422b188fb15e2fcda56e9421aea42905a",
+    "source_sha256": "58bb31679421f7effd19b04a416021d422b188fb15e2fcda56e9421aea42905a",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "SHOEBOX-36": {
+    "arrivals_exception": null,
+    "campus": "Learning & reflection",
+    "door": [
+      2.905364,
+      -2.357,
+      0.4903
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 22885,
+    "geometry_objects": 211,
+    "hi": [
+      4.312,
+      3.724,
+      3.8913
+    ],
+    "library": "../world-checkpoint-v1/rooms/05_Learning-and-reflection/SHOEBOX-36/SHOEBOX-36.blend",
+    "library_bytes": 360889,
+    "library_sha256": "9ee71b6b5362e866b6c0d67a4725db7181be89407723d1fcd8fc3acb4cd6b282",
+    "lo": [
+      -4.312,
+      -2.807,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/05_Learning-and-reflection/SHOEBOX-36/SHOEBOX-36.blend",
+    "sha256": "cfdfa9bc3d83ef09011a30d2ac0d71fbb7ac8cec6b05e11059347f4820aa2143",
+    "source_sha256": "cfdfa9bc3d83ef09011a30d2ac0d71fbb7ac8cec6b05e11059347f4820aa2143",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "SIDECANON-45": {
+    "arrivals_exception": null,
+    "campus": "Games & worlds",
+    "door": [
+      3.698,
+      -2.584,
+      0.5033
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "East access | flush leaf",
+    "door_width": 0.91,
+    "evaluated_vertices": 24435,
+    "geometry_objects": 270,
+    "hi": [
+      4.323,
+      3.626,
+      4.41
+    ],
+    "library": "../world-checkpoint-v1/rooms/06_Games-and-worlds/SIDECANON-45/SIDECANON-45.blend",
+    "library_bytes": 371990,
+    "library_sha256": "431864de994668e627aa082335e8af02cc2b4f7749f8eb7b1fa0ba767e401541",
+    "lo": [
+      -4.214,
+      -3.626,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/06_Games-and-worlds/SIDECANON-45/SIDECANON-45.blend",
+    "sha256": "2fb9721c7d6959a01832c0539b6dbfd14a951824ce4ffc60fbd4abf31d131c43",
+    "source_sha256": "2fb9721c7d6959a01832c0539b6dbfd14a951824ce4ffc60fbd4abf31d131c43",
+    "threshold_object": null
+  },
+  "SIDECAR-08": {
+    "arrivals_exception": null,
+    "campus": "Film & visual art",
+    "door": [
+      2.304768,
+      -2.857,
+      0.919049
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.68,
+    "evaluated_vertices": 24993,
+    "geometry_objects": 204,
+    "hi": [
+      3.822,
+      3.822,
+      3.693959
+    ],
+    "library": "../world-checkpoint-v1/rooms/02_Film-and-visual-art/SIDECAR-08/SIDECAR-08.blend",
+    "library_bytes": 370985,
+    "library_sha256": "c757192917ebd8f637cac4a868b4bdf862c0594c57a22ad9dc3c5d4c2c429fc9",
+    "lo": [
+      -3.822,
+      -2.975,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/02_Film-and-visual-art/SIDECAR-08/SIDECAR-08.blend",
+    "sha256": "a1c6e1ae7fc4e27bb1b401f4a4dd7f69c1080259fbe7f749c3c0c78475335685",
+    "source_sha256": "a1c6e1ae7fc4e27bb1b401f4a4dd7f69c1080259fbe7f749c3c0c78475335685",
+    "threshold_object": null
+  },
+  "SIEVE-50": {
+    "arrivals_exception": null,
+    "campus": "Research & public life",
+    "door": [
+      2.851897,
+      -2.426,
+      0.994
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 18565,
+    "geometry_objects": 213,
+    "hi": [
+      3.822,
+      3.822,
+      4.123692
+    ],
+    "library": "../world-checkpoint-v1/rooms/04_Research-and-public-life/SIEVE-50/SIEVE-50.blend",
+    "library_bytes": 371440,
+    "library_sha256": "4a48e4e2646b82a116b5b511b7c9482c7c92947331aab332755dd0881fc12072",
+    "lo": [
+      -3.822,
+      -2.9159,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/04_Research-and-public-life/SIEVE-50/SIEVE-50.blend",
+    "sha256": "a9be9904600e0e49109a402f8d3482ccf0a0c983291a318ec57e9f35acd089f0",
+    "source_sha256": "a9be9904600e0e49109a402f8d3482ccf0a0c983291a318ec57e9f35acd089f0",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "SIGHTLINE-73": {
+    "arrivals_exception": null,
+    "campus": "Sport & clubs",
+    "door": [
+      3.2865,
+      -2.219,
+      0.4565
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 18170,
+    "geometry_objects": 199,
+    "hi": [
+      4.704,
+      3.528,
+      2.9945
+    ],
+    "library": "../world-checkpoint-v1/rooms/09_Sport-and-clubs/SIGHTLINE-73/SIGHTLINE-73.blend",
+    "library_bytes": 363865,
+    "library_sha256": "3957a979866426a19142391815d8e90afea8bd3e6f4de35365b5d224315e5abd",
+    "lo": [
+      -4.704,
+      -2.7089,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/09_Sport-and-clubs/SIGHTLINE-73/SIGHTLINE-73.blend",
+    "sha256": "f04f0f6ed3cca867dba5f0cd26a03c7a1b66be1079e466a3e061516c619c9876",
+    "source_sha256": "f04f0f6ed3cca867dba5f0cd26a03c7a1b66be1079e466a3e061516c619c9876",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "SIXTOP-56": {
+    "arrivals_exception": null,
+    "campus": "Food & kitchens",
+    "door": [
+      -2.811764,
+      -2.012,
+      0.4396
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 19903,
+    "geometry_objects": 198,
+    "hi": [
+      4.018,
+      3.234,
+      3.5576
+    ],
+    "library": "../world-checkpoint-v1/rooms/07_Food-and-kitchens/SIXTOP-56/SIXTOP-56.blend",
+    "library_bytes": 394614,
+    "library_sha256": "459e4addd6859a00705de49f3599f3804d1fab14c32930e144fd5ba72eb0f8e2",
+    "lo": [
+      -4.018,
+      -2.5019,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/07_Food-and-kitchens/SIXTOP-56/SIXTOP-56.blend",
+    "sha256": "7ee92983d3540419f7790b0bcc306b818804a8fe21e515129224d522f12b32a8",
+    "source_sha256": "7ee92983d3540419f7790b0bcc306b818804a8fe21e515129224d522f12b32a8",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "SNAGLIST-86": {
+    "arrivals_exception": null,
+    "campus": "Commerce & finance",
+    "door": [
+      -3.203107,
+      -3.064,
+      0.534702
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.68,
+    "evaluated_vertices": 27844,
+    "geometry_objects": 206,
+    "hi": [
+      4.1265,
+      4.116,
+      2.856183
+    ],
+    "library": "../world-checkpoint-v1/rooms/11_Commerce-and-finance/SNAGLIST-86/SNAGLIST-86.blend",
+    "library_bytes": 416996,
+    "library_sha256": "a39cf89bac68e87fc9373d88b34bfd53b7232446dc5d3eeefc3aeb416d82ae27",
+    "lo": [
+      -4.1265,
+      -3.182,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/11_Commerce-and-finance/SNAGLIST-86/SNAGLIST-86.blend",
+    "sha256": "50620133eb96208cd22be36c999c085ada97076b1eef60b47b34c809f45fe490",
+    "source_sha256": "50620133eb96208cd22be36c999c085ada97076b1eef60b47b34c809f45fe490",
+    "threshold_object": null
+  },
+  "SPLICE-01": {
+    "arrivals_exception": null,
+    "campus": "Film & visual art",
+    "door": [
+      2.849629,
+      -2.098,
+      1.411907
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.68,
+    "evaluated_vertices": 17231,
+    "geometry_objects": 195,
+    "hi": [
+      4.998,
+      2.744,
+      4.549
+    ],
+    "library": "../world-checkpoint-v1/rooms/02_Film-and-visual-art/SPLICE-01/SPLICE-01.blend",
+    "library_bytes": 388332,
+    "library_sha256": "312eb3d50195166eed605e89e691c30fa8eeddf00ac55c730397b52d2c6f587e",
+    "lo": [
+      -4.998,
+      -2.216,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/02_Film-and-visual-art/SPLICE-01/SPLICE-01.blend",
+    "sha256": "fa78ee0649a5cec464646347e351f204e292909847c35ac95c739c653a4d2550",
+    "source_sha256": "fa78ee0649a5cec464646347e351f204e292909847c35ac95c739c653a4d2550",
+    "threshold_object": null
+  },
+  "SPLITSHEET-24": {
+    "arrivals_exception": null,
+    "campus": "Writing & music",
+    "door": [
+      2.561066,
+      -2.426,
+      0.994
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 19927,
+    "geometry_objects": 170,
+    "hi": [
+      3.822,
+      3.822,
+      4.112
+    ],
+    "library": "../world-checkpoint-v1/rooms/03_Writing-and-music/SPLITSHEET-24/SPLITSHEET-24.blend",
+    "library_bytes": 373280,
+    "library_sha256": "16f57b94ce5e7a3e3a3c9c211c577a6e5d1a90a51b4fa10041f4f65cabcd8a0e",
+    "lo": [
+      -3.822,
+      -2.9159,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/03_Writing-and-music/SPLITSHEET-24/SPLITSHEET-24.blend",
+    "sha256": "ccbb6d472f8d10c0eb16692515f98366330d4cf38c5e761cf80c9ede66086169",
+    "source_sha256": "ccbb6d472f8d10c0eb16692515f98366330d4cf38c5e761cf80c9ede66086169",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "SPLITTIME-70": {
+    "arrivals_exception": null,
+    "campus": "Sport & clubs",
+    "door": [
+      2.677377,
+      -2.219,
+      0.4565
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 18738,
+    "geometry_objects": 193,
+    "hi": [
+      4.704,
+      3.528,
+      3.8075
+    ],
+    "library": "../world-checkpoint-v1/rooms/09_Sport-and-clubs/SPLITTIME-70/SPLITTIME-70.blend",
+    "library_bytes": 370522,
+    "library_sha256": "946e1101772da99941c32c7c7bd2730b7d33ababe2502191f0840f99054d2ac5",
+    "lo": [
+      -4.704,
+      -2.669,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/09_Sport-and-clubs/SPLITTIME-70/SPLITTIME-70.blend",
+    "sha256": "ceae0d69a7810b6a36ba258e6a0f972f53a0dd4e42f16e96918b214dd034b37c",
+    "source_sha256": "ceae0d69a7810b6a36ba258e6a0f972f53a0dd4e42f16e96918b214dd034b37c",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "SWITCHYARD-76": {
+    "arrivals_exception": null,
+    "campus": "Engineering & making",
+    "door": [
+      2.907,
+      -2.225,
+      0.5189
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Flush graphite entry leaf",
+    "door_width": 0.756,
+    "evaluated_vertices": 26428,
+    "geometry_objects": 314,
+    "hi": [
+      3.432,
+      1.825,
+      3.5344
+    ],
+    "library": "../world-checkpoint-v1/rooms/10_Engineering-and-making/SWITCHYARD-76/SWITCHYARD-76.blend",
+    "library_bytes": 438931,
+    "library_sha256": "895671217f01e4a870757eaf27f7daef12ea5aae4e9d131f1c2ebd46d2543903",
+    "lo": [
+      -3.427,
+      -2.6,
+      0.1719
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/10_Engineering-and-making/SWITCHYARD-76/SWITCHYARD-76.blend",
+    "sha256": "028eaa635110ebccbd645a187540f10b9f24d6c623e35e81576462cb6c507fbe",
+    "source_sha256": "028eaa635110ebccbd645a187540f10b9f24d6c623e35e81576462cb6c507fbe",
+    "threshold_object": "Entry sill"
+  },
+  "THIRDPLACE-61": {
+    "arrivals_exception": null,
+    "campus": "Travel & places",
+    "door": [
+      3.015962,
+      -2.288,
+      0.5241
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 20284,
+    "geometry_objects": 230,
+    "hi": [
+      4.214,
+      3.626,
+      3.819738
+    ],
+    "library": "../world-checkpoint-v1/rooms/08_Travel-and-places/THIRDPLACE-61/THIRDPLACE-61.blend",
+    "library_bytes": 416799,
+    "library_sha256": "da75257426bf860c10e241b7a4b8cae5ad75684a1eadcffceac3f7cd5c208d37",
+    "lo": [
+      -4.214,
+      -2.886,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/08_Travel-and-places/THIRDPLACE-61/THIRDPLACE-61.blend",
+    "sha256": "c47bd098d6afa4a4d2baa20e5d197f9788cdfd3fb8aba9948b3a1b024ce6abbc",
+    "source_sha256": "c47bd098d6afa4a4d2baa20e5d197f9788cdfd3fb8aba9948b3a1b024ce6abbc",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "THUMBPRINT-81": {
+    "arrivals_exception": null,
+    "campus": "Engineering & making",
+    "door": [
+      2.509644,
+      -2.15,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 22407,
+    "geometry_objects": 198,
+    "hi": [
+      3.92,
+      3.43,
+      3.5914
+    ],
+    "library": "../world-checkpoint-v1/rooms/10_Engineering-and-making/THUMBPRINT-81/THUMBPRINT-81.blend",
+    "library_bytes": 404077,
+    "library_sha256": "ea051a2bc2e1c2ddcd58b237c4ef005d48525720ee3ab8d43dfdd9748df1b3fa",
+    "lo": [
+      -3.92,
+      -2.6399,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/10_Engineering-and-making/THUMBPRINT-81/THUMBPRINT-81.blend",
+    "sha256": "5339e269fee0b998320f1200cf0ec1e852e156bc5341a4ec13dacf691e998416",
+    "source_sha256": "5339e269fee0b998320f1200cf0ec1e852e156bc5341a4ec13dacf691e998416",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "TIEBREAK-97": {
+    "arrivals_exception": null,
+    "campus": "Commerce & finance",
+    "door": [
+      3.27786,
+      -1.584683,
+      0.6134
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Flush graphite entry leaf",
+    "door_width": 2.2041,
+    "evaluated_vertices": 16940,
+    "geometry_objects": 123,
+    "hi": [
+      4.286119,
+      3.866797,
+      3.6509
+    ],
+    "library": "../world-checkpoint-v1/rooms/11_Commerce-and-finance/TIEBREAK-97/TIEBREAK-97.blend",
+    "library_bytes": 457989,
+    "library_sha256": "2078a8c18155d05dfdb4eccf659c511be3b4773eab6ca8d1762eccedd1d8645a",
+    "lo": [
+      -4.286119,
+      -3.832181,
+      0.3109
+    ],
+    "normal": [
+      0.843902,
+      -0.536497,
+      0.0
+    ],
+    "path": "rooms/11_Commerce-and-finance/TIEBREAK-97/TIEBREAK-97.blend",
+    "sha256": "17035ed4b78eb60f49583551c41bcad86723e2b0600ee9671a9f2007f9756e8c",
+    "source_sha256": "17035ed4b78eb60f49583551c41bcad86723e2b0600ee9671a9f2007f9756e8c",
+    "threshold_object": "Entry sill"
+  },
+  "TOPLINE-30": {
+    "arrivals_exception": null,
+    "campus": "Research & public life",
+    "door": [
+      2.863019,
+      -1.290512,
+      0.96
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8,
+    "evaluated_vertices": 20893,
+    "geometry_objects": 222,
+    "hi": [
+      4.931224,
+      3.822,
+      4.232
+    ],
+    "library": "../world-checkpoint-v1/rooms/04_Research-and-public-life/TOPLINE-30/TOPLINE-30.blend",
+    "library_bytes": 389446,
+    "library_sha256": "9180934662974cedd38ee9e556dfb3e43cb42d4e627dc6d207ee5646d1dc55c2",
+    "lo": [
+      -4.931224,
+      -2.914,
+      0.0
+    ],
+    "normal": [
+      0.931672,
+      -0.363302,
+      0.0
+    ],
+    "path": "rooms/04_Research-and-public-life/TOPLINE-30/TOPLINE-30.blend",
+    "sha256": "07aed74aed720bc60a8e784284308f30d2912dca6cbed0189fcb404ceb8198df",
+    "source_sha256": "07aed74aed720bc60a8e784284308f30d2912dca6cbed0189fcb404ceb8198df",
+    "threshold_object": "Octagonal_Platform_2"
+  },
+  "TOUCHLINE-41": {
+    "arrivals_exception": null,
+    "campus": "Games & worlds",
+    "door": [
+      2.3555,
+      -2.288,
+      0.4903
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 21461,
+    "geometry_objects": 228,
+    "hi": [
+      4.214,
+      3.626,
+      4.41
+    ],
+    "library": "../world-checkpoint-v1/rooms/06_Games-and-worlds/TOUCHLINE-41/TOUCHLINE-41.blend",
+    "library_bytes": 373985,
+    "library_sha256": "390718a2951bac1bfd8ee84a006974ad38266f7bf6dd0b1ff7b4527357688600",
+    "lo": [
+      -4.214,
+      -3.626,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/06_Games-and-worlds/TOUCHLINE-41/TOUCHLINE-41.blend",
+    "sha256": "953925318f5333d39b0d9c08fa0be6fc24e7b81b33c61522f747e7651fd37034",
+    "source_sha256": "953925318f5333d39b0d9c08fa0be6fc24e7b81b33c61522f747e7651fd37034",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "TURNAROUND-12": {
+    "arrivals_exception": null,
+    "campus": "Film & visual art",
+    "door": [
+      2.541512,
+      -2.15,
+      0.4734
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 20957,
+    "geometry_objects": 191,
+    "hi": [
+      3.92,
+      3.43,
+      3.5914
+    ],
+    "library": "../world-checkpoint-v1/rooms/02_Film-and-visual-art/TURNAROUND-12/TURNAROUND-12.blend",
+    "library_bytes": 390930,
+    "library_sha256": "ed3448dadd3dc236faf35988e34b9d68216e28206f0fffd42c2028d45b705416",
+    "lo": [
+      -3.92,
+      -2.6399,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/02_Film-and-visual-art/TURNAROUND-12/TURNAROUND-12.blend",
+    "sha256": "ea73e1f99874563f1175e6936068e948d7361f61addd9a4204caa92457c4b916",
+    "source_sha256": "ea73e1f99874563f1175e6936068e948d7361f61addd9a4204caa92457c4b916",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "TWENTY-43": {
+    "arrivals_exception": null,
+    "campus": "Games & worlds",
+    "door": [
+      2.589095,
+      -2.288,
+      0.4903
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 25215,
+    "geometry_objects": 250,
+    "hi": [
+      4.214,
+      3.626,
+      3.6083
+    ],
+    "library": "../world-checkpoint-v1/rooms/06_Games-and-worlds/TWENTY-43/TWENTY-43.blend",
+    "library_bytes": 432717,
+    "library_sha256": "875cfef71abcedb735ad6b17297776093cf69f8712f047544f83c6a6b372a6fa",
+    "lo": [
+      -4.214,
+      -2.7779,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/06_Games-and-worlds/TWENTY-43/TWENTY-43.blend",
+    "sha256": "6b6c2cd6261bed7301a074ba1270ea79bf132ef5bc24800a24656594287b15f5",
+    "source_sha256": "6b6c2cd6261bed7301a074ba1270ea79bf132ef5bc24800a24656594287b15f5",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "The Backrooms": {
+    "arrivals_exception": null,
+    "campus": "Native Backrooms",
+    "door": [
+      2.6525,
+      -2.598,
+      0.5748
+    ],
+    "door_basis": "Registered physical portal sill from four native reveal corners; adjacent walkable top surface sampled",
+    "door_object": "Entry | threshold rebate",
+    "door_width": 0.8954,
+    "evaluated_vertices": 37280,
+    "geometry_objects": 339,
+    "hi": [
+      4.9,
+      4.116,
+      4.01862
+    ],
+    "library": "../world-checkpoint-v1/rooms/01_Native-Backrooms/The Backrooms/The Backrooms.blend",
+    "library_bytes": 411653,
+    "library_sha256": "9614fad357c7a7ec1169ff7c47e5d610857d99d632414139f59073d38033734e",
+    "lo": [
+      -4.9,
+      -3.083,
+      0.0
+    ],
+    "normal": [
+      0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/01_Native-Backrooms/The Backrooms/The Backrooms.blend",
+    "sha256": "4c0c29c66453d635e714a6cbaeae23a73be9cea4502a42259125f5006d445e62",
+    "source_sha256": "4c0c29c66453d635e714a6cbaeae23a73be9cea4502a42259125f5006d445e62",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "VARIANT-89": {
+    "arrivals_exception": null,
+    "campus": "Commerce & finance",
+    "door": [
+      2.264354,
+      -2.885,
+      0.790409
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.7137,
+    "evaluated_vertices": 17296,
+    "geometry_objects": 179,
+    "hi": [
+      4.116,
+      4.116,
+      4.0558
+    ],
+    "library": "../world-checkpoint-v1/rooms/11_Commerce-and-finance/VARIANT-89/VARIANT-89.blend",
+    "library_bytes": 435206,
+    "library_sha256": "e6d217171852742fa56ce9fb61c7e7dfcfbf33a538e0fe064e82f948669c5258",
+    "lo": [
+      -4.116,
+      -3.3405,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/11_Commerce-and-finance/VARIANT-89/VARIANT-89.blend",
+    "sha256": "cdffa7e4575f30f6cfa5e46f86843cfed584a22ace0fea23bd67942fb3540b6b",
+    "source_sha256": "cdffa7e4575f30f6cfa5e46f86843cfed584a22ace0fea23bd67942fb3540b6b",
+    "threshold_object": null
+  },
+  "VESPER-04": {
+    "arrivals_exception": null,
+    "campus": "Native Backrooms",
+    "door": [
+      -2.7885,
+      -2.219,
+      0.5072
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 28638,
+    "geometry_objects": 371,
+    "hi": [
+      4.116,
+      3.528,
+      3.338863
+    ],
+    "library": "../world-checkpoint-v1/rooms/01_Native-Backrooms/VESPER-04/VESPER-04.blend",
+    "library_bytes": 434230,
+    "library_sha256": "f08c367152a7266262ff9e2228991f3ed8f5e5738a9231cfb87920ad8021847a",
+    "lo": [
+      -4.116,
+      -2.7089,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/01_Native-Backrooms/VESPER-04/VESPER-04.blend",
+    "sha256": "58ec247a4e89dc25eb0670af7e1cb43c54d921ca206eed2c8b72008d6ce1842b",
+    "source_sha256": "58ec247a4e89dc25eb0670af7e1cb43c54d921ca206eed2c8b72008d6ce1842b",
+    "threshold_object": "Entry | threshold rebate"
+  },
+  "WAYBILL-39": {
+    "arrivals_exception": null,
+    "campus": "Games & worlds",
+    "door": [
+      2.781698,
+      -2.288,
+      0.4903
+    ],
+    "door_basis": "Evaluated bottom edge of physical leaf; adjacent walkable top surface sampled",
+    "door_object": "Opaque entry | rebated door",
+    "door_width": 0.8954,
+    "evaluated_vertices": 27157,
+    "geometry_objects": 258,
+    "hi": [
+      4.214,
+      3.626,
+      3.8913
+    ],
+    "library": "../world-checkpoint-v1/rooms/06_Games-and-worlds/WAYBILL-39/WAYBILL-39.blend",
+    "library_bytes": 428592,
+    "library_sha256": "c2d5de0ffbfb2a8c19e9044cd4fda668bb068f80cd538dcafc15f5ba9876ee3b",
+    "lo": [
+      -4.214,
+      -2.738,
+      0.0
+    ],
+    "normal": [
+      -0.0,
+      -1.0,
+      0.0
+    ],
+    "path": "rooms/06_Games-and-worlds/WAYBILL-39/WAYBILL-39.blend",
+    "sha256": "bb4903c28862dd6ee8375235ecca63542d7f6c8fd91cc2446b55f1580055e086",
+    "source_sha256": "bb4903c28862dd6ee8375235ecca63542d7f6c8fd91cc2446b55f1580055e086",
+    "threshold_object": "Entry | threshold rebate"
+  }
+}

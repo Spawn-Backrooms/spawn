@@ -1,0 +1,279 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 790" width="1200" height="790" role="img">
+<title>Acoustic | Right side schematic</title>
+<rect width="1200" height="790" fill="#171f21"/>
+<path d="M48 113H1152M48 696H1152" stroke="#44514f" fill="none"/>
+<text x="48" y="47" fill="#4cffa9" font-family="monospace" font-size="13" letter-spacing="4">SPAWN OBSERVATORY · PROPOSED FAMILY / 07</text>
+<text x="48" y="87" fill="#eee7db" font-size="32" font-family="sans-serif">Acoustic / Right side</text>
+<text x="1152" y="84" text-anchor="end" font-family="monospace" font-size="12" fill="#9ca8a3">SCHEMATIC · METRES · NOT FOR CONSTRUCTION</text>
+<polygon points="295.1,266.9 295.1,280.8 905.9,280.8 905.9,266.9" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 1</title></polygon>
+<polygon points="306.7,635.2 918.5,635.2 918.5,274.0 306.7,274.0" fill="#878279" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Isolation cheek west</title></polygon>
+<polygon points="295.1,256.9 295.1,266.9 905.9,266.9 905.9,256.9" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 1</title></polygon>
+<polygon points="582.5,596.4 883.6,596.4 883.6,326.4 582.5,326.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Baffle lining west</title></polygon>
+<polygon points="295.1,242.6 295.1,256.9 905.9,256.9 905.9,242.6" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 1</title></polygon>
+<polygon points="898.0,595.9 904.4,595.9 904.4,309.4 898.0,309.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 01</title></polygon>
+<polygon points="845.3,595.9 846.2,595.9 846.2,309.4 845.3,309.4" fill="#474b46" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 01</title></polygon>
+<polygon points="533.1,470.3 561.3,470.3 561.3,456.8 533.1,456.8" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Anchor_IN isolated jamb carrier</title></polygon>
+<polygon points="531.0,467.5 535.2,467.5 535.2,459.6 531.0,459.6" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Anchor_IN locator</title></polygon>
+<polygon points="534.5,472.8 559.8,472.8 559.8,454.3 534.5,454.3" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Anchor_IN visual collar (non-authoritative)</title></polygon>
+<polygon points="270.8,635.2 296.0,635.2 296.0,285.6 270.8,285.6" fill="#878279" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Door jamb west</title></polygon>
+<polygon points="295.1,155.5 295.1,242.6 905.9,242.6 905.9,155.5" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 1</title></polygon>
+<polygon points="898.0,369.7 898.0,309.4 854.7,309.4 854.7,354.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 01</title></polygon>
+<polygon points="904.4,315.0 904.4,309.4 901.3,309.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 02</title></polygon>
+<polygon points="854.7,354.4 854.7,309.4 846.2,309.4 846.2,369.7" fill="#474b46" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 01</title></polygon>
+<polygon points="862.8,309.4 845.3,309.4 845.3,315.6" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 02</title></polygon>
+<polygon points="295.1,280.4 295.1,280.8 905.9,280.8 905.9,280.4" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 2</title></polygon>
+<polygon points="854.7,595.9 898.0,595.9 898.0,369.7 854.7,354.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 01</title></polygon>
+<polygon points="896.7,544.7 907.4,544.7 907.4,535.5 896.7,535.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 01</title></polygon>
+<polygon points="896.7,544.7 897.5,544.7 897.5,535.5 896.7,535.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 02</title></polygon>
+<polygon points="894.9,595.9 904.4,595.9 904.4,315.0 901.3,309.4 894.9,309.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 02</title></polygon>
+<polygon points="897.5,544.7 907.4,544.7 907.4,535.5 897.5,535.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 02</title></polygon>
+<polygon points="884.2,595.9 894.9,595.9 894.9,309.4 884.2,309.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 02</title></polygon>
+<polygon points="846.2,595.9 854.7,595.9 854.7,354.4 846.2,369.7" fill="#474b46" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 01</title></polygon>
+<polygon points="845.3,595.9 884.2,595.9 884.2,309.4 862.8,309.4 845.3,315.6" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 02</title></polygon>
+<polygon points="697.1,628.9 710.7,628.9 710.7,561.9 697.1,561.9" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND dual playback desk suspended trunnion L</title></polygon>
+<polygon points="697.9,530.5 700.2,530.5 700.2,528.3 697.9,528.3" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 01</title></polygon>
+<polygon points="697.9,500.0 700.2,500.0 700.2,485.0 697.9,485.0" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 01</title></polygon>
+<polygon points="697.9,535.0 700.2,535.0 700.2,523.8 697.9,523.8" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 02</title></polygon>
+<polygon points="697.9,501.3 700.2,501.3 700.2,483.7 697.9,483.7" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 02</title></polygon>
+<polygon points="697.9,536.9 700.2,536.9 700.2,521.9 697.9,521.9" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 03</title></polygon>
+<polygon points="697.9,499.0 700.2,499.0 700.2,485.9 697.9,485.9" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 03</title></polygon>
+<polygon points="626.2,551.6 632.0,551.6 632.0,547.6 626.2,547.6" fill="#bab2a4" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND fader cap</title></polygon>
+<polygon points="618.9,553.3 647.1,553.3 647.1,551.5 618.9,551.5" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND fader</title></polygon>
+<polygon points="697.9,535.5 700.2,535.5 700.2,523.3 697.9,523.3" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 04</title></polygon>
+<polygon points="697.9,495.0 700.2,495.0 700.2,490.0 697.9,490.0" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 04</title></polygon>
+<polygon points="697.9,532.5 700.2,532.5 700.2,526.3 697.9,526.3" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 05</title></polygon>
+<polygon points="697.9,495.3 700.2,495.3 700.2,489.7 697.9,489.7" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 05</title></polygon>
+<polygon points="697.9,530.6 700.2,530.6 700.2,528.2 697.9,528.2" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 06</title></polygon>
+<polygon points="697.9,495.7 700.2,495.7 700.2,489.2 697.9,489.2" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 06</title></polygon>
+<polygon points="697.9,530.7 700.2,530.7 700.2,528.1 697.9,528.1" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 07</title></polygon>
+<polygon points="697.9,494.0 700.2,494.0 700.2,490.9 697.9,490.9" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 07</title></polygon>
+<polygon points="631.9,551.6 637.7,551.6 637.7,547.6 631.9,547.6" fill="#bab2a4" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND fader cap</title></polygon>
+<polygon points="618.9,553.3 647.1,553.3 647.1,551.5 618.9,551.5" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND fader</title></polygon>
+<polygon points="697.9,532.8 700.2,532.8 700.2,525.9 697.9,525.9" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 08</title></polygon>
+<polygon points="697.9,494.7 700.2,494.7 700.2,490.2 697.9,490.2" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 08</title></polygon>
+<polygon points="697.9,534.5 700.2,534.5 700.2,524.3 697.9,524.3" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 09</title></polygon>
+<polygon points="697.9,494.2 700.2,494.2 700.2,490.8 697.9,490.8" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 09</title></polygon>
+<polygon points="697.9,533.4 700.2,533.4 700.2,525.4 697.9,525.4" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 10</title></polygon>
+<polygon points="697.9,495.9 700.2,495.9 700.2,489.1 697.9,489.1" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 10</title></polygon>
+<polygon points="697.9,531.3 700.2,531.3 700.2,527.5 697.9,527.5" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 11</title></polygon>
+<polygon points="697.9,499.5 700.2,499.5 700.2,485.5 697.9,485.5" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 11</title></polygon>
+<polygon points="637.5,551.6 643.3,551.6 643.3,547.6 637.5,547.6" fill="#bab2a4" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND fader cap</title></polygon>
+<polygon points="618.9,553.3 647.1,553.3 647.1,551.5 618.9,551.5" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND fader</title></polygon>
+<polygon points="697.9,535.8 700.2,535.8 700.2,523.0 697.9,523.0" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 12</title></polygon>
+<polygon points="697.9,501.0 700.2,501.0 700.2,484.0 697.9,484.0" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 12</title></polygon>
+<polygon points="697.9,538.1 700.2,538.1 700.2,520.7 697.9,520.7" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 13</title></polygon>
+<polygon points="697.9,499.0 700.2,499.0 700.2,486.0 697.9,486.0" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 13</title></polygon>
+<polygon points="298.0,281.8 902.0,281.8 902.0,157.4 298.0,157.4" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Deep copper rain seam</title></polygon>
+<polygon points="295.1,155.5 295.1,280.4 905.9,280.4 905.9,155.5" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 2</title></polygon>
+<polygon points="904.4,386.4 904.4,309.4 854.7,309.4 854.7,368.9" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 03</title></polygon>
+<polygon points="904.4,329.5 904.4,309.4 894.9,309.4 894.9,312.6" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 04</title></polygon>
+<polygon points="894.9,312.6 894.9,309.4 884.2,309.4 884.2,316.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 04</title></polygon>
+<polygon points="854.7,368.9 854.7,309.4 845.3,309.4 845.3,385.8" fill="#474b46" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 03</title></polygon>
+<polygon points="884.2,309.4 845.3,309.4 845.3,330.1 884.2,316.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 04</title></polygon>
+<polygon points="295.1,280.4 295.1,280.8 905.9,280.8 905.9,280.4" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 3</title></polygon>
+<polygon points="854.7,595.9 904.4,595.9 904.4,386.4 854.7,368.9" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 03</title></polygon>
+<polygon points="896.7,544.7 907.4,544.7 907.4,535.5 896.7,535.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 03</title></polygon>
+<polygon points="896.7,544.7 897.5,544.7 897.5,535.5 896.7,535.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 04</title></polygon>
+<polygon points="894.9,595.9 904.4,595.9 904.4,329.5 894.9,312.6" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 04</title></polygon>
+<polygon points="897.5,544.7 907.4,544.7 907.4,535.5 897.5,535.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 04</title></polygon>
+<polygon points="884.2,595.9 894.9,595.9 894.9,312.6 884.2,316.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 04</title></polygon>
+<polygon points="845.3,595.9 854.7,595.9 854.7,368.9 845.3,385.8" fill="#474b46" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 03</title></polygon>
+<polygon points="697.9,537.0 700.2,537.0 700.2,521.8 697.9,521.8" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 14</title></polygon>
+<polygon points="697.9,494.5 700.2,494.5 700.2,490.5 697.9,490.5" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 14</title></polygon>
+<polygon points="697.9,533.3 700.2,533.3 700.2,525.5 697.9,525.5" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 15</title></polygon>
+<polygon points="697.9,496.9 700.2,496.9 700.2,488.1 697.9,488.1" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 15</title></polygon>
+<polygon points="697.9,531.3 700.2,531.3 700.2,527.5 697.9,527.5" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 16</title></polygon>
+<polygon points="697.9,498.5 700.2,498.5 700.2,486.4 697.9,486.4" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 16</title></polygon>
+<polygon points="697.9,532.6 700.2,532.6 700.2,526.1 697.9,526.1" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 17</title></polygon>
+<polygon points="697.9,497.2 700.2,497.2 700.2,487.8 697.9,487.8" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 17</title></polygon>
+<polygon points="697.9,531.4 700.2,531.4 700.2,527.4 697.9,527.4" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 18</title></polygon>
+<polygon points="697.9,494.7 700.2,494.7 700.2,490.3 697.9,490.3" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 18</title></polygon>
+<polygon points="845.3,595.9 884.2,595.9 884.2,316.4 845.3,330.1" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 04</title></polygon>
+<polygon points="626.2,551.6 632.0,551.6 632.0,547.6 626.2,547.6" fill="#bab2a4" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND fader cap</title></polygon>
+<polygon points="618.9,553.3 647.1,553.3 647.1,551.5 618.9,551.5" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND fader</title></polygon>
+<polygon points="537.4,568.8 573.3,568.8 573.3,559.9 537.4,559.9" fill="#a8775f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Occupancy figure / arm</title></polygon>
+<polygon points="547.6,616.3 582.5,616.3 582.5,601.7 547.6,601.7" fill="#34312d" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Occupancy figure / knee</title></polygon>
+<polygon points="569.4,636.1 580.1,636.1 580.1,608.9 569.4,608.9" fill="#34312d" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Occupancy figure / shin</title></polygon>
+<polygon points="631.9,551.6 637.7,551.6 637.7,547.6 631.9,547.6" fill="#bab2a4" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND fader cap</title></polygon>
+<polygon points="697.9,531.5 700.2,531.5 700.2,527.3 697.9,527.3" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 19</title></polygon>
+<polygon points="697.9,493.6 700.2,493.6 700.2,491.4 697.9,491.4" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 19</title></polygon>
+<polygon points="618.9,553.3 647.1,553.3 647.1,551.5 618.9,551.5" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND fader</title></polygon>
+<polygon points="540.3,641.1 552.9,641.1 552.9,613.9 540.3,613.9" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Seat pedestal</title></polygon>
+<polygon points="535.9,541.0 555.3,541.0 555.3,517.7 535.9,517.7" fill="#a8775f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Occupancy figure / head</title></polygon>
+<polygon points="697.9,531.7 700.2,531.7 700.2,527.1 697.9,527.1" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 20</title></polygon>
+<polygon points="697.9,494.8 700.2,494.8 700.2,490.1 697.9,490.1" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 20</title></polygon>
+<polygon points="531.5,594.0 551.9,594.0 551.9,542.5 531.5,542.5" fill="#a8775f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Occupancy figure / torso</title></polygon>
+<polygon points="547.6,616.3 582.5,616.3 582.5,601.7 547.6,601.7" fill="#34312d" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Occupancy figure / knee</title></polygon>
+<polygon points="569.4,636.1 580.1,636.1 580.1,608.9 569.4,608.9" fill="#34312d" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Occupancy figure / shin</title></polygon>
+<polygon points="697.9,531.6 700.2,531.6 700.2,527.2 697.9,527.2" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 21</title></polygon>
+<polygon points="697.9,497.6 700.2,497.6 700.2,487.4 697.9,487.4" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 21</title></polygon>
+<polygon points="537.4,568.8 573.3,568.8 573.3,559.9 537.4,559.9" fill="#a8775f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Occupancy figure / arm</title></polygon>
+<polygon points="697.9,535.4 700.2,535.4 700.2,523.4 697.9,523.4" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 22</title></polygon>
+<polygon points="697.9,499.2 700.2,499.2 700.2,485.8 697.9,485.8" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 22</title></polygon>
+<polygon points="523.3,619.2 569.9,619.2 569.9,610.5 523.3,610.5" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Seat bench</title></polygon>
+<polygon points="697.9,537.8 700.2,537.8 700.2,521.0 697.9,521.0" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 23</title></polygon>
+<polygon points="697.9,497.8 700.2,497.8 700.2,487.2 697.9,487.2" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 23</title></polygon>
+<polygon points="697.9,537.0 700.2,537.0 700.2,521.8 697.9,521.8" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 24</title></polygon>
+<polygon points="697.9,493.6 700.2,493.6 700.2,491.4 697.9,491.4" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 24</title></polygon>
+<polygon points="697.9,533.1 700.2,533.1 700.2,525.7 697.9,525.7" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 25</title></polygon>
+<polygon points="697.9,498.2 700.2,498.2 700.2,486.8 697.9,486.8" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 25</title></polygon>
+<polygon points="697.9,532.5 700.2,532.5 700.2,526.3 697.9,526.3" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 26</title></polygon>
+<polygon points="697.9,500.6 700.2,500.6 700.2,484.4 697.9,484.4" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 26</title></polygon>
+<polygon points="697.9,535.1 700.2,535.1 700.2,523.7 697.9,523.7" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 27</title></polygon>
+<polygon points="697.9,499.5 700.2,499.5 700.2,485.5 697.9,485.5" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 27</title></polygon>
+<polygon points="697.9,534.6 700.2,534.6 700.2,524.1 697.9,524.1" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 1 waveform 28</title></polygon>
+<polygon points="697.9,496.3 700.2,496.3 700.2,488.7 697.9,488.7" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take 2 waveform 28</title></polygon>
+<polygon points="699.7,542.5 701.7,542.5 701.7,516.3 699.7,516.3" fill="#42595c" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take A/B plane 1</title></polygon>
+<polygon points="699.7,505.6 701.7,505.6 701.7,479.4 699.7,479.4" fill="#42595c" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND take A/B plane 2</title></polygon>
+<polygon points="696.3,513.4 697.9,513.4 697.9,504.6 696.3,504.6" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND beat/target tick 1</title></polygon>
+<polygon points="696.3,513.4 697.9,513.4 697.9,504.6 696.3,504.6" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND beat/target tick 2</title></polygon>
+<polygon points="696.3,513.4 697.9,513.4 697.9,504.6 696.3,504.6" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND beat/target tick 3</title></polygon>
+<polygon points="696.3,520.9 697.9,520.9 697.9,497.1 696.3,497.1" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND beat/target tick 4</title></polygon>
+<polygon points="605.6,630.4 609.9,630.4 609.9,496.4 605.6,496.4" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Microphone stand</title></polygon>
+<polygon points="696.3,513.4 697.9,513.4 697.9,504.6 696.3,504.6" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND beat/target tick 5</title></polygon>
+<polygon points="591.3,505.1 609.7,505.1 609.7,491.5 591.3,491.5" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Microphone capsule</title></polygon>
+<polygon points="597.3,589.8 599.6,589.8 599.6,583.6 597.3,583.6" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Archive retention tab</title></polygon>
+<polygon points="298.0,281.8 902.0,281.8 902.0,157.4 298.0,157.4" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Deep copper rain seam</title></polygon>
+<polygon points="295.1,246.2 295.1,280.4 905.9,280.4 905.9,246.2" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 3</title></polygon>
+<polygon points="854.7,595.9 904.4,595.9 904.4,309.4 854.7,309.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 05</title></polygon>
+<polygon points="896.7,544.7 907.4,544.7 907.4,535.5 896.7,535.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 05</title></polygon>
+<polygon points="845.3,595.9 854.7,595.9 854.7,309.4 845.3,309.4" fill="#474b46" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 05</title></polygon>
+<polygon points="697.6,540.6 701.9,540.6 701.9,475.5 697.6,475.5" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND target pulse reference</title></polygon>
+<polygon points="619.7,553.8 626.9,553.8 626.9,550.6 619.7,550.6" fill="#34312d" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND dual playback desk tactile rail</title></polygon>
+<polygon points="697.1,628.9 710.7,628.9 710.7,561.9 697.1,561.9" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND dual playback desk suspended trunnion R</title></polygon>
+<polygon points="701.7,553.2 710.0,553.2 710.0,480.4 701.7,480.4" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND dual playback desk screen upright</title></polygon>
+<polygon points="589.8,635.7 625.7,635.7 625.7,625.1 589.8,625.1" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Microphone foot</title></polygon>
+<polygon points="600.0,602.7 683.5,602.7 683.5,570.7 600.0,570.7" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Learner-only archive drawer</title></polygon>
+<polygon points="612.6,565.3 717.5,565.3 717.5,553.7 612.6,553.7" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND dual playback desk deck</title></polygon>
+<polygon points="703.9,639.6 717.5,639.6 717.5,625.1 703.9,625.1" fill="#878279" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>BEND dual playback desk support spine</title></polygon>
+<polygon points="283.9,626.0 298.5,626.0 298.5,322.1 283.9,322.1" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Recessed blast shutter</title></polygon>
+<polygon points="295.1,245.8 295.1,246.2 905.9,246.2 905.9,245.8" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 3</title></polygon>
+<polygon points="279.0,603.8 283.9,603.8 283.9,598.7 279.0,598.7" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Shutter batten</title></polygon>
+<polygon points="279.0,544.5 283.9,544.5 283.9,539.5 279.0,539.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Shutter batten</title></polygon>
+<polygon points="279.0,485.3 283.9,485.3 283.9,480.3 279.0,480.3" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Shutter batten</title></polygon>
+<polygon points="279.0,426.1 283.9,426.1 283.9,421.0 279.0,421.0" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Shutter batten</title></polygon>
+<polygon points="279.0,366.8 283.9,366.8 283.9,361.8 279.0,361.8" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Shutter batten</title></polygon>
+<polygon points="295.1,241.3 295.1,245.8 905.9,245.8 905.9,241.3" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 3</title></polygon>
+<polygon points="278.5,634.3 282.4,634.3 282.4,426.5 278.5,426.5" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Shutter guide light</title></polygon>
+<polygon points="663.0,202.4 667.3,202.4 667.3,194.4 663.0,194.4" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Anchor_GOV locator</title></polygon>
+<polygon points="666.6,207.7 691.9,207.7 691.9,189.2 666.6,189.2" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Anchor_GOV visual collar (non-authoritative)</title></polygon>
+<polygon points="693.3,206.1 693.3,198.7 665.2,198.7 665.2,206.1" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>GOV roof rib saddle</title></polygon>
+<polygon points="295.1,155.5 295.1,241.3 905.9,241.3 905.9,155.5" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 3</title></polygon>
+<polygon points="904.4,344.0 904.4,309.4 894.9,309.4 894.9,327.1" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 06</title></polygon>
+<polygon points="894.9,327.1 894.9,309.4 845.3,309.4 845.3,344.6" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 06</title></polygon>
+<polygon points="665.2,223.0 693.3,223.0 693.3,206.1 665.2,206.1" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>GOV roof rib saddle</title></polygon>
+<polygon points="295.1,280.4 295.1,280.8 905.9,280.8 905.9,280.4" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 4</title></polygon>
+<polygon points="896.7,544.7 897.5,544.7 897.5,535.5 896.7,535.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 06</title></polygon>
+<polygon points="894.9,595.9 904.4,595.9 904.4,344.0 894.9,327.1" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 06</title></polygon>
+<polygon points="897.5,544.7 907.4,544.7 907.4,535.5 897.5,535.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 06</title></polygon>
+<polygon points="845.3,595.9 894.9,595.9 894.9,327.1 845.3,344.6" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 06</title></polygon>
+<polygon points="831.2,547.3 836.0,547.3 836.0,543.0 831.2,543.0" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Steward choice surface</title></polygon>
+<polygon points="838.8,635.2 842.8,635.2 842.8,547.8 838.8,547.8" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Steward console</title></polygon>
+<polygon points="881.9,595.9 904.4,595.9 904.4,309.4 881.9,309.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 07</title></polygon>
+<polygon points="845.3,595.9 849.4,595.9 849.4,309.4 845.3,309.4" fill="#474b46" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 07</title></polygon>
+<polygon points="283.3,598.8 287.6,598.8 287.6,590.9 283.3,590.9" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Anchor_ECON locator</title></polygon>
+<polygon points="286.9,604.1 312.1,604.1 312.1,585.6 286.9,585.6" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Anchor_ECON visual collar (non-authoritative)</title></polygon>
+<polygon points="286.9,635.7 312.1,635.7 312.1,596.9 286.9,596.9" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>ECON floor-service stanchion</title></polygon>
+<polygon points="791.3,547.3 831.2,547.3 831.2,543.0 791.3,543.0" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Steward choice surface</title></polygon>
+<polygon points="788.4,635.2 838.8,635.2 838.8,547.8 788.4,547.8" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Steward console</title></polygon>
+<polygon points="298.0,281.8 902.0,281.8 902.0,157.4 298.0,157.4" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Deep copper rain seam</title></polygon>
+<polygon points="295.1,155.5 295.1,280.4 905.9,280.4 905.9,155.5" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 4</title></polygon>
+<polygon points="881.9,407.4 881.9,309.4 854.7,309.4 854.7,397.8" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 07</title></polygon>
+<polygon points="904.4,358.5 904.4,309.4 894.9,309.4 894.9,341.6" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 08</title></polygon>
+<polygon points="894.9,341.6 894.9,309.4 884.2,309.4 884.2,345.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 08</title></polygon>
+<polygon points="854.7,397.8 854.7,309.4 849.4,309.4 849.4,407.4" fill="#474b46" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 07</title></polygon>
+<polygon points="884.2,309.4 845.3,309.4 845.3,359.1 884.2,345.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 08</title></polygon>
+<polygon points="295.1,280.4 295.1,280.8 905.9,280.8 905.9,280.4" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 5</title></polygon>
+<polygon points="854.7,595.9 881.9,595.9 881.9,407.4 854.7,397.8" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 07</title></polygon>
+<polygon points="896.7,544.7 907.4,544.7 907.4,535.5 896.7,535.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 07</title></polygon>
+<polygon points="896.7,544.7 897.5,544.7 897.5,535.5 896.7,535.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 08</title></polygon>
+<polygon points="894.9,595.9 904.4,595.9 904.4,358.5 894.9,341.6" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 08</title></polygon>
+<polygon points="897.5,544.7 907.4,544.7 907.4,535.5 897.5,535.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 08</title></polygon>
+<polygon points="884.2,595.9 894.9,595.9 894.9,341.6 884.2,345.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 08</title></polygon>
+<polygon points="849.4,595.9 854.7,595.9 854.7,397.8 849.4,407.4" fill="#474b46" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 07</title></polygon>
+<polygon points="845.3,595.9 884.2,595.9 884.2,345.4 845.3,359.1" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 08</title></polygon>
+<polygon points="854.7,595.9 904.4,595.9 904.4,309.4 854.7,309.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 09</title></polygon>
+<polygon points="896.7,544.7 907.4,544.7 907.4,535.5 896.7,535.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 09</title></polygon>
+<polygon points="845.3,595.9 854.7,595.9 854.7,309.4 845.3,309.4" fill="#474b46" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 09</title></polygon>
+<polygon points="697.1,628.9 710.7,628.9 710.7,561.9 697.1,561.9" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk suspended trunnion L</title></polygon>
+<polygon points="696.7,526.9 698.3,526.9 698.3,525.1 696.7,525.1" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="696.7,514.2 698.3,514.2 698.3,512.5 696.7,512.5" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="696.7,533.2 698.3,533.2 698.3,531.4 696.7,531.4" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="696.7,520.6 698.3,520.6 698.3,518.8 696.7,518.8" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="698.1,540.6 701.5,540.6 701.5,498.8 698.1,498.8" fill="#bab2a4" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript folio 1</title></polygon>
+<polygon points="537.4,568.8 573.3,568.8 573.3,559.9 537.4,559.9" fill="#a8775f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Occupancy figure / arm</title></polygon>
+<polygon points="547.6,616.3 582.5,616.3 582.5,601.7 547.6,601.7" fill="#34312d" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Occupancy figure / knee</title></polygon>
+<polygon points="569.4,636.1 580.1,636.1 580.1,608.9 569.4,608.9" fill="#34312d" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Occupancy figure / shin</title></polygon>
+<polygon points="540.3,641.1 552.9,641.1 552.9,613.9 540.3,613.9" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Seat pedestal</title></polygon>
+<polygon points="535.9,541.0 555.3,541.0 555.3,517.7 535.9,517.7" fill="#a8775f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Occupancy figure / head</title></polygon>
+<polygon points="531.5,594.0 551.9,594.0 551.9,542.5 531.5,542.5" fill="#a8775f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Occupancy figure / torso</title></polygon>
+<polygon points="547.6,616.3 582.5,616.3 582.5,601.7 547.6,601.7" fill="#34312d" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Occupancy figure / knee</title></polygon>
+<polygon points="569.4,636.1 580.1,636.1 580.1,608.9 569.4,608.9" fill="#34312d" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Occupancy figure / shin</title></polygon>
+<polygon points="696.7,526.9 698.3,526.9 698.3,525.1 696.7,525.1" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="696.7,514.2 698.3,514.2 698.3,512.5 696.7,512.5" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="537.4,568.8 573.3,568.8 573.3,559.9 537.4,559.9" fill="#a8775f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Occupancy figure / arm</title></polygon>
+<polygon points="523.3,619.2 569.9,619.2 569.9,610.5 523.3,610.5" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Seat bench</title></polygon>
+<polygon points="298.0,281.8 902.0,281.8 902.0,157.4 298.0,157.4" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Deep copper rain seam</title></polygon>
+<polygon points="295.1,197.3 295.1,280.4 905.9,280.4 905.9,197.3" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 5</title></polygon>
+<polygon points="802.6,570.1 804.7,570.1 804.7,566.3 802.6,566.3" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="818.9,623.6 850.1,623.6 850.1,532.3 818.9,532.3" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="896.7,544.7 897.5,544.7 897.5,535.5 896.7,535.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 10</title></polygon>
+<polygon points="894.9,595.9 904.4,595.9 904.4,309.4 894.9,309.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 10</title></polygon>
+<polygon points="897.5,544.7 907.4,544.7 907.4,535.5 897.5,535.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 10</title></polygon>
+<polygon points="845.3,595.9 894.9,595.9 894.9,309.4 845.3,309.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 10</title></polygon>
+<polygon points="696.7,533.2 698.3,533.2 698.3,531.4 696.7,531.4" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="696.7,520.6 698.3,520.6 698.3,518.8 696.7,518.8" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="698.1,540.6 701.5,540.6 701.5,498.8 698.1,498.8" fill="#bab2a4" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript folio 2</title></polygon>
+<polygon points="612.4,549.6 618.2,549.6 618.2,548.4 612.4,548.4" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="620.9,549.6 626.7,549.6 626.7,548.4 620.9,548.4" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="629.3,549.6 635.1,549.6 635.1,548.4 629.3,548.4" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="637.8,549.6 643.6,549.6 643.6,548.4 637.8,548.4" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="636.2,549.6 637.8,549.6 637.8,548.4 636.2,548.4" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="627.8,549.6 629.3,549.6 629.3,548.4 627.8,548.4" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="619.3,549.6 620.9,549.6 620.9,548.4 619.3,548.4" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="610.9,549.6 612.4,549.6 612.4,548.4 610.9,548.4" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="653.4,553.6 662.0,553.6 662.0,549.3 653.4,549.3" fill="#bab2a4" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR author rationale folio</title></polygon>
+<polygon points="801.3,570.1 802.6,570.1 802.6,566.3 801.3,566.3" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="804.4,623.6 818.9,623.6 818.9,532.3 804.4,532.3" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="801.3,570.1 804.7,570.1 804.7,566.3 801.3,566.3" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="804.4,623.6 850.1,623.6 850.1,532.3 804.4,532.3" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="598.2,553.6 634.8,553.6 634.8,549.3 598.2,549.3" fill="#bab2a4" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR author rationale folio</title></polygon>
+<polygon points="697.4,493.5 701.3,493.5 701.3,477.9 697.4,477.9" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR protected-line rail</title></polygon>
+<polygon points="653.1,553.6 653.4,553.6 653.4,549.3 653.1,549.3" fill="#bab2a4" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR author rationale folio</title></polygon>
+<polygon points="634.8,553.6 653.1,553.6 653.1,549.3 634.8,549.3" fill="#bab2a4" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR author rationale folio</title></polygon>
+<polygon points="619.7,553.8 626.9,553.8 626.9,550.6 619.7,550.6" fill="#34312d" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk tactile rail</title></polygon>
+<polygon points="697.1,628.9 710.7,628.9 710.7,561.9 697.1,561.9" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk suspended trunnion R</title></polygon>
+<polygon points="701.7,553.2 710.0,553.2 710.0,480.4 701.7,480.4" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk screen upright</title></polygon>
+<polygon points="801.3,570.1 804.7,570.1 804.7,566.3 801.3,566.3" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="281.0,626.0 297.5,626.0 297.5,322.1 281.0,322.1" fill="#42595c" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Front acoustic reveal</title></polygon>
+<polygon points="295.1,168.4 295.1,197.3 905.9,197.3 905.9,168.4" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 5</title></polygon>
+<polygon points="843.6,623.6 850.1,623.6 850.1,532.3 843.6,532.3" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="854.7,595.9 904.4,595.9 904.4,309.4 854.7,309.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 11</title></polygon>
+<polygon points="896.7,544.7 907.4,544.7 907.4,535.5 896.7,535.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 11</title></polygon>
+<polygon points="845.3,595.9 854.7,595.9 854.7,309.4 845.3,309.4" fill="#474b46" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 11</title></polygon>
+<polygon points="612.6,565.3 717.5,565.3 717.5,553.7 612.6,553.7" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk deck</title></polygon>
+<polygon points="703.9,639.6 717.5,639.6 717.5,625.1 703.9,625.1" fill="#878279" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk support spine</title></polygon>
+<polygon points="804.4,623.6 843.6,623.6 843.6,532.3 804.4,532.3" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="606.8,561.9 719.5,561.9 719.5,446.4 606.8,446.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="531.0,467.5 535.2,467.5 535.2,459.6 531.0,459.6" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Anchor_OUT locator</title></polygon>
+<polygon points="534.5,472.8 559.8,472.8 559.8,454.3 534.5,454.3" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Anchor_OUT visual collar (non-authoritative)</title></polygon>
+<polygon points="582.5,596.4 883.6,596.4 883.6,326.4 582.5,326.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Baffle lining east</title></polygon>
+<polygon points="295.1,164.9 295.1,168.4 905.9,168.4 905.9,164.9" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 5</title></polygon>
+<polygon points="270.3,320.1 296.5,320.1 296.5,278.4 270.3,278.4" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Portal header</title></polygon>
+<polygon points="295.1,157.2 295.1,164.9 905.9,164.9 905.9,157.2" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 5</title></polygon>
+<polygon points="270.8,635.2 296.0,635.2 296.0,285.6 270.8,285.6" fill="#878279" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Door jamb east</title></polygon>
+<polygon points="295.1,155.5 295.1,157.2 905.9,157.2 905.9,155.5" fill="#958f85" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Sawtooth roof 5</title></polygon>
+<polygon points="533.1,470.3 561.3,470.3 561.3,456.8 533.1,456.8" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Anchor_OUT isolated jamb carrier</title></polygon>
+<polygon points="298.0,281.8 902.0,281.8 902.0,157.4 298.0,157.4" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Deep copper rain seam</title></polygon>
+<polygon points="269.8,660.5 930.2,660.5 930.2,635.2 269.8,635.2" fill="#52514b" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Floor slab / scale datum</title></polygon>
+<polygon points="906.9,635.2 930.2,635.2 930.2,264.3 906.9,264.3" fill="#878279" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Rear concrete spine</title></polygon>
+<polygon points="306.7,635.2 918.5,635.2 918.5,274.0 306.7,274.0" fill="#878279" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Isolation cheek east</title></polygon>
+<path d="M269.8 660.5L269.8 688.5L930.2 688.5L930.2 660.5" fill="none" stroke="#c6d0c8" stroke-width="1"/>
+<circle cx="269.8" cy="688.5" r="2.5" fill="#4cffa9"/><circle cx="930.2" cy="688.5" r="2.5" fill="#4cffa9"/>
+<rect x="529.0" y="678.5" width="142" height="19" rx="3" fill="#171f21"/><text x="600.0" y="692.5" fill="#e8e6d9" text-anchor="middle" font-size="12" font-family="monospace">D · 6.80 m</text>
+<path d="M930.2 660.5L975.2 660.5L975.2 155.5L930.2 155.5" fill="none" stroke="#c6d0c8" stroke-width="1"/>
+<circle cx="975.2" cy="660.5" r="2.5" fill="#4cffa9"/><circle cx="975.2" cy="155.5" r="2.5" fill="#4cffa9"/>
+<rect x="904.2" y="398.0" width="142" height="19" rx="3" fill="#171f21"/><text x="975.2" y="412.0" fill="#e8e6d9" text-anchor="middle" font-size="12" font-family="monospace">H · 5.20 m</text>
+<text x="48" y="726" fill="#e3dfd1" font-size="16" font-family="sans-serif">Extended side cheek protects the desk sightlines; copper remains nonemissive.</text>
+<text x="48" y="756" fill="#9ca8a3" font-size="12" font-family="monospace">8.4 m W · 5.2 m H · 6.8 m D  /  X width · Z height · −Y front  /  neutral concrete · nonemissive copper · #4CFFA9</text>
+</svg>

@@ -1,0 +1,644 @@
+{
+  "format": "spawn-observatory.family-reference-candidate/v1",
+  "status": "replacement-schematic-proposal",
+  "sourceAssetId": "backroom_10_observatory",
+  "assetId": "catalog-v1/backroom_10_observatory",
+  "rootNode": "Root_backroom_10_observatory",
+  "base": "34a793d0c86a8439881d630681f5a8f15e880fe1",
+  "dimensionsMetres": {
+    "width": 8.6,
+    "height": 5.8,
+    "depth": 7.4
+  },
+  "trianglePlanningLimits": [
+    52000,
+    11500,
+    2100
+  ],
+  "productionApproved": false,
+  "installed": false,
+  "sourcePins": [
+    {
+      "path": "authoring/blueprint-assets.v1.json",
+      "bytes": 861444,
+      "sha256": "d6e03ec2604af00ac8ed1c8bb2f43913a639b51c7e16f1e535fc6e8aa4ccc8ed"
+    },
+    {
+      "path": "authoring/catalog-plan.v1.json",
+      "bytes": 86406,
+      "sha256": "32bc64c0f10734aeea2b06db95bf93b23ff75f485c4be3b4d62fee5d1fc4c4e8"
+    },
+    {
+      "path": "authoring/catalog_work/family-design-notes.json",
+      "bytes": 8373,
+      "sha256": "4176e77498c686694658fac494ac1f6817e10927e220be4289279eacabb8a4db"
+    },
+    {
+      "path": "authoring/catalog_work/families.py",
+      "bytes": 34424,
+      "sha256": "5f078a75faa894b48e3452589caa073a81563159db5e5e5f35eb387ce1c2dbb2"
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "bytes": 4586,
+      "sha256": "309d354a9f46fa2aac4600bda1d999d41262932e5033621841b7b69ee9c1e1bc"
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+      "bytes": 5666,
+      "sha256": "a1920fe2f26e43af3550c5543ef00d2109e03638bf36d2110063921133771c13"
+    },
+    {
+      "path": "web/assets/catalog-v1/catalog.json",
+      "bytes": 178058,
+      "sha256": "3f3127642b0c004790f18978bf48c76621b128529eef6709276957551149ebbf"
+    }
+  ],
+  "portFrames": [
+    {
+      "name": "Anchor_ECON",
+      "position": [
+        0.0,
+        0.7540000081062317,
+        3.367000102996826
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "role": "ECON",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "positionBlender": [
+        0.0,
+        -3.367000102996826,
+        0.7540000081062317
+      ]
+    },
+    {
+      "name": "Anchor_GOV",
+      "position": [
+        0.0,
+        5.307000160217285,
+        -0.8880000114440918
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "role": "GOV",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "positionBlender": [
+        0.0,
+        0.8880000114440918,
+        5.307000160217285
+      ]
+    },
+    {
+      "name": "Anchor_IN",
+      "position": [
+        -3.869999885559082,
+        2.26200008392334,
+        0.5920000076293945
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "role": "IN",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "positionBlender": [
+        -3.869999885559082,
+        -0.5920000076293945,
+        2.26200008392334
+      ]
+    },
+    {
+      "name": "Anchor_OUT",
+      "position": [
+        3.869999885559082,
+        2.26200008392334,
+        0.5920000076293945
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "role": "OUT",
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "positionBlender": [
+        3.869999885559082,
+        -0.5920000076293945,
+        2.26200008392334
+      ]
+    }
+  ],
+  "blueprints": [
+    {
+      "id": "blueprint:CHALKMARK-65",
+      "blueprintId": "CHALKMARK-65",
+      "definitionHash": "sha256:1b12c1aae2057dc677f2856578f78d072b6848173e0e2eb2526063a4362b412e",
+      "sourcePointer": "/rooms/11",
+      "source": {
+        "districtId": "places",
+        "topicId": "local",
+        "capability": "Scavenger hunts",
+        "workspaceKind": "research",
+        "input": "Leave a playable set of clues for strangers arriving on the next train.",
+        "deliverable": "A playable route edition, spoiler key and step-free variants.",
+        "acceptance": "A cold team solves the route without the author and can skip the photo challenge without losing access.",
+        "requirements": "Map, route timer and clue editor. Photos are optional and clues stay on public, permitted paths."
+      },
+      "architecture": {
+        "status": "proposed-blueprint-family-mapping",
+        "familyAssetId": "backroom_10_observatory",
+        "geometryAssetId": "backroom_10_observatory",
+        "candidateAssetId": "catalog-v1/backroom_10_observatory",
+        "districtDefaultAssetId": "backroom_10_observatory",
+        "selectionBasis": "authored-topic-task-profile",
+        "profile": "local-map",
+        "rationale": "A map surface and dated local observations support public-place and route discovery.",
+        "sourceDistrictChanged": false
+      },
+      "interior": {
+        "status": "blueprint-specific-adaptation-required",
+        "workSurface": "Route and spoiler table",
+        "requiredFeatures": [
+          "playable route edition",
+          "separate spoiler key",
+          "step-free route comparison"
+        ],
+        "zones": [
+          {
+            "id": "zone:CHALKMARK-65/memory",
+            "role": "memory",
+            "status": "proposed-functional-zone"
+          },
+          {
+            "id": "zone:CHALKMARK-65/stewardship",
+            "role": "stewardship",
+            "status": "proposed-functional-zone"
+          },
+          {
+            "id": "zone:CHALKMARK-65/work",
+            "role": "work",
+            "status": "proposed-functional-zone"
+          },
+          {
+            "id": "zone:CHALKMARK-65/exchange",
+            "role": "exchange",
+            "status": "proposed-functional-zone"
+          },
+          {
+            "id": "zone:CHALKMARK-65/resources",
+            "role": "resources",
+            "status": "proposed-functional-zone"
+          }
+        ],
+        "orderedStageSlots": 3,
+        "sourceTrackKit": "INT_StageTrack_4Step",
+        "candidateTrackAssetId": "derived_INT_StageTrack_3Step",
+        "candidateTrackSlots": 3,
+        "usesDerivedStageTrack": true,
+        "stagePlacementStatus": "candidate-unit-available-through-manifest; exact-stage-placement-and-interaction-pending",
+        "assignedParticipants": false,
+        "workflow": [
+          {
+            "id": "stage:CHALKMARK-65/step-01",
+            "sourceStageId": "step-01",
+            "order": 1,
+            "contributor": "agent",
+            "evidence": "text",
+            "roleId": "clue-writer",
+            "roleName": "Clue writer",
+            "roleKind": "agent",
+            "action": "Draft clues tied to public details along the permitted route.",
+            "proposedStationId": "station:CHALKMARK-65/step-01",
+            "assignmentStatus": "unassigned-source-definition"
+          },
+          {
+            "id": "stage:CHALKMARK-65/step-02",
+            "sourceStageId": "step-02",
+            "order": 2,
+            "contributor": "human",
+            "evidence": "text",
+            "roleId": "neighbourhood-tester",
+            "roleName": "Neighbourhood tester",
+            "roleKind": "human",
+            "action": "Walk the route and record when changed landmarks break a clue.",
+            "inputStepIds": [],
+            "proposedStationId": "station:CHALKMARK-65/step-02",
+            "assignmentStatus": "unassigned-source-definition"
+          },
+          {
+            "id": "stage:CHALKMARK-65/step-03",
+            "sourceStageId": "step-03",
+            "order": 3,
+            "contributor": "agent",
+            "evidence": "record",
+            "roleId": "accessibility-editor",
+            "roleName": "Accessibility editor",
+            "roleKind": "agent",
+            "action": "Check access conditions and supply an alternative to any inaccessible stage.",
+            "manualEvidence": "record",
+            "proposedStationId": "station:CHALKMARK-65/step-03",
+            "assignmentStatus": "unassigned-source-definition"
+          }
+        ]
+      },
+      "requiredAssets": [
+        {
+          "sourceAssetId": "backroom_10_observatory",
+          "candidateAssetId": "catalog-v1/backroom_10_observatory",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "PORT_IN_ReceiptAirlock",
+          "candidateAssetId": "catalog-v1/PORT_IN_ReceiptAirlock",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "PORT_OUT_ReverseIris",
+          "candidateAssetId": "catalog-v1/PORT_OUT_ReverseIris",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "PORT_ECON_ThreeLedger",
+          "candidateAssetId": "catalog-v1/PORT_ECON_ThreeLedger",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "PORT_GOV_StewardCrown",
+          "candidateAssetId": "catalog-v1/PORT_GOV_StewardCrown",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "INT_StewardConsole",
+          "candidateAssetId": "catalog-v1/INT_StewardConsole",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "derived_INT_StageTrack_3Step",
+          "candidateAssetId": "catalog-v1/derived_INT_StageTrack_3Step",
+          "derivedFrom": "INT_StageTrack_4Step",
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "ART_ExchangeBriefCapsule",
+          "candidateAssetId": "catalog-v1/ART_ExchangeBriefCapsule",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        }
+      ],
+      "ports": [
+        {
+          "role": "IN",
+          "sourceAssetId": "PORT_IN_ReceiptAirlock",
+          "anchor": "Anchor_IN",
+          "status": "required-architectural-interface; no native authority"
+        },
+        {
+          "role": "OUT",
+          "sourceAssetId": "PORT_OUT_ReverseIris",
+          "anchor": "Anchor_OUT",
+          "status": "required-architectural-interface; no native authority"
+        },
+        {
+          "role": "ECON",
+          "sourceAssetId": "PORT_ECON_ThreeLedger",
+          "anchor": "Anchor_ECON",
+          "status": "required-architectural-interface; no native authority"
+        },
+        {
+          "role": "GOV",
+          "sourceAssetId": "PORT_GOV_StewardCrown",
+          "anchor": "Anchor_GOV",
+          "status": "required-architectural-interface; no native authority"
+        }
+      ],
+      "requests": [
+        {
+          "id": "request:CHALKMARK-65/1",
+          "sourceId": "blueprint:CHALKMARK-65",
+          "targetId": "blueprint:THIRDPLACE-61",
+          "targetKind": "blueprint",
+          "request": "Ask THIRDPLACE-61 for public stops that welcome groups. Return the host\u2019s participation rules with the route.",
+          "geometryRequirement": "Directed declaration between exact typed source identities; no observed transfer or acceptance claim."
+        }
+      ],
+      "authority": {
+        "installed": false,
+        "campusId": null,
+        "installationId": null,
+        "ownerId": null,
+        "productionApproved": false,
+        "nativeActionsEnabled": false
+      },
+      "issues": {
+        "mapping": 843,
+        "interiors": 849,
+        "coverage": 868,
+        "campus": 826,
+        "liveDirectory": 830,
+        "participants": 832
+      },
+      "remainingAcceptance": [
+        "Exact blueprint interior and stage-station placement",
+        "Visual acceptance of chosen family/variant",
+        "Measured delivery/performance on supported devices",
+        "Authoritative campus/installation/participant bindings where applicable"
+      ]
+    },
+    {
+      "id": "blueprint:FLYPOST-22",
+      "blueprintId": "FLYPOST-22",
+      "definitionHash": "sha256:99b69463caa3765aebc17dddc908385164a4571a16bf7fd7cb7c7669ff99ce44",
+      "sourcePointer": "/rooms/37",
+      "source": {
+        "districtId": "stage",
+        "topicId": "stagecraft",
+        "capability": "Local gig guide",
+        "workspaceKind": "research",
+        "input": "Tell the room the last small gig you loved and the night you can get out.",
+        "deliverable": "Dated local gig board with evidence, correction history and optional private taste notes.",
+        "acceptance": "Every active listing points to a dated organizer or venue source. A verified cancellation changes the public card.",
+        "requirements": "Venue-feed readers, source timestamps and a correction inbox."
+      },
+      "architecture": {
+        "status": "proposed-blueprint-family-mapping",
+        "familyAssetId": "backroom_10_observatory",
+        "geometryAssetId": "backroom_10_observatory",
+        "candidateAssetId": "catalog-v1/backroom_10_observatory",
+        "districtDefaultAssetId": "backroom_07_acoustic",
+        "selectionBasis": "explicit-task-override",
+        "profile": "local-gig-map",
+        "rationale": "Dated venue discovery is proposed on a geographic map with corrections, not a live sound-control surface.",
+        "sourceDistrictChanged": false
+      },
+      "interior": {
+        "status": "blueprint-specific-adaptation-required",
+        "workSurface": "Dated gig map",
+        "requiredFeatures": [
+          "local venue map",
+          "correction history",
+          "optional private taste notes"
+        ],
+        "zones": [
+          {
+            "id": "zone:FLYPOST-22/memory",
+            "role": "memory",
+            "status": "proposed-functional-zone"
+          },
+          {
+            "id": "zone:FLYPOST-22/stewardship",
+            "role": "stewardship",
+            "status": "proposed-functional-zone"
+          },
+          {
+            "id": "zone:FLYPOST-22/work",
+            "role": "work",
+            "status": "proposed-functional-zone"
+          },
+          {
+            "id": "zone:FLYPOST-22/exchange",
+            "role": "exchange",
+            "status": "proposed-functional-zone"
+          },
+          {
+            "id": "zone:FLYPOST-22/resources",
+            "role": "resources",
+            "status": "proposed-functional-zone"
+          }
+        ],
+        "orderedStageSlots": 3,
+        "sourceTrackKit": "INT_StageTrack_4Step",
+        "candidateTrackAssetId": "derived_INT_StageTrack_3Step",
+        "candidateTrackSlots": 3,
+        "usesDerivedStageTrack": true,
+        "stagePlacementStatus": "candidate-unit-available-through-manifest; exact-stage-placement-and-interaction-pending",
+        "assignedParticipants": false,
+        "workflow": [
+          {
+            "id": "stage:FLYPOST-22/step-01",
+            "sourceStageId": "step-01",
+            "order": 1,
+            "contributor": "agent",
+            "evidence": "record",
+            "roleId": "venue-scout",
+            "roleName": "Venue scout",
+            "roleKind": "agent",
+            "action": "Collect first-party listings for the place and date range.",
+            "manualEvidence": "record",
+            "proposedStationId": "station:FLYPOST-22/step-01",
+            "assignmentStatus": "unassigned-source-definition"
+          },
+          {
+            "id": "stage:FLYPOST-22/step-02",
+            "sourceStageId": "step-02",
+            "order": 2,
+            "contributor": "agent",
+            "evidence": "record",
+            "roleId": "scene-editor",
+            "roleName": "Scene editor",
+            "roleKind": "agent",
+            "action": "Verify dates, venue changes and cancellation notices before drafting the guide.",
+            "manualEvidence": "record",
+            "proposedStationId": "station:FLYPOST-22/step-02",
+            "assignmentStatus": "unassigned-source-definition"
+          },
+          {
+            "id": "stage:FLYPOST-22/step-03",
+            "sourceStageId": "step-03",
+            "order": 3,
+            "contributor": "human",
+            "evidence": "text",
+            "roleId": "local-contributor",
+            "roleName": "Local contributor",
+            "roleKind": "human",
+            "action": "Submit dated local corrections with their source.",
+            "proposedStationId": "station:FLYPOST-22/step-03",
+            "assignmentStatus": "unassigned-source-definition"
+          }
+        ]
+      },
+      "requiredAssets": [
+        {
+          "sourceAssetId": "backroom_10_observatory",
+          "candidateAssetId": "catalog-v1/backroom_10_observatory",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "PORT_IN_ReceiptAirlock",
+          "candidateAssetId": "catalog-v1/PORT_IN_ReceiptAirlock",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "PORT_OUT_ReverseIris",
+          "candidateAssetId": "catalog-v1/PORT_OUT_ReverseIris",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "PORT_ECON_ThreeLedger",
+          "candidateAssetId": "catalog-v1/PORT_ECON_ThreeLedger",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "PORT_GOV_StewardCrown",
+          "candidateAssetId": "catalog-v1/PORT_GOV_StewardCrown",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "INT_StewardConsole",
+          "candidateAssetId": "catalog-v1/INT_StewardConsole",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "derived_INT_StageTrack_3Step",
+          "candidateAssetId": "catalog-v1/derived_INT_StageTrack_3Step",
+          "derivedFrom": "INT_StageTrack_4Step",
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "ART_ExchangeBriefCapsule",
+          "candidateAssetId": "catalog-v1/ART_ExchangeBriefCapsule",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        }
+      ],
+      "ports": [
+        {
+          "role": "IN",
+          "sourceAssetId": "PORT_IN_ReceiptAirlock",
+          "anchor": "Anchor_IN",
+          "status": "required-architectural-interface; no native authority"
+        },
+        {
+          "role": "OUT",
+          "sourceAssetId": "PORT_OUT_ReverseIris",
+          "anchor": "Anchor_OUT",
+          "status": "required-architectural-interface; no native authority"
+        },
+        {
+          "role": "ECON",
+          "sourceAssetId": "PORT_ECON_ThreeLedger",
+          "anchor": "Anchor_ECON",
+          "status": "required-architectural-interface; no native authority"
+        },
+        {
+          "role": "GOV",
+          "sourceAssetId": "PORT_GOV_StewardCrown",
+          "anchor": "Anchor_GOV",
+          "status": "required-architectural-interface; no native authority"
+        }
+      ],
+      "requests": [
+        {
+          "id": "request:FLYPOST-22/1",
+          "sourceId": "blueprint:FLYPOST-22",
+          "targetId": "blueprint:CURFEW-23",
+          "targetKind": "blueprint",
+          "request": "Sends a verified date and venue to CURFEW-23 to open a production brief for a willing organizer.",
+          "geometryRequirement": "Directed declaration between exact typed source identities; no observed transfer or acceptance claim."
+        }
+      ],
+      "authority": {
+        "installed": false,
+        "campusId": null,
+        "installationId": null,
+        "ownerId": null,
+        "productionApproved": false,
+        "nativeActionsEnabled": false
+      },
+      "issues": {
+        "mapping": 843,
+        "interiors": 849,
+        "coverage": 868,
+        "campus": 826,
+        "liveDirectory": 830,
+        "participants": 832
+      },
+      "remainingAcceptance": [
+        "Exact blueprint interior and stage-station placement",
+        "Visual acceptance of chosen family/variant",
+        "Measured delivery/performance on supported devices",
+        "Authoritative campus/installation/participant bindings where applicable"
+      ]
+    }
+  ],
+  "stageCounts": {
+    "CHALKMARK-65": 3,
+    "FLYPOST-22": 3
+  },
+  "zones": {
+    "memory": "Rear file drawers preserve route editions and dated correction history.",
+    "stewardship": "Rear-east decision console, visibly separate from both task surfaces.",
+    "work": "Port-side CHALKMARK desk, starboard FLYPOST desk, shared mechanical gimbal.",
+    "exchange": "Entry approach and side interface indicators; no runtime or custody authority.",
+    "resources": "Rear-west cabinet for route sheets, blank records and reference trays."
+  },
+  "inspection": {
+    "circulation": "Central entry ahead of gimbal; approach each desk from the shared aisle, without crossing the screened notes side. No accessibility standard is asserted.",
+    "sightlines": "Occupied view removes front glazing, visor and near cheek to show both standing eye-lines; retained rear wall and memory ledgers orient the room.",
+    "govPocket": {
+      "xRangeBlender": [
+        -0.76,
+        0.76
+      ],
+      "yRangeBlender": [
+        -0.18,
+        1.98
+      ],
+      "retainsFrame": true,
+      "certifiesClearance": false
+    }
+  },
+  "workstationBindings": {
+    "CHALKMARK-65": [
+      "CHALKMARK playable route edition",
+      "Separate access comparison trace",
+      "CHALKMARK closed spoiler key drawer"
+    ],
+    "FLYPOST-22": [
+      "FLYPOST dated public venue map",
+      "Venue pin",
+      "FLYPOST dated correction ledger tab",
+      "FLYPOST privacy baffle",
+      "FLYPOST private notes tray"
+    ]
+  }
+}

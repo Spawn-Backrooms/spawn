@@ -1,0 +1,5143 @@
+[
+  {
+    "campus_id": "central_native",
+    "source_modules": [
+      "campus/central_native/arrival_hub",
+      "campus/central_native/public_directory",
+      "campus/central_native/intercampus_interface",
+      "campus/central_native/review_control"
+    ],
+    "parts": 17,
+    "solids": 263,
+    "vertices": 2624,
+    "architecture_bounds_world": [
+      [
+        -41.3679,
+        5.547,
+        36.6608
+      ],
+      [
+        -20.6028,
+        21.2354,
+        61.4304
+      ]
+    ],
+    "core_meshes_inside_reserved_bounds": true,
+    "room_connections": [
+      {
+        "room_id": "CATGPT-00",
+        "status": "connected",
+        "structure": "Room rear bearing / CATGPT-00",
+        "bearing_center_world": [
+          -34.6821,
+          5.8857,
+          38.0377
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -35.3328,
+            14.1242,
+            40.3375
+          ],
+          [
+            -34.7833,
+            6.3242,
+            37.6577
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Segmented radial foundation.009",
+            "underside_world": [
+              -34.2019,
+              5.894,
+              38.0377
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Segmented radial foundation.009",
+            "underside_world": [
+              -35.1172,
+              5.6827,
+              38.0377
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "The Backrooms",
+        "status": "connected",
+        "structure": "Room rear bearing / The Backrooms",
+        "bearing_center_world": [
+          -35.0771,
+          6.4411,
+          44.6436
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -35.3328,
+            14.1242,
+            43.5606
+          ],
+          [
+            -35.1783,
+            6.8796,
+            44.2636
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -34.597,
+              6.4493,
+              44.6436
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -35.5123,
+              6.238,
+              44.6436
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "INDEX-09",
+        "status": "connected",
+        "structure": "Room rear bearing / INDEX-09",
+        "bearing_center_world": [
+          -34.892,
+          6.217,
+          50.3223
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -35.3328,
+            14.1242,
+            49.2392
+          ],
+          [
+            -34.9932,
+            6.6555,
+            49.9423
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Segmental cast lower plinth.005",
+            "underside_world": [
+              -34.5677,
+              6.1893,
+              50.3223
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Segmental cast lower plinth.005",
+            "underside_world": [
+              -35.1712,
+              6.0499,
+              50.3223
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "CLIPS-00",
+        "status": "connected",
+        "structure": "Room rear bearing / CLIPS-00",
+        "bearing_center_world": [
+          -23.5858,
+          7.2467,
+          45.8352
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -26.2733,
+            16.2158,
+            44.7521
+          ],
+          [
+            -23.6871,
+            7.6852,
+            45.4552
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -23.1057,
+              7.255,
+              45.8352
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -24.021,
+              7.0436,
+              45.8352
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "CHAR-67",
+        "status": "connected",
+        "structure": "Room rear bearing / CHAR-67",
+        "bearing_center_world": [
+          -23.9816,
+          8.0277,
+          52.3142
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -26.2733,
+            16.2158,
+            50.8579
+          ],
+          [
+            -24.0829,
+            8.4662,
+            51.9342
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -23.5015,
+              8.0359,
+              52.3142
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -24.4168,
+              7.8246,
+              52.3142
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "AL1C3-00",
+        "status": "connected",
+        "structure": "Room rear bearing / AL1C3-00",
+        "bearing_center_world": [
+          -21.5847,
+          16.4405,
+          37.5242
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -26.2733,
+            16.2158,
+            40.3375
+          ],
+          [
+            -22.0232,
+            16.3393,
+            37.1442
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -21.5929,
+              16.9207,
+              37.5242
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -21.3816,
+              16.0054,
+              37.5242
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "LATCH-03",
+        "status": "connected",
+        "structure": "Room rear bearing / LATCH-03",
+        "bearing_center_world": [
+          -21.2729,
+          16.2457,
+          42.1634
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -26.2733,
+            16.2158,
+            41.0803
+          ],
+          [
+            -21.7113,
+            16.1445,
+            41.7834
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -21.2811,
+              16.7258,
+              42.1634
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -21.0698,
+              15.8105,
+              42.1634
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "ECHO-19",
+        "status": "connected",
+        "structure": "Room rear bearing / ECHO-19",
+        "bearing_center_world": [
+          -20.9416,
+          16.4556,
+          46.9585
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -26.2733,
+            16.2158,
+            45.8754
+          ],
+          [
+            -21.3801,
+            16.3544,
+            46.5785
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -20.9498,
+              16.9357,
+              46.9585
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -20.7385,
+              16.0204,
+              46.9585
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "RAVEL-12",
+        "status": "connected",
+        "structure": "Room rear bearing / RAVEL-12",
+        "bearing_center_world": [
+          -32.7623,
+          20.4776,
+          39.8181
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -30.6379,
+            15.2081,
+            40.3375
+          ],
+          [
+            -32.6611,
+            20.0391,
+            39.4381
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Segmental cast lower plinth",
+            "underside_world": [
+              -33.2627,
+              20.5571,
+              39.8181
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Segmental cast lower plinth",
+            "underside_world": [
+              -32.3474,
+              20.7684,
+              39.8181
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "VESPER-04",
+        "status": "connected",
+        "structure": "Room rear bearing / VESPER-04",
+        "bearing_center_world": [
+          -32.5922,
+          20.8966,
+          44.8431
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -30.6379,
+            15.2081,
+            43.76
+          ],
+          [
+            -32.491,
+            20.4581,
+            44.4631
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -33.0724,
+              20.8884,
+              44.8431
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -32.157,
+              21.0997,
+              44.8431
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "MOTH-07",
+        "status": "connected",
+        "structure": "Room rear bearing / MOTH-07",
+        "bearing_center_world": [
+          -41.0292,
+          11.4177,
+          50.7205
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -35.3328,
+            14.1242,
+            49.6374
+          ],
+          [
+            -40.5907,
+            11.519,
+            50.3405
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -41.0209,
+              10.9376,
+              50.7205
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -41.2323,
+              11.8529,
+              50.7205
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "campus_id": "visual",
+    "source_modules": [
+      "campus/visual/exposure_spine",
+      "campus/visual/assembly_gallery",
+      "campus/visual/showcase_reveal",
+      "campus/visual/material_handback"
+    ],
+    "parts": 19,
+    "solids": 293,
+    "vertices": 3304,
+    "architecture_bounds_world": [
+      [
+        -70.338,
+        -55.9521,
+        -9.3382
+      ],
+      [
+        -48.4704,
+        -37.808,
+        17.1966
+      ]
+    ],
+    "core_meshes_inside_reserved_bounds": true,
+    "room_connections": [
+      {
+        "room_id": "RUSHES-03",
+        "status": "connected",
+        "structure": "Room rear bearing / RUSHES-03",
+        "bearing_center_world": [
+          -61.7444,
+          -55.5642,
+          -4.5426
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -63.3229,
+            -46.2525,
+            -5.0524
+          ],
+          [
+            -61.8835,
+            -55.1362,
+            -4.9226
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -61.2668,
+              -55.5141,
+              -4.5426
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -62.1602,
+              -55.8044,
+              -4.5426
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "SPLICE-01",
+        "status": "connected",
+        "structure": "Room rear bearing / SPLICE-01",
+        "bearing_center_world": [
+          -61.8835,
+          -54.7156,
+          1.6664
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -63.3229,
+            -46.2525,
+            0.525
+          ],
+          [
+            -62.0225,
+            -54.2876,
+            1.2864
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -61.4058,
+              -54.6656,
+              1.6664
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -62.2993,
+              -54.9559,
+              1.6664
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "BEATMAP-21",
+        "status": "connected",
+        "structure": "Room rear bearing / BEATMAP-21",
+        "bearing_center_world": [
+          -62.4324,
+          -53.7058,
+          8.1454
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -63.3229,
+            -46.2525,
+            7.004
+          ],
+          [
+            -62.5714,
+            -53.2778,
+            7.7654
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -61.9548,
+              -53.6558,
+              8.1454
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -62.8482,
+              -53.9461,
+              8.1454
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "GUTTER-07",
+        "status": "connected",
+        "structure": "Room rear bearing / GUTTER-07",
+        "bearing_center_world": [
+          -51.6882,
+          -50.4041,
+          -8.2564
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -54.4896,
+            -43.3824,
+            -5.0524
+          ],
+          [
+            -51.8273,
+            -49.9761,
+            -8.6364
+          ]
+        ],
+        "rear_spreader_m": 1.124,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Rear_Plate",
+            "underside_world": [
+              -51.2458,
+              -50.3655,
+              -8.0383
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Rear_Plate",
+            "underside_world": [
+              -52.0688,
+              -50.6329,
+              -8.0383
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "SALON-06",
+        "status": "connected",
+        "structure": "Room rear bearing / SALON-06",
+        "bearing_center_world": [
+          -51.76,
+          -50.7008,
+          -2.8883
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -54.4896,
+            -43.3824,
+            -4.0296
+          ],
+          [
+            -51.8991,
+            -50.2728,
+            -3.2683
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -51.2824,
+              -50.6508,
+              -2.8883
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -52.1758,
+              -50.941,
+              -2.8883
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "RELIEF-04",
+        "status": "connected",
+        "structure": "Room rear bearing / RELIEF-04",
+        "bearing_center_world": [
+          -51.1702,
+          -50.8982,
+          2.0337
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -54.4896,
+            -43.3824,
+            0.8924
+          ],
+          [
+            -51.3092,
+            -50.4702,
+            1.6537
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -50.6925,
+              -50.8481,
+              2.0337
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -51.586,
+              -51.1384,
+              2.0337
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "HALFROLL-11",
+        "status": "connected",
+        "structure": "Room rear bearing / HALFROLL-11",
+        "bearing_center_world": [
+          -48.8583,
+          -42.7048,
+          -0.9515
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -54.4896,
+            -43.3824,
+            -2.0929
+          ],
+          [
+            -49.2863,
+            -42.8438,
+            -1.3315
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -48.9084,
+              -42.2272,
+              -0.9515
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -48.6181,
+              -43.1206,
+              -0.9515
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "SIDECAR-08",
+        "status": "connected",
+        "structure": "Room rear bearing / SIDECAR-08",
+        "bearing_center_world": [
+          -49.9732,
+          -42.9303,
+          5.2575
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -54.4896,
+            -43.3824,
+            4.1161
+          ],
+          [
+            -50.4012,
+            -43.0694,
+            4.8775
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -50.0232,
+              -42.4527,
+              5.2575
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -49.7329,
+              -43.3461,
+              5.2575
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "DERMIS-05",
+        "status": "connected",
+        "structure": "Room rear bearing / DERMIS-05",
+        "bearing_center_world": [
+          -60.9369,
+          -40.0388,
+          1.7667
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -58.7452,
+            -44.7651,
+            0.6253
+          ],
+          [
+            -60.7979,
+            -40.4668,
+            1.3867
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -61.4145,
+              -40.0888,
+              1.7667
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -60.5211,
+              -39.7985,
+              1.7667
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "GHOSTBOX-67",
+        "status": "connected",
+        "structure": "Room rear bearing / GHOSTBOX-67",
+        "bearing_center_world": [
+          -61.6724,
+          -38.1959,
+          6.7013
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -58.7452,
+            -44.7651,
+            5.0993
+          ],
+          [
+            -61.5334,
+            -38.6238,
+            6.3213
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -62.15,
+              -38.2459,
+              6.7013
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -61.2566,
+              -37.9556,
+              6.7013
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "NIB-09",
+        "status": "connected",
+        "structure": "Room rear bearing / NIB-09",
+        "bearing_center_world": [
+          -69.9501,
+          -49.5579,
+          -7.993
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -63.3229,
+            -46.2525,
+            -5.0524
+          ],
+          [
+            -69.5221,
+            -49.4188,
+            -8.373
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -69.9,
+              -50.0355,
+              -7.993
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -70.1903,
+              -49.1421,
+              -7.993
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "LIVERY-83",
+        "status": "connected",
+        "structure": "Room rear bearing / LIVERY-83",
+        "bearing_center_world": [
+          -69.1015,
+          -49.4189,
+          -2.9358
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -63.3229,
+            -46.2525,
+            -4.0772
+          ],
+          [
+            -68.6735,
+            -49.2798,
+            -3.3158
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -69.0515,
+              -49.8965,
+              -2.9358
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -69.3418,
+              -49.0031,
+              -2.9358
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "TURNAROUND-12",
+        "status": "connected",
+        "structure": "Room rear bearing / TURNAROUND-12",
+        "bearing_center_world": [
+          -68.0917,
+          -48.87,
+          2.4016
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -63.3229,
+            -46.2525,
+            1.2602
+          ],
+          [
+            -67.6637,
+            -48.7309,
+            2.0216
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -68.0417,
+              -49.3476,
+              2.4016
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -68.332,
+              -48.4542,
+              2.4016
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "GRAIN-02",
+        "status": "original-registered-support"
+      }
+    ]
+  },
+  {
+    "campus_id": "stage",
+    "source_modules": [
+      "campus/stage/isolation_crown",
+      "campus/stage/listen_bridge",
+      "campus/stage/edition_drop",
+      "campus/stage/cue_clock"
+    ],
+    "parts": 18,
+    "solids": 284,
+    "vertices": 2954,
+    "architecture_bounds_world": [
+      [
+        47.6117,
+        -48.4267,
+        9.9369
+      ],
+      [
+        71.3983,
+        -31.2976,
+        28.0976
+      ]
+    ],
+    "core_meshes_inside_reserved_bounds": true,
+    "room_connections": [
+      {
+        "room_id": "NEEDLEDROP-18",
+        "status": "connected",
+        "structure": "Room rear bearing / NEEDLEDROP-18",
+        "bearing_center_world": [
+          49.9324,
+          -43.6007,
+          15.2972
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            52.7502,
+            -37.6361,
+            14.3238
+          ],
+          [
+            50.0489,
+            -43.166,
+            14.9172
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              50.3602,
+              -43.8188,
+              15.2972
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              49.4528,
+              -43.5757,
+              15.2972
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "FOURTRACK-17",
+        "status": "connected",
+        "structure": "Room rear bearing / FOURTRACK-17",
+        "bearing_center_world": [
+          49.143,
+          -43.6583,
+          20.8186
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            52.7502,
+            -37.6361,
+            19.8452
+          ],
+          [
+            49.2595,
+            -43.2236,
+            20.4386
+          ]
+        ],
+        "rear_spreader_m": 1.179,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Isolation_Cheek_1",
+            "underside_world": [
+              49.8743,
+              -43.9578,
+              21.0367
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Sound_Rear",
+            "underside_world": [
+              48.6554,
+              -43.7243,
+              21.0628
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "FLYPOST-22",
+        "status": "connected",
+        "structure": "Room rear bearing / FLYPOST-22",
+        "bearing_center_world": [
+          56.0402,
+          -46.2207,
+          10.9851
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            59.0568,
+            -39.326,
+            13.0634
+          ],
+          [
+            56.1566,
+            -45.7861,
+            10.6051
+          ]
+        ],
+        "rear_spreader_m": 1.151,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Cartographic_Rear_Prow",
+            "underside_world": [
+              56.4423,
+              -46.432,
+              11.2555
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Cartographic_Rear_Prow",
+            "underside_world": [
+              55.5863,
+              -46.2026,
+              11.2555
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "HOTMIC-15",
+        "status": "connected",
+        "structure": "Room rear bearing / HOTMIC-15",
+        "bearing_center_world": [
+          56.8156,
+          -45.2586,
+          17.1405
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            59.0568,
+            -39.326,
+            16.167
+          ],
+          [
+            56.9321,
+            -44.824,
+            16.7605
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              57.2434,
+              -45.4768,
+              17.1405
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              56.336,
+              -45.2337,
+              17.1405
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "BEND-19",
+        "status": "connected",
+        "structure": "Room rear bearing / BEND-19",
+        "bearing_center_world": [
+          64.1573,
+          -47.6814,
+          13.6327
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            64.9197,
+            -40.8969,
+            13.0634
+          ],
+          [
+            64.2738,
+            -47.2467,
+            13.2527
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              64.5851,
+              -47.8995,
+              13.6327
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              63.6777,
+              -47.6564,
+              13.6327
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "CURFEW-23",
+        "status": "connected",
+        "structure": "Room rear bearing / CURFEW-23",
+        "bearing_center_world": [
+          64.1705,
+          -48.068,
+          19.1541
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            64.9197,
+            -40.8969,
+            18.1806
+          ],
+          [
+            64.287,
+            -47.6333,
+            18.7741
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              64.5983,
+              -48.2861,
+              19.1541
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              63.6909,
+              -48.043,
+              19.1541
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "EARWORM-20",
+        "status": "connected",
+        "structure": "Room rear bearing / EARWORM-20",
+        "bearing_center_world": [
+          70.7365,
+          -43.2782,
+          11.1833
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            64.9197,
+            -40.8969,
+            13.0634
+          ],
+          [
+            70.3019,
+            -43.1617,
+            10.8033
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              70.9547,
+              -42.8503,
+              11.1833
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              70.7116,
+              -43.7577,
+              11.1833
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "SPLITSHEET-24",
+        "status": "connected",
+        "structure": "Room rear bearing / SPLITSHEET-24",
+        "bearing_center_world": [
+          71.0396,
+          -43.5768,
+          16.7047
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            64.9197,
+            -40.8969,
+            15.7312
+          ],
+          [
+            70.6049,
+            -43.4603,
+            16.3247
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              71.2577,
+              -43.149,
+              16.7047
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              71.0146,
+              -44.0563,
+              16.7047
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "DOGEAR-13",
+        "status": "connected",
+        "structure": "Room rear bearing / DOGEAR-13",
+        "bearing_center_world": [
+          65.8854,
+          -35.6983,
+          16.4351
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            64.9197,
+            -40.8969,
+            15.4617
+          ],
+          [
+            65.769,
+            -36.133,
+            16.0551
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              65.4576,
+              -35.4802,
+              16.4351
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              66.365,
+              -35.7233,
+              16.4351
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "MARGIN-14",
+        "status": "connected",
+        "structure": "Room rear bearing / MARGIN-14",
+        "bearing_center_world": [
+          66.001,
+          -36.3815,
+          21.9565
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            64.9197,
+            -40.8969,
+            20.9831
+          ],
+          [
+            65.8845,
+            -36.8162,
+            21.5765
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              65.5731,
+              -36.1633,
+              21.9566
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              66.4805,
+              -36.4065,
+              21.9566
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "ELSEWHERE-16",
+        "status": "connected",
+        "structure": "Room rear bearing / ELSEWHERE-16",
+        "bearing_center_world": [
+          55.3212,
+          -31.6564,
+          11.4185
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            52.7502,
+            -37.6361,
+            13.0634
+          ],
+          [
+            55.2047,
+            -32.091,
+            11.0385
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              54.8934,
+              -31.4382,
+              11.4185
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              55.8008,
+              -31.6814,
+              11.4185
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "PETTY-25",
+        "status": "connected",
+        "structure": "Room rear bearing / PETTY-25",
+        "bearing_center_world": [
+          54.6183,
+          -32.348,
+          16.6902
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            52.7502,
+            -37.6361,
+            15.7167
+          ],
+          [
+            54.5018,
+            -32.7827,
+            16.3102
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              54.1904,
+              -32.1298,
+              16.6902
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              55.0978,
+              -32.373,
+              16.6902
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "campus_id": "evidence",
+    "source_modules": [
+      "campus/evidence/provenance_spine",
+      "campus/evidence/quarantine_gallery",
+      "campus/evidence/correction_relief",
+      "campus/evidence/intake_fork"
+    ],
+    "parts": 15,
+    "solids": 217,
+    "vertices": 2234,
+    "architecture_bounds_world": [
+      [
+        75.1162,
+        92.211,
+        2.075
+      ],
+      [
+        95.6981,
+        107.2957,
+        20.4143
+      ]
+    ],
+    "core_meshes_inside_reserved_bounds": true,
+    "room_connections": [
+      {
+        "room_id": "TOPLINE-30",
+        "status": "connected",
+        "structure": "Room rear bearing / TOPLINE-30",
+        "bearing_center_world": [
+          78.8038,
+          95.3881,
+          7.208
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            81.5616,
+            101.9584,
+            6.2427
+          ],
+          [
+            78.9354,
+            95.8184,
+            6.828
+          ]
+        ],
+        "rear_spreader_m": 1.212,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              79.2208,
+              95.156,
+              7.208
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              78.3284,
+              95.4288,
+              7.208
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "NIGHTWIRE-32",
+        "status": "connected",
+        "structure": "Room rear bearing / NIGHTWIRE-32",
+        "bearing_center_world": [
+          78.9812,
+          96.5154,
+          12.56
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            81.5616,
+            101.9584,
+            11.5947
+          ],
+          [
+            79.1128,
+            96.9458,
+            12.18
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              79.4012,
+              96.2825,
+              12.56
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              78.5028,
+              96.5571,
+              12.56
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "FIELDNOTE-26",
+        "status": "connected",
+        "structure": "Room rear bearing / FIELDNOTE-26",
+        "bearing_center_world": [
+          89.4095,
+          92.8671,
+          3.2247
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            89.7469,
+            99.4559,
+            5.0458
+          ],
+          [
+            89.5411,
+            93.2974,
+            2.8447
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              89.8295,
+              92.6341,
+              3.2247
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              88.9311,
+              92.9088,
+              3.2247
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "COUNTERFOIL-29",
+        "status": "connected",
+        "structure": "Room rear bearing / COUNTERFOIL-29",
+        "bearing_center_world": [
+          89.0527,
+          92.5893,
+          8.9967
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            89.7469,
+            99.4559,
+            8.0314
+          ],
+          [
+            89.1843,
+            93.0196,
+            8.6167
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              89.4726,
+              92.3563,
+              8.9967
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              88.5743,
+              92.631,
+              8.9967
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "LOTMARK-31",
+        "status": "connected",
+        "structure": "Room rear bearing / LOTMARK-31",
+        "bearing_center_world": [
+          93.4249,
+          97.3406,
+          8.7013
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            89.7469,
+            99.4559,
+            7.736
+          ],
+          [
+            92.9946,
+            97.4722,
+            8.3213
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              93.6579,
+              97.7605,
+              8.7013
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              93.3832,
+              96.8622,
+              8.7013
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "ODDLIGHT-99",
+        "status": "connected",
+        "structure": "Room rear bearing / ODDLIGHT-99",
+        "bearing_center_world": [
+          95.2716,
+          96.6087,
+          13.9817
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            89.7469,
+            99.4559,
+            13.0164
+          ],
+          [
+            94.8413,
+            96.7402,
+            13.6017
+          ]
+        ],
+        "rear_spreader_m": 0.884,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Chamfered monolithic entrance slab",
+            "underside_world": [
+              95.5528,
+              96.8786,
+              13.9817
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Chamfered monolithic entrance slab",
+            "underside_world": [
+              95.3538,
+              96.2277,
+              13.9817
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "KINLOOM-27",
+        "status": "connected",
+        "structure": "Room rear bearing / KINLOOM-27",
+        "bearing_center_world": [
+          87.1442,
+          106.7396,
+          3.0224
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            85.8035,
+            100.6615,
+            5.0458
+          ],
+          [
+            87.0126,
+            106.3093,
+            2.6424
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Privacy core | threshold",
+            "underside_world": [
+              86.7768,
+              107.1447,
+              3.6126
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "West record reading room | exposed slab",
+            "underside_world": [
+              87.6752,
+              106.87,
+              4.5876
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "SIEVE-50",
+        "status": "connected",
+        "structure": "Room rear bearing / SIEVE-50",
+        "bearing_center_world": [
+          75.4945,
+          102.9898,
+          5.3197
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            81.5616,
+            101.9584,
+            5.0458
+          ],
+          [
+            75.9248,
+            102.8582,
+            4.9397
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              75.2615,
+              102.5698,
+              5.3197
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              75.5362,
+              103.4682,
+              5.3197
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "DOCKET-28",
+        "status": "connected",
+        "structure": "Room rear bearing / DOCKET-28",
+        "bearing_center_world": [
+          76.6219,
+          102.8124,
+          10.5634
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            81.5616,
+            101.9584,
+            9.5982
+          ],
+          [
+            77.0522,
+            102.6808,
+            10.1834
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              76.3889,
+              102.3925,
+              10.5634
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              76.6636,
+              103.2908,
+              10.5634
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "campus_id": "learning",
+    "source_modules": [
+      "campus/learning/witness_wedge",
+      "campus/learning/quiet_cell_bank",
+      "campus/learning/comparison_aisle",
+      "campus/learning/consent_notch"
+    ],
+    "parts": 16,
+    "solids": 252,
+    "vertices": 2622,
+    "architecture_bounds_world": [
+      [
+        -102.3588,
+        59.2082,
+        -0.6115
+      ],
+      [
+        -75.2935,
+        74.2497,
+        16.8931
+      ]
+    ],
+    "core_meshes_inside_reserved_bounds": true,
+    "room_connections": [
+      {
+        "room_id": "SHOEBOX-36",
+        "status": "connected",
+        "structure": "Room rear bearing / SHOEBOX-36",
+        "bearing_center_world": [
+          -93.9451,
+          59.7916,
+          0.5399
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -94.91,
+            66.8733,
+            2.3489
+          ],
+          [
+            -94.099,
+            60.2145,
+            0.1599
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -93.4696,
+              59.8583,
+              0.5399
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -94.3523,
+              59.537,
+              0.5399
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "CARRY-34",
+        "status": "connected",
+        "structure": "Room rear bearing / CARRY-34",
+        "bearing_center_world": [
+          -93.3487,
+          59.615,
+          5.8212
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -94.91,
+            66.8733,
+            4.8425
+          ],
+          [
+            -93.5026,
+            60.0378,
+            5.4412
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -92.8732,
+              59.6816,
+              5.8212
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -93.7559,
+              59.3604,
+              5.8212
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "KEDAI-35",
+        "status": "connected",
+        "structure": "Room rear bearing / KEDAI-35",
+        "bearing_center_world": [
+          -87.0908,
+          62.7546,
+          2.1554
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -88.4981,
+            69.2071,
+            2.3489
+          ],
+          [
+            -87.2448,
+            63.1775,
+            1.7754
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -86.6153,
+              62.8213,
+              2.1554
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -87.498,
+              62.5,
+              2.1554
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "PARALLAX-37",
+        "status": "connected",
+        "structure": "Room rear bearing / PARALLAX-37",
+        "bearing_center_world": [
+          -86.2915,
+          60.9385,
+          7.7406
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -88.4981,
+            69.2071,
+            6.762
+          ],
+          [
+            -86.4454,
+            61.3614,
+            7.3606
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -85.8159,
+              61.0052,
+              7.7406
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -86.6987,
+              60.6839,
+              7.7406
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "CROSSING-49",
+        "status": "connected",
+        "structure": "Room rear bearing / CROSSING-49",
+        "bearing_center_world": [
+          -79.1373,
+          64.7875,
+          5.993
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -82.5373,
+            71.3766,
+            5.0144
+          ],
+          [
+            -79.2912,
+            65.2104,
+            5.613
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -78.6617,
+              64.8542,
+              5.993
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -79.5444,
+              64.5329,
+              5.993
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "CONTRARY-33",
+        "status": "connected",
+        "structure": "Room rear bearing / CONTRARY-33",
+        "bearing_center_world": [
+          -79.3488,
+          65.381,
+          11.2743
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -82.5373,
+            71.3766,
+            10.2957
+          ],
+          [
+            -79.5027,
+            65.8038,
+            10.8943
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Seminar_Backwall",
+            "underside_world": [
+              -78.6921,
+              65.4178,
+              11.478
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Seminar_Backwall",
+            "underside_world": [
+              -79.5679,
+              64.6095,
+              11.478
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "CUTDECK-46",
+        "status": "connected",
+        "structure": "Room rear bearing / CUTDECK-46",
+        "bearing_center_world": [
+          -75.7002,
+          72.5853,
+          5.2276
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -82.5373,
+            71.3766,
+            4.2489
+          ],
+          [
+            -76.1231,
+            72.4314,
+            4.8476
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -75.7669,
+              73.0609,
+              5.2276
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -75.4456,
+              72.1782,
+              5.2276
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "LOOPBACK-69",
+        "status": "connected",
+        "structure": "Room rear bearing / LOOPBACK-69",
+        "bearing_center_world": [
+          -90.7452,
+          73.4966,
+          0.2359
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -88.4981,
+            69.2071,
+            2.3489
+          ],
+          [
+            -90.5913,
+            73.0737,
+            -0.1441
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -91.2208,
+              73.4299,
+              0.2359
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -90.338,
+              73.7512,
+              0.2359
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "NIGHTJAR-48",
+        "status": "connected",
+        "structure": "Room rear bearing / NIGHTJAR-48",
+        "bearing_center_world": [
+          -91.304,
+          73.5699,
+          5.3542
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -88.4981,
+            69.2071,
+            4.3756
+          ],
+          [
+            -91.1501,
+            73.147,
+            4.9742
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Private floor bearer",
+            "underside_world": [
+              -91.7284,
+              73.8305,
+              6.2307
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Private floor bearer",
+            "underside_world": [
+              -90.996,
+              74.097,
+              6.2307
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "GLOSS-47",
+        "status": "connected",
+        "structure": "Room rear bearing / GLOSS-47",
+        "bearing_center_world": [
+          -101.9521,
+          63.5412,
+          8.1959
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -94.91,
+            66.8733,
+            7.2172
+          ],
+          [
+            -101.5293,
+            63.6951,
+            7.8159
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -101.8854,
+              63.0656,
+              8.1959
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -102.2067,
+              63.9484,
+              8.1959
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "campus_id": "play",
+    "source_modules": [
+      "campus/play/rules_crown",
+      "campus/play/branch_bay",
+      "campus/play/mask_gallery",
+      "campus/play/variant_dock"
+    ],
+    "parts": 16,
+    "solids": 256,
+    "vertices": 2566,
+    "architecture_bounds_world": [
+      [
+        65.788,
+        9.3815,
+        31.4155
+      ],
+      [
+        86.2645,
+        23.8417,
+        51.765
+      ]
+    ],
+    "core_meshes_inside_reserved_bounds": true,
+    "room_connections": [
+      {
+        "room_id": "COINOP-40",
+        "status": "connected",
+        "structure": "Room rear bearing / COINOP-40",
+        "bearing_center_world": [
+          70.256,
+          12.6979,
+          37.7721
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            72.7626,
+            18.7159,
+            36.6607
+          ],
+          [
+            70.3572,
+            13.1363,
+            37.3921
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              70.6912,
+              12.4948,
+              37.7721
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              69.7758,
+              12.7061,
+              37.7721
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "DICEWELL-38",
+        "status": "connected",
+        "structure": "Room rear bearing / DICEWELL-38",
+        "bearing_center_world": [
+          69.5573,
+          10.8271,
+          43.3234
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            72.7626,
+            18.7159,
+            42.212
+          ],
+          [
+            69.6585,
+            11.2656,
+            42.9434
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Structure | simulation foundation",
+            "underside_world": [
+              69.9924,
+              10.624,
+              43.3234
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Structure | simulation foundation",
+            "underside_world": [
+              69.0771,
+              10.8353,
+              43.3234
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "SCENESHOP-44",
+        "status": "connected",
+        "structure": "Room rear bearing / SCENESHOP-44",
+        "bearing_center_world": [
+          79.5523,
+          9.7203,
+          42.5714
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            80.4106,
+            16.9502,
+            41.46
+          ],
+          [
+            79.6536,
+            10.1588,
+            42.1914
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              79.9875,
+              9.5172,
+              42.5714
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              79.0722,
+              9.7285,
+              42.5714
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "CHIMERA-00",
+        "status": "connected",
+        "structure": "Room rear bearing / CHIMERA-00",
+        "bearing_center_world": [
+          79.4895,
+          10.3814,
+          47.5373
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            80.4106,
+            16.9502,
+            46.2391
+          ],
+          [
+            79.5907,
+            10.8199,
+            47.1573
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              79.9246,
+              10.1783,
+              47.5373
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              79.0093,
+              10.3896,
+              47.5373
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "BLINDSTAIR-42",
+        "status": "connected",
+        "structure": "Room rear bearing / BLINDSTAIR-42",
+        "bearing_center_world": [
+          85.9317,
+          14.9739,
+          35.1959
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            80.4106,
+            16.9502,
+            35.2954
+          ],
+          [
+            85.4932,
+            15.0752,
+            34.8158
+          ]
+        ],
+        "rear_spreader_m": 1.151,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              86.1288,
+              15.3832,
+              35.1959
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              85.9294,
+              14.5197,
+              35.1959
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "WAYBILL-39",
+        "status": "connected",
+        "structure": "Room rear bearing / WAYBILL-39",
+        "bearing_center_world": [
+          77.2345,
+          23.503,
+          42.0193
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            76.7261,
+            17.8008,
+            40.908
+          ],
+          [
+            77.1333,
+            23.0645,
+            41.6393
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              76.7993,
+              23.7061,
+              42.0193
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              77.7146,
+              23.4947,
+              42.0193
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "SIDECANON-45",
+        "status": "connected",
+        "structure": "Room rear bearing / SIDECANON-45",
+        "bearing_center_world": [
+          74.5718,
+          22.958,
+          47.5706
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            72.7626,
+            18.7159,
+            46.4593
+          ],
+          [
+            74.4706,
+            22.5195,
+            47.1906
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              74.1366,
+              23.1611,
+              47.5706
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              75.052,
+              22.9498,
+              47.5706
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "TOUCHLINE-41",
+        "status": "connected",
+        "structure": "Room rear bearing / TOUCHLINE-41",
+        "bearing_center_world": [
+          67.9976,
+          18.5807,
+          32.2925
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            72.7626,
+            18.7159,
+            35.2954
+          ],
+          [
+            68.4361,
+            18.4794,
+            31.9125
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              67.7945,
+              18.1455,
+              32.2925
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              68.0058,
+              19.0608,
+              32.2925
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "DRAFTLOT-71",
+        "status": "connected",
+        "structure": "Room rear bearing / DRAFTLOT-71",
+        "bearing_center_world": [
+          66.1268,
+          19.2794,
+          38.3625
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            72.7626,
+            18.7159,
+            37.2511
+          ],
+          [
+            66.5653,
+            19.1782,
+            37.9825
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              65.9237,
+              18.8442,
+              38.3625
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              66.135,
+              19.7596,
+              38.3625
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "TWENTY-43",
+        "status": "connected",
+        "structure": "Room rear bearing / TWENTY-43",
+        "bearing_center_world": [
+          66.9258,
+          18.9615,
+          44.0992
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            72.7626,
+            18.7159,
+            42.9879
+          ],
+          [
+            67.3643,
+            18.8603,
+            43.7192
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              66.7227,
+              18.5264,
+              44.0992
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              66.934,
+              19.4417,
+              44.0992
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "campus_id": "food",
+    "source_modules": [
+      "campus/food/thermal_spine",
+      "campus/food/batch_court",
+      "campus/food/blind_pass",
+      "campus/food/yield_store"
+    ],
+    "parts": 14,
+    "solids": 213,
+    "vertices": 2844,
+    "architecture_bounds_world": [
+      [
+        -76.6341,
+        5.7309,
+        -41.0102
+      ],
+      [
+        -59.9822,
+        19.2663,
+        -24.753
+      ]
+    ],
+    "core_meshes_inside_reserved_bounds": true,
+    "room_connections": [
+      {
+        "room_id": "PINCH-52",
+        "status": "connected",
+        "structure": "Room rear bearing / PINCH-52",
+        "bearing_center_world": [
+          -71.3226,
+          6.0595,
+          -39.5801
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -71.4344,
+            13.1958,
+            -38.7253
+          ],
+          [
+            -71.4162,
+            6.4997,
+            -39.9601
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -70.8424,
+              6.0594,
+              -39.5801
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -71.7612,
+              5.8641,
+              -39.5801
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "EMBER-51",
+        "status": "connected",
+        "structure": "Room rear bearing / EMBER-51",
+        "bearing_center_world": [
+          -71.3264,
+          6.7028,
+          -33.9775
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -71.4344,
+            13.1958,
+            -34.8582
+          ],
+          [
+            -71.42,
+            7.143,
+            -34.3575
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -70.8462,
+              6.7026,
+              -33.9775
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -71.7651,
+              6.5073,
+              -33.9775
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "COVERS-53",
+        "status": "connected",
+        "structure": "Room rear bearing / COVERS-53",
+        "bearing_center_world": [
+          -61.9767,
+          6.8499,
+          -36.9626
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -64.2376,
+            14.7255,
+            -37.8433
+          ],
+          [
+            -62.0703,
+            7.2901,
+            -37.3426
+          ]
+        ],
+        "rear_spreader_m": 1.038,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -61.565,
+              6.8352,
+              -36.9626
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -62.3468,
+              6.669,
+              -36.9626
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "SIXTOP-56",
+        "status": "connected",
+        "structure": "Room rear bearing / SIXTOP-56",
+        "bearing_center_world": [
+          -62.3099,
+          7.6481,
+          -32.595
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -64.2376,
+            14.7255,
+            -33.4757
+          ],
+          [
+            -62.4035,
+            8.0882,
+            -32.975
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -61.8297,
+              7.6479,
+              -32.595
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -62.7486,
+              7.4526,
+              -32.595
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "CRISPER-54",
+        "status": "connected",
+        "structure": "Room rear bearing / CRISPER-54",
+        "bearing_center_world": [
+          -60.3108,
+          14.6344,
+          -38.7788
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -64.2376,
+            14.7255,
+            -38.7253
+          ],
+          [
+            -60.7509,
+            14.5408,
+            -39.1588
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -60.3106,
+              15.1146,
+              -38.7788
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -60.1153,
+              14.1957,
+              -38.7788
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "DRUMHOUR-55",
+        "status": "connected",
+        "structure": "Room rear bearing / DRUMHOUR-55",
+        "bearing_center_world": [
+          -69.1909,
+          18.6028,
+          -40.1818
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -67.7048,
+            13.9886,
+            -38.7253
+          ],
+          [
+            -69.0974,
+            18.1627,
+            -40.5618
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -69.6711,
+              18.603,
+              -40.1818
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -68.7523,
+              18.7983,
+              -40.1818
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "LASTEGG-57",
+        "status": "connected",
+        "structure": "Room rear bearing / LASTEGG-57",
+        "bearing_center_world": [
+          -69.395,
+          18.9377,
+          -35.0527
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -67.7048,
+            13.9886,
+            -35.9334
+          ],
+          [
+            -69.3014,
+            18.4975,
+            -35.4327
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -69.8752,
+              18.9379,
+              -35.0527
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -68.9564,
+              19.1332,
+              -35.0527
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "DAYBREAK-58",
+        "status": "connected",
+        "structure": "Room rear bearing / DAYBREAK-58",
+        "bearing_center_world": [
+          -76.3055,
+          11.2346,
+          -32.7306
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -71.4344,
+            13.1958,
+            -33.6113
+          ],
+          [
+            -75.8653,
+            11.3282,
+            -33.1106
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -76.3056,
+              10.7544,
+              -32.7306
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -76.5009,
+              11.6733,
+              -32.7306
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "campus_id": "places",
+    "source_modules": [
+      "campus/places/visor_spine",
+      "campus/places/terrain_exchange",
+      "campus/places/access_compare",
+      "campus/places/dated_observation"
+    ],
+    "parts": 15,
+    "solids": 207,
+    "vertices": 2406,
+    "architecture_bounds_world": [
+      [
+        -19.3262,
+        134.8762,
+        28.8778
+      ],
+      [
+        0.4638,
+        150.3918,
+        46.4684
+      ]
+    ],
+    "core_meshes_inside_reserved_bounds": true,
+    "room_connections": [
+      {
+        "room_id": "GROUNDLEVEL-68",
+        "status": "connected",
+        "structure": "Room rear bearing / GROUNDLEVEL-68",
+        "bearing_center_world": [
+          -12.5788,
+          135.1738,
+          36.1504
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -12.644,
+            143.3205,
+            35.1678
+          ],
+          [
+            -12.6492,
+            135.6182,
+            35.7704
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -12.0992,
+              135.1485,
+              36.1504
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -13.027,
+              135.0015,
+              36.1504
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "LANDING-62",
+        "status": "connected",
+        "structure": "Room rear bearing / LANDING-62",
+        "bearing_center_world": [
+          -12.9192,
+          135.9805,
+          40.4435
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -12.644,
+            143.3205,
+            39.4609
+          ],
+          [
+            -12.9896,
+            136.4249,
+            40.0635
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -12.4396,
+              135.9552,
+              40.4435
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -13.3674,
+              135.8082,
+              40.4435
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "LAYOVER-59",
+        "status": "connected",
+        "structure": "Room rear bearing / LAYOVER-59",
+        "bearing_center_world": [
+          -3.4714,
+          138.4387,
+          30.1951
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -4.8727,
+            144.5513,
+            31.8303
+          ],
+          [
+            -3.5418,
+            138.8832,
+            29.8151
+          ]
+        ],
+        "rear_spreader_m": 1.131,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Excavated route bed | lower slab",
+            "underside_world": [
+              -3.0116,
+              138.3192,
+              30.1951
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Excavated route bed | lower slab",
+            "underside_world": [
+              -3.8717,
+              138.1829,
+              30.1951
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "THIRDPLACE-61",
+        "status": "connected",
+        "structure": "Room rear bearing / THIRDPLACE-61",
+        "bearing_center_world": [
+          -2.9369,
+          138.2601,
+          35.9851
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -4.8727,
+            144.5513,
+            35.0025
+          ],
+          [
+            -3.0073,
+            138.7046,
+            35.6051
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -2.4573,
+              138.2348,
+              35.9851
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -3.3851,
+              138.0879,
+              35.9851
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "FALSEWALL-66",
+        "status": "connected",
+        "structure": "Room rear bearing / FALSEWALL-66",
+        "bearing_center_world": [
+          0.1662,
+          144.5834,
+          36.1517
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -4.8727,
+            144.5513,
+            35.1692
+          ],
+          [
+            -0.2783,
+            144.513,
+            35.7717
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              0.1914,
+              145.0629,
+              36.1517
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              0.3384,
+              144.1351,
+              36.1517
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "RESERVE-64",
+        "status": "connected",
+        "structure": "Room rear bearing / RESERVE-64",
+        "bearing_center_world": [
+          -9.9403,
+          148.1057,
+          29.6908
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -8.6166,
+            143.9584,
+            31.8303
+          ],
+          [
+            -9.8699,
+            147.6613,
+            29.3108
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -10.4199,
+              148.131,
+              29.6908
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -9.492,
+              148.278,
+              29.6908
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "FLIGHTCASE-63",
+        "status": "connected",
+        "structure": "Room rear bearing / FLIGHTCASE-63",
+        "bearing_center_world": [
+          -10.0426,
+          150.0942,
+          34.2188
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -8.6166,
+            143.9584,
+            33.2362
+          ],
+          [
+            -9.9722,
+            149.6498,
+            33.8388
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -10.5222,
+              150.1195,
+              34.2188
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -9.5943,
+              150.2665,
+              34.2188
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "CHALKMARK-65",
+        "status": "connected",
+        "structure": "Room rear bearing / CHALKMARK-65",
+        "bearing_center_world": [
+          -19.0057,
+          141.2836,
+          35.3913
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -12.644,
+            143.3205,
+            34.4087
+          ],
+          [
+            -18.5612,
+            141.354,
+            35.0113
+          ]
+        ],
+        "rear_spreader_m": 1.14,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Cartographic_Rear_Prow",
+            "underside_world": [
+              -19.0358,
+              140.8345,
+              35.6617
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Cartographic_Rear_Prow",
+            "underside_world": [
+              -19.1731,
+              141.7015,
+              35.6617
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "CHILANGO-60",
+        "status": "connected",
+        "structure": "Room rear bearing / CHILANGO-60",
+        "bearing_center_world": [
+          -18.199,
+          141.624,
+          41.2767
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -12.644,
+            143.3205,
+            40.2941
+          ],
+          [
+            -17.7545,
+            141.6944,
+            40.8967
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Recessed joint at stepped public floor.001",
+            "underside_world": [
+              -18.2243,
+              141.1445,
+              41.2767
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Recessed joint at stepped public floor",
+            "underside_world": [
+              -18.3712,
+              142.0723,
+              41.2767
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "campus_id": "sport",
+    "source_modules": [
+      "campus/sport/telemetry_canopy",
+      "campus/sport/timecode_spine",
+      "campus/sport/consent_suite",
+      "campus/sport/obstruction_rig"
+    ],
+    "parts": 11,
+    "solids": 167,
+    "vertices": 1646,
+    "architecture_bounds_world": [
+      [
+        100.7067,
+        -12.1319,
+        -11.9846
+      ],
+      [
+        112.5282,
+        3.7542,
+        -0.0425
+      ]
+    ],
+    "core_meshes_inside_reserved_bounds": true,
+    "room_connections": [
+      {
+        "room_id": "ROUNDBELL-75",
+        "status": "connected",
+        "structure": "Room rear bearing / ROUNDBELL-75",
+        "bearing_center_world": [
+          102.5277,
+          -7.9212,
+          -10.9795
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            104.929,
+            -1.1409,
+            -9.7481
+          ],
+          [
+            102.6816,
+            -7.4983,
+            -11.3595
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              102.9349,
+              -8.1758,
+              -10.9795
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              102.0521,
+              -7.8545,
+              -10.9795
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "SIGHTLINE-73",
+        "status": "connected",
+        "structure": "Room rear bearing / SIGHTLINE-73",
+        "bearing_center_world": [
+          102.2884,
+          -8.1108,
+          -6.015
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            104.929,
+            -1.1409,
+            -6.8621
+          ],
+          [
+            102.4423,
+            -7.6879,
+            -6.395
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              102.6956,
+              -8.3654,
+              -6.015
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              101.8129,
+              -8.0441,
+              -6.015
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "PRESSBOX-74",
+        "status": "connected",
+        "structure": "Room rear bearing / PRESSBOX-74",
+        "bearing_center_world": [
+          109.8692,
+          -11.6042,
+          -6.921
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            110.308,
+            -3.0987,
+            -7.7681
+          ],
+          [
+            110.0231,
+            -11.1814,
+            -7.301
+          ]
+        ],
+        "rear_spreader_m": 0.635,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Lower correction desk | exposed slab",
+            "underside_world": [
+              110.3441,
+              -11.9793,
+              -6.801
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Lower correction desk | bearing shadow",
+            "underside_world": [
+              109.5061,
+              -11.8871,
+              -6.921
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "BLUEICE-72",
+        "status": "connected",
+        "structure": "Room rear bearing / BLUEICE-72",
+        "bearing_center_world": [
+          109.3954,
+          3.3475,
+          -8.8569
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            107.7166,
+            -2.1555,
+            -9.704
+          ],
+          [
+            109.2415,
+            2.9246,
+            -9.2369
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              108.9883,
+              3.6021,
+              -8.8569
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              109.871,
+              3.2808,
+              -8.8569
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "SPLITTIME-70",
+        "status": "connected",
+        "structure": "Room rear bearing / SPLITTIME-70",
+        "bearing_center_world": [
+          101.1135,
+          -0.7723,
+          -5.9037
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            104.929,
+            -1.1409,
+            -6.7509
+          ],
+          [
+            101.5363,
+            -0.9263,
+            -6.2838
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              100.8588,
+              -1.1795,
+              -5.9039
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              101.1801,
+              -0.2968,
+              -5.9037
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "campus_id": "engineering",
+    "source_modules": [
+      "campus/engineering/fabrication_pier",
+      "campus/engineering/service_hoist",
+      "campus/engineering/isolation_wall",
+      "campus/engineering/spec_dock"
+    ],
+    "parts": 17,
+    "solids": 244,
+    "vertices": 2470,
+    "architecture_bounds_world": [
+      [
+        64.2707,
+        -18.1097,
+        -37.23
+      ],
+      [
+        82.6591,
+        -3.6891,
+        -12.4524
+      ]
+    ],
+    "core_meshes_inside_reserved_bounds": true,
+    "room_connections": [
+      {
+        "room_id": "RIGBAY-91",
+        "status": "connected",
+        "structure": "Room rear bearing / RIGBAY-91",
+        "bearing_center_world": [
+          67.0479,
+          -16.2813,
+          -31.2092
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            70.0019,
+            -9.5141,
+            -32.319
+          ],
+          [
+            67.1338,
+            -15.8396,
+            -31.5891
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              67.4899,
+              -16.4691,
+              -31.2092
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              66.5678,
+              -16.2899,
+              -31.2092
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "SWITCHYARD-76",
+        "status": "connected",
+        "structure": "Room rear bearing / SWITCHYARD-76",
+        "bearing_center_world": [
+          67.7543,
+          -15.2675,
+          -25.9578
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            70.0019,
+            -9.5141,
+            -27.0676
+          ],
+          [
+            67.8402,
+            -14.8258,
+            -26.3377
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Fractured edge | closed gallery slab",
+            "underside_world": [
+              68.1963,
+              -15.4553,
+              -25.9578
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Fractured edge | closed gallery slab",
+            "underside_world": [
+              67.2742,
+              -15.276,
+              -25.9578
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "BREADBOARD-78",
+        "status": "connected",
+        "structure": "Room rear bearing / BREADBOARD-78",
+        "bearing_center_world": [
+          67.1213,
+          -17.1615,
+          -20.6653
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            70.0019,
+            -9.5141,
+            -21.7751
+          ],
+          [
+            67.2072,
+            -16.7198,
+            -21.0452
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              67.5633,
+              -17.3493,
+              -20.6653
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              66.6412,
+              -17.17,
+              -20.6653
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "CALIPER-10",
+        "status": "connected",
+        "structure": "Room rear bearing / CALIPER-10",
+        "bearing_center_world": [
+          76.4363,
+          -17.4033,
+          -35.3568
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            77.0238,
+            -10.879,
+            -33.4287
+          ],
+          [
+            76.5222,
+            -16.9616,
+            -35.7368
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              76.8783,
+              -17.5911,
+              -35.3568
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              75.9562,
+              -17.4119,
+              -35.3568
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "KERF-82",
+        "status": "connected",
+        "structure": "Room rear bearing / KERF-82",
+        "bearing_center_world": [
+          76.4933,
+          -17.7913,
+          -30.636
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            77.0238,
+            -10.879,
+            -31.7458
+          ],
+          [
+            76.5792,
+            -17.3496,
+            -31.016
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              76.9353,
+              -17.9791,
+              -30.636
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              76.0132,
+              -17.7999,
+              -30.636
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "DYELOT-92",
+        "status": "connected",
+        "structure": "Room rear bearing / DYELOT-92",
+        "bearing_center_world": [
+          76.4074,
+          -17.1328,
+          -26.2346
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            77.0238,
+            -10.879,
+            -27.3444
+          ],
+          [
+            76.4933,
+            -16.6911,
+            -26.6146
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              76.8494,
+              -17.3206,
+              -26.2346
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              75.9272,
+              -17.1414,
+              -26.2346
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "THUMBPRINT-81",
+        "status": "connected",
+        "structure": "Room rear bearing / THUMBPRINT-81",
+        "bearing_center_world": [
+          80.3017,
+          -12.6638,
+          -36.4214
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            77.0238,
+            -10.879,
+            -33.4287
+          ],
+          [
+            79.8599,
+            -12.5779,
+            -36.8014
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              80.4895,
+              -12.2218,
+              -36.4214
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              80.3102,
+              -13.1439,
+              -36.4214
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "MAGPIE-77",
+        "status": "connected",
+        "structure": "Room rear bearing / MAGPIE-77",
+        "bearing_center_world": [
+          82.3407,
+          -12.5508,
+          -31.17
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            77.0238,
+            -10.879,
+            -32.2798
+          ],
+          [
+            81.899,
+            -12.4649,
+            -31.55
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              82.5285,
+              -12.1088,
+              -31.17
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              82.3493,
+              -13.0309,
+              -31.17
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "CASTING-80",
+        "status": "connected",
+        "structure": "Room rear bearing / CASTING-80",
+        "bearing_center_world": [
+          74.6037,
+          -4.0075,
+          -21.21
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            73.6409,
+            -10.2214,
+            -23.6974
+          ],
+          [
+            74.5178,
+            -4.4493,
+            -21.59
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              74.1617,
+              -3.8197,
+              -21.21
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              75.0838,
+              -3.999,
+              -21.21
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "PORTAGE-79",
+        "status": "connected",
+        "structure": "Room rear bearing / PORTAGE-79",
+        "bearing_center_world": [
+          64.5891,
+          -9.1206,
+          -26.689
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            70.0019,
+            -9.5141,
+            -27.7988
+          ],
+          [
+            65.0308,
+            -9.2065,
+            -27.069
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              64.4013,
+              -9.5626,
+              -26.689
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              64.5805,
+              -8.6404,
+              -26.689
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "GRAFT-98",
+        "status": "connected",
+        "structure": "Room rear bearing / GRAFT-98",
+        "bearing_center_world": [
+          65.6029,
+          -9.827,
+          -21.731
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            70.0019,
+            -9.5141,
+            -22.8409
+          ],
+          [
+            66.0446,
+            -9.9129,
+            -22.111
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              65.4151,
+              -10.269,
+              -21.731
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              65.5944,
+              -9.3469,
+              -21.731
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "campus_id": "commerce",
+    "source_modules": [
+      "campus/commerce/ledger_spine",
+      "campus/commerce/dispute_steps",
+      "campus/commerce/retention_gallery",
+      "campus/commerce/handoff_clamp"
+    ],
+    "parts": 18,
+    "solids": 261,
+    "vertices": 2718,
+    "architecture_bounds_world": [
+      [
+        -31.6857,
+        34.2857,
+        -60.9788
+      ],
+      [
+        -14.3903,
+        48.2638,
+        -38.5509
+      ]
+    ],
+    "core_meshes_inside_reserved_bounds": true,
+    "room_connections": [
+      {
+        "room_id": "TIEBREAK-97",
+        "status": "connected",
+        "structure": "Room rear bearing / TIEBREAK-97",
+        "bearing_center_world": [
+          -25.6266,
+          35.0938,
+          -58.4729
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -26.5327,
+            41.8889,
+            -57.3453
+          ],
+          [
+            -25.7582,
+            35.5241,
+            -58.853
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Faceted chamber floor band.006",
+            "underside_world": [
+              -25.0955,
+              34.9634,
+              -58.4729
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Faceted chamber floor band.006",
+            "underside_world": [
+              -26.0202,
+              34.7748,
+              -58.4729
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "PARVALUE-94",
+        "status": "connected",
+        "structure": "Room rear bearing / PARVALUE-94",
+        "bearing_center_world": [
+          -25.7671,
+          34.6639,
+          -53.2029
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -26.5327,
+            41.8889,
+            -54.281
+          ],
+          [
+            -25.8986,
+            35.0943,
+            -53.583
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -25.2886,
+              34.7056,
+              -53.2029
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -26.187,
+              34.431,
+              -53.2029
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "VARIANT-89",
+        "status": "connected",
+        "structure": "Room rear bearing / VARIANT-89",
+        "bearing_center_world": [
+          -16.7162,
+          38.2781,
+          -53.5608
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -19.3013,
+            44.0998,
+            -54.6389
+          ],
+          [
+            -16.8478,
+            38.7084,
+            -53.9408
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -16.2378,
+              38.3198,
+              -53.5608
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -17.1362,
+              38.0451,
+              -53.5608
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "BACKLABEL-84",
+        "status": "connected",
+        "structure": "Room rear bearing / BACKLABEL-84",
+        "bearing_center_world": [
+          -16.3382,
+          36.3232,
+          -48.1151
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -19.3013,
+            44.0998,
+            -49.1931
+          ],
+          [
+            -16.4697,
+            36.7535,
+            -48.4951
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -15.8598,
+              36.3649,
+              -48.1151
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -16.7581,
+              36.0902,
+              -48.1151
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "BOTTLECAP-85",
+        "status": "connected",
+        "structure": "Room rear bearing / BOTTLECAP-85",
+        "bearing_center_world": [
+          -14.7686,
+          44.7885,
+          -60.1245
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -19.3013,
+            44.0998,
+            -57.3453
+          ],
+          [
+            -15.1989,
+            44.6569,
+            -60.5045
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -14.8103,
+              45.2669,
+              -60.1245
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -14.5356,
+              44.3685,
+              -60.1245
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "CURBSIDE-88",
+        "status": "connected",
+        "structure": "Room rear bearing / CURBSIDE-88",
+        "bearing_center_world": [
+          -15.2951,
+          44.3556,
+          -54.5186
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -19.3013,
+            44.0998,
+            -55.5966
+          ],
+          [
+            -15.7254,
+            44.2241,
+            -54.8986
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Raised loading gallery floor",
+            "underside_world": [
+              -15.3367,
+              44.8341,
+              -54.5186
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Raised loading gallery floor",
+            "underside_world": [
+              -15.0621,
+              43.9357,
+              -54.5186
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "PARCEL-90",
+        "status": "connected",
+        "structure": "Room rear bearing / PARCEL-90",
+        "bearing_center_world": [
+          -15.0844,
+          44.556,
+          -50.1236
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -19.3013,
+            44.0998,
+            -51.2016
+          ],
+          [
+            -15.5148,
+            44.4244,
+            -50.5036
+          ]
+        ],
+        "rear_spreader_m": 1.125,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Rear_Plate",
+            "underside_world": [
+              -15.1154,
+              44.9994,
+              -49.9055
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Rear_Plate",
+            "underside_world": [
+              -14.8622,
+              44.171,
+              -49.9055
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "ODDWEEK-95",
+        "status": "connected",
+        "structure": "Room rear bearing / ODDWEEK-95",
+        "bearing_center_world": [
+          -24.879,
+          47.2568,
+          -56.3274
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -22.7851,
+            43.0347,
+            -57.3453
+          ],
+          [
+            -24.7475,
+            46.8265,
+            -56.7075
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -25.3575,
+              47.2151,
+              -56.3274
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -24.4591,
+              47.4898,
+              -56.3274
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "NAMEPLATE-87",
+        "status": "connected",
+        "structure": "Room rear bearing / NAMEPLATE-87",
+        "bearing_center_world": [
+          -24.7064,
+          47.5815,
+          -50.6016
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -22.7851,
+            43.0347,
+            -51.6796
+          ],
+          [
+            -24.5749,
+            47.1511,
+            -50.9816
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Fractured edge | closed gallery slab",
+            "underside_world": [
+              -25.1848,
+              47.5398,
+              -50.6015
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Fractured edge | closed gallery slab",
+            "underside_world": [
+              -24.2865,
+              47.8144,
+              -50.6015
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "BAROMETER-96",
+        "status": "connected",
+        "structure": "Room rear bearing / BAROMETER-96",
+        "bearing_center_world": [
+          -24.9389,
+          47.8973,
+          -46.022
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -22.7851,
+            43.0347,
+            -48.0386
+          ],
+          [
+            -24.8074,
+            47.467,
+            -46.4021
+          ]
+        ],
+        "rear_spreader_m": 1.115,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Fractured edge | closed gallery slab",
+            "underside_world": [
+              -25.3787,
+              47.8674,
+              -46.022
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Fractured edge | closed gallery slab",
+            "underside_world": [
+              -24.5576,
+              48.1184,
+              -46.022
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "SHELFTEST-93",
+        "status": "connected",
+        "structure": "Room rear bearing / SHELFTEST-93",
+        "bearing_center_world": [
+          -30.8776,
+          39.3197,
+          -52.231
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -26.5327,
+            41.8889,
+            -53.309
+          ],
+          [
+            -30.4472,
+            39.4513,
+            -52.611
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -30.8359,
+              38.8413,
+              -52.231
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -31.1105,
+              39.7396,
+              -52.231
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      },
+      {
+        "room_id": "SNAGLIST-86",
+        "status": "connected",
+        "structure": "Room rear bearing / SNAGLIST-86",
+        "bearing_center_world": [
+          -31.3074,
+          39.4602,
+          -46.6251
+        ],
+        "rear_keepout": "1.8 m measured door corridor; other room envelopes expanded by 0.31 m for carrier",
+        "core_to_rear_polyline_world": [
+          [
+            -26.5327,
+            41.8889,
+            -47.7031
+          ],
+          [
+            -30.8771,
+            39.5917,
+            -47.0051
+          ]
+        ],
+        "rear_spreader_m": 1.22,
+        "evaluated_room_seats": [
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -31.2657,
+              38.9818,
+              -46.6251
+            ],
+            "key_depth_m": 0.028
+          },
+          {
+            "mesh": "Foundation_Chamfered",
+            "underside_world": [
+              -31.5404,
+              39.8801,
+              -46.6251
+            ],
+            "key_depth_m": 0.028
+          }
+        ]
+      }
+    ]
+  }
+]

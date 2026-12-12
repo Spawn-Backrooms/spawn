@@ -1,0 +1,564 @@
+{
+  "schema_version": "observatory-decisions/v1",
+  "source_precedence": [
+    "Current owner direction and verified existing domain contracts",
+    "Reviewed implementation and exact retained evidence",
+    "Approved product direction",
+    "Proposed design and implementation choices",
+    "Historical design and imported unverified claims"
+  ],
+  "decisions": [
+    {
+      "id": "separate-identities",
+      "state": "approved-direction",
+      "owner_issue": 828,
+      "consequence": "Keep asset, blueprint, room, installation, project, service and representation identities distinct; display names are mutable and never establish control.",
+      "demonstration": "Two owners installing one blueprint and two visual representations of one room retain distinct source identities.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/828"
+      ],
+      "affected_paths": [
+        "examples/observatory/web/contracts",
+        "examples/observatory/web/adapters"
+      ]
+    },
+    {
+      "id": "preserved-architecture",
+      "state": "implemented",
+      "owner_issue": 843,
+      "consequence": "Retain the exact four architectural masters, 624394 triangles, 16 authored ports and source-to-delivery bindings while deriving future assets.",
+      "demonstration": "Existing package/production-pack checks verify delivered geometry, original model digest and socket transforms.",
+      "sources": [
+        "examples/observatory/qa/production-pack-integration.md",
+        "examples/observatory/authoring/asset-registry.json"
+      ],
+      "affected_paths": [
+        "examples/observatory/web/assets",
+        "examples/observatory/authoring"
+      ]
+    },
+    {
+      "id": "approved-materials",
+      "state": "approved-direction",
+      "owner_issue": 841,
+      "consequence": "Neutral stone, natural nonemissive copper and SPAWN green #4CFFA9 remain the approved baseline; alternate dark stone/cyan/status palettes stay proposed.",
+      "demonstration": "Reference comparisons and actual WebGL captures under #841/#855; current package check verifies material emission.",
+      "sources": [
+        "examples/observatory/INTERACTION-CONTRACT.md",
+        "examples/observatory/production-pack/v2.0/RECONCILIATION.md"
+      ],
+      "affected_paths": [
+        "examples/observatory/web",
+        "examples/observatory/authoring"
+      ]
+    },
+    {
+      "id": "renderer-baseline",
+      "state": "approved-direction",
+      "owner_issue": 845,
+      "consequence": "Retain Three.js r180 and existing fallback while evaluating complete alternatives against measured requirements. Rust/WASM and WebGPU/TSL are proposals.",
+      "demonstration": "Actual build/lifecycle/decoder/device comparisons are required before a migration becomes the selected runtime.",
+      "sources": [
+        "examples/observatory/package-lock.json",
+        "examples/observatory/production-pack/v2.0/RECONCILIATION.md"
+      ],
+      "affected_paths": [
+        "examples/observatory/web/vendor",
+        "examples/observatory/package.json"
+      ]
+    },
+    {
+      "id": "complete-source-coverage",
+      "state": "implemented",
+      "owner_issue": 868,
+      "consequence": "Keep typed cohorts separate and source-pinned; the published atlas's 100 blueprints, 325 stages and 101 requests are coverage inputs, not installed-room counts.",
+      "demonstration": "Read-only coverage drift tests reject dropped stages, requests, identities, source pins and issue ownership.",
+      "sources": [
+        "examples/observatory/WORLD-COVERAGE.md"
+      ],
+      "affected_paths": [
+        "examples/observatory/coverage",
+        "examples/observatory/scripts/check-world-coverage.mjs"
+      ]
+    },
+    {
+      "id": "campus-and-topic-export",
+      "state": "unresolved",
+      "owner_issue": 826,
+      "consequence": "The admitted public catalog resolves all 100 blueprint district/topic assignments and proposed role/workflow bindings. Named campuses, controlling memberships, installed resident identities and provisioned shared facilities still require authoritative exports.",
+      "demonstration": "The public-catalog admission and coverage checks reproduce all 100 existing definition hashes, 31 topics, 281 proposed roles and 325 role-stage bindings. These are blueprint definitions; eight source gaps remain open.",
+      "sources": [
+        "examples/observatory/design-inputs/README.md",
+        "examples/observatory/WORLD-COVERAGE.md",
+        "examples/observatory/web/fixtures/atlas-metadata.v1.json"
+      ],
+      "affected_paths": [
+        "examples/observatory/coverage",
+        "examples/observatory/web/adapters"
+      ]
+    },
+    {
+      "id": "world-navigation",
+      "state": "approved-direction",
+      "owner_issue": 844,
+      "consequence": "Use stable polycentric placement and world, neighborhood, room and artifact attention scales. Spatial distance or altitude does not prove independence or importance.",
+      "demonstration": "Stable layout, semantic navigation/history and source-linked selection acceptance under #844/#846.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/818"
+      ],
+      "affected_paths": [
+        "examples/observatory/web"
+      ]
+    },
+    {
+      "id": "coordinated-lenses",
+      "state": "approved-direction",
+      "owner_issue": 847,
+      "consequence": "World, Work, Economy, Methods and Evidence share identity, viewer scope and time; Explore, Replay and Simulate retain their evidence meaning.",
+      "demonstration": "The same selection resolves to the same source record across spatial, diagram and semantic interfaces.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/847"
+      ],
+      "affected_paths": [
+        "examples/observatory/web/contracts",
+        "examples/observatory/web"
+      ]
+    },
+    {
+      "id": "anatomy-versus-workflow",
+      "state": "approved-direction",
+      "owner_issue": 849,
+      "consequence": "Five room zones and four attachment ports are independent of a room's three-, four- or five-stage workflow. Expose every source stage.",
+      "demonstration": "Fixtures for three, four and five stages retain exact stage identities, contributions, artifacts and review decisions.",
+      "sources": [
+        "examples/observatory/production-pack/v2.0/RECONCILIATION.md",
+        "https://github.com/Spawn-Backrooms/spawn/issues/849"
+      ],
+      "affected_paths": [
+        "examples/observatory/web",
+        "examples/observatory/fixtures"
+      ]
+    },
+    {
+      "id": "five-place-journey",
+      "state": "approved-direction",
+      "owner_issue": 842,
+      "consequence": "Include a commissioning/work room, SPLICE integration, GRAIN restoration, permitted CLIPS handoff and method/fork destination. SPLICE commissions GRAIN and integrates its returned contribution.",
+      "demonstration": "Deterministic success, refusal, cancellation, correction, lost response, uncertain recovery and severed-source method fixtures.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/842",
+        "examples/observatory/production-pack/v2.0/RECONCILIATION.md"
+      ],
+      "affected_paths": [
+        "examples/observatory/fixtures",
+        "examples/observatory/web/adapters"
+      ]
+    },
+    {
+      "id": "artifact-revisions",
+      "state": "approved-direction",
+      "owner_issue": 849,
+      "consequence": "Keep source, mask, candidate, specialist contribution, integrated artifact and selected CLIPS output as separate exact revisions; changed bytes invalidate a prior approval.",
+      "demonstration": "Inspect and compare actual artifacts and retained human decisions with selected footage/time-range context.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/842",
+        "https://github.com/Spawn-Backrooms/spawn/issues/849"
+      ],
+      "affected_paths": [
+        "examples/observatory/fixtures",
+        "examples/observatory/web"
+      ]
+    },
+    {
+      "id": "editing-surface",
+      "state": "unresolved",
+      "owner_issue": 856,
+      "consequence": "The choice between in-world mask correction and a qualified external editor remains open. Either path must return the exact changed revision and require a new review.",
+      "demonstration": "A concrete editor integration demonstrates revision binding and correction/re-review; fixture inspection can proceed before that decision.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/826",
+        "https://github.com/Spawn-Backrooms/spawn/issues/856"
+      ],
+      "affected_paths": [
+        "examples/observatory/web"
+      ]
+    },
+    {
+      "id": "independent-evidence-axes",
+      "state": "approved-direction",
+      "owner_issue": 828,
+      "consequence": "Provenance class, verification, availability/redaction, freshness and completeness remain independent. Synthetic fixtures never become live observations.",
+      "demonstration": "Round-trip validation preserves stale, redacted and verified combinations without upgrading fixture authority.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/828"
+      ],
+      "affected_paths": [
+        "examples/observatory/web/contracts"
+      ]
+    },
+    {
+      "id": "source-events-and-participants",
+      "state": "approved-direction",
+      "owner_issue": 832,
+      "consequence": "A connected participant or delivered request is not proof of accepted work. Preserve source IDs, occurred/observed times, contributor roles and actual retained decisions.",
+      "demonstration": "Causal fixture timelines and later native receipts distinguish handling, work, contribution acceptance and final integration.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/831",
+        "https://github.com/Spawn-Backrooms/spawn/issues/832"
+      ],
+      "affected_paths": [
+        "examples/observatory/web/contracts",
+        "examples/observatory/web/adapters"
+      ]
+    },
+    {
+      "id": "disclosure-and-action-boundary",
+      "state": "approved-direction",
+      "owner_issue": 829,
+      "consequence": "Disclose before enumeration. Ownership, visibility, lifecycle, connectivity and action authority are separate; IN/OUT/ECON/GOV are attachment roles.",
+      "demonstration": "Scope replacement purges forbidden entities and references. Unavailable capabilities remain unavailable; projection itself invokes no source effects.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/829",
+        "examples/observatory/INTERACTION-CONTRACT.md"
+      ],
+      "affected_paths": [
+        "examples/observatory/web/contracts",
+        "examples/observatory/web/adapters"
+      ]
+    },
+    {
+      "id": "action-surface-choice",
+      "state": "unresolved",
+      "owner_issue": 838,
+      "consequence": "Choose each later owner-reviewed native action as a scoped handoff or separately authorized in-product surface. No source schema or displayed hardware enables execution.",
+      "demonstration": "Actual native review/admission/cancellation/release paths recover one exact original under #838/#856/#861.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/826",
+        "https://github.com/Spawn-Backrooms/spawn/issues/838"
+      ],
+      "affected_paths": [
+        "examples/observatory/web",
+        "examples/observatory/web/adapters"
+      ]
+    },
+    {
+      "id": "economic-source-rules",
+      "state": "unresolved",
+      "owner_issue": 834,
+      "consequence": "Reporting perimeters, reserve allocation, settlement finality and dated resource constraints come from their existing owners. Missing rules produce unavailable values.",
+      "demonstration": "Exact-unit source accounting and reconciliation evidence; do not derive free reserves or settled balances from visual flows.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/834",
+        "https://github.com/Spawn-Backrooms/spawn/issues/857"
+      ],
+      "affected_paths": [
+        "examples/observatory/web/contracts",
+        "examples/observatory/web/adapters"
+      ]
+    },
+    {
+      "id": "economic-lenses",
+      "state": "approved-direction",
+      "owner_issue": 857,
+      "consequence": "Keep optional token supply, custody/reserves, outside demand and full-cost resources separate; fixtures use exact typed units and explicit observation status.",
+      "demonstration": "Reconciliation covers obligations, fees, refunds and unknown states without double counting.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/857"
+      ],
+      "affected_paths": [
+        "examples/observatory/fixtures",
+        "examples/observatory/web"
+      ]
+    },
+    {
+      "id": "method-release-and-reuse",
+      "state": "approved-direction",
+      "owner_issue": 859,
+      "consequence": "A frozen method carries explicit selected artifacts, rights, provenance, unsuccessful branches and evaluation. A fresh child inherits no ambient authority or source access.",
+      "demonstration": "Severed-source import and independent bounded evaluation retain release/child identity and disclose limitations.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/837",
+        "https://github.com/Spawn-Backrooms/spawn/issues/859"
+      ],
+      "affected_paths": [
+        "examples/observatory/fixtures",
+        "examples/observatory/web/contracts"
+      ]
+    },
+    {
+      "id": "replay-and-simulation",
+      "state": "approved-direction",
+      "owner_issue": 839,
+      "consequence": "Replay and isolated scenarios are pure projections with no side effects or promotion to live truth. Preserve canonical original identities through duplicate observations.",
+      "demonstration": "Replay yields the same normalized state; synthetic what-if state is isolated from current observations.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/839",
+        "https://github.com/Spawn-Backrooms/spawn/issues/858"
+      ],
+      "affected_paths": [
+        "examples/observatory/web/contracts",
+        "examples/observatory/fixtures"
+      ]
+    },
+    {
+      "id": "accessibility-and-input",
+      "state": "approved-direction",
+      "owner_issue": 851,
+      "consequence": "Retain keyboard, semantic and diagram alternatives, explicit camera controls and reduced motion as the world grows.",
+      "demonstration": "Task parity and physical-mobile acceptance under #848/#851/#852/#853.",
+      "sources": [
+        "examples/observatory/INTERACTION-CONTRACT.md",
+        "https://github.com/Spawn-Backrooms/spawn/issues/851"
+      ],
+      "affected_paths": [
+        "examples/observatory/web"
+      ]
+    },
+    {
+      "id": "performance-targets",
+      "state": "unresolved",
+      "owner_issue": 845,
+      "consequence": "Device/load/memory budgets need actual measured baselines and a decision owner. Historical 1000-room/60-fps targets are not achieved results.",
+      "demonstration": "Capture exact browser, OS, GPU/device, viewport, workload, frame times, memory, loading/disposal and recovery evidence.",
+      "sources": [
+        "examples/observatory/qa/verification.md",
+        "examples/observatory/production-pack/v2.0/RECONCILIATION.md"
+      ],
+      "affected_paths": [
+        "examples/observatory/web",
+        "examples/observatory/qa"
+      ]
+    },
+    {
+      "id": "saved-views-and-composition",
+      "state": "approved-direction",
+      "owner_issue": 854,
+      "consequence": "Saved views, follows, exports and composition stay permission-aware. Local layout changes do not provision rooms or change domain authority.",
+      "demonstration": "Validated navigation/export and authorized configuration acceptance under #846/#854/#855/#863.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/818"
+      ],
+      "affected_paths": [
+        "examples/observatory/web"
+      ]
+    },
+    {
+      "id": "retention-policy",
+      "state": "unresolved",
+      "owner_issue": 829,
+      "consequence": "Current authorization controls app caches, replay and new exports. Previously authorized external copies require an explicit retention policy, not a promise of retroactive recall.",
+      "demonstration": "Revocation and scope-change tests plus a documented source-owned external-retention policy.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/818",
+        "https://github.com/Spawn-Backrooms/spawn/issues/829"
+      ],
+      "affected_paths": [
+        "examples/observatory/web/contracts",
+        "examples/observatory/web/adapters"
+      ]
+    },
+    {
+      "id": "ownership-transfer",
+      "state": "proposed",
+      "owner_issue": 827,
+      "consequence": "Propose public-canonical exact-pin ownership while retaining the existing managed-export process until coordinator acceptance. Record approval separately from authored registry.",
+      "demonstration": "Public path guard and candidate retention checks now; accepted #35 decision, native manifest/overlay and actual two-pass export remain separate evidence.",
+      "sources": [
+        "docs/porting-contributions.md",
+        "docs/oss-contribution-map.md",
+        "https://github.com/Spawn-Backrooms/spawn/issues/827"
+      ],
+      "affected_paths": [
+        "examples/observatory/ownership",
+        "examples/observatory/OWNERSHIP.md"
+      ]
+    },
+    {
+      "id": "native-adoption-and-release",
+      "state": "unresolved",
+      "owner_issue": 864,
+      "consequence": "Public merge, native adoption and hosted deployment require separate receipts. Native endpoints, secrets, grants and deployment identity remain in their authorized host.",
+      "demonstration": "Exact source/schema/asset pins, composed host qualification and reversible rollout under #861/#864.",
+      "sources": [
+        "docs/cloudflare-builds.md",
+        "https://github.com/Spawn-Backrooms/spawn/issues/864"
+      ],
+      "affected_paths": [
+        "examples/observatory/qa"
+      ]
+    },
+    {
+      "id": "observability-and-usefulness",
+      "state": "approved-direction",
+      "owner_issue": 860,
+      "consequence": "Explain source health, freshness, uncertainty, recovery and operating cost, then demonstrate actual user-task effectiveness.",
+      "demonstration": "Operational cases under #833/#860, composed journeys under #861 and user tasks under #862.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/818"
+      ],
+      "affected_paths": [
+        "examples/observatory/web",
+        "examples/observatory/qa"
+      ]
+    },
+    {
+      "id": "universal-four-step-interior",
+      "state": "superseded",
+      "owner_issue": 849,
+      "consequence": "The production pack's step-01..04 is a reusable kit proposal; it cannot truncate the atlas's three- and five-stage workflows.",
+      "demonstration": "Coverage retains all 325 ordered stages; interior tests must exercise all source lengths.",
+      "sources": [
+        "examples/observatory/production-pack/v2.0/RECONCILIATION.md"
+      ],
+      "affected_paths": [
+        "examples/observatory/fixtures",
+        "examples/observatory/web"
+      ]
+    },
+    {
+      "id": "historical-counts-balances-and-escrow",
+      "state": "superseded",
+      "owner_issue": 826,
+      "consequence": "Decorative instances, random demo balances and a universal escrow stage establish neither installed rooms nor source-owned economic lifecycles.",
+      "demonstration": "Historical illustration remains a separate evidence cohort; unknown economic data stays unavailable.",
+      "sources": [
+        "examples/observatory/design-inputs/README.md",
+        "https://github.com/Spawn-Backrooms/spawn/issues/826"
+      ],
+      "affected_paths": [
+        "examples/observatory/coverage",
+        "examples/observatory/web/adapters"
+      ]
+    },
+    {
+      "id": "production-gate-claims",
+      "state": "unresolved",
+      "owner_issue": 843,
+      "consequence": "Imported PASSED/READY labels are source assertions. No pack Gate 1/2 acceptance receipt or finished GLB/KTX2/WASM delivery establishes the claimed passes.",
+      "demonstration": "Actual reproducible asset/runtime outputs and independent gate receipts are required; imported files remain byte-preserved.",
+      "sources": [
+        "examples/observatory/production-pack/v2.0/RECONCILIATION.md"
+      ],
+      "affected_paths": [
+        "examples/observatory/production-pack",
+        "examples/observatory/authoring",
+        "examples/observatory/qa"
+      ]
+    },
+    {
+      "id": "original-brief-section-map",
+      "state": "unresolved",
+      "owner_issue": 826,
+      "consequence": "The public programme maps the intended requirements to issues, but the original fourteen-section brief is not reproduced here. Do not invent section names or assert a fresh line-by-line re-audit.",
+      "demonstration": "A reviewed public section-to-requirement export or exact-source review receipt completes this source acceptance item.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/818",
+        "https://github.com/Spawn-Backrooms/spawn/issues/826",
+        "examples/observatory/design-inputs/README.md"
+      ],
+      "affected_paths": [
+        "examples/observatory/ownership",
+        "examples/observatory/DECISIONS.md"
+      ]
+    },
+    {
+      "id": "fixture-cutaway-representation",
+      "state": "proposed",
+      "owner_issue": 843,
+      "consequence": "Represent the five existing synthetic creative places through a separately identified procedural cutaway layout while preserving the four original masters and unresolved production asset/campus bindings.",
+      "demonstration": "The journey interface, exact roster/coverage join, canonical-source scene filter, layout tests and separate browser qualification document the scope. Twenty-five zones/stations and twenty local ports do not constrain workflow stage count or establish native installations.",
+      "sources": [
+        "examples/observatory/JOURNEY.md",
+        "https://github.com/Spawn-Backrooms/spawn/issues/843",
+        "https://github.com/Spawn-Backrooms/spawn/issues/849"
+      ],
+      "affected_paths": [
+        "examples/observatory/web/journey",
+        "examples/observatory/web/journey.html",
+        "examples/observatory/scripts/check-journey.mjs"
+      ]
+    },
+    {
+      "id": "atlas-spatial-representation",
+      "state": "proposed",
+      "owner_issue": 844,
+      "consequence": "Use fixed typed-identity anchors for 100 public blueprint definitions and eight exact native references, grouped by verified editorial district metadata. Abstract envelopes and reference beacons remain proposed geometry; campus ownership, installed services and production asset bindings remain separate.",
+      "demonstration": "One immutable catalogue projection drives spatial, diagram, search and inspection surfaces; declared requests retain exact direction and never become observed exchanges. Source/layout tests and a separate actual-browser qualification record the demonstrated scope.",
+      "sources": [
+        "examples/observatory/JOURNEY.md",
+        "examples/observatory/WORLD-COVERAGE.md",
+        "https://github.com/Spawn-Backrooms/spawn/issues/844"
+      ],
+      "affected_paths": [
+        "examples/observatory/web/atlas",
+        "examples/observatory/web/atlas.html",
+        "examples/observatory/scripts/check-atlas-world.test.mjs",
+        "examples/observatory/scripts/check-atlas-browser.mjs"
+      ]
+    },
+    {
+      "id": "authored-candidate-library",
+      "state": "proposed",
+      "owner_issue": 843,
+      "consequence": "Deliver independent geometry for all 37 source catalog identities plus explicit GRAIN and three-/five-stage derivatives. Preserve the source cohort and four masters; measured candidate delivery does not imply production acceptance or installation.",
+      "demonstration": "The candidate asset and mapping gates verify the exact 37-source/three-derivative inventory, 120 actual GLB files, output digests, measured geometry and independent source bindings. Exported-model proof renders support review; final visual acceptance, blueprint-specific interiors and device/runtime qualification remain separate.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/843",
+        "examples/observatory/ASSET-PRODUCTION.md",
+        "examples/observatory/authoring/catalog-plan.v1.json",
+        "examples/observatory/web/assets/catalog-v1/catalog.json",
+        "examples/observatory/qa/catalog-review/asset-validation.json"
+      ],
+      "affected_paths": [
+        "examples/observatory/authoring/catalog_work",
+        "examples/observatory/authoring/catalog-plan.v1.json",
+        "examples/observatory/web/assets/catalog-v1",
+        "examples/observatory/scripts/check-catalog-assets.mjs",
+        "examples/observatory/scripts/check-catalog-mapping.mjs",
+        "examples/observatory/ASSET-PRODUCTION.md"
+      ]
+    },
+    {
+      "id": "per-blueprint-asset-proposals",
+      "state": "proposed",
+      "owner_issue": 849,
+      "consequence": "Map all 100 exact definition hashes to intentional family choices, their complete workflows, matching stage units and blueprint-specific interior requirements. Shared geometry leaves each adaptation visible as work.",
+      "demonstration": "Source comparisons preserve every definition, all 325 ordered stage/role/action bindings, 101 directed requests and eight exact native references. Three-, four- and five-slot units match the source workflow lengths; owned interior adaptation and unapproved/uninstalled status remain explicit in the mapping and coverage register.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/849",
+        "https://github.com/Spawn-Backrooms/spawn/issues/868",
+        "examples/observatory/authoring/blueprint-assets.v1.json",
+        "examples/observatory/WORLD-COVERAGE.md",
+        "examples/observatory/ASSET-PRODUCTION.md"
+      ],
+      "affected_paths": [
+        "examples/observatory/authoring/catalog_work/plan_catalog.mjs",
+        "examples/observatory/authoring/blueprint-assets.v1.json",
+        "examples/observatory/web/catalog/blueprint-use.v1.json",
+        "examples/observatory/scripts/check-catalog-mapping.mjs",
+        "examples/observatory/coverage",
+        "examples/observatory/WORLD-COVERAGE.md"
+      ]
+    },
+    {
+      "id": "candidate-material-profile",
+      "state": "proposed",
+      "owner_issue": 810,
+      "consequence": "Use static, embedded GLBs with approved stone/copper/SPAWN-green material factors for the candidate review. Retain KTX2/trim sheets, animated rigs and production device budgets as unqualified work.",
+      "demonstration": "Actual GLB material-factor validation checks canonical #4CFFA9 emission and nonemissive copper. Static geometry and exported-model renders do not establish texture codec delivery, animated rig behavior, accepted trim sheets or supported-device performance.",
+      "sources": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/810",
+        "https://github.com/Spawn-Backrooms/spawn/issues/841",
+        "examples/observatory/production-pack/v2.0/RECONCILIATION.md",
+        "examples/observatory/web/assets/catalog-v1/catalog.json",
+        "examples/observatory/ASSET-PRODUCTION.md"
+      ],
+      "affected_paths": [
+        "examples/observatory/authoring/catalog_work/common.py",
+        "examples/observatory/web/assets/catalog-v1",
+        "examples/observatory/scripts/check-catalog-assets.mjs",
+        "examples/observatory/ASSET-PRODUCTION.md"
+      ]
+    }
+  ]
+}

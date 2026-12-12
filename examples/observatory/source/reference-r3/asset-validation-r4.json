@@ -1,0 +1,100 @@
+{
+  "status": "pass",
+  "builderSHA256": "827e8caf756e72c1070e62e754cb2fa93f6a72fbc9e71a4ca3c8352536e4a585",
+  "models": [
+    {
+      "file": "grain-room-r3.glb",
+      "identityRoots": [
+        "GRAIN_R3_restoration_room"
+      ],
+      "embeddedResourcesOnly": true,
+      "socketNodesVerified": [
+        "GRAIN_R3_IN",
+        "GRAIN_R3_OUT",
+        "GRAIN_R3_ECON",
+        "GRAIN_R3_GOV"
+      ],
+      "glass": {
+        "alphaMode": "BLEND",
+        "doubleSided": true,
+        "extensions": {
+          "KHR_materials_clearcoat": {
+            "clearcoatFactor": 0.10000000149011612,
+            "clearcoatRoughnessFactor": 0.07999999821186066
+          }
+        },
+        "extras": {
+          "source": "deterministic authored material; approved references unchanged"
+        },
+        "name": "Glass_thin_clear_slate_alpha",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            0.40724021196365356,
+            0.4910208582878113,
+            0.533276379108429,
+            0.07999999821186066
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.07999999821186066
+        }
+      }
+    },
+    {
+      "file": "cluster-kit-r3.glb",
+      "identityRoots": [
+        "CLUSTER_R3_cantilever_archive",
+        "CLUSTER_R3_service_spine",
+        "CLUSTER_R3_offset_duplex",
+        "CLUSTER_R3_review_lantern",
+        "CLUSTER_R3_split_transfer_hall",
+        "CLUSTER_R3_solid_utility_stack"
+      ],
+      "embeddedResourcesOnly": true,
+      "socketNodesVerified": [
+        "CLUSTER_R3_cantilever_archive_IN",
+        "CLUSTER_R3_cantilever_archive_OUT",
+        "CLUSTER_R3_cantilever_archive_ECON",
+        "CLUSTER_R3_service_spine_IN",
+        "CLUSTER_R3_service_spine_OUT",
+        "CLUSTER_R3_service_spine_ECON",
+        "CLUSTER_R3_offset_duplex_IN",
+        "CLUSTER_R3_offset_duplex_OUT",
+        "CLUSTER_R3_offset_duplex_ECON",
+        "CLUSTER_R3_review_lantern_IN",
+        "CLUSTER_R3_review_lantern_OUT",
+        "CLUSTER_R3_review_lantern_ECON",
+        "CLUSTER_R3_split_transfer_hall_IN",
+        "CLUSTER_R3_split_transfer_hall_OUT",
+        "CLUSTER_R3_split_transfer_hall_ECON",
+        "CLUSTER_R3_solid_utility_stack_IN",
+        "CLUSTER_R3_solid_utility_stack_OUT",
+        "CLUSTER_R3_solid_utility_stack_ECON"
+      ],
+      "glass": {
+        "alphaMode": "BLEND",
+        "doubleSided": true,
+        "extensions": {
+          "KHR_materials_clearcoat": {
+            "clearcoatFactor": 0.10000000149011612,
+            "clearcoatRoughnessFactor": 0.07999999821186066
+          }
+        },
+        "extras": {
+          "source": "deterministic authored material; approved references unchanged"
+        },
+        "name": "Glass_thin_clear_slate_alpha",
+        "pbrMetallicRoughness": {
+          "baseColorFactor": [
+            0.40724021196365356,
+            0.4910208582878113,
+            0.533276379108429,
+            0.07999999821186066
+          ],
+          "metallicFactor": 0,
+          "roughnessFactor": 0.07999999821186066
+        }
+      }
+    }
+  ],
+  "scope": "export structure, embedded resources, exact socket translations and material values; no owner visual-acceptance claim"
+}

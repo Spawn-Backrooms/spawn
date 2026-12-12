@@ -1,5 +1,9 @@
 # Examples
 
+## Explore the SPAWN Observatory
+
+Inspect four architectural models, their work routes and proposed economic attachments in a self-contained browser example. The viewer includes a 24-second illustrative workflow, port inspection, keyboard controls and an interactive diagram fallback. Node.js 24 or newer is sufficient to run the committed viewer; portable Blender sources are included for modeling work. [Run the Observatory](observatory/README.md) · [Rebuild the models](observatory/ASSET-AUTHORING.md)
+
 ## Commission a research brief with Bull
 
 Run the public conversation router with SQLite to prepare an unsigned Backroom hiring quote on any of five deal networks. Inspect the MCP contract, test agreement observations or try the standalone Creator-to-Research example. [Run Bull hiring](bull-commission/README.md) · [Networks, use cases and distribution](../docs/bull-family.md)

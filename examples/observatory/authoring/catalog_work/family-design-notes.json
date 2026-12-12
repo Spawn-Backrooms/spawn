@@ -1,0 +1,119 @@
+{
+  "format": "spawn-observatory.catalog-family-design/v1",
+  "status": "authored-candidates-pending-visual-and-production-acceptance",
+  "coordinate_convention": {
+    "authoring": "Z-up; front -Y; metres",
+    "delivery": "glTF Y-up by export adapter",
+    "origin": "bottom centre of foundation"
+  },
+  "materials": "Approved Observatory neutral stone, nonemissive natural copper, and SPAWN green. Imported alternate palette is not adopted.",
+  "five_zones": [
+    "Work",
+    "Memory",
+    "Exchange",
+    "Stewardship",
+    "Resources"
+  ],
+  "workflow_boundary": "Five architectural functions do not cap workflow length, assign tasks or establish installed participants. Method cartridge is an additional memory artifact surface.",
+  "room_groups": [
+    "Shell_Exterior",
+    "Interior_Static",
+    "BlastShutter_Front",
+    "Core_Animated",
+    "Colliders_Raycast"
+  ],
+  "sockets": [
+    "Anchor_IN",
+    "Anchor_OUT",
+    "Anchor_ECON",
+    "Anchor_GOV"
+  ],
+  "source_reference_observations": [
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-01-workshop-turnaround.png",
+      "sha256": "d79bb5807d6a01158403da6e59663384b803c9fcfa0801f2aab75945bf7ead24",
+      "inspection": "Viewed individually before authoring the family interpretation."
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-02-commerce-pyramid-turnaround.png",
+      "sha256": "28c851b056f1521cc970e67f81b0f51f2d032353a110d296f4e99f031b509f27",
+      "inspection": "Viewed individually before authoring the family interpretation."
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-03-cinema-bay-turnaround.png",
+      "sha256": "fc576455c92894fdc9300e5590cbbd38f5f76792520ec08e3d8b8022e9ddfe6b",
+      "inspection": "Viewed individually before authoring the family interpretation."
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-04-research-rotunda-turnaround.png",
+      "sha256": "85eebe0a75c7bfa240197a58a893872b17d508bb1143c95b213624d497a63ca4",
+      "inspection": "Viewed individually before authoring the family interpretation."
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-05-simulation-dome-turnaround.png",
+      "sha256": "c0a8646346062a4932cc1e2c0cb3ebd038a8f4cf499ad14d1c72efe4ce2e8455",
+      "inspection": "Viewed individually before authoring the family interpretation."
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-06-private-vault-turnaround.png",
+      "sha256": "b76fa0ed601e513459689cddbc4b1a1adc23a310f8ff181381a78ebab7ca7ba6",
+      "inspection": "Viewed individually before authoring the family interpretation."
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+      "sha256": "a1920fe2f26e43af3550c5543ef00d2109e03638bf36d2110063921133771c13",
+      "inspection": "Read as source data and design requirements; source gate labels are not acceptance evidence."
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+      "sha256": "c45454b143942a934ed8d4fd8a71d4322218892872a0f61fdb74eb9d3efb1143",
+      "inspection": "Read as source data and design requirements; source gate labels are not acceptance evidence."
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "sha256": "309d354a9f46fa2aac4600bda1d999d41262932e5033621841b7b69ee9c1e1bc",
+      "inspection": "Read as source data and design requirements; source gate labels are not acceptance evidence."
+    }
+  ],
+  "family_interpretations": {
+    "workshop": "Chamfered base, rear plate and structural front portal; open roof rails; fabrication bench and suspended optical ring; archive, receipt tray, steward console and resource cabinet.",
+    "commerce": "Seven U-shaped stone terraces with copper edges and an open front ledger portal; three physically separated ledger displays.",
+    "cinema": "Central grounded pier supports the cantilevered long soundstage; acoustic cheeks, timeline screen and editing bench retain an open front.",
+    "research": "Three octagonal plinth steps, segmented archive perimeter and stepped crown; archive shelves, evidence roundtable and faceted core.",
+    "simulation": "Faceted dome panels, structural hips and hexagonal open-front shoulders; authored height-field terrain table.",
+    "vault": "Armored enclosure, three-tier crown and separate front door leaves; one central lock motif, without the erroneous inner IN label in the source sheet.",
+    "acoustic": "Sawtooth roof, angled acoustic fins, mixing desk and modeled waveform bars. Prompt-derived interpretation.",
+    "amphitheater": "Open-front semicircular seating tiers, sloped side wings, argument lectern and two argument panels. Prompt-derived interpretation.",
+    "galley": "Service wall and pier structure, rear-supported cantilever extractor hood, preparation island and two thermal bays. Prompt-derived interpretation.",
+    "observatory": "Sloped rear prow, panoramic cheeks and cantilever visor frame a two-axis gimbal and cartographic globe. Prompt-derived interpretation.",
+    "arena": "Sloped canopy with modeled truss diagonals; recessed pitch basin, touchlines and overhead telemetry board. Prompt-derived interpretation."
+  },
+  "native_work_wing_proposals": {
+    "native_CLIPS_00": "Cinema derivative with editorial splice bench, two media reels and timeline screen.",
+    "native_VESPER_04": "Workshop derivative with composition frames and an overhead storyboard camera gantry.",
+    "native_RAVEL_12": "Research derivative with paired competing-explanation tables and comparison bridge.",
+    "native_INDEX_09": "Research derivative with paired citation records and tabbed index carousel.",
+    "native_LATCH_03": "Workshop derivative with paired diff benches and hardware test tray.",
+    "native_MOTH_07": "Cinema derivative with motif composition frames and paired inspection lamps.",
+    "native_ECHO_19": "Acoustic derivative with presentation dais, lectern and audience-response totems. Source BASE_asset-07 points to a ports sheet; acoustic shell selection follows the textual family classification and remains proposed.",
+    "native_AL1C3_00": "Workshop derivative with coauthor desk, context wings and method socket; work-wing interpretation remains proposed.",
+    "native_CHAR_67": "Acoustic derivative with editorial desk and manuscript leaves. Source BASE_asset-07 points to a ports sheet; acoustic choice and work-wing remain proposed.",
+    "native_CATGPT_00": "Simulation derivative with an authored cat motif on a silhouette dais; the motif is not a represented participant.",
+    "native_THE_BACKROOMS": "Custom open forum with four portal monoliths, crown, community table and seats."
+  },
+  "launchpad_proposals": {
+    "launchpad_META_00": "Twin dock galleries, paired structural loops and research context panels.",
+    "launchpad_ANTHROPIC_00": "Twin dock galleries, sloped deliberation canopy, inclined stays and shared review table.",
+    "launchpad_TTWO_00": "Twin dock galleries, dual studio towers, bridge and prototype stage."
+  },
+  "dedicated_derivatives": {
+    "derived_GRAIN_02_restoration": "Workshop shell with tilted backlit restoration table, two articulated optical gantries and calibration heads, retained negative/master archive area on the left, human review console on the right. Derived from the dedicated retained prompt and five-place source requirement; production acceptance remains open."
+  },
+  "qualification_limits": [
+    "Procedural architectural interpretations, not pixel-identical reconstructions or engineered structures.",
+    "No geometry creates a room installation, current service state, permission, financial effect, task assignment or accepted workflow.",
+    "Material-factor candidates do not supply the proposed KTX2 trim-sheet pipeline.",
+    "Named launchpads are design concepts, without institutional affiliation or deployment evidence.",
+    "Geometry LOD budgets and anchors require measured exported-payload verification; this design note is not that receipt."
+  ]
+}

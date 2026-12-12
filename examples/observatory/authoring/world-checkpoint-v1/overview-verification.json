@@ -1,0 +1,117 @@
+{
+  "source_sha256": "33a78a8702ef91242fdddb5309429e3ace192e20ad28c27f5f08c4db586a6c11",
+  "blender": "4.3.2",
+  "camera_world_matrix": [
+    [
+      0.8536392450332642,
+      0.24582742154598236,
+      -0.45920467376708984,
+      -146.9454803466797
+    ],
+    [
+      -0.520864725112915,
+      0.4028838574886322,
+      -0.752585232257843,
+      -186.82730102539062
+    ],
+    [
+      5.4123987069942814e-08,
+      0.8816198110580444,
+      0.47196030616760254,
+      153.0272979736328
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "lens_mm": 50.00807189941406,
+  "camera_shift": [
+    0.043989989906549454,
+    -0.0076790968887507915
+  ],
+  "size_px": [
+    1350,
+    1000
+  ],
+  "lens_sensor_width_mm": 36,
+  "engine": "BLENDER_WORKBENCH",
+  "lighting": "Workbench Studio, Paint, 25 degree rotation; screen-space cavity enabled.",
+  "color_type": "MATERIAL",
+  "palette_srgb": {
+    "Structural concrete": "B8B7AD",
+    "Secondary concrete": "737978",
+    "Metal": "4C5660",
+    "Opaque panel": "34454B",
+    "Screen": "24323A",
+    "Copper route or fitting": "D08A51",
+    "SPAWN mint circuit": "4CFFA9",
+    "Warm fixture": "D8B77C",
+    "Event marker": "B67968"
+  },
+  "source_materials_replaced": 113,
+  "material_nodes_after_replacement": 0,
+  "source_image_datablocks_removed": 18,
+  "image_datablocks_available_at_final_render": 0,
+  "render_compositor_nodes": 0,
+  "enabled_camera_backgrounds": 0,
+  "texture_shading": false,
+  "original_raster_access": "Source images are present in the opened .blend. No pixel samples were read; material roles were classified only by material names. The final Workbench scene had no image datablocks.",
+  "registered_placements": 97,
+  "routes": 57,
+  "public_source_file_included": false,
+  "rendered_geometry_count": 1894,
+  "evaluated_vertices": 5326805,
+  "projected_clip_before_refit": [
+    0.1039407481759681,
+    0.8369255676596006,
+    0.1376737441742384,
+    0.9287934427248148
+  ],
+  "all_registered_origins_in_prior_full_frame": 97,
+  "read_only_source_sha256_after_render": "33a78a8702ef91242fdddb5309429e3ace192e20ad28c27f5f08c4db586a6c11",
+  "checkpoint": "Current complete native Observatory assembly, geometry-only visual. All published labels and legend swatches were generated for this checkpoint.",
+  "image": "overview.png",
+  "image_sha256": "c15662a48deebf347c36e36379be572a10db6805783a2076e909be976647c1e5",
+  "geometry_render_size_px": [
+    1350,
+    900
+  ],
+  "geometry_sha256_rgb": "51d488679318fae32f84edd7aaa8c2616c7a89c6c1e3f172f4f7e2cce15040c4",
+  "independent_pixel_check": {
+    "procedure": "A first Workbench material-color pass retained the original image datablocks after replacement of every source material. A second pass deleted all original images. The decoded RGB render buffers were compared exactly. The second frame supplied the public image.",
+    "pixels_compared": 1215000,
+    "pixels_changed_after_all_source_images_removed": 0,
+    "retained_images_render_sha256_decoded_rgb": "51d488679318fae32f84edd7aaa8c2616c7a89c6c1e3f172f4f7e2cce15040c4",
+    "final_without_images_sha256_decoded_rgb": "51d488679318fae32f84edd7aaa8c2616c7a89c6c1e3f172f4f7e2cce15040c4"
+  },
+  "original_raster_dependency_in_public_image": false,
+  "geometry_frame_verification": {
+    "registered_origins_inside_frame": 97,
+    "actual_mesh_and_curve_vertices": 5326805,
+    "objects_with_out_of_frame_vertices": 0,
+    "evaluated_vertex_xy_bounds_normalized": [
+      0.08952848416239584,
+      0.9104715327085895,
+      0.0569729116417893,
+      0.9430270632367799
+    ]
+  },
+  "public_png_chunk_types": [
+    "IDAT",
+    "IEND",
+    "IHDR"
+  ],
+  "delivery_files": [
+    "overview.png",
+    "verification.json"
+  ],
+  "rendered_pixel_extent_in_geometry_frame": [
+    120,
+    51,
+    1228,
+    848
+  ]
+}

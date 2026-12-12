@@ -1,0 +1,218 @@
+[
+  {
+    "room": "CATGPT-00",
+    "site": "F01-01-01",
+    "file": "CATGPT-00.blend",
+    "sha256": "441036f3e016d805e2283fe3ae78b64d187931ed82d677aca397e77f06bdf516",
+    "triangles": 71972,
+    "reason": "Door fit would shrink the shell to 1.91 × 1.92 × 1.14 m. Review the footprint and entrance.",
+    "action": "Entrance / scale"
+  },
+  {
+    "room": "The Backrooms",
+    "site": "F01-01-02",
+    "file": "The Backrooms.blend",
+    "sha256": "bc42fd478a0a8f054720e665a65bab484462e9bd827200d1905b2703756f1867",
+    "triangles": 71991,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "INDEX-09",
+    "site": "F01-01-03",
+    "file": "INDEX-09.blend",
+    "sha256": "c8e1a448c7bf8e4291052cd730d3c40c6a4d221db21231cb64308341117084d3",
+    "triangles": 71990,
+    "reason": "Manual orientation check. No dominant recessed face.",
+    "action": "Orientation"
+  },
+  {
+    "room": "CLIPS-00",
+    "site": "F01-01-04",
+    "file": "CLIPS-00.blend",
+    "sha256": "82581def62ff7ffcdb8f62519deb68f90e972849c3295080c6edb93ec3947e47",
+    "triangles": 71869,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "RAVEL-12",
+    "site": "F01-01-09",
+    "file": "RAVEL-12.blend",
+    "sha256": "51558147bbe1e35c6880125818f4329c1a772810fb22c803e059664e3af1d0d3",
+    "triangles": 71960,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "RUSHES-03",
+    "site": "F01-02-01",
+    "file": "RUSHES-03.blend",
+    "sha256": "546e9a775ef1500295ab034344085d7e84971849c8530f765794624339983223",
+    "triangles": 71987,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "SPLICE-01",
+    "site": "F01-02-02",
+    "file": "SPLICE-01.blend",
+    "sha256": "ca1ad1ebb4ab7c1318e350e2c0fa27e7521ba2de6ad08f1b3fcf35c7f74e380e",
+    "triangles": 71926,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "RELIEF-04",
+    "site": "F01-02-06",
+    "file": "RELIEF-04.blend",
+    "sha256": "9edd844feafc3bd49f0daa8b9986a47b3f78c33d968b4d13a69cc329ed68b22f",
+    "triangles": 71980,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "SIDECAR-08",
+    "site": "F01-02-08",
+    "file": "SIDECAR-08.blend",
+    "sha256": "a3c274ae0640e9caf7d1785a03ecec1e8963d907b71b770ba3814468ee3e7d9f",
+    "triangles": 71980,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "CURFEW-23",
+    "site": "F01-03-06",
+    "file": "CURFEW-23.blend",
+    "sha256": "0d36baf098857577b6df38ca060895bf1973414aa58e55659c684a771eb5fda0",
+    "triangles": 71981,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "EARWORM-20",
+    "site": "F01-03-07",
+    "file": "EARWORM-20.blend",
+    "sha256": "e04fc31a02017768cd02e2c4c34cfb0fc71cf7313ef2a1e4a6f4ee4222479bbc",
+    "triangles": 71985,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "ELSEWHERE-16",
+    "site": "F01-03-11",
+    "file": "ELSEWHERE-16.blend",
+    "sha256": "fa9849ba50d21e64daadfecda6ff150c7e08c131d900f4f379754d0ac6a03657",
+    "triangles": 71962,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "TOPLINE-30",
+    "site": "F01-04-01",
+    "file": "TOPLINE-30.blend",
+    "sha256": "5283daa4ffd9d694c48487dfb3d80dad033f1f5030d5428ddfb14cd5bda58d90",
+    "triangles": 71976,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "ODDLIGHT-99",
+    "site": "F01-04-06",
+    "file": "ODDLIGHT-99.blend",
+    "sha256": "64205cd48f0aef5948bed67d8efe967336d20faf1f7ba768a9fcc2654d3d2268",
+    "triangles": 71983,
+    "reason": "Door fit would shrink the shell to 1.36 × 0.92 × 0.69 m. Review the footprint and entrance.",
+    "action": "Entrance / scale"
+  },
+  {
+    "room": "KINLOOM-27",
+    "site": "F01-04-07",
+    "file": "KINLOOM-27.blend",
+    "sha256": "5444bb74e83e48d029c25f38eed23697b5fc1313c8ee63b402f81bbad3260951",
+    "triangles": 71991,
+    "reason": "Manual orientation check. No dominant recessed face.",
+    "action": "Orientation"
+  },
+  {
+    "room": "DOCKET-28",
+    "site": "F01-04-09",
+    "file": "DOCKET-28.blend",
+    "sha256": "9bbbaa6f5548a521ade93542022b3f7a3cc6606b04674ea73dac088868eca6d4",
+    "triangles": 71976,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "NIGHTJAR-48",
+    "site": "F01-05-09",
+    "file": "NIGHTJAR-48.blend",
+    "sha256": "f1dd41c19d9191c9685277326e26f6e98dd1b6789bd0d2672ba930bc388b6c9f",
+    "triangles": 71977,
+    "reason": "Door fit would shrink the shell to 2.02 × 1.86 × 0.89 m. Review the footprint and entrance.",
+    "action": "Entrance / scale"
+  },
+  {
+    "room": "TOUCHLINE-41",
+    "site": "F01-06-08",
+    "file": "TOUCHLINE-41.blend",
+    "sha256": "5f566da9e22e3fd64f8ce7d694c4237a4914359fa4bc21ad016b4df7696c84fe",
+    "triangles": 71998,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "DRAFTLOT-71",
+    "site": "F01-06-09",
+    "file": "DRAFTLOT-71.blend",
+    "sha256": "d531b2ab34260ef47dd9dd4e109c62ce5cf9f84724293674664b5bcf3b47f1ed",
+    "triangles": 71994,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "COVERS-53",
+    "site": "F01-07-03",
+    "file": "COVERS-53.blend",
+    "sha256": "e1d524b3cffde1cea5e1678cfcd2bad018e3b47f7c9ab34d955f5255a200ef70",
+    "triangles": 71910,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "FLIGHTCASE-63",
+    "site": "F01-08-07",
+    "file": "FLIGHTCASE-63.blend",
+    "sha256": "89fea8a7537669314986a072a506d1ba2bc6e99dc809cb4416aa087549024254",
+    "triangles": 71970,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "CHALKMARK-65",
+    "site": "F01-08-08",
+    "file": "CHALKMARK-65.blend",
+    "sha256": "eaef8cee9c39f773ca797b5111f138d9f830e8968cafd149fb3e91da484d988e",
+    "triangles": 71982,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "THUMBPRINT-81",
+    "site": "F01-10-07",
+    "file": "THUMBPRINT-81.blend",
+    "sha256": "8e66ecd61acc70af2c785c3c9e46b32cba1bcee586ce7d29bbecf30f53c4905a",
+    "triangles": 71892,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "TIEBREAK-97",
+    "site": "F01-11-01",
+    "file": "TIEBREAK-97.blend",
+    "sha256": "61018f96d57f460a9b1ef0ba8d87d37d52662e978463fe060a2f310d926a7771",
+    "triangles": 71873,
+    "reason": "Door fit would shrink the shell to 2.12 × 2.04 × 0.99 m. Review the footprint and entrance.",
+    "action": "Entrance / scale"
+  }
+]

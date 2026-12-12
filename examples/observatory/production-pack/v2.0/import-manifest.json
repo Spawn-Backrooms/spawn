@@ -1,0 +1,433 @@
+{
+  "format": "spawn-observatory-reference-import/v1",
+  "sourceName": "SPAWN-Backrooms-World-Production-Pack-v2.0.zip",
+  "sourceArchive": {
+    "byteLength": 16845271,
+    "sha256": "12bda69c46c555cb7c5cc3e3b22017987639e0a29068d30a4dc7402cdef2ea9f"
+  },
+  "sourceEntryCount": 68,
+  "sourceUncompressedBytes": 18625632,
+  "importedEntryCount": 66,
+  "excludedEntryCount": 2,
+  "checksumVerification": {
+    "listedEntries": 67,
+    "matchedEntries": 67,
+    "unlistedEntries": [
+      "SHA256SUMS.txt"
+    ]
+  },
+  "runtimeUse": "Reference source only; not loaded, built, or executed by the viewer.",
+  "evidenceLevel": "Supplied source; gate and runtime claims require independent qualification.",
+  "files": [
+    {
+      "path": "00-START-HERE-PRODUCTION-BRIEF.md",
+      "byteLength": 6668,
+      "sha256": "b6cc95f87448a6b8b81ddeff1cc49b8570599323e1f0d8f6370caafa08264ea2",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+      "byteLength": 8510,
+      "sha256": "c45454b143942a934ed8d4fd8a71d4322218892872a0f61fdb74eb9d3efb1143",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "byteLength": 4586,
+      "sha256": "309d354a9f46fa2aac4600bda1d999d41262932e5033621841b7b69ee9c1e1bc",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+      "byteLength": 5666,
+      "sha256": "a1920fe2f26e43af3550c5543ef00d2109e03638bf36d2110063921133771c13",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/references-world-lookdev/lookdev-01-polycentric-macro.png",
+      "byteLength": 839028,
+      "sha256": "b86870c073502947d65032b67e2de422b261b7f8d68851e27bf3f49ba3834a00",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/references-world-lookdev/lookdev-02-zero-g-peer-volume.png",
+      "byteLength": 753831,
+      "sha256": "82515841c5bb33ea759ccc3bc34eac0ac34d9afff35d7f2f5dbfc5244c619e71",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/references-world-lookdev/lookdev-03-zero-g-multi-cluster.png",
+      "byteLength": 676600,
+      "sha256": "18f96c65c3f65b2cacfb60429fe7cc74acdbfe3999eeafb501585fa07321ccdd",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/references-world-lookdev/lookdev-04-micro-workshop-cutaway.png",
+      "byteLength": 1135941,
+      "sha256": "4f1a3ff704b3a2f6ffd23256722a728ada4bf9eb363116af0396243d26aa2b3e",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/references-world-lookdev/lookdev-05-public-vs-private-firewall.png",
+      "byteLength": 939913,
+      "sha256": "53c94d3db44e0cab1ec618e02a516d93ca4a1764f104089005ef86414ebe139c",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/references-world-lookdev/lookdev-06-4port-workshop-closeup.png",
+      "byteLength": 744410,
+      "sha256": "3e5137e5fb94772ff858aba442bd0b64894a1e8e8c71e7b6b750ccc6778efb71",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-01-workshop/back.png",
+      "byteLength": 268779,
+      "sha256": "b4d98e7b70624fb3e2342577df8f666a4d542277be332d7e18ffa5988e533cfc",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-01-workshop/front.png",
+      "byteLength": 299603,
+      "sha256": "e8403c67a2d283ced9e515a2e3f2dbf360de8c1f414212b5982fd7e3244d40cc",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-01-workshop/iso.png",
+      "byteLength": 300852,
+      "sha256": "c7cf277a83f3a795d9f4c1a309673b2c7550be2abcd1ad2c3940a679103c3dee",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-01-workshop/right.png",
+      "byteLength": 265250,
+      "sha256": "8573b47e6815c7c4d2d0ca3887a2114cf5634e7e2ad558d884adbd730e9a3650",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-02-commerce/back.png",
+      "byteLength": 253402,
+      "sha256": "37dba723ac5d39d16664d3a404a4a6bf92e344acf36e675f91b4a4f7a7a1bba1",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-02-commerce/front.png",
+      "byteLength": 231912,
+      "sha256": "99bd02101b7eab0d1c275bb0320797a35ad98eca43abbbb4728ac4344197b1f8",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-02-commerce/iso.png",
+      "byteLength": 301140,
+      "sha256": "86f3535d3efac3f5a831af2d730896cd10e8a4192a957228bc1e470d39d7e4e4",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-02-commerce/right.png",
+      "byteLength": 220941,
+      "sha256": "295b69967e289c78b00180c1c431241b0898c374ee5cf596de6c00ce5f1db1ee",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-03-cinema/back.png",
+      "byteLength": 242127,
+      "sha256": "eabf412d8c35251320fdcac7606098cc226d871578735c5c2bb81171396ccc37",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-03-cinema/front.png",
+      "byteLength": 243248,
+      "sha256": "d03fa73117cd63e8b5fb84f29eab57510da9132b4ddb1fd6a123a49112b5546d",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-03-cinema/iso.png",
+      "byteLength": 263127,
+      "sha256": "ab9c023a9f841353992b08cfd86fbd397aad458ec2ef319b8e00001ed72df99b",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-03-cinema/right.png",
+      "byteLength": 190305,
+      "sha256": "417ca51f50c87aaa6dc4e1795d4bbd7d06f5bc880fff1705e5d656a8fec7e283",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-04-research/back.png",
+      "byteLength": 230530,
+      "sha256": "fba70b1fc6a4f50954ad6a43c322a6d61930b5e6aff959104325e4ef71fe887a",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-04-research/front.png",
+      "byteLength": 241545,
+      "sha256": "c27ce5f175a909c7658ea0907abcbfd19836bd6b2ac446cf7accd836befa1a1a",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-04-research/iso.png",
+      "byteLength": 265476,
+      "sha256": "b0a84d6701b16290eaab633532019795ed6b235317543eebb0a72fb488139c1a",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-04-research/right.png",
+      "byteLength": 215772,
+      "sha256": "f001d34d0b6af09e72506aecee6d4021281597359acc2be16bfb5c956037d4fc",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-05-simulation/back.png",
+      "byteLength": 247815,
+      "sha256": "c5ae09702ddad76c37345db31de2f52ab2e51652c700ca4a02461d3294518080",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-05-simulation/front.png",
+      "byteLength": 284016,
+      "sha256": "28810aef9a37c7a542d1eee6ea569deadf97ee06ab0f6e219c67d785d9d487f0",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-05-simulation/iso.png",
+      "byteLength": 309231,
+      "sha256": "f6ec244b3bee6d1d5bd9612493afe98278310e0b1d254002f53d89efab07ded6",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-05-simulation/right.png",
+      "byteLength": 250735,
+      "sha256": "e379e36a27d76ad66bbc86f7ded359c3890cd4ebc21bbdb53de2a964ae487d6a",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-06-vault/back.png",
+      "byteLength": 245673,
+      "sha256": "931dcc51f8766aa1afaa7cff8a56f1e110db00addaf28120853bbb5f650a8a0c",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-06-vault/front.png",
+      "byteLength": 260838,
+      "sha256": "2911f85f76256fb74d881bfe15133a9be87515128efd451285593b43e8e376dc",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-06-vault/iso.png",
+      "byteLength": 268110,
+      "sha256": "31d9dc22c3607f3fff6cc31b540ef84729c80f2e9f7be861c114d89b2968e7f7",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-06-vault/right.png",
+      "byteLength": 244799,
+      "sha256": "4cb2f2a94cb16109f938b1d57354c1c4fb675d77a374d1193a55e89752738239",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-07-ports/port_econ.png",
+      "byteLength": 274557,
+      "sha256": "d39e675e65035e447accb1105a6732a09cb398a65873c0233a004589204b3828",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-07-ports/port_gov.png",
+      "byteLength": 219464,
+      "sha256": "39256ff6e6a3924aa18a964a26a79c9b1c488afd5aff49fd69dc7021f9876070",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-07-ports/port_in.png",
+      "byteLength": 265981,
+      "sha256": "3c509d2e1dfb36bcb75b1382bf6e7de063429f6e7dbdad66865eef660948b96f",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-07-ports/port_out.png",
+      "byteLength": 234892,
+      "sha256": "6dab644d60714a8d7e0c07724d01702ff024648124055dd31ed64b96b700f5f7",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-08-props/agent_01_probe.png",
+      "byteLength": 230441,
+      "sha256": "c1d6dd5937d801fa05fa6326536c536802049105c0dde0093ba4522001619dc8",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-08-props/agent_02_scanner.png",
+      "byteLength": 268019,
+      "sha256": "49ccdd8ace7861c5e3d85a2280b9da59833d284b3c9f7e0187e5f98ec0d6dc80",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-08-props/agent_03_carrier.png",
+      "byteLength": 211672,
+      "sha256": "227fd56f844b116940f0f10bbdf8b95d507f8dcf8b3f3472eb124fa91a10c87c",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-cropped-for-3d-ai/asset-08-props/prop_04_firewall.png",
+      "byteLength": 245723,
+      "sha256": "44a6198706cbc8262f10334f389187ef2b019268a1cafdfc944622010f030d72",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-01-workshop-turnaround.png",
+      "byteLength": 640020,
+      "sha256": "d79bb5807d6a01158403da6e59663384b803c9fcfa0801f2aab75945bf7ead24",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-02-commerce-pyramid-turnaround.png",
+      "byteLength": 681743,
+      "sha256": "28c851b056f1521cc970e67f81b0f51f2d032353a110d296f4e99f031b509f27",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-03-cinema-bay-turnaround.png",
+      "byteLength": 652828,
+      "sha256": "fc576455c92894fdc9300e5590cbbd38f5f76792520ec08e3d8b8022e9ddfe6b",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-04-research-rotunda-turnaround.png",
+      "byteLength": 648841,
+      "sha256": "85eebe0a75c7bfa240197a58a893872b17d508bb1143c95b213624d497a63ca4",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-05-simulation-dome-turnaround.png",
+      "byteLength": 695567,
+      "sha256": "c0a8646346062a4932cc1e2c0cb3ebd038a8f4cf499ad14d1c72efe4ce2e8455",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-06-private-vault-turnaround.png",
+      "byteLength": 702190,
+      "sha256": "b76fa0ed601e513459689cddbc4b1a1adc23a310f8ff181381a78ebab7ca7ba6",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-07-kit-exchange-ports.png",
+      "byteLength": 590598,
+      "sha256": "b3e5f5a3ee7d8ae7ff64aaeb16eafa61879fce77b3c379ff5ea49776c2db716f",
+      "disposition": "preserved"
+    },
+    {
+      "path": "01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-08-kit-agents-and-firewall.png",
+      "byteLength": 630834,
+      "sha256": "7f56c5f5e14083d8332d7b81ae1fa00162d5c1e5f77a960307ff77f7e11c9984",
+      "disposition": "preserved"
+    },
+    {
+      "path": "02-BLENDER-AND-ASSET-PIPELINE/02-BLENDER-PIPELINE-AND-LOD-SPEC.md",
+      "byteLength": 2978,
+      "sha256": "73c31b731b7cf20311f1a6bfa615f73ae06bed4999a02cd9dee18888c31edefc",
+      "disposition": "preserved"
+    },
+    {
+      "path": "02-BLENDER-AND-ASSET-PIPELINE/__pycache__/assemble_and_validate_glb.cpython-310.pyc",
+      "byteLength": 4842,
+      "sha256": "cb25c40d1a9f00c43e8f49b036e3380e2e9d242dd16497a1172a22cf77f39dbf",
+      "disposition": "excluded",
+      "reason": "Interpreter bytecode cache; source .py files are preserved instead."
+    },
+    {
+      "path": "02-BLENDER-AND-ASSET-PIPELINE/__pycache__/validate_glb_ci.cpython-310.pyc",
+      "byteLength": 4265,
+      "sha256": "740429d3b63734a0c3e74fc0f597c2bb748ba798426babce2ca23112a36d8c65",
+      "disposition": "excluded",
+      "reason": "Interpreter bytecode cache; source .py files are preserved instead."
+    },
+    {
+      "path": "02-BLENDER-AND-ASSET-PIPELINE/assemble_and_validate_glb.py",
+      "byteLength": 5117,
+      "sha256": "cb0e700fcf1ac334f53fd2070ac026a4bf9eed8c40a073ee8bb035e879801476",
+      "disposition": "preserved"
+    },
+    {
+      "path": "02-BLENDER-AND-ASSET-PIPELINE/optimize-ktx2.sh",
+      "byteLength": 1432,
+      "sha256": "7bbba8af62fc3bc3c0a8e2f4dee87017bcaf6213cdea18ba8b357df3b3e175ec",
+      "disposition": "preserved"
+    },
+    {
+      "path": "02-BLENDER-AND-ASSET-PIPELINE/trim-sheet-layout-guide.png",
+      "byteLength": 92172,
+      "sha256": "c8e308caad5d93ab3c2bd42dd7a030e4968f03ae8df64dab69f885bee08d1a1c",
+      "disposition": "preserved"
+    },
+    {
+      "path": "02-BLENDER-AND-ASSET-PIPELINE/validate_glb_ci.py",
+      "byteLength": 4093,
+      "sha256": "995cfd1ed790b77273137fc3f85e5ac7f01ef1455d7e54a4cb5bda9a641f7007",
+      "disposition": "preserved"
+    },
+    {
+      "path": "03-WEBGPU-THREEJS-FRONTEND/03-WEBGPU-THREEJS-TSL-SPEC.md",
+      "byteLength": 2806,
+      "sha256": "fe2341db623fcb841dbf51c90511bf89898a2fd2d667fe5e2bb64258d14b85d9",
+      "disposition": "preserved"
+    },
+    {
+      "path": "03-WEBGPU-THREEJS-FRONTEND/tsl-backroom-materials.ts",
+      "byteLength": 3623,
+      "sha256": "5e565b1d8e06eac827be84774e4ca6197a152e7599289af66db43f0b59a3a8d5",
+      "disposition": "preserved"
+    },
+    {
+      "path": "03-WEBGPU-THREEJS-FRONTEND/webgpu-world-bootstrap.ts",
+      "byteLength": 3641,
+      "sha256": "16d4a927358c294c3de7777645a46ff612d9acb2a222ccd010a4e5883583fe0c",
+      "disposition": "preserved"
+    },
+    {
+      "path": "04-RUST-WASM-AND-PROTOCOL/04-RUST-WASM-AND-PROTOCOL-SPEC.md",
+      "byteLength": 1679,
+      "sha256": "009a52a43b2a2408801618dfb44fc02931231b0689387a78517deadeb937021d",
+      "disposition": "preserved"
+    },
+    {
+      "path": "04-RUST-WASM-AND-PROTOCOL/schemas/RoomManifest.schema.json",
+      "byteLength": 4905,
+      "sha256": "89f30d1565d2e2db6598fc609316c0f1cf6c97d2490bff2dfc917209302f2aaa",
+      "disposition": "preserved"
+    },
+    {
+      "path": "04-RUST-WASM-AND-PROTOCOL/schemas/vertical-slice-gate3-manifests.json",
+      "byteLength": 7396,
+      "sha256": "c645b034bb8f0f203b570857fbeaf7850a9d4574dc16d223a48aab66c1db5c74",
+      "disposition": "preserved"
+    },
+    {
+      "path": "04-RUST-WASM-AND-PROTOCOL/spawn-world-core/Cargo.toml",
+      "byteLength": 257,
+      "sha256": "39badfebfc15dc617b1b69d277f608809b2979d32de2f0e7b019e09ad862a281",
+      "disposition": "preserved"
+    },
+    {
+      "path": "04-RUST-WASM-AND-PROTOCOL/spawn-world-core/src/lib.rs",
+      "byteLength": 5503,
+      "sha256": "13b553b4a39a4e0643570e159496c489764fca47819abf8619f3b4edbd1f228b",
+      "disposition": "preserved"
+    },
+    {
+      "path": "05-EMPIRICAL-QA-AND-GOVERNANCE/05-EMPIRICAL-QA-AND-STAGE-GATES.md",
+      "byteLength": 2286,
+      "sha256": "a58c0371d4f6a83384229fd243552933015eb4b7e1536f7083b8e71409dbc0d7",
+      "disposition": "preserved"
+    },
+    {
+      "path": "05-EMPIRICAL-QA-AND-GOVERNANCE/stage-gates-tracker.xlsx",
+      "byteLength": 15481,
+      "sha256": "dd2a008a1295fd87f2733b8646b9fdf315fd9f565a82bcd3129fc0db87e4b0b6",
+      "disposition": "preserved"
+    },
+    {
+      "path": "SHA256SUMS.txt",
+      "byteLength": 9407,
+      "sha256": "2f738e0c2bc25782496d86f3bcae57abda44403f483c041c389a45d9af1ced55",
+      "disposition": "preserved"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "format": "observatory-journey-validation/v1",
+  "status": "PASS_SOURCE_AND_HOSTED_FIXTURE",
+  "baseline_commit": "d8f3283f03e8c7916e8c6e75a7c6bd3b65037089",
+  "package_version": "0.3.0",
+  "command": "node scripts/check.mjs --write-report",
+  "node": "v24.22.3",
+  "tests": {
+    "journey_data": 24,
+    "journey_atlas": 4,
+    "journey_layout": 6,
+    "previous_contract_fixture_ownership": 81,
+    "coverage": 37,
+    "source_geometry": 36,
+    "http_model": 5,
+    "total": 193
+  },
+  "delivery": {
+    "fixture": {
+      "mode": "fixture",
+      "files": 22,
+      "artifact_count": 19,
+      "scenario_count": 8,
+      "bytes": 1310541
+    },
+    "atlas": {
+      "blueprints": 100,
+      "stages": 325,
+      "requests": 101,
+      "bytes": 77598
+    },
+    "places": 5,
+    "representation": "proposed-fixture-architecture",
+    "browser": "Qualified separately by the retained hosted fixture receipt"
+  },
+  "coverage": {
+    "sources": 9,
+    "records": 681,
+    "relations": 47,
+    "owned_gaps": 10
+  },
+  "review_receipts": [
+    "qa/journey-boundary-review.json",
+    "qa/journey-domain-review.json"
+  ],
+  "browser": {
+    "status": "PASS_HOSTED_FIXTURE",
+    "source_commit": "12fba107b05f2e464490af48172fa799775e734f",
+    "runner": "scripts/check-journey-browser.mjs",
+    "receipt": "qa/journey-browser/12fba10/journey-browser.json",
+    "retention": "qa/journey-browser/12fba10/retention.json",
+    "attempt_history": "qa/journey-browser/attempts.json",
+    "playwright": "1.62.1",
+    "chromium": "151.0.7922.34",
+    "cases_passed": 20,
+    "cases_failed": 0,
+    "fatal_failures": 0,
+    "replay_checkpoints": 81,
+    "input_hashes_verified": 53,
+    "screenshots": 8,
+    "page_errors": 0,
+    "outbound_requests": 0,
+    "scope": "Actual hosted headless Chromium, software WebGL and viewport emulation; no physical GPU/mobile/native or formal assistive-technology qualification",
+    "local_launch": "Blocked by environment: process_singleton_posix socket() failed: Operation not permitted"
+  },
+  "remaining": [
+    "Production architectural family assets and approved bindings (#843)",
+    "Whole-world interiors and general media adapters (#849)",
+    "Authoritative campus/membership/topic/role/facility and live-source exports (#826/#830)",
+    "Physical-device, assistive-technology and composed-native acceptance (#851/#853/#861)",
+    "Native actions, ownership/adoption and release (#827/#856/#864)"
+  ],
+  "qualified_source_commit": "12fba107b05f2e464490af48172fa799775e734f",
+  "ci_delivery": {
+    "status": "PASS",
+    "source_commit": "12fba107b05f2e464490af48172fa799775e734f",
+    "workflow_run_id": 47724891253,
+    "job_id": 146320748713,
+    "tests": 193,
+    "command": "npm run check",
+    "run_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47724891253"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "mode": "fixture",
+  "evaluation_id": "creative:evaluation:import",
+  "destination_room_id": "creative:room:method-destination",
+  "new_original_id": "creative:original:import-evaluation",
+  "source_live_access": "severed",
+  "method": {
+    "artifact_id": "creative:method-release",
+    "revision": "1",
+    "sha256": "sha256:5e43458696ac47111ca846419b4550a25a0cb899dc203ff99312656c4531dfb0"
+  },
+  "input": {
+    "artifact_id": "creative:source-frame",
+    "revision": "1",
+    "sha256": "sha256:88bd40bd3ec7b6ba3168d814f47306c6a3d5a33b1b8395430248ad9b30fec5d8"
+  },
+  "expected_output": {
+    "artifact_id": "creative:corrected-master",
+    "revision": "2",
+    "sha256": "sha256:5a1370a0bd7b7920c09740bf97cf10bdf9c1b27a61474837381abc85a3453ccd"
+  },
+  "inherited_authority": [],
+  "outcome": "expected_pass",
+  "actual_execution": "check-creative-fixture.mjs executes the local frozen patch and verifies the resulting PNG digest"
+}

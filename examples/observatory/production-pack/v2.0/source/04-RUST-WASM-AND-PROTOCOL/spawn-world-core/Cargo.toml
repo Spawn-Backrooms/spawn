@@ -1,0 +1,11 @@
+[package]
+name = "spawn-world-core"
+version = "2.0.0"
+edition = "2021"
+description = "Deterministic 3D polycentric chunking and Whitepaper v2.0 protocol kernel for SPAWN Backrooms"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wasm-bindgen = "0.2"

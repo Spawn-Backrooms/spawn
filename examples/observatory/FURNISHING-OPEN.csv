@@ -1,0 +1,129 @@
+room,campus,item,next_review,viewer_route
+BACKLABEL-84,Commerce & finance,Reviewer chair and tablet,supporting detail,#room/BACKLABEL-84
+BAROMETER-96,Commerce & finance,Raised platform stair,supporting detail,#room/BAROMETER-96
+BOTTLECAP-85,Commerce & finance,Left analysis desk and chair,supporting detail,#room/BOTTLECAP-85
+CURBSIDE-88,Commerce & finance,Tool wall and mobile drawers,supporting detail,#room/CURBSIDE-88
+NAMEPLATE-87,Commerce & finance,Test-station seating,supporting detail,#room/NAMEPLATE-87
+SHELFTEST-93,Commerce & finance,Workshop stool,supporting detail,#room/SHELFTEST-93
+SNAGLIST-86,Commerce & finance,Desk lamp and stationery,supporting detail,#room/SNAGLIST-86
+BREADBOARD-78,Engineering & making,Open engineering notebook,supporting detail,#room/BREADBOARD-78
+CALIPER-10,Engineering & making,CAD desktop,supporting detail,#room/CALIPER-10
+CASTING-80,Engineering & making,Mezzanine archive table,supporting detail,#room/CASTING-80
+DYELOT-92,Engineering & making,Sample-preparation desk,supporting detail,#room/DYELOT-92
+GRAFT-98,Engineering & making,Independent test branch,source evidence,#room/GRAFT-98
+GRAFT-98,Engineering & making,Mezzanine document stacks,supporting detail,#room/GRAFT-98
+KERF-82,Engineering & making,CAD parts monitor,supporting detail,#room/KERF-82
+PORTAGE-79,Engineering & making,Storage shelves,supporting detail,#room/PORTAGE-79
+RIGBAY-91,Engineering & making,Workbench schematic,supporting detail,#room/RIGBAY-91
+SWITCHYARD-76,Engineering & making,Procedure-status display,supporting detail,#room/SWITCHYARD-76
+DERMIS-05,Film & visual art,Projecting optical light barrels,supporting detail,#room/DERMIS-05
+DERMIS-05,Film & visual art,Three-pose wall schematic,supporting detail,#room/DERMIS-05
+GHOSTBOX-67,Film & visual art,Index case and three binders,supporting detail,#room/GHOSTBOX-67
+GUTTER-07,Film & visual art,Left proofing pedestal,supporting detail,#room/GUTTER-07
+HALFROLL-11,Film & visual art,Multi-drawer flat file and tins,supporting detail,#room/HALFROLL-11
+NIB-09,Film & visual art,Small provenance material shelving,supporting detail,#room/NIB-09
+SALON-06,Film & visual art,Two-tier gallery trolley,supporting detail,#room/SALON-06
+SIDECAR-08,Film & visual art,Reference-box shelving,supporting detail,#study/SIDECAR-08
+TURNAROUND-12,Film & visual art,Left adjustable drawing desk,supporting detail,#room/TURNAROUND-12
+COVERS-53,Food & kitchens,Stainless utensil rail,supporting detail,#study/COVERS-53
+DAYBREAK-58,Food & kitchens,Preparation table and mixing bowls,supporting detail,#room/DAYBREAK-58
+EMBER-51,Food & kitchens,Extraction hoods,supporting detail,#room/EMBER-51
+EMBER-51,Food & kitchens,Family release cabinet,source evidence,#room/EMBER-51
+EMBER-51,Food & kitchens,Pantry shelves,supporting detail,#room/EMBER-51
+LASTEGG-57,Food & kitchens,"Sink, utensils and stockpot",supporting detail,#room/LASTEGG-57
+PINCH-52,Food & kitchens,Fluted metallic wall liner,supporting detail,#room/PINCH-52
+PINCH-52,Food & kitchens,Guest seat,supporting detail,#room/PINCH-52
+SIXTOP-56,Food & kitchens,Linear ceiling lighting,supporting detail,#room/SIXTOP-56
+BLINDSTAIR-42,Games & worlds,Pinned study images,supporting detail,#room/BLINDSTAIR-42
+BLINDSTAIR-42,Games & worlds,Referee blind pocket,source evidence,#room/BLINDSTAIR-42
+CHIMERA-00,Games & worlds,Front worktable jars and tools,supporting detail,#room/CHIMERA-00
+CHIMERA-00,Games & worlds,Stag-emblem hanging banner,supporting detail,#room/CHIMERA-00
+COINOP-40,Games & worlds,Rear operator chair and desk,supporting detail,#room/COINOP-40
+DICEWELL-38,Games & worlds,Referee stone blind,source evidence,#room/DICEWELL-38
+DRAFTLOT-71,Games & worlds,Heraldic pennant at the roster tower,supporting detail,#study/DRAFTLOT-71
+SCENESHOP-44,Games & worlds,Referee cold-test slider,source evidence,#room/SCENESHOP-44
+SIDECANON-45,Games & worlds,Left tree-emblem hanging banner,supporting detail,#room/SIDECANON-45
+SIDECANON-45,Games & worlds,Player-choice clasps,source evidence,#room/SIDECANON-45
+SIDECANON-45,Games & worlds,Right tree-emblem hanging banner,supporting detail,#room/SIDECANON-45
+TOUCHLINE-41,Games & worlds,Fictional reserve profile fins,source evidence,#study/TOUCHLINE-41
+TOUCHLINE-41,Games & worlds,Low equipment lockers,supporting detail,#study/TOUCHLINE-41
+TWENTY-43,Games & worlds,Ladder at rear-left shelving,supporting detail,#room/TWENTY-43
+TWENTY-43,Games & worlds,Mobile drawer cabinet at right,supporting detail,#room/TWENTY-43
+TWENTY-43,Games & worlds,Sealed roster sleeve,source evidence,#room/TWENTY-43
+CARRY-34,Learning & reflection,Pace notch,source evidence,#room/CARRY-34
+CARRY-34,Learning & reflection,Recessed book niche,supporting detail,#room/CARRY-34
+CONTRARY-33,Learning & reflection,Angled study folio,supporting detail,#room/CONTRARY-33
+CONTRARY-33,Learning & reflection,Left archive bookcase,supporting detail,#room/CONTRARY-33
+CROSSING-49,Learning & reflection,Rear shelf vessels and books,supporting detail,#room/CROSSING-49
+CUTDECK-46,Learning & reflection,Dark backrest and pedestal chair,supporting detail,#room/CUTDECK-46
+CUTDECK-46,Learning & reflection,Open reference book on the worktop,supporting detail,#room/CUTDECK-46
+GLOSS-47,Learning & reflection,Editor annotation reed,source evidence,#room/GLOSS-47
+GLOSS-47,Learning & reflection,Round shelf clock,supporting detail,#room/GLOSS-47
+GLOSS-47,Learning & reflection,Wheeled book trolley,supporting detail,#room/GLOSS-47
+NIGHTJAR-48,Learning & reflection,Edit and withdrawal key,source evidence,#room/NIGHTJAR-48
+NIGHTJAR-48,Learning & reflection,Entry moth tray,source evidence,#room/NIGHTJAR-48
+NIGHTJAR-48,Learning & reflection,Entry-to-motif runners,source evidence,#room/NIGHTJAR-48
+NIGHTJAR-48,Learning & reflection,Motif index ribs,source evidence,#room/NIGHTJAR-48
+NIGHTJAR-48,Learning & reflection,Owner export pouch,source evidence,#room/NIGHTJAR-48
+NIGHTJAR-48,Learning & reflection,Underside bundled lines,supporting detail,#room/NIGHTJAR-48
+PARALLAX-37,Learning & reflection,Narrow rear bookcase,supporting detail,#room/PARALLAX-37
+PARALLAX-37,Learning & reflection,Two illuminated interior steps,supporting detail,#room/PARALLAX-37
+SHOEBOX-36,Learning & reflection,Back archive shelves,supporting detail,#room/SHOEBOX-36
+SHOEBOX-36,Learning & reflection,Withdrawn-card dead-end,source evidence,#room/SHOEBOX-36
+AL1C3-00,Native Backrooms,Author/reviewer inspection fork,source evidence,#room/AL1C3-00
+AL1C3-00,Native Backrooms,Wall schematic array,supporting detail,#room/AL1C3-00
+CATGPT-00,Native Backrooms,Silhouette operator chair,supporting detail,#room/CATGPT-00
+CHAR-67,Native Backrooms,Central angled drawing stand,supporting detail,#room/CHAR-67
+CHAR-67,Native Backrooms,Variant and provenance card,source evidence,#room/CHAR-67
+CLIPS-00,Native Backrooms,Hanging work lamp,supporting detail,#study/CLIPS-00
+CLIPS-00,Native Backrooms,Vent grille pair,supporting detail,#study/CLIPS-00
+ECHO-19,Native Backrooms,Right return-task pendant,supporting detail,#room/ECHO-19
+INDEX-09,Native Backrooms,Stacked archive transport boxes,supporting detail,#room/INDEX-09
+LATCH-03,Native Backrooms,Articulated inspection lamp,supporting detail,#room/LATCH-03
+LATCH-03,Native Backrooms,Pinned schematic pair,supporting detail,#room/LATCH-03
+MOTH-07,Native Backrooms,Workbench swivel chair,supporting detail,#room/MOTH-07
+RAVEL-12,Native Backrooms,Central circular pendant,supporting detail,#study/RAVEL-12
+RAVEL-12,Native Backrooms,Dated timeline fork,source evidence,#study/RAVEL-12
+RAVEL-12,Native Backrooms,Released-record split vault,source evidence,#study/RAVEL-12
+The Backrooms,Native Backrooms,Green-shaded pendant,supporting detail,#study/The%20Backrooms
+The Backrooms,Native Backrooms,Safe return and review facet,source evidence,#study/The%20Backrooms
+VESPER-04,Native Backrooms,Articulated desktop lamp,supporting detail,#room/VESPER-04
+VESPER-04,Native Backrooms,Thin document drawer tower,supporting detail,#room/VESPER-04
+DOCKET-28,Research & public life,Pendant reading lamps,supporting detail,#study/DOCKET-28
+FIELDNOTE-26,Research & public life,Copper service run,supporting detail,#room/FIELDNOTE-26
+KINLOOM-27,Research & public life,Confirmed branch carrier,source evidence,#room/KINLOOM-27
+KINLOOM-27,Research & public life,Copper pipe risers,supporting detail,#room/KINLOOM-27
+LOTMARK-31,Research & public life,Archive shelves,supporting detail,#room/LOTMARK-31
+NIGHTWIRE-32,Research & public life,Wall clock,supporting detail,#room/NIGHTWIRE-32
+ODDLIGHT-99,Research & public life,Wall conduit,supporting detail,#room/ODDLIGHT-99
+SIEVE-50,Research & public life,Archive shelving,supporting detail,#room/SIEVE-50
+BLUEICE-72,Sport & clubs,Ceiling plumbing,supporting detail,#room/BLUEICE-72
+BLUEICE-72,Sport & clubs,Reconciled practice ledger,source evidence,#room/BLUEICE-72
+PRESSBOX-74,Sport & clubs,Paired roof services,supporting detail,#room/PRESSBOX-74
+SIGHTLINE-73,Sport & clubs,Alternative-offer shutter,source evidence,#room/SIGHTLINE-73
+SIGHTLINE-73,Sport & clubs,Private evidence baffle,source evidence,#room/SIGHTLINE-73
+SIGHTLINE-73,Sport & clubs,Reviewer office chair,supporting detail,#room/SIGHTLINE-73
+SIGHTLINE-73,Sport & clubs,Stepped section diagram,supporting detail,#room/SIGHTLINE-73
+SPLITTIME-70,Sport & clubs,Articulated desk lamp,supporting detail,#room/SPLITTIME-70
+CHALKMARK-65,Travel & places,Replay junction,source evidence,#study/CHALKMARK-65
+FLIGHTCASE-63,Travel & places,Private estimate cassette,source evidence,#study/FLIGHTCASE-63
+FLIGHTCASE-63,Travel & places,Touring road case,supporting detail,#study/FLIGHTCASE-63
+GROUNDLEVEL-68,Travel & places,Consent shield leaves,source evidence,#room/GROUNDLEVEL-68
+LANDING-62,Travel & places,Accessibility marker,supporting detail,#room/LANDING-62
+LANDING-62,Travel & places,Document rack,supporting detail,#room/LANDING-62
+LAYOVER-59,Travel & places,Decision clamp,source evidence,#room/LAYOVER-59
+LAYOVER-59,Travel & places,Indexed wall folios,supporting detail,#room/LAYOVER-59
+RESERVE-64,Travel & places,Indexed document shelves,supporting detail,#room/RESERVE-64
+RESERVE-64,Travel & places,Tall drawer cabinet,supporting detail,#room/RESERVE-64
+THIRDPLACE-61,Travel & places,Hanging pictogram banners,supporting detail,#room/THIRDPLACE-61
+THIRDPLACE-61,Travel & places,Table reading lamp,supporting detail,#room/THIRDPLACE-61
+BEND-19,Writing & music,Phrase pickup dock,source evidence,#room/BEND-19
+CURFEW-23,Writing & music,Cutoff wall clock,supporting detail,#study/CURFEW-23
+DOGEAR-13,Writing & music,Shelves of boxed documents,supporting detail,#room/DOGEAR-13
+ELSEWHERE-16,Writing & music,Archive access ladder,supporting detail,#study/ELSEWHERE-16
+FLYPOST-22,Writing & music,Small desk lamp,supporting detail,#room/FLYPOST-22
+FLYPOST-22,Writing & music,Taste-note blind bay,source evidence,#room/FLYPOST-22
+HOTMIC-15,Writing & music,Control-desk swivel chair,supporting detail,#room/HOTMIC-15
+MARGIN-14,Writing & music,Writing chair and floor contact,supporting detail,#room/MARGIN-14
+NEEDLEDROP-18,Writing & music,Listening chair,supporting detail,#room/NEEDLEDROP-18
+SPLITSHEET-24,Writing & music,Articulated task lamp,supporting detail,#room/SPLITSHEET-24

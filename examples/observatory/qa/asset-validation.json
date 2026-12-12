@@ -1,0 +1,83 @@
+{
+  "status": "PASS",
+  "source": {
+    "file": "cluster-02.glb",
+    "sha256": "74ed428bf215f09eca486db67f0281f5920380eed52416aec340d501a7df523e",
+    "bytes": 53755620,
+    "triangles": 624394
+  },
+  "output": {
+    "file": "cluster-02-web.glb",
+    "bytes": 21328124,
+    "sha256": "e1257bc0e571653500bdd73780999f016aea67b9ac9d79499137be7c64f6d0b0",
+    "triangles": 624394
+  },
+  "geometry": {
+    "simplification": false,
+    "positionQuantizationBits": 16,
+    "normalQuantizationBits": 14,
+    "textureCoordinateQuantizationBits": 16,
+    "anchorCount": 16,
+    "maxAnchorDisplacementMeters": 0,
+    "maxBuildingBoundsDiscrepancyMeters": 0.00010321754064701594,
+    "buildingBoundsDiscrepancyMeters": {
+      "splice-01": 0.00010321754064701594,
+      "dome-01": 0.000074006164589413,
+      "pyramid-01": 0.00008609314787122457,
+      "tower-01": 0.000032793506893114
+    },
+    "maxPositionGridStepMeters": 0.00033144663166555244,
+    "maxTheoreticalRoundingErrorMeters": 0.0002870412030211521,
+    "roundingBoundExplanation": "Per-mesh longest local extent / 65534; the 3D rounding bound is sqrt(3) times half the grid step, excluding float arithmetic rounding.",
+    "decompressedAccessorBytes": 28379112
+  },
+  "materials": {
+    "green": "#4CFFA9",
+    "copperEmissive": false,
+    "baseColorFactorsPreserved": true,
+    "textures": "Lossless WebP, original pixel dimensions",
+    "texturePixelChecks": [
+      {
+        "name": "ash_timber_base",
+        "width": 1536,
+        "height": 1536,
+        "decodedPixelsIdentical": true
+      },
+      {
+        "name": "concrete_normal",
+        "width": 1536,
+        "height": 1536,
+        "decodedPixelsIdentical": true
+      },
+      {
+        "name": "concrete_base",
+        "width": 1536,
+        "height": 1536,
+        "decodedPixelsIdentical": true
+      },
+      {
+        "name": "concrete_rough",
+        "width": 1536,
+        "height": 1536,
+        "decodedPixelsIdentical": true
+      },
+      {
+        "name": "splice-reference",
+        "width": 1672,
+        "height": 941,
+        "decodedPixelsIdentical": true
+      }
+    ],
+    "sourceEmbeddedTextureBytes": 11352262,
+    "decodedTextureBytesRGBA": 44042144,
+    "approxTextureBytesWithMipmaps": 58722859,
+    "practicalLightCount": 11,
+    "practicalLightsPreserved": true
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "gltfTransform": "4.2.1",
+    "meshoptimizer": "0.24.0"
+  },
+  "issues": []
+}

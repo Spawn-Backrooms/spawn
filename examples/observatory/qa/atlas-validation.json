@@ -1,0 +1,215 @@
+{
+  "format": "observatory-atlas-validation/v1",
+  "status": "PASS_SCOPED_SOURCE_AND_HOSTED_BROWSER",
+  "baseline_commit": "3cd6e49376272c770f841eba9fdd1fee7f599c67",
+  "node": "v24.22.3",
+  "source_validation": {
+    "command": "node scripts/check.mjs --write-report",
+    "result": "PASS",
+    "total_tests": 226,
+    "atlas_tests": 27,
+    "coverage_tests": 43,
+    "world_contract_tests": 81,
+    "journey_tests": 34,
+    "source_geometry_tests": 36,
+    "http_tests": 5
+  },
+  "coverage": {
+    "format": "spawn-world-coverage-check/v1",
+    "status": "pass",
+    "sourceFiles": 12,
+    "records": 1428,
+    "relations": 1319,
+    "denominators": {
+      "blueprints": 100,
+      "stages": 325,
+      "requests": 101,
+      "blueprintTargetRequests": 78,
+      "nativeTargetRequests": 23,
+      "nativeReferences": 8,
+      "platformSeeds": 6,
+      "subjectDistricts": 10,
+      "displayGroupings": 2,
+      "shellFamilies": 10,
+      "privateVariants": 1,
+      "sharedKits": 12,
+      "nativeArtProposals": 11,
+      "launchpadTemplates": 3,
+      "sourceFixtures": 5,
+      "deliveredMasters": 4,
+      "historicalRooms": 21,
+      "historicalGroups": 5,
+      "historicalP2PPairs": 21,
+      "historicalEconomicPairs": 8,
+      "historicalFirewallPairs": 4,
+      "creativeFixturePlaces": 5,
+      "creativeFixtureScenarios": 8,
+      "creativeFixtureWorkflows": 2,
+      "creativeFixtureStageReferences": 8,
+      "creativeFixtureEvents": 73,
+      "diagnosticSubregisters": 1,
+      "workflowsByStageCount": {
+        "3": 77,
+        "4": 21,
+        "5": 2
+      },
+      "catalogDistricts": 10,
+      "catalogDefinitions": 100,
+      "proposedAgentRoles": 184,
+      "proposedHumanRoles": 97,
+      "proposedStageRoleBindings": 325,
+      "namedCampuses": {
+        "status": "unknown",
+        "gapId": "campus-roster",
+        "count": null
+      },
+      "namedSharedFacilities": {
+        "status": "unknown",
+        "gapId": "shared-facility-topology",
+        "count": null
+      },
+      "topics": {
+        "status": "source-defined-blueprint-taxonomy",
+        "count": 31,
+        "sourceId": "catalogMetadata",
+        "scope": "public-blueprint-definitions"
+      },
+      "installedRooms": {
+        "status": "unknown",
+        "gapId": "live-directory-and-service",
+        "count": null
+      },
+      "interpretation": "Cohorts overlap by explicit relation; never sum them into a total room count. Registered-source completeness is not intended-world completion."
+    },
+    "openGaps": [
+      {
+        "id": "campus-roster",
+        "ownerIssue": 826,
+        "status": "unavailable"
+      },
+      {
+        "id": "resident-role-bindings",
+        "ownerIssue": 832,
+        "status": "partial"
+      },
+      {
+        "id": "blueprint-asset-mapping",
+        "ownerIssue": 843,
+        "status": "unavailable"
+      },
+      {
+        "id": "live-directory-and-service",
+        "ownerIssue": 405,
+        "status": "unavailable"
+      },
+      {
+        "id": "shared-facility-topology",
+        "ownerIssue": 844,
+        "status": "unavailable"
+      },
+      {
+        "id": "commissioning-place",
+        "ownerIssue": 842,
+        "status": "unavailable"
+      },
+      {
+        "id": "display-groupings",
+        "ownerIssue": 844,
+        "status": "partial"
+      },
+      {
+        "id": "source-scope",
+        "ownerIssue": 826,
+        "status": "partial"
+      }
+    ],
+    "resolvedGaps": [
+      {
+        "id": "district-membership",
+        "ownerIssue": 830,
+        "status": "resolved-blueprint-scope",
+        "resolutionScope": "public-blueprint-definitions"
+      },
+      {
+        "id": "topic-taxonomy",
+        "ownerIssue": 826,
+        "status": "resolved-blueprint-scope",
+        "resolutionScope": "public-blueprint-definitions"
+      }
+    ],
+    "evidence": "Local source consistency and ownership only; no live-world, service or rendering qualification."
+  },
+  "runtime_scope": "100 public blueprint definitions,8 exact native references,101 directed request declarations; proposed stable geometry and source-backed editorial classifications",
+  "browser_qualification": {
+    "status": "PASS",
+    "scope": "Actual headless Chromium; pinned public catalogue definitions and proposed layout; software WebGL and viewport emulation",
+    "source_head": "3091aa1bf0027450f67c44da2fc03e2ade08831e",
+    "working_tree_changed": false,
+    "runner": "scripts/check-atlas-browser.mjs",
+    "workflow_run_id": 47738670239,
+    "browser_job_id": 146364577700,
+    "run_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47738670239",
+    "artifact_id": 16024923330,
+    "retained_receipt": "atlas-browser/3091aa1/atlas-browser.json",
+    "retention_manifest": "atlas-browser/3091aa1/retention.json",
+    "attempt_history": "atlas-browser/attempts.json",
+    "input_hashes_verified": 31,
+    "passed_cases": 14,
+    "failed_cases": 0,
+    "fatal_failures": 0,
+    "ui_checked_blueprints": 100,
+    "ui_checked_stages": 325,
+    "ui_checked_request_declarations": 101,
+    "ui_checked_native_references": 8,
+    "playwright": "1.62.1",
+    "browser": "151.0.7922.34",
+    "node": "v24.22.3",
+    "graphics": {
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "renderer": "WebKit WebGL",
+      "vendor": "WebKit",
+      "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "unmaskedVendor": "Google Inc. (Google)"
+    },
+    "page_errors": 0,
+    "external_requests": 0,
+    "mutating_requests": 0,
+    "local_attempt": "FAIL before browser startup; retained without relabeling as a pass",
+    "source_assertions_are_browser_pass": false,
+    "physical_device": false,
+    "hardware_gpu": false,
+    "formal_accessibility_conformance": false
+  },
+  "release": {
+    "production_assets_accepted": false,
+    "native_installations_qualified": false,
+    "physical_devices_qualified": false,
+    "ownership_transfer_accepted": false
+  },
+  "qualified_source_commit": "3091aa1bf0027450f67c44da2fc03e2ade08831e",
+  "qualified_source_tree": "3b1f433298dfa3301421f10fcd3c4cffb147e17a",
+  "visual_review": {
+    "status": "PASS_SCOPED_STATIC_REVIEW",
+    "captures_reviewed": 9,
+    "open_material_findings": 0,
+    "reviews": [
+      "atlas-ui-source-review.json",
+      "atlas-scene-source-review.json"
+    ],
+    "scope": "Nine captured views reviewed separately from browser execution; each review preserves its authorship exclusions and screenshot hashes."
+  },
+  "evidence_descendant_policy": "The raw receipt continues to name source 3091aa1. Documentation/evidence descendants must retain all 31 qualified runtime input hashes and receive their own CI checks.",
+  "journey_regression": {
+    "status": "PASS",
+    "source_head": "3091aa1bf0027450f67c44da2fc03e2ade08831e",
+    "workflow_run_id": 47738670239,
+    "browser_job_id": 146364577711,
+    "passed_cases": 20,
+    "failed_cases": 0,
+    "fatal_failures": 0,
+    "replay_checkpoints": 81,
+    "input_hashes_verified": 54,
+    "retained_receipt": "journey-browser/3091aa1/journey-browser.json",
+    "visual_scope": "Regression execution only; the existing 12fba10 journey capture review remains separately attributed."
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "format": "spawn-catalog-export-independent-review/v1",
+  "reviewer": "catalog_export_review subagent",
+  "scope": "Authoring/export recipes and static binary validator; not final art/device/runtime approval",
+  "base": "cfc341acdebaa52ec2af63dc41b40a72b345b8d3",
+  "originalCandidateTree": "344eb7c1b4d10f4649265e8703b0e9bb5be21fab",
+  "authorship": {
+    "originalCandidate": false,
+    "validatorFollowupRepair": true,
+    "independentApprovalOfOwnRepair": false
+  },
+  "inputs": [
+    {
+      "path": "scripts/check-catalog-assets.mjs",
+      "sha256": "ab394d8065e8ec44aec057a2079c7b3f83b21faa14f81d2d76d136562c2adc50"
+    },
+    {
+      "path": "scripts/check-catalog-assets.test.mjs",
+      "sha256": "b15419a2328a132bfcc5663aee35df566b692df0235596686ff6e5fe2e0a8f23"
+    },
+    {
+      "path": "authoring/catalog_work/build_catalog.py",
+      "sha256": "2ddb019b67d923095699c0dbd0fc5b27d151b067604a109e559f0fa7711b8288"
+    },
+    {
+      "path": "authoring/catalog_work/common.py",
+      "sha256": "5102a86421448d90862bf55622a4354b760697f579bbd24f3aefc17ff1a22c99"
+    },
+    {
+      "path": "authoring/catalog_work/families.py",
+      "sha256": "5f078a75faa894b48e3452589caa073a81563159db5e5e5f35eb387ce1c2dbb2"
+    },
+    {
+      "path": "authoring/catalog_work/kits.py",
+      "sha256": "53b479fae97dc2f3db1567d11055c3f5bb864f70cf1383855bcfb75c90ef15f6"
+    },
+    {
+      "path": "web/assets/catalog-v1/catalog.json",
+      "sha256": "3f3127642b0c004790f18978bf48c76621b128529eef6709276957551149ebbf"
+    }
+  ],
+  "finding": {
+    "id": "CATALOG-MATERIAL-01",
+    "severity": "P2",
+    "before": "A material texture slot with a dangling index passed the static material-factor profile when the textures/images arrays were absent.",
+    "after": "Core material/PBR slots and allowed specular-extension texture slots are rejected directly. Unsupported material extensions are rejected even when undeclared. No recursive material traversal added.",
+    "regressionBefore": {
+      "total": 22,
+      "passed": 14,
+      "failed": 8
+    },
+    "regressionAfter": {
+      "total": 22,
+      "passed": 22,
+      "failed": 0
+    },
+    "actualMalformedModelAfter": "MATERIAL_TEXTURE_PROFILE"
+  },
+  "catalogValidation": {
+    "status": "PASS",
+    "sourceAssets": 37,
+    "derivatives": 3,
+    "models": 40,
+    "glbs": 120,
+    "socketFrames": 51,
+    "modelBytes": 40519964
+  },
+  "rebuiltModels": [
+    {
+      "sourceAssetId": "PORT_IN_ReceiptAirlock",
+      "level": 0,
+      "bytes": 73716,
+      "sha256": "aaa7b007e5ae011ced0217929a73231425e1141bb47bc42e8b6ddbab95177276",
+      "byteIdentical": true
+    },
+    {
+      "sourceAssetId": "PORT_IN_ReceiptAirlock",
+      "level": 1,
+      "bytes": 46328,
+      "sha256": "9b6ea86b2c360abed4c2a8239773556ee5701372ce706c0d512fb7a9481f5d68",
+      "byteIdentical": true
+    },
+    {
+      "sourceAssetId": "PORT_IN_ReceiptAirlock",
+      "level": 2,
+      "bytes": 14096,
+      "sha256": "f72d1cf60cec1285f8ddab94fce40099d998ac66395aa1c556d08a8b8a7a06e5",
+      "byteIdentical": true
+    },
+    {
+      "sourceAssetId": "derived_GRAIN_02_restoration",
+      "level": 0,
+      "bytes": 1110544,
+      "sha256": "ddc9d0e24201abe234910a416968ea1f946adb70c66ce217b936dc9bc2da2cc2",
+      "byteIdentical": true
+    },
+    {
+      "sourceAssetId": "derived_GRAIN_02_restoration",
+      "level": 1,
+      "bytes": 395332,
+      "sha256": "45c54933f8ea914b7b55cad80e4ae56a2f4031c88ac7ae22337c3b171dbf2e8f",
+      "byteIdentical": true
+    },
+    {
+      "sourceAssetId": "derived_GRAIN_02_restoration",
+      "level": 2,
+      "bytes": 115480,
+      "sha256": "97d905d5c8f66c24214088d7c6058df4212c987141c66d2623a48f25379d25ea",
+      "byteIdentical": true
+    }
+  ],
+  "parentTransformProbe": {
+    "tested": "Nested translated/rotated parents, converted curve, retained child frame",
+    "maximumMatrixError": 9.5367431640625e-07,
+    "passed": true
+  },
+  "limitations": [
+    "No production visual approval or texture-codec qualification.",
+    "This recipe builds local geometry from source and preserves transforms during curve conversion; it is not a repair or qualification of arbitrary imported assembly normalization.",
+    "Blender source, all candidate GLBs, manifests and original master/proposal identities were not modified by this review."
+  ]
+}

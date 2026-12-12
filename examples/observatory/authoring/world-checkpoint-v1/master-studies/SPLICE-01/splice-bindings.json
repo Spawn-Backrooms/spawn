@@ -1,0 +1,230 @@
+{
+  "format": "spawn-native-surface-bindings/v1",
+  "source_name": "SPLICE-01-original-master.blend",
+  "source_sha256": "a9c3c69e8c4c24cf22ca903bc21ae68a527464a1e58382f995c5f00736e0a53b",
+  "images": {
+    "ash_timber_base": {
+      "sha256": "03192ee7f1fa60ee2b27fa2927509dc2fcbce58a5bd12e108c2b1136cf69a7f4",
+      "size_px": [
+        1536,
+        1536
+      ],
+      "colorspace": "sRGB"
+    },
+    "concrete_base": {
+      "sha256": "9f6396bf64fa6cd048e7056f665e5bfd6383480f01f6c46dab0b2d69c92221ac",
+      "size_px": [
+        1536,
+        1536
+      ],
+      "colorspace": "sRGB"
+    },
+    "concrete_normal": {
+      "sha256": "e5149f3ead33a21032ca779055ab131c7331e88d8cdc842b6ee838d4651f63ea",
+      "size_px": [
+        1536,
+        1536
+      ],
+      "colorspace": "Non-Color"
+    },
+    "concrete_rough": {
+      "sha256": "96de7e4123440a5a47d1f2af082584ebcef0ee4dd29eb4e7c684704921a3e414",
+      "size_px": [
+        1536,
+        1536
+      ],
+      "colorspace": "Non-Color"
+    },
+    "SPLICE-01 | 2.1 observed insert": {
+      "sha256": "1605ba50e216ec2d3158fe4f70b1779ecaf63f3aedb9ca04cad6ef2e2fd1c725",
+      "size_px": [
+        130,
+        66
+      ],
+      "colorspace": "sRGB"
+    },
+    "SPLICE-01 | 2.2 observed insert": {
+      "sha256": "ea2b647a7a4900e9acc3efa0061b326e17706e6df5811c747af43aef58349f15",
+      "size_px": [
+        77,
+        56
+      ],
+      "colorspace": "sRGB"
+    },
+    "splice-reference": {
+      "sha256": "2148c4ed08b07d3b2a4109ad2ded3ff12ae132eac7b9c616141fba68691042e4",
+      "size_px": [
+        1672,
+        941
+      ],
+      "colorspace": "sRGB"
+    }
+  },
+  "fonts": {},
+  "bindings": [
+    {
+      "owner_kind": "materials",
+      "owner": "INT_MAT_ReferenceStill_NonEmissive",
+      "image_node": "Image Texture",
+      "image": "splice-reference",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 000",
+          "targets": [
+            [
+              "Principled BSDF",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "MAT_AshTimber.001",
+      "image_node": "Image Texture",
+      "image": "ash_timber_base",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 001",
+          "targets": [
+            [
+              "Principled BSDF",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "MAT_Concrete_Natural.001",
+      "image_node": "Image Texture",
+      "image": "concrete_base",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 002",
+          "targets": [
+            [
+              "Principled BSDF",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "MAT_Concrete_Natural.001",
+      "image_node": "Image Texture.001",
+      "image": "concrete_rough",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 003",
+          "targets": [
+            [
+              "Separate Color",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "MAT_Concrete_Natural.001",
+      "image_node": "Image Texture.002",
+      "image": "concrete_normal",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 004",
+          "targets": [
+            [
+              "Normal Map",
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "SPLICE-01 | 2.1 observed insert",
+      "image_node": "Image Texture",
+      "image": "SPLICE-01 | 2.1 observed insert",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 005",
+          "targets": [
+            [
+              "Principled BSDF",
+              0
+            ],
+            [
+              "Principled BSDF",
+              27
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "SPLICE-01 | 2.2 observed insert",
+      "image_node": "Image Texture",
+      "image": "SPLICE-01 | 2.2 observed insert",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 006",
+          "targets": [
+            [
+              "Principled BSDF",
+              0
+            ],
+            [
+              "Principled BSDF",
+              27
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "font_bindings": [],
+  "saved_camera_backgrounds": [],
+  "original_image_graph_sha256": "91ee5c181a2b0f48102406b2406bf95a467f9eb1c3dce57d879020a7f2d6cf7a",
+  "geometry": {
+    "curve_paths_text_bodies_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "curve_data_count": 0,
+    "authored_lights_sha256": "739c516ffbcea8a589df70e9a6554fbe18fe5ba8eaf7f11d5ab34cb0a460f10c",
+    "light_count": 8,
+    "object_data_assignments_sha256": "d070a7451916c511cc5dc6d42b9ba2558f5d68807be97649becb7e03c53ea09c",
+    "mesh_count": 47,
+    "object_count": 68,
+    "scene_count": 2,
+    "vertices_on_unique_meshes": 516410,
+    "scene_names": [
+      "01 | Conserved original",
+      "02 | Original and removable continuity kit"
+    ],
+    "camera_names": [
+      "Camera | complete original exterior",
+      "Camera | original bay and continuity apparatus"
+    ],
+    "mesh_geometry_slots_sha256": "ec6dc96d6ffe6813baaf1e388ef2769989ff21d4c00ecbf92e20a6e3b26f230d",
+    "object_transforms_visibility_modifiers_sha256": "2ad9a6f5ac9005fafa4d219d9ffcdf02a0eca5558d101cdc339e1f356f323b23",
+    "cameras_sha256": "97b139003938852174a2083e8213c3e25fedd9a18b186656b30138b8ebaa293d",
+    "scene_occupancy_camera_world_sha256": "983b5dbdd09cb59bb2e7be5aec1b34d425fd1b540d52ba6bb157e8379302b95c",
+    "collection_tree_sha256": "26c766be5c08f41f0ee405be8791ad5833611be71b7d472c8070b14736e6b132"
+  },
+  "removed_text_block_count": 1,
+  "removed_external_append_provenance_ids": 34,
+  "offline_native_sha256": "9225ebc9a0d4158e65bbbe878babd0649341c4b8e55ba8f7b86715d0891fc3a2"
+}

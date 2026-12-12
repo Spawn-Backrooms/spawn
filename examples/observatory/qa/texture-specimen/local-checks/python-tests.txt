@@ -1,0 +1,19 @@
+test_canonical_green_and_nonemissive_copper (test_build.AuthoredPixelTests.test_canonical_green_and_nonemissive_copper) ... ok
+test_normal_maps_have_unit_xyz_and_positive_z (test_build.AuthoredPixelTests.test_normal_maps_have_unit_xyz_and_positive_z) ... ok
+test_packed_orm_channels_preserve_the_authored_meanings (test_build.AuthoredPixelTests.test_packed_orm_channels_preserve_the_authored_meanings) ... ok
+test_panel_alpha_thirds_and_green_emissive_marks (test_build.AuthoredPixelTests.test_panel_alpha_thirds_and_green_emissive_marks) ... ok
+test_png_metadata_and_pixels_are_lossless_and_role_specific (test_build.AuthoredPixelTests.test_png_metadata_and_pixels_are_lossless_and_role_specific) ... ok
+test_codec_binding_and_material_channels_are_explicit (test_build.ModelPreservationTests.test_codec_binding_and_material_channels_are_explicit) ... ok
+test_every_lod_preserves_bin_and_all_nonmaterial_source_structure (test_build.ModelPreservationTests.test_every_lod_preserves_bin_and_all_nonmaterial_source_structure) ... ok
+test_missing_uv_and_lettering_remain_factor_only_at_every_lod (test_build.ModelPreservationTests.test_missing_uv_and_lettering_remain_factor_only_at_every_lod) ... ok
+test_leaf_symlink_rejected_even_when_target_is_external (test_build.OutputProtectionTests.test_leaf_symlink_rejected_even_when_target_is_external) ... ok
+test_missing_parent_rejected_before_tools (test_build.OutputProtectionTests.test_missing_parent_rejected_before_tools) ... ok
+test_occupied_directory_and_file_are_preserved (test_build.OutputProtectionTests.test_occupied_directory_and_file_are_preserved) ... ok
+test_parent_symlink_cannot_redirect_output_into_repository (test_build.OutputProtectionTests.test_parent_symlink_cannot_redirect_output_into_repository) ... ok
+test_repository_descendants_and_ancestors_rejected_before_tools (test_build.OutputProtectionTests.test_repository_descendants_and_ancestors_rejected_before_tools) ... ok
+test_unreviewed_encoder_cannot_create_output (test_build.OutputProtectionTests.test_unreviewed_encoder_cannot_create_output) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 3.850s
+
+OK

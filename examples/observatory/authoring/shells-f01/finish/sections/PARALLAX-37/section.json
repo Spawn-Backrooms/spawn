@@ -1,0 +1,86 @@
+{
+  "room": "PARALLAX-37",
+  "site": "F01-05-04",
+  "campus": "Learning & reflection",
+  "proxy_sha256": "b8ed10ec4de367648eb8df00869c56850801b20234778d7fcbc4134bc16fc10a",
+  "survey_sha256": "73d9c7bd4e546b43c83d1a6ebbf4877019fe53f37a09109a95d9f59bcc12a300",
+  "placement_receipt_sha256": "747bcab6f016e18c02e0fdca9b49b7769f9db98e8f8f523a3c11bb8a0a7d703d",
+  "installed_scale_m_per_proxy_unit": 7.100310183377721,
+  "axis_basis": {
+    "axes_in_proxy_blender_world": [
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        -1.0,
+        -0.0,
+        -0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "projected_front_left_bottom_origin": [
+      -0.490509033203125,
+      -0.466827392578125,
+      0.0
+    ],
+    "order": [
+      "right",
+      "toward rear",
+      "up"
+    ]
+  },
+  "facade_axis": "+X",
+  "dimensions_m": {
+    "width": 6.9650991984403525,
+    "outer_depth": 6.630105315887192,
+    "height": 4.104000087682313
+  },
+  "plan_height_m": 2.216160047348449,
+  "longitudinal_station_m": 5.5720793587522826,
+  "longitudinal_station_fraction": 0.8,
+  "selected_clear_run": {
+    "start_m": 0.3813804604991519,
+    "end_m": 5.620975130992902,
+    "length_m": 5.239594670493751,
+    "sample_pitch_m": 0.08060914877682694,
+    "minimum_headroom_m": 1.3111158939043948
+  },
+  "projected_width_across_depth_m": {
+    "0": 0.0,
+    "0.05": 5.408266386814968,
+    "0.95": 5.7487163403424075,
+    "1": 0.0
+  },
+  "exterior_edges_on_selected_lane_m": [
+    0.01863929100343068,
+    6.547980341926412
+  ],
+  "triangle_count": 73677,
+  "cut_triangles": {
+    "plan": 1561,
+    "longitudinal": 897
+  },
+  "closed_contours": [
+    19,
+    5
+  ],
+  "geometry_method": "Transformed triangles of the evaluated Blender shell collection intersected at both stated planes. Coordinates transformed by measured survey axes and uniform installed scale. Display line simplification tolerance 1.4 mm.",
+  "measurement": "Maximum verified run among sampled lanes and heights. Values reference the envelope front plane. Widths at 5% and 95% include all projected exterior features, irrespective of plan cut height.",
+  "svg_stroke_order_sha256": [
+    "71bc79cccb1f0885031bf02f7db94f5d2a865a47e33b8d602debdf3b8c59891d",
+    "754006f1122d3714c63fa5043c10bbd366c917f2ea701c290231cbbf63027d70",
+    "9feb6bf5673190a47215ab4e176e47e6552e7762a0c9fa04acf3592ea740b137",
+    "be544a14da3fa5185e314a7986b665a03824bfc7200efbf1682bc0b3c813ebbf",
+    "8b7d598094cc12dfa555985dcd9003c5722ef746ada017e4c6ab40cd40d754e3",
+    "13392382956e1924d1c46fde7bca1a5fc7ef5a39f8ac704f7d4b9aff2a11c5c5",
+    "5e18a3f7f3fbd1616580da0e1554bf8b3c5d44e701c6fd0566f003b15a8c0685",
+    "8b7309c903322d68a24ae50bdc9bc517d7665c6e95820d9f201f68e76a8582cf"
+  ],
+  "svg_sha256": "bcba9af9d8c547996b72587f1aef396e76ec530fdc82f197e4db9a32bd061f75"
+}

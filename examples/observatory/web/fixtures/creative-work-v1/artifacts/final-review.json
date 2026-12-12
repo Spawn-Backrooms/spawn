@@ -1,0 +1,13 @@
+{
+  "mode": "fixture",
+  "decision_id": "creative:review:final",
+  "actor_id": "creative:human:commissioner",
+  "candidate": {
+    "artifact_id": "creative:teaser",
+    "revision": "1",
+    "sha256": "sha256:6c2e9452c4afc47e51e39c5da0563a91ad6d1b18c38abde580c366036b8ca736"
+  },
+  "decision": "accept",
+  "reason": "The selected range is within the approved footage and the restored frame remains traceable.",
+  "payment_status": "unsettled"
+}

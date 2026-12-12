@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 790" width="1200" height="790" role="img">
+<title>Acoustic | Service and material detail schematic</title>
+<rect width="1200" height="790" fill="#171f21"/>
+<path d="M48 113H1152M48 696H1152" stroke="#44514f" fill="none"/>
+<text x="48" y="47" fill="#4cffa9" font-family="monospace" font-size="13" letter-spacing="4">SPAWN OBSERVATORY · PROPOSED FAMILY / 07</text>
+<text x="48" y="87" fill="#eee7db" font-size="32" font-family="sans-serif">Acoustic / Service and material detail</text>
+<text x="1152" y="84" text-anchor="end" font-family="monospace" font-size="12" fill="#9ca8a3">SCHEMATIC · METRES · NOT FOR CONSTRUCTION</text>
+<polygon points="392.5,393.2 392.8,393.1 392.8,386.1 392.5,386.2" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 01</title></polygon>
+<polygon points="435.0,412.1 435.3,411.9 435.3,404.9 435.0,405.1" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 02</title></polygon>
+<polygon points="477.5,430.9 477.8,430.8 477.8,423.8 477.5,423.9" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 03</title></polygon>
+<polygon points="520.0,449.8 520.3,449.7 520.3,442.6 520.0,442.8" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 04</title></polygon>
+<polygon points="562.5,468.6 562.8,468.5 562.8,461.5 562.5,461.6" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 05</title></polygon>
+<polygon points="605.0,487.5 605.2,487.4 605.2,480.3 605.0,480.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 06</title></polygon>
+<polygon points="647.5,506.3 647.7,506.2 647.7,499.2 647.5,499.3" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 07</title></polygon>
+<polygon points="690.0,525.2 690.2,525.1 690.2,518.1 690.0,518.2" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 08</title></polygon>
+<polygon points="732.5,544.0 732.7,543.9 732.7,536.9 732.5,537.0" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 09</title></polygon>
+<polygon points="775.0,562.9 775.2,562.8 775.2,555.8 775.0,555.9" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 10</title></polygon>
+<polygon points="817.5,581.8 817.7,581.6 817.7,574.6 817.5,574.7" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 11</title></polygon>
+<polygon points="392.5,386.2 392.8,386.1 373.5,377.6 373.3,377.7" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 01</title></polygon>
+<polygon points="435.0,405.1 435.3,404.9 416.0,396.4 415.8,396.5" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 02</title></polygon>
+<polygon points="477.5,423.9 477.8,423.8 458.5,415.3 458.3,415.4" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 03</title></polygon>
+<polygon points="520.0,442.8 520.3,442.6 501.0,434.1 500.7,434.2" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 04</title></polygon>
+<polygon points="562.5,461.6 562.8,461.5 543.5,453.0 543.2,453.1" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 05</title></polygon>
+<polygon points="605.0,480.5 605.2,480.3 586.0,471.8 585.7,472.0" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 06</title></polygon>
+<polygon points="647.5,499.3 647.7,499.2 628.5,490.7 628.2,490.8" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 07</title></polygon>
+<polygon points="690.0,518.2 690.2,518.1 671.0,509.5 670.7,509.7" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 08</title></polygon>
+<polygon points="732.5,537.0 732.7,536.9 713.5,528.4 713.2,528.5" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 09</title></polygon>
+<polygon points="775.0,555.9 775.2,555.8 756.0,547.2 755.7,547.4" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 10</title></polygon>
+<polygon points="817.5,574.7 817.7,574.6 798.5,566.1 798.2,566.2" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 11</title></polygon>
+<polygon points="839.9,660.5 853.8,654.3 853.8,372.4 839.9,378.6" fill="#878279" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Rear concrete spine</title></polygon>
+<polygon points="350.8,443.6 839.9,660.5 839.9,378.6 350.8,161.7" fill="#958f86" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Rear concrete spine</title></polygon>
+<polygon points="367.1,387.4 378.6,392.5 378.6,385.5 367.1,380.4" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 01</title></polygon>
+<polygon points="367.1,380.4 378.6,385.5 382.0,381.6 373.3,377.7" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 01</title></polygon>
+<polygon points="364.6,447.5 381.1,428.4 381.1,210.8 364.6,229.9" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 01</title></polygon>
+<polygon points="386.4,395.9 392.5,393.2 392.5,386.2 386.4,388.9" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 01</title></polygon>
+<polygon points="428.9,414.8 435.0,412.1 435.0,405.1 428.9,407.8" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 02</title></polygon>
+<polygon points="378.6,392.5 386.4,395.9 386.4,388.9 378.6,385.5" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 01</title></polygon>
+<polygon points="409.6,406.3 428.9,414.8 428.9,407.8 409.6,399.3" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 02</title></polygon>
+<polygon points="421.9,457.3 431.2,455.7 431.2,409.8 421.9,411.3" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 02</title></polygon>
+<polygon points="378.6,385.5 386.4,388.9 392.5,386.2 382.0,381.6" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 01</title></polygon>
+<polygon points="409.6,399.3 428.9,407.8 435.0,405.1 415.8,396.5" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 02</title></polygon>
+<polygon points="466.1,418.9 458.3,415.4 454.8,416.9" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 03</title></polygon>
+<polygon points="431.2,409.8 431.2,238.0 421.9,239.6 421.9,411.3" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 02</title></polygon>
+<polygon points="346.2,444.4 364.6,447.5 364.6,229.9 346.2,226.7" fill="#474b46" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 01</title></polygon>
+<polygon points="388.2,463.0 421.9,457.3 421.9,239.6 388.2,245.3" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 02</title></polygon>
+<polygon points="452.1,425.1 463.6,430.2 463.6,423.2 452.1,418.1" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 03</title></polygon>
+<polygon points="452.1,418.1 463.6,423.2 467.0,419.3 466.1,418.9 454.8,416.9" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 03</title></polygon>
+<polygon points="449.6,485.2 466.1,466.1 466.1,248.5 449.6,267.6" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 03</title></polygon>
+<polygon points="471.3,433.6 477.5,430.9 477.5,423.9 471.3,426.6" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 03</title></polygon>
+<polygon points="513.8,452.5 520.0,449.8 520.0,442.8 513.8,445.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 04</title></polygon>
+<polygon points="463.6,430.2 471.3,433.6 471.3,426.6 463.6,423.2" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 03</title></polygon>
+<polygon points="494.6,444.0 513.8,452.5 513.8,445.5 494.6,437.0" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 04</title></polygon>
+<polygon points="506.9,495.0 516.2,493.4 516.2,447.5 506.9,449.0" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 04</title></polygon>
+<polygon points="463.6,423.2 471.3,426.6 477.5,423.9 467.0,419.3" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 03</title></polygon>
+<polygon points="494.6,437.0 513.8,445.5 520.0,442.8 500.7,434.2" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 04</title></polygon>
+<polygon points="551.1,456.6 543.2,453.1 539.8,454.7" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 05</title></polygon>
+<polygon points="516.2,447.5 516.2,275.7 506.9,277.3 506.9,449.0" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 04</title></polygon>
+<polygon points="431.2,482.1 449.6,485.2 449.6,267.6 431.2,264.4" fill="#474b46" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 03</title></polygon>
+<polygon points="473.2,500.7 506.9,495.0 506.9,277.3 473.2,283.1" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 04</title></polygon>
+<polygon points="537.1,462.8 548.6,467.9 548.6,460.9 537.1,455.8" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 05</title></polygon>
+<polygon points="537.1,455.8 548.6,460.9 551.9,457.0 551.1,456.6 539.8,454.7" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 05</title></polygon>
+<polygon points="534.6,522.9 551.1,503.8 551.1,286.2 534.6,305.3" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 05</title></polygon>
+<polygon points="556.3,471.3 562.5,468.6 562.5,461.6 556.3,464.3" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 05</title></polygon>
+<polygon points="598.8,490.2 605.0,487.5 605.0,480.5 598.8,483.2" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 06</title></polygon>
+<polygon points="548.6,467.9 556.3,471.3 556.3,464.3 548.6,460.9" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 05</title></polygon>
+<polygon points="579.6,481.7 598.8,490.2 598.8,483.2 579.6,474.7" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 06</title></polygon>
+<polygon points="591.9,532.7 601.2,531.1 601.2,485.2 591.9,486.8" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 06</title></polygon>
+<polygon points="548.6,460.9 556.3,464.3 562.5,461.6 551.9,457.0" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 05</title></polygon>
+<polygon points="579.6,474.7 598.8,483.2 605.0,480.5 585.7,472.0" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 06</title></polygon>
+<polygon points="636.1,494.3 628.2,490.8 624.8,492.4" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 07</title></polygon>
+<polygon points="601.2,485.2 601.2,313.4 591.9,315.0 591.9,486.8" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 06</title></polygon>
+<polygon points="516.2,519.8 534.6,522.9 534.6,305.3 516.2,302.1" fill="#474b46" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 05</title></polygon>
+<polygon points="558.2,538.4 591.9,532.7 591.9,315.0 558.2,320.8" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 06</title></polygon>
+<polygon points="622.1,500.5 633.6,505.6 633.6,498.6 622.1,493.5" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 07</title></polygon>
+<polygon points="622.1,493.5 633.6,498.6 636.9,494.7 636.1,494.3 624.8,492.4" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 07</title></polygon>
+<polygon points="619.6,560.6 636.1,541.5 636.1,323.9 619.6,343.0" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 07</title></polygon>
+<polygon points="641.3,509.1 647.5,506.3 647.5,499.3 641.3,502.0" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 07</title></polygon>
+<polygon points="683.8,527.9 690.0,525.2 690.0,518.2 683.8,520.9" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 08</title></polygon>
+<polygon points="633.6,505.6 641.3,509.1 641.3,502.0 633.6,498.6" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 07</title></polygon>
+<polygon points="664.6,519.4 683.8,527.9 683.8,520.9 664.6,512.4" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 08</title></polygon>
+<polygon points="676.9,570.4 686.2,568.8 686.2,522.9 676.9,524.5" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 08</title></polygon>
+<polygon points="633.6,498.6 641.3,502.0 647.5,499.3 636.9,494.7" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 07</title></polygon>
+<polygon points="664.6,512.4 683.8,520.9 690.0,518.2 670.7,509.7" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 08</title></polygon>
+<polygon points="721.1,532.0 713.2,528.5 709.8,530.1" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 09</title></polygon>
+<polygon points="686.2,522.9 686.2,351.1 676.9,352.7 676.9,524.5" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 08</title></polygon>
+<polygon points="601.2,557.5 619.6,560.6 619.6,343.0 601.2,339.8" fill="#474b46" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 07</title></polygon>
+<polygon points="643.2,576.1 676.9,570.4 676.9,352.7 643.2,358.5" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 08</title></polygon>
+<polygon points="707.1,538.2 718.6,543.3 718.6,536.3 707.1,531.2" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 09</title></polygon>
+<polygon points="707.1,531.2 718.6,536.3 721.9,532.4 721.1,532.0 709.8,530.1" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 09</title></polygon>
+<polygon points="704.6,598.3 721.1,579.3 721.1,361.6 704.6,380.7" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 09</title></polygon>
+<polygon points="726.3,546.8 732.5,544.0 732.5,537.0 726.3,539.7" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 09</title></polygon>
+<polygon points="768.8,565.6 775.0,562.9 775.0,555.9 768.8,558.6" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 10</title></polygon>
+<polygon points="718.6,543.3 726.3,546.8 726.3,539.7 718.6,536.3" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 09</title></polygon>
+<polygon points="749.6,557.1 768.8,565.6 768.8,558.6 749.6,550.1" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 10</title></polygon>
+<polygon points="761.9,608.1 771.2,606.5 771.2,560.6 761.9,562.2" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 10</title></polygon>
+<polygon points="718.6,536.3 726.3,539.7 732.5,537.0 721.9,532.4" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 09</title></polygon>
+<polygon points="749.6,550.1 768.8,558.6 775.0,555.9 755.7,547.4" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 10</title></polygon>
+<polygon points="806.1,569.7 798.2,566.2 794.8,567.8" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 11</title></polygon>
+<polygon points="771.2,560.6 771.2,388.8 761.9,390.4 761.9,562.2" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 10</title></polygon>
+<polygon points="686.2,595.2 704.6,598.3 704.6,380.7 686.2,377.5" fill="#474b46" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 09</title></polygon>
+<polygon points="728.2,613.8 761.9,608.1 761.9,390.4 728.2,396.2" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 10</title></polygon>
+<polygon points="792.1,575.9 803.5,581.0 803.5,574.0 792.1,568.9" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 11</title></polygon>
+<polygon points="792.1,568.9 803.5,574.0 806.9,570.1 806.1,569.7 794.8,567.8" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 11</title></polygon>
+<polygon points="789.6,636.1 806.1,617.0 806.1,399.3 789.6,418.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 11</title></polygon>
+<polygon points="811.3,584.5 817.5,581.8 817.5,574.7 811.3,577.5" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 11</title></polygon>
+<polygon points="803.5,581.0 811.3,584.5 811.3,577.5 803.5,574.0" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 11</title></polygon>
+<polygon points="803.5,574.0 811.3,577.5 817.5,574.7 806.9,570.1" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Fin carrier 11</title></polygon>
+<polygon points="771.1,632.9 789.6,636.1 789.6,418.4 771.1,415.2" fill="#474b46" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 11</title></polygon>
+<polygon points="721.1,605.7 728.2,613.8 728.2,396.2 721.1,388.0" fill="#4b504a" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 10</title></polygon>
+<polygon points="636.1,567.9 643.2,576.1 643.2,358.5 636.1,350.3" fill="#4b504a" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 08</title></polygon>
+<polygon points="551.1,530.2 558.2,538.4 558.2,320.8 551.1,312.6" fill="#4b504a" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 06</title></polygon>
+<polygon points="466.1,492.5 473.2,500.7 473.2,283.1 466.1,274.9" fill="#4b504a" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 04</title></polygon>
+<polygon points="381.1,454.8 388.2,463.0 388.2,245.3 381.1,237.2" fill="#4b504a" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 02</title></polygon>
+<polygon points="346.2,226.7 364.6,229.9 381.1,210.8 362.7,207.6" fill="#525751" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 01</title></polygon>
+<polygon points="381.1,237.2 388.2,245.3 431.2,238.0 424.1,229.8" fill="#525751" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 02</title></polygon>
+<polygon points="431.2,264.4 449.6,267.6 466.1,248.5 447.7,245.3" fill="#525751" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 03</title></polygon>
+<polygon points="466.1,274.9 473.2,283.1 516.2,275.7 509.1,267.5" fill="#525751" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 04</title></polygon>
+<polygon points="516.2,302.1 534.6,305.3 551.1,286.2 532.7,283.0" fill="#525751" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 05</title></polygon>
+<polygon points="551.1,312.6 558.2,320.8 601.2,313.4 594.1,305.2" fill="#525751" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 06</title></polygon>
+<polygon points="601.2,339.8 619.6,343.0 636.1,323.9 617.7,320.7" fill="#525751" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 07</title></polygon>
+<polygon points="636.1,350.3 643.2,358.5 686.2,351.1 679.1,342.9" fill="#525751" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 08</title></polygon>
+<polygon points="686.2,377.5 704.6,380.7 721.1,361.6 702.7,358.4" fill="#525751" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 09</title></polygon>
+<polygon points="721.1,388.0 728.2,396.2 771.2,388.8 764.1,380.7" fill="#525751" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 10</title></polygon>
+<polygon points="771.1,415.2 789.6,418.4 806.1,399.3 787.7,396.1" fill="#525751" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Absorber fin 11</title></polygon>
+<polygon points="350.8,161.7 839.9,378.6 853.8,372.4 364.8,155.5" fill="#a6a095" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Rear concrete spine</title></polygon>
+<text x="48" y="726" fill="#e3dfd1" font-size="16" font-family="sans-serif">Replaceable felt absorber fins, indexed copper carriers and warm neutral concrete spine.</text>
+<text x="48" y="756" fill="#9ca8a3" font-size="12" font-family="monospace">8.4 m W · 5.2 m H · 6.8 m D  /  X width · Z height · −Y front  /  neutral concrete · nonemissive copper · #4CFFA9</text>
+</svg>

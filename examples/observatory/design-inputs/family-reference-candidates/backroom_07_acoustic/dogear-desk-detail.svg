@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 790" width="1200" height="790" role="img">
+<title>Acoustic | DOGEAR desk detail schematic</title>
+<rect width="1200" height="790" fill="#171f21"/>
+<path d="M48 113H1152M48 696H1152" stroke="#44514f" fill="none"/>
+<text x="48" y="47" fill="#4cffa9" font-family="monospace" font-size="13" letter-spacing="4">SPAWN OBSERVATORY · PROPOSED FAMILY / 07</text>
+<text x="48" y="87" fill="#eee7db" font-size="32" font-family="sans-serif">Acoustic / DOGEAR desk detail</text>
+<text x="1152" y="84" text-anchor="end" font-family="monospace" font-size="12" fill="#9ca8a3">SCHEMATIC · METRES · NOT FOR CONSTRUCTION</text>
+<polygon points="299.0,443.5 347.6,451.1 347.6,425.2 299.0,417.7" fill="#958f86" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk support spine</title></polygon>
+<polygon points="299.0,417.7 347.6,425.2 355.7,411.2 307.1,403.7" fill="#a6a095" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk support spine</title></polygon>
+<polygon points="343.6,439.1 351.7,425.1 351.7,306.1 343.6,320.0" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk suspended trunnion L</title></polygon>
+<polygon points="347.6,451.1 848.6,528.7 848.6,502.9 347.6,425.2" fill="#958f86" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk support spine</title></polygon>
+<polygon points="347.6,425.2 848.6,502.9 856.7,488.9 355.7,411.2" fill="#a6a095" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk support spine</title></polygon>
+<polygon points="755.5,278.4 755.6,278.1 755.6,271.4 755.5,271.7" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="755.5,271.7 755.6,271.4 713.2,264.8 713.0,265.1" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="770.0,375.6 797.2,328.7 797.2,219.2 770.0,266.0" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="834.6,290.6 834.8,290.4 834.8,283.7 834.6,283.9" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="834.6,283.9 834.8,283.7 792.3,277.1 792.2,277.3" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="849.1,387.9 876.3,341.0 876.3,231.4 849.1,278.3" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="908.5,295.4 908.7,295.1 871.4,289.4 871.3,289.6" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="698.6,364.5 770.0,375.6 770.0,266.0 698.6,255.0" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="777.7,376.8 849.1,387.9 849.1,278.3 777.7,267.2" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="856.8,389.1 908.5,397.1 908.5,287.5 856.8,279.5" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="753.6,281.6 755.5,278.4 755.5,271.7 753.6,274.9" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="832.7,293.9 834.6,290.6 834.6,283.9 832.7,287.2" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="711.2,275.0 753.6,281.6 753.6,274.9 711.2,268.3" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="790.3,287.3 832.7,293.9 832.7,287.2 790.3,280.6" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="869.4,299.6 906.7,305.3 906.7,298.6 869.4,292.8" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="711.2,268.3 753.6,274.9 755.5,271.7 713.0,265.1" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="790.3,280.6 832.7,287.2 834.6,283.9 792.2,277.3" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="869.4,292.8 906.7,298.6 908.5,295.4 871.3,289.6" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="844.6,516.7 852.7,502.8 852.7,383.7 844.6,397.7" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk suspended trunnion R</title></polygon>
+<polygon points="848.6,528.7 868.3,531.8 868.3,505.9 848.6,502.9" fill="#958f86" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk support spine</title></polygon>
+<polygon points="848.6,502.9 868.3,505.9 876.4,491.9 856.7,488.9" fill="#a6a095" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk support spine</title></polygon>
+<polygon points="913.8,302.9 913.9,302.7 913.9,295.9 913.8,296.2" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="913.8,296.2 913.9,295.9 908.7,295.1 908.5,295.4" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="908.5,397.1 928.2,400.1 928.2,290.6 908.5,287.5" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="911.9,306.1 913.8,302.9 913.8,296.2 911.9,299.4" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="906.7,305.3 911.9,306.1 911.9,299.4 906.7,298.6" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="906.7,298.6 911.9,299.4 913.8,296.2 908.5,295.4" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory copper pull</title></polygon>
+<polygon points="314.6,434.6 343.6,439.1 343.6,320.0 314.6,315.6" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk suspended trunnion L</title></polygon>
+<polygon points="815.6,512.2 844.6,516.7 844.6,397.7 815.6,393.2" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk suspended trunnion R</title></polygon>
+<polygon points="314.6,315.6 343.6,320.0 351.7,306.1 322.7,301.6" fill="#323a3a" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk suspended trunnion L</title></polygon>
+<polygon points="815.6,393.2 844.6,397.7 852.7,383.7 823.7,379.3" fill="#323a3a" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk suspended trunnion R</title></polygon>
+<polygon points="797.2,219.2 797.2,204.5 770.0,251.4 770.0,266.0" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="876.3,231.4 876.3,216.8 849.1,263.6 849.1,278.3" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="770.0,266.0 770.0,251.4 698.6,240.3 698.6,255.0" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="849.1,278.3 849.1,263.6 777.7,252.6 777.7,267.2" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="902.6,271.9 856.8,264.8 856.8,279.5 902.6,286.6" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="792.5,461.9 796.8,454.4 796.8,454.2 792.5,461.6" fill="#34312d" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk tactile rail</title></polygon>
+<polygon points="928.2,290.6 928.2,275.9 902.6,271.9 902.6,286.6" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="274.4,381.6 792.5,461.9 792.5,461.6 274.4,381.3" fill="#3a3631" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk tactile rail</title></polygon>
+<polygon points="813.9,493.5 876.4,385.9 876.4,365.1 813.9,472.8" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk deck</title></polygon>
+<polygon points="868.3,531.8 876.4,517.8 876.4,491.9 868.3,505.9" fill="#878279" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk support spine</title></polygon>
+<polygon points="928.2,400.1 955.4,353.3 955.4,229.0 928.2,275.9" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="838.7,491.3 902.4,381.7 902.4,367.0 838.7,476.7" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="244.6,405.3 813.9,493.5 813.9,472.8 244.6,384.6" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk deck</title></polygon>
+<polygon points="835.2,497.3 838.7,491.3 838.7,476.7 835.2,482.7" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="818.4,494.7 835.2,497.3 835.2,482.7 818.4,480.1" fill="#4a4e49" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="500.6,660.5 508.1,647.5 508.1,599.2 500.6,612.2" fill="#885e48" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Seat pedestal</title></polygon>
+<polygon points="475.5,656.6 500.6,660.5 500.6,612.2 475.5,608.3" fill="#966850" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Seat pedestal</title></polygon>
+<polygon points="475.5,608.3 500.6,612.2 508.1,599.2 483.0,595.3" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Seat pedestal</title></polygon>
+<polygon points="528.1,645.0 555.9,597.1 555.9,581.6 528.1,629.4" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Seat bench</title></polygon>
+<polygon points="427.7,629.4 528.1,645.0 528.1,629.4 427.7,613.9" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Seat bench</title></polygon>
+<polygon points="427.7,613.9 528.1,629.4 555.9,581.6 455.5,566.0" fill="#323a3a" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Seat bench</title></polygon>
+<polygon points="244.6,384.6 813.9,472.8 876.4,365.1 307.1,276.9" fill="#a87459" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk deck</title></polygon>
+<polygon points="797.2,204.5 797.2,166.6 770.0,213.4 770.0,251.4" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="876.3,216.8 876.3,178.8 849.1,225.7 849.1,263.6" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="770.0,251.4 770.0,213.4 698.6,202.4 698.6,240.3" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="849.1,263.6 849.1,225.7 777.7,214.6 777.7,252.6" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="911.1,235.3 856.8,226.9 856.8,264.8 911.1,273.3" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="698.6,202.4 770.0,213.4 797.2,166.6 725.8,155.5" fill="#323a3a" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="777.7,214.6 849.1,225.7 876.3,178.8 804.9,167.8" fill="#323a3a" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="856.8,226.9 911.1,235.3 938.4,188.4 884.0,180.0" fill="#323a3a" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="849.9,377.8 854.8,369.4 854.8,240.0 849.9,248.5" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk screen upright</title></polygon>
+<polygon points="955.4,229.0 955.4,191.1 928.2,238.0 928.2,275.9" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="928.2,275.9 928.2,238.0 911.1,235.3 911.1,273.3" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="911.1,235.3 928.2,238.0 955.4,191.1 938.4,188.4" fill="#323a3a" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>Memory evidence compartment</title></polygon>
+<polygon points="902.4,367.0 902.4,236.8 891.8,255.0 891.8,385.2" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="314.8,294.9 849.9,377.8 849.9,248.5 314.8,165.5" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk screen upright</title></polygon>
+<polygon points="776.2,458.9 805.5,426.1 805.5,420.9 776.2,453.7" fill="#bab2a4" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR author rationale folio</title></polygon>
+<polygon points="796.8,454.2 796.8,448.7 792.5,456.2 792.5,461.6" fill="#34312d" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk tactile rail</title></polygon>
+<polygon points="842.9,469.4 891.8,385.2 891.8,379.8 842.9,464.0" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="792.5,461.6 792.5,456.2 274.4,375.9 274.4,381.3" fill="#3a3631" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk tactile rail</title></polygon>
+<polygon points="757.5,480.0 776.2,458.9 776.2,453.7 757.5,474.8" fill="#bab2a4" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR author rationale folio</title></polygon>
+<polygon points="835.2,477.2 835.2,482.7 842.9,469.4 842.9,464.0" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="835.2,482.7 835.2,477.2 818.4,474.6 818.4,480.1" fill="#4a4e49" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="636.6,451.3 757.5,480.0 757.5,474.8 636.6,446.0" fill="#cfc6b7" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR author rationale folio</title></polygon>
+<polygon points="274.4,375.9 792.5,456.2 796.8,448.7 278.7,368.4" fill="#413d37" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk tactile rail</title></polygon>
+<polygon points="486.6,290.0 486.7,289.8 486.7,286.7 486.6,286.9" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="486.6,286.9 486.7,286.7 388.3,271.5 388.2,271.7" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="466.3,275.7 466.5,275.5 466.5,272.4 466.3,272.6" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="466.3,272.6 466.5,272.4 387.3,260.1 387.2,260.3" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="486.6,267.6 486.7,267.4 486.7,264.3 486.6,264.5" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="486.6,264.5 486.7,264.3 388.3,249.0 388.2,249.2" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="466.3,253.2 466.5,253.0 466.5,249.9 466.3,250.1" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="466.3,250.1 466.5,249.9 387.3,237.7 387.2,237.9" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="509.2,306.6 511.2,303.1 511.2,229.0 509.2,232.4" fill="#bab2a4" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript folio 1</title></polygon>
+<polygon points="646.8,314.8 646.9,314.6 646.9,311.5 646.8,311.7" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="646.8,311.7 646.9,311.5 548.5,296.3 548.4,296.5" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="626.5,300.5 626.6,300.3 626.6,297.2 626.5,297.4" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="626.5,297.4 626.6,297.2 547.5,284.9 547.4,285.1" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="646.8,292.4 646.9,292.2 646.9,289.1 646.8,289.3" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="646.8,289.3 646.9,289.1 548.5,273.9 548.4,274.1" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="626.5,278.1 626.6,277.9 626.6,274.8 626.5,275.0" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="626.5,275.0 626.6,274.8 547.5,262.5 547.4,262.7" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="669.4,331.5 671.4,328.0 671.4,253.8 669.4,257.3" fill="#bab2a4" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript folio 2</title></polygon>
+<polygon points="365.6,284.4 509.2,306.6 509.2,232.4 365.6,210.2" fill="#cdc5b5" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript folio 1</title></polygon>
+<polygon points="525.8,309.2 669.4,331.5 669.4,257.3 525.8,235.0" fill="#cdc5b5" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript folio 2</title></polygon>
+<polygon points="486.1,290.8 486.6,290.0 486.6,286.9 486.1,287.7" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="646.3,315.6 646.8,314.8 646.8,311.7 646.3,312.5" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="486.1,287.7 486.6,286.9 388.2,271.7 387.7,272.5" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="646.3,312.5 646.8,311.7 548.4,296.5 547.9,297.3" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="465.9,276.5 466.3,275.7 466.3,272.6 465.9,273.4" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="626.1,301.3 626.5,300.5 626.5,297.4 626.1,298.2" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="465.9,273.4 466.3,272.6 387.2,260.3 386.7,261.1" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="626.1,298.2 626.5,297.4 547.4,285.1 546.9,285.9" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="486.1,268.4 486.6,267.6 486.6,264.5 486.1,265.3" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="646.3,293.2 646.8,292.4 646.8,289.3 646.3,290.1" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="486.1,265.3 486.6,264.5 388.2,249.2 387.7,250.0" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="646.3,290.1 646.8,289.3 548.4,274.1 547.9,274.9" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="465.9,254.0 466.3,253.2 466.3,250.1 465.9,250.9" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="626.1,278.9 626.5,278.1 626.5,275.0 626.1,275.8" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="465.9,250.9 466.3,250.1 387.2,237.9 386.7,238.7" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="626.1,275.8 626.5,275.0 547.4,262.7 546.9,263.5" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="365.6,210.2 509.2,232.4 511.2,229.0 367.6,206.7" fill="#e5dbca" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript folio 1</title></polygon>
+<polygon points="525.8,235.0 669.4,257.3 671.4,253.8 527.8,231.5" fill="#e5dbca" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript folio 2</title></polygon>
+<polygon points="826.8,273.0 829.1,269.0 829.1,245.7 826.8,249.8" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR protected-line rail</title></polygon>
+<polygon points="891.8,255.0 889.2,259.4 889.2,384.2 891.8,379.8" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="332.7,196.5 826.8,273.0 826.8,249.8 332.7,173.2" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR protected-line rail</title></polygon>
+<polygon points="485.7,291.5 486.1,290.8 486.1,287.7 485.7,288.4" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="645.9,316.3 646.3,315.6 646.3,312.5 645.9,313.2" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="888.8,384.9 889.2,384.2 889.2,350.2 888.8,350.9" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="387.3,276.3 485.7,291.5 485.7,288.4 387.3,273.1" fill="#212729" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="547.5,301.1 645.9,316.3 645.9,313.2 547.5,298.0" fill="#212729" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="765.6,431.7 766.9,430.2 766.9,429.6 765.6,431.2" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="686.9,413.0 765.6,431.7 765.6,431.2 686.9,412.5" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="760.5,440.4 761.9,438.8 761.9,438.3 760.5,439.8" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="681.8,421.6 760.5,440.4 760.5,439.8 681.8,421.1" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="755.5,449.0 756.9,447.5 756.9,447.0 755.5,448.5" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="676.8,430.3 755.5,449.0 755.5,448.5 676.8,429.8" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="750.5,457.7 751.8,456.2 751.8,455.7 750.5,457.2" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="671.8,439.0 750.5,457.7 750.5,457.2 671.8,438.5" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="805.5,420.9 805.5,418.5 757.5,472.4 757.5,474.8" fill="#bab2a4" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR author rationale folio</title></polygon>
+<polygon points="835.2,474.9 835.2,477.2 888.8,384.9 888.8,382.6" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="835.2,477.2 835.2,474.9 818.4,472.3 818.4,474.6" fill="#4a4e49" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="757.5,474.8 757.5,472.4 636.6,443.7 636.6,446.0" fill="#cfc6b7" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR author rationale folio</title></polygon>
+<polygon points="636.6,443.7 757.5,472.4 805.5,418.5 684.6,389.8" fill="#e5dbca" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR author rationale folio</title></polygon>
+<polygon points="766.9,429.6 766.9,428.1 765.6,429.6 765.6,431.2" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="765.6,431.2 765.6,429.6 686.9,410.9 686.9,412.5" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="761.9,438.3 761.9,436.8 760.5,438.3 760.5,439.8" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="760.5,439.8 760.5,438.3 681.8,419.6 681.8,421.1" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="756.9,447.0 756.9,445.4 755.5,447.0 755.5,448.5" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="755.5,448.5 755.5,447.0 676.8,428.3 676.8,429.8" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="751.8,455.7 751.8,454.1 750.5,455.6 750.5,457.2" fill="#292f2f" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="835.2,473.3 835.2,474.9 888.8,382.6 888.8,381.1" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="835.2,474.9 835.2,473.3 818.4,470.7 818.4,472.3" fill="#4a4e49" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="750.5,457.2 750.5,455.6 671.8,436.9 671.8,438.5" fill="#2d3434" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="671.8,436.9 750.5,455.6 751.8,454.1 673.1,435.4" fill="#323a3a" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="676.8,428.3 755.5,447.0 756.9,445.4 678.1,426.7" fill="#323a3a" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="681.8,419.6 760.5,438.3 761.9,436.8 683.2,418.1" fill="#323a3a" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="686.9,410.9 765.6,429.6 766.9,428.1 688.2,409.4" fill="#323a3a" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR rationale ruled line</title></polygon>
+<polygon points="835.2,443.2 835.2,473.3 888.8,381.1 888.8,350.9" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="835.2,473.3 835.2,443.2 818.4,440.6 818.4,470.7" fill="#4a4e49" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="387.3,273.1 485.7,288.4 486.1,287.7 387.7,272.5" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="547.5,298.0 645.9,313.2 646.3,312.5 547.9,297.3" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="465.5,277.2 465.9,276.5 465.9,273.4 465.5,274.0" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="625.6,302.0 626.1,301.3 626.1,298.2 625.6,298.9" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="888.8,350.9 889.2,350.2 889.2,339.0 888.8,339.7" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="386.3,264.9 465.5,277.2 465.5,274.0 386.3,261.8" fill="#212729" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="546.5,289.7 625.6,302.0 625.6,298.9 546.5,286.6" fill="#212729" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="835.2,431.9 835.2,443.2 888.8,350.9 888.8,339.7" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="835.2,443.2 835.2,431.9 818.4,429.3 818.4,440.6" fill="#4a4e49" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="386.3,261.8 465.5,274.0 465.9,273.4 386.7,261.1" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="546.5,286.6 625.6,298.9 626.1,298.2 546.9,285.9" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="485.7,269.1 486.1,268.4 486.1,265.3 485.7,266.0" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="645.9,293.9 646.3,293.2 646.3,290.1 645.9,290.8" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="888.8,339.7 889.2,339.0 889.2,327.8 888.8,328.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="387.3,253.8 485.7,269.1 485.7,266.0 387.3,250.7" fill="#212729" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="547.5,278.7 645.9,293.9 645.9,290.8 547.5,275.5" fill="#212729" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="835.2,420.7 835.2,431.9 888.8,339.7 888.8,328.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="835.2,431.9 835.2,420.7 818.4,418.1 818.4,429.3" fill="#4a4e49" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="387.3,250.7 485.7,266.0 486.1,265.3 387.7,250.0" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="547.5,275.5 645.9,290.8 646.3,290.1 547.9,274.9" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="465.5,254.7 465.9,254.0 465.9,250.9 465.5,251.6" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="625.6,279.6 626.1,278.9 626.1,275.8 625.6,276.5" fill="#1e2325" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="888.8,328.4 889.2,327.8 889.2,316.5 888.8,317.2" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="386.3,242.5 465.5,254.7 465.5,251.6 386.3,239.4" fill="#212729" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="546.5,267.3 625.6,279.6 625.6,276.5 546.5,264.2" fill="#212729" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="835.2,409.5 835.2,420.7 888.8,328.4 888.8,317.2" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="835.2,420.7 835.2,409.5 818.4,406.9 818.4,418.1" fill="#4a4e49" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="386.3,239.4 465.5,251.6 465.9,250.9 386.7,238.7" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="546.5,264.2 625.6,276.5 626.1,275.8 546.9,263.5" fill="#242b2e" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR manuscript line</title></polygon>
+<polygon points="889.2,259.4 835.2,352.4 835.2,409.5 889.2,316.5" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="835.2,409.5 835.2,352.4 818.4,349.8 818.4,406.9" fill="#4a4e49" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="314.8,165.5 849.9,248.5 854.8,240.0 319.7,157.0" fill="#323a3a" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR editorial desk screen upright</title></polygon>
+<polygon points="829.1,245.7 829.1,241.4 826.8,245.4 826.8,249.8" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR protected-line rail</title></polygon>
+<polygon points="902.4,236.8 902.4,232.4 889.2,255.1 889.2,259.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="826.8,249.8 826.8,245.4 332.7,168.9 332.7,173.2" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR protected-line rail</title></polygon>
+<polygon points="889.2,255.1 835.2,348.1 835.2,352.4 889.2,259.4" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="835.2,352.4 835.2,348.1 818.4,345.5 818.4,349.8" fill="#4a4e49" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="332.7,168.9 826.8,245.4 829.1,241.4 335.1,164.8" fill="#4cffa9" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR protected-line rail</title></polygon>
+<polygon points="902.4,232.4 902.4,176.4 835.2,292.0 835.2,348.1" fill="#434742" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="835.2,348.1 835.2,292.0 818.4,289.4 818.4,345.5" fill="#4a4e49" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<polygon points="818.4,289.4 835.2,292.0 902.4,176.4 885.6,173.8" fill="#525751" stroke="#242b2a" stroke-width=".55" stroke-linejoin="round"><title>DOGEAR privacy wing</title></polygon>
+<text x="48" y="726" fill="#e3dfd1" font-size="16" font-family="sans-serif">Protected-line rail, paired manuscript folios and screened author-rationale record.</text>
+<text x="48" y="756" fill="#9ca8a3" font-size="12" font-family="monospace">8.4 m W · 5.2 m H · 6.8 m D  /  X width · Z height · −Y front  /  neutral concrete · nonemissive copper · #4CFFA9</text>
+</svg>

@@ -1,0 +1,173 @@
+{
+  "format": "spawn-catalog-visual-review/v1",
+  "reviewer": "catalog_export_review independent subagent",
+  "sourceReceipt": {
+    "file": "catalog-browser.json",
+    "sha256": "32637fc67a9d86c0e248231fd610916cc27dc9718c10c0a07bdf319a7cfd6664",
+    "head": "d294dce59d954369d8fb7a9dbf06cb35e9d7ce72",
+    "finishedHead": "d294dce59d954369d8fb7a9dbf06cb35e9d7ce72"
+  },
+  "reviewMethod": "Direct view_image inspection of all eleven unedited hosted browser PNGs; no source edits or new tests.",
+  "authorship": {
+    "galleryUI": false,
+    "browserRunner": false,
+    "originalRecipes": false,
+    "earlierMaterialValidatorRepair": true
+  },
+  "verdict": "One reproducible visual-layout finding in the short-desktop capture; remaining inspected views have no material visual findings within their limited scope.",
+  "findings": [
+    {
+      "id": "CATALOG-VISUAL-01",
+      "severity": "P2",
+      "file": "catalog-short-desktop.png",
+      "region": "Centre pane below proof, approximately y=540\u2013575, above the camera toolbar",
+      "observation": "The second line of the proof explanation collides with the fixed scene status, Authored candidate \u00b7 neutral studio light.",
+      "impact": "Explanation of detailed-model proof versus selected-detail measurements is visually obscured at a supported 720px desktop height.",
+      "recommendation": "Reserve separate vertical space for proof caption and scene status, or remove the redundant proof-mode status; retain toolbar and source/download reachability.",
+      "productionApprovalImplication": false
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "catalog-workshop.png",
+      "sha256": "1ed2bd01a401e6a7395df5297a1d1ca3031f850970b29171c0c91687ade9112d",
+      "pixels": [
+        1440,
+        1000
+      ],
+      "observations": [
+        "Selected Workshop and backroom_01_workshop agree with the rendered open-front room.",
+        "LOD0, 12,440 triangles, 1,050,152 bytes, four anchors and pending review are legible."
+      ]
+    },
+    {
+      "file": "catalog-commerce.png",
+      "sha256": "b929aee89dce4a00353c74121eb4a0a2b355be2cb94eeb2ba0968e88a0fd1d11",
+      "pixels": [
+        1440,
+        1000
+      ],
+      "observations": [
+        "Stepped commerce terraces remain distinct from the workshop silhouette.",
+        "Selected identity and LOD0 measurement panel agree; small architectural labels are not visually qualified at this view."
+      ]
+    },
+    {
+      "file": "catalog-acoustic.png",
+      "sha256": "c882f6fbaa779dedbf499fb0d894656b8302a7c7ef2e5fc262659143c95ff747",
+      "pixels": [
+        1440,
+        1000
+      ],
+      "observations": [
+        "Acoustic roof fins and the open front are visible.",
+        "Prompt-ready reference and production-review-pending remain explicit."
+      ]
+    },
+    {
+      "file": "catalog-grain-restoration.png",
+      "sha256": "85e2f92456e16351a39410763b315298ebf7a2b6cea0c06b44729e3f5ecc698e",
+      "pixels": [
+        1440,
+        1000
+      ],
+      "observations": [
+        "Restoration tabletop, archive and gantry geometry distinguish GRAIN from the base workshop.",
+        "Selected derivative identity, LOD0 and pending production status agree."
+      ]
+    },
+    {
+      "file": "catalog-three-ledger-hardware.png",
+      "sha256": "8c7dc811312a849933ae9f0d9a43cdf964018154b1b1d22d8a05c2ee889f7eea",
+      "pixels": [
+        1440,
+        1000
+      ],
+      "observations": [
+        "Three physical ledger conduits with L1/L2/L3 markings are visible.",
+        "Inspector distinguishes zero room/stage anchors from four kit sockets; economic interpretation remains unbound."
+      ]
+    },
+    {
+      "file": "catalog-three-stage-track.png",
+      "sha256": "927fdf37a26e28813724d7cd5c2752baa051a5393a0acc539b100faaacfff906",
+      "pixels": [
+        1440,
+        1000
+      ],
+      "observations": [
+        "Exactly three numbered pads, 01 through 03, and one gate are visible.",
+        "Three anchors and the explicit derivative identity are legible."
+      ]
+    },
+    {
+      "file": "catalog-five-stage-track.png",
+      "sha256": "25124eb0b8ccea05d8da593ce1c1f8cc39ba524ec6ebc0d4cba6400c9fa8727d",
+      "pixels": [
+        1440,
+        1000
+      ],
+      "observations": [
+        "Exactly five numbered pads, 01 through 05, and one gate are visible.",
+        "Five anchors and the explicit derivative identity are legible."
+      ]
+    },
+    {
+      "file": "catalog-explicit-proof.png",
+      "sha256": "49e51a740cc778b97dcdf9a9e4a7b1dd9bfda29b171d2640ed3a28d7d6b7551a",
+      "pixels": [
+        1440,
+        1000
+      ],
+      "observations": [
+        "The Acoustic chamber front proof is visibly identified as a retained render of the exported detailed model.",
+        "The selected Medium LOD1 measurements are separately disclosed; the image does not pretend to render the selected LOD1.",
+        "The proof is dark and noisy relative to the interactive scene, limiting fine architectural-detail acceptance."
+      ]
+    },
+    {
+      "file": "catalog-graphics-fallback.png",
+      "sha256": "1e6b9152ca8c038e9b84dba1379bba030d40879c9fd80324df4c66a1d301384e",
+      "pixels": [
+        1440,
+        1000
+      ],
+      "observations": [
+        "GRAIN retained proof remains visible with explicit graphics-unavailable status.",
+        "Source identity and measurements remain readable, with pending production acceptance retained."
+      ]
+    },
+    {
+      "file": "catalog-portrait-reduced-motion.png",
+      "sha256": "dc311d297b03aab34f5cf647e7f66e8c3430205f89815b2e2be3ea4909ab1dff",
+      "pixels": [
+        390,
+        2959
+      ],
+      "observations": [
+        "The 390px portrait capture stacks scene, list, inspector, source and download access in a single column without visible body overflow.",
+        "GRAIN geometry, 4-stage proposed-use link, four attachment records, hash and download control are visible in the full-page capture.",
+        "The fourth top-navigation link is partially outside the initial horizontal viewport; this static image does not establish its horizontal-scroll or keyboard reachability."
+      ]
+    },
+    {
+      "file": "catalog-short-desktop.png",
+      "sha256": "3e235a8da809cb027d7e98c8fe49243953089b19576020a19c851eb9a18d0b95",
+      "pixels": [
+        1440,
+        720
+      ],
+      "observations": [
+        "The five-stage proof, final selected model, five attachment records, exact source, download control and footer remain visible at 1440x720.",
+        "The proof explanation and scene-status text collide above the camera toolbar; tracked as CATALOG-VISUAL-01."
+      ]
+    }
+  ],
+  "limitations": [
+    "This is screenshot inspection, not independent browser execution.",
+    "Only the displayed states are visually reviewed; this does not visually inspect all120 rendered GLBs or establish every LOD silhouette.",
+    "The full-page portrait capture is 390x2959; reduced motion, touch behavior and hidden content reachability depend on executed browser evidence.",
+    "Dark/noisy CPU proofs and small architectural labels remain insufficient for final art-reference acceptance.",
+    "No formal production art, accessibility, physical-device, native-world or financial-meaning acceptance is claimed."
+  ]
+}

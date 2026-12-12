@@ -1,0 +1,197 @@
+{
+  "schema_version": "observatory-atlas-scene-source-review/v1",
+  "status": "pass-scoped-independent-source-review",
+  "reviewed_base_commit": "3cd6e49376272c770f841eba9fdd1fee7f599c67",
+  "reviewer": "Independent public-source admission agent reviewing atlas scene implementation authored by another agent.",
+  "scope": [
+    "examples/observatory/web/atlas/scene.js"
+  ],
+  "independence": {
+    "scene_authorship": false,
+    "excluded_own_work": [
+      "coverage/**",
+      "scripts/extract-public-catalog.mjs",
+      "scripts/check-world-coverage*.mjs",
+      "scripts/check-atlas-catalog.test.mjs",
+      "web/atlas/catalog.js",
+      "web/fixtures/atlas-metadata.v1.json"
+    ],
+    "excluded_other_scope": [
+      "Full controller and projection/layout implementation review",
+      "Browser rendering and screenshot acceptance",
+      "Physical devices, hardware GPU performance and formal accessibility",
+      "Native rooms, grants, ownership, installed participant identity and live actions"
+    ]
+  },
+  "reviewed_input_pins": {
+    "examples/observatory/web/atlas/scene.js": {
+      "bytes": 27766,
+      "sha256": "54a9bb051551fa3133d41877b5448fb23730e9ed044d5599b637dbf09886d78c"
+    }
+  },
+  "probe_runtime_pins": {
+    "examples/observatory/web/vendor/three.module.js": {
+      "bytes": 603113,
+      "sha256": "c8211c69345d2e9949dc7a8ac969380497aa0600a5a8ac6a459c8cd02dd9cb8a"
+    },
+    "examples/observatory/web/vendor/three.core.js": {
+      "bytes": 1403455,
+      "sha256": "eb077d2417f61d3e6d9264c317cabc4ea35769ed6b0ab533067292a550784c20"
+    }
+  },
+  "open_findings": [],
+  "resolved_findings": [
+    {
+      "id": "filtered-instance-raycast-bounds",
+      "finding": "Visibility changes rewrote InstancedMesh matrices but left the previously computed bounding sphere cached. A first raycast under a narrow filter could make an outer part of a subsequently restored picking volume miss, even after instanceMatrix.needsUpdate.",
+      "initial_reproduction": "Actual vendored Three.js raycaster with two source-position hit volumes: cache the sphere while the second volume has zero scale, restore its scale, cast through its outer face. Stale bound returned []; clearing boundingSphere returned instance1. Hidden instance translations remain in the sphere, so this finding concerns possible outer-volume misses, not a claim that every restored node center becomes unpickable.",
+      "fix_author": "root",
+      "fix": "Every visibility matrix update now clears boundingSphere and boundingBox, including the unattached hit batch.",
+      "verification": "Executed the current scene setInstance and updateAppearance functions extracted verbatim, using actual vendored Three.js InstancedMesh/Raycaster and two bounded synthetic nodes. Both bounds reset to null, restored outer-face picking returned exact instance1, and refiltering that node returned zero intersections.",
+      "verification_level": "Local Node geometry/source probe; no DOM, browser, renderer or screenshot execution."
+    }
+  ],
+  "source_observations": [
+    "Node and request maps reject duplicate identities and dangling request endpoints. Instanced rendering and the separate hit batch retain the exact source node ID through instance index; filtered IDs are excluded from picking.",
+    "All provided blueprint nodes receive the proposed envelope batches and all native-reference nodes receive distinct beacon batches. No source instance identity, service or observed activity is created by geometry.",
+    "Filtering changes scales and visibility while preserving source-keyed positions. Selected state is separate from domain activity. Route visibility requires both source and target to remain visible.",
+    "Request lane assignments are derived from the complete declaration cohort with canonical endpoint pairs, sorted request IDs and a shared orientation. Filtering a route subset does not recompute lane ordering. Directed paths preserve exact request IDs.",
+    "Route endpoints are placed beyond the source/target horizontal envelope bounds. Arrow geometry is aligned with the final tangent and its center is shifted by half its scaled length so the tip remains at the endpoint. Reciprocal declarations use distinct control-point offsets.",
+    "World, group and node focus use bounds from the selected source identities. Top/isometric changes and zoom are explicit camera operations; positive zoom factors above one multiply camera zoom and bring the same anchors closer. Resize refits current attention while retaining viewing direction.",
+    "Frames are requested after changes, with damping and automatic rotation disabled. Hidden/disposed/context-lost scenes suppress scheduled rendering; this source behavior is not a measured performance claim.",
+    "Cleanup is registered before renderer construction and is idempotent. It cancels frames, disconnects resize observation, removes listeners, disposes controls and instanced batches, clears geometry/material pools and renderer lists, releases the renderer/context and removes its canvas.",
+    "The context-loss handler calls preventDefault, marks the scene unavailable, cancels pending frames and reports an error for the controller fallback. A surviving instance handles a restoration event by requesting a fresh frame; controller fallback composition remains outside this scene-only review."
+  ],
+  "executed_probe": {
+    "runtime": "Node.js v24.22.3",
+    "three_revision": "180",
+    "actual_source_functions": [
+      "setInstance",
+      "updateAppearance"
+    ],
+    "synthetic_nodes": 2,
+    "assertion_groups_passed": 3,
+    "failed": 0,
+    "browser_executed": false,
+    "renderer_constructed": false,
+    "scope": "Cached-bound invalidation and exact restored/filtered instance picking using actual Three.js geometry and raycasting."
+  },
+  "limitations": [
+    "The reviewed pins identify working-tree bytes; subsequent scene changes require a scoped follow-up.",
+    "This receipt is a source review and bounded Node probe, not a browser qualification, visual acceptance or proof of physical-device performance.",
+    "Source inspection of route/camera/cleanup paths is separate from the one executed geometry regression; no broader execution count is claimed."
+  ],
+  "visual_follow_up": {
+    "schema_version": "observatory-atlas-scoped-visual-follow-up/v1",
+    "status": "pass-scoped-independent-static-visual-review",
+    "reviewed_head": "3091aa1bf0027450f67c44da2fc03e2ade08831e",
+    "scope": "Geometry/readability and visible source-status distinctions in four specified hosted desktop screenshots only.",
+    "provenance": {
+      "repository": "Spawn-Backrooms/spawn",
+      "workflow_run_id": "47738670239",
+      "job_id": "146364577700",
+      "artifact_directory": "atlas-hosted-3091aa1",
+      "artifact_download_and_31_input_hash_verification": "Performed by root and reported to this reviewer; this follow-up does not claim an independent artifact download or a second 31-input verification.",
+      "browser_receipt": {
+        "file": "atlas-browser.json",
+        "bytes": 19683,
+        "sha256": "045fe55c49f4cc08c6a7a21154c251cf6084aa622add6ff26a22403b040e2832",
+        "reported_status": "PASS",
+        "reported_passed": 14,
+        "reported_failed": 0
+      },
+      "scene_sha256_recorded_by_hosted_receipt": "54a9bb051551fa3133d41877b5448fb23730e9ed044d5599b637dbf09886d78c",
+      "scene_pin_matches_existing_independent_source_review": true
+    },
+    "independence": {
+      "scene_or_ui_authorship": false,
+      "own_catalog_and_coverage_work_excluded": true,
+      "inherited_authorship_exclusions": [
+        "coverage/**",
+        "scripts/extract-public-catalog.mjs",
+        "scripts/check-world-coverage*.mjs",
+        "scripts/check-atlas-catalog.test.mjs",
+        "web/atlas/catalog.js",
+        "web/fixtures/atlas-metadata.v1.json"
+      ],
+      "historical_source_review_unchanged": "The source review, its exclusions and executed Node probe above remain historical. This separate follow-up adds only static screenshot observations."
+    },
+    "screenshots": [
+      {
+        "file": "atlas-desktop-overview.png",
+        "bytes": 206584,
+        "sha256": "ac85d5a7945a13f89157a2f03330e0ac9c7adb0475108536b8c4fd911e816107",
+        "dimensions": {
+          "width": 1440,
+          "height": 1000
+        },
+        "inspection": "Opened individually with view_image and visually inspected by this reviewer.",
+        "observations": [
+          "The 3D world overview fits the visible archipelago and native-reference group inside the central canvas. Small repeated blueprint envelopes communicate aggregate scope; individual room detail is supplied by the separate district view rather than by this overview scale.",
+          "District labels, the selected SPLICE-01 label, the results list and the definition inspector are readable and separated from the navigation/footer regions. The screenshot displays 100 blueprints, 10 catalog districts and 8 native references.",
+          "The bottom canvas caption says Proposed layout and abstract blueprint envelopes. The persistent source note distinguishes district classification from campus ownership and installed availability; the footer labels the 101 links as declared requests."
+        ]
+      },
+      {
+        "file": "atlas-district.png",
+        "bytes": 217418,
+        "sha256": "f870633b6623f1b45e116dee571ad5b8b3980ec43382b616a03607e6796b3fd5",
+        "dimensions": {
+          "width": 1440,
+          "height": 1000
+        },
+        "inspection": "Opened individually with view_image and visually inspected by this reviewer.",
+        "observations": [
+          "The Film & visual art district view shows the 14-source-record cohort enlarged into repeated cutaway envelopes, with visible floors, walls and edge treatments. The selected SPLICE-01 envelope/label uses green; the other envelopes retain a neutral stone/copper treatment.",
+          "The district filter and heading agree on Film & visual art, while the selected definition remains SPLICE-01 in the inspector. Room labels remain readable at this closer scale and the selected label is not clipped by the panel boundary.",
+          "The scene remains explicitly a proposed layout of abstract blueprint envelopes. Its geometry does not claim campus ownership, installed rooms or resident presence."
+        ]
+      },
+      {
+        "file": "atlas-definition-workflow.png",
+        "bytes": 173195,
+        "sha256": "81848e17f2f42982e04279c2d9358bef2c710ea99bd7f7d246dc1cbf0b7f34d5",
+        "dimensions": {
+          "width": 1440,
+          "height": 1000
+        },
+        "inspection": "Opened individually with view_image and visually inspected by this reviewer.",
+        "observations": [
+          "The screenshot is explicitly in Diagram mode. PETTY-25 is highlighted as a rectangular blueprint node with five visible stage marks, and the same exact identifier appears in the result selection, scene label and inspector.",
+          "The inspector displays 5 ordered workflow stages. Its visible first stage is step-01 Moderator, classified as Human contributor with record evidence, and the definition text says execution and human decisions require their own evidence.",
+          "The selected node, label and inspector are readable. Neighboring nodes and an outgoing declaration extend beyond the close definition view without obscuring the selected identity. This static image shows only the visible portion of the scrollable workflow inspector, not proof of every stage lower in the panel."
+        ]
+      },
+      {
+        "file": "atlas-native-reference.png",
+        "bytes": 186078,
+        "sha256": "9d0317910aab7fa980c4ae06579f73e90de8aea9e07ead7fc59347fe8e09a67c",
+        "dimensions": {
+          "width": 1440,
+          "height": 1000
+        },
+        "inspection": "Opened individually with view_image and visually inspected by this reviewer.",
+        "observations": [
+          "CLIPS-00 appears as a circular selected reference node in Diagram mode, visibly distinct from the rectangular blueprint node treatment in the definition screenshot. Incoming arrowheads point toward the selected reference and the inspector states 0 outgoing and 4 incoming declarations.",
+          "The inspector labels CLIPS-00 Native target reference, includes the exact room ID, and visibly states Availability Unverified and Campus Unknown. Its text says the reference does not establish current availability, a qualified offer or permission to enter.",
+          "The separate Workflow unavailable section explains that this source exports no workflow definition for the native target. The displayed requests are explicitly Directed request declarations, preserving the source-definition boundary rather than implying live transfer or acceptance."
+        ]
+      }
+    ],
+    "open_findings": [],
+    "conclusion": "No material geometry, readability or visible source-status misrepresentation was identified in the four inspected images.",
+    "execution_claims": {
+      "browser_executed_by_this_reviewer": false,
+      "physical_device_used": false,
+      "hardware_gpu_validated": false,
+      "formal_accessibility_conformance": false,
+      "live_service_or_installed_room_validation": false
+    },
+    "limitations": [
+      "This review inspected four 1440 by 1000 desktop PNGs. The other hosted screenshots, portrait/short viewports and physical devices were not visually reviewed in this follow-up.",
+      "Static images do not establish picking, keyboard behavior, camera transitions, cleanup, context recovery, animation behavior or full scrollable workflow contents. The independent source/Node findings above and the separately authored hosted browser receipt are distinct evidence.",
+      "Visible definitions, role classifications and declared requests are not execution evidence. Campus ownership, installed availability, actual resident identity, permission and live service state remain outside this review.",
+      "No code, styling, source fixture or coverage file was changed by this follow-up."
+    ]
+  }
+}

@@ -1,0 +1,1281 @@
+{
+  "schema_version": "spawn-observatory.world/v1",
+  "mode": "fixture",
+  "snapshot_id": "fixture:directory:initial",
+  "as_of": "2026-12-06T00:00:00.000Z",
+  "visibility_scope_ref": {
+    "id": "fixture:viewer",
+    "revision": "1"
+  },
+  "completeness": "partial",
+  "source_revisions": [
+    {
+      "source_id": "fixture:directory-v1",
+      "revision": "1",
+      "cursor": {
+        "sequence": 0,
+        "token": "fixture:0"
+      },
+      "evidence_class": "synthetic",
+      "availability": "available",
+      "freshness": "current"
+    },
+    {
+      "source_id": "fixture:unknown-source",
+      "revision": "unknown:1",
+      "cursor": {
+        "sequence": 0,
+        "token": "unknown:0"
+      },
+      "evidence_class": "synthetic",
+      "availability": "unknown",
+      "freshness": "unknown"
+    }
+  ],
+  "entities": [
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "owner",
+        "id": "owner:a"
+      },
+      "revision": "1",
+      "label": "owner:a",
+      "identity": {
+        "visual_asset_id": null,
+        "blueprint_id": null,
+        "room_id": null,
+        "project_ref": null,
+        "installation_ref": null,
+        "service_id": null,
+        "service_revision": null
+      },
+      "links": [],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "owner:a",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "unknown",
+        "visibility": "scoped",
+        "lifecycle": "unknown",
+        "connectivity": "unknown",
+        "action_authority": "unavailable"
+      },
+      "payload": {}
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "owner",
+        "id": "owner:b"
+      },
+      "revision": "1",
+      "label": "owner:b",
+      "identity": {
+        "visual_asset_id": null,
+        "blueprint_id": null,
+        "room_id": null,
+        "project_ref": null,
+        "installation_ref": null,
+        "service_id": null,
+        "service_revision": null
+      },
+      "links": [],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "owner:b",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "unknown",
+        "visibility": "scoped",
+        "lifecycle": "unknown",
+        "connectivity": "unknown",
+        "action_authority": "unavailable"
+      },
+      "payload": {}
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "project",
+        "id": "project:a"
+      },
+      "revision": "1",
+      "label": "project:a",
+      "identity": {
+        "visual_asset_id": null,
+        "blueprint_id": null,
+        "room_id": null,
+        "project_ref": "project:a",
+        "installation_ref": null,
+        "service_id": null,
+        "service_revision": null
+      },
+      "links": [
+        {
+          "role": "owner",
+          "target": {
+            "source_id": "fixture:directory-v1",
+            "kind": "owner",
+            "id": "owner:a"
+          }
+        }
+      ],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "project:a",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "known",
+        "visibility": "scoped",
+        "lifecycle": "unknown",
+        "connectivity": "unknown",
+        "action_authority": "unavailable"
+      },
+      "payload": {}
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "project",
+        "id": "project:b"
+      },
+      "revision": "1",
+      "label": "project:b",
+      "identity": {
+        "visual_asset_id": null,
+        "blueprint_id": null,
+        "room_id": null,
+        "project_ref": "project:b",
+        "installation_ref": null,
+        "service_id": null,
+        "service_revision": null
+      },
+      "links": [
+        {
+          "role": "owner",
+          "target": {
+            "source_id": "fixture:directory-v1",
+            "kind": "owner",
+            "id": "owner:b"
+          }
+        }
+      ],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "project:b",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "known",
+        "visibility": "scoped",
+        "lifecycle": "unknown",
+        "connectivity": "unknown",
+        "action_authority": "unavailable"
+      },
+      "payload": {}
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "room_blueprint",
+        "id": "blueprint:shared"
+      },
+      "revision": "1",
+      "label": "Shared blueprint",
+      "identity": {
+        "visual_asset_id": null,
+        "blueprint_id": "blueprint:shared",
+        "room_id": null,
+        "project_ref": null,
+        "installation_ref": null,
+        "service_id": null,
+        "service_revision": null
+      },
+      "links": [],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "blueprint:shared",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "unknown",
+        "visibility": "scoped",
+        "lifecycle": "unknown",
+        "connectivity": "unknown",
+        "action_authority": "unavailable"
+      },
+      "payload": {
+        "definition_digest": "synthetic:definition:1"
+      }
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "installation",
+        "id": "installation:a"
+      },
+      "revision": "1",
+      "label": "installation:a",
+      "identity": {
+        "visual_asset_id": null,
+        "blueprint_id": null,
+        "room_id": null,
+        "project_ref": null,
+        "installation_ref": "installation:a",
+        "service_id": null,
+        "service_revision": null
+      },
+      "links": [
+        {
+          "role": "owner",
+          "target": {
+            "source_id": "fixture:directory-v1",
+            "kind": "owner",
+            "id": "owner:a"
+          }
+        },
+        {
+          "role": "project",
+          "target": {
+            "source_id": "fixture:directory-v1",
+            "kind": "project",
+            "id": "project:a"
+          }
+        }
+      ],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "installation:a",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "known",
+        "visibility": "scoped",
+        "lifecycle": "unknown",
+        "connectivity": "unknown",
+        "action_authority": "unavailable"
+      },
+      "payload": {}
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "installation",
+        "id": "installation:b"
+      },
+      "revision": "1",
+      "label": "installation:b",
+      "identity": {
+        "visual_asset_id": null,
+        "blueprint_id": null,
+        "room_id": null,
+        "project_ref": null,
+        "installation_ref": "installation:b",
+        "service_id": null,
+        "service_revision": null
+      },
+      "links": [
+        {
+          "role": "owner",
+          "target": {
+            "source_id": "fixture:directory-v1",
+            "kind": "owner",
+            "id": "owner:b"
+          }
+        },
+        {
+          "role": "project",
+          "target": {
+            "source_id": "fixture:directory-v1",
+            "kind": "project",
+            "id": "project:b"
+          }
+        }
+      ],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "installation:b",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "known",
+        "visibility": "scoped",
+        "lifecycle": "unknown",
+        "connectivity": "unknown",
+        "action_authority": "unavailable"
+      },
+      "payload": {}
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "room",
+        "id": "room:a"
+      },
+      "revision": "1",
+      "label": "Same mutable display name",
+      "identity": {
+        "visual_asset_id": null,
+        "blueprint_id": "blueprint:shared",
+        "room_id": "room:a",
+        "project_ref": "project:a",
+        "installation_ref": "installation:a",
+        "service_id": null,
+        "service_revision": null
+      },
+      "links": [
+        {
+          "role": "owner",
+          "target": {
+            "source_id": "fixture:directory-v1",
+            "kind": "owner",
+            "id": "owner:a"
+          }
+        },
+        {
+          "role": "blueprint",
+          "target": {
+            "source_id": "fixture:directory-v1",
+            "kind": "room_blueprint",
+            "id": "blueprint:shared"
+          }
+        },
+        {
+          "role": "project",
+          "target": {
+            "source_id": "fixture:directory-v1",
+            "kind": "project",
+            "id": "project:a"
+          }
+        },
+        {
+          "role": "installation",
+          "target": {
+            "source_id": "fixture:directory-v1",
+            "kind": "installation",
+            "id": "installation:a"
+          }
+        }
+      ],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "room:a",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "known",
+        "visibility": "scoped",
+        "lifecycle": "active",
+        "connectivity": "connected",
+        "action_authority": "unavailable"
+      },
+      "payload": {}
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "room",
+        "id": "room:b"
+      },
+      "revision": "1",
+      "label": "Same mutable display name",
+      "identity": {
+        "visual_asset_id": null,
+        "blueprint_id": "blueprint:shared",
+        "room_id": "room:b",
+        "project_ref": "project:b",
+        "installation_ref": "installation:b",
+        "service_id": null,
+        "service_revision": null
+      },
+      "links": [
+        {
+          "role": "owner",
+          "target": {
+            "source_id": "fixture:directory-v1",
+            "kind": "owner",
+            "id": "owner:b"
+          }
+        },
+        {
+          "role": "blueprint",
+          "target": {
+            "source_id": "fixture:directory-v1",
+            "kind": "room_blueprint",
+            "id": "blueprint:shared"
+          }
+        },
+        {
+          "role": "project",
+          "target": {
+            "source_id": "fixture:directory-v1",
+            "kind": "project",
+            "id": "project:b"
+          }
+        },
+        {
+          "role": "installation",
+          "target": {
+            "source_id": "fixture:directory-v1",
+            "kind": "installation",
+            "id": "installation:b"
+          }
+        }
+      ],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "room:b",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "known",
+        "visibility": "scoped",
+        "lifecycle": "active",
+        "connectivity": "connected",
+        "action_authority": "unavailable"
+      },
+      "payload": {}
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "service",
+        "id": "service:a"
+      },
+      "revision": "1",
+      "label": "service:a",
+      "identity": {
+        "visual_asset_id": null,
+        "blueprint_id": null,
+        "room_id": "room:a",
+        "project_ref": null,
+        "installation_ref": null,
+        "service_id": "service:a",
+        "service_revision": "service-revision:1"
+      },
+      "links": [
+        {
+          "role": "room",
+          "target": {
+            "source_id": "fixture:directory-v1",
+            "kind": "room",
+            "id": "room:a"
+          }
+        }
+      ],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "service:a",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "unknown",
+        "visibility": "scoped",
+        "lifecycle": "active",
+        "connectivity": "unknown",
+        "action_authority": "unavailable"
+      },
+      "payload": {}
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "visual_asset",
+        "id": "asset:front"
+      },
+      "revision": "1",
+      "label": "asset:front",
+      "identity": {
+        "visual_asset_id": "asset:front",
+        "blueprint_id": null,
+        "room_id": null,
+        "project_ref": null,
+        "installation_ref": null,
+        "service_id": null,
+        "service_revision": null
+      },
+      "links": [],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "asset:front",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "unknown",
+        "visibility": "scoped",
+        "lifecycle": "unknown",
+        "connectivity": "unknown",
+        "action_authority": "unavailable"
+      },
+      "payload": {}
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "visual_asset",
+        "id": "asset:interior"
+      },
+      "revision": "1",
+      "label": "asset:interior",
+      "identity": {
+        "visual_asset_id": "asset:interior",
+        "blueprint_id": null,
+        "room_id": null,
+        "project_ref": null,
+        "installation_ref": null,
+        "service_id": null,
+        "service_revision": null
+      },
+      "links": [],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "asset:interior",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "unknown",
+        "visibility": "scoped",
+        "lifecycle": "unknown",
+        "connectivity": "unknown",
+        "action_authority": "unavailable"
+      },
+      "payload": {}
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "artifact",
+        "id": "artifact:input"
+      },
+      "revision": "1",
+      "label": "artifact:input",
+      "identity": {
+        "visual_asset_id": null,
+        "blueprint_id": null,
+        "room_id": null,
+        "project_ref": null,
+        "installation_ref": null,
+        "service_id": null,
+        "service_revision": null
+      },
+      "links": [],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "artifact:input",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "unknown",
+        "visibility": "scoped",
+        "lifecycle": "unknown",
+        "connectivity": "unknown",
+        "action_authority": "unavailable"
+      },
+      "payload": {}
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "artifact",
+        "id": "artifact:output"
+      },
+      "revision": "1",
+      "label": "artifact:output",
+      "identity": {
+        "visual_asset_id": null,
+        "blueprint_id": null,
+        "room_id": null,
+        "project_ref": null,
+        "installation_ref": null,
+        "service_id": null,
+        "service_revision": null
+      },
+      "links": [],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "artifact:output",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "unknown",
+        "visibility": "scoped",
+        "lifecycle": "unknown",
+        "connectivity": "unknown",
+        "action_authority": "unavailable"
+      },
+      "payload": {}
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "job",
+        "id": "job:a"
+      },
+      "revision": "1",
+      "label": "job:a",
+      "identity": {
+        "visual_asset_id": null,
+        "blueprint_id": null,
+        "room_id": null,
+        "project_ref": null,
+        "installation_ref": null,
+        "service_id": null,
+        "service_revision": null
+      },
+      "links": [],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "job:a",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "unknown",
+        "visibility": "scoped",
+        "lifecycle": "unknown",
+        "connectivity": "unknown",
+        "action_authority": "unavailable"
+      },
+      "payload": {}
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "job",
+        "id": "job:b"
+      },
+      "revision": "1",
+      "label": "job:b",
+      "identity": {
+        "visual_asset_id": null,
+        "blueprint_id": null,
+        "room_id": null,
+        "project_ref": null,
+        "installation_ref": null,
+        "service_id": null,
+        "service_revision": null
+      },
+      "links": [],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "job:b",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "unknown",
+        "visibility": "scoped",
+        "lifecycle": "unknown",
+        "connectivity": "unknown",
+        "action_authority": "unavailable"
+      },
+      "payload": {}
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "method_release",
+        "id": "method:1"
+      },
+      "revision": "1",
+      "label": "method:1",
+      "identity": {
+        "visual_asset_id": null,
+        "blueprint_id": null,
+        "room_id": null,
+        "project_ref": null,
+        "installation_ref": null,
+        "service_id": null,
+        "service_revision": null
+      },
+      "links": [],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "method:1",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "unknown",
+        "visibility": "scoped",
+        "lifecycle": "unknown",
+        "connectivity": "unknown",
+        "action_authority": "unavailable"
+      },
+      "payload": {}
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "account",
+        "id": "account:a"
+      },
+      "revision": "1",
+      "label": "account:a",
+      "identity": {
+        "visual_asset_id": null,
+        "blueprint_id": null,
+        "room_id": null,
+        "project_ref": null,
+        "installation_ref": null,
+        "service_id": null,
+        "service_revision": null
+      },
+      "links": [],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "account:a",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "unknown",
+        "visibility": "scoped",
+        "lifecycle": "unknown",
+        "connectivity": "unknown",
+        "action_authority": "unavailable"
+      },
+      "payload": {}
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "account",
+        "id": "account:b"
+      },
+      "revision": "1",
+      "label": "account:b",
+      "identity": {
+        "visual_asset_id": null,
+        "blueprint_id": null,
+        "room_id": null,
+        "project_ref": null,
+        "installation_ref": null,
+        "service_id": null,
+        "service_revision": null
+      },
+      "links": [],
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "account:b",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "axes": {
+        "ownership": "unknown",
+        "visibility": "scoped",
+        "lifecycle": "unknown",
+        "connectivity": "unknown",
+        "action_authority": "unavailable"
+      },
+      "payload": {}
+    }
+  ],
+  "edges": [
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "capability_offer",
+        "id": "offer"
+      },
+      "revision": "1",
+      "source": {
+        "source_id": "fixture:directory-v1",
+        "kind": "room",
+        "id": "room:a"
+      },
+      "target": {
+        "source_id": "fixture:directory-v1",
+        "kind": "service",
+        "id": "service:a"
+      },
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "offer",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "attachment": {
+        "source": null,
+        "target": null
+      },
+      "semantics": {
+        "state": "available",
+        "service_revision": "service-revision:1"
+      }
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "permitted_contact",
+        "id": "contact"
+      },
+      "revision": "1",
+      "source": {
+        "source_id": "fixture:directory-v1",
+        "kind": "room",
+        "id": "room:a"
+      },
+      "target": {
+        "source_id": "fixture:directory-v1",
+        "kind": "room",
+        "id": "room:b"
+      },
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "contact",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "attachment": {
+        "source": null,
+        "target": null
+      },
+      "semantics": {
+        "state": "permitted",
+        "message_class": "fixture.text",
+        "authority_interval": {
+          "status": "not_applicable"
+        }
+      }
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "observed_exchange",
+        "id": "exchange"
+      },
+      "revision": "1",
+      "source": {
+        "source_id": "fixture:directory-v1",
+        "kind": "room",
+        "id": "room:a"
+      },
+      "target": {
+        "source_id": "fixture:directory-v1",
+        "kind": "room",
+        "id": "room:b"
+      },
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "exchange",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "attachment": {
+        "source": null,
+        "target": null
+      },
+      "semantics": {
+        "state": "accepted",
+        "message_class": "fixture.text",
+        "authority_interval": {
+          "status": "not_applicable"
+        },
+        "execution_original": {
+          "status": "not_applicable"
+        }
+      }
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "work_dependency",
+        "id": "dependency"
+      },
+      "revision": "1",
+      "source": {
+        "source_id": "fixture:directory-v1",
+        "kind": "job",
+        "id": "job:a"
+      },
+      "target": {
+        "source_id": "fixture:directory-v1",
+        "kind": "job",
+        "id": "job:b"
+      },
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "dependency",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "attachment": {
+        "source": null,
+        "target": null
+      },
+      "semantics": {
+        "state": "pending",
+        "dependency_kind": "specialist_contribution"
+      }
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "method_lineage",
+        "id": "lineage"
+      },
+      "revision": "1",
+      "source": {
+        "source_id": "fixture:directory-v1",
+        "kind": "artifact",
+        "id": "artifact:output"
+      },
+      "target": {
+        "source_id": "fixture:directory-v1",
+        "kind": "method_release",
+        "id": "method:1"
+      },
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "lineage",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "attachment": {
+        "source": null,
+        "target": null
+      },
+      "semantics": {
+        "relation": "release",
+        "rights": "available"
+      }
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "economic_movement",
+        "id": "movement"
+      },
+      "revision": "1",
+      "source": {
+        "source_id": "fixture:directory-v1",
+        "kind": "account",
+        "id": "account:a"
+      },
+      "target": {
+        "source_id": "fixture:directory-v1",
+        "kind": "account",
+        "id": "account:b"
+      },
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "movement",
+            "revision": "1"
+          }
+        ]
+      },
+      "availability": "available",
+      "freshness": "current",
+      "completeness": "complete",
+      "attachment": {
+        "source": null,
+        "target": null
+      },
+      "semantics": {
+        "state": "observed",
+        "amount": {
+          "status": "known",
+          "value": "9007199254740993",
+          "unit": "fixture.credit",
+          "scale": 6
+        },
+        "ledger": "commercial",
+        "finality": "unknown"
+      }
+    }
+  ],
+  "asset_bindings": [
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "asset_binding",
+        "id": "representation:front"
+      },
+      "revision": "1",
+      "visual_asset": {
+        "source_id": "fixture:directory-v1",
+        "kind": "visual_asset",
+        "id": "asset:front"
+      },
+      "subject": {
+        "source_id": "fixture:directory-v1",
+        "kind": "room",
+        "id": "room:a"
+      },
+      "status": "bound",
+      "representation_role": "front",
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "representation:front",
+            "revision": "1"
+          }
+        ]
+      }
+    },
+    {
+      "ref": {
+        "source_id": "fixture:directory-v1",
+        "kind": "asset_binding",
+        "id": "representation:interior"
+      },
+      "revision": "1",
+      "visual_asset": {
+        "source_id": "fixture:directory-v1",
+        "kind": "visual_asset",
+        "id": "asset:interior"
+      },
+      "subject": {
+        "source_id": "fixture:directory-v1",
+        "kind": "room",
+        "id": "room:a"
+      },
+      "status": "bound",
+      "representation_role": "interior",
+      "evidence": {
+        "class": "synthetic",
+        "verification": "source_asserted",
+        "records": [
+          {
+            "source_id": "fixture:directory-v1",
+            "record_id": "representation:interior",
+            "revision": "1"
+          }
+        ]
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "key": "inspect",
+      "source_id": "fixture:directory-v1",
+      "availability": "available",
+      "reason": "Synthetic conformance fixture only."
+    },
+    {
+      "key": "review_handoff",
+      "source_id": "fixture:directory-v1",
+      "availability": "unavailable",
+      "reason": "No executable host capability in a fixture."
+    }
+  ]
+}
