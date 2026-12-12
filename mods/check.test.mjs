@@ -135,6 +135,27 @@ test("rejects invisible mathematical operators in the name, not in prose", () =>
   assert.deepEqual(checkManifest(m), []);
 });
 
+test("rejects invisible format characters embedded in the name", () => {
+  // U+00AD, U+034F and U+180E render as nothing inside visible text, so
+  // "Neon\u00adKaraoke" displays as a different catalogue name than the one
+  // validated — the same spoof the U+2061-U+2064 rule above refuses. The
+  // blank-only cases are already refused by the visible-text rule; these
+  // embedded cases passed before.
+  for (const invisible of ["\u00ad", "\u034f", "\u180e"]) {
+    const m = structuredClone(validStyle);
+    m.name = `Neon${invisible}Karaoke`;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no invisible format characters")),
+      `expected an invisible-format error for ${JSON.stringify(invisible)}, got: ${JSON.stringify(errors)}`,
+    );
+  }
+  // Joiners inside visible text stay allowed: emoji sequences need U+200D.
+  const m = structuredClone(validStyle);
+  m.name = "Family \u{1F468}\u200d\u{1F469} Karaoke";
+  assert.deepEqual(checkManifest(m), []);
+});
+
 test("rejects blank-rendering-only name and description", () => {
   for (const [field, value] of [
     ["name", "\u200d"],
