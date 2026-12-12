@@ -56,8 +56,9 @@ export function openConversationHost(path, options = {}) {
     if (options === null || typeof options !== 'object' || Array.isArray(options)) fail('FIXTURE_OPTIONS');
     if (Object.keys(options).some(k => k !== 'pageSize')) fail('FIXTURE_OPTIONS');
     pageSize = options.pageSize;
-  } catch (error) {
-    if (error?.message === 'FIXTURE_OPTIONS') throw error;
+  } catch {
+    // Never inspect the thrown value: its accessors may themselves throw,
+    // and rethrowing it would make the public error type caller-controlled.
     fail('FIXTURE_OPTIONS');
   }
   if (pageSize !== undefined && (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100)) fail('FIXTURE_OPTIONS');

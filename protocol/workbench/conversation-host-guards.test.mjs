@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -31,4 +31,20 @@ test('openConversationHost normalizes hostile options to FIXTURE_OPTIONS', () =>
   for (const pageSize of [0, -1, 1.5, 101, '4', Number.NaN]) {
     assert.throws(() => openConversationHost(path(), { pageSize }), /FIXTURE_OPTIONS/);
   }
+});
+
+test('a hostile thrown value is normalized without inspecting it and opens no store', () => {
+  const hostile = {};
+  Object.defineProperty(hostile, 'message', { get() { throw new Error('message getter'); } });
+  const target = path();
+  let caught;
+  try {
+    openConversationHost(target, { get pageSize() { throw hostile; } });
+  } catch (error) {
+    caught = error;
+  }
+  assert.ok(caught instanceof Error);
+  assert.notEqual(caught, hostile);
+  assert.equal(caught.message, 'FIXTURE_OPTIONS');
+  assert.equal(existsSync(target), false);
 });
