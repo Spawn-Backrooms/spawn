@@ -333,6 +333,21 @@ export const memory = z.object({
       attempt_id: str.optional(),
     }),
   ),
+}).superRefine((value, ctx) => {
+  value.provenance.forEach((entry, index) => {
+    if (
+      entry.kind.replace(
+        /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu,
+        "",
+      ).trim().length === 0
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["provenance", index, "kind"],
+        message: "memory.provenance.kind must contain visible text",
+      });
+    }
+  });
 });
 // All public objects are deliberately allowlisted; unknown/private fields are stripped.
 export const publicTask = z.object({
