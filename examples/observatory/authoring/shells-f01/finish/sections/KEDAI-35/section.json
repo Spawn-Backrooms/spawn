@@ -1,0 +1,106 @@
+{
+  "room": "KEDAI-35",
+  "site": "F01-05-03",
+  "campus": "Learning & reflection",
+  "proxy_sha256": "e946c5306b267a3e9dbdd58b66b47ba0128cb22bfa9117615337109994a1669a",
+  "survey_sha256": "0f58709fb89cd80d7df59ca679bd8260964cad6c6448ecd47b51cfb97c699cf4",
+  "placement_receipt_sha256": "747bcab6f016e18c02e0fdca9b49b7769f9db98e8f8f523a3c11bb8a0a7d703d",
+  "installed_scale_m_per_proxy_unit": 6.197514434276842,
+  "axis_basis": {
+    "axes_in_proxy_blender_world": [
+      [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      [
+        1.0,
+        -0.0,
+        -0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "projected_front_left_bottom_origin": [
+      -0.4911346435546875,
+      -0.4849090576171875,
+      0.0
+    ],
+    "order": [
+      "right",
+      "toward rear",
+      "up"
+    ]
+  },
+  "facade_axis": "-X",
+  "dimensions_m": {
+    "width": 6.083656289457669,
+    "outer_depth": 6.012731365359347,
+    "height": 3.6551868883311234
+  },
+  "plan_height_m": 1.9738009196988067,
+  "longitudinal_station_m": 4.258559402620368,
+  "longitudinal_station_fraction": 0.7,
+  "selected_clear_run": {
+    "start_m": 0.27644747899859157,
+    "end_m": 5.098556928653007,
+    "length_m": 4.822109449654415,
+    "sample_pitch_m": 0.07197178283066293,
+    "minimum_headroom_m": 1.928268003142232
+  },
+  "projected_width_across_depth_m": {
+    "0": 0.00888925715365636,
+    "0.05": 5.971190094820551,
+    "0.95": 6.076036365203126,
+    "1": 0.0
+  },
+  "exterior_edges_on_selected_lane_m": [
+    0.09651802192193423,
+    5.926232431205631
+  ],
+  "triangle_count": 75415,
+  "cut_triangles": {
+    "plan": 1832,
+    "longitudinal": 941
+  },
+  "closed_contours": [
+    23,
+    13
+  ],
+  "geometry_method": "Transformed triangles of the evaluated Blender shell collection intersected at both stated planes. Coordinates transformed by measured survey axes and uniform installed scale. Display line simplification tolerance 1.4 mm.",
+  "measurement": "Maximum verified run among sampled lanes and heights. Values reference the envelope front plane. Widths at 5% and 95% include all projected exterior features, irrespective of plan cut height.",
+  "svg_stroke_order_sha256": [
+    "7f7f3360222c5a2c60c37609e5a34c2f835c98d06d1999aa986e4fb7cf0f6fe8",
+    "188491f2a2e1e264ed9a991ec9a08050990eb3322a641279b53ff9aceec4a026",
+    "7d02caa2518fcf2bd666cc055a25406784343878703a47834cd3efa632ef060c",
+    "57e9db2f0cab6c4a5ab3cb861728f5efa78a6244d7d0db86b7765fb74b556c60",
+    "b76218efd0e7ab5c2ac945cf69d71dd20f182ff11c326c774fe92debc1ae2901",
+    "2f6471dee2cd419337bea67eb4e845677f511638d264f1a06c1f26c318bb4814",
+    "7750e3125489eb69e639b449e83f79e67970292dc2d675094e5d172dc6ec40d0",
+    "8ed89a341315ae60319af40dc65ce91b46f353f55bb33bfe9d4a16564d07f772",
+    "afa944569889dcf7e6fb9833d38dc471a2236222b952fb66b03f3db6b4ef56a6",
+    "5340af76e717f0a337db06ecdd11dbdc1bfe9b22bac591651e5f23a8b01f1c19",
+    "e7bb9df588438f6e8bdd01c4434bc930824a92cd5064acd0e73cf50e4c7dab6f",
+    "a20dd9e180f4669d904831dff4dde2f6c74e8a255035c11f6813ed63deb6485d",
+    "2459f912edff6fd9ba18866e07e45db627ee05b27d5b2f0f3499d0a6c0c94b21",
+    "c8a29dcf1fb025b136ce0de2e60a7c7630045474acc558d8ba4e98423891eaec",
+    "a2217b07888008a8c5f20011b2c3cfd14ec8a51a0b7fe4dda7816fb9b59dd58d",
+    "85b6b5e545aa99fd8a7def7ce3632266e5792a3b17336aea14091cce59a56931",
+    "5f67143917076fe0de9dd20fd9b62c264b27103d9bc0c587288441cb522d4efe",
+    "6c75ebc3d1e906bbe8b8ea9a02fcc45d0d9e3fe63901f836381c6f9737f914b2",
+    "17ec96149f0a2154da9d630a59d36b752a4f77a258e6370660edb6c88b928b76",
+    "935a968c0ce138992ddf1da52f632c3194bfefde80827c80cddfdef232a2092b",
+    "6b6c62d30d23bf62ad5163fad6bcf777727c3c31c7428efe5efa524baa76b35b",
+    "34ed771aec32c92754517cbfe42af0f15b77e9d52dfcda2d3d9a6552ad703a4e",
+    "b5ecfa515d631b7e26592bf2cb057e826321d2928825b0a092c7d07a1f4a6b61",
+    "555716e4ab6dbdd93d37f5f9f1f71cf6dd521634a392f9660ec77fa82f3552ae",
+    "e6a96ba95f32bda6b708a21cadf669724521a3153243b1636810a83606bd55bd",
+    "bd295abf5588caa6f69a78cd13ebc13f11cfec0ea5477376a5fc0a15b0444491",
+    "c1c31a7fd628ccde2226ba712d02cfd55cfa7345072a0ecd4a5f062e25e071ea",
+    "d4af35eb7a4a7631cfbdd2b85c0d9a38cac68e31bf214421400dd28fd92189cb"
+  ],
+  "svg_sha256": "76d3bf6a8844df7dd6449121f0474385e4ba537dff63679c4692058bd5023a5f"
+}

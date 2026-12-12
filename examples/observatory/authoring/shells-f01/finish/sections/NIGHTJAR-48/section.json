@@ -1,0 +1,90 @@
+{
+  "room": "NIGHTJAR-48",
+  "site": "F01-05-09",
+  "campus": "Learning & reflection",
+  "proxy_sha256": "b0d2d5317904d8bc108cadb03d01cd035fb017444923a71d66b9d40d6850a28d",
+  "survey_sha256": "393b2de5ae84c64d7cb0e065751d39f9e620119803acb1fc469f0f11daddaa2b",
+  "placement_receipt_sha256": "747bcab6f016e18c02e0fdca9b49b7769f9db98e8f8f523a3c11bb8a0a7d703d",
+  "installed_scale_m_per_proxy_unit": 1.0047077886944282,
+  "axis_basis": {
+    "axes_in_proxy_blender_world": [
+      [
+        0.9727165969142237,
+        0.2319965993018251,
+        -0.0
+      ],
+      [
+        -0.2319965993018251,
+        0.9727165969142237,
+        -0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "projected_front_left_bottom_origin": [
+      -3.1204860683984648,
+      -0.20795911858483637,
+      -0.6034975647926331
+    ],
+    "order": [
+      "right",
+      "toward rear",
+      "up"
+    ]
+  },
+  "facade_axis": "-Y",
+  "dimensions_m": {
+    "width": 6.236901191254452,
+    "outer_depth": 5.868720491811979,
+    "height": 3.295367080806
+  },
+  "plan_height_m": 1.7794982236352401,
+  "longitudinal_station_m": 3.118450595627226,
+  "longitudinal_station_fraction": 0.5,
+  "selected_clear_run": null,
+  "projected_width_across_depth_m": {
+    "0": 0.0,
+    "0.05": 1.89501974520939,
+    "0.95": 3.175031605271848,
+    "1": 0.0
+  },
+  "exterior_edges_on_selected_lane_m": [
+    0.12513186001781582,
+    5.856332101505054
+  ],
+  "triangle_count": 65129,
+  "cut_triangles": {
+    "plan": 951,
+    "longitudinal": 821
+  },
+  "closed_contours": [
+    7,
+    11
+  ],
+  "geometry_method": "Transformed triangles of the evaluated Blender shell collection intersected at both stated planes. Coordinates transformed by measured survey axes and uniform installed scale. Display line simplification tolerance 1.4 mm.",
+  "measurement": "Maximum verified run among sampled lanes and heights. Values reference the envelope front plane. Widths at 5% and 95% include all projected exterior features, irrespective of plan cut height.",
+  "svg_stroke_order_sha256": [
+    "532e6c592c0a116cbaa52cc1a4b6d0faf3df83324fa48675bfe70830b3927ef8",
+    "6e7479e750569d7372edc885a5ebb77c051487d5e1acbe3d6a53d6e123d4ef48",
+    "c660553bb7b9cf91d91854528cd53ab429f772365e188d6ab163b464bfa098c7",
+    "b1e13f780948dd5b6b12f18d4e73d2a02632d6c885a389bb4cc53fe551ee8be6",
+    "66f027bc7430fb9b7452fba2942a34eefaaf6c6a23ef151fff771a115e8611cc",
+    "3a471fe4dc1aeeadab5631783c862e71beba38c02668cc9c4b16b865b01b8b5f",
+    "1e9803ea710eab2f44126b4fafad5b0a6293059c6e70dd80ec18457a783778fc",
+    "cb5f31701166f08b4e1b27c414bb7d60aef1f5e68ceb0096c8a463e17d7ac329",
+    "0adc406feecefabf2f99a9cc37a73f8dfad88622f2d822f8bd947a9886a92ef4",
+    "1c1e4b08d329e85089f309c39f73efb05332ca2bd17138cfcf7705bb315533f2",
+    "04ff793f994ae02141cd1de9ce85b7f82930a4aceafb4f42849bf909bc1c73c1",
+    "9491f077b0c921b089217b50f606b8686ba1ca4c571152555eca2352218d9640",
+    "bbaa6ffa04528a3c142600d93da205ccdf17597302b75520d25572114de8bbea",
+    "068eec2f34c152caa20d843256707f9b4739a8781a3b31f07c6e4095dd2a98fa",
+    "e15fba62a70b30d5388ee4cf64d38f630ce50d2e9c78dbf7b5ca1f42c5ff8f72",
+    "f5b14bd00415e3ae3b8648f11f6a18a376d4bf28f04c91b008575cc17427a9af",
+    "e5426679b497022b01adcf534012ad9fc2fa2311a10799a9e67ad96bca1e348a",
+    "31d71fbb916e242ff5cff6098a8a08a7be0e9cd4ff2c8a3645d5f4830cdde8ef"
+  ],
+  "svg_sha256": "7fdb53f7d0ae586da11b8f7676e3e1c3378bc70a66100b0617b78c95a613a306"
+}

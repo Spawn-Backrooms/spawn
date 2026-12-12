@@ -1,0 +1,80 @@
+{
+  "room": "BLINDSTAIR-42",
+  "site": "F01-06-05",
+  "campus": "Games & worlds",
+  "proxy_sha256": "155fbd8e92ef8ac9f8bfbf8e2acc28363d01c854cae7038a95e21afae654c457",
+  "survey_sha256": "eb3d1737ed9de281f67476d424092c4cf1d3f7dcdf0a2b1da47a409f2eb3317f",
+  "placement_receipt_sha256": "747bcab6f016e18c02e0fdca9b49b7769f9db98e8f8f523a3c11bb8a0a7d703d",
+  "installed_scale_m_per_proxy_unit": 6.465972265510315,
+  "axis_basis": {
+    "axes_in_proxy_blender_world": [
+      [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      [
+        1.0,
+        -0.0,
+        -0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "projected_front_left_bottom_origin": [
+      -0.490447998046875,
+      -0.34564208984375,
+      0.0
+    ],
+    "order": [
+      "right",
+      "toward rear",
+      "up"
+    ]
+  },
+  "facade_axis": "-X",
+  "dimensions_m": {
+    "width": 6.341657002837234,
+    "outer_depth": 4.474560152975827,
+    "height": 3.6082998305396004
+  },
+  "plan_height_m": 1.9484819084913843,
+  "longitudinal_station_m": 3.170828501418617,
+  "longitudinal_station_fraction": 0.5,
+  "selected_clear_run": {
+    "start_m": 0.5794395758190396,
+    "end_m": 3.8826804776097257,
+    "length_m": 3.3032409017906863,
+    "sample_pitch_m": 0.054151490193289936,
+    "minimum_headroom_m": 1.020830507694804
+  },
+  "projected_width_across_depth_m": {
+    "0": 0.0,
+    "0.05": 6.173032711501301,
+    "0.95": 5.994539022802148,
+    "1": 0.0
+  },
+  "exterior_edges_on_selected_lane_m": [
+    0.06500041898278526,
+    4.45127112463927
+  ],
+  "triangle_count": 72119,
+  "cut_triangles": {
+    "plan": 1814,
+    "longitudinal": 818
+  },
+  "closed_contours": [
+    3,
+    1
+  ],
+  "geometry_method": "Transformed triangles of the evaluated Blender shell collection intersected at both stated planes. Coordinates transformed by measured survey axes and uniform installed scale. Display line simplification tolerance 1.4 mm.",
+  "measurement": "Maximum verified run among sampled lanes and heights. Values reference the envelope front plane. Widths at 5% and 95% include all projected exterior features, irrespective of plan cut height.",
+  "svg_stroke_order_sha256": [
+    "18cdf4dca8e33fb45475c3a91c8bc74751958c05d004f8077e0fc916b6b7ce5f",
+    "d57484ef2b4f8a86acb4208011326715bc57ae35106a7033139a5e253e5504a0"
+  ],
+  "svg_sha256": "f05a4d6d778c148126bb86d5655e089ebe6945f47dd13506a722fa62aaf668d4"
+}
