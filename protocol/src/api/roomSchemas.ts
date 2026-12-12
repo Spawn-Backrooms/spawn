@@ -6,6 +6,21 @@ const s = z.string(),
   id = s.min(1),
   n = z.number().int().nonnegative(),
   pos = z.number().int().positive();
+// A token name/symbol must render as something: text of only
+// blank-rendering characters (braille blank, Hangul fillers, zero-widths)
+// passes min(1) but shows as nothing wherever the room's token is listed.
+// Same guard as memeLookSchemas.ts / affiliateExecutionSchemas.ts.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
+const tokenText = (max: number) =>
+    z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .refine(
+            (v) => v.replace(BLANK_RENDERING, "").trim().length > 0,
+            "Must contain visible text",
+          );
 export const kind = z.enum([
   "coding",
   "art",
@@ -366,7 +381,7 @@ export const room = z
       .strict()
       .optional(),
     token_identity: z
-      .object({ name: s.min(1).max(32), symbol: s.min(1).max(10) })
+      .object({ name: tokenText(32), symbol: tokenText(10) })
       .strict()
       .optional(),
     kind,
