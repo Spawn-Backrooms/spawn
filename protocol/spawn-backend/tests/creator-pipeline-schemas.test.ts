@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   creatorDefinitionRequiresV2,
+  creatorNodeState,
   creatorProposal,
   creatorReview,
   creatorRun,
@@ -86,6 +87,22 @@ describe("creatorPipelineSchemas guards", () => {
     for (const bad of [-1, 0, 1.5, NaN, Infinity, -Infinity]) {
       expect(creatorProposal.safeParse(makeProposal(bad)).success).toBe(false);
     }
+  });
+
+  it("rejects a failed creator node with a blank-rendering error", () => {
+    for (const error of ["", " ", "\u200b", "\u2800"]) {
+      expect(
+        creatorNodeState.safeParse({ node_id: "gen_1", state: "failed", error })
+          .success,
+      ).toBe(false);
+    }
+    expect(
+      creatorNodeState.safeParse({
+        node_id: "gen_1",
+        state: "failed",
+        error: "conflict",
+      }).success,
+    ).toBe(true);
   });
 
   it("rejects duplicate node_id entries in creatorReview.generations", () => {

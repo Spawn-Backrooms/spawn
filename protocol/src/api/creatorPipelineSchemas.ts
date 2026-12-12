@@ -398,7 +398,16 @@ export const creatorNodeState = z.discriminatedUnion("state", [
     })
     .strict(),
   z
-    .object({ node_id: id, state: z.literal("failed"), error: z.string() })
+    .object({
+      node_id: id,
+      state: z.literal("failed"),
+      error: z
+        .string()
+        .refine(
+          (v) => v.replace(BLANK_RENDERING, "").trim().length > 0,
+          "Must contain visible text",
+        ),
+    })
     .strict(),
   z.object({ node_id: id, state: z.literal("cancelled") }).strict(),
 ]);
