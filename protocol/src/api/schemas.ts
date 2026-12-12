@@ -18,6 +18,21 @@ const sameDecimal = (a: string, b: string) => {
   };
   return normalize(a) === normalize(b);
 };
+// Chars that render as nothing but are not whitespace, so trim() does not
+// strip them: Default_Ignorable_Code_Point covers the Hangul fillers
+// (U+115F/U+1160/U+3164/U+FFA0) and the joiners (U+200B/U+200C/U+200D/U+2060)
+// plus soft hyphen (U+00AD) and combining grapheme joiner (U+034F);
+// U+2800 (Braille blank) is not in that property and is listed explicitly.
+// \p{White_Space} is also stripped in this validation-only check because
+// JavaScript trim() does not remove U+0085 (NEXT LINE). Same rule the model
+// catalogue already enforces on its unavailable_reason (nonBlankReason in
+// modelCatalogue.ts) and #1618 enforced on room/character capability
+// reasons — the `model` gate below was the one place it was still trim().
+const MODEL_REASON_BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
+const hasVisibleModelReasonText = (value: string) =>
+  value.replace(MODEL_REASON_BLANK_RENDERING, "").trim().length > 0;
+
 export const model = z.object({
   route_id: id,
   provider: str,
@@ -54,7 +69,10 @@ export const model = z.object({
   },
 ).refine(
   (value) =>
-    value.available !== false || !!value.unavailable_reason?.trim(),
+    value.available !== false ||
+    (value.unavailable_reason !== null &&
+      value.unavailable_reason !== undefined &&
+      hasVisibleModelReasonText(value.unavailable_reason)),
   {
     path: ["unavailable_reason"],
     message: "Unavailable model must include an unavailable_reason",
