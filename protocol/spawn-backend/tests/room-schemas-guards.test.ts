@@ -407,7 +407,7 @@ describe("roomSchemas artifact-kind, uniqueness, and numeric guards", () => {
       ).toBe(true);
     expect(config.safeParse(researchConfig(["A\u200DB?"])).success).toBe(true);
 
-      // Duplicates, including padded or canonically-equivalent spellings
+    // Duplicates, including padded or canonically-equivalent spellings
     // (like shot ids), waste one of the 16 slots.
     expect(config.safeParse(researchConfig(["q1", "q1"])).success).toBe(false);
     expect(config.safeParse(researchConfig(["q1", " q1 "])).success).toBe(false);
