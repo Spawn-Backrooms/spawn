@@ -631,11 +631,13 @@ function webp(bytes: Uint8Array): Measurement {
         ((bits >>> 14) & 0x3fff) + 1,
       );
     } else if (["ICCP", "ALPH", "EXIF", "XMP "].includes(type)) {
-      // Extended chunks sit in a fixed order around the frame chunk: the
-      // colour profile and the alpha bitstream before it, the metadata
-      // after it. Each may appear at most once.
+      // Only the reconstruction and colour chunks have a mandatory
+      // order: the colour profile and the alpha bitstream belong before
+      // the frame chunk. Metadata (EXIF/XMP) may sit on either side of
+      // it (RFC 9649 section 2.7). Each may appear at most once.
       requireValue(
-        (type === "ICCP" || type === "ALPH") === !frame && !extended.has(type),
+        ((type !== "ICCP" && type !== "ALPH") || !frame) &&
+          !extended.has(type),
       );
       extended.add(type);
     }
