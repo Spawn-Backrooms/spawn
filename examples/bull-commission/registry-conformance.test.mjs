@@ -127,6 +127,12 @@ test('upstream outage rejects instead of returning partial qualification', async
   await assert.rejects(auditLiveRegistry(async () => new Response(null, { status: 503 })), /unavailable/);
 });
 
+test('duplicate JSON keys in a registry response are refused', async () => {
+  await assert.rejects(
+    auditLiveRegistry(async () => new Response('{"supportedChains":[],"supportedChains":[]}')),
+    /duplicate key/);
+});
+
 test('oversized responses are refused', async () => {
   await assert.rejects(auditLiveRegistry(async () => new Response('x'.repeat(256 * 1024 + 1))), /too large/);
 });

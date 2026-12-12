@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { parseManifestJson } from '../../connectors/check-catalog.mjs';
 
 const origin = 'https://www.bull.family';
 export const templates = Object.freeze([
@@ -209,7 +210,12 @@ async function readJson(path, read) {
     }
   } finally { await reader.cancel(); }
   const bytes = Buffer.concat(chunks);
-  return { value: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)),
+  // Reject duplicate object keys at any depth, like the sibling Bull
+  // readers (pilot package, engineering review): JSON.parse keeps only
+  // the last duplicate, so a registry response carrying two values for
+  // one field would be qualified as the second while a reader that
+  // keeps the first sees a different registry.
+  return { value: parseManifestJson(new TextDecoder('utf-8', { fatal: true }).decode(bytes)),
     sha256: createHash('sha256').update(bytes).digest('hex') };
 }
 
