@@ -551,6 +551,7 @@ export const researchExperimentRecord = z.object({
       ];
       if (
         represented.length !== value.attempts.length ||
+        new Set(represented).size !== represented.length ||
         represented.some((id) => !attemptsById.has(id))
       )
         ctx.addIssue({

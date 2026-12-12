@@ -58,6 +58,20 @@ describe("researchExperimentRecord analyses", () => {
       "RESEARCH_ANALYSIS_DROPPED_ATTEMPT",
     ],
     [
+      "the same attempt represented twice at full length",
+      (record: ResearchExperimentRecord) => {
+        // Full length and every id known, but attempt-2 is dropped in
+        // favour of a second attempt-1.
+        record.analyses[0]!.included_attempt_ids = [
+          "attempt-1",
+          "attempt-1",
+          "attempt-3",
+          "attempt-4",
+        ];
+      },
+      "RESEARCH_ANALYSIS_DROPPED_ATTEMPT",
+    ],
+    [
       "an included attempt from an ineligible assignment",
       (record: ResearchExperimentRecord) => {
         record.assignments[0]!.eligibility = "ineligible";
