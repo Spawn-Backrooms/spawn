@@ -22,6 +22,24 @@ describe("canonical expansion budget", () => {
     expect(() => canonical(deep)).toThrow(TypeError);
   });
 
+  it("refuses long strings arriving via toJSON or a boxed String", () => {
+    const big = "x".repeat(100_000);
+    // The unwrapped string expands like a stored one; charging only raw
+    // strings let both shapes serialize ~20M characters.
+    expect(() =>
+      canonical(Array(200).fill({ toJSON: () => big })),
+    ).toThrow(TypeError);
+    expect(() => canonical(Array(200).fill(new String(big)))).toThrow(
+      TypeError,
+    );
+    const overLimit = "x".repeat(2_097_153);
+    expect(() => canonical({ toJSON: () => overLimit })).toThrow(TypeError);
+    expect(() => canonical(new String(overLimit))).toThrow(TypeError);
+    // A wrapped string within budget still encodes as before.
+    expect(canonical({ toJSON: () => "ok" })).toBe('"ok"');
+    expect(canonical(new String("ok"))).toBe('"ok"');
+  });
+
   it("still encodes ordinary, shared, and large legitimate inputs", () => {
     const shared = { b: 2, a: 1 };
     expect(canonical([shared, shared])).toBe(

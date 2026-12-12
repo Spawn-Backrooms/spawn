@@ -116,15 +116,20 @@ function canonicalValue(
     throw new TypeError("Converting too deeply nested a structure to canonical JSON");
   }
   chargeCanonical(budget, 1);
-  if (typeof raw === "string") chargeCanonical(budget, raw.length);
   const isWrapperObj = raw !== null && typeof raw === "object";
   if (isWrapperObj && seen.has(raw)) {
     throw new TypeError("Converting circular structure to JSON");
   }
   const v = unwrapJsonValue(raw, key);
   if (isOmittedJsonValue(v)) return undefined;
+  // Charge the unwrapped value, not the raw one: a toJSON returning a long
+  // string expands exactly like a stored string, so charging only raw
+  // strings let the same payload through wrapped.
+  if (typeof v === "string") chargeCanonical(budget, v.length);
   if (v === null || typeof v !== "object") return JSON.stringify(v);
   if (v instanceof Number || v instanceof Boolean || v instanceof String) {
+    // A boxed string serializes to its full contents; charge them too.
+    if (v instanceof String) chargeCanonical(budget, v.length);
     return JSON.stringify(v.valueOf());
   }
   if (isWrapperObj) seen.add(raw);
