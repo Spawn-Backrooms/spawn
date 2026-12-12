@@ -204,7 +204,9 @@ async function readJson(path, read) {
       const { value, done } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 256 * 1024) throw new Error(`Bull registry too large: ${path}`);
+      // Empty chunks add no bytes, so bound the chunk count too: otherwise a
+      // body of endless empty chunks grows the chunks array without limit.
+      if (size > 256 * 1024 || chunks.length >= 256 * 1024) throw new Error(`Bull registry too large: ${path}`);
       chunks.push(Buffer.from(value));
     }
   } finally { await reader.cancel(); }
