@@ -646,7 +646,12 @@ const matchingMetaProfile = (value: {template_version: number; launch_profile: s
     value.template_version === 2 && value.launch_profile === "dbc-spl-metaplex-dfs-v2";
 export const publishedMetaTemplate = z.object({
   template_id: z.literal("meta-00"), template_version: metaVersion, name: z.string(),
-  launch_profile: metaProfile, required_capabilities: z.array(z.string()),
+  launch_profile: metaProfile,
+  required_capabilities: z
+    .array(z.string())
+    .refine((caps) => new Set(caps).size === caps.length, {
+      message: "Duplicate capability in publishedMetaTemplate.required_capabilities",
+    }),
   source_identity: z.object({ name: z.string(), symbol: z.string() }).strict(),
   configuration: z.object({ kind: z.literal("coding"), description: z.string(), brief: z.string(), config: z.object({ kind: z.literal("coding"), language: z.null(), repository_label: z.null() }).strict() }).strict(),
   roles: z
