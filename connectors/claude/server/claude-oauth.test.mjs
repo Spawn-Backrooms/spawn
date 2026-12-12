@@ -436,6 +436,29 @@ test("a no-cache metadata document is refetched instead of reused", async () => 
   }
 });
 
+test("the cache ignores s-maxage and honours the max-age directive", async () => {
+  const doc = hostedDoc();
+  for (const [cacheControl, refetchAt] of [
+    ["s-maxage=86400, max-age=120", 121_000],
+    // No max-age at all: the one-hour default applies, not the s-maxage day.
+    ["s-maxage=86400", 3_601_000],
+  ]) {
+    let clock = 0;
+    const calls = [];
+    const fetch = async (url) => {
+      calls.push(url);
+      return new Response(JSON.stringify(doc), {
+        headers: { "content-type": "application/json", "cache-control": cacheControl },
+      });
+    };
+    const oauth = createClaudeOAuth({ fetch, now: () => clock });
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    clock = refetchAt;
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    assert.equal(calls.length, 2, cacheControl);
+  }
+});
+
 test("Claude Code loopback callbacks match on any port", async () => {
   const doc = {
     client_id: CODE_ID,

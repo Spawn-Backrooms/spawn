@@ -180,7 +180,11 @@ function parseMaxAge(cacheControl) {
   // only compliant reuse is none — refetch, like no-store, even when a
   // max-age rides along.
   if (/\bno-(?:store|cache)\b/i.test(cacheControl)) return 0;
-  const match = /\bmax-age=(\d+)/i.exec(cacheControl);
+  // Anchor on a directive boundary: s-maxage is the shared-cache lifetime,
+  // not this client's max-age, and /\bmax-age/ matches inside it, so
+  // "s-maxage=86400, max-age=120" cached the client metadata for a day
+  // instead of two minutes.
+  const match = /(?:^|,)\s*max-age\s*=\s*(\d+)/i.exec(cacheControl);
   return match ? Number(match[1]) * 1000 : null;
 }
 
