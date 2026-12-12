@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { NativeRuntimeBridge } from '../src/bridge.ts';
 import {
   MODEL_ID, RUNTIME_VERSION, TOOL_VERSION, WIRE_PROTOCOL, parseBinding,
+  type NativeAuthority,
 } from '../src/contracts.ts';
 
 const digest = 'sha256:' + 'a'.repeat(64);
@@ -20,7 +22,7 @@ const binding = (message: string) => ({
 // is not the text the binding hash was taken over. The preference path
 // already refuses both for its task text.
 test('parseBinding refuses a blank-rendering work command', () => {
-  for (const message of ['   ', '\n\t ', '​', '⁠﻿', ' ​ ']) {
+  for (const message of ['   ', '\n\t ', '\u200b', '\u2060\ufeff', ' \u200b ', '\u200c', '\u200d', '\u00ad', '\u2800', '\u202e', '\u0000']) {
     assert.throws(() => parseBinding(binding(message)), Error, JSON.stringify(message));
   }
 });
@@ -34,4 +36,31 @@ test('parseBinding refuses a work command with a lone surrogate', () => {
 test('parseBinding still accepts a visible work command', () => {
   assert.equal(parseBinding(binding('Run the bounded check.')).message, 'Run the bounded check.');
   assert.equal(parseBinding(binding('  padded task  ')).message, '  padded task  ');
+});
+
+test('an old admitted blank-rendering binding stays readable and abortable, fresh dispatch is refused', async () => {
+  const old = binding('\u200b');
+  const receipt = { submissionId: 'sub', uid: 'original', acceptedAt: '2026-12-01T00:00:00.000Z' };
+  const calls = { prepare: 0, dispatch: 0, admission: 0, stop: 0, abort: 0 };
+  const authority = {
+    resolveWork: async () => old,
+    prepareDispatch: async () => { calls.prepare++; },
+    recordAdmission: async () => { calls.admission++; },
+    readAdmission: async () => receipt,
+    stop: async () => { calls.stop++; },
+  } as unknown as NativeAuthority;
+  const bridge = new NativeRuntimeBridge(authority, () => ({
+    async dispatch() { calls.dispatch++; return receipt; },
+    async read() { return 'retained transcript'; },
+    async abort() { calls.abort++; },
+  }));
+  await assert.rejects(bridge.send(old.binding_ref));
+  assert.deepEqual(
+    { prepare: calls.prepare, dispatch: calls.dispatch, admission: calls.admission },
+    { prepare: 0, dispatch: 0, admission: 0 });
+  assert.equal(await bridge.read(old.binding_ref, receipt.submissionId), 'retained transcript');
+  await bridge.abort(old.binding_ref);
+  assert.equal(calls.stop, 1);
+  assert.equal(calls.abort, 1);
+  assert.equal(old.message, '\u200b');
 });
