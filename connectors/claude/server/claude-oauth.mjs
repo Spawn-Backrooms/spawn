@@ -443,6 +443,7 @@ export function createClaudeOAuth(config = {}) {
     if (!reader) throw new OAuthError("invalid_client", "Client metadata has no body");
     const bytes = new Uint8Array(MAX_CIMD_BYTES);
     let length = 0;
+    let emptyChunks = 0;
     let complete = false;
     try {
       for (;;) {
@@ -451,7 +452,13 @@ export function createClaudeOAuth(config = {}) {
           complete = true;
           break;
         }
-        if (value.byteLength > MAX_CIMD_BYTES - length) {
+        // Empty chunks add no bytes, so bound their count too: otherwise
+        // a metadata endpoint streaming empty chunks keeps this loop spinning
+        // without ever reaching the byte bound. Only empty chunks count, so
+        // a document within the byte bound is never refused for how its
+        // delivery was chunked.
+        if ((value.byteLength === 0 && ++emptyChunks > MAX_CIMD_BYTES) ||
+            value.byteLength > MAX_CIMD_BYTES - length) {
           throw new OAuthError("invalid_client", "Client metadata is too large");
         }
         bytes.set(value, length);
