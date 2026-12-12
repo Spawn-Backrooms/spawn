@@ -59,5 +59,9 @@ describe("code_review finding line/file coherence", () => {
       );
     }
     expect(artifact.safeParse(makeArtifact(" ", 12)).success).toBe(false);
+    // Blank-rendering spellings trim() alone lets through.
+    expect(artifact.safeParse(makeArtifact("\u200b", 12)).success).toBe(false);
+    expect(artifact.safeParse(makeArtifact("\u2800", 12)).success).toBe(false);
+    expect(artifact.safeParse(makeArtifact("\u0007", 12)).success).toBe(false);
   });
 });
