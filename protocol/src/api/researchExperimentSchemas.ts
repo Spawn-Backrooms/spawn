@@ -168,6 +168,26 @@ export const researchPreregistration = z.object({
       "endpoints",
       "endpoint_id",
     );
+    // Assignment and analysis must share one unit, and sharing interference
+    // cannot be declared at room level, as the domain validator requires
+    // (RESEARCH_ANALYSIS_UNIT_MISMATCH / RESEARCH_SHARING_REQUIRES_CLUSTER):
+    // analysing rooms that were assigned by lineage (or declaring spillover
+    // between rooms assigned independently) invalidates the comparison the
+    // preregistration freezes.
+    if (value.assignment.unit !== value.assignment.analysis_unit) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["assignment", "analysis_unit"],
+        message: "analysis_unit must match the assignment unit",
+      });
+    }
+    if (value.assignment.sharing_interference && value.assignment.unit === "room") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["assignment", "sharing_interference"],
+        message: "sharing interference requires a cluster assignment unit",
+      });
+    }
   });
 export type ResearchPreregistration = z.infer<typeof researchPreregistration>;
 
