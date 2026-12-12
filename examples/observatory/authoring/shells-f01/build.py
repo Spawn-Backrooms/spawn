@@ -69,7 +69,13 @@ def apply_bearings(scene, site, update):
             faces.extend(tuple(k+i for i in quad) for quad in
                          [(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)])
         require(run > 0, 'Invalid support span')
-        prism(a, a+front*min(.16,run*.25), .146,curb,.070,curb,.070)
+        # Short rails may put the end of the foot behind the original seat.
+        # Keep the existing quarter-run profile where it already makes contact.
+        foot_length = min(.16,run*.25)
+        to_seat = (shoe-a).dot(front)
+        if foot_length <= to_seat+.0015:
+            foot_length = min(run,to_seat+.015)
+        prism(a, a+front*foot_length, .146,curb,.070,curb,.070)
         prism(a,b,.100,.061,.093,-.100,-.066)
         prism(a,b,.061,.083,.207,-.075,.066)
         prism(a,b,.123,.195,.232,.055,.097)

@@ -99,6 +99,51 @@
     "action": "Interior depth"
   },
   {
+    "room": "ELSEWHERE-16",
+    "site": "F01-03-11",
+    "file": "ELSEWHERE-16.blend",
+    "sha256": "fa9849ba50d21e64daadfecda6ff150c7e08c131d900f4f379754d0ac6a03657",
+    "triangles": 71962,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "TOPLINE-30",
+    "site": "F01-04-01",
+    "file": "TOPLINE-30.blend",
+    "sha256": "5283daa4ffd9d694c48487dfb3d80dad033f1f5030d5428ddfb14cd5bda58d90",
+    "triangles": 71976,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
+    "room": "ODDLIGHT-99",
+    "site": "F01-04-06",
+    "file": "ODDLIGHT-99.blend",
+    "sha256": "64205cd48f0aef5948bed67d8efe967336d20faf1f7ba768a9fcc2654d3d2268",
+    "triangles": 71983,
+    "reason": "Door fit would shrink the shell to 1.36 × 0.92 × 0.69 m. Review the footprint and entrance.",
+    "action": "Entrance / scale"
+  },
+  {
+    "room": "KINLOOM-27",
+    "site": "F01-04-07",
+    "file": "KINLOOM-27.blend",
+    "sha256": "5444bb74e83e48d029c25f38eed23697b5fc1313c8ee63b402f81bbad3260951",
+    "triangles": 71991,
+    "reason": "Check actual footprint against the two side references.",
+    "action": "Footprint"
+  },
+  {
+    "room": "DOCKET-28",
+    "site": "F01-04-09",
+    "file": "DOCKET-28.blend",
+    "sha256": "9bbbaa6f5548a521ade93542022b3f7a3cc6606b04674ea73dac088868eca6d4",
+    "triangles": 71976,
+    "reason": "No room-sized hollow span verified in the Tripo mesh.",
+    "action": "Interior depth"
+  },
+  {
     "room": "NIGHTJAR-48",
     "site": "F01-05-09",
     "file": "NIGHTJAR-48.blend",

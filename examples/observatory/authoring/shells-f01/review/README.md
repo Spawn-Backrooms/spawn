@@ -15,6 +15,11 @@ These standalone libraries are excluded from the constellation. Each site still 
 | F01-02-08 | [SIDECAR-08](SIDECAR-08.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
 | F01-03-06 | [CURFEW-23](CURFEW-23.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
 | F01-03-07 | [EARWORM-20](EARWORM-20.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
+| F01-03-11 | [ELSEWHERE-16](ELSEWHERE-16.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
+| F01-04-01 | [TOPLINE-30](TOPLINE-30.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
+| F01-04-06 | [ODDLIGHT-99](ODDLIGHT-99.blend) | Entrance / scale | Door fit would shrink the shell to 1.36 × 0.92 × 0.69 m. Review the footprint and entrance. |
+| F01-04-07 | [KINLOOM-27](KINLOOM-27.blend) | Footprint | Check actual footprint against the two side references. |
+| F01-04-09 | [DOCKET-28](DOCKET-28.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
 | F01-05-09 | [NIGHTJAR-48](NIGHTJAR-48.blend) | Entrance / scale | Door fit would shrink the shell to 2.02 × 1.86 × 0.89 m. Review the footprint and entrance. |
 | F01-06-08 | [TOUCHLINE-41](TOUCHLINE-41.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
 | F01-06-09 | [DRAFTLOT-71](DRAFTLOT-71.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |

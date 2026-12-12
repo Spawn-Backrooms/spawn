@@ -596,6 +596,64 @@
       "triangles": 71989
     },
     {
+      "id": "CARRY-34",
+      "site_id": "F01-05-02",
+      "front_axis": "+X",
+      "world_from_collection": [
+        [
+          2.447974681854248,
+          6.725754737854004,
+          0.0,
+          -95.19426727294922
+        ],
+        [
+          -6.725754737854004,
+          2.447974681854248,
+          0.0,
+          55.28070068359375
+        ],
+        [
+          0.0,
+          0.0,
+          7.157398700714111,
+          5.821157455444336
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "collection_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sill_in_collection": [
+        0.36875587701797485,
+        -0.2825995981693268,
+        0.06850256770849228
+      ],
+      "bounds_in_slot": [
+        [
+          -3.9725418090820312,
+          0.34503108263015747,
+          0.0
+        ],
+        [
+          3.0537993907928467,
+          6.54310417175293,
+          3.6389846801757812
+        ]
+      ],
+      "source_visibility": {},
+      "protected_components": [],
+      "bearing_extensions": [],
+      "library_sha256": "c33c2385dd9dcbd3cdddcd2c0e9c557fadf3da8645b9770bbfefd8e772d25bcf",
+      "triangles": 71994
+    },
+    {
       "id": "CASTING-80",
       "site_id": "F01-10-09",
       "front_axis": "+X",
@@ -1694,6 +1752,69 @@
       "triangles": 71978
     },
     {
+      "id": "FIELDNOTE-26",
+      "site_id": "F01-04-03",
+      "front_axis": "+X",
+      "world_from_collection": [
+        [
+          -2.2779903411865234,
+          7.450969696044922,
+          0.0,
+          88.07490539550781
+        ],
+        [
+          -7.450969696044922,
+          -2.2779903411865234,
+          0.0,
+          88.50220489501953
+        ],
+        [
+          0.0,
+          0.0,
+          7.791417598724365,
+          3.357625722885132
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "collection_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sill_in_collection": [
+        0.21608604490756989,
+        0.3488771617412567,
+        0.11051573604345322
+      ],
+      "bounds_in_slot": [
+        [
+          -3.822002649307251,
+          2.6020216941833496,
+          0.13292574882507324
+        ],
+        [
+          3.8219988346099854,
+          6.533877372741699,
+          3.695035934448242
+        ]
+      ],
+      "source_visibility": {
+        "F01 light | FIELDNOTE-26 / Work light | cold return": [
+          false,
+          false
+        ]
+      },
+      "protected_components": [],
+      "bearing_extensions": [],
+      "library_sha256": "3709e156569835f0e194dc598292e7d92e2c37b0e3d55f5a225a7745b99b0573",
+      "triangles": 71996
+    },
+    {
       "id": "FLYPOST-22",
       "site_id": "F01-03-03",
       "front_axis": "+X",
@@ -1777,6 +1898,91 @@
       ],
       "library_sha256": "7318d2ca803df7f9ab31868da9d9c54497033835b14d249ed6230aed1923e14e",
       "triangles": 71996
+    },
+    {
+      "id": "FOURTRACK-17",
+      "site_id": "F01-03-02",
+      "front_axis": "+X",
+      "world_from_collection": [
+        [
+          -1.7339885234832764,
+          6.4713335037231445,
+          0.0,
+          46.428985595703125
+        ],
+        [
+          -6.4713335037231445,
+          -1.7339885234832764,
+          0.0,
+          -45.687957763671875
+        ],
+        [
+          0.0,
+          0.0,
+          6.699617385864258,
+          20.850170135498047
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "collection_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sill_in_collection": [
+        0.33077311515808105,
+        -0.3609769940376282,
+        0.04186505451798439
+      ],
+      "bounds_in_slot": [
+        [
+          -3.2760000228881836,
+          0.19740545749664307,
+          0.031520843505859375
+        ],
+        [
+          3.276003122329712,
+          5.128478050231934,
+          3.523221969604492
+        ]
+      ],
+      "source_visibility": {},
+      "protected_components": [],
+      "bearing_extensions": [
+        {
+          "original_shoe": "F01 / stage / Room rear bearing / FOURTRACK-17",
+          "shoe": [
+            49.87429428100586,
+            -43.95779800415039,
+            21.064746856689453
+          ],
+          "housing": [
+            49.84663391113281,
+            -44.06103515625,
+            21.294748306274414
+          ]
+        },
+        {
+          "original_shoe": "F01 / stage / Room rear bearing / FOURTRACK-17",
+          "shoe": [
+            48.6553955078125,
+            -43.724300384521484,
+            21.09084701538086
+          ],
+          "housing": [
+            48.62238311767578,
+            -43.84751892089844,
+            21.400848388671875
+          ]
+        }
+      ],
+      "library_sha256": "39e08a741b84d0779d1224d77f01f5566d6b83b781329a477bab292598bdee3e",
+      "triangles": 71956
     },
     {
       "id": "GHOSTBOX-67",
@@ -1951,6 +2157,3570 @@
       "bearing_extensions": [],
       "library_sha256": "40fd0cbd2aa4808bbb0d8ea0b379de4ca2783f6cc2bb996e976a74c69fa79dc5",
       "triangles": 71872
+    },
+    {
+      "id": "GRAIN-02",
+      "site_id": "F01-02-14",
+      "front_axis": "+X",
+      "world_from_collection": [
+        [
+          1.625320315361023,
+          13.479265213012695,
+          0.0,
+          -23.42738914489746
+        ],
+        [
+          -13.479265213012695,
+          1.625320315361023,
+          0.0,
+          -28.158050537109375
+        ],
+        [
+          0.0,
+          0.0,
+          13.57690143585205,
+          -1.1577973365783691
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "collection_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sill_in_collection": [
+        0.26674267649650574,
+        0.3907318115234375,
+        0.13160568475723267
+      ],
+      "bounds_in_slot": [
+        [
+          -6.64674711227417,
+          0.4175301790237427,
+          0.019548654556274414
+        ],
+        [
+          6.6467509269714355,
+          8.186296463012695,
+          7.208246231079102
+        ]
+      ],
+      "source_visibility": {
+        "Crown | conduit saddle": [
+          false,
+          false
+        ],
+        "Crown | conduit saddle.001": [
+          false,
+          false
+        ],
+        "Crown | conduit saddle.002": [
+          false,
+          false
+        ],
+        "Crown | conduit saddle.003": [
+          false,
+          false
+        ],
+        "Crown | conduit saddle.004": [
+          false,
+          false
+        ],
+        "Crown | service pipe central 1": [
+          false,
+          false
+        ],
+        "Crown | service pipe central 2": [
+          false,
+          false
+        ],
+        "Crown | service pipe central 3": [
+          false,
+          false
+        ],
+        "Crown | service pipe east 1": [
+          false,
+          false
+        ],
+        "Crown | service pipe east 2": [
+          false,
+          false
+        ],
+        "Crown | service pipe east 3": [
+          false,
+          false
+        ],
+        "Crown | short copper collar": [
+          false,
+          false
+        ],
+        "Crown | short copper collar.001": [
+          false,
+          false
+        ],
+        "Crown | short copper collar.002": [
+          false,
+          false
+        ],
+        "Crown | short copper collar.003": [
+          false,
+          false
+        ],
+        "Crown | short copper collar.004": [
+          false,
+          false
+        ],
+        "Crown | short copper collar.005": [
+          false,
+          false
+        ],
+        "Crown | short copper collar.006": [
+          false,
+          false
+        ],
+        "Crown | short copper collar.007": [
+          false,
+          false
+        ],
+        "Crown | short copper collar.008": [
+          false,
+          false
+        ],
+        "Side entry | movable service leaf": [
+          false,
+          false
+        ],
+        "Side entry | service handle": [
+          false,
+          false
+        ],
+        "Front entry | access reader": [
+          false,
+          false
+        ],
+        "Front entry | head stop": [
+          false,
+          false
+        ],
+        "Front entry | hinge frame": [
+          false,
+          false
+        ],
+        "Front entry | latch frame": [
+          false,
+          false
+        ],
+        "Front entry | mint canopy housing": [
+          false,
+          false
+        ],
+        "Front entry | mint lens": [
+          false,
+          false
+        ],
+        "Front entry | graphite leaf": [
+          false,
+          false
+        ],
+        "Front entry | hinge barrel": [
+          false,
+          false
+        ],
+        "Front entry | hinge barrel.001": [
+          false,
+          false
+        ],
+        "Front entry | hinge barrel.002": [
+          false,
+          false
+        ],
+        "Front entry | inner escutcheon": [
+          false,
+          false
+        ],
+        "Front entry | inner lever": [
+          false,
+          false
+        ],
+        "Front entry | inner lower guard": [
+          false,
+          false
+        ],
+        "Front entry | inner spindle": [
+          false,
+          false
+        ],
+        "Front entry | inset graphite face": [
+          false,
+          false
+        ],
+        "Front entry | outer escutcheon": [
+          false,
+          false
+        ],
+        "Front entry | outer lever": [
+          false,
+          false
+        ],
+        "Front entry | outer spindle": [
+          false,
+          false
+        ],
+        "Front entry | pressed panel edge": [
+          false,
+          false
+        ],
+        "Front entry | pressed panel edge.001": [
+          false,
+          false
+        ],
+        "Front entry | pressed panel seam": [
+          false,
+          false
+        ],
+        "Front entry | pressed panel seam.001": [
+          false,
+          false
+        ],
+        "Front entry | reader light": [
+          false,
+          false
+        ],
+        "Front glass | sealed pane 1": [
+          false,
+          false
+        ],
+        "Front glass | sealed pane 2": [
+          false,
+          false
+        ],
+        "Front glass | sealed pane 3": [
+          false,
+          false
+        ],
+        "Front glass | sealed pane 4": [
+          false,
+          false
+        ],
+        "Front glazing | head perimeter": [
+          false,
+          false
+        ],
+        "Front glazing | sill perimeter": [
+          false,
+          false
+        ],
+        "Front glazing | steel reflection line 1": [
+          false,
+          false
+        ],
+        "Front glazing | steel reflection line 2": [
+          false,
+          false
+        ],
+        "Front glazing | steel reflection line 3": [
+          false,
+          false
+        ],
+        "Front glazing | steel reflection line 4": [
+          false,
+          false
+        ],
+        "Front glazing | steel reflection line 5": [
+          false,
+          false
+        ],
+        "Front glazing | structural stile 1": [
+          false,
+          false
+        ],
+        "Front glazing | structural stile 2": [
+          false,
+          false
+        ],
+        "Front glazing | structural stile 3": [
+          false,
+          false
+        ],
+        "Front glazing | structural stile 4": [
+          false,
+          false
+        ],
+        "Front glazing | structural stile 5": [
+          false,
+          false
+        ],
+        "Front identity | countersunk fixing": [
+          false,
+          false
+        ],
+        "Front identity | countersunk fixing.001": [
+          false,
+          false
+        ],
+        "Front identity | countersunk fixing.002": [
+          false,
+          false
+        ],
+        "Front identity | countersunk fixing.003": [
+          false,
+          false
+        ],
+        "Front identity | GRAIN-02": [
+          false,
+          false
+        ],
+        "Front identity | wall plaque": [
+          false,
+          false
+        ],
+        "Front | capital over east door | cast backing": [
+          false,
+          false
+        ],
+        "Front | capital over east door | panel 1.1": [
+          false,
+          false
+        ],
+        "Front | capital over east door | panel 1.2": [
+          false,
+          false
+        ],
+        "Front | cast sill | cast backing": [
+          false,
+          false
+        ],
+        "Front | cast sill | panel 1.1": [
+          false,
+          false
+        ],
+        "Front | cast sill | panel 2.1": [
+          false,
+          false
+        ],
+        "Front | cast sill | panel 3.1": [
+          false,
+          false
+        ],
+        "Front | cast sill | panel 4.1": [
+          false,
+          false
+        ],
+        "Front | east door jamb | cast backing": [
+          false,
+          false
+        ],
+        "Front | east door jamb | panel 1.1": [
+          false,
+          false
+        ],
+        "Front | east door jamb | panel 1.2": [
+          false,
+          false
+        ],
+        "Front | east door jamb | panel 1.3": [
+          false,
+          false
+        ],
+        "Front | east door jamb | panel 1.4": [
+          false,
+          false
+        ],
+        "Front | east door jamb | panel 1.5": [
+          false,
+          false
+        ],
+        "Front | east door jamb | panel 1.6": [
+          false,
+          false
+        ],
+        "Front | east roof transition": [
+          false,
+          false
+        ],
+        "Front | east side bearing": [
+          false,
+          false
+        ],
+        "Front | eastern soffit": [
+          false,
+          false
+        ],
+        "Front | low central lintel | cast backing": [
+          false,
+          false
+        ],
+        "Front | low central lintel | panel 1.1": [
+          false,
+          false
+        ],
+        "Front | raised door sill | cast backing": [
+          false,
+          false
+        ],
+        "Front | raised door sill | panel 1.1": [
+          false,
+          false
+        ],
+        "Front | raised east parapet | cast backing": [
+          false,
+          false
+        ],
+        "Front | raised east parapet | panel 1.1": [
+          false,
+          false
+        ],
+        "Front | raised east parapet | panel 2.1": [
+          false,
+          false
+        ],
+        "Front | roof bearing rebate": [
+          false,
+          false
+        ],
+        "Front | roof soffit west": [
+          false,
+          false
+        ],
+        "Front | sealed sill foundation": [
+          false,
+          false
+        ],
+        "Front | stepped high return | cast backing": [
+          false,
+          false
+        ],
+        "Front | stepped high return | panel 1.1": [
+          false,
+          false
+        ],
+        "Front | stepped high return | panel 1.2": [
+          false,
+          false
+        ],
+        "Front | stepped high return | panel 1.3": [
+          false,
+          false
+        ],
+        "Front | west cast pier | cast backing": [
+          false,
+          false
+        ],
+        "Front | west cast pier | panel 1.1": [
+          false,
+          false
+        ],
+        "Front | west cast pier | panel 1.2": [
+          false,
+          false
+        ],
+        "Front | west cast pier | panel 1.3": [
+          false,
+          false
+        ],
+        "Front | west cast pier | panel 1.4": [
+          false,
+          false
+        ],
+        "Front | west cast pier | panel 1.5": [
+          false,
+          false
+        ],
+        "Front | west cast pier | panel 1.6": [
+          false,
+          false
+        ],
+        "Front | west door jamb | cast backing": [
+          false,
+          false
+        ],
+        "Front | west door jamb | panel 1.1": [
+          false,
+          false
+        ],
+        "Front | west door jamb | panel 1.2": [
+          false,
+          false
+        ],
+        "Front | west door jamb | panel 1.3": [
+          false,
+          false
+        ],
+        "Front | west door jamb | panel 1.4": [
+          false,
+          false
+        ],
+        "Front | west door jamb | panel 1.5": [
+          false,
+          false
+        ],
+        "Front | west door jamb | panel 1.6": [
+          false,
+          false
+        ],
+        "Front | west lintel | cast backing": [
+          false,
+          false
+        ],
+        "Front | west lintel | panel 1.1": [
+          false,
+          false
+        ],
+        "Front | west lintel | panel 2.1": [
+          false,
+          false
+        ],
+        "Front | west lintel | panel 3.1": [
+          false,
+          false
+        ],
+        "Front | west return to source side": [
+          false,
+          false
+        ],
+        "Front | west side bearing": [
+          false,
+          false
+        ],
+        "GRAIN | East channel end left": [
+          false,
+          false
+        ],
+        "GRAIN | East channel end right": [
+          false,
+          false
+        ],
+        "GRAIN | East diffuser bezel -1": [
+          false,
+          false
+        ],
+        "GRAIN | East diffuser bezel 1": [
+          false,
+          false
+        ],
+        "GRAIN | East luminous channel back": [
+          false,
+          false
+        ],
+        "GRAIN | East suspended mint diffuser": [
+          false,
+          false
+        ],
+        "GRAIN | East suspension 1 base cleat": [
+          false,
+          false
+        ],
+        "GRAIN | East suspension 1 cross rail": [
+          false,
+          false
+        ],
+        "GRAIN | East suspension 1 hanger rod": [
+          false,
+          false
+        ],
+        "GRAIN | East suspension 1 top cleat": [
+          false,
+          false
+        ],
+        "GRAIN | East suspension 2 base cleat": [
+          false,
+          false
+        ],
+        "GRAIN | East suspension 2 cross rail": [
+          false,
+          false
+        ],
+        "GRAIN | East suspension 2 hanger rod": [
+          false,
+          false
+        ],
+        "GRAIN | East suspension 2 top cleat": [
+          false,
+          false
+        ],
+        "GRAIN | Gray floor tile joints, 6.8 mm": [
+          false,
+          false
+        ],
+        "GRAIN | Soffit channel -0.8": [
+          false,
+          false
+        ],
+        "GRAIN | Soffit channel 1.08": [
+          false,
+          false
+        ],
+        "GRAIN | West channel end left": [
+          false,
+          false
+        ],
+        "GRAIN | West channel end right": [
+          false,
+          false
+        ],
+        "GRAIN | West diffuser bezel -1": [
+          false,
+          false
+        ],
+        "GRAIN | West diffuser bezel 1": [
+          false,
+          false
+        ],
+        "GRAIN | West luminous channel back": [
+          false,
+          false
+        ],
+        "GRAIN | West suspended mint diffuser": [
+          false,
+          false
+        ],
+        "GRAIN | West suspension 1 base cleat": [
+          false,
+          false
+        ],
+        "GRAIN | West suspension 1 cross rail": [
+          false,
+          false
+        ],
+        "GRAIN | West suspension 1 hanger rod": [
+          false,
+          false
+        ],
+        "GRAIN | West suspension 1 top cleat": [
+          false,
+          false
+        ],
+        "GRAIN | West suspension 2 base cleat": [
+          false,
+          false
+        ],
+        "GRAIN | West suspension 2 cross rail": [
+          false,
+          false
+        ],
+        "GRAIN | West suspension 2 hanger rod": [
+          false,
+          false
+        ],
+        "GRAIN | West suspension 2 top cleat": [
+          false,
+          false
+        ],
+        "Furniture | bolt-down shoe 1": [
+          false,
+          false
+        ],
+        "Furniture | bolt-down shoe 2": [
+          false,
+          false
+        ],
+        "Furniture | bolt-down shoe 3": [
+          false,
+          false
+        ],
+        "Furniture | bolt-down shoe 4": [
+          false,
+          false
+        ],
+        "Furniture | charcoal operator deck": [
+          false,
+          false
+        ],
+        "Furniture | dashboard articulating neck": [
+          false,
+          false
+        ],
+        "Furniture | enclosed equipment plinth": [
+          false,
+          false
+        ],
+        "Furniture | inspection carrier": [
+          false,
+          false
+        ],
+        "Furniture | instrumentation post 1": [
+          false,
+          false
+        ],
+        "Furniture | instrumentation post 2": [
+          false,
+          false
+        ],
+        "Furniture | instrumentation post 3": [
+          false,
+          false
+        ],
+        "Furniture | instrumentation post 4": [
+          false,
+          false
+        ],
+        "Furniture | master-return continuous foot": [
+          false,
+          false
+        ],
+        "Furniture | upper comparator carrier": [
+          false,
+          false
+        ],
+        "Furniture | vault continuous foot": [
+          false,
+          false
+        ],
+        "Furniture | west access nosing 1": [
+          false,
+          false
+        ],
+        "Furniture | west access nosing 2": [
+          false,
+          false
+        ],
+        "Furniture | west access tread 1": [
+          false,
+          false
+        ],
+        "Furniture | west access tread 2": [
+          false,
+          false
+        ],
+        "Bench · Brushed work surface": [
+          false,
+          false
+        ],
+        "Bench · Continuous front top edge": [
+          false,
+          false
+        ],
+        "Bench · Folded steel upright": [
+          false,
+          false
+        ],
+        "Bench · Folded steel upright.001": [
+          false,
+          false
+        ],
+        "Bench · Folded steel upright.002": [
+          false,
+          false
+        ],
+        "Bench · Folded steel upright.003": [
+          false,
+          false
+        ],
+        "Bench · Foot ferrule": [
+          false,
+          false
+        ],
+        "Bench · Foot ferrule.001": [
+          false,
+          false
+        ],
+        "Bench · Foot ferrule.002": [
+          false,
+          false
+        ],
+        "Bench · Foot ferrule.003": [
+          false,
+          false
+        ],
+        "Bench · Left drawer 1": [
+          false,
+          false
+        ],
+        "Bench · Left drawer 2": [
+          false,
+          false
+        ],
+        "Bench · Left drawer 3": [
+          false,
+          false
+        ],
+        "Bench · Left drawer 4": [
+          false,
+          false
+        ],
+        "Bench · Left pedestal carcase": [
+          false,
+          false
+        ],
+        "Bench · Left pedestal edge stile": [
+          false,
+          false
+        ],
+        "Bench · Left pedestal edge stile.001": [
+          false,
+          false
+        ],
+        "Bench · Left pull escutcheon": [
+          false,
+          false
+        ],
+        "Bench · Left pull escutcheon.001": [
+          false,
+          false
+        ],
+        "Bench · Left pull escutcheon.002": [
+          false,
+          false
+        ],
+        "Bench · Left pull escutcheon.003": [
+          false,
+          false
+        ],
+        "Bench · Left pull finger recess": [
+          false,
+          false
+        ],
+        "Bench · Left pull finger recess.001": [
+          false,
+          false
+        ],
+        "Bench · Left pull finger recess.002": [
+          false,
+          false
+        ],
+        "Bench · Left pull finger recess.003": [
+          false,
+          false
+        ],
+        "Bench · Left pull rim": [
+          false,
+          false
+        ],
+        "Bench · Left pull rim.001": [
+          false,
+          false
+        ],
+        "Bench · Left pull rim.002": [
+          false,
+          false
+        ],
+        "Bench · Left pull rim.003": [
+          false,
+          false
+        ],
+        "Bench · Left pull rivet": [
+          false,
+          false
+        ],
+        "Bench · Left pull rivet.001": [
+          false,
+          false
+        ],
+        "Bench · Left pull rivet.002": [
+          false,
+          false
+        ],
+        "Bench · Left pull rivet.003": [
+          false,
+          false
+        ],
+        "Bench · Left pull rivet.004": [
+          false,
+          false
+        ],
+        "Bench · Left pull rivet.005": [
+          false,
+          false
+        ],
+        "Bench · Left pull rivet.006": [
+          false,
+          false
+        ],
+        "Bench · Left pull rivet.007": [
+          false,
+          false
+        ],
+        "Bench · Left recessed kick": [
+          false,
+          false
+        ],
+        "Bench · Levelling foot": [
+          false,
+          false
+        ],
+        "Bench · Levelling foot.001": [
+          false,
+          false
+        ],
+        "Bench · Levelling foot.002": [
+          false,
+          false
+        ],
+        "Bench · Levelling foot.003": [
+          false,
+          false
+        ],
+        "Bench · Raised back splash": [
+          false,
+          false
+        ],
+        "Bench · Rear services modesty panel": [
+          false,
+          false
+        ],
+        "Bench · Rear support stretcher": [
+          false,
+          false
+        ],
+        "Bench · Right drawer 1": [
+          false,
+          false
+        ],
+        "Bench · Right drawer 2": [
+          false,
+          false
+        ],
+        "Bench · Right drawer 3": [
+          false,
+          false
+        ],
+        "Bench · Right drawer 4": [
+          false,
+          false
+        ],
+        "Bench · Right pedestal carcase": [
+          false,
+          false
+        ],
+        "Bench · Right pedestal edge stile": [
+          false,
+          false
+        ],
+        "Bench · Right pedestal edge stile.001": [
+          false,
+          false
+        ],
+        "Bench · Right pull escutcheon": [
+          false,
+          false
+        ],
+        "Bench · Right pull escutcheon.001": [
+          false,
+          false
+        ],
+        "Bench · Right pull escutcheon.002": [
+          false,
+          false
+        ],
+        "Bench · Right pull escutcheon.003": [
+          false,
+          false
+        ],
+        "Bench · Right pull finger recess": [
+          false,
+          false
+        ],
+        "Bench · Right pull finger recess.001": [
+          false,
+          false
+        ],
+        "Bench · Right pull finger recess.002": [
+          false,
+          false
+        ],
+        "Bench · Right pull finger recess.003": [
+          false,
+          false
+        ],
+        "Bench · Right pull rim": [
+          false,
+          false
+        ],
+        "Bench · Right pull rim.001": [
+          false,
+          false
+        ],
+        "Bench · Right pull rim.002": [
+          false,
+          false
+        ],
+        "Bench · Right pull rim.003": [
+          false,
+          false
+        ],
+        "Bench · Right pull rivet": [
+          false,
+          false
+        ],
+        "Bench · Right pull rivet.001": [
+          false,
+          false
+        ],
+        "Bench · Right pull rivet.002": [
+          false,
+          false
+        ],
+        "Bench · Right pull rivet.003": [
+          false,
+          false
+        ],
+        "Bench · Right pull rivet.004": [
+          false,
+          false
+        ],
+        "Bench · Right pull rivet.005": [
+          false,
+          false
+        ],
+        "Bench · Right pull rivet.006": [
+          false,
+          false
+        ],
+        "Bench · Right pull rivet.007": [
+          false,
+          false
+        ],
+        "Bench · Right recessed kick": [
+          false,
+          false
+        ],
+        "Bench · Under-edge front shadow": [
+          false,
+          false
+        ],
+        "Bench · Worktop countersunk fastener": [
+          false,
+          false
+        ],
+        "Bench · Worktop countersunk fastener.001": [
+          false,
+          false
+        ],
+        "Bench · Worktop countersunk fastener.002": [
+          false,
+          false
+        ],
+        "Bench · Worktop countersunk fastener.003": [
+          false,
+          false
+        ],
+        "Chair · Back panel welt": [
+          false,
+          false
+        ],
+        "Chair · Backrest outer shell": [
+          false,
+          false
+        ],
+        "Chair · Backrest support": [
+          false,
+          false
+        ],
+        "Chair · Bent steel arm": [
+          false,
+          false
+        ],
+        "Chair · Bent steel arm.001": [
+          false,
+          false
+        ],
+        "Chair · Caster cap": [
+          false,
+          false
+        ],
+        "Chair · Caster cap.001": [
+          false,
+          false
+        ],
+        "Chair · Caster cap.002": [
+          false,
+          false
+        ],
+        "Chair · Caster cap.003": [
+          false,
+          false
+        ],
+        "Chair · Caster cap.004": [
+          false,
+          false
+        ],
+        "Chair · Caster cap.005": [
+          false,
+          false
+        ],
+        "Chair · Caster cap.006": [
+          false,
+          false
+        ],
+        "Chair · Caster cap.007": [
+          false,
+          false
+        ],
+        "Chair · Caster cap.008": [
+          false,
+          false
+        ],
+        "Chair · Caster cap.009": [
+          false,
+          false
+        ],
+        "Chair · Caster pivot": [
+          false,
+          false
+        ],
+        "Chair · Caster pivot.001": [
+          false,
+          false
+        ],
+        "Chair · Caster pivot.002": [
+          false,
+          false
+        ],
+        "Chair · Caster pivot.003": [
+          false,
+          false
+        ],
+        "Chair · Caster pivot.004": [
+          false,
+          false
+        ],
+        "Chair · Caster swivel fork": [
+          false,
+          false
+        ],
+        "Chair · Caster swivel fork.001": [
+          false,
+          false
+        ],
+        "Chair · Caster swivel fork.002": [
+          false,
+          false
+        ],
+        "Chair · Caster swivel fork.003": [
+          false,
+          false
+        ],
+        "Chair · Caster swivel fork.004": [
+          false,
+          false
+        ],
+        "Chair · Formed underseat shell": [
+          false,
+          false
+        ],
+        "Chair · Hub cap": [
+          false,
+          false
+        ],
+        "Chair · Lift cylinder": [
+          false,
+          false
+        ],
+        "Chair · Moulded arm pad": [
+          false,
+          false
+        ],
+        "Chair · Moulded arm pad.001": [
+          false,
+          false
+        ],
+        "Chair · Piston": [
+          false,
+          false
+        ],
+        "Chair · Seat adjustment cradle": [
+          false,
+          false
+        ],
+        "Chair · Seat cushion": [
+          false,
+          false
+        ],
+        "Chair · Seat welt": [
+          false,
+          false
+        ],
+        "Chair · Stamped back spine": [
+          false,
+          false
+        ],
+        "Chair · Tapered spider leg 1": [
+          false,
+          false
+        ],
+        "Chair · Tapered spider leg 2": [
+          false,
+          false
+        ],
+        "Chair · Tapered spider leg 3": [
+          false,
+          false
+        ],
+        "Chair · Tapered spider leg 4": [
+          false,
+          false
+        ],
+        "Chair · Tapered spider leg 5": [
+          false,
+          false
+        ],
+        "Chair · Tilt lever grip": [
+          false,
+          false
+        ],
+        "Chair · Tilt lever shaft": [
+          false,
+          false
+        ],
+        "Chair · Twin wheel tread": [
+          false,
+          false
+        ],
+        "Chair · Twin wheel tread.001": [
+          false,
+          false
+        ],
+        "Chair · Twin wheel tread.002": [
+          false,
+          false
+        ],
+        "Chair · Twin wheel tread.003": [
+          false,
+          false
+        ],
+        "Chair · Twin wheel tread.004": [
+          false,
+          false
+        ],
+        "Chair · Twin wheel tread.005": [
+          false,
+          false
+        ],
+        "Chair · Twin wheel tread.006": [
+          false,
+          false
+        ],
+        "Chair · Twin wheel tread.007": [
+          false,
+          false
+        ],
+        "Chair · Twin wheel tread.008": [
+          false,
+          false
+        ],
+        "Chair · Twin wheel tread.009": [
+          false,
+          false
+        ],
+        "Chair · Upholstered back pad": [
+          false,
+          false
+        ],
+        "Console · Black panel gasket": [
+          false,
+          false
+        ],
+        "Console · CANDIDATE engraving": [
+          false,
+          false
+        ],
+        "Console · CANDIDATE switch base": [
+          false,
+          false
+        ],
+        "Console · CANDIDATE switch cap": [
+          false,
+          false
+        ],
+        "Console · COMPARE engraving": [
+          false,
+          false
+        ],
+        "Console · COMPARE switch base": [
+          false,
+          false
+        ],
+        "Console · COMPARE switch cap": [
+          false,
+          false
+        ],
+        "Console · Editable mask display": [
+          false,
+          false
+        ],
+        "Console · Folded wedge housing": [
+          false,
+          false
+        ],
+        "Console · Instrument faceplate": [
+          false,
+          false
+        ],
+        "Console · MASK engraving": [
+          false,
+          false
+        ],
+        "Console · Mask status telltale": [
+          false,
+          false
+        ],
+        "Console · MASK switch base": [
+          false,
+          false
+        ],
+        "Console · MASK switch cap": [
+          false,
+          false
+        ],
+        "Console · Operator wrist edge": [
+          false,
+          false
+        ],
+        "Console · Quarter-turn panel screw": [
+          false,
+          false
+        ],
+        "Console · Quarter-turn panel screw.001": [
+          false,
+          false
+        ],
+        "Console · Quarter-turn panel screw.002": [
+          false,
+          false
+        ],
+        "Console · Quarter-turn panel screw.003": [
+          false,
+          false
+        ],
+        "Console · Rear equipment foot": [
+          false,
+          false
+        ],
+        "Console · Rear equipment foot.001": [
+          false,
+          false
+        ],
+        "Console · Rear power and signal block": [
+          false,
+          false
+        ],
+        "Console · Recessed connector": [
+          false,
+          false
+        ],
+        "Console · Recessed connector.001": [
+          false,
+          false
+        ],
+        "Console · Recessed connector.002": [
+          false,
+          false
+        ],
+        "Console · Rolled edge tray": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.001": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.002": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.003": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.004": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.005": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.006": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.007": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.008": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.009": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.010": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.011": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.012": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.013": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.014": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.015": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.016": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.017": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.018": [
+          false,
+          false
+        ],
+        "Console · Side cooling vent.019": [
+          false,
+          false
+        ],
+        "Console · SOURCE engraving": [
+          false,
+          false
+        ],
+        "Console · SOURCE switch base": [
+          false,
+          false
+        ],
+        "Console · SOURCE switch cap": [
+          false,
+          false
+        ],
+        "Console · Transport index": [
+          false,
+          false
+        ],
+        "Console · Transport index.001": [
+          false,
+          false
+        ],
+        "Console · Transport index.002": [
+          false,
+          false
+        ],
+        "Console · Transport index.003": [
+          false,
+          false
+        ],
+        "Console · Transport index.004": [
+          false,
+          false
+        ],
+        "Console · Transport index.005": [
+          false,
+          false
+        ],
+        "Console · Transport key": [
+          false,
+          false
+        ],
+        "Console · Transport key.001": [
+          false,
+          false
+        ],
+        "Console · Transport key.002": [
+          false,
+          false
+        ],
+        "Console · Transport key.003": [
+          false,
+          false
+        ],
+        "Console · Transport key.004": [
+          false,
+          false
+        ],
+        "Console · Transport key.005": [
+          false,
+          false
+        ],
+        "Tools · Brush ferrule": [
+          false,
+          false
+        ],
+        "Tools · Brush ferrule.001": [
+          false,
+          false
+        ],
+        "Tools · Brush ferrule.002": [
+          false,
+          false
+        ],
+        "Tools · Brush ferrule.003": [
+          false,
+          false
+        ],
+        "Tools · Brush ferrule.004": [
+          false,
+          false
+        ],
+        "Tools · Brush ferrule.005": [
+          false,
+          false
+        ],
+        "Tools · Brush ferrule.006": [
+          false,
+          false
+        ],
+        "Tools · Brush ferrule.007": [
+          false,
+          false
+        ],
+        "Tools · Brush shaft": [
+          false,
+          false
+        ],
+        "Tools · Brush shaft.001": [
+          false,
+          false
+        ],
+        "Tools · Brush shaft.002": [
+          false,
+          false
+        ],
+        "Tools · Brush shaft.003": [
+          false,
+          false
+        ],
+        "Tools · Brush shaft.004": [
+          false,
+          false
+        ],
+        "Tools · Brush shaft.005": [
+          false,
+          false
+        ],
+        "Tools · Brush shaft.006": [
+          false,
+          false
+        ],
+        "Tools · Brush shaft.007": [
+          false,
+          false
+        ],
+        "Tools · Ceramic brush vessel": [
+          false,
+          false
+        ],
+        "Tools · Dark pot opening": [
+          false,
+          false
+        ],
+        "Tools · Dark pot opening.001": [
+          false,
+          false
+        ],
+        "Tools · Inset stack of inspection sheets": [
+          false,
+          false
+        ],
+        "Tools · Inset stack of inspection sheets.001": [
+          false,
+          false
+        ],
+        "Tools · Inspection tray": [
+          false,
+          false
+        ],
+        "Tools · Notebook rear cover": [
+          false,
+          false
+        ],
+        "Tools · Pump collar": [
+          false,
+          false
+        ],
+        "Tools · Pump head": [
+          false,
+          false
+        ],
+        "Tools · Steel pencil pot": [
+          false,
+          false
+        ],
+        "Tools · Surface lid or top sheet": [
+          false,
+          false
+        ],
+        "Tools · Surface lid or top sheet.001": [
+          false,
+          false
+        ],
+        "Tools · Wash bottle": [
+          false,
+          false
+        ],
+        "M01 · 9F4E7C6D3B0A2D5C…": [
+          false,
+          false
+        ],
+        "M01 · 01": [
+          false,
+          false
+        ],
+        "M01 · buckram cover": [
+          false,
+          false
+        ],
+        "M01 · buckram cover.001": [
+          false,
+          false
+        ],
+        "M01 · cloth spine": [
+          false,
+          false
+        ],
+        "M01 · finger hole": [
+          false,
+          false
+        ],
+        "M01 · index ticket": [
+          false,
+          false
+        ],
+        "M01 · paper block": [
+          false,
+          false
+        ],
+        "M01 · spine ring": [
+          false,
+          false
+        ],
+        "M01 · 02": [
+          false,
+          false
+        ],
+        "M01 · buckram cover.002": [
+          false,
+          false
+        ],
+        "M01 · buckram cover.003": [
+          false,
+          false
+        ],
+        "M01 · cloth spine.001": [
+          false,
+          false
+        ],
+        "M01 · finger hole.001": [
+          false,
+          false
+        ],
+        "M01 · index ticket.001": [
+          false,
+          false
+        ],
+        "M01 · paper block.001": [
+          false,
+          false
+        ],
+        "M01 · spine ring.001": [
+          false,
+          false
+        ],
+        "M01 · 03": [
+          false,
+          false
+        ],
+        "M01 · buckram cover.004": [
+          false,
+          false
+        ],
+        "M01 · buckram cover.005": [
+          false,
+          false
+        ],
+        "M01 · cloth spine.002": [
+          false,
+          false
+        ],
+        "M01 · finger hole.002": [
+          false,
+          false
+        ],
+        "M01 · index ticket.002": [
+          false,
+          false
+        ],
+        "M01 · paper block.002": [
+          false,
+          false
+        ],
+        "M01 · spine ring.002": [
+          false,
+          false
+        ],
+        "M01 · brass keyed feed escutcheon": [
+          false,
+          false
+        ],
+        "M01 · captive fastener": [
+          false,
+          false
+        ],
+        "M01 · captive fastener.001": [
+          false,
+          false
+        ],
+        "M01 · captive fastener.002": [
+          false,
+          false
+        ],
+        "M01 · captive fastener.003": [
+          false,
+          false
+        ],
+        "M01 · cartridge input face": [
+          false,
+          false
+        ],
+        "M01 · controller backing": [
+          false,
+          false
+        ],
+        "M01 · fastener slot": [
+          false,
+          false
+        ],
+        "M01 · fastener slot.001": [
+          false,
+          false
+        ],
+        "M01 · fastener slot.002": [
+          false,
+          false
+        ],
+        "M01 · fastener slot.003": [
+          false,
+          false
+        ],
+        "M01 · flush side access weld": [
+          false,
+          false
+        ],
+        "M01 · flush side access weld.001": [
+          false,
+          false
+        ],
+        "M01 · flush side access weld.002": [
+          false,
+          false
+        ],
+        "M01 · flush side access weld.003": [
+          false,
+          false
+        ],
+        "M01 · flush side access weld.004": [
+          false,
+          false
+        ],
+        "M01 · flush side access weld.005": [
+          false,
+          false
+        ],
+        "M01 · handle chamfer accent": [
+          false,
+          false
+        ],
+        "M01 · handle chamfer accent.001": [
+          false,
+          false
+        ],
+        "M01 · handle chamfer accent.002": [
+          false,
+          false
+        ],
+        "M01 · handle chamfer accent.003": [
+          false,
+          false
+        ],
+        "M01 · inset plinth": [
+          false,
+          false
+        ],
+        "M01 · folded draw latch": [
+          false,
+          false
+        ],
+        "M01 · folded draw latch.001": [
+          false,
+          false
+        ],
+        "M01 · intake case base": [
+          false,
+          false
+        ],
+        "M01 · intake case lid": [
+          false,
+          false
+        ],
+        "M01 · cream paper docket": [
+          false,
+          false
+        ],
+        "M01 · docket backing": [
+          false,
+          false
+        ],
+        "M01 · printed docket line": [
+          false,
+          false
+        ],
+        "M01 · printed docket line.001": [
+          false,
+          false
+        ],
+        "M01 · printed docket line.002": [
+          false,
+          false
+        ],
+        "M01 · printed docket line.003": [
+          false,
+          false
+        ],
+        "M01 · printed docket line.004": [
+          false,
+          false
+        ],
+        "M01 · printed docket line.005": [
+          false,
+          false
+        ],
+        "M01 · spring docket clip": [
+          false,
+          false
+        ],
+        "M01 · key pin": [
+          false,
+          false
+        ],
+        "M01 · keyed controller apron": [
+          false,
+          false
+        ],
+        "M01 · keyway": [
+          false,
+          false
+        ],
+        "M01 · lock cylinder": [
+          false,
+          false
+        ],
+        "M01 · machined cabinet top": [
+          false,
+          false
+        ],
+        "M01 · offset bail end": [
+          false,
+          false
+        ],
+        "M01 · offset bail end.001": [
+          false,
+          false
+        ],
+        "M01 · offset bail end.002": [
+          false,
+          false
+        ],
+        "M01 · offset bail end.003": [
+          false,
+          false
+        ],
+        "M01 · offset bail end.004": [
+          false,
+          false
+        ],
+        "M01 · offset bail end.005": [
+          false,
+          false
+        ],
+        "M01 · offset bail end.006": [
+          false,
+          false
+        ],
+        "M01 · offset bail end.007": [
+          false,
+          false
+        ],
+        "M01 · originals drawer 01": [
+          false,
+          false
+        ],
+        "M01 · originals drawer 02": [
+          false,
+          false
+        ],
+        "M01 · originals drawer 03": [
+          false,
+          false
+        ],
+        "M01 · originals drawer 04": [
+          false,
+          false
+        ],
+        "M01 · readout cheek": [
+          false,
+          false
+        ],
+        "M01 · readout cheek.001": [
+          false,
+          false
+        ],
+        "M01 · readout gasket": [
+          false,
+          false
+        ],
+        "M01 · recessed finger cup": [
+          false,
+          false
+        ],
+        "M01 · recessed finger cup.001": [
+          false,
+          false
+        ],
+        "M01 · recessed finger cup.002": [
+          false,
+          false
+        ],
+        "M01 · recessed finger cup.003": [
+          false,
+          false
+        ],
+        "M01 · recessed SHA-256 readout": [
+          false,
+          false
+        ],
+        "M01 · returned side cladding": [
+          false,
+          false
+        ],
+        "M01 · returned side cladding.001": [
+          false,
+          false
+        ],
+        "M01 · rolled brass-edge drawer pull": [
+          false,
+          false
+        ],
+        "M01 · rolled brass-edge drawer pull.001": [
+          false,
+          false
+        ],
+        "M01 · rolled brass-edge drawer pull.002": [
+          false,
+          false
+        ],
+        "M01 · rolled brass-edge drawer pull.003": [
+          false,
+          false
+        ],
+        "M01 · sealed steel carcass": [
+          false,
+          false
+        ],
+        "M01 · SHA-256": [
+          false,
+          false
+        ],
+        "M01 · shelf of input slot": [
+          false,
+          false
+        ],
+        "M01 · turned key collar": [
+          false,
+          false
+        ],
+        "M01 · vault display upper reveal": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Archival glass plate": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Black isolation face": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Bounded restoration mask": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Caption": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Caption channel": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Caption insert": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Captive corner screw": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Captive corner screw.001": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Captive corner screw.002": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Captive corner screw.003": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Corner keeper": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Corner keeper.001": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Corner keeper.002": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Corner keeper.003": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Face rail screw": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Face rail screw.001": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Face rail screw.002": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Face rail screw.003": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Face rail screw.004": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Face rail screw.005": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Faceplate rail": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Faceplate rail.001": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Folded rear enclosure": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Glass retaining edge": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Glass retaining edge.001": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Glass retaining stile": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Glass retaining stile.001": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Hood mounting lug": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Hood mounting lug.001": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Lower service cover": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Mint diffuser": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Mounting shoe": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Mounting shoe.001": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Mounting shoe.002": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Mounting shoe.003": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Projecting inspection hood": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Rear cooling louvre": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Rear cooling louvre.001": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Rear cooling louvre.002": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Rear cooling louvre.003": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Rear cooling louvre.004": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Rear cooling louvre.005": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Rear cooling louvre.006": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Rear cooling louvre.007": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Rear cooling louvre.008": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Rear cooling louvre.009": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Rear cooling louvre.010": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Rear cooling louvre.011": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Rear cooling louvre.012": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Rear cooling louvre.013": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Rear cooling louvre.014": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Steel edge reveal": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Steel edge reveal.001": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Vertical frame": [
+          false,
+          false
+        ],
+        "M02 · Candidate | Vertical frame.001": [
+          false,
+          false
+        ],
+        "M02 · Common rear mounting channel": [
+          false,
+          false
+        ],
+        "M02 · Common rear mounting channel.001": [
+          false,
+          false
+        ],
+        "M02 · Source | Archival glass plate": [
+          false,
+          false
+        ],
+        "M02 · Source | Black isolation face": [
+          false,
+          false
+        ],
+        "M02 · Source | Bounded restoration mask": [
+          false,
+          false
+        ],
+        "M02 · Source | Caption": [
+          false,
+          false
+        ],
+        "M02 · Source | Caption channel": [
+          false,
+          false
+        ],
+        "M02 · Source | Caption insert": [
+          false,
+          false
+        ],
+        "M02 · Source | Captive corner screw": [
+          false,
+          false
+        ],
+        "M02 · Source | Captive corner screw.001": [
+          false,
+          false
+        ],
+        "M02 · Source | Captive corner screw.002": [
+          false,
+          false
+        ],
+        "M02 · Source | Captive corner screw.003": [
+          false,
+          false
+        ],
+        "M02 · Source | Corner keeper": [
+          false,
+          false
+        ],
+        "M02 · Source | Corner keeper.001": [
+          false,
+          false
+        ],
+        "M02 · Source | Corner keeper.002": [
+          false,
+          false
+        ],
+        "M02 · Source | Corner keeper.003": [
+          false,
+          false
+        ],
+        "M02 · Source | Emulsion split": [
+          false,
+          false
+        ],
+        "M02 · Source | Exposed emulsion": [
+          false,
+          false
+        ],
+        "M02 · Source | Face rail screw": [
+          false,
+          false
+        ],
+        "M02 · Source | Face rail screw.001": [
+          false,
+          false
+        ],
+        "M02 · Source | Face rail screw.002": [
+          false,
+          false
+        ],
+        "M02 · Source | Face rail screw.003": [
+          false,
+          false
+        ],
+        "M02 · Source | Face rail screw.004": [
+          false,
+          false
+        ],
+        "M02 · Source | Face rail screw.005": [
+          false,
+          false
+        ],
+        "M02 · Source | Faceplate rail": [
+          false,
+          false
+        ],
+        "M02 · Source | Faceplate rail.001": [
+          false,
+          false
+        ],
+        "M02 · Source | Folded rear enclosure": [
+          false,
+          false
+        ],
+        "M02 · Source | Glass retaining edge": [
+          false,
+          false
+        ],
+        "M02 · Source | Glass retaining edge.001": [
+          false,
+          false
+        ],
+        "M02 · Source | Glass retaining stile": [
+          false,
+          false
+        ],
+        "M02 · Source | Glass retaining stile.001": [
+          false,
+          false
+        ],
+        "M02 · Source | Hood mounting lug": [
+          false,
+          false
+        ],
+        "M02 · Source | Hood mounting lug.001": [
+          false,
+          false
+        ],
+        "M02 · Source | Lower service cover": [
+          false,
+          false
+        ],
+        "M02 · Source | Mint diffuser": [
+          false,
+          false
+        ],
+        "M02 · Source | Mounting shoe": [
+          false,
+          false
+        ],
+        "M02 · Source | Mounting shoe.001": [
+          false,
+          false
+        ],
+        "M02 · Source | Mounting shoe.002": [
+          false,
+          false
+        ],
+        "M02 · Source | Mounting shoe.003": [
+          false,
+          false
+        ],
+        "M02 · Source | Projecting inspection hood": [
+          false,
+          false
+        ],
+        "M02 · Source | Rear cooling louvre": [
+          false,
+          false
+        ],
+        "M02 · Source | Rear cooling louvre.001": [
+          false,
+          false
+        ],
+        "M02 · Source | Rear cooling louvre.002": [
+          false,
+          false
+        ],
+        "M02 · Source | Rear cooling louvre.003": [
+          false,
+          false
+        ],
+        "M02 · Source | Rear cooling louvre.004": [
+          false,
+          false
+        ],
+        "M02 · Source | Rear cooling louvre.005": [
+          false,
+          false
+        ],
+        "M02 · Source | Rear cooling louvre.006": [
+          false,
+          false
+        ],
+        "M02 · Source | Rear cooling louvre.007": [
+          false,
+          false
+        ],
+        "M02 · Source | Rear cooling louvre.008": [
+          false,
+          false
+        ],
+        "M02 · Source | Rear cooling louvre.009": [
+          false,
+          false
+        ],
+        "M02 · Source | Rear cooling louvre.010": [
+          false,
+          false
+        ],
+        "M02 · Source | Rear cooling louvre.011": [
+          false,
+          false
+        ],
+        "M02 · Source | Rear cooling louvre.012": [
+          false,
+          false
+        ],
+        "M02 · Source | Rear cooling louvre.013": [
+          false,
+          false
+        ],
+        "M02 · Source | Rear cooling louvre.014": [
+          false,
+          false
+        ],
+        "M02 · Source | Steel edge reveal": [
+          false,
+          false
+        ],
+        "M02 · Source | Steel edge reveal.001": [
+          false,
+          false
+        ],
+        "M02 · Source | Vertical frame": [
+          false,
+          false
+        ],
+        "M02 · Source | Vertical frame.001": [
+          false,
+          false
+        ],
+        "M03 · Backing screw": [
+          false,
+          false
+        ],
+        "M03 · Backing screw.001": [
+          false,
+          false
+        ],
+        "M03 · Backing screw.002": [
+          false,
+          false
+        ],
+        "M03 · Backing screw.003": [
+          false,
+          false
+        ],
+        "M03 · Backing screw.004": [
+          false,
+          false
+        ],
+        "M03 · Backing screw.005": [
+          false,
+          false
+        ],
+        "M03 · Cast saddle": [
+          false,
+          false
+        ],
+        "M03 · Cast saddle.001": [
+          false,
+          false
+        ],
+        "M03 · Cast saddle.002": [
+          false,
+          false
+        ],
+        "M03 · Clamping jaw": [
+          false,
+          false
+        ],
+        "M03 · Continuous mint task lens": [
+          false,
+          false
+        ],
+        "M03 · Dark sight glass": [
+          false,
+          false
+        ],
+        "M03 · Diffuser recess": [
+          false,
+          false
+        ],
+        "M03 · Flag staff": [
+          false,
+          false
+        ],
+        "M03 · Flag staff clamp": [
+          false,
+          false
+        ],
+        "M03 · Folded lamp hood": [
+          false,
+          false
+        ],
+        "M03 · Folded side flange": [
+          false,
+          false
+        ],
+        "M03 · Folded side flange.001": [
+          false,
+          false
+        ],
+        "M03 · Graduated rail bed": [
+          false,
+          false
+        ],
+        "M03 · Guide end cheek": [
+          false,
+          false
+        ],
+        "M03 · Guide end cheek.001": [
+          false,
+          false
+        ],
+        "M03 · Horizontal backplate seam": [
+          false,
+          false
+        ],
+        "M03 · Horizontal backplate seam.001": [
+          false,
+          false
+        ],
+        "M03 · Instrument backing": [
+          false,
+          false
+        ],
+        "M03 · Knurl": [
+          false,
+          false
+        ],
+        "M03 · Knurl.001": [
+          false,
+          false
+        ],
+        "M03 · Knurl.002": [
+          false,
+          false
+        ],
+        "M03 · Knurl.003": [
+          false,
+          false
+        ],
+        "M03 · Knurl.004": [
+          false,
+          false
+        ],
+        "M03 · Knurl.005": [
+          false,
+          false
+        ],
+        "M03 · Knurl.006": [
+          false,
+          false
+        ],
+        "M03 · Knurl.007": [
+          false,
+          false
+        ],
+        "M03 · Knurl.008": [
+          false,
+          false
+        ],
+        "M03 · Knurl.009": [
+          false,
+          false
+        ],
+        "M03 · Knurl.010": [
+          false,
+          false
+        ],
+        "M03 · Knurl.011": [
+          false,
+          false
+        ],
+        "M03 · Knurl.012": [
+          false,
+          false
+        ],
+        "M03 · Knurl.013": [
+          false,
+          false
+        ],
+        "M03 · Knurl.014": [
+          false,
+          false
+        ],
+        "M03 · Knurl.015": [
+          false,
+          false
+        ],
+        "M03 · Knurl.016": [
+          false,
+          false
+        ],
+        "M03 · Knurl.017": [
+          false,
+          false
+        ],
+        "M03 · Knurl.018": [
+          false,
+          false
+        ],
+        "M03 · Knurl.019": [
+          false,
+          false
+        ],
+        "M03 · Knurled focus wheel": [
+          false,
+          false
+        ],
+        "M03 · Lamp cast end": [
+          false,
+          false
+        ],
+        "M03 · Lamp cast end.001": [
+          false,
+          false
+        ],
+        "M03 · Lamp nose": [
+          false,
+          false
+        ],
+        "M03 · Parallel chromed guide": [
+          false,
+          false
+        ],
+        "M03 · Parallel chromed guide.001": [
+          false,
+          false
+        ],
+        "M03 · Pierced mounting boss": [
+          false,
+          false
+        ],
+        "M03 · Pierced mounting boss.001": [
+          false,
+          false
+        ],
+        "M03 · Pierced mounting boss.002": [
+          false,
+          false
+        ],
+        "M03 · Pierced mounting boss.003": [
+          false,
+          false
+        ],
+        "M03 · Pierced mounting boss.004": [
+          false,
+          false
+        ],
+        "M03 · Pierced mounting boss.005": [
+          false,
+          false
+        ],
+        "M03 · Rail bed shadow line": [
+          false,
+          false
+        ],
+        "M03 · Registration index 00": [
+          false,
+          false
+        ],
+        "M03 · Registration index 01": [
+          false,
+          false
+        ],
+        "M03 · Registration index 02": [
+          false,
+          false
+        ],
+        "M03 · Registration index 03": [
+          false,
+          false
+        ],
+        "M03 · Registration index 04": [
+          false,
+          false
+        ],
+        "M03 · Registration index 05": [
+          false,
+          false
+        ],
+        "M03 · Registration index 06": [
+          false,
+          false
+        ],
+        "M03 · Registration index 07": [
+          false,
+          false
+        ],
+        "M03 · Registration index 08": [
+          false,
+          false
+        ],
+        "M03 · Registration index 09": [
+          false,
+          false
+        ],
+        "M03 · Registration index 10": [
+          false,
+          false
+        ],
+        "M03 · Registration index 11": [
+          false,
+          false
+        ],
+        "M03 · Registration index 12": [
+          false,
+          false
+        ],
+        "M03 · Registration index 13": [
+          false,
+          false
+        ],
+        "M03 · Registration index 14": [
+          false,
+          false
+        ],
+        "M03 · Registration index 15": [
+          false,
+          false
+        ],
+        "M03 · Registration index 16": [
+          false,
+          false
+        ],
+        "M03 · Registration index 17": [
+          false,
+          false
+        ],
+        "M03 · Registration index 18": [
+          false,
+          false
+        ],
+        "M03 · Regulator turret": [
+          false,
+          false
+        ],
+        "M03 · Sliding carriage": [
+          false,
+          false
+        ],
+        "M03 · Triangular red limit flag": [
+          false,
+          false
+        ],
+        "M03 · Turret top retaining ring": [
+          false,
+          false
+        ],
+        "M04 · cabinet body": [
+          false,
+          false
+        ],
+        "M04 · display bracket spine": [
+          false,
+          false
+        ],
+        "M04 · handle chamfer accent": [
+          false,
+          false
+        ],
+        "M04 · handle chamfer accent.001": [
+          false,
+          false
+        ],
+        "M04 · brass-edged return slot": [
+          false,
+          false
+        ],
+        "M04 · brass-edged return slot.001": [
+          false,
+          false
+        ],
+        "M04 · control head top rear": [
+          false,
+          false
+        ],
+        "M04 · drawer well floor": [
+          false,
+          false
+        ],
+        "M04 · extraction shelf front": [
+          false,
+          false
+        ],
+        "M04 · outer left tray rim": [
+          false,
+          false
+        ],
+        "M04 · rear wall of cartridge receiver": [
+          false,
+          false
+        ],
+        "M04 · receiver lamp diffuser": [
+          false,
+          false
+        ],
+        "M04 · receiver lamp housing": [
+          false,
+          false
+        ],
+        "M04 · recessed tray wall": [
+          false,
+          false
+        ],
+        "M04 · recessed tray wall.001": [
+          false,
+          false
+        ],
+        "M04 · captive fastener": [
+          false,
+          false
+        ],
+        "M04 · captive fastener.001": [
+          false,
+          false
+        ],
+        "M04 · captive fastener.002": [
+          false,
+          false
+        ],
+        "M04 · captive fastener.003": [
+          false,
+          false
+        ],
+        "M04 · cartridge lid": [
+          false,
+          false
+        ],
+        "M04 · face port ferrule": [
+          false,
+          false
+        ],
+        "M04 · face port ferrule.001": [
+          false,
+          false
+        ],
+        "M04 · fastener slot": [
+          false,
+          false
+        ],
+        "M04 · fastener slot.001": [
+          false,
+          false
+        ],
+        "M04 · fastener slot.002": [
+          false,
+          false
+        ],
+        "M04 · fastener slot.003": [
+          false,
+          false
+        ],
+        "M04 · forward lock jaw": [
+          false,
+          false
+        ],
+        "M04 · forward lock jaw.001": [
+          false,
+          false
+        ],
+        "M04 · LOSSLESS / MASTER": [
+          false,
+          false
+        ],
+        "M04 · lossless cassette shell": [
+          false,
+          false
+        ],
+        "M04 · on-cartridge label recess": [
+          false,
+          false
+        ],
+        "M04 · pass settings strip": [
+          false,
+          false
+        ],
+        "M04 · PATCH   01  /  B": [
+          false,
+          false
+        ],
+        "M04 · side latch strip": [
+          false,
+          false
+        ],
+        "M04 · side latch strip.001": [
+          false,
+          false
+        ],
+        "M04 · slide runner": [
+          false,
+          false
+        ],
+        "M04 · slide runner.001": [
+          false,
+          false
+        ],
+        "M04 · socket insert": [
+          false,
+          false
+        ],
+        "M04 · socket insert.001": [
+          false,
+          false
+        ],
+        "M04 · RETURN": [
+          false,
+          false
+        ],
+        "M04 · return apron, engraved upper field": [
+          false,
+          false
+        ],
+        "M04 · return apron, lower": [
+          false,
+          false
+        ],
+        "M04 · return chute shadow": [
+          false,
+          false
+        ],
+        "M04 · RETURN engraved escutcheon": [
+          false,
+          false
+        ],
+        "M04 · return slot side ferrule": [
+          false,
+          false
+        ],
+        "M04 · return slot side ferrule.001": [
+          false,
+          false
+        ],
+        "M04 · rolled front nosing": [
+          false,
+          false
+        ],
+        "M04 · slot end bridge": [
+          false,
+          false
+        ],
+        "M04 · slot end bridge.001": [
+          false,
+          false
+        ],
+        "M04 · track, satin rail": [
+          false,
+          false
+        ],
+        "M04 · track, satin rail.001": [
+          false,
+          false
+        ],
+        "M04 · ▼": [
+          false,
+          false
+        ],
+        "M04 · media safe drawer": [
+          false,
+          false
+        ],
+        "M04 · media safe drawer.001": [
+          false,
+          false
+        ],
+        "M04 · offset bail end": [
+          false,
+          false
+        ],
+        "M04 · offset bail end.001": [
+          false,
+          false
+        ],
+        "M04 · offset bail end.002": [
+          false,
+          false
+        ],
+        "M04 · offset bail end.003": [
+          false,
+          false
+        ],
+        "M04 · pressed console cheek": [
+          false,
+          false
+        ],
+        "M04 · pressed console cheek.001": [
+          false,
+          false
+        ],
+        "M04 · recessed base": [
+          false,
+          false
+        ],
+        "M04 · recessed finger cup": [
+          false,
+          false
+        ],
+        "M04 · recessed finger cup.001": [
+          false,
+          false
+        ],
+        "M04 · return folded side": [
+          false,
+          false
+        ],
+        "M04 · return folded side.001": [
+          false,
+          false
+        ],
+        "M04 · rolled brass-edge drawer pull": [
+          false,
+          false
+        ],
+        "M04 · rolled brass-edge drawer pull.001": [
+          false,
+          false
+        ],
+        "M04 · service access panel": [
+          false,
+          false
+        ],
+        "M04 · service access panel.001": [
+          false,
+          false
+        ],
+        "M04 · service access panel.002": [
+          false,
+          false
+        ],
+        "M04 · service access panel.003": [
+          false,
+          false
+        ],
+        "M04 · service access panel.004": [
+          false,
+          false
+        ],
+        "M04 · service access panel.005": [
+          false,
+          false
+        ],
+        "M04 · 0.18": [
+          false,
+          false
+        ],
+        "M04 · 0.42": [
+          false,
+          false
+        ],
+        "M04 · captive fastener.004": [
+          false,
+          false
+        ],
+        "M04 · captive fastener.005": [
+          false,
+          false
+        ],
+        "M04 · captive fastener.006": [
+          false,
+          false
+        ],
+        "M04 · captive fastener.007": [
+          false,
+          false
+        ],
+        "M04 · DE-SCRATCH": [
+          false,
+          false
+        ],
+        "M04 · display rebate": [
+          false,
+          false
+        ],
+        "M04 · fastener slot.004": [
+          false,
+          false
+        ],
+        "M04 · fastener slot.005": [
+          false,
+          false
+        ],
+        "M04 · fastener slot.006": [
+          false,
+          false
+        ],
+        "M04 · fastener slot.007": [
+          false,
+          false
+        ],
+        "M04 · GRAIN MATCH": [
+          false,
+          false
+        ],
+        "M04 · MASTER  (LOSSLESS)": [
+          false,
+          false
+        ],
+        "M04 · master LCD": [
+          false,
+          false
+        ],
+        "M04 · ON": [
+          false,
+          false
+        ],
+        "M04 · parameter separator": [
+          false,
+          false
+        ],
+        "M04 · parameter separator.001": [
+          false,
+          false
+        ],
+        "M04 · parameter separator.002": [
+          false,
+          false
+        ],
+        "M04 · PATCH SETTINGS": [
+          false,
+          false
+        ],
+        "M04 · patch settings band": [
+          false,
+          false
+        ],
+        "M04 · rear cooling slot": [
+          false,
+          false
+        ],
+        "M04 · rear cooling slot.001": [
+          false,
+          false
+        ],
+        "M04 · rear cooling slot.002": [
+          false,
+          false
+        ],
+        "M04 · rear cooling slot.003": [
+          false,
+          false
+        ],
+        "M04 · rear cooling slot.004": [
+          false,
+          false
+        ],
+        "M04 · rear cooling slot.005": [
+          false,
+          false
+        ],
+        "M04 · rear cooling slot.006": [
+          false,
+          false
+        ],
+        "M04 · rear cooling slot.007": [
+          false,
+          false
+        ],
+        "M04 · rear cooling slot.008": [
+          false,
+          false
+        ],
+        "M04 · rear cooling slot.009": [
+          false,
+          false
+        ],
+        "M04 · rear cooling slot.010": [
+          false,
+          false
+        ],
+        "M04 · rear cooling slot.011": [
+          false,
+          false
+        ],
+        "M04 · sealed display housing": [
+          false,
+          false
+        ],
+        "M04 · section rule": [
+          false,
+          false
+        ],
+        "M04 · TONE LOCK": [
+          false,
+          false
+        ],
+        "M04 · ›": [
+          false,
+          false
+        ],
+        "GRAIN_ceiling_cable_tray": [
+          false,
+          false
+        ],
+        "GRAIN_ceiling_cable_tray.001": [
+          false,
+          false
+        ],
+        "GRAIN_ceiling_cross_service": [
+          false,
+          false
+        ],
+        "GRAIN_ceiling_cross_service.001": [
+          false,
+          false
+        ],
+        "GRAIN_ceiling_cross_service.002": [
+          false,
+          false
+        ],
+        "GRAIN_copper_service_run": [
+          false,
+          false
+        ],
+        "GRAIN_copper_service_run.001": [
+          false,
+          false
+        ],
+        "GRAIN_copper_service_run.002": [
+          false,
+          false
+        ],
+        "GRAIN_deep_back_wall": [
+          false,
+          false
+        ],
+        "GRAIN_entry_status": [
+          false,
+          false
+        ],
+        "GRAIN_entry_switch": [
+          false,
+          false
+        ],
+        "GRAIN_foundation_thick_slab": [
+          false,
+          false
+        ],
+        "GRAIN_heavy_overhang_roof": [
+          false,
+          false
+        ],
+        "GRAIN_inset_finished_floor": [
+          false,
+          false
+        ],
+        "GRAIN_left_solid_return": [
+          false,
+          false
+        ],
+        "GRAIN_right_return_behind_review": [
+          false,
+          false
+        ],
+        "GRAIN_roof_pipe": [
+          false,
+          false
+        ],
+        "GRAIN_roof_pipe.001": [
+          false,
+          false
+        ],
+        "GRAIN_roof_pipe.002": [
+          false,
+          false
+        ],
+        "GRAIN_roof_service_head": [
+          false,
+          false
+        ],
+        "GRAIN_service_core": [
+          false,
+          false
+        ],
+        "GRAIN_side_entry_rear_pier": [
+          false,
+          false
+        ],
+        "GRAIN_side_entry_upper": [
+          false,
+          false
+        ],
+        "GRAIN_side_equipment_louver": [
+          false,
+          false
+        ],
+        "GRAIN_side_equipment_louver.001": [
+          false,
+          false
+        ],
+        "GRAIN_side_equipment_louver.002": [
+          false,
+          false
+        ],
+        "GRAIN_side_equipment_louver.003": [
+          false,
+          false
+        ],
+        "GRAIN_side_equipment_louver.004": [
+          false,
+          false
+        ],
+        "GRAIN_side_equipment_louver.005": [
+          false,
+          false
+        ],
+        "GRAIN_side_equipment_louver.006": [
+          false,
+          false
+        ],
+        "GRAIN_side_equipment_louver.007": [
+          false,
+          false
+        ],
+        "GRAIN_side_equipment_recess": [
+          false,
+          false
+        ],
+        "GRAIN_side_formwork_joint": [
+          false,
+          false
+        ],
+        "GRAIN_side_formwork_joint.001": [
+          false,
+          false
+        ],
+        "GRAIN_side_formwork_joint.002": [
+          false,
+          false
+        ],
+        "GRAIN_side_formwork_joint.003": [
+          false,
+          false
+        ],
+        "GRAIN_underfloor_rib": [
+          false,
+          false
+        ],
+        "GRAIN_underfloor_rib.001": [
+          false,
+          false
+        ],
+        "GRAIN_underfloor_rib.002": [
+          false,
+          false
+        ],
+        "GRAIN_underfloor_rib.003": [
+          false,
+          false
+        ],
+        "GRAIN_underfloor_rib.004": [
+          false,
+          false
+        ],
+        "GRAIN_underfloor_rib.005": [
+          false,
+          false
+        ],
+        "GRAIN_underslung_diagonal": [
+          false,
+          false
+        ],
+        "GRAIN_underslung_diagonal.001": [
+          false,
+          false
+        ],
+        "Side entry | flush approach 1": [
+          false,
+          false
+        ],
+        "Side entry | flush approach 2": [
+          false,
+          false
+        ],
+        "Side entry | flush approach 3": [
+          false,
+          false
+        ],
+        "Side entry | flush approach 4": [
+          false,
+          false
+        ],
+        "Side entry | flush approach 5": [
+          false,
+          false
+        ],
+        "Side entry | flush approach 6": [
+          false,
+          false
+        ],
+        "Side entry | flush approach 7": [
+          false,
+          false
+        ],
+        "Side entry | flush approach 8": [
+          false,
+          false
+        ],
+        "Side entry | front stop": [
+          false,
+          false
+        ],
+        "Side entry | landing rail post": [
+          false,
+          false
+        ],
+        "Side entry | landing rail post.001": [
+          false,
+          false
+        ],
+        "Side entry | original landing rail return": [
+          false,
+          false
+        ],
+        "Side entry | overhead transom": [
+          false,
+          false
+        ],
+        "Side entry | porch bearing": [
+          false,
+          false
+        ],
+        "Side entry | rear stop": [
+          false,
+          false
+        ],
+        "Side entry | threshold": [
+          false,
+          false
+        ],
+        "Undercroft | bearing shoe 1": [
+          false,
+          false
+        ],
+        "Undercroft | bearing shoe 2": [
+          false,
+          false
+        ],
+        "Undercroft | bearing shoe 3": [
+          false,
+          false
+        ],
+        "Undercroft | bearing shoe 4": [
+          false,
+          false
+        ],
+        "Undercroft | bearing shoe 5": [
+          false,
+          false
+        ],
+        "Undercroft | foot plate 1": [
+          false,
+          false
+        ],
+        "Undercroft | foot plate 2": [
+          false,
+          false
+        ],
+        "Undercroft | foot plate 3": [
+          false,
+          false
+        ],
+        "Undercroft | foot plate 4": [
+          false,
+          false
+        ],
+        "Undercroft | foot plate 5": [
+          false,
+          false
+        ],
+        "Vestibule | continuous cap": [
+          false,
+          false
+        ],
+        "Vestibule | east return high": [
+          false,
+          false
+        ],
+        "Vestibule | east return low": [
+          false,
+          false
+        ],
+        "Vestibule | inside stone tread 1": [
+          false,
+          false
+        ],
+        "Vestibule | inside stone tread 2": [
+          false,
+          false
+        ],
+        "Vestibule | inside stone tread 3": [
+          false,
+          false
+        ],
+        "Vestibule | inside tread nosing 1": [
+          false,
+          false
+        ],
+        "Vestibule | inside tread nosing 2": [
+          false,
+          false
+        ],
+        "Vestibule | inside tread nosing 3": [
+          false,
+          false
+        ],
+        "Vestibule | rear return": [
+          false,
+          false
+        ],
+        "Vestibule | restored landing": [
+          false,
+          false
+        ],
+        "Vestibule | underside": [
+          false,
+          false
+        ]
+      },
+      "protected_components": [
+        "Front | dressed threshold",
+        "GRAIN_R3_ECON_backplate",
+        "GRAIN_R3_ECON_collar",
+        "GRAIN_R3_GOV_backplate",
+        "GRAIN_R3_GOV_collar",
+        "GRAIN_R3_IN_backplate",
+        "GRAIN_R3_IN_collar",
+        "GRAIN_R3_IN_pin",
+        "GRAIN_R3_OUT_backplate",
+        "GRAIN_R3_OUT_collar",
+        "GRAIN_R3_OUT_pin",
+        "GRAIN_external_entry_step",
+        "grain-restoration-primary::GRAIN_R3_ECON",
+        "grain-restoration-primary::GRAIN_R3_GOV",
+        "grain-restoration-primary::GRAIN_R3_IN",
+        "grain-restoration-primary::GRAIN_R3_OUT"
+      ],
+      "bearing_extensions": [],
+      "library_sha256": "3b1541a683f43e0f5d420d82a9fa9c47567aacafec54c69dc758eafd0114d3bb",
+      "triangles": 71970
     },
     {
       "id": "GROUNDLEVEL-68",
@@ -2210,6 +5980,64 @@
       "bearing_extensions": [],
       "library_sha256": "f81e6ae53b429f89be3e13a4160e34fcac91cade53bc0870d3f86ee3aee03aaa",
       "triangles": 71986
+    },
+    {
+      "id": "KEDAI-35",
+      "site_id": "F01-05-03",
+      "front_axis": "-X",
+      "world_from_collection": [
+        [
+          -2.11967396736145,
+          -5.823759078979492,
+          0.0,
+          -86.71341705322266
+        ],
+        [
+          5.823759078979492,
+          -2.11967396736145,
+          0.0,
+          59.178897857666016
+        ],
+        [
+          0.0,
+          0.0,
+          6.197514533996582,
+          2.1554064750671387
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "collection_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sill_in_collection": [
+        -0.4182034432888031,
+        0.33661672472953796,
+        0.07911235094070435
+      ],
+      "bounds_in_slot": [
+        [
+          -3.912126064300537,
+          0.4816786050796509,
+          0.0
+        ],
+        [
+          2.1715316772460938,
+          6.495358467102051,
+          3.6551871299743652
+        ]
+      ],
+      "source_visibility": {},
+      "protected_components": [],
+      "bearing_extensions": [],
+      "library_sha256": "122605440f265d2f7d7223b347725b0a09c9eecd9ee63f2d87f5b6846529665c",
+      "triangles": 71992
     },
     {
       "id": "KERF-82",
@@ -2654,6 +6482,91 @@
       "triangles": 71992
     },
     {
+      "id": "LOTMARK-31",
+      "site_id": "F01-04-05",
+      "front_axis": "-X",
+      "world_from_collection": [
+        [
+          -7.075385570526123,
+          -2.1631598472595215,
+          0.0,
+          96.73973846435547
+        ],
+        [
+          2.1631598472595215,
+          -7.075385570526123,
+          0.0,
+          96.17376708984375
+        ],
+        [
+          0.0,
+          0.0,
+          7.398671627044678,
+          8.701300621032715
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "collection_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sill_in_collection": [
+        -0.36991164088249207,
+        0.36410003900527954,
+        0.13434849679470062
+      ],
+      "bounds_in_slot": [
+        [
+          -3.7724103927612305,
+          0.3051605224609375,
+          0.0
+        ],
+        [
+          3.4853720664978027,
+          6.7139739990234375,
+          4.160397529602051
+        ]
+      ],
+      "source_visibility": {},
+      "protected_components": [],
+      "bearing_extensions": [
+        {
+          "original_shoe": "F01 / evidence / Room rear bearing / LOTMARK-31",
+          "shoe": [
+            93.65789794921875,
+            97.760498046875,
+            8.729299545288086
+          ],
+          "housing": [
+            94.05093383789062,
+            97.64034271240234,
+            8.95930004119873
+          ]
+        },
+        {
+          "original_shoe": "F01 / evidence / Room rear bearing / LOTMARK-31",
+          "shoe": [
+            93.38319396972656,
+            96.86219787597656,
+            8.729299545288086
+          ],
+          "housing": [
+            93.79977416992188,
+            96.73484802246094,
+            8.95930004119873
+          ]
+        }
+      ],
+      "library_sha256": "75cbfc25f862e093e20b777d8824bddd48bc207a63e811330f586c1c93409828",
+      "triangles": 71998
+    },
+    {
       "id": "MAGPIE-77",
       "site_id": "F01-10-08",
       "front_axis": "+X",
@@ -3054,6 +6967,64 @@
       "bearing_extensions": [],
       "library_sha256": "911c735b9edfa3e5e6a3bf46ea331f47cd8201da9c1a647a05857371f0b1bc20",
       "triangles": 71904
+    },
+    {
+      "id": "PARALLAX-37",
+      "site_id": "F01-05-04",
+      "front_axis": "+X",
+      "world_from_collection": [
+        [
+          2.4284491539001465,
+          6.672109127044678,
+          0.0,
+          -84.45747375488281
+        ],
+        [
+          -6.672109127044678,
+          2.4284491539001465,
+          0.0,
+          57.33218765258789
+        ],
+        [
+          0.0,
+          0.0,
+          7.100310325622559,
+          7.740593433380127
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "collection_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sill_in_collection": [
+        0.3329291045665741,
+        0.28957676887512207,
+        0.06426483392715454
+      ],
+      "bounds_in_slot": [
+        [
+          -2.9927966594696045,
+          0.7006125450134277,
+          0.0
+        ],
+        [
+          3.972303628921509,
+          7.3307204246521,
+          4.103999614715576
+        ]
+      ],
+      "source_visibility": {},
+      "protected_components": [],
+      "bearing_extensions": [],
+      "library_sha256": "0248c4d8de97394b0c626bd2f34ae47737c51f6752f8de90478720f9b4444341",
+      "triangles": 71997
     },
     {
       "id": "PARCEL-90",
@@ -3730,6 +7701,131 @@
       "triangles": 71987
     },
     {
+      "id": "SHOEBOX-36",
+      "site_id": "F01-05-01",
+      "front_axis": "+X",
+      "world_from_collection": [
+        [
+          2.2797915935516357,
+          6.263675212860107,
+          0.0,
+          -94.74480438232422
+        ],
+        [
+          -6.263675212860107,
+          2.2797915935516357,
+          0.0,
+          56.0303840637207
+        ],
+        [
+          0.0,
+          0.0,
+          6.665664196014404,
+          0.6222703456878662
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "collection_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sill_in_collection": [
+        0.4230751395225525,
+        0.3275841176509857,
+        0.06119226664304733
+      ],
+      "bounds_in_slot": [
+        [
+          -2.52803897857666,
+          -2.1457672119140625e-06,
+          0.08241283893585205
+        ],
+        [
+          3.96431303024292,
+          6.531000137329102,
+          3.3196377754211426
+        ]
+      ],
+      "source_visibility": {
+        "F01 light | SHOEBOX-36 / Work light | broad north": [
+          false,
+          false
+        ],
+        "F01 light | SHOEBOX-36 / Work light | cold return": [
+          false,
+          false
+        ]
+      },
+      "protected_components": [],
+      "bearing_extensions": [],
+      "library_sha256": "64703401fd4ea982ef2f7b4afe847e5abfc9fcc180ee83fd86104a45c85fa94e",
+      "triangles": 71984
+    },
+    {
+      "id": "SIEVE-50",
+      "site_id": "F01-04-08",
+      "front_axis": "+X",
+      "world_from_collection": [
+        [
+          -7.0221076011657715,
+          -2.146871328353882,
+          0.0,
+          71.09014892578125
+        ],
+        [
+          2.146871328353882,
+          -7.0221076011657715,
+          0.0,
+          104.16426849365234
+        ],
+        [
+          0.0,
+          0.0,
+          7.342959403991699,
+          5.3197197914123535
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "collection_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sill_in_collection": [
+        0.2305242121219635,
+        0.36597731709480286,
+        0.13536782562732697
+      ],
+      "bounds_in_slot": [
+        [
+          -3.436694860458374,
+          2.574991464614868,
+          0.0
+        ],
+        [
+          3.7659902572631836,
+          6.535996437072754,
+          4.123692035675049
+        ]
+      ],
+      "source_visibility": {},
+      "protected_components": [],
+      "bearing_extensions": [],
+      "library_sha256": "3fd488ac4c6590ed2da77e63d91a9e72211d30e76e170cd721896be6f42026b7",
+      "triangles": 71977
+    },
+    {
       "id": "SIGHTLINE-73",
       "site_id": "F01-09-02",
       "front_axis": "+X",
@@ -4248,6 +8344,64 @@
       "triangles": 71980
     },
     {
+      "id": "TWENTY-43",
+      "site_id": "F01-06-10",
+      "front_axis": "+X",
+      "world_from_collection": [
+        [
+          -5.886886119842529,
+          -1.3590952157974243,
+          0.0,
+          63.36009979248047
+        ],
+        [
+          1.3590952157974243,
+          -5.886886119842529,
+          0.0,
+          18.996049880981445
+        ],
+        [
+          0.0,
+          0.0,
+          6.041735649108887,
+          44.0992317199707
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "collection_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sill_in_collection": [
+        0.40252068638801575,
+        0.30134180188179016,
+        0.08115204423666
+      ],
+      "bounds_in_slot": [
+        [
+          -2.196718454360962,
+          0.6150726079940796,
+          0.0
+        ],
+        [
+          3.732178211212158,
+          6.352950572967529,
+          3.6082992553710938
+        ]
+      ],
+      "source_visibility": {},
+      "protected_components": [],
+      "bearing_extensions": [],
+      "library_sha256": "392c35ed4f4b81999dca9c45d4cf80559c3e3a0488d930f9e9e46fc73d94765d",
+      "triangles": 71858
+    },
+    {
       "id": "VARIANT-89",
       "site_id": "F01-11-03",
       "front_axis": "+X",
@@ -4304,6 +8458,64 @@
       "bearing_extensions": [],
       "library_sha256": "88bcee9057ee6d46d468c7e149fc49fa7346785cc3a92bf0c10a2e35e7f6e316",
       "triangles": 71985
+    },
+    {
+      "id": "VESPER-04",
+      "site_id": "F01-01-10",
+      "front_axis": "+X",
+      "world_from_collection": [
+        [
+          -1.4499481916427612,
+          -6.280413627624512,
+          0.0,
+          -32.87801742553711
+        ],
+        [
+          6.280413627624512,
+          -1.4499481916427612,
+          0.0,
+          25.008831024169922
+        ],
+        [
+          0.0,
+          0.0,
+          6.445614337921143,
+          44.84306716918945
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "collection_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sill_in_collection": [
+        0.26000022888183594,
+        -0.33230921626091003,
+        0.07868949323892593
+      ],
+      "bounds_in_slot": [
+        [
+          -3.808197498321533,
+          2.0842232704162598,
+          0.0
+        ],
+        [
+          2.5150675773620605,
+          6.059231281280518,
+          3.3388633728027344
+        ]
+      ],
+      "source_visibility": {},
+      "protected_components": [],
+      "bearing_extensions": [],
+      "library_sha256": "01a2ef5dd7abed9afd6efa75072157f81f6bfe00be6a61b15ab784e70f92abe9",
+      "triangles": 71638
     },
     {
       "id": "WAYBILL-39",
