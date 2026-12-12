@@ -349,6 +349,9 @@ export const capability = z.object({
 }).refine((value) => value.available || !!value.reason?.trim(), {
   path: ["reason"],
   message: "Unavailable capability must include a reason",
+}).refine((value) => !value.available || value.execution_mode !== "disabled", {
+  path: ["execution_mode"],
+  message: "Available capability must not have a disabled execution mode",
 });
 export const room = z
   .object({
