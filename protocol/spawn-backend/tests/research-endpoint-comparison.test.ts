@@ -4,6 +4,7 @@ import {
   researchPreregistration,
   type ResearchExperimentRecord,
 } from "../../src/api/researchExperimentSchemas";
+import { validateResearchPreregistration } from "../src/core/research-experiment-record";
 
 function fixture(): ResearchExperimentRecord {
   return JSON.parse(
@@ -55,5 +56,31 @@ describe("researchPreregistration endpoint comparison (schema alone)", () => {
     expect(
       researchPreregistration.safeParse(treatment.preregistration).success,
     ).toBe(false);
+  });
+});
+
+describe("validateResearchPreregistration endpoint comparison (domain boundary)", () => {
+  it("preserves RESEARCH_ENDPOINT_COMPARISON for a self-comparison", () => {
+    const record = fixture();
+    const endpoint = record.preregistration.endpoints[0]!;
+    endpoint.treatment_condition_id = endpoint.control_condition_id;
+    expect(() => validateResearchPreregistration(record.preregistration)).toThrow(
+      "RESEARCH_ENDPOINT_COMPARISON",
+    );
+  });
+
+  it("preserves RESEARCH_ENDPOINT_COMPARISON for a dangling condition", () => {
+    const record = fixture();
+    record.preregistration.endpoints[0]!.treatment_condition_id =
+      "no-such-condition";
+    expect(() => validateResearchPreregistration(record.preregistration)).toThrow(
+      "RESEARCH_ENDPOINT_COMPARISON",
+    );
+  });
+
+  it("still accepts the unmodified fixture preregistration", () => {
+    expect(
+      validateResearchPreregistration(fixture().preregistration).endpoints,
+    ).toHaveLength(1);
   });
 });

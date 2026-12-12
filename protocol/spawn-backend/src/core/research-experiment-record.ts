@@ -51,7 +51,17 @@ function snapshotBounded(value: unknown, invalidCode: string): unknown {
 export function validateResearchPreregistration(value: unknown): ResearchPreregistration {
   const snapshot = snapshotBounded(value, "RESEARCH_PREREGISTRATION_INVALID");
   const parsed = researchPreregistration.safeParse(snapshot);
-  assert(parsed.success, "RESEARCH_PREREGISTRATION_INVALID", 422);
+  if (!parsed.success) {
+    // The schema now refuses endpoint comparisons itself; when that is the
+    // only defect, keep the domain error this boundary raised before the
+    // schema check existed instead of masking it as a generic invalid plan.
+    const endpointOnly = parsed.error.issues.every((issue) =>
+      issue.code === "custom" &&
+      (issue as { params?: { research_endpoint_comparison?: unknown } }).params
+        ?.research_endpoint_comparison === true);
+    assert(!endpointOnly, "RESEARCH_ENDPOINT_COMPARISON", 422);
+    assert(false, "RESEARCH_PREREGISTRATION_INVALID", 422);
+  }
   const plan = parsed.data;
   bounded(plan);
   for (const [kind, values] of [

@@ -183,6 +183,7 @@ export const researchPreregistration = z.object({
           code: "custom",
           path: ["endpoints", i, "control_condition_id"],
           message: "control_condition_id must reference a condition in conditions",
+          params: { research_endpoint_comparison: true },
         });
       }
       if (!conditionIds.has(endpoint.treatment_condition_id)) {
@@ -190,6 +191,7 @@ export const researchPreregistration = z.object({
           code: "custom",
           path: ["endpoints", i, "treatment_condition_id"],
           message: "treatment_condition_id must reference a condition in conditions",
+          params: { research_endpoint_comparison: true },
         });
       } else if (
         endpoint.treatment_condition_id === endpoint.control_condition_id
@@ -198,6 +200,7 @@ export const researchPreregistration = z.object({
           code: "custom",
           path: ["endpoints", i, "treatment_condition_id"],
           message: "treatment_condition_id must differ from control_condition_id",
+          params: { research_endpoint_comparison: true },
         });
       }
     }
