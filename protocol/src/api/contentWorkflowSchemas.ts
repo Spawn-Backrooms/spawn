@@ -357,16 +357,16 @@ export const comfyGraphInspection = z
         z
           .object({
             severity: z.enum(["error", "warning"]),
-            code: z.string().trim().min(1).max(80),
+            code: visibleText(80),
             node_id: z.string().max(160).optional(),
             input: z.string().max(160).optional(),
-            message: z.string().trim().min(1).max(500),
+            message: visibleText(500),
           })
           .strict(),
       )
       .max(CONTENT_WORKFLOW_LIMITS.graphIssues),
     limitations: z
-      .array(z.string().trim().min(1).max(500))
+      .array(visibleText(500))
       .min(1)
       .max(10)
       .refine((items) => new Set(items).size === items.length, {
@@ -429,25 +429,25 @@ export const contentWorkflowCatalog = z
   .object({
     catalog_version: z.literal("content-workflows-v1"),
     checked_at: z.string(),
-    native_presets: z.array(z.string().trim().min(1).max(80)).max(6),
+    native_presets: z.array(visibleText(80)).max(6),
     providers: z
       .array(
         z
           .object({
-            id: z.string().trim().min(1).max(80),
-            name: z.string().trim().min(1).max(100),
+            id: visibleText(80),
+            name: visibleText(100),
             delivery: z.enum(["open_source", "hosted", "hybrid", "utility"]),
             status: z.enum([
               "learning_only",
               "inspect_only",
               "creator_capability_required",
             ]),
-            summary: z.string().trim().min(1).max(1_000),
+            summary: visibleText(1_000),
             sources: z
               .array(
                 z
                   .object({
-                    label: z.string().trim().min(1).max(100),
+                    label: visibleText(100),
                     url: z
                       .url({ protocol: /^https$/ })
                       .max(500)
@@ -488,10 +488,10 @@ export const contentWorkflowCatalog = z
       .array(
         z
           .object({
-            id: z.string().trim().min(1).max(40),
-            title: z.string().trim().min(1).max(100),
-            deliverable: z.string().trim().min(1).max(1_000),
-            acceptance: z.string().trim().min(1).max(1_000),
+            id: visibleText(40),
+            title: visibleText(100),
+            deliverable: visibleText(1_000),
+            acceptance: visibleText(1_000),
             status: z.literal("not_evaluated"),
           })
           .strict(),
