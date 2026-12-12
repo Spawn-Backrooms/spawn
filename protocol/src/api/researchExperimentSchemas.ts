@@ -168,6 +168,35 @@ export const researchPreregistration = z.object({
       "endpoints",
       "endpoint_id",
     );
+    // The sampling block must agree with the declared phase, as the domain
+    // validator requires (RESEARCH_PHASE_SAMPLING_MISMATCH): a pilot plan
+    // carrying confirmatory sampling (or the reverse) is not the frozen
+    // roster it claims to be. A confirmatory plan also freezes its sample
+    // size before registration and needs a heldout task to judge against
+    // (RESEARCH_SAMPLE_SIZE_NOT_FROZEN / RESEARCH_HOLDOUT_REQUIRED).
+    if (value.phase !== value.sampling.kind) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["sampling", "kind"],
+        message: "sampling kind must match the preregistration phase",
+      });
+    }
+    if (value.sampling.kind === "confirmatory") {
+      if (Date.parse(value.sampling.locked_at) > Date.parse(value.registered_at)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["sampling", "locked_at"],
+          message: "confirmatory sample size must be locked before registration",
+        });
+      }
+      if (!value.tasks.some((item) => item.split === "heldout")) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["tasks"],
+          message: "a confirmatory preregistration needs a heldout task",
+        });
+      }
+    }
   });
 export type ResearchPreregistration = z.infer<typeof researchPreregistration>;
 
