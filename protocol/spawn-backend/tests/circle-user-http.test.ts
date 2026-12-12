@@ -33,4 +33,23 @@ describe("circleUserJson path validation", () => {
     ).resolves.toEqual({});
     expect(seen).toEqual(["https://api.circle.com/v1/w3s/wallets?blockchain=BASE-SEPOLIA"]);
   });
+
+  it("refuses a provider response with duplicate JSON keys instead of keeping the last value", async () => {
+    const hostFor = (body: string) => ({
+      fetch: async () =>
+        new Response(body, { headers: { "content-type": "application/json" } }),
+    });
+    for (const body of [
+      '{"data":{"id":"first"},"data":{"id":"second"}}',
+      '{"data":{"id":"first","\\u0069d":"second"}}',
+      '{"data":{"amount":1e999}}',
+    ]) {
+      await expect(
+        circleUserJson(hostFor(body) as never, { apiKey: "key" }, "/v1/w3s/wallets", "GET", "trace", "CIRCLE_TEST"),
+      ).rejects.toMatchObject({ code: "CIRCLE_TEST" });
+    }
+    await expect(
+      circleUserJson(hostFor('{"data":{"id":"only"}}') as never, { apiKey: "key" }, "/v1/w3s/wallets", "GET", "trace", "CIRCLE_TEST"),
+    ).resolves.toEqual({ data: { id: "only" } });
+  });
 });

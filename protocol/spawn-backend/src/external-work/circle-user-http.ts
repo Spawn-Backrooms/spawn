@@ -1,4 +1,5 @@
 import { DomainError } from "../common";
+import { parseCommissioningJson } from "../commissioning/raw-json";
 const ORIGIN="https://api.circle.com", DEADLINE_MS=15_000, MAX_RESPONSE_BYTES=32_768;
 export const credential=(v:unknown):v is string=>typeof v==="string"&&v.length>0&&v.length<=8192&&/^[\x21-\x7e]+$/.test(v);
 export type ObjectValue=Record<string,unknown>;
@@ -57,7 +58,11 @@ export async function circleUserJson(host: CircleUserHttpHost, credentials: {api
         if (size > MAX_RESPONSE_BYTES || ++chunks > MAX_RESPONSE_BYTES + 1) throw Error();
         data += decoder.decode(part.value, { stream: true });
       }
-      const parsed = object(JSON.parse(data + decoder.decode()));
+      // JSON.parse alone discards duplicate members (last value wins)
+      // and turns 1e999 into Infinity; parse with the strict raw-JSON
+      // reader the other external boundaries use, so a provider reply
+      // cannot carry two values for one field.
+      const parsed = object(parseCommissioningJson(data + decoder.decode()));
       if (!parsed) throw Error();
       return parsed;
     } finally {
