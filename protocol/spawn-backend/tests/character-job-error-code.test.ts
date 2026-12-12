@@ -17,21 +17,12 @@ const validJob = {
   bank_state: "settled" as const,
 };
 
-describe("characterJob error_code coherence", () => {
-  it("rejects a failed job with no error_code", () => {
-    const parsed = characterJob.safeParse({
-      ...validJob,
-      state: "failed",
-      error_code: null,
-    });
-    expect(parsed.success).toBe(false);
-    if (!parsed.success) {
-      expect(
-        parsed.error.issues.some(
-          (issue) => issue.path.join(".") === "error_code",
-        ),
-      ).toBe(true);
-    }
+describe("characterJob error_code blankness", () => {
+  it("accepts a failed job with no error_code (cost settlement clears it)", () => {
+    expect(
+      characterJob.safeParse({ ...validJob, state: "failed", error_code: null })
+        .success,
+    ).toBe(true);
   });
 
   it("rejects blank or blank-rendering-only error codes", () => {
