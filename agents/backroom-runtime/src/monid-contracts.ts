@@ -112,7 +112,81 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 function requirePlainObject(raw: unknown, code: string): asserts raw is Record<string, unknown> {
-  if (!isPlainObject(raw)) throw new Error(code);
+  // A hostile Proxy's getPrototypeOf trap must fail with the parser's
+  // contract code, not surface its own error: this check also runs at the
+  // top level, outside snapshotOwnData's guard.
+  let plain: boolean;
+  try {
+    plain = isPlainObject(raw);
+  } catch {
+    throw new Error(code);
+  }
+  if (!plain) throw new Error(code);
+}
+
+// valibot reads inherited fields and getters, so snapshot own enumerable
+// data descriptors into plain objects before schema validation, matching
+// parseBinding/parseResearchBinding. Without this a stage requirement whose
+// allowedEffects exist only on its prototype parses as granting them. The
+// node budget bounds shared-reference expansion while snapshotting; the
+// schemas accept at most ~3,600 nodes (a 64-stage profile), so no input the
+// schema would accept is refused.
+function snapshotOwnDataInner(raw: unknown, code: string, budget: { nodes: number }, depth: number): unknown {
+  budget.nodes++;
+  if (budget.nodes > 8192 || depth > 16) throw new Error(code);
+  if (raw === null || raw === undefined ||
+      typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'boolean') {
+    return raw;
+  }
+  if (typeof raw !== 'object') throw new Error(code);
+  if (Array.isArray(raw)) {
+    // Workers RPC may stamp the same non-enumerable Symbol.dispose on
+    // arrays as on objects; allow that one extra key, nothing else.
+    const keys = Reflect.ownKeys(raw);
+    const disposeDesc = keys.includes(Symbol.dispose)
+      ? Object.getOwnPropertyDescriptor(raw, Symbol.dispose)
+      : undefined;
+    if (Object.getPrototypeOf(raw) !== Array.prototype ||
+        keys.length !== raw.length + 1 + (disposeDesc?.enumerable === false ? 1 : 0) ||
+        (keys.includes(Symbol.dispose) && disposeDesc?.enumerable !== false)) {
+      throw new Error(code);
+    }
+    const items: unknown[] = new Array(raw.length);
+    for (let i = 0; i < raw.length; i++) {
+      const desc = Object.getOwnPropertyDescriptor(raw, i);
+      if (desc === undefined || !desc.enumerable || !('value' in desc)) throw new Error(code);
+      items[i] = snapshotOwnDataInner(desc.value, code, budget, depth + 1);
+    }
+    return items;
+  }
+  requirePlainObject(raw, code);
+  const copy: Record<string, unknown> = Object.create(null);
+  for (const key of Reflect.ownKeys(raw)) {
+    let desc: PropertyDescriptor | undefined;
+    try {
+      desc = Object.getOwnPropertyDescriptor(raw, key);
+    } catch {
+      throw new Error(code);
+    }
+    // Workers RPC adds a non-enumerable disposer to every object it returns.
+    if (key === Symbol.dispose && desc?.enumerable === false) continue;
+    if (typeof key !== 'string' || desc === undefined || !desc.enumerable || !('value' in desc)) {
+      throw new Error(code);
+    }
+    copy[key] = snapshotOwnDataInner(desc.value, code, budget, depth + 1);
+  }
+  return copy;
+}
+
+function snapshotOwnData(raw: unknown, code: string): unknown {
+  try {
+    return snapshotOwnDataInner(raw, code, { nodes: 0 }, 0);
+  } catch (error) {
+    // A hostile Proxy trap must fail with the parser's contract code, not
+    // surface its own error.
+    if (error instanceof Error && error.message === code) throw error;
+    throw new Error(code);
+  }
 }
 
 /** One stage's exact requirement: what the stage needs, accepts and allows. */
@@ -299,37 +373,37 @@ export type MonidToolReceipt = v.InferOutput<typeof monidToolReceiptSchema>;
 
 export function parseRoomCapabilityProfile(raw: unknown): MonidRoomCapabilityProfile {
   requirePlainObject(raw, 'MONID_PROFILE_INVALID');
-  return v.parse(monidRoomCapabilityProfileSchema, raw);
+  return v.parse(monidRoomCapabilityProfileSchema, snapshotOwnData(raw, 'MONID_PROFILE_INVALID'));
 }
 
 export function parseQualifiedRoute(raw: unknown): MonidQualifiedRoute {
   requirePlainObject(raw, 'MONID_ROUTE_INVALID');
-  return v.parse(monidQualifiedRouteSchema, raw);
+  return v.parse(monidQualifiedRouteSchema, snapshotOwnData(raw, 'MONID_ROUTE_INVALID'));
 }
 
 export function parseRoomRouteBinding(raw: unknown): MonidRoomRouteBinding {
   requirePlainObject(raw, 'MONID_BINDING_INVALID');
-  return v.parse(monidRoomRouteBindingSchema, raw);
+  return v.parse(monidRoomRouteBindingSchema, snapshotOwnData(raw, 'MONID_BINDING_INVALID'));
 }
 
 export function parseToolProposal(raw: unknown): MonidToolProposal {
   requirePlainObject(raw, 'MONID_PROPOSAL_INVALID');
-  return v.parse(monidToolProposalSchema, raw);
+  return v.parse(monidToolProposalSchema, snapshotOwnData(raw, 'MONID_PROPOSAL_INVALID'));
 }
 
 export function parseToolOriginal(raw: unknown): MonidToolOriginal {
   requirePlainObject(raw, 'MONID_ORIGINAL_INVALID');
-  return v.parse(monidToolOriginalSchema, raw);
+  return v.parse(monidToolOriginalSchema, snapshotOwnData(raw, 'MONID_ORIGINAL_INVALID'));
 }
 
 export function parseToolResult(raw: unknown): MonidToolResult {
   requirePlainObject(raw, 'MONID_RESULT_INVALID');
-  return v.parse(monidToolResultSchema, raw);
+  return v.parse(monidToolResultSchema, snapshotOwnData(raw, 'MONID_RESULT_INVALID'));
 }
 
 export function parseToolReceipt(raw: unknown): MonidToolReceipt {
   requirePlainObject(raw, 'MONID_RECEIPT_INVALID');
-  return v.parse(monidToolReceiptSchema, raw);
+  return v.parse(monidToolReceiptSchema, snapshotOwnData(raw, 'MONID_RECEIPT_INVALID'));
 }
 
 export type MonidExecutableCheck =
