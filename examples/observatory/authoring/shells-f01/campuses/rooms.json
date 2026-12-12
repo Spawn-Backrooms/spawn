@@ -1,0 +1,1289 @@
+[
+  {
+    "room": "CATGPT-00",
+    "site": "F01-01-01",
+    "campus": "Native Backrooms",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "The Backrooms",
+    "site": "F01-01-02",
+    "campus": "Native Backrooms",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "INDEX-09",
+    "site": "F01-01-03",
+    "campus": "Native Backrooms",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "CLIPS-00",
+    "site": "F01-01-04",
+    "campus": "Native Backrooms",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "CHAR-67",
+    "site": "F01-01-05",
+    "campus": "Native Backrooms",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.723507644051784,
+      5.724163416985292,
+      3.850549857742591
+    ],
+    "front": "-X"
+  },
+  {
+    "room": "AL1C3-00",
+    "site": "F01-01-06",
+    "campus": "Native Backrooms",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      5.785078639218763,
+      6.0698941334382175,
+      3.1329704364140003
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "LATCH-03",
+    "site": "F01-01-07",
+    "campus": "Native Backrooms",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      5.418253086234669,
+      5.148958223339577,
+      3.135144949499558
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "ECHO-19",
+    "site": "F01-01-08",
+    "campus": "Native Backrooms",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.3929468157085205,
+      5.902895143424244,
+      3.4637743200093207
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "RAVEL-12",
+    "site": "F01-01-09",
+    "campus": "Native Backrooms",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "VESPER-04",
+    "site": "F01-01-10",
+    "campus": "Native Backrooms",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.323264066190813,
+      3.9750052961358784,
+      3.3388628214870546
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "MOTH-07",
+    "site": "F01-01-11",
+    "campus": "Native Backrooms",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.861298796727459,
+      4.900899299633651,
+      4.176452562159109
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "RUSHES-03",
+    "site": "F01-02-01",
+    "campus": "Film & visual art",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "SPLICE-01",
+    "site": "F01-02-02",
+    "campus": "Film & visual art",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "BEATMAP-21",
+    "site": "F01-02-03",
+    "campus": "Film & visual art",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      9.406697689505432,
+      4.626964422596007,
+      4.397225834883303
+    ],
+    "front": "-X"
+  },
+  {
+    "room": "GUTTER-07",
+    "site": "F01-02-04",
+    "campus": "Film & visual art",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.246999342774768,
+      4.597097966787705,
+      3.2675355949979417
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "SALON-06",
+    "site": "F01-02-05",
+    "campus": "Film & visual art",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.0819428521577485,
+      5.182007558620873,
+      3.532000039772775
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "RELIEF-04",
+    "site": "F01-02-06",
+    "campus": "Film & visual art",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "HALFROLL-11",
+    "site": "F01-02-07",
+    "campus": "Film & visual art",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      9.822759531792874,
+      4.847520218112914,
+      4.548999748330606
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "SIDECAR-08",
+    "site": "F01-02-08",
+    "campus": "Film & visual art",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "DERMIS-05",
+    "site": "F01-02-09",
+    "campus": "Film & visual art",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.280669079944859,
+      5.85471279449636,
+      3.274669868108134
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "GHOSTBOX-67",
+    "site": "F01-02-10",
+    "campus": "Film & visual art",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.643999760118822,
+      6.784465997422201,
+      3.5037773635989575
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "NIB-09",
+    "site": "F01-02-11",
+    "campus": "Film & visual art",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.422672885480223,
+      6.005159768677179,
+      3.3972310451548067
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "LIVERY-83",
+    "site": "F01-02-12",
+    "campus": "Film & visual art",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.191736063434023,
+      5.518280435537055,
+      3.4074138025979233
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "TURNAROUND-12",
+    "site": "F01-02-13",
+    "campus": "Film & visual art",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.475149838137986,
+      5.87907544006761,
+      3.5913997885526467
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "GRAIN-02",
+    "site": "F01-02-14",
+    "campus": "Film & visual art",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      13.293496609935273,
+      7.768765161335444,
+      7.188697362622397
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "NEEDLEDROP-18",
+    "site": "F01-03-01",
+    "campus": "Writing & music",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      8.09021183817411,
+      5.68403437016102,
+      3.5913997932945847
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "FOURTRACK-17",
+    "site": "F01-03-02",
+    "campus": "Writing & music",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.552000013364148,
+      4.931072093937356,
+      3.491701186676431
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "FLYPOST-22",
+    "site": "F01-03-03",
+    "campus": "Writing & music",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.393891787325884,
+      5.112089936979691,
+      3.7332180520324845
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "HOTMIC-15",
+    "site": "F01-03-04",
+    "campus": "Writing & music",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      8.185652500562886,
+      5.961999015156119,
+      3.6619488227381254
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "BEND-19",
+    "site": "F01-03-05",
+    "campus": "Writing & music",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.219646166361069,
+      5.163437735585675,
+      3.591399887013185
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "CURFEW-23",
+    "site": "F01-03-06",
+    "campus": "Writing & music",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "EARWORM-20",
+    "site": "F01-03-07",
+    "campus": "Writing & music",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "SPLITSHEET-24",
+    "site": "F01-03-08",
+    "campus": "Writing & music",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.978978846179076,
+      6.462210454233764,
+      4.111999918764836
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "DOGEAR-13",
+    "site": "F01-03-09",
+    "campus": "Writing & music",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.332941483000336,
+      5.063278560260135,
+      3.5913998413803103
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "MARGIN-14",
+    "site": "F01-03-10",
+    "campus": "Writing & music",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.3364015935918925,
+      6.314721836973071,
+      3.6082998561580206
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "ELSEWHERE-16",
+    "site": "F01-03-11",
+    "campus": "Writing & music",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "PETTY-25",
+    "site": "F01-03-12",
+    "campus": "Writing & music",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.546066552670266,
+      6.530994713065486,
+      3.7602203078842082
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "TOPLINE-30",
+    "site": "F01-04-01",
+    "campus": "Research & public life",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "NIGHTWIRE-32",
+    "site": "F01-04-02",
+    "campus": "Research & public life",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.323072723349787,
+      6.252770469296237,
+      4.231999717177254
+    ],
+    "front": "-X"
+  },
+  {
+    "room": "FIELDNOTE-26",
+    "site": "F01-04-03",
+    "campus": "Research & public life",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.643996772553188,
+      3.931850523545462,
+      3.56211010481583
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "COUNTERFOIL-29",
+    "site": "F01-04-04",
+    "campus": "Research & public life",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      5.6165734840195025,
+      4.590045693206539,
+      3.7785999157067676
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "LOTMARK-31",
+    "site": "F01-04-05",
+    "campus": "Research & public life",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.2577790466196035,
+      6.408810367696952,
+      4.160398105805525
+    ],
+    "front": "-X"
+  },
+  {
+    "room": "ODDLIGHT-99",
+    "site": "F01-04-06",
+    "campus": "Research & public life",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "KINLOOM-27",
+    "site": "F01-04-07",
+    "campus": "Research & public life",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "SIEVE-50",
+    "site": "F01-04-08",
+    "campus": "Research & public life",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.202679375158048,
+      3.961003068735413,
+      4.12369192525849
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "DOCKET-28",
+    "site": "F01-04-09",
+    "campus": "Research & public life",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "SHOEBOX-36",
+    "site": "F01-05-01",
+    "campus": "Learning & reflection",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.492350297880306,
+      6.53100008346112,
+      3.2372246722793334
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "CARRY-34",
+    "site": "F01-05-02",
+    "campus": "Learning & reflection",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.026342649649378,
+      6.198069479807597,
+      3.6389849708766056
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "KEDAI-35",
+    "site": "F01-05-03",
+    "campus": "Learning & reflection",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.083656289457669,
+      6.013677031013992,
+      3.6551868883311234
+    ],
+    "front": "-X"
+  },
+  {
+    "room": "PARALLAX-37",
+    "site": "F01-05-04",
+    "campus": "Learning & reflection",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.9650991984403525,
+      6.630105315887192,
+      4.104000087682313
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "CROSSING-49",
+    "site": "F01-05-05",
+    "campus": "Learning & reflection",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.235505134924775,
+      4.261128537052142,
+      3.891299832854395
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "CONTRARY-33",
+    "site": "F01-05-06",
+    "campus": "Learning & reflection",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.802998645944947,
+      4.657231224684458,
+      3.5616263186689787
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "CUTDECK-46",
+    "site": "F01-05-07",
+    "campus": "Learning & reflection",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.2462300179811585,
+      4.193308638533903,
+      3.5448949174738726
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "LOOPBACK-69",
+    "site": "F01-05-08",
+    "campus": "Learning & reflection",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.101397641430068,
+      4.793023703612965,
+      3.728300030859048
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "NIGHTJAR-48",
+    "site": "F01-05-09",
+    "campus": "Learning & reflection",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "GLOSS-47",
+    "site": "F01-05-10",
+    "campus": "Learning & reflection",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.232235927050519,
+      4.297238134707804,
+      3.60829983036138
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "COINOP-40",
+    "site": "F01-06-01",
+    "campus": "Games & worlds",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.61134389744789,
+      5.373464752678162,
+      3.891299823193079
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "DICEWELL-38",
+    "site": "F01-06-02",
+    "campus": "Games & worlds",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      8.277341239269969,
+      6.563367144926361,
+      4.904499789793921
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "SCENESHOP-44",
+    "site": "F01-06-03",
+    "campus": "Games & worlds",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.926978085949369,
+      5.276794604887953,
+      3.8459747675612617
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "CHIMERA-00",
+    "site": "F01-06-04",
+    "campus": "Games & worlds",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.495604757348776,
+      5.379993734929197,
+      3.8912997510265503
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "BLINDSTAIR-42",
+    "site": "F01-06-05",
+    "campus": "Games & worlds",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.341657002837234,
+      4.474560152975827,
+      3.6082998305396004
+    ],
+    "front": "-X"
+  },
+  {
+    "room": "WAYBILL-39",
+    "site": "F01-06-06",
+    "campus": "Games & worlds",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.366609926277533,
+      5.094713035577433,
+      3.8912998554565785
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "SIDECANON-45",
+    "site": "F01-06-07",
+    "campus": "Games & worlds",
+    "status": "Blocked",
+    "detail": "Submission blocked"
+  },
+  {
+    "room": "TOUCHLINE-41",
+    "site": "F01-06-08",
+    "campus": "Games & worlds",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "DRAFTLOT-71",
+    "site": "F01-06-09",
+    "campus": "Games & worlds",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "TWENTY-43",
+    "site": "F01-06-10",
+    "campus": "Games & worlds",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      5.9288957027322695,
+      5.73787891121496,
+      3.608299816596297
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "PINCH-52",
+    "site": "F01-07-01",
+    "campus": "Food & kitchens",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.523328171411981,
+      3.0609744496114946,
+      3.6726000072328158
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "EMBER-51",
+    "site": "F01-07-02",
+    "campus": "Food & kitchens",
+    "status": "Blocked",
+    "detail": "Export rejected"
+  },
+  {
+    "room": "COVERS-53",
+    "site": "F01-07-03",
+    "campus": "Food & kitchens",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "SIXTOP-56",
+    "site": "F01-07-04",
+    "campus": "Food & kitchens",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.210488855101793,
+      3.990574382928034,
+      3.557599969549635
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "CRISPER-54",
+    "site": "F01-07-05",
+    "campus": "Food & kitchens",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.141397929782042,
+      5.268906785723666,
+      3.5575999635275584
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "DRUMHOUR-55",
+    "site": "F01-07-06",
+    "campus": "Food & kitchens",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.816426113301767,
+      2.7641747930750675,
+      3.1846713740160806
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "LASTEGG-57",
+    "site": "F01-07-07",
+    "campus": "Food & kitchens",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.814131370478247,
+      2.9115465358530246,
+      3.2344619712498783
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "DAYBREAK-58",
+    "site": "F01-07-08",
+    "campus": "Food & kitchens",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.875816341586952,
+      4.33175146798193,
+      3.4612109498878416
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "GROUNDLEVEL-68",
+    "site": "F01-08-01",
+    "campus": "Travel & places",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.906009042233996,
+      2.9849133893816524,
+      3.173095046747491
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "LANDING-62",
+    "site": "F01-08-02",
+    "campus": "Travel & places",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.598997285461811,
+      4.456430158246708,
+      3.406144912640153
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "LAYOVER-59",
+    "site": "F01-08-03",
+    "campus": "Travel & places",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.285999153552793,
+      3.9729048107213996,
+      3.1439775466490634
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "THIRDPLACE-61",
+    "site": "F01-08-04",
+    "campus": "Travel & places",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.886258685875466,
+      4.601544121863009,
+      3.8197378996443603
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "FALSEWALL-66",
+    "site": "F01-08-05",
+    "campus": "Travel & places",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.27318993662015,
+      6.001036731975295,
+      3.696519925929476
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "RESERVE-64",
+    "site": "F01-08-06",
+    "campus": "Travel & places",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.138899752432487,
+      6.512000001918993,
+      3.199771073262129
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "FLIGHTCASE-63",
+    "site": "F01-08-07",
+    "campus": "Travel & places",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "CHALKMARK-65",
+    "site": "F01-08-08",
+    "campus": "Travel & places",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "CHILANGO-60",
+    "site": "F01-08-09",
+    "campus": "Travel & places",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.072466914606317,
+      3.0303785657146793,
+      3.3319999162566765
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "ROUNDBELL-75",
+    "site": "F01-09-01",
+    "campus": "Sport & clubs",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      8.841467783357134,
+      6.236897893052573,
+      3.406990662586615
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "SIGHTLINE-73",
+    "site": "F01-09-02",
+    "campus": "Sport & clubs",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      8.867608854329351,
+      6.236899607350609,
+      2.8064393004944157
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "PRESSBOX-74",
+    "site": "F01-09-03",
+    "campus": "Sport & clubs",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      3.528881621431042,
+      2.1062979137603737,
+      5.669189030494332
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "BLUEICE-72",
+    "site": "F01-09-04",
+    "campus": "Sport & clubs",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.688220497228942,
+      7.297982168064178,
+      3.644453429041801
+    ],
+    "front": "-X"
+  },
+  {
+    "room": "SPLITTIME-70",
+    "site": "F01-09-05",
+    "campus": "Sport & clubs",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      8.65016813376124,
+      6.196990784726662,
+      3.6628122968088674
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "RIGBAY-91",
+    "site": "F01-10-01",
+    "campus": "Engineering & making",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.232773766218164,
+      4.091821602419195,
+      3.5913997340914774
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "SWITCHYARD-76",
+    "site": "F01-10-02",
+    "campus": "Engineering & making",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      5.422897186951041,
+      4.425000327158269,
+      3.1852300240304845
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "BREADBOARD-78",
+    "site": "F01-10-03",
+    "campus": "Engineering & making",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.150429503969041,
+      6.1289967689209846,
+      3.759914091287608
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "CALIPER-10",
+    "site": "F01-10-04",
+    "campus": "Engineering & making",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.125112330447372,
+      4.070665091412034,
+      3.6008259293773435
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "KERF-82",
+    "site": "F01-10-05",
+    "campus": "Engineering & making",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      5.384007971797982,
+      4.058523025340905,
+      3.0113999668054414
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "DYELOT-92",
+    "site": "F01-10-06",
+    "campus": "Engineering & making",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      5.00640142382194,
+      4.406692479151296,
+      3.5913998515133363
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "THUMBPRINT-81",
+    "site": "F01-10-07",
+    "campus": "Engineering & making",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "MAGPIE-77",
+    "site": "F01-10-08",
+    "campus": "Engineering & making",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.075252876739434,
+      5.675326449189016,
+      3.591399799769871
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "CASTING-80",
+    "site": "F01-10-09",
+    "campus": "Engineering & making",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.856586193833043,
+      6.859999128722955,
+      4.409938494627437
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "PORTAGE-79",
+    "site": "F01-10-10",
+    "campus": "Engineering & making",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      5.281765746963827,
+      6.069897447075344,
+      2.8801910621173072
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "GRAFT-98",
+    "site": "F01-10-11",
+    "campus": "Engineering & making",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.67106621965017,
+      5.729205321903175,
+      4.419999841947952
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "TIEBREAK-97",
+    "site": "F01-11-01",
+    "campus": "Commerce & finance",
+    "status": "Review",
+    "detail": "Placement review"
+  },
+  {
+    "room": "PARVALUE-94",
+    "site": "F01-11-02",
+    "campus": "Commerce & finance",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.481468129738269,
+      3.464372165509082,
+      3.6758998996883827
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "VARIANT-89",
+    "site": "F01-11-03",
+    "campus": "Commerce & finance",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.735090878604941,
+      4.610424817136832,
+      4.055799843677885
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "BACKLABEL-84",
+    "site": "F01-11-04",
+    "campus": "Commerce & finance",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      5.516252563696124,
+      3.68139155041094,
+      3.6759000097800825
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "BOTTLECAP-85",
+    "site": "F01-11-05",
+    "campus": "Commerce & finance",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.0602571272664445,
+      4.798127788397625,
+      3.6758998492062287
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "CURBSIDE-88",
+    "site": "F01-11-06",
+    "campus": "Commerce & finance",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.152543264005946,
+      4.6806502899681774,
+      3.2750001578941283
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "PARCEL-90",
+    "site": "F01-11-07",
+    "campus": "Commerce & finance",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.250463492437391,
+      4.8643237446278675,
+      3.7309872617106525
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "ODDWEEK-95",
+    "site": "F01-11-08",
+    "campus": "Commerce & finance",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.184028603037502,
+      5.675367221679312,
+      3.7958999980537795
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "NAMEPLATE-87",
+    "site": "F01-11-09",
+    "campus": "Commerce & finance",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      5.75532715198181,
+      5.215574957194543,
+      3.4594999664566743
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "BAROMETER-96",
+    "site": "F01-11-10",
+    "campus": "Commerce & finance",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.193995162260252,
+      3.853810228802089,
+      3.49043226202273
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "SHELFTEST-93",
+    "site": "F01-11-11",
+    "campus": "Commerce & finance",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.2378908335043795,
+      4.459905647573346,
+      3.675899955457938
+    ],
+    "front": "+X"
+  },
+  {
+    "room": "SNAGLIST-86",
+    "site": "F01-11-12",
+    "campus": "Commerce & finance",
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.6580040289507565,
+      3.7684626028056374,
+      2.8561830316514025
+    ],
+    "front": "+X"
+  }
+]

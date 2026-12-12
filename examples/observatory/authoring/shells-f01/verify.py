@@ -61,7 +61,26 @@ def main():
     require(digest(HERE / "Observatory-Review.blend") == readback["assembly_sha256"], "Review master changed")
     require(digest(HERE / "placements.json") == readback["placements_sha256"], "Review placements changed")
     require(set(readback["replacements"]) == included, "Readback selection differs")
+    gallery = HERE / "campuses"
+    index = json.loads((gallery / "rooms.json").read_text(encoding="utf-8"))
+    views = {item["room"]: item for item in index}
+    require(len(index) == len(known) and set(views) == set(known), "Incomplete campus index")
+    require(held == {r["Room"] for r in roster if r["Production stage"] == "Held"}, "Review roster differs")
+    for number in range(1, 12):
+        require((gallery / f"campus-{number:02d}.jpg").is_file(), f"Missing sheet for campus {number}")
     for row in roster:
+        rid = row["Room"]
+        view = views[rid]
+        expected = "Placed" if rid in included else "Blocked" if row["Production stage"].endswith("blocked") else "Review"
+        require(view["status"] == expected and view["site"] == row["Site"] and view["campus"] == row["Campus"],
+                f"Incorrect campus entry for {rid}")
+        if rid in included:
+            dimensions = [float(row[k]) for k in ("Width m", "Full outer depth m", "Height m")]
+            require(len(view["size"]) == 3 and all(abs(x-y) <= .00051 for x,y in zip(view["size"], dimensions)),
+                    f"Campus dimensions differ for {rid}")
+            extensions = readback["replacements"][rid]["bearing_extensions"]
+            require(extensions == (2 if row["Rear support"] == "Paired extensions" else 0),
+                    f"Rear support count differs for {rid}")
         if row["Room"] not in installed:
             continue
         outer = float(row["Full outer depth m"])

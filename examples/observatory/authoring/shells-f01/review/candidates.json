@@ -131,8 +131,8 @@
     "file": "KINLOOM-27.blend",
     "sha256": "5444bb74e83e48d029c25f38eed23697b5fc1313c8ee63b402f81bbad3260951",
     "triangles": 71991,
-    "reason": "Check actual footprint against the two side references.",
-    "action": "Footprint"
+    "reason": "Manual orientation check. No dominant recessed face.",
+    "action": "Orientation"
   },
   {
     "room": "DOCKET-28",
