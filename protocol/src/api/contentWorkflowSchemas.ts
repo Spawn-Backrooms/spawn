@@ -93,14 +93,16 @@ export const contentWorkflowOutput = z.discriminatedUnion("kind", [
     })
     .strict(),
 ]);
-export const contentWorkflowSource = z
+const isoDateTime = z.iso.datetime({ offset: true });
+const storedTimestamp = z.string();
+const makeContentWorkflowSource = (runUpdatedAt: z.ZodType<string>) => z
   .object({
     run_id: id,
     pipeline_id: id,
     run_revision: revision,
     review_id: id,
     review_hash: digest,
-    run_updated_at: z.string(),
+    run_updated_at: runUpdatedAt,
     outputs: z
       .array(contentWorkflowOutput)
       .min(1)
@@ -138,6 +140,8 @@ export const contentWorkflowSource = z
       ),
   })
   .strict();
+export const contentWorkflowSource = makeContentWorkflowSource(isoDateTime);
+const storedContentWorkflowSource = makeContentWorkflowSource(storedTimestamp);
 export type ContentWorkflowSource = z.infer<typeof contentWorkflowSource>;
 
 // trim().min(1) alone accepts text made only of blank-rendering fillers
@@ -178,7 +182,7 @@ const storedWorkflowName = z
     const trimmed = value.trim().length;
     return trimmed >= 1 && trimmed <= 100;
   }, { message: "Stored name must trim to 1-100 characters" });
-const workflowEntry = (tags: typeof workflowTags | typeof storedWorkflowTags, name: z.ZodType<string>) => z
+const workflowEntry = (tags: typeof workflowTags | typeof storedWorkflowTags, name: z.ZodType<string>, createdAt: z.ZodType<string>, source: z.ZodType<ContentWorkflowSource>) => z
   .object({
     record_version: z.literal(1),
     workflow_id: id,
@@ -188,8 +192,8 @@ const workflowEntry = (tags: typeof workflowTags | typeof storedWorkflowTags, na
     tags,
     definition: creatorDefinition,
     definition_hash: digest,
-    source: contentWorkflowSource,
-    created_at: z.string(),
+        source,
+        created_at: createdAt,
   })
   .strict()
   .superRefine((entry, ctx) => {
@@ -218,12 +222,12 @@ const workflowEntry = (tags: typeof workflowTags | typeof storedWorkflowTags, na
       }
     }
   });
-export const contentWorkflowEntry = workflowEntry(workflowTags, visibleText(100));
+export const contentWorkflowEntry = workflowEntry(workflowTags, visibleText(100), isoDateTime, contentWorkflowSource);
 /** Reads an entry that is already stored. Entries saved before the
  * repeated-tag and visible-text rules may repeat a tag or have a
  * blank-rendering name; a new entry must not. Stored tags and names are
  * returned byte for byte. */
-export const storedContentWorkflowEntry = workflowEntry(storedWorkflowTags, storedWorkflowName);
+export const storedContentWorkflowEntry = workflowEntry(storedWorkflowTags, storedWorkflowName, storedTimestamp, storedContentWorkflowSource);
 export type ContentWorkflowEntry = z.infer<typeof contentWorkflowEntry>;
 export const contentWorkflowSaveCommand = z
   .object({
@@ -254,6 +258,8 @@ const storedEvaluationNotes = z.string().refine((value) => {
 });
 const contentWorkflowEvaluationBase = (
   notes: z.ZodType<string>,
+    createdAt: z.ZodType<string>,
+    source: z.ZodType<ContentWorkflowSource>,
 ) =>
   z
   .object({
@@ -274,8 +280,8 @@ const contentWorkflowEvaluationBase = (
       })
       .strict(),
     evidence_class: z.literal("server_recorded_run_with_manual_review"),
-    source: contentWorkflowSource,
-    created_at: z.string(),
+        source,
+        created_at: createdAt,
   })
   .strict()
   .superRefine((evaluation, issue) => {
@@ -291,7 +297,7 @@ const contentWorkflowEvaluationBase = (
 /** A new evaluation meets the current rubric rule: manual_pass needs every
  * dimension to score at least 3, and notes must contain visible text. */
 export const contentWorkflowEvaluation =
-  contentWorkflowEvaluationBase(visibleText(2_000)).superRefine((evaluation, issue) => {
+    contentWorkflowEvaluationBase(visibleText(2_000), isoDateTime, contentWorkflowSource).superRefine((evaluation, issue) => {
     if (
       evaluation.result === "manual_pass" &&
       Object.values(evaluation.scores).some((score) => score < 3)
@@ -306,6 +312,8 @@ export const contentWorkflowEvaluation =
  * must not. Stored evaluations are returned byte for byte. */
 export const storedContentWorkflowEvaluation = contentWorkflowEvaluationBase(
   storedEvaluationNotes,
+    storedTimestamp,
+    storedContentWorkflowSource,
 );
 export type ContentWorkflowEvaluation = z.infer<
   typeof contentWorkflowEvaluation
