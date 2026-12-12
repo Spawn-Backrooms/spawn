@@ -243,13 +243,21 @@ function jpeg(bytes: Uint8Array): Measurement {
   let width = 0;
   let height = 0;
   let markers = 0;
+  let jfif = false;
+  let iccCount = 0;
+  const iccChunks = new Set<number>();
   while (offset < bytes.length) {
     requireValue(++markers <= 4096 && bytes[offset++] === 0xff);
     while (offset < bytes.length && bytes[offset] === 0xff) offset++;
     requireValue(offset < bytes.length);
     const marker = bytes[offset++];
     if (marker === 0xd9) {
-      requireValue(frames === 1 && scans > 0 && offset === bytes.length);
+      requireValue(
+        frames === 1 &&
+          scans > 0 &&
+          offset === bytes.length &&
+          iccChunks.size === iccCount,
+      );
       return { mime_type: "image/jpeg", ...imageDimensions(width, height) };
     }
     requireValue(
@@ -378,6 +386,72 @@ function jpeg(bytes: Uint8Array): Measurement {
       // A DRI segment carries exactly one 2-byte restart interval.
       requireValue(length === 4);
     }
+    if (marker === 0xe0 && length >= 7) {
+      // An APP0 segment that claims JFIF or its JFXX extension must
+      // carry the header that name defines (JFIF 1.02): a 1.x version,
+      // a density unit of 0, 1 or 2, nonzero densities, and exactly
+      // the 3-byte-per-pixel thumbnail its dimensions declare. A
+      // second JFIF header, or an extension with no header before
+      // it, leaves readers two densities and thumbnails to pick from.
+      const identifier = ascii(bytes, payload, 5);
+      if (identifier === "JFIF\0") {
+        requireValue(
+          !jfif &&
+            length >= 16 &&
+            bytes[payload + 5] === 1 &&
+            bytes[payload + 7] <= 2 &&
+            view.getUint16(payload + 8) > 0 &&
+            view.getUint16(payload + 10) > 0 &&
+            length ===
+              16 + 3 * bytes[payload + 12] * bytes[payload + 13],
+        );
+        jfif = true;
+      } else if (identifier === "JFXX\0") {
+        const extension = bytes[payload + 5];
+        requireValue(jfif && [0x10, 0x11, 0x13].includes(extension));
+        if (extension === 0x10)
+          // The extension thumbnail is a whole JPEG stream.
+          requireValue(
+            length >= 10 &&
+              bytes[payload + 6] === 0xff &&
+              bytes[payload + 7] === 0xd8 &&
+              bytes[offset + length - 2] === 0xff &&
+              bytes[offset + length - 1] === 0xd9,
+          );
+        else
+          requireValue(
+            length >= 10 &&
+              length ===
+                10 +
+                  (extension === 0x11 ? 768 : 0) +
+                  (extension === 0x11 ? 1 : 3) *
+                    bytes[payload + 6] *
+                    bytes[payload + 7],
+          );
+      }
+    }
+    if (
+      marker === 0xe2 &&
+      length >= 14 &&
+      ascii(bytes, payload, 12) === "ICC_PROFILE\0"
+    ) {
+      // An ICC profile too large for one APP2 segment is split into
+      // chunks numbered 1..count after the identifier; the profile
+      // only exists once every chunk has arrived exactly once, all
+      // agreeing on the count, each carrying profile bytes.
+      const sequence = bytes[payload + 12];
+      const count = bytes[payload + 13];
+      requireValue(
+        length > 16 &&
+          count > 0 &&
+          sequence >= 1 &&
+          sequence <= count &&
+          (iccCount === 0 || iccCount === count) &&
+          !iccChunks.has(sequence),
+      );
+      iccCount = count;
+      iccChunks.add(sequence);
+    }
     offset += length;
     if (marker === 0xda) {
       const count = bytes[payload];
@@ -481,6 +555,11 @@ function png(bytes: Uint8Array): Measurement {
   let color = 0;
   let depth = 0;
   let palette = false;
+  let paletteEntries = 0;
+  let transparency = false;
+  const singletons = new Set<string>();
+  const suggestedPalettes = new Set<string>();
+  const hdrExif = new Set<string>();
   let imageData = 0;
   let dataStarted = false;
   let dataEnded = false;
@@ -529,8 +608,12 @@ function png(bytes: Uint8Array): Measurement {
     } else {
       requireValue(count > 1 && width > 0);
       if (type === "PLTE") {
+        // tRNS and bKGD follow PLTE even when PLTE is only a suggested palette
+        // (truecolour); one already seen makes this PLTE misplaced.
         requireValue(
           !palette &&
+            !transparency &&
+            !singletons.has("bKGD") &&
             !dataStarted &&
             color !== 0 &&
             color !== 4 &&
@@ -540,6 +623,129 @@ function png(bytes: Uint8Array): Measurement {
             (color !== 3 || length / 3 <= 2 ** depth),
         );
         palette = true;
+        paletteEntries = length / 3;
+      } else if (type === "tRNS") {
+        // tRNS (ISO/IEC 15948) declares transparency the colour type does
+        // not already carry: a 2-byte grey sample for type 0, three 2-byte
+        // RGB samples for type 2, or one alpha byte per palette entry for
+        // type 3. Types 4 and 6 have an alpha channel and must not carry
+        // it. It appears at most once, after PLTE and before IDAT.
+        requireValue(
+          !transparency &&
+            !dataStarted &&
+            (color === 0
+              ? length === 2
+              : color === 2
+                ? length === 6
+                : color === 3 &&
+                  palette &&
+                  length >= 1 &&
+                  length <= paletteEntries),
+        );
+        transparency = true;
+      } else if (
+        ["gAMA", "cHRM", "sRGB", "iCCP", "sBIT", "bKGD", "hIST", "pHYs", "tIME"].includes(type)
+      ) {
+        // Known singleton ancillary chunks (ISO/IEC 15948): each appears at
+        // most once, with a fixed length (or one the colour type fixes) and
+        // a fixed place relative to PLTE/IDAT. The colour chunks precede
+        // PLTE; bKGD/hIST follow it; all but tIME precede IDAT. Treating
+        // them as generic ancillary let duplicated, misplaced or truncated
+        // colour metadata measure as a valid PNG.
+        requireValue(!singletons.has(type));
+        singletons.add(type);
+        if (type === "tIME") {
+          requireValue(
+            length === 7 &&
+              bytes[start + 2] >= 1 && bytes[start + 2] <= 12 &&
+              bytes[start + 3] >= 1 && bytes[start + 3] <= 31 &&
+              bytes[start + 4] <= 23 &&
+              bytes[start + 5] <= 59 &&
+              bytes[start + 6] <= 60,
+          );
+        } else if (type === "bKGD" || type === "hIST") {
+          requireValue(!dataStarted && (color !== 3 || palette));
+          if (type === "hIST") {
+            requireValue(palette && length === paletteEntries * 2);
+          } else if (color === 3) {
+            requireValue(length === 1 && bytes[start] < paletteEntries);
+          } else {
+            requireValue(length === (color === 0 || color === 4 ? 2 : 6));
+          }
+        } else if (type === "pHYs") {
+          requireValue(
+            !dataStarted && length === 9 && bytes[start + 8] <= 1,
+          );
+        } else {
+          requireValue(!palette && !dataStarted);
+          if (type === "gAMA") requireValue(length === 4);
+          else if (type === "cHRM") requireValue(length === 32);
+          else if (type === "sRGB")
+            requireValue(length === 1 && bytes[start] <= 3);
+          else if (type === "iCCP") {
+            // Profile name (1-79 Latin-1 bytes, no leading/trailing space),
+            // a null separator, compression method 0, then the profile.
+            const separator = bytes.indexOf(0, start);
+            requireValue(
+              separator > start &&
+                separator - start <= 79 &&
+                separator + 2 < end &&
+                bytes[separator + 1] === 0,
+            );
+          } else {
+            // sBIT: one significant-bits byte per channel, 1..bit depth
+            // (palette entries are 8-bit, so type 3 allows 1..8).
+            const channels = color === 0 ? 1 : color === 4 ? 2 : color === 6 ? 4 : 3;
+            const limit = color === 3 ? 8 : depth;
+            requireValue(
+              length === channels &&
+                bytes
+                  .subarray(start, end)
+                  .every((value) => value >= 1 && value <= limit),
+            );
+          }
+        }
+        if (dataStarted) dataEnded = true;
+      } else if (["cICP", "mDCV", "cLLI", "eXIf"].includes(type)) {
+        // PNG third-edition HDR/EXIF ancillary chunks: each appears at most
+        // once, cICP/mDCV/cLLI precede PLTE and IDAT, and eXIf precedes
+        // IDAT. Their payloads have fixed shapes (cICP 4 bytes with matrix
+        // coefficients 0 for RGB and a 0/1 range flag, mDCV 24 bytes with
+        // chromaticities stored x50000, cLLI 8 bytes, eXIf a TIFF header),
+        // so duplicated, misplaced or truncated metadata must not measure
+        // as a valid PNG.
+        requireValue(!hdrExif.has(type) && !dataStarted);
+        hdrExif.add(type);
+        if (type === "eXIf") {
+          requireValue(length >= 8);
+          const little = bytes[start] === 0x49 && bytes[start + 1] === 0x49;
+          const big = bytes[start] === 0x4d && bytes[start + 1] === 0x4d;
+          requireValue(little || big);
+          const ifd = little
+            ? view.getUint32(start + 4, true)
+            : view.getUint32(start + 4);
+          requireValue(
+            (little
+              ? bytes[start + 2] === 42 && bytes[start + 3] === 0
+              : bytes[start + 2] === 0 && bytes[start + 3] === 42) &&
+              ifd >= 8 &&
+              ifd < length,
+          );
+        } else {
+          requireValue(!palette);
+          if (type === "cICP")
+            requireValue(
+              length === 4 && bytes[start + 2] === 0 && bytes[start + 3] <= 1,
+            );
+          else if (type === "cLLI") requireValue(length === 8);
+          else
+            requireValue(
+              length === 24 &&
+                Array.from({ length: 8 }, (_, i) =>
+                  view.getUint16(start + 2 * i),
+                ).every((value) => value <= 50000),
+            );
+        }
       } else if (type === "IDAT") {
         requireValue(!dataEnded && (color !== 3 || palette));
         dataStarted = true;
@@ -547,6 +753,75 @@ function png(bytes: Uint8Array): Measurement {
       } else if (type === "IEND") {
         requireValue(length === 0 && imageData > 0 && end + 4 === bytes.length);
         return { mime_type: "image/png", width, height };
+      } else if (["tEXt", "zTXt", "iTXt", "sPLT"].includes(type)) {
+        // Text chunks and sPLT (ISO/IEC 15948) open with a 1-79 byte
+        // printable Latin-1 keyword (the palette name for sPLT): no
+        // leading, trailing, or consecutive spaces, then a null separator.
+        // They were previously measured as generic ancillary chunks, so a
+        // missing separator, an over-long keyword, or a malformed body all
+        // passed as a valid image.
+        let separator = start;
+        while (separator < end && bytes[separator] !== 0) separator++;
+        const keyword = bytes.subarray(start, separator);
+        requireValue(
+          separator < end &&
+            keyword.length >= 1 &&
+            keyword.length <= 79 &&
+            keyword.every(
+              (byte) => (byte >= 32 && byte <= 126) || byte >= 161,
+            ) &&
+            keyword[0] !== 32 &&
+            keyword[keyword.length - 1] !== 32 &&
+            !keyword.some(
+              (byte, i) => byte === 32 && keyword[i + 1] === 32,
+            ),
+        );
+        const body = separator + 1;
+        if (type === "zTXt") {
+          // One compression-method byte (0 = deflate) and compressed text.
+          requireValue(body + 1 < end && bytes[body] === 0);
+        } else if (type === "iTXt") {
+          // Compression flag (0/1), compression method (0), a
+          // null-terminated language tag, a null-terminated UTF-8
+          // translated keyword, then UTF-8 text.
+          requireValue(
+            body + 1 < end &&
+              bytes[body] <= 1 &&
+              bytes[body + 1] === 0,
+          );
+          let cursor = body + 2;
+          while (cursor < end && bytes[cursor] !== 0) cursor++;
+          requireValue(cursor < end);
+          const translated = ++cursor;
+          while (cursor < end && bytes[cursor] !== 0) cursor++;
+          requireValue(cursor < end);
+          const utf8 = new TextDecoder("utf-8", { fatal: true });
+          try {
+            utf8.decode(bytes.subarray(translated, cursor));
+            // Compression flag 1: the text is DEFLATE data, not UTF-8;
+            // only uncompressed text can be UTF-8-validated directly.
+            if (bytes[body] === 0)
+              utf8.decode(bytes.subarray(cursor + 1, end));
+          } catch {
+            requireValue(false);
+          }
+        } else if (type === "sPLT") {
+          // A suggested palette precedes IDAT, its name is unique among
+          // sPLT chunks, and the entries after the 8/16 sample-depth byte
+          // are whole 6-byte (8-bit) or 10-byte (16-bit) RGBA+frequency
+          // records.
+          const name = ascii(bytes, start, keyword.length);
+          const entry = bytes[body] === 8 ? 6 : bytes[body] === 16 ? 10 : 0;
+          requireValue(
+            !dataStarted &&
+              !suggestedPalettes.has(name) &&
+              entry > 0 &&
+              end - body - 1 >= entry &&
+              (end - body - 1) % entry === 0,
+          );
+          suggestedPalettes.add(name);
+        }
+        if (dataStarted) dataEnded = true;
       } else {
         requireValue(type[0] === type[0].toLowerCase());
         if (dataStarted) dataEnded = true;
@@ -569,6 +844,10 @@ function webp(bytes: Uint8Array): Measurement {
   let count = 0;
   let canvas: { width: number; height: number } | undefined;
   let frame: { width: number; height: number } | undefined;
+  let featureFlags = 0;
+  let lossless = false;
+  let losslessAlpha = false;
+  const extended = new Set<string>();
   while (offset < bytes.length) {
     requireValue(++count <= 4096 && offset + 8 <= bytes.length);
     const type = ascii(bytes, offset, 4);
@@ -595,6 +874,7 @@ function webp(bytes: Uint8Array): Measurement {
           bytes[start + 2] === 0 &&
           bytes[start + 3] === 0,
       );
+      featureFlags = bytes[start];
       const u24 = (at: number) =>
         bytes[at] | (bytes[at + 1] << 8) | (bytes[at + 2] << 16);
       canvas = imageDimensions(u24(start + 4) + 1, u24(start + 7) + 1);
@@ -619,10 +899,22 @@ function webp(bytes: Uint8Array): Measurement {
       requireValue(!frame && length > 5 && bytes[start] === 0x2f);
       const bits = view.getUint32(start + 1, true);
       requireValue(bits >>> 29 === 0);
+      lossless = true;
+      losslessAlpha = ((bits >>> 28) & 1) === 1;
       frame = imageDimensions(
         (bits & 0x3fff) + 1,
         ((bits >>> 14) & 0x3fff) + 1,
       );
+    } else if (["ICCP", "ALPH", "EXIF", "XMP "].includes(type)) {
+      // Only the reconstruction and colour chunks have a mandatory
+      // order: the colour profile and the alpha bitstream belong before
+      // the frame chunk. Metadata (EXIF/XMP) may sit on either side of
+      // it (RFC 9649 section 2.7). Each may appear at most once.
+      requireValue(
+        ((type !== "ICCP" && type !== "ALPH") || !frame) &&
+          !extended.has(type),
+      );
+      extended.add(type);
     }
     offset = end + (length & 1);
   }
@@ -630,6 +922,26 @@ function webp(bytes: Uint8Array): Measurement {
   requireValue(
     !canvas || (canvas.width === frame.width && canvas.height === frame.height),
   );
+  if (canvas) {
+    // The VP8X feature flags are the file's own index of its extended
+    // chunks (WebP extended format): a flag with no chunk, or a chunk no
+    // flag names, is a file decoders and metadata readers read two ways.
+    // Alpha is the sharp case: a lossy frame carries it in an ALPH chunk,
+    // a lossless frame in its own bitstream, never both.
+    requireValue(((featureFlags & 0x20) !== 0) === extended.has("ICCP"));
+    requireValue(((featureFlags & 0x08) !== 0) === extended.has("EXIF"));
+    requireValue(((featureFlags & 0x04) !== 0) === extended.has("XMP "));
+    requireValue(
+      lossless
+        ? !extended.has("ALPH") &&
+            ((featureFlags & 0x10) !== 0) === losslessAlpha
+        : ((featureFlags & 0x10) !== 0) === extended.has("ALPH"),
+    );
+  } else {
+    // Without a VP8X chunk this is the simple format, which holds the
+    // frame chunk alone; extended chunks have no flags to declare them.
+    requireValue(extended.size === 0);
+  }
   return { mime_type: "image/webp", ...frame };
 }
 

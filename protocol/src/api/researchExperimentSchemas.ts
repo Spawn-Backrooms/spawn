@@ -137,8 +137,8 @@ export const researchPreregistration = z.object({
     const checkUnique = <T>(
       items: readonly T[],
       keyOf: (item: T) => string,
-      collection: string,
-      field: string,
+      collection: string | readonly (string | number)[],
+      field: string | null,
     ) => {
       const seen = new Set<string>();
       for (let i = 0; i < items.length; i++) {
@@ -146,8 +146,16 @@ export const researchPreregistration = z.object({
         if (seen.has(key)) {
           ctx.addIssue({
             code: "custom",
-            path: [collection, i, field],
-            message: `Duplicate ${field} in ${collection}`,
+            // A duplicate scalar array value ends at its array index;
+            // there is no extra field below it to point at.
+            path: [
+              ...(Array.isArray(collection) ? collection : [collection]),
+              i,
+              ...(field === null ? [] : [field]),
+            ],
+            message: `Duplicate ${field ?? "value"} in ${
+              Array.isArray(collection) ? collection.join(".") : collection
+            }`,
           });
         }
         seen.add(key);
@@ -168,6 +176,67 @@ export const researchPreregistration = z.object({
       "endpoints",
       "endpoint_id",
     );
+    // Reference lists are rosters too: the domain validator rejects a
+    // repeated model/tool/control reference (RESEARCH_DUPLICATE_*_REFERENCE),
+    // so the schema alone must not accept one either.
+    for (let i = 0; i < value.conditions.length; i++) {
+      checkUnique(
+        value.conditions[i]!.model_ids,
+        (item) => item,
+        ["conditions", i, "model_ids"],
+        null,
+      );
+      checkUnique(
+        value.conditions[i]!.tool_ids,
+        (item) => item,
+        ["conditions", i, "tool_ids"],
+        null,
+      );
+    }
+    for (let i = 0; i < value.controls.length; i++) {
+      checkUnique(
+        value.controls[i]!.condition_ids,
+        (item) => item,
+        ["controls", i, "condition_ids"],
+        null,
+      );
+    }
+    // An endpoint is a comparison between two roster conditions: the domain
+    // validator rejects a control/treatment pair that names a condition
+    // outside the roster or the same condition on both sides
+    // (RESEARCH_ENDPOINT_COMPARISON), so the schema alone must not accept
+    // a self-comparison or a dangling condition reference either.
+    const conditionIds = new Set(
+      value.conditions.map((item) => item.condition_id),
+    );
+    for (let i = 0; i < value.endpoints.length; i++) {
+      const endpoint = value.endpoints[i]!;
+      if (!conditionIds.has(endpoint.control_condition_id)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["endpoints", i, "control_condition_id"],
+          message: "control_condition_id must reference a condition in conditions",
+          params: { research_endpoint_comparison: true },
+        });
+      }
+      if (!conditionIds.has(endpoint.treatment_condition_id)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["endpoints", i, "treatment_condition_id"],
+          message: "treatment_condition_id must reference a condition in conditions",
+          params: { research_endpoint_comparison: true },
+        });
+      } else if (
+        endpoint.treatment_condition_id === endpoint.control_condition_id
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["endpoints", i, "treatment_condition_id"],
+          message: "treatment_condition_id must differ from control_condition_id",
+          params: { research_endpoint_comparison: true },
+        });
+      }
+    }
   });
 export type ResearchPreregistration = z.infer<typeof researchPreregistration>;
 
@@ -202,7 +271,73 @@ const attempt = z.object({
       z.object({ status: z.literal("missing"), reason: text }).strict(),
     ]),
   }).strict()).max(RESEARCH_EXPERIMENT_LIMITS.endpoints),
-}).strict();
+}).strict().superRefine((attempt, ctx) => {
+  // The domain validator pairs attempt status with its timestamps
+  // (RESEARCH_UNSTARTED_TIMESTAMPS / RESEARCH_TERMINAL_TIMESTAMPS /
+  // RESEARCH_ATTEMPT_TIME_ORDER), so the schema alone must not accept an
+  // attempt that ends before it starts, ends without starting, carries
+  // timestamps before it starts, or reaches a terminal status without them.
+  const notStarted =
+    attempt.status === "planned" || attempt.status === "not_started";
+  if (notStarted && (attempt.started_at !== null || attempt.ended_at !== null)) {
+    ctx.addIssue({
+      code: "custom",
+      path: [attempt.started_at !== null ? "started_at" : "ended_at"],
+      message: "A not-started attempt must not carry timestamps",
+      params: { researchCode: "RESEARCH_UNSTARTED_TIMESTAMPS" },
+    });
+  }
+  if (
+    (attempt.status === "completed" ||
+      attempt.status === "failed" ||
+      attempt.status === "abandoned") &&
+    (attempt.started_at === null || attempt.ended_at === null)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: [attempt.started_at === null ? "started_at" : "ended_at"],
+      message: "A terminal attempt must carry started_at and ended_at",
+      params: { researchCode: "RESEARCH_TERMINAL_TIMESTAMPS" },
+    });
+  }
+  if (attempt.ended_at !== null && attempt.started_at === null) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["ended_at"],
+      message: "ended_at requires started_at",
+      params: { researchCode: "RESEARCH_ATTEMPT_TIME_ORDER" },
+    });
+  } else if (
+    attempt.started_at !== null &&
+    attempt.ended_at !== null &&
+    Date.parse(attempt.ended_at) < Date.parse(attempt.started_at)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["ended_at"],
+      message: "ended_at must not precede started_at",
+      params: { researchCode: "RESEARCH_ATTEMPT_TIME_ORDER" },
+    });
+  }
+  // One measurement per endpoint: the domain validator requires the
+  // measurements to cover each endpoint exactly once
+  // (RESEARCH_MEASUREMENT_COVERAGE), but the schema alone accepted a
+  // second measurement for one endpoint, which readers using find()
+  // silently drop in favour of the first. Tag the issue with the domain
+  // code so the record parse boundary keeps that specific refusal.
+  const seen = new Set<string>();
+  for (const [i, measurement] of attempt.measurements.entries()) {
+    if (seen.has(measurement.endpoint_id)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["measurements", i, "endpoint_id"],
+        message: "Duplicate endpoint_id in measurements",
+        params: { researchDuplicateCode: "RESEARCH_MEASUREMENT_COVERAGE" },
+      });
+    }
+    seen.add(measurement.endpoint_id);
+  }
+});
 
 const money = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("external_cost"), micro_usd: amount, basis: z.enum(["observed", "estimated"]), evidence: researchArtifactReference }).strict(),
@@ -242,7 +377,41 @@ const analysis = z.object({
   excluded_attempts: z.array(z.object({ attempt_id: id, reason: text }).strict()).max(RESEARCH_EXPERIMENT_LIMITS.attempts),
   evidence: researchArtifactReference.nullable(),
   interpretation: text,
-}).strict();
+}).strict().superRefine((analysis, ctx) => {
+  // Each attempt is represented exactly once: the domain validator
+  // requires included + excluded to cover every attempt once
+  // (RESEARCH_ANALYSIS_DROPPED_ATTEMPT), but the schema alone accepted an
+  // attempt counted twice, or both included and excluded, in one
+  // analysis. Tag the issues with the domain code so the record parse
+  // boundary keeps that specific refusal.
+  const represented = new Set<string>();
+  for (const [i, attemptId] of analysis.included_attempt_ids.entries()) {
+    if (represented.has(attemptId)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["included_attempt_ids", i],
+        message: "Attempt represented more than once in analysis",
+        params: {
+          researchDuplicateCode: "RESEARCH_ANALYSIS_DROPPED_ATTEMPT",
+        },
+      });
+    }
+    represented.add(attemptId);
+  }
+  for (const [i, excluded] of analysis.excluded_attempts.entries()) {
+    if (represented.has(excluded.attempt_id)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["excluded_attempts", i, "attempt_id"],
+        message: "Attempt represented more than once in analysis",
+        params: {
+          researchDuplicateCode: "RESEARCH_ANALYSIS_DROPPED_ATTEMPT",
+        },
+      });
+    }
+    represented.add(excluded.attempt_id);
+  }
+});
 
 export const researchExperimentRecord = z.object({
   schema_version: z.literal("spawn.research-experiment.v1"),

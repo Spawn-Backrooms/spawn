@@ -65,10 +65,25 @@ export const bindingSchema = v.strictObject({
   model_id: v.literal(MODEL_ID),
   max_output_tokens: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(2048)),
   deadline_ms: time,
-  message: v.pipe(v.string(), v.minLength(1), v.maxLength(32_768)),
+  // The message is the dispatched work command: for new dispatch it must
+  // render as a task and have a UTF-8 encoding. Blank-rendering means
+  // nothing remains once default-ignorable code points, white space, C0/C1
+  // controls and the braille blank U+2800 are removed.
+  message: v.pipe(v.string(), v.minLength(1), v.maxLength(32_768),
+    v.check(value => value.isWellFormed() &&
+      value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800]/gu, '').length > 0)),
   work_preference: v.optional(workPreferenceSchema),
 });
 export type NativeWorkBinding = v.InferOutput<typeof bindingSchema>;
+// Retained (already-admitted) bindings were accepted under the previous
+// length-only text rule. Read/abort must keep working for them after
+// upgrade -- with identity/receipt checks intact and the stored command
+// and its hash unchanged -- so the retained schema restores that rule for
+// the message only. New dispatch always uses bindingSchema above.
+export const retainedBindingSchema = v.strictObject({
+  ...bindingSchema.entries,
+  message: v.pipe(v.string(), v.minLength(1), v.maxLength(32_768)),
+});
 
 export interface NativeDispatchIntent {
   binding_ref: string;
@@ -369,6 +384,18 @@ function snapshotOwnDataObject(value: unknown): Record<string, unknown> {
 }
 
 export function parseBinding(raw: unknown, bindingRef?: string): NativeWorkBinding {
+  return parseBindingWithSchema(raw, bindingRef, bindingSchema);
+}
+
+/** Parse an already-admitted binding for retained read/abort (see retainedBindingSchema). */
+export function parseRetainedBinding(raw: unknown, bindingRef?: string): NativeWorkBinding {
+  return parseBindingWithSchema(raw, bindingRef, retainedBindingSchema);
+}
+
+function parseBindingWithSchema(
+  raw: unknown, bindingRef: string | undefined,
+  schema: typeof bindingSchema | typeof retainedBindingSchema,
+): NativeWorkBinding {
   // valibot reads inherited fields and getters, so snapshot own enumerable data descriptors
   // into null-prototype objects before schema validation, matching parseResearchBinding.
   const ownBinding = snapshotOwnDataObject(raw);
@@ -380,7 +407,7 @@ export function parseBinding(raw: unknown, bindingRef?: string): NativeWorkBindi
     ownPref.recipient = snapshotOwnDataObject(ownPref.recipient);
     ownBinding.work_preference = ownPref;
   }
-  const binding = v.parse(bindingSchema, ownBinding);
+  const binding = v.parse(schema, ownBinding);
   requireCondition(bindingRef === undefined || binding.binding_ref === bindingRef, 'NATIVE_BINDING_MISMATCH');
   return binding;
 }

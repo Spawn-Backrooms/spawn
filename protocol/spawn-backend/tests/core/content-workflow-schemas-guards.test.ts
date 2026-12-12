@@ -72,7 +72,7 @@ const baseInspection = {
   format: "comfy-api" as const,
   structurally_valid: true,
   execution_status: "not_admitted" as const,
-  node_count: 2,
+  node_count: 1,
   link_count: 1,
   signature_snapshot: "ComfyUI@test",
   classes: [
@@ -182,6 +182,41 @@ describe("contentWorkflowSchemas entry, inspection, and reviewer guards", () => 
       ]);
     }
 
+    const invalidNoError = comfyGraphInspection.safeParse({
+      ...baseInspection,
+      structurally_valid: false,
+      issues: [],
+    });
+    expect(invalidNoError.success).toBe(false);
+    if (!invalidNoError.success) {
+      expect(invalidNoError.error.issues[0]?.path).toEqual([
+        "structurally_valid",
+      ]);
+    }
+    const invalidWarningOnly = comfyGraphInspection.safeParse({
+      ...baseInspection,
+      structurally_valid: false,
+      issues: [
+        {
+          severity: "warning",
+          code: "GRAPH_CYCLE",
+          message: "Cycle detected",
+        },
+      ],
+    });
+    expect(invalidWarningOnly.success).toBe(false);
+    const invalidWithError = comfyGraphInspection.safeParse({
+      ...baseInspection,
+      structurally_valid: false,
+      issues: [
+        {
+          severity: "error",
+          code: "GRAPH_CYCLE",
+          message: "Cycle detected",
+        },
+      ],
+    });
+    expect(invalidWithError.success).toBe(true);
     const dupClass = comfyGraphInspection.safeParse({
       ...baseInspection,
       classes: [baseInspection.classes[0], baseInspection.classes[0]],

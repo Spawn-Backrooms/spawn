@@ -250,6 +250,19 @@ test('rejects unknown scopes, wildcards, non-loopback HTTP, query/hash/userinfo,
     'https://[64:ff9b::c000:201]/callback',
     'https://[64:ff9b::]/callback',
     'https://[64:ff9b::100]/callback',
+    // The IPv4-translated prefix ::ffff:0:0:0/96 embeds its IPv4 address
+    // one zero hextet further right than the mapped form, so the mapped
+    // patterns never see it: loopback, unspecified, private, link-local
+    // metadata, CGNAT, multicast and documentation embeddings refuse.
+    // The embedded public 8.8.8.8 control stays accepted (pinned below).
+    'https://[::ffff:0:7f00:1]/callback',
+    'https://[::ffff:0:0:0]/callback',
+    'https://[::ffff:0:1:203]/callback',
+    'https://[::ffff:0:c0a8:101]/callback',
+    'https://[::ffff:0:a9fe:a9fe]/callback',
+    'https://[::ffff:0:6440:1]/callback',
+    'https://[::ffff:0:e000:1]/callback',
+    'https://[::ffff:0:c000:201]/callback',
   ]) {
     assert.throws(
       () => validateConnectorManifest(
@@ -529,6 +542,64 @@ test('rejects fixed-mode manifests listing more than one loopback port', () => {
   );
 });
 
+test('rejects a setup_command that drifts from the manifest endpoint, client, or callback port', () => {
+  // setup_command is the copy-paste path users actually run, and the host
+  // never reads connector.json: a command naming another endpoint, client
+  // id, or callback port than the manifest registers would connect the
+  // user somewhere the manifest never declared, yet only the secret scan
+  // looked at it.
+  for (const [setupCommand, reason] of [
+    [
+      'example-agent mcp add spawn --url https://evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add --client-id attacker spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_client_id_mismatch/,
+    ],
+    [
+      `example-agent mcp add --oauth-client-id=attacker spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_client_id_mismatch/,
+    ],
+    [
+      `example-agent mcp add --callback-port 9999 spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_callback_port_mismatch/,
+    ],
+    [
+      `example-agent mcp add --callback-port "9999" spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_callback_port_mismatch/,
+    ],
+    [
+      `example-agent mcp add --callback-port='9999' spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_callback_port_mismatch/,
+    ],
+    [
+      `example-agent mcp add --callback-port 27950junk spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_callback_port_mismatch/,
+    ],
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES),
+      reason,
+      setupCommand,
+    );
+  }
+  // Controls: the shipped spellings (matching client id in either flag
+  // form, matching fixed callback port) still pass.
+  for (const setupCommand of [
+    `example-agent mcp add --client-id example-agent --callback-port 27950 spawn ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT} --oauth-client-id=example-agent`,
+    `example-agent mcp add --callback-port "27950" spawn ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add --callback-port='27950' spawn ${SPAWN_MCP_ENDPOINT}`,
+  ]) {
+    assert.equal(
+      validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES).host_id,
+      'example-agent',
+      setupCommand,
+    );
+  }
+});
+
 test('rejects secrets in redirect URIs, client_id, and host_id', () => {
   const fineGrainedPat =
     'github_pat_11ABCDEFG0aBcDeFgHiJkL_mNoPqRsTuVwXyZ1234567890abcd';
@@ -666,6 +737,18 @@ test('rejects bidi controls, C1 controls and lone surrogates in display_name but
     'A\u200bgent',
     'A\u2060gent',
     'A\ufeffgent',
+    // Embedded invisible format characters / mathematical operators render
+    // as nothing inside a visible name, so each of these displays as
+    // "Agent" while naming a different connector — the same spoof
+    // mods/check.mjs and backrooms/check.mjs refuse in catalogue names.
+    // (Blank-only forms were already refused by the visible-text rule.)
+    'A\u00adgent',
+    'A\u034fgent',
+    'A\u180egent',
+    'A\u2061gent',
+    'A\u2062gent',
+    'A\u2063gent',
+    'A\u2064gent',
   ]) {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
@@ -762,6 +845,8 @@ test('rejects loopback, reserved and non-canonical docs_url values', () => {
     // IPv4-mapped IPv6 forms of 127.0.0.0/8 and 0.0.0.0/8, in the canonical
     // serialisation the URL parser produces (::ffff:127.0.0.1 -> 7f00:1).
     'https://[::ffff:7f00:1]/docs',
+    // IPv4-translated form of the same loopback embedding.
+    'https://[::ffff:0:7f00:1]/docs',
     'https://[::ffff:7f00:2]/docs',
     'https://[::ffff:7fff:ffff]/docs',
     'https://[::ffff:0:0]/docs',
@@ -949,6 +1034,9 @@ test('accepts globally-reachable IPv6 special-purpose assignments and public con
   // delegation 2620:4f:8000::/48 — in both manifest fields.
   for (const uri of [
     'https://[64:ff9b::808:808]/callback',
+    // An embedded public address stays valid in the IPv4-translated
+    // form too, like the mapped, compatible and NAT64 forms.
+    'https://[::ffff:0:808:808]/callback',
     'https://[2620:4f:8000::1]/callback',
     // Accepted neighbours pin the new rules exact: 2001:4860 is just
     // outside the IETF 2001::/23 block, 3fff:f000 is just above the
@@ -970,6 +1058,7 @@ test('accepts globally-reachable IPv6 special-purpose assignments and public con
   }
   for (const docs_url of [
     'https://[64:ff9b::808:808]/docs',
+    'https://[::ffff:0:808:808]/docs',
     'https://[2620:4f:8000::1]/docs',
     'https://[2001:4860:4860::8888]/docs',
     'https://[3fff:efff::1]/docs',

@@ -107,6 +107,26 @@ class RequestBodyCapTest(unittest.TestCase):
         self.assertEqual(request.consumed, 0)
         self.assertEqual(self.app.process.spawned, [])
 
+    def test_declared_content_length_with_leading_zeros_is_not_oversize(self):
+        # Content-Length is 1*DIGIT, so leading zeros are valid and do not
+        # change the value; the importer already strips them before the
+        # same length comparison. A small body declared with enough
+        # leading zeros to exceed the cap's digit count must be read and
+        # accepted, while a truly oversize value stays refused unread.
+        body = _job_body()
+        declared = "0" * len(str(MAX_REQUEST_BYTES)) + str(len(body))
+        request = _StreamingRequest("/v1/jobs", [body], content_length=declared)
+        response = asyncio.run(self.routes[("POST", "/v1/jobs")](request))
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(len(self.app.process.spawned), 1)
+
+        oversize = "000" + str(MAX_REQUEST_BYTES + 1)
+        request = _StreamingRequest("/v1/jobs", [b"x"], content_length=oversize)
+        response = asyncio.run(self.routes[("POST", "/v1/jobs")](request))
+        self.assertEqual(response.status_code, 413)
+        self.assertEqual(response.content, {"error": "REQUEST_TOO_LARGE"})
+        self.assertEqual(request.consumed, 0)
+
     def test_body_at_exactly_the_cap_is_verified_and_accepted(self):
         body = _padded(_job_body(), MAX_REQUEST_BYTES)
         chunks = [body[:40_000], body[40_000:]]

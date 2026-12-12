@@ -156,6 +156,28 @@ export function checkRegistry({ registry, catalogs, recipeIndex, project, trade,
   }
   sameSet(project?.blocks, projectBlocks, 'project-token block inventory');
   check(Array.isArray(project.tokens), 'registered token inventory');
+  // The count is the only token fact this checker reports, so junk or
+  // duplicated entries would inflate it: every entry must be a token object
+  // carrying a minimum identity (a non-empty symbol/address/mint/id), and
+  // the same entry listed twice is registry drift, not two tokens. An
+  // object with no identity field is not a registered token, however
+  // distinct it is from its neighbours.
+  const tokenEntries = new Set();
+  for (const token of project.tokens) {
+    check(token !== null && typeof token === 'object' && !Array.isArray(token),
+      'registered token entry');
+    check(['symbol', 'address', 'mint', 'id'].some(field =>
+      typeof token[field] === 'string' && token[field].trim().length > 0),
+      'registered token identity');
+    const canonical = value => Array.isArray(value)
+      ? '[' + value.map(canonical).join(',') + ']'
+      : value !== null && typeof value === 'object'
+        ? '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}'
+        : JSON.stringify(value);
+    const entry = canonical(token);
+    check(!tokenEntries.has(entry), 'registered token duplicate');
+    tokenEntries.add(entry);
+  }
   sameSet(trade?.kinds, ['purchase', 'sale'], 'cross-chain token trade kinds');
   // Upstream planner lists NEAR for connectivity; deal settlement still requires
   // an independently qualified deal rail, never a planner's chain name.
@@ -198,14 +220,19 @@ async function readJson(path, read) {
   if (!response.ok || !response.body) throw new Error(`Bull registry unavailable: ${path}`);
   const reader = response.body.getReader();
   const chunks = [];
+  let emptyChunks = 0;
   let size = 0;
   try {
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 256 * 1024) throw new Error(`Bull registry too large: ${path}`);
-      chunks.push(Buffer.from(value));
+      // Empty chunks add no bytes, so bound their count too: otherwise a
+      // body of endless empty chunks spins without reaching the byte cap.
+      // Only empty chunks count (and they are not buffered), so a body
+      // within the cap is never refused for how it was chunked.
+      if (size > 256 * 1024 || (value.byteLength === 0 && ++emptyChunks > 256 * 1024)) throw new Error(`Bull registry too large: ${path}`);
+      if (value.byteLength > 0) chunks.push(Buffer.from(value));
     }
   } finally { await reader.cancel(); }
   const bytes = Buffer.concat(chunks);

@@ -82,6 +82,24 @@ describe("commissioning raw-json guards", () => {
     }
   });
 
+  it("rejects a Content-Encoding header instead of decoding the body as plain JSON", async () => {
+    // boundedBytes (external-work) refuses any Content-Encoding; this
+    // reader duplicated its media-type check but not that one, so a body
+    // labelled gzip yet sent as plain JSON was accepted as if unencoded.
+    for (const encoding of ["gzip", "br", "identity"]) {
+      const req = new Request("https://fixture.invalid/commission", {
+        method: "POST",
+        headers: { "content-type": "application/json", "content-encoding": encoding },
+        body: '{"ok":true}',
+      });
+      await expectAsyncDomainError(
+        () => commissioningJsonBody(req),
+        "ENCODED_BODY_REJECTED",
+        415,
+      );
+    }
+  });
+
   it("wraps already-consumed or locked request bodies as DomainError INVALID_JSON", async () => {
     const req = new Request("https://fixture.invalid/commission", {
       method: "POST",

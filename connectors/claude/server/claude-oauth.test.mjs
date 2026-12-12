@@ -225,6 +225,30 @@ test("missing scope defaults to the 15; markets, Bull and commission scopes are 
   assert.deepEqual(narrow.scopes, ["jobs:read_open", "offers:read"]);
 });
 
+test("scope is space-delimited: tab, newline and other whitespace do not separate scopes", async () => {
+  // RFC 6749 section 3.3: scope = scope-token *(SP scope-token). Splitting
+  // on any whitespace grants scopes a host re-parsing the same request
+  // with the standard space delimiter would never see.
+  const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: hostedDoc() }) });
+  for (const scope of [
+    "jobs:read_open\toffers:read",
+    "jobs:read_open\noffers:read",
+    "jobs:read_open\roffers:read",
+    "jobs:read_open\u00a0offers:read",
+    "jobs:read_open\ufeffoffers:read",
+  ]) {
+    const err = await oauth.validateAuthorizeRequest(authorizeParams({ scope })).catch((e) => e);
+    assert.equal(err.code, "invalid_scope", JSON.stringify(scope));
+    assert.equal(err.redirectable, true);
+  }
+  // The same grammar binds the client document's declared scope
+  // (RFC 7591 section 2): a tab-joined pair names no available scope.
+  const tabbed = createClaudeOAuth({
+    fetch: fakeFetch({ [HOSTED_ID]: hostedDoc({ scope: "jobs:read_open\toffers:read" }) }),
+  });
+  await rejects(tabbed.resolveMetadataClient(HOSTED_ID), "invalid_client");
+});
+
 test("a client document that declares wider scopes is capped to the 15", async () => {
   const oauth = createClaudeOAuth({
     fetch: fakeFetch({ [HOSTED_ID]: hostedDoc({ scope: `jobs:read_open markets:read bull:read` }) }),
@@ -343,6 +367,34 @@ test("fetch failures, non-JSON, oversize and HTTP errors are refused", async () 
   await rejects(throwing.resolveMetadataClient(HOSTED_ID), "invalid_client");
 });
 
+test("a metadata body of unbounded empty chunks is refused as too large", async () => {
+  const stream = new ReadableStream({
+    start(controller) {
+      for (let i = 0; i < 6000; i++) controller.enqueue(new Uint8Array());
+      controller.close();
+    },
+  });
+  const res = new Response(stream, { headers: { "content-type": "application/json" } });
+  const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: res }) });
+  await rejects(oauth.resolveMetadataClient(HOSTED_ID), "invalid_client");
+});
+
+test("empty chunks beside a document within the byte bound still resolve", async () => {
+  const body = new TextEncoder().encode(JSON.stringify(hostedDoc()));
+  const stream = new ReadableStream({
+    start(controller) {
+      for (let i = 0; i < 5000; i++) controller.enqueue(new Uint8Array());
+      for (const byte of body) controller.enqueue(new Uint8Array([byte]));
+      controller.enqueue(new Uint8Array());
+      controller.close();
+    },
+  });
+  const res = new Response(stream, { headers: { "content-type": "application/json" } });
+  const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: res }) });
+  const client = await oauth.resolveMetadataClient(HOSTED_ID);
+  assert.equal(client.clientId, HOSTED_ID);
+});
+
 test("the cache honours max-age within bounds and no-store", async () => {
   let clock = 0;
   const calls = [];
@@ -362,6 +414,49 @@ test("the cache honours max-age within bounds and no-store", async () => {
   await oauth.resolveMetadataClient(HOSTED_ID);
   await oauth.resolveMetadataClient(HOSTED_ID);
   assert.equal(calls.length, 3);
+});
+
+test("a no-cache metadata document is refetched instead of reused", async () => {
+  // RFC 9111 §5.2.2.4: no-cache forbids satisfying a later request from the
+  // stored response without successful validation, and this cache has no
+  // validator to revalidate with — so even alongside max-age it must refetch,
+  // or a rotated redirect_uris list stays trusted until the TTL runs out.
+  for (const cacheControl of ["no-cache", "no-cache, max-age=600"]) {
+    const calls = [];
+    const fetch = async (url) => {
+      calls.push(url);
+      return new Response(JSON.stringify(hostedDoc()), {
+        headers: { "content-type": "application/json", "cache-control": cacheControl },
+      });
+    };
+    const oauth = createClaudeOAuth({ fetch, now: () => 0 });
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    assert.equal(calls.length, 2, cacheControl);
+  }
+});
+
+test("the cache ignores s-maxage and honours the max-age directive", async () => {
+  const doc = hostedDoc();
+  for (const [cacheControl, refetchAt] of [
+    ["s-maxage=86400, max-age=120", 121_000],
+    // No max-age at all: the one-hour default applies, not the s-maxage day.
+    ["s-maxage=86400", 3_601_000],
+  ]) {
+    let clock = 0;
+    const calls = [];
+    const fetch = async (url) => {
+      calls.push(url);
+      return new Response(JSON.stringify(doc), {
+        headers: { "content-type": "application/json", "cache-control": cacheControl },
+      });
+    };
+    const oauth = createClaudeOAuth({ fetch, now: () => clock });
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    clock = refetchAt;
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    assert.equal(calls.length, 2, cacheControl);
+  }
 });
 
 test("Claude Code loopback callbacks match on any port", async () => {

@@ -35,6 +35,17 @@ type Issue = ComfyGraphInspection["issues"][number];
 type Node = { classType: string; inputs: Record<string, Json> };
 const record = (value: Json): value is Record<string, Json> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
+// Default-ignorable format characters (U+200B, U+2060, U+FEFF, joiners on
+// their own, variation selectors) and the blank fillers outside that
+// property (U+2800, U+115F/U+1160/U+3164/U+FFA0) survive trim(), as does
+// U+0085 (White_Space trim() does not remove), so an identifier made only
+// of them passed the nonempty checks while rendering blank in the report.
+// Strip them from a validation copy only, so joiners inside visible text
+// keep working. Same rule characterMediaSchemas applies.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}]/gu;
+const hasVisibleText = (value: string) =>
+  value.replace(BLANK_RENDERING, "").trim().length > 0;
 
 class InspectionError extends Error {
   constructor(
@@ -271,10 +282,10 @@ export function inspectComfyGraph(text: string): ComfyGraphInspection {
     const classes = new Map<string, number>();
     for (const [nodeId, item] of entries) {
       if (
-        !nodeId.trim() ||
+        !hasVisibleText(nodeId) ||
         !record(item) ||
         typeof item.class_type !== "string" ||
-        !item.class_type.trim() ||
+        !hasVisibleText(item.class_type) ||
         Array.from(item.class_type).length > 160 ||
         !record(item.inputs)
       ) {
@@ -291,7 +302,7 @@ export function inspectComfyGraph(text: string): ComfyGraphInspection {
         (item._meta !== undefined && !record(item._meta)) ||
         (item.override_display_id !== undefined &&
           (typeof item.override_display_id !== "string" ||
-            !item.override_display_id.trim() ||
+            !hasVisibleText(item.override_display_id) ||
             Array.from(item.override_display_id).length > 160))
       )
         issue({
@@ -341,7 +352,7 @@ export function inspectComfyGraph(text: string): ComfyGraphInspection {
     }
     for (const [nodeId, node] of nodes) {
       for (const [input, inputValue] of Object.entries(node.inputs)) {
-        if (!input.trim()) {
+        if (!hasVisibleText(input)) {
           issue({
             severity: "error",
             code: "INVALID_INPUT_NAME",
@@ -365,7 +376,7 @@ export function inspectComfyGraph(text: string): ComfyGraphInspection {
         if (
           inputValue.length !== 2 ||
           typeof inputValue[0] !== "string" ||
-          !inputValue[0].trim() ||
+          !hasVisibleText(inputValue[0]) ||
           Array.from(inputValue[0]).length > 160 ||
           typeof inputValue[1] !== "number" ||
           !Number.isSafeInteger(inputValue[1]) ||

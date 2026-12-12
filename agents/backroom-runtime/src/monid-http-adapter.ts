@@ -1,0 +1,1077 @@
+import { createHash } from 'node:crypto';
+import * as v from 'valibot';
+import type { MonidQualifiedRoute } from './monid-contracts.ts';
+
+/**
+ * Monid hosted-service HTTP adapter + qualified endpoint registry support
+ * (Monid program M02, Spawn issue #1123). Depends on the M01 contracts in
+ * ./monid-contracts.ts (room capability profiles, qualified routes, room
+ * bindings, proposals, originals, results, receipts).
+ *
+ * The adapter is provider-neutral and replaceable: it speaks the Monid
+ * hosted HTTP API through an injected transport and never owns credentials
+ * (the transport supplies auth headers) and never executes provider text.
+ *
+ * Pinned API (observed 2026-12-11, Monid OpenAPI 3.1.0 version 0.1.0,
+ * server https://api.monid.ai):
+ * - POST /v1/discover/endpoints — semantic endpoint search, ranked cards.
+ * - POST /v1/inspect — full endpoint details (input schema, price, notes).
+ * - POST /v1/run — start an endpoint run (composite input body/queryParams/
+ *   pathParams; sync 200, async 202, blocked 200 BLOCKED, timeout 408).
+ * - GET /v1/runs/{runId} — get one run (poll async runs).
+ * - POST /v1/runs/{runId}/stop — stop a stoppable run (202, poll until STOPPED).
+ *
+ * What this adapter can pin at the hosted API: the local adapter revision,
+ * the inspected time, the inspected metadata digest and the input-schema
+ * digest. What it CANNOT pin: the remote hosted revision — Monid has no
+ * revision pinning, so a re-inspection is the only way to learn that a
+ * provider changed an endpoint. See docs/monid-http-adapter.md.
+ *
+ * Semantics, kept separate by design (same split as M01):
+ * - Discovery/inspection: free read-only metadata, never authority.
+ * - Qualification: a registry record plus an independent review.
+ * - Execution: only a qualified route plus an enabled room binding (M01),
+ *   decided by the room at admission — never by this adapter alone.
+ * - Provider text (descriptions, notes, hints, returned text) is data, never
+ *   executable instructions: it is retained verbatim and never acted on.
+ */
+
+export const MONID_API_ORIGIN = 'https://api.monid.ai' as const;
+export const MONID_API_OBSERVED_DATE = '2026-12-11' as const;
+export const MONID_OPENAPI_VERSION = '0.1.0' as const;
+export const MONID_ADAPTER_VERSION = 'spawn.monid-http-adapter.v1' as const;
+/** Revision of this adapter + its pinned API snapshot. Bump on any change. */
+export const MONID_ADAPTER_REVISION =
+  'sha256:45e282b2cece896bf73e2fab27b07a6d87034b857bc55419d3e7e533c6b866c6' as const;
+export const MONID_KNOWN_ADAPTER_VERSIONS = [MONID_ADAPTER_VERSION] as const;
+
+/** Run lifecycle statuses, exactly as the Monid API returns them (case-sensitive). */
+export const monidRunStatusSchema = v.picklist([
+  'READY',
+  'RUNNING',
+  'STOPPING',
+  'COMPLETED',
+  'FAILED',
+  'BLOCKED',
+  'STOPPED',
+  'TIMED_OUT',
+]);
+export type MonidRunStatus = v.InferOutput<typeof monidRunStatusSchema>;
+
+/** How the adapter reports one run back to the room. */
+export const monidRunKindSchema = v.picklist([
+  'completed',
+  'blocked',
+  'accepted',
+  'timed-out',
+  'failed',
+  'stopped',
+]);
+export type MonidRunKind = v.InferOutput<typeof monidRunKindSchema>;
+
+/** Health of an endpoint as reported by Monid analytics. */
+export const monidMetricsStatusSchema = v.picklist(['healthy', 'stable', 'degraded', 'outage', 'unknown']);
+export type MonidMetricsStatus = v.InferOutput<typeof monidMetricsStatusSchema>;
+
+/** HTTP method of an endpoint as reported by inspect. */
+export const monidHttpMethodSchema = v.picklist(['GET', 'POST', 'PUT', 'DELETE', 'PATCH']);
+export type MonidHttpMethod = v.InferOutput<typeof monidHttpMethodSchema>;
+
+/** Price kinds the Monid API can return (Price.default.type). */
+export const monidPricingTypeSchema = v.picklist(['PER_CALL', 'PER_RESULT', 'METERED', 'PER_UNIT']);
+export type MonidPricingType = v.InferOutput<typeof monidPricingTypeSchema>;
+
+/** How SPAWN interprets a Monid price: fixed per call/result, or metered. */
+export const monidPriceKindSchema = v.picklist(['fixed', 'metered']);
+export type MonidPriceKind = v.InferOutput<typeof monidPriceKindSchema>;
+
+const identifier = v.pipe(v.string(), v.regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/));
+const digest = v.pipe(v.string(), v.regex(/^sha256:[a-f0-9]{64}$/));
+const moneyMinor = v.pipe(v.string(), v.regex(/^(0|[1-9][0-9]{0,15})$/));
+const shortText = (max: number) => v.pipe(v.string(), v.minLength(1), v.maxLength(max));
+const longText = (max: number) => v.pipe(v.string(), v.maxLength(max));
+
+function isRealCalendarTimestamp(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+const timestamp = v.pipe(v.string(), v.isoTimestamp(), v.check(isRealCalendarTimestamp, 'INVALID_MONID_TIMESTAMP'));
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+function requirePlainObject(raw: unknown, code: string): asserts raw is Record<string, unknown> {
+  if (!isPlainObject(raw)) throw new Error(code);
+}
+
+/** Stable JSON: object keys sorted recursively, so digests are reproducible. */
+export function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record).sort();
+  return `{${keys.map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(',')}}`;
+}
+
+export function sha256Digest(value: string): string {
+  return `sha256:${createHash('sha256').update(value, 'utf8').digest('hex')}`;
+}
+
+/**
+ * An endpoint path as Monid reports it (for example `/search` or
+ * `/users/{id}`). Segments are safe path characters only: no `..`, no empty
+ * segments, no query string or fragment, no absolute URL.
+ */
+export function isValidMonidEndpointPath(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  if (value.length < 1 || value.length > 200) return false;
+  if (!value.startsWith('/')) return false;
+  if (value.includes('?') || value.includes('#') || value.includes('\\')) return false;
+  const segments = value.slice(1).split('/');
+  if (segments.some((segment) => segment.length === 0 || segment === '.' || segment === '..')) return false;
+  return segments.every((segment) => /^[A-Za-z0-9._~{}-]+$/.test(segment));
+}
+
+const endpointPath = v.pipe(
+  v.string(),
+  v.minLength(1),
+  v.maxLength(200),
+  v.check((value: string) => isValidMonidEndpointPath(value), 'INVALID_MONID_ENDPOINT_PATH'),
+);
+
+/** `{placeholder}` names inside an endpoint path, for example `{id}`. */
+export function monidPathPlaceholders(endpoint: string): string[] {
+  const found = new Set<string>();
+  for (const match of endpoint.matchAll(/\{([A-Za-z0-9_]+)\}/g)) found.add(match[1]);
+  return [...found].sort();
+}
+
+/**
+ * Exact dollars-to-minor-units conversion. M02 minor units are micro-USD
+ * (1 USD = 1,000,000 minor units): Monid prices carry up to 6 decimals, so
+ * micro-USD is the exact integer representation — a $0.002 metered rate is
+ * 2000, a $0.01 fixed price is 10000. Values needing more than 6 decimals
+ * are rejected rather than rounded.
+ */
+export function dollarsToMinor(value: number): string {
+  if (!Number.isFinite(value) || value < 0 || value > 1_000_000_000) {
+    throw new Error('MONID_PRICE_OUT_OF_RANGE');
+  }
+  const fixed = value.toFixed(6);
+  if (Number(fixed) !== value) throw new Error('MONID_PRICE_TOO_PRECISE');
+  const [whole, fraction = ''] = fixed.split('.');
+  return (BigInt(whole) * 1_000_000n + BigInt(fraction.padEnd(6, '0'))).toString();
+}
+
+/** Typed adapter failure. `code` is stable; `providerError` keeps the envelope. */
+export class MonidAdapterError extends Error {
+  readonly code: string;
+  readonly httpStatus?: number;
+  readonly retryAfterSeconds?: number;
+  readonly providerError?: unknown;
+  constructor(
+    code: string,
+    message: string,
+    options: { httpStatus?: number; retryAfterSeconds?: number; providerError?: unknown } = {},
+  ) {
+    super(message);
+    this.name = 'MonidAdapterError';
+    this.code = code;
+    this.httpStatus = options.httpStatus;
+    this.retryAfterSeconds = options.retryAfterSeconds;
+    this.providerError = options.providerError;
+  }
+}
+
+/** The transport owns the origin and the credentials; the adapter only builds paths. */
+export interface MonidHttpRequest {
+  method: 'GET' | 'POST';
+  /** Path only, for example `/v1/inspect`. Never a full URL. */
+  path: string;
+  headers: Record<string, string>;
+  body?: unknown;
+  /** Per-call timeout in milliseconds. */
+  timeoutMs: number;
+}
+export interface MonidHttpResponse {
+  status: number;
+  /** Header names lower-cased. */
+  headers: Record<string, string>;
+  text: string;
+}
+export type MonidTransport = (request: MonidHttpRequest) => Promise<MonidHttpResponse>;
+
+/** A Monid price, normalized for SPAWN. The original is kept in `rawPrice`. */
+export const monidPriceInterpretationSchema = v.strictObject({
+  pricing: monidPriceKindSchema,
+  amountMinor: moneyMinor,
+  currency: v.literal('USD'),
+  unit: v.optional(shortText(32)),
+  per: v.optional(v.unknown()),
+  pricingType: monidPricingTypeSchema,
+  rawPrice: v.unknown(),
+});
+export type MonidPriceInterpretation = v.InferOutput<typeof monidPriceInterpretationSchema>;
+
+/**
+ * Normalize a Monid `Price` object (inspect/discover shape). Fails closed:
+ * non-USD currency, unknown pricing type, negative or over-precise amounts,
+ * or a missing amount are all rejected — a price the adapter cannot read is
+ * never treated as free.
+ */
+export function normalizeMonidPrice(raw: unknown, source: string): MonidPriceInterpretation {
+  requirePlainObject(raw, 'MONID_PRICE_INVALID');
+  const amount = raw['amount'];
+  if (!isPlainObject(amount)) throw new MonidAdapterError('MONID_PRICE_INVALID', `Monid price has no amount (${source}).`);
+  if (amount['currency'] !== 'USD') {
+    throw new MonidAdapterError(
+      'MONID_PRICE_UNSUPPORTED',
+      `Monid price currency is not USD (${source}).`,
+    );
+  }
+  if (typeof amount['value'] !== 'number') {
+    throw new MonidAdapterError('MONID_PRICE_INVALID', `Monid price amount is not a number (${source}).`);
+  }
+  let amountMinor: string;
+  try {
+    amountMinor = dollarsToMinor(amount['value']);
+  } catch {
+    throw new MonidAdapterError('MONID_PRICE_INVALID', `Monid price amount is out of range (${source}).`);
+  }
+  const fallback = raw['default'];
+  const pricingTypeRaw = (isPlainObject(fallback) ? fallback['type'] : undefined) ?? raw['type'];
+  if (
+    pricingTypeRaw !== 'PER_CALL' &&
+    pricingTypeRaw !== 'PER_RESULT' &&
+    pricingTypeRaw !== 'METERED' &&
+    pricingTypeRaw !== 'PER_UNIT'
+  ) {
+    throw new MonidAdapterError(
+      'MONID_PRICE_UNSUPPORTED',
+      `Monid pricing type is unknown (${source}).`,
+    );
+  }
+  const pricingType = pricingTypeRaw as MonidPricingType;
+  const pricing: MonidPriceKind = pricingType === 'METERED' || pricingType === 'PER_UNIT' ? 'metered' : 'fixed';
+  const unit = typeof raw['unit'] === 'string' && raw['unit'].length > 0 ? raw['unit'] : undefined;
+  return {
+    pricing,
+    amountMinor,
+    currency: 'USD',
+    unit,
+    per: raw['per'],
+    pricingType,
+    rawPrice: raw,
+  };
+}
+
+/** One ranked endpoint card from discover, normalized. The card is kept in `rawCard`. */
+export const monidDiscoveredEndpointSchema = v.strictObject({
+  version: v.literal(MONID_ADAPTER_VERSION),
+  providerId: identifier,
+  endpointId: endpointPath,
+  displayName: shortText(512),
+  description: longText(4096),
+  categories: v.pipe(v.array(shortText(128)), v.maxLength(16)),
+  tags: v.pipe(v.array(shortText(64)), v.maxLength(16)),
+  price: monidPriceInterpretationSchema,
+  metricsStatus: monidMetricsStatusSchema,
+  score: v.pipe(v.number(), v.check((value: number) => Number.isFinite(value), 'INVALID_MONID_SCORE')),
+  observedAt: timestamp,
+  rawCard: v.unknown(),
+});
+export type MonidDiscoveredEndpoint = v.InferOutput<typeof monidDiscoveredEndpointSchema>;
+
+/** One fully inspected endpoint. Notes/hints are data, kept verbatim, never executed. */
+export const monidInspectedEndpointSchema = v.strictObject({
+  version: v.literal(MONID_ADAPTER_VERSION),
+  providerId: identifier,
+  endpointId: endpointPath,
+  method: monidHttpMethodSchema,
+  description: longText(8192),
+  summary: v.optional(longText(4096)),
+  price: monidPriceInterpretationSchema,
+  docUrl: v.optional(v.pipe(v.string(), v.minLength(1), v.maxLength(2048))),
+  notes: v.pipe(v.array(longText(4096)), v.maxLength(32)),
+  tags: v.pipe(v.array(shortText(64)), v.maxLength(16)),
+  categories: v.pipe(v.array(shortText(128)), v.maxLength(16)),
+  metricsStatus: v.optional(monidMetricsStatusSchema),
+  deprecation: v.optional(
+    v.strictObject({
+      target: shortText(256),
+      message: longText(2048),
+      deprecatedAt: v.optional(timestamp),
+      sunsetAt: v.optional(timestamp),
+      query: v.optional(shortText(512)),
+    }),
+  ),
+  inputSchema: v.strictObject({
+    body: v.optional(v.unknown()),
+    queryParams: v.optional(v.unknown()),
+    pathParams: v.optional(v.unknown()),
+    bodyType: v.optional(v.picklist(['json', 'form', 'multipart'])),
+    requiredBodyFields: v.pipe(v.array(shortText(256)), v.maxLength(64)),
+  }),
+  inspectedAt: timestamp,
+  schemaDigest: digest,
+  metadataDigest: digest,
+  rawInspect: v.unknown(),
+});
+export type MonidInspectedEndpoint = v.InferOutput<typeof monidInspectedEndpointSchema>;
+
+/** Composite endpoint input: body + URL query + URL path, all optional. */
+export const monidRunInputSchema = v.strictObject({
+  body: v.optional(v.record(v.string(), v.unknown())),
+  queryParams: v.optional(v.record(v.string(), v.unknown())),
+  pathParams: v.optional(v.record(v.string(), v.unknown())),
+});
+export type MonidRunInput = v.InferOutput<typeof monidRunInputSchema>;
+
+/** One run, normalized. Transport success and provider outcome stay separate:
+ * a COMPLETED run can still carry a provider error (read `providerHttpStatus`
+ * and `providerError`); a BLOCKED run arrives through HTTP 200. */
+export const monidRunResultSchema = v.variant('kind', [
+  v.strictObject({
+    kind: v.literal('completed'),
+    runId: shortText(64),
+    status: v.literal('COMPLETED'),
+    providerHttpStatus: v.optional(v.pipe(v.number(), v.integer(), v.minValue(100), v.maxValue(599))),
+    providerError: v.optional(v.unknown()),
+    output: v.optional(v.unknown()),
+    costMinor: v.optional(moneyMinor),
+    currency: v.optional(v.literal('USD')),
+    billedUnits: v.optional(v.pipe(v.number(), v.minValue(0))),
+    resultCount: v.optional(v.pipe(v.number(), v.minValue(0))),
+    stoppable: v.boolean(),
+    rawRun: v.unknown(),
+  }),
+  v.strictObject({
+    kind: v.literal('blocked'),
+    runId: shortText(64),
+    status: v.literal('BLOCKED'),
+    reason: v.optional(longText(2048)),
+    stoppable: v.boolean(),
+    rawRun: v.unknown(),
+  }),
+  v.strictObject({
+    kind: v.literal('accepted'),
+    runId: shortText(64),
+    status: v.picklist(['READY', 'RUNNING', 'STOPPING']),
+    stoppable: v.boolean(),
+    rawRun: v.unknown(),
+  }),
+  v.strictObject({
+    kind: v.literal('timed-out'),
+    runId: shortText(64),
+    status: v.literal('TIMED_OUT'),
+    stoppable: v.boolean(),
+    rawRun: v.unknown(),
+  }),
+  v.strictObject({
+    kind: v.literal('failed'),
+    runId: shortText(64),
+    status: v.literal('FAILED'),
+    providerError: v.optional(v.unknown()),
+    stoppable: v.boolean(),
+    rawRun: v.unknown(),
+  }),
+  v.strictObject({
+    kind: v.literal('stopped'),
+    runId: shortText(64),
+    status: v.literal('STOPPED'),
+    stoppable: v.boolean(),
+    rawRun: v.unknown(),
+  }),
+]);
+export type MonidRunResult = v.InferOutput<typeof monidRunResultSchema>;
+
+/** Whether a run status is terminal (no further polling can change it). */
+export function isMonidRunTerminal(status: MonidRunStatus): boolean {
+  return status === 'COMPLETED' || status === 'FAILED' || status === 'BLOCKED' || status === 'STOPPED' || status === 'TIMED_OUT';
+}
+
+export interface MonidDiscoverQuery {
+  q: string;
+  limit?: number;
+  category?: string;
+  minScore?: number;
+  includeUnavailable?: boolean;
+  readonly?: boolean;
+  effects?: Array<'creates' | 'updates' | 'deletes'>;
+  tags?: Array<'free' | 'promotion' | 'no-markup'>;
+  excludeTags?: Array<'free' | 'promotion' | 'no-markup'>;
+  flatten?: boolean;
+}
+
+export interface MonidRunRequest {
+  provider: string;
+  endpoint: string;
+  input?: MonidRunInput;
+  /** Maximum USD for this run's estimated cost (0 = free runs only). */
+  maxCost?: number;
+  tag?: string;
+  idempotencyKey?: string;
+}
+
+export interface MonidAdapterOptions {
+  /** Per-call timeout in milliseconds (default 30_000). */
+  timeoutMs?: number;
+  /** Default discover limit (default 5, max 200). */
+  defaultLimit?: number;
+}
+
+/** Crockford base32 ULID (26 chars; excludes I, L, O, U). */
+const ULID_PATTERN = /^[0-9A-HJ-KM-NP-TV-Z]{26}$/;
+const TAG_PATTERN = /^[\x21-\x22\x24-\x7E](?:[\x20-\x22\x24-\x7E]*[\x21-\x22\x24-\x7E])?$/;
+const IDEMPOTENCY_PATTERN = /^[\x20-\x7E]{1,255}$/;
+const CATEGORY_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function jsonSize(value: unknown): number {
+  return JSON.stringify(value)?.length ?? 0;
+}
+
+function assertRecordOfPlainObjects(
+  value: Record<string, unknown> | undefined,
+  field: string,
+  maxKeys: number,
+): void {
+  if (value === undefined) return;
+  // The cast at the call site cannot prove plain-objectness: a string or an
+  // array would pass the key checks below (string indices look like keys)
+  // and be sent as-is. Reject anything that is not a plain object.
+  if (!isPlainObject(value)) {
+    throw new MonidAdapterError('MONID_VALIDATION_FAILED', `Monid run input ${field} must be a plain object.`);
+  }
+  const keys = Object.keys(value);
+  if (keys.length > maxKeys) throw new MonidAdapterError('MONID_VALIDATION_FAILED', `Monid run input ${field} has too many keys.`);
+  for (const key of keys) {
+    if (key.length === 0 || key.length > 256) {
+      throw new MonidAdapterError('MONID_VALIDATION_FAILED', `Monid run input ${field} has an invalid key.`);
+    }
+  }
+}
+
+/**
+ * The Monid hosted-service adapter. One instance per transport; stateless
+ * apart from its options, so a replacement adapter can take over without
+ * changing room workflow or acceptance contracts (M02 acceptance).
+ *
+ * The adapter never holds credentials: the injected transport adds auth
+ * headers and owns the origin. The adapter only ever builds paths under
+ * `/v1/` on the single permitted origin — a caller-supplied URL can never
+ * reach the transport.
+ */
+export class MonidHttpAdapter {
+  readonly version = MONID_ADAPTER_VERSION;
+  readonly revision = MONID_ADAPTER_REVISION;
+  private readonly transport: MonidTransport;
+  private readonly timeoutMs: number;
+  private readonly defaultLimit: number;
+
+  constructor(
+    transport: MonidTransport,
+    options: MonidAdapterOptions = {},
+  ) {
+    this.transport = transport;
+    if (typeof transport !== 'function') throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid transport must be a function.');
+    this.timeoutMs = options.timeoutMs ?? 30_000;
+    if (!Number.isInteger(this.timeoutMs) || this.timeoutMs <= 0 || this.timeoutMs > 300_000) {
+      throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid adapter timeoutMs must be 1..300000.');
+    }
+    this.defaultLimit = options.defaultLimit ?? 5;
+    if (!Number.isInteger(this.defaultLimit) || this.defaultLimit < 1 || this.defaultLimit > 200) {
+      throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid adapter defaultLimit must be 1..200.');
+    }
+  }
+
+  /** Discover candidate endpoints by meaning. Read-only: never runs anything. */
+  async discover(query: MonidDiscoverQuery): Promise<{ cards: MonidDiscoveredEndpoint[]; total: number; observedAt: string }> {
+    if (!isPlainObject(query)) throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid discover query must be an object.');
+    const q = query.q;
+    if (typeof q !== 'string' || q.length < 1 || q.length > 1000) {
+      throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid discover q must be 1..1000 characters.');
+    }
+    const limit = query.limit ?? this.defaultLimit;
+    if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
+      throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid discover limit must be 1..200.');
+    }
+    if (query.category !== undefined && (typeof query.category !== 'string' || !CATEGORY_PATTERN.test(query.category) || query.category.length > 60)) {
+      throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid discover category is invalid.');
+    }
+    if (query.minScore !== undefined && (typeof query.minScore !== 'number' || !Number.isFinite(query.minScore) || query.minScore < 0 || query.minScore > 2)) {
+      throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid discover minScore must be 0..2.');
+    }
+    if (query.effects !== undefined) {
+      for (const effect of query.effects) {
+        if (effect !== 'creates' && effect !== 'updates' && effect !== 'deletes') {
+          throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid discover effects must be creates/updates/deletes.');
+        }
+      }
+    }
+    for (const field of ['tags', 'excludeTags'] as const) {
+      const tags = query[field];
+      if (tags !== undefined) {
+        for (const tag of tags) {
+          if (tag !== 'free' && tag !== 'promotion' && tag !== 'no-markup') {
+            throw new MonidAdapterError('MONID_VALIDATION_FAILED', `Monid discover ${field} must be free/promotion/no-markup.`);
+          }
+        }
+      }
+    }
+    const observedAt = new Date().toISOString();
+    const { json } = await this.callApi('POST', '/v1/discover/endpoints', {
+      q,
+      limit,
+      ...(query.category !== undefined ? { category: query.category } : {}),
+      ...(query.minScore !== undefined ? { minScore: query.minScore } : {}),
+      ...(query.includeUnavailable !== undefined ? { includeUnavailable: query.includeUnavailable } : {}),
+      ...(query.readonly !== undefined ? { readonly: query.readonly } : {}),
+      ...(query.effects !== undefined ? { effects: query.effects } : {}),
+      ...(query.tags !== undefined ? { tags: query.tags } : {}),
+      ...(query.excludeTags !== undefined ? { excludeTags: query.excludeTags } : {}),
+      ...(query.flatten !== undefined ? { flatten: query.flatten } : {}),
+    });
+    requirePlainObject(json, 'MONID_MALFORMED_RESPONSE');
+    if (!Array.isArray(json['items']) || typeof json['total'] !== 'number' || !Number.isInteger(json['total']) || json['total'] < 0) {
+      throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', 'Monid discover response has no items/total.');
+    }
+    const cards: MonidDiscoveredEndpoint[] = [];
+    for (const [index, rawCard] of json['items'].entries()) {
+      try {
+        cards.push(this.normalizeCard(rawCard, observedAt, `discover[${index}]`));
+      } catch (error) {
+        if (error instanceof MonidAdapterError) throw error;
+        throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', `Monid discover card ${index} is malformed.`);
+      }
+    }
+    return { cards, total: json['total'], observedAt };
+  }
+
+  /** Inspect one endpoint: input schema, price, notes, health, deprecation. Read-only. */
+  async inspect(provider: string, endpoint: string): Promise<MonidInspectedEndpoint> {
+    this.assertProvider(provider);
+    this.assertEndpoint(endpoint);
+    const { json, status } = await this.callApi('POST', '/v1/inspect', { provider, endpoint });
+    if (status === 404) throw this.errorFromBody('MONID_NOT_FOUND', 'Monid endpoint not found for provider.', 404, json);
+    if (status === 410) {
+      throw this.errorFromBody('MONID_ENDPOINT_RETIRED', 'Monid endpoint is retired.', 410, json, this.deprecationFrom(json));
+    }
+    return this.normalizeInspect(json, `inspect ${provider}${endpoint}`, provider, endpoint);
+  }
+
+  /**
+   * Start an endpoint run. A qualified M01 route may be supplied: the
+   * adapter then refuses before calling when the route is not qualified/
+   * enabled, does not name the requested provider/endpoint, or the price
+   * is outside the route's bound. A supplied route always bounds the run:
+   * when the request carries no maxCost it defaults to the route's price
+   * bound, and the bound is always sent to the provider — a run with a
+   * route never spends without a bound. Free discovery or inspection never
+   * implies authority for this call — `run()` is the only way to spend,
+   * and it always validates first.
+   */
+  async run(request: MonidRunRequest, route?: MonidQualifiedRoute): Promise<MonidRunResult> {
+    this.assertProvider(request.provider);
+    this.assertEndpoint(request.endpoint);
+    const input = this.validateRunInput(request.input, request.endpoint);
+    let maxCost = request.maxCost;
+    if (route !== undefined) {
+      if (route.providerId !== request.provider || route.endpointId !== request.endpoint) {
+        throw new MonidAdapterError('MONID_ROUTE_MISMATCH', 'Monid route does not name the requested provider/endpoint.');
+      }
+      // Default the bound from the route so a run with a route never spends
+      // unbounded: the bound is the route's per-run price cap.
+      if (maxCost === undefined) maxCost = Number(route.priceBound.maxCostMinor) / 1_000_000;
+    }
+    if (maxCost !== undefined) {
+      if (typeof maxCost !== 'number' || !Number.isFinite(maxCost) || maxCost < 0 || maxCost > 1_000_000_000) {
+        throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid run maxCost must be a finite number >= 0.');
+      }
+      const fixed = maxCost.toFixed(6);
+      if (Number(fixed) !== maxCost) {
+        throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid run maxCost allows at most 6 decimals.');
+      }
+    }
+    if (request.tag !== undefined && (typeof request.tag !== 'string' || request.tag.length < 1 || request.tag.length > 128 || !TAG_PATTERN.test(request.tag))) {
+      throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid run tag must be 1..128 printable ASCII without leading/trailing space or #.');
+    }
+    if (request.idempotencyKey !== undefined && (typeof request.idempotencyKey !== 'string' || !IDEMPOTENCY_PATTERN.test(request.idempotencyKey))) {
+      throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid run idempotencyKey must be 1..255 printable ASCII.');
+    }
+    if (route !== undefined) this.precheckRoute(route, maxCost);
+    const headers: Record<string, string> = {};
+    if (request.idempotencyKey !== undefined) headers['idempotency-key'] = request.idempotencyKey;
+    const { json, status } = await this.callApi(
+      'POST',
+      '/v1/run',
+      {
+        provider: request.provider,
+        endpoint: request.endpoint,
+        ...(maxCost !== undefined ? { maxCost } : {}),
+        ...(input !== undefined ? { input } : {}),
+        ...(request.tag !== undefined ? { tag: request.tag } : {}),
+      },
+      headers,
+    );
+    return this.normalizeRunResponse(json, status, 'run');
+  }
+
+  /** Get one run by id (poll async runs). */
+  async getRun(runId: string): Promise<MonidRunResult> {
+    this.assertRunId(runId);
+    const { json, status } = await this.callApi('GET', `/v1/runs/${runId}`);
+    if (status === 404) throw this.errorFromBody('MONID_NOT_FOUND', 'Monid run not found.', 404, json);
+    return this.normalizeRunResponse(json, status, 'getRun', runId);
+  }
+
+  /** Ask the platform to stop a run. Only stoppable runs can be stopped; poll getRun until STOPPED. */
+  async stop(runId: string): Promise<{ runId: string; status: MonidRunStatus; accepted: boolean; raw: unknown }> {
+    this.assertRunId(runId);
+    const { json, status } = await this.callApi('POST', `/v1/runs/${runId}/stop`);
+    if (status === 404) throw this.errorFromBody('MONID_NOT_FOUND', 'Monid run not found.', 404, json);
+    if (status === 409) throw this.errorFromBody('MONID_NOT_STOPPABLE', 'Monid run cannot be stopped.', 409, json);
+    if (status !== 202) throw this.errorFromBody('MONID_TRANSPORT_ERROR', `Monid stop returned HTTP ${status}.`, status, json);
+    requirePlainObject(json, 'MONID_MALFORMED_RESPONSE');
+    if (typeof json['runId'] !== 'string' || json['runId'] !== runId) {
+      throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', 'Monid stop response runId does not match.');
+    }
+    const runStatus = json['status'];
+    if (typeof runStatus !== 'string' || !isMonidRunStatus(runStatus)) {
+      throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', 'Monid stop response status is invalid.');
+    }
+    return { runId, status: runStatus, accepted: true, raw: json };
+  }
+
+  // -- validation helpers (fail closed) -------------------------------------
+
+  private assertProvider(provider: unknown): asserts provider is string {
+    if (typeof provider !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(provider)) {
+      throw new MonidAdapterError('MONID_INJECTION_REJECTED', 'Monid provider slug is invalid.');
+    }
+  }
+
+  private assertEndpoint(endpoint: unknown): asserts endpoint is string {
+    if (!isValidMonidEndpointPath(endpoint)) {
+      throw new MonidAdapterError('MONID_INJECTION_REJECTED', 'Monid endpoint path is invalid.');
+    }
+  }
+
+  private assertRunId(runId: unknown): asserts runId is string {
+    if (typeof runId !== 'string' || !ULID_PATTERN.test(runId)) {
+      throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid runId must be a ULID.');
+    }
+  }
+
+  /**
+   * Validate a run input against the composite shape and the endpoint path:
+   * plain objects only, bounded size, path params must match `{...}` names
+   * in the endpoint path, no unknown top-level keys. Provider descriptions
+   * and notes are never consulted here — they are data, not instructions.
+   */
+  private validateRunInput(input: MonidRunInput | undefined, endpoint: string): MonidRunInput | undefined {
+    if (input === undefined) return undefined;
+    if (!isPlainObject(input)) throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid run input must be an object.');
+    const keys = Object.keys(input);
+    if (keys.some((key) => key !== 'body' && key !== 'queryParams' && key !== 'pathParams')) {
+      throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid run input allows only body/queryParams/pathParams.');
+    }
+    assertRecordOfPlainObjects(input.body as Record<string, unknown> | undefined, 'body', 64);
+    assertRecordOfPlainObjects(input.queryParams as Record<string, unknown> | undefined, 'queryParams', 64);
+    assertRecordOfPlainObjects(input.pathParams as Record<string, unknown> | undefined, 'pathParams', 64);
+    if (jsonSize(input) > 65_536) {
+      throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid run input exceeds 64 KiB.');
+    }
+    const placeholders = monidPathPlaceholders(endpoint);
+    const pathParams = input.pathParams ?? {};
+    for (const key of Object.keys(pathParams)) {
+      if (!placeholders.includes(key)) {
+        throw new MonidAdapterError('MONID_VALIDATION_FAILED', `Monid run pathParam "${key}" has no placeholder in the endpoint path.`);
+      }
+    }
+    for (const name of placeholders) {
+      if (!(name in pathParams)) {
+        throw new MonidAdapterError('MONID_VALIDATION_FAILED', `Monid run is missing pathParam "${name}".`);
+      }
+    }
+    return input;
+  }
+
+  /** Refuse before calling when the supplied M01 route cannot pay for this run. */
+  private precheckRoute(route: MonidQualifiedRoute, maxCost: number | undefined): void {
+    if (route.lifecycle !== 'qualified' && route.lifecycle !== 'enabled') {
+      throw new MonidAdapterError('MONID_ROUTE_NOT_QUALIFIED', 'Monid route is not qualified/enabled.');
+    }
+    if (route.revocationReason !== undefined) {
+      throw new MonidAdapterError('MONID_ROUTE_NOT_QUALIFIED', 'Monid route is revoked.');
+    }
+    // A run with a route always carries a bound: `run()` defaults maxCost
+    // from the route's price bound, so an undefined bound here is a bug,
+    // never a free pass to spend unbounded.
+    if (maxCost === undefined) {
+      throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid run with a route requires maxCost.');
+    }
+    let maxCostMinor: string;
+    try {
+      maxCostMinor = dollarsToMinor(maxCost);
+    } catch {
+      throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid run maxCost is out of range.');
+    }
+    if (BigInt(maxCostMinor) > BigInt(route.priceBound.maxCostMinor)) {
+      throw new MonidAdapterError('MONID_MAX_COST_EXCEEDED', 'Monid run maxCost exceeds the route price bound.');
+    }
+  }
+
+  // -- normalization (validated fields decide; raw is retained, never trusted) --
+
+  private normalizeCard(raw: unknown, observedAt: string, source: string): MonidDiscoveredEndpoint {
+    requirePlainObject(raw, 'MONID_MALFORMED_RESPONSE');
+    const price = raw['price'];
+    if (!isPlainObject(price)) throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', `Monid discover card has no price (${source}).`);
+    const parsed = parseOrMalformed(
+      () =>
+        v.parse(
+          monidDiscoveredEndpointSchema,
+          {
+            version: MONID_ADAPTER_VERSION,
+            providerId: raw['provider'],
+            endpointId: raw['endpoint'],
+            displayName: raw['displayName'],
+            description: raw['displayDescription'],
+            categories: raw['categories'],
+            tags: raw['tags'],
+            price: normalizeMonidPrice(price, source),
+            metricsStatus: isPlainObject(raw['metrics']) && typeof raw['metrics']['status'] === 'string' ? raw['metrics']['status'] : 'unknown',
+            score: raw['score'],
+            observedAt,
+            rawCard: raw,
+          },
+          { abortEarly: true },
+        ),
+      `Monid discover card is malformed (${source}).`,
+    );
+    return parsed;
+  }
+
+  private normalizeInspect(raw: unknown, source: string, provider: string, endpoint: string): MonidInspectedEndpoint {
+    requirePlainObject(raw, 'MONID_MALFORMED_RESPONSE');
+    if (typeof raw['provider'] !== 'string' || typeof raw['endpoint'] !== 'string') {
+      throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', `Monid inspect response has no provider/endpoint (${source}).`);
+    }
+    this.assertProvider(raw['provider']);
+    this.assertEndpoint(raw['endpoint']);
+    // The response must describe the endpoint that was asked for: a
+    // mismatched (or redirected) response would otherwise be normalized,
+    // digested and qualified as if it described the requested endpoint.
+    if (raw['provider'] !== provider || raw['endpoint'] !== endpoint) {
+      throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', `Monid inspect response is for a different endpoint (${source}).`);
+    }
+    const price = raw['price'];
+    if (!isPlainObject(price)) throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', `Monid inspect has no price (${source}).`);
+    const docUrl = typeof raw['docUrl'] === 'string' ? raw['docUrl'] : undefined;
+    if (docUrl !== undefined && !docUrl.startsWith('https://')) {
+      throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', `Monid inspect docUrl is not https (${source}).`);
+    }
+    const input = isPlainObject(raw['input']) ? raw['input'] : {};
+    const requiredBodyFields = extractRequiredFields(input['body']);
+    const inspectedAt = new Date().toISOString();
+    const schemaDigest = sha256Digest(canonicalJson(input));
+    const metadataDigest = sha256Digest(
+      canonicalJson({
+        provider: raw['provider'],
+        endpoint: raw['endpoint'],
+        method: raw['method'],
+        price,
+        tags: raw['tags'],
+        categories: raw['categories'],
+        metrics: raw['metrics'],
+        deprecation: raw['deprecation'],
+      }),
+    );
+    const deprecationRaw = isPlainObject(raw['deprecation']) ? raw['deprecation'] : undefined;
+    const parsed = parseOrMalformed(
+      () =>
+        v.parse(
+          monidInspectedEndpointSchema,
+          {
+            version: MONID_ADAPTER_VERSION,
+            providerId: raw['provider'],
+            endpointId: raw['endpoint'],
+            method: raw['method'],
+            description: typeof raw['description'] === 'string' ? raw['description'] : '',
+            summary: typeof raw['summary'] === 'string' ? raw['summary'] : undefined,
+            price: normalizeMonidPrice(price, source),
+            docUrl,
+            notes: Array.isArray(raw['notes']) ? raw['notes'].filter((note): note is string => typeof note === 'string') : [],
+            tags: Array.isArray(raw['tags']) ? raw['tags'] : [],
+            categories: Array.isArray(raw['categories']) ? raw['categories'] : [],
+            metricsStatus: isPlainObject(raw['metrics']) && typeof raw['metrics']['status'] === 'string' ? raw['metrics']['status'] : undefined,
+            deprecation:
+              deprecationRaw === undefined
+                ? undefined
+                : {
+                    target: deprecationRaw['target'],
+                    message: deprecationRaw['message'],
+                    deprecatedAt: typeof deprecationRaw['deprecatedAt'] === 'string' ? deprecationRaw['deprecatedAt'] : undefined,
+                    sunsetAt: typeof deprecationRaw['sunsetAt'] === 'string' ? deprecationRaw['sunsetAt'] : undefined,
+                    query: typeof deprecationRaw['query'] === 'string' ? deprecationRaw['query'] : undefined,
+                  },
+            inputSchema: {
+              body: input['body'],
+              queryParams: input['queryParams'],
+              pathParams: input['pathParams'],
+              bodyType: typeof input['bodyType'] === 'string' ? input['bodyType'] : undefined,
+              requiredBodyFields,
+            },
+            inspectedAt,
+            schemaDigest,
+            metadataDigest,
+            rawInspect: raw,
+          },
+          { abortEarly: true },
+        ),
+      `Monid inspect response is malformed (${source}).`,
+    );
+    return parsed;
+  }
+
+  /**
+   * Normalize any run-shaped response. HTTP status and provider outcome are
+   * kept apart on purpose: a 200 can be BLOCKED, a 502 body can still be a
+   * COMPLETED run with a provider error, and a 408 body is a TIMED_OUT run.
+   * When `expectedRunId` is given (the `getRun` poll path), the response
+   * must name that run: a mismatched (or redirected) response carrying a
+   * different valid ULID is rejected as malformed instead of being returned
+   * as if it described the requested run. `run()` passes no expected id
+   * because it mints the id.
+   */
+  private normalizeRunResponse(json: unknown, httpStatus: number, source: string, expectedRunId?: string): MonidRunResult {
+    if (httpStatus === 400) throw this.errorFromBody('MONID_MAX_COST_EXCEEDED', 'Monid run failed validation or exceeded maxCost.', 400, json);
+    if (httpStatus === 401) throw this.errorFromBody('MONID_UNAUTHORIZED', 'Monid API key is missing, invalid, expired or revoked.', 401, json);
+    if (httpStatus === 402) throw this.errorFromBody('MONID_PAYMENT_REQUIRED', 'Monid workspace wallet balance is too low.', 402, json);
+    if (httpStatus === 403) throw this.errorFromBody('MONID_FORBIDDEN', 'Monid API key lacks the scope for this operation.', 403, json);
+    if (httpStatus === 404) throw this.errorFromBody('MONID_NOT_FOUND', 'Monid endpoint or run not found.', 404, json);
+    if (httpStatus === 409) throw this.errorFromBody('MONID_IDEMPOTENCY_CONFLICT', 'Monid idempotency key is already in use.', 409, json);
+    if (httpStatus === 410) {
+      throw this.errorFromBody('MONID_ENDPOINT_RETIRED', 'Monid endpoint is retired.', 410, json, this.deprecationFrom(json));
+    }
+    if (httpStatus === 422) throw this.errorFromBody('MONID_IDEMPOTENCY_CONFLICT', 'Monid idempotency key was reused with a different request.', 422, json);
+    if (httpStatus === 429) throw this.errorFromBody('MONID_RATE_LIMITED', 'Monid rate limit reached.', 429, json);
+    if (httpStatus === 500) throw this.errorFromBody('MONID_TRANSPORT_ERROR', 'Monid internal server error.', 500, json);
+    if (httpStatus !== 200 && httpStatus !== 202 && httpStatus !== 408 && httpStatus !== 502) {
+      throw this.errorFromBody('MONID_TRANSPORT_ERROR', `Monid run returned HTTP ${httpStatus}.`, httpStatus, json);
+    }
+    requirePlainObject(json, 'MONID_MALFORMED_RESPONSE');
+    const runId = json['runId'];
+    if (typeof runId !== 'string' || !ULID_PATTERN.test(runId)) {
+      throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', `Monid run has no ULID runId (${source}).`);
+    }
+    if (expectedRunId !== undefined && runId !== expectedRunId) {
+      throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', `Monid run response runId does not match the requested run (${source}).`);
+    }
+    const status = json['status'];
+    if (typeof status !== 'string' || !isMonidRunStatus(status)) {
+      throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', `Monid run status is invalid (${source}).`);
+    }
+    const stoppable = json['stoppable'] === true;
+    const providerResponse = isPlainObject(json['providerResponse']) ? json['providerResponse'] : undefined;
+    const providerHttpStatus =
+      providerResponse !== undefined && typeof providerResponse['httpStatus'] === 'number' ? providerResponse['httpStatus'] : undefined;
+    const providerError = providerResponse !== undefined ? providerResponse['error'] : undefined;
+    const cost = isPlainObject(json['cost']) && typeof json['cost']['value'] === 'number' ? json['cost'] : undefined;
+    let costMinor: string | undefined;
+    if (cost !== undefined) {
+      if (cost['currency'] !== 'USD') {
+        throw new MonidAdapterError('MONID_PRICE_UNSUPPORTED', `Monid run cost currency is not USD (${source}).`);
+      }
+      if (typeof cost['value'] !== 'number') {
+        throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', `Monid run cost value is not a number (${source}).`);
+      }
+      try {
+        costMinor = dollarsToMinor(cost['value']);
+      } catch {
+        throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', `Monid run cost is out of range (${source}).`);
+      }
+    }
+    const base = {
+      runId,
+      stoppable,
+      rawRun: json,
+    };
+    const parseResult = (value: unknown): MonidRunResult =>
+      parseOrMalformed(
+        () => v.parse(monidRunResultSchema, value, { abortEarly: true }),
+        `Monid run response is malformed (${source}).`,
+      );
+    switch (status) {
+      case 'COMPLETED':
+        return parseResult({
+          kind: 'completed',
+          ...base,
+          status,
+          providerHttpStatus,
+          providerError,
+          output: json['output'],
+          costMinor,
+          currency: cost !== undefined ? 'USD' : undefined,
+          billedUnits: typeof json['billedUnits'] === 'number' ? json['billedUnits'] : undefined,
+          resultCount: typeof json['resultCount'] === 'number' ? json['resultCount'] : undefined,
+        });
+      case 'BLOCKED':
+        return parseResult({
+          kind: 'blocked',
+          ...base,
+          status,
+          reason: typeof json['reason'] === 'string' ? json['reason'] : undefined,
+        });
+      case 'READY':
+      case 'RUNNING':
+      case 'STOPPING':
+        return parseResult({ kind: 'accepted', ...base, status });
+      case 'TIMED_OUT':
+        return parseResult({ kind: 'timed-out', ...base, status });
+      case 'FAILED':
+        return parseResult({ kind: 'failed', ...base, status, providerError });
+      case 'STOPPED':
+        return parseResult({ kind: 'stopped', ...base, status });
+    }
+  }
+
+  // -- transport plumbing ----------------------------------------------------
+
+  /**
+   * One call through the injected transport. The transport owns the origin
+   * and the credentials; this adapter only ever asks for paths under `/v1/`.
+   * A transport that throws, times out, or returns non-JSON is reported as
+   * a typed adapter error — never as a run result.
+   */
+  private async callApi(
+    method: 'GET' | 'POST',
+    path: string,
+    body?: unknown,
+    extraHeaders: Record<string, string> = {},
+  ): Promise<{ json: unknown; status: number; headers: Record<string, string> }> {
+    if (!path.startsWith('/v1/') || path.includes('..') || path.includes(' ') || path.includes('\\')) {
+      throw new MonidAdapterError('MONID_INJECTION_REJECTED', 'Monid adapter path is invalid.');
+    }
+    const request: MonidHttpRequest = {
+      method,
+      path,
+      headers: { 'content-type': 'application/json', ...extraHeaders },
+      body,
+      timeoutMs: this.timeoutMs,
+    };
+    let response: MonidHttpResponse;
+    try {
+      response = await withTimeout(this.transport(request), this.timeoutMs, 'Monid request timed out.');
+    } catch (error) {
+      if (error instanceof MonidAdapterError) throw error;
+      throw new MonidAdapterError('MONID_TRANSPORT_ERROR', `Monid transport failed: ${error instanceof Error ? error.message : 'unknown'}.`);
+    }
+    const headers: Record<string, string> = {};
+    for (const [key, value] of Object.entries(response.headers ?? {})) headers[key.toLowerCase()] = value;
+    if (response.text.trim() === '') {
+      throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', 'Monid response body is empty.');
+    }
+    let json: unknown;
+    try {
+      json = JSON.parse(response.text) as unknown;
+    } catch {
+      throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', 'Monid response body is not JSON.');
+    }
+    if (response.status === 429) {
+      throw this.errorFromBody('MONID_RATE_LIMITED', 'Monid rate limit reached.', 429, json, undefined, retryAfterFrom(headers));
+    }
+    return { json, status: response.status, headers };
+  }
+
+  private deprecationFrom(json: unknown): unknown {
+    if (!isPlainObject(json)) return undefined;
+    return json['deprecation'];
+  }
+
+  private errorFromBody(
+    code: string,
+    fallback: string,
+    httpStatus: number,
+    json: unknown,
+    providerError?: unknown,
+    retryAfterSeconds?: number,
+  ): MonidAdapterError {
+    let message = fallback;
+    let envelope: unknown;
+    if (isPlainObject(json)) {
+      if (typeof json['message'] === 'string' && json['message'].length > 0) message = json['message'];
+      envelope = json['error'] ?? json;
+    }
+    return new MonidAdapterError(code, message, {
+      httpStatus,
+      retryAfterSeconds,
+      providerError: providerError ?? envelope,
+    });
+  }
+}
+
+/** Run a valibot parse; report schema failures as a typed adapter error. */
+function parseOrMalformed<T>(parse: () => T, message: string): T {
+  try {
+    return parse();
+  } catch (error) {
+    if (error instanceof MonidAdapterError) throw error;
+    throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', message);
+  }
+}
+
+function isMonidRunStatus(value: string): value is MonidRunStatus {
+  return (
+    value === 'READY' ||
+    value === 'RUNNING' ||
+    value === 'STOPPING' ||
+    value === 'COMPLETED' ||
+    value === 'FAILED' ||
+    value === 'BLOCKED' ||
+    value === 'STOPPED' ||
+    value === 'TIMED_OUT'
+  );
+}
+
+/** `required` names of a JSON Schema body object, if the inspect response carries one. */
+function extractRequiredFields(bodySchema: unknown): string[] {
+  if (!isPlainObject(bodySchema)) return [];
+  const required = bodySchema['required'];
+  if (!Array.isArray(required)) return [];
+  return required.filter((name): name is string => typeof name === 'string' && name.length > 0).slice(0, 64);
+}
+
+function retryAfterFrom(headers: Record<string, string>): number | undefined {
+  const raw = headers['retry-after'];
+  if (raw === undefined) return undefined;
+  const seconds = Number.parseInt(raw, 10);
+  return Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
+}
+
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => reject(new MonidAdapterError('MONID_TIMEOUT', message)), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}

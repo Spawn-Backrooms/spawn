@@ -303,6 +303,21 @@ class ImporterHelpersTest(unittest.TestCase):
             _duration_ms({"format": {"duration": "0.0004"}})
         self.assertEqual(caught.exception.code, "IMPORT_FORMAT_UNSUPPORTED")
 
+    def test_probe_duration_never_rounds_down_past_the_cap(self):
+        from spawn_clipper.importer import _duration_ms
+
+        # _fit and run_import compare _duration_ms against max_duration_ms.
+        # Rounding to nearest reported a 60.0004s output as 60000ms, so it
+        # passed a 60s cap the exact platform check would have refused.
+        self.assertEqual(_duration_ms({"format": {"duration": "60.0004"}}), 60_001)
+        self.assertEqual(_duration_ms({"format": {"duration": "60.0000"}}), 60_000)
+        self.assertEqual(_duration_ms({"format": {"duration": "59.9996"}}), 60_000)
+        # Exactly on the cap stays on the cap: the ceiling is taken from
+        # the decimal ffprobe reported, not the binary float, whose
+        # 2.007000 * 1000 lands a hair above 2007 and would ceil to 2008,
+        # refusing a file a 2007ms cap allows.
+        self.assertEqual(_duration_ms({"format": {"duration": "2.007000"}}), 2_007)
+
     def test_huge_probe_and_platform_durations_are_policy_errors(self):
         from spawn_clipper.importer import _duration_ms, check_platform_info
 

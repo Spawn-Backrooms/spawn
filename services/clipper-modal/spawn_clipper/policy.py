@@ -95,8 +95,21 @@ def _unique_object(pairs: list[tuple[str, object]]) -> dict:
 
 def assert_core_checkout(root: str | os.PathLike[str]) -> None:
     path = Path(root)
-    if (path / "cloud").exists() or (path / "requirements-billing.txt").exists():
-        raise PolicyError("OPENSHORTS_CLOUD_PRESENT")
+    # A missing or non-directory root has neither marker, so it used to pass
+    # and the caller then imported `main` from whatever else was on sys.path.
+    # Dangling symlinks named cloud/requirements-billing.txt also report
+    # exists() == False, so probe with lexists semantics via is_symlink().
+    if not path.is_dir():
+        raise PolicyError("OPENSHORTS_CORE_MISSING")
+    for marker in ("cloud", "requirements-billing.txt"):
+        candidate = path / marker
+        if candidate.exists() or candidate.is_symlink():
+            raise PolicyError("OPENSHORTS_CLOUD_PRESENT")
+    # An empty (or wrong) directory is not a checkout: both callers import
+    # the pinned core module `main` from this root, so require it before
+    # either path proceeds instead of resolving some other `main`.
+    if not (path / "main.py").is_file():
+        raise PolicyError("OPENSHORTS_CORE_MISSING")
 
 
 def canonical_message(timestamp: str, method: str, path: str, body: bytes) -> bytes:
@@ -338,6 +351,10 @@ def parse_import_request(raw: bytes) -> dict:
         raise PolicyError("REQUEST_INVALID")
     assert_direct_source_url(put)
     classify_import_url(payload.get("source_url"))
+    # A PUT back onto the direct source URL overwrites the object being
+    # imported; duplicate write targets are refused within a job below.
+    if put == payload.get("source_url"):
+        raise PolicyError("REQUEST_INVALID")
     size = payload.get("max_bytes")
     duration = payload.get("max_duration_ms")
     if (
@@ -405,7 +422,11 @@ def parse_job_request(raw: bytes) -> dict:
         raise PolicyError("ANALYSIS_PROTOCOL_UNSUPPORTED")
     if payload.get("analysis_protocol") and render:
         raise PolicyError("ANALYSIS_RENDER_UNSUPPORTED")
-    if len(set(urls)) != len(urls):
+    # Every signed URL in the job names a different object: a suggestion or
+    # clip PUT reusing the source GET URL (or each other's) overwrites the
+    # object another role is still reading or writing.
+    role_urls = [payload["source_get_url"], payload["suggestion_put_url"], *urls]
+    if len(set(role_urls)) != len(role_urls):
         raise PolicyError("REQUEST_INVALID")
     return payload
 
@@ -475,10 +496,19 @@ def windows_from_transcript(
     start = None
     last_end = None
     texts: list[str] = []
+    # Transcript segments can overlap (a segment may start before the
+    # previous one ends), so a segment can straddle a flush boundary:
+    # its start lies inside the clip just suggested while its speech
+    # runs past it. Track how far suggested clips already cover so the
+    # next window starts there instead of re-suggesting covered speech
+    # in an overlapping clip.
+    covered_until = 0
     def append_usable(window_start: int, speech_end: int) -> None:
+        nonlocal covered_until
         clip = _window(window_start, speech_end, texts, duration_ms)
         if clip["out_ms"] - clip["in_ms"] >= 1000:
             clips.append(clip)
+            covered_until = clip["out_ms"]
 
     for segment in _split_long_segments(segments, duration_ms):
         # A transcript can carry a null/string entry among valid segments.
@@ -495,14 +525,18 @@ def windows_from_transcript(
         text = str(segment.get("text") or "").strip()
         if seg_end <= seg_start or seg_start < 0 or seg_end > duration_ms or not text:
             continue
+        if seg_end <= covered_until:
+            # The segment's speech lies entirely inside a clip already
+            # suggested; suggesting it again would only duplicate it.
+            continue
         if start is None:
-            start = seg_start
+            start = max(seg_start, covered_until)
         if seg_end - start > 45_000 and last_end is not None:
             # End at the last speech, not at the next segment's start:
             # the gap between bursts is silence, not a moment worth clipping.
             append_usable(start, last_end)
             texts = []
-            start = seg_start
+            start = max(seg_start, covered_until)
             last_end = None
             if len(clips) >= max_clips:
                 break
@@ -664,7 +698,8 @@ def parse_render_request(raw: bytes) -> dict:
     clips = payload.get("clips")
     if not isinstance(clips, list) or not 1 <= len(clips) <= MAX_CLIPS:
         raise PolicyError("REQUEST_INVALID")
-    put_urls = set()
+    # A clip PUT reusing the source GET URL overwrites the source object.
+    put_urls = {source}
     for clip in clips:
         if not isinstance(clip, dict):
             raise PolicyError("REQUEST_INVALID")

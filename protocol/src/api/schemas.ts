@@ -52,6 +52,13 @@ export const model = z.object({
     path: ["unavailable_reason"],
     message: "unavailable_reason requires available to be specified",
   },
+).refine(
+  (value) =>
+    value.available !== false || !!value.unavailable_reason?.trim(),
+  {
+    path: ["unavailable_reason"],
+    message: "Unavailable model must include an unavailable_reason",
+  },
 );
 export const agent = z.object({
   agent_id: id,
@@ -66,9 +73,33 @@ export const agent = z.object({
   visibility,
   verified_mint_address: str.nullable().optional(),
 });
+// A run identifier that renders as nothing (empty, whitespace, zero-width,
+// braille blank) is not an identifier: agent_id / model_route_id / attempt_id
+// must be absent or carry visible text; required run_id and nested
+// attempts[].attempt_id (which the transform copies to the outer field
+// when it is omitted) must carry visible text too. A blank
+// attempt_id otherwise survives the transform below when no complete attempt
+// history is present to contradict it.
+const BLANK_RENDERING_RUN_ID =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
+const requiredRunIdentifier = (
+  field: string,
+  message = `run.${field} must contain visible text`,
+) =>
+  str.refine(
+    (value) => value.replace(BLANK_RENDERING_RUN_ID, "").trim().length > 0,
+    { message },
+  );
+// Separate helpers keep the required fields typed as string, not
+// string | undefined.
+const visibleRunIdentifier = (field: string) =>
+  requiredRunIdentifier(
+    field,
+    `run.${field} must contain visible text when present`,
+  ).optional();
 export const run = z
   .object({
-    run_id: id,
+    run_id: requiredRunIdentifier("run_id"),
     revision: nonneg,
     state: z.enum([
       "queued",
@@ -78,15 +109,15 @@ export const run = z
       "failed",
       "cancelled",
     ]),
-    agent_id: str.optional(),
+    agent_id: visibleRunIdentifier("agent_id"),
     agent_version: nonneg.optional(),
-    model_route_id: str.optional(),
-    attempt_id: str.optional(),
+    model_route_id: visibleRunIdentifier("model_route_id"),
+    attempt_id: visibleRunIdentifier("attempt_id"),
     attempt_count: nonneg.optional(),
     attempts: z
       .array(
         z.object({
-          attempt_id: id,
+          attempt_id: requiredRunIdentifier("attempt_id"),
           number: nonneg,
           state: str,
           error_code: str.nullable(),
@@ -386,6 +417,15 @@ export const task = z.object({
     message: "task.run.agent_id must match task.agent_id",
   },
 );
+// An event identifier that renders as nothing (empty, whitespace, zero-width,
+// braille blank) is not an identifier: actor_agent_id / run_id / attempt_id
+// must be absent, null (actor only), or carry visible text, like event_id.
+const BLANK_RENDERING_EVENT_ID =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
+const blankEventId = (value: string | null | undefined) =>
+  value !== undefined &&
+  value !== null &&
+  value.replace(BLANK_RENDERING_EVENT_ID, "").trim().length === 0;
 export const event = z
   .object({
     event_id: id,
@@ -396,6 +436,17 @@ export const event = z
     created_at: str.optional(),
     run_id: str.optional(),
     attempt_id: str.optional(),
+  })
+  .superRefine((value, ctx) => {
+    for (const field of ["actor_agent_id", "run_id", "attempt_id"] as const) {
+      if (blankEventId(value[field])) {
+        ctx.addIssue({
+          code: "custom",
+          path: [field],
+          message: `event.${field} must contain visible text when present`,
+        });
+      }
+    }
   })
   .transform((v) => ({
     ...v,
@@ -736,6 +787,30 @@ export const launch = z.object({
       path: ["parameters", "mint_public_key"],
       message:
         "launch.parameters.mint_public_key must match launch.verified_mint_address",
+    });
+  }
+  if (
+    value.verified_receipt &&
+    value.mint_public_key !== undefined &&
+    value.verified_receipt.mint_address !== value.mint_public_key
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["verified_receipt", "mint_address"],
+      message:
+        "launch.verified_receipt.mint_address must match launch.mint_public_key",
+    });
+  }
+  if (
+    value.verified_receipt &&
+    value.parameters?.mint_public_key !== undefined &&
+    value.verified_receipt.mint_address !== value.parameters.mint_public_key
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["verified_receipt", "mint_address"],
+      message:
+        "launch.verified_receipt.mint_address must match launch.parameters.mint_public_key",
     });
   }
   if (

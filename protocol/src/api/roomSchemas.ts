@@ -193,7 +193,14 @@ export const content = z.discriminatedUnion("type", [
     type: z.literal("research_findings"),
     summary: s,
     findings: z.array(
-      z.object({ claim: s, citation_context_ids: z.array(id) }),
+      z.object({
+        claim: s,
+        citation_context_ids: z
+          .array(id)
+          .refine((ids) => new Set(ids).size === ids.length, {
+            message: "Duplicate context_id in citation_context_ids",
+          }),
+      }),
     ),
   }),
   z.object({
@@ -250,6 +257,18 @@ export const artifact = z.object({
       code: "custom",
       path: ["content"],
       message: `Artifact content does not match kind ${value.kind}`,
+    });
+  }
+  // agent_version is a revision of one agent: without agent_id it
+  // attributes the artifact to a version of nobody in particular.
+  if (
+    value.provenance.agent_version !== null &&
+    value.provenance.agent_id === null
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["provenance", "agent_version"],
+      message: "Artifact provenance agent_version requires agent_id",
     });
   }
   const checkUniqueProvenanceIds = (
@@ -576,6 +595,7 @@ export const workflow = z.object({
   };
   checkUniqueArtifactIds(value.artifact_ids, ["artifact_ids"]);
   const stepIds = new Set<string>();
+  const stepTaskRuns = new Map<string, Set<string>>();
   for (let i = 0; i < value.steps.length; i++) {
     const step = value.steps[i]!;
     checkUniqueArtifactIds(step.artifact_ids, ["steps", i, "artifact_ids"]);
@@ -593,6 +613,28 @@ export const workflow = z.object({
         path: ["steps", i, "role_id"],
         message: "workflow steps must reference a role in role_snapshot",
       });
+    }
+    if (step.task_id === null && step.run_id !== null) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["steps", i, "run_id"],
+        message: "workflow step run_id requires a non-null task_id",
+      });
+    }
+    if (step.task_id !== null && step.run_id !== null) {
+      let runs = stepTaskRuns.get(step.task_id);
+      if (runs === undefined) {
+        runs = new Set<string>();
+        stepTaskRuns.set(step.task_id, runs);
+      }
+      if (runs.has(step.run_id)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["steps", i, "run_id"],
+          message: "Duplicate (task_id, run_id) pair across workflow steps",
+        });
+      }
+      runs.add(step.run_id);
     }
   }
 });
@@ -646,7 +688,12 @@ const matchingMetaProfile = (value: {template_version: number; launch_profile: s
     value.template_version === 2 && value.launch_profile === "dbc-spl-metaplex-dfs-v2";
 export const publishedMetaTemplate = z.object({
   template_id: z.literal("meta-00"), template_version: metaVersion, name: z.string(),
-  launch_profile: metaProfile, required_capabilities: z.array(z.string()),
+  launch_profile: metaProfile,
+  required_capabilities: z
+    .array(z.string())
+    .refine((caps) => new Set(caps).size === caps.length, {
+      message: "Duplicate capability in publishedMetaTemplate.required_capabilities",
+    }),
   source_identity: z.object({ name: z.string(), symbol: z.string() }).strict(),
   configuration: z.object({ kind: z.literal("coding"), description: z.string(), brief: z.string(), config: z.object({ kind: z.literal("coding"), language: z.null(), repository_label: z.null() }).strict() }).strict(),
   roles: z

@@ -1,3 +1,4 @@
+import { hasVisibleContent } from "../../../src/features/models/providerDisplaySchema";
 import { rows, type SqlLike } from "../common";
 import type { SocialJournal, SocialReview } from "./journal";
 import type {
@@ -344,7 +345,7 @@ function finished(review: SocialReview, post: PublisherPost): boolean {
           ? target.status === "cancelled"
           : target.status === "published" &&
             typeof target.remote_id === "string" &&
-            target.remote_id.trim().length > 0),
+            hasVisibleContent(target.remote_id)),
     )
   );
 }

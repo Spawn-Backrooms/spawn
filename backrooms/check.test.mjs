@@ -431,6 +431,42 @@ test("research questions must not repeat after NFC normalization", () => {
   assert.equal(errors.filter((error) => error.includes(".config.questions") && error.includes("without duplicates")).length, 1);
 });
 
+test("duplicate keys that differ only in internal whitespace are one key", () => {
+  // Questions, section headings and shot ids identify slots/sections/shots
+  // and render with whitespace collapsed, so a double space, tab or
+  // non-breaking space must not let the same entry in twice.
+  for (const pair of [
+    ["What is X?", "What  is X?"],
+    ["What is X?", "What\tis X?"],
+    ["What is X?", "What\u00a0is X?"],
+  ]) {
+    const errors = checkTemplate(researchTemplate(pair), "test", "proposed");
+    assert.equal(
+      errors.filter((error) => error.includes(".config.questions") && error.includes("without duplicates")).length,
+      1,
+      `expected duplicate question error for ${JSON.stringify(pair)}: ${JSON.stringify(errors)}`,
+    );
+  }
+  const sections = researchTemplate(["Only one question?"]);
+  sections.output_sections = ["Key Findings", "Key\tFindings", "Key\u00a0Findings"];
+  assert.equal(
+    checkTemplate(sections, "test", "proposed")
+      .filter((error) => error.includes("must not repeat a section heading")).length,
+    2,
+  );
+  const shot = (shot_id) => ({ shot_id, description: "Shot.", duration_seconds: null });
+  for (const pair of [["intro 1", "intro  1"], ["intro 1", "intro\u00a01"]]) {
+    const errors = checkTemplate(videoTemplate(pair.map(shot)), "test", "proposed");
+    assert.ok(
+      errors.some((error) => error.includes(".config.shots[1].shot_id") && error.includes("unique")),
+      `expected duplicate shot_id error for ${JSON.stringify(pair)}: ${JSON.stringify(errors)}`,
+    );
+  }
+  // Distinct entries that merely contain whitespace still pass.
+  assert.deepEqual(checkTemplate(researchTemplate(["What is X?", "What is Y?"]), "test", "proposed"), []);
+  assert.deepEqual(checkTemplate(videoTemplate([shot("intro 1"), shot("intro 2")]), "test", "proposed"), []);
+});
+
 test("sparse template lists are reported, not skipped", () => {
   const questions = researchTemplate(["Only one question?", ,]);
   assert.ok(checkTemplate(questions, "test", "proposed").some((error) => error.includes(".config.questions[1]")), "sparse question");
@@ -544,6 +580,44 @@ test("art.pixel_grid does not replace the art minimum and unknown capabilities a
   assert.ok(missingMinimum.some((error) => error.includes('.required_work_capabilities') && error.includes('must require "art.image_generate"')));
   const unknown = checkTemplate(artTemplate(["art.image_generate"], ["art.hologram"]), "test", "proposed");
   assert.ok(unknown.some((error) => error.includes('unknown capability "art.hologram"')));
+});
+
+test("an oversized capability list is refused by length, not one error per entry", () => {
+  // Only CAPABILITIES.length distinct known capabilities exist, so a longer
+  // list is necessarily duplicates or unknowns. It must cost one error, not
+  // a duplicate Set plus an unknown-capability error for every entry.
+  const template = artTemplate(["art.image_generate"],
+    Array.from({ length: 10_000 }, (_, i) => `bogus.${i}`));
+  const errors = checkTemplate(template, "test", "proposed");
+  assert.equal(errors.filter((error) => error.includes(".optional_work_capabilities")).length, 1);
+  assert.ok(errors[0].includes("must be a list without duplicates"));
+  // Every known capability at once is still within the bound.
+  const all = artTemplate(["art.image_generate"],
+    ["text.generate", "research.cited_findings", "research.web_search", "coding.diff_review",
+     "coding.repository_write", "art.pixel_grid", "video.render", "avatar.live_session",
+     "avatar.image_generate", "media.upload"]);
+  assert.deepEqual(checkTemplate(all, "test", "proposed"), []);
+});
+
+test("a rejected capability list never reaches the cross-list checks", () => {
+  const oversized = (extra) => [extra, ...Array.from({ length: 10_000 }, (_, i) => `bogus.${i}`)];
+  // Oversized optional list containing the required capability: one size
+  // error, no overlap scan emitting "already required".
+  const optionalErrors = checkTemplate(
+    artTemplate(["art.image_generate"], oversized("art.image_generate")), "test", "proposed");
+  assert.equal(optionalErrors.length, 1);
+  assert.ok(!optionalErrors.some((error) => error.includes("already required")));
+  // Oversized required list missing the kind minimum: one size error, no
+  // minimum or overlap scan over the rejected array.
+  const requiredErrors = checkTemplate(
+    artTemplate(oversized("text.generate"), ["text.generate"]), "test", "proposed");
+  assert.equal(requiredErrors.length, 1);
+  assert.ok(!requiredErrors.some((error) => error.includes("must require")));
+  assert.ok(!requiredErrors.some((error) => error.includes("already required")));
+  // Valid lists still get the overlap diagnostic.
+  const overlap = checkTemplate(
+    artTemplate(["art.image_generate"], ["art.image_generate"]), "test", "proposed");
+  assert.ok(overlap.some((error) => error.includes('"art.image_generate" is already required')));
 });
 
 

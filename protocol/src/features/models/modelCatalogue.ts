@@ -9,7 +9,7 @@ const modelSchema = z
     name: z.string().min(1),
     canonical_slug: z.string().optional(),
     context_length: z.number().int().nonnegative().nullable(),
-    expiration_date: z.string().nullable().optional(),
+    expiration_date: z.union([z.iso.date(), z.iso.datetime()]).nullable().optional(),
     architecture: z.object({
       input_modalities: z.array(z.string()),
       output_modalities: z.array(z.string()),
@@ -138,8 +138,20 @@ export const modelOptionsSchema = z
         message: "Duplicate model_selection_id in model options",
       });
     }
+    const seenRouteIds = new Set<string>();
     for (let i = 0; i < value.models.length; i++) {
       const model = value.models[i];
+      for (let j = 0; j < model.generation_routes.length; j++) {
+        const routeId = model.generation_routes[j].route_id;
+        if (seenRouteIds.has(routeId)) {
+          context.addIssue({
+            code: "custom",
+            path: ["models", i, "generation_routes", j, "route_id"],
+            message: "Duplicate generation_routes route_id across model options",
+          });
+        }
+        seenRouteIds.add(routeId);
+      }
       if (model.available && model.unavailable_reason !== null) {
         context.addIssue({
           code: "custom",

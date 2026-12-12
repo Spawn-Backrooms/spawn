@@ -64,12 +64,19 @@ function hasControlChars(s) {
     // render as a different name in the connector listing. The zero-width
     // format characters (U+200B, U+2060, U+FEFF) spoof it too: a name of
     // only U+200B passes the non-empty check yet displays blank, and
-    // "Claude\u200BCode" renders as a different, existing name. U+200C and
-    // U+200D stay allowed — real scripts and emoji sequences need them.
+    // "Claude\u200BCode" renders as a different, existing name. The other
+    // purely invisible format characters (U+00AD soft hyphen, U+034F
+    // combining grapheme joiner, U+180E Mongolian vowel separator) and the
+    // invisible mathematical operators (U+2061-U+2064) render as nothing
+    // inside visible text the same way — mods/check.mjs and
+    // backrooms/check.mjs already refuse them in catalogue names. U+200C
+    // and U+200D stay allowed — real scripts and emoji sequences need them.
     if (
       code < 0x20 || (code >= 0x7f && code <= 0x9f) ||
       (code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069) ||
-      code === 0x200b || code === 0x2060 || code === 0xfeff
+      (code >= 0x2061 && code <= 0x2064) ||
+      code === 0x200b || code === 0x2060 || code === 0xfeff ||
+      code === 0x00ad || code === 0x034f || code === 0x180e
     ) return true;
   }
   return false;
@@ -263,6 +270,24 @@ function isNat64EmbeddedNonPublicIpv4(host) {
     isSpecialUseIpv4(first, second, low >> 8, low & 0xff);
 }
 
+// The IPv4-translated prefix ::ffff:0:0:0/96 (RFC 2765 SIIT) also embeds
+// its IPv4 address in the last 32 bits, one zero hextet further right than
+// the mapped form: [::ffff:0:7f00:1] is 127.0.0.1 through a translator,
+// not a public host. The mapped patterns above anchor on exactly two
+// hextets after ffff, so they never see the three-hextet translated
+// serialisation. The embedded address gets the same non-public ranges as
+// the NAT64 form; an embedded public address stays valid, like the
+// mapped, compatible and NAT64 forms.
+function isTranslatedNonPublicIpv4(host) {
+  const match = /^\[::ffff:0:([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/.exec(host);
+  if (!match) return false;
+  const high = Number.parseInt(match[1], 16);
+  const low = Number.parseInt(match[2], 16);
+  const first = high >> 8, second = high & 0xff;
+  return first === 0 || first === 127 || isPrivateIpv4(first, second) ||
+    isSpecialUseIpv4(first, second, low >> 8, low & 0xff);
+}
+
 // Registry source: https://www.iana.org/assignments/iana-ipv6-special-registry/
 // Use the more-specific assignment when a globally reachable entry lies
 // within a non-global block.
@@ -353,6 +378,7 @@ function isReservedHttpsHost(hostname) {
     isMappedPrivateIpv4(host) ||
     isCompatibleNonPublicIpv4(host) ||
     isNat64EmbeddedNonPublicIpv4(host) ||
+    isTranslatedNonPublicIpv4(host) ||
     isPrivateIpv6Host(host) ||
     isSpecialUseIpv6Host(host) ||
     host === '[::1]' ||
@@ -529,6 +555,33 @@ export function validateConnectorManifest(manifest, allowedScopes) {
       'setup_command_invalid',
     );
     assertNoSecrets(setupCommand, 'setup_command_contains_secret');
+    // setup_command is the copy-paste path users actually run, and the host
+    // never reads connector.json: a command naming another endpoint, client
+    // id, or callback port than the manifest registers would connect the
+    // user somewhere the manifest never declared. Every URL in the command
+    // must be the declared MCP endpoint, and the client-id / callback-port
+    // flags (either spelling) must match the manifest values.
+    for (const url of setupCommand.match(/https?:\/\/[^\s'"]+/g) ?? []) {
+      if (url.replace(/[),.;]+$/, '') !== SPAWN_MCP_ENDPOINT) {
+        throw new Error('setup_command_endpoint_mismatch');
+      }
+    }
+    for (const match of setupCommand.matchAll(/--(?:oauth-)?client-id(?:=|\s+)(\S+)/g)) {
+      if (match[1].replace(/^['"]|['"]$/g, '') !== clientId) {
+        throw new Error('setup_command_client_id_mismatch');
+      }
+    }
+    for (const match of setupCommand.matchAll(
+      /--callback-port(?:=|\s+)("[^"]*"|'[^']*'|\S+)/g,
+    )) {
+      // The shell strips quotes, so a quoted port is still the port the
+      // host will use; require the whole value to be that port, not a
+      // digit prefix of some other argument.
+      const port = match[1].replace(/^['"]|['"]$/g, '');
+      if (!/^\d+$/.test(port) || !loopbackPorts.has(Number(port))) {
+        throw new Error('setup_command_callback_port_mismatch');
+      }
+    }
   }
 
   const docsUrlRaw = assertBoundedString(

@@ -55,6 +55,16 @@ test('a new registered token is not an executable token-family payment', () => {
   assert.equal(checkRegistry(f).project_token_execution, 'not_qualified');
 });
 
+test('junk or duplicated registered-token entries do not inflate the count', () => {
+  for (const tokens of [[null], ['FIXTURE'], [[]], [{}], [{}, { note: 'x' }], [{ symbol: '' }], [{ symbol: '  ' }], [{ symbol: 'FIXTURE' }, { symbol: 'FIXTURE' }]]) {
+    const f = fixture(); f.project.tokens = tokens;
+    assert.throws(() => checkRegistry(f), /registered token/, JSON.stringify(tokens));
+  }
+  const f = fixture();
+  f.project.tokens = [{ symbol: 'A' }, { symbol: 'B' }];
+  assert.equal(checkRegistry(f).registered_project_tokens, 2);
+});
+
 for (const [label, mutate] of [
   ['changed agreement contract', f => { f.registry.supportedChains[0].contracts.agreement = '0x' + '11'.repeat(20); }],
   ['Arc pay/gas substitution', f => { f.registry.supportedChains.find(c => c.key === 'arc').stable = 'USDG'; }],
@@ -129,4 +139,14 @@ test('upstream outage rejects instead of returning partial qualification', async
 
 test('oversized responses are refused', async () => {
   await assert.rejects(auditLiveRegistry(async () => new Response('x'.repeat(256 * 1024 + 1))), /too large/);
+});
+
+test('a body of unbounded empty chunks is refused, not buffered forever', async () => {
+  const empty = () => new Response(new ReadableStream({
+    start(controller) {
+      for (let i = 0; i < 256 * 1024 + 1; i++) controller.enqueue(new Uint8Array());
+      controller.close();
+    },
+  }));
+  await assert.rejects(auditLiveRegistry(empty), /too large/);
 });

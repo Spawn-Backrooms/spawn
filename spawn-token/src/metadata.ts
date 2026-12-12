@@ -138,10 +138,19 @@ export function validatePublicMetadata(value: unknown): PublicMetadata {
 // cycles), so a few dozen doubling levels would build a hundreds-of-
 // megabytes string before any hash comparison can refuse the input.
 // Bound the total values visited, as the disclosure snapshot does; every
-// launch/economy value hashed here is orders of magnitude smaller.
+// launch/economy value hashed here is orders of magnitude smaller. Node
+// count alone does not bound the output either: an array repeating one
+// long string visits few nodes but expands to the string length times
+// the repeat count, so charge string and key characters against a
+// second budget before materializing the expansion.
 const CANONICAL_NODE_BUDGET = 200_000;
-function serializeCanonical(value: unknown, seen: Set<object>, budget: { remaining: number }): string {
-  requireCondition(--budget.remaining >= 0, 'NON_CANONICAL_VALUE');
+const CANONICAL_CHAR_BUDGET = 1_000_000;
+function serializeCanonical(value: unknown, seen: Set<object>, budget: { nodes: number; chars: number }): string {
+  requireCondition(--budget.nodes >= 0, 'NON_CANONICAL_VALUE');
+  if (typeof value === 'string') {
+    budget.chars -= value.length;
+    requireCondition(budget.chars >= 0, 'NON_CANONICAL_VALUE');
+  }
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value);
   if (typeof value === 'number') {
     requireCondition(Number.isSafeInteger(value) && !Object.is(value, -0), 'NON_CANONICAL_NUMBER');
@@ -191,6 +200,8 @@ function serializeCanonical(value: unknown, seen: Set<object>, budget: { remaini
     const entries: [string, unknown][] = [];
     for (const key of ownKeys) {
       requireCondition(typeof key === 'string', 'NON_CANONICAL_VALUE');
+      budget.chars -= key.length;
+      requireCondition(budget.chars >= 0, 'NON_CANONICAL_VALUE');
       let descriptor: PropertyDescriptor | undefined;
       try {
         descriptor = Object.getOwnPropertyDescriptor(value, key);
@@ -207,7 +218,7 @@ function serializeCanonical(value: unknown, seen: Set<object>, budget: { remaini
   }
 }
 export function canonicalJson(value: unknown): string {
-  return serializeCanonical(value, new Set<object>(), { remaining: CANONICAL_NODE_BUDGET });
+  return serializeCanonical(value, new Set<object>(), { nodes: CANONICAL_NODE_BUDGET, chars: CANONICAL_CHAR_BUDGET });
 }
 const typedArrayProto = Object.getPrototypeOf(Uint8Array.prototype) as Uint8Array;
 const typedArrayToStringTag = Object.getOwnPropertyDescriptor(

@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, symlink } from "node:fs/promises";
+import { access, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { prepareRegistered } from "./prepare-registered.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -111,3 +111,50 @@ test("rejects cyclic dangling symlinks with ELOOP", async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test(
+  "rejects a POSIX backslash filename inside the template instead of canonicalizing it outside",
+  { skip: process.platform === "win32" },
+  async () => {
+    // On POSIX `\` is a filename character, so this is one directory named
+    // `sub\..\..\evil` inside the template. Splitting on `\` invented `..`
+    // segments, canonicalized the path outside the template, let the guard
+    // pass, created that directory inside the template, and only then did
+    // cp refuse to copy the template into itself.
+    // Run against a disposable copy of the module + template so the test
+    // never creates or deletes anything under the real template: cleanup
+    // removes only this test's own temporary directory.
+    const dir = await mkdtemp(join(tmpdir(), "spawn-prepare-backslash-"));
+    try {
+      const copyRoot = join(dir, "openai");
+      await mkdir(copyRoot);
+      await cp(join(HERE, "prepare-registered.mjs"), join(copyRoot, "prepare-registered.mjs"));
+      await cp(TEMPLATE, join(copyRoot, "spawn"), { recursive: true });
+      const { prepareRegistered: prepareCopy } = await import(
+        pathToFileURL(join(copyRoot, "prepare-registered.mjs")).href
+      );
+      const copyTemplate = join(copyRoot, "spawn");
+
+      // A pre-existing directory with that name (and content) inside the
+      // disposable template must be left exactly as it was.
+      const preExisting = join(copyTemplate, String.raw`sub\..\..\evil`);
+      await mkdir(preExisting);
+      await writeFile(join(preExisting, "sentinel.txt"), "keep\n");
+      await assert.rejects(
+        prepareCopy(BARE, preExisting),
+        /Output must be outside the template/,
+      );
+      assert.equal(await readFile(join(preExisting, "sentinel.txt"), "utf8"), "keep\n");
+
+      // And an absent one is rejected without being created.
+      const absent = join(copyTemplate, String.raw`sub\..\..\evil-absent`);
+      await assert.rejects(
+        prepareCopy(BARE, absent),
+        /Output must be outside the template/,
+      );
+      await assert.rejects(access(absent), { code: "ENOENT" });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);

@@ -51,7 +51,42 @@ function snapshotBounded(value: unknown, invalidCode: string): unknown {
 export function validateResearchPreregistration(value: unknown): ResearchPreregistration {
   const snapshot = snapshotBounded(value, "RESEARCH_PREREGISTRATION_INVALID");
   const parsed = researchPreregistration.safeParse(snapshot);
-  assert(parsed.success, "RESEARCH_PREREGISTRATION_INVALID", 422);
+  if (!parsed.success) {
+    // Duplicate references are now also schema issues, but their public
+    // typed codes predate that: when they are the only failure, keep
+    // reporting RESEARCH_DUPLICATE_*_REFERENCE instead of the generic
+    // invalid code. Any other issue keeps the generic code.
+    const referenceCode = (path: readonly PropertyKey[]): string | null => {
+      if (path.length !== 4 || typeof path[1] !== "number" || typeof path[3] !== "number")
+        return null;
+      if (path[0] === "conditions" && path[2] === "model_ids")
+        return "RESEARCH_DUPLICATE_MODEL_REFERENCE";
+      if (path[0] === "conditions" && path[2] === "tool_ids")
+        return "RESEARCH_DUPLICATE_TOOL_REFERENCE";
+      if (path[0] === "controls" && path[2] === "condition_ids")
+        return "RESEARCH_DUPLICATE_CONTROL_REFERENCE";
+      return null;
+    };
+    // Endpoint comparisons are schema issues too, tagged with
+    // params.research_endpoint_comparison, and keep their own code. The
+    // domain checks reference lists first, so a reference code wins.
+    const endpointComparison = (issue: (typeof parsed.error.issues)[number]) =>
+      issue.code === "custom" &&
+      (issue as { params?: { research_endpoint_comparison?: unknown } }).params
+        ?.research_endpoint_comparison === true;
+    const issues = parsed.error.issues;
+    const codes = issues.map((issue) => referenceCode(issue.path));
+    assert(
+      issues.length > 0 &&
+        issues.every((issue, i) => codes[i] !== null || endpointComparison(issue)),
+      "RESEARCH_PREREGISTRATION_INVALID",
+      422,
+    );
+    throw new DomainError(
+      codes.find((code) => code !== null) ?? "RESEARCH_ENDPOINT_COMPARISON",
+      422,
+    );
+  }
   const plan = parsed.data;
   bounded(plan);
   for (const [kind, values] of [
@@ -211,6 +246,38 @@ export function validateResearchExperimentRecord(
   const snapshot = snapshotBounded(value, "RESEARCH_RECORD_INVALID");
   const parsed = researchExperimentRecord.safeParse(snapshot);
   if (!parsed.success) {
+    // The attempt-timestamp rules also live in the schema (tagged with
+    // params.researchCode) so schema-alone parsing rejects them; when they
+    // are the sole failure, preserve the domain validator's typed refusal
+    // instead of collapsing it to RESEARCH_RECORD_INVALID. Order by attempt
+    // index, then the domain check order (unstarted, terminal, time order),
+    // so e.g. a terminal attempt ending without starting still reports
+    // RESEARCH_TERMINAL_TIMESTAMPS.
+    const precedence = [
+      "RESEARCH_UNSTARTED_TIMESTAMPS",
+      "RESEARCH_TERMINAL_TIMESTAMPS",
+      "RESEARCH_ATTEMPT_TIME_ORDER",
+    ];
+    const tagged = parsed.error.issues.map((issue) => ({
+      code: (issue as { params?: { researchCode?: unknown } }).params
+        ?.researchCode,
+      attempt: typeof issue.path[1] === "number" ? issue.path[1] : 0,
+    }));
+    if (
+      tagged.length > 0 &&
+      tagged.every(
+        (item) =>
+          typeof item.code === "string" && precedence.includes(item.code),
+      )
+    ) {
+      tagged.sort(
+        (a, b) =>
+          a.attempt - b.attempt ||
+          precedence.indexOf(a.code as string) -
+            precedence.indexOf(b.code as string),
+      );
+      throw new DomainError(tagged[0]!.code as string, 422);
+    }
     // A record whose only schema problem is a duplicate id (the schema
     // tags those issues with params.researchDuplicateCode) must keep the
     // domain's specific RESEARCH_DUPLICATE_* refusal below, in the

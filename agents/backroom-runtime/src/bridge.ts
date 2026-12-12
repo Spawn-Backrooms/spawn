@@ -1,7 +1,7 @@
 import * as v from 'valibot';
-import { preferenceTaskMessage } from './work-preference.ts';
+import { assertPreferenceTask, preferenceTaskMessage } from './work-preference.ts';
 import {
-  bindingIdentity, nativeConversationError, parseBinding, receiptSchema, requireCondition,
+  bindingIdentity, nativeConversationError, parseBinding, parseRetainedBinding, receiptSchema, requireCondition,
   type NativeAuthority, type NativeDispatchReceipt,
 } from './contracts.ts';
 
@@ -62,6 +62,10 @@ export class NativeRuntimeBridge {
     const conversation = this.openConversation(intent.conversation_id);
     let message = binding.message;
     if (pin) {
+      // The task is already known: refuse a blank-rendering one before
+      // preparePreferenceDispatch records or recovers the immutable intent,
+      // so a rejected send leaves no prepared intent with no dispatch.
+      assertPreferenceTask(binding.message);
       const preparePreferenceDispatch = this.native.preparePreferenceDispatch;
       requireCondition(typeof preparePreferenceDispatch === 'function', 'NATIVE_PREFERENCE_AUTHORITY_REQUIRED');
       const text = await Reflect.apply(preparePreferenceDispatch, this.native, [structuredClone(intent), structuredClone(pin)]);
@@ -82,7 +86,7 @@ export class NativeRuntimeBridge {
   async read(bindingRef: string, submissionId: string): Promise<unknown> {
     assertIdentifier(bindingRef, 'NATIVE_BINDING_REF_INVALID');
     assertIdentifier(submissionId, 'NATIVE_SUBMISSION_ID_INVALID');
-    const binding = parseBinding(await this.native.resolveWork(bindingRef, 'read'), bindingRef);
+    const binding = parseRetainedBinding(await this.native.resolveWork(bindingRef, 'read'), bindingRef);
     const intent = await bindingIdentity(binding);
     // Work that was never admitted has no receipt to read, as in NativeResearchBridge.read.
     const pin = binding.work_preference;
@@ -107,7 +111,7 @@ export class NativeRuntimeBridge {
 
   async abort(bindingRef: string): Promise<void> {
     assertIdentifier(bindingRef, 'NATIVE_BINDING_REF_INVALID');
-    const binding = parseBinding(await this.native.resolveWork(bindingRef, 'abort'), bindingRef);
+    const binding = parseRetainedBinding(await this.native.resolveWork(bindingRef, 'abort'), bindingRef);
     const intent = await bindingIdentity(binding);
     // Stop the native run first: it is the one effect that still works when
     // the conversation handle is broken, and the run may already be live.

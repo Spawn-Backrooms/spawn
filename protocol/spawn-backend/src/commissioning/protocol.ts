@@ -420,6 +420,39 @@ export function validateCommissionReview(
   return review;
 }
 
+// Every WorkOrderPhase (contracts.ts), plus the legacy "running" phase
+// the post-dispatch set and the existing tests already use. A stored phase
+// outside this set — including one that only differs from a known phase by
+// padding or case, such as "delivered " — is not a phase this function can
+// classify, so it fails closed instead of falling through to the
+// pre-dispatch branch, which would cancel a delivered order and mark its
+// budget for release.
+const WORK_ORDER_PHASES = new Set<string>([
+  "draft",
+  "requested",
+  "needs_input",
+  "quoted",
+  "approval_pending",
+  "accepted",
+  "reserve_pending",
+  "reserved",
+  "queued",
+  "executing",
+  "running",
+  "input_pending",
+  "approval_pending_execution",
+  "review_pending",
+  "revision_requested",
+  "delivering",
+  "delivered",
+  "blocked",
+  "cancel_pending",
+  "cancelled",
+  "rejected",
+  "expired",
+  "failed",
+]);
+
 const POST_DISPATCH_PHASES = new Set<string>([
   "queued",
   "executing",
@@ -440,9 +473,13 @@ export function cancellationStatus(
   assert(
     isPlainRecord(status) &&
       typeof status.phase === "string" &&
-      status.phase.trim().length > 0 &&
+      WORK_ORDER_PHASES.has(status.phase) &&
+      // The budget vocabulary is looser than the phase union (a legacy
+      // "reserved" stays readable), but it is still one snake_case token:
+      // "settled " is not the settled budget preserved below and must not
+      // fall through to release_pending.
       typeof status.budget === "string" &&
-      status.budget.trim().length > 0 &&
+      /^[a-z][a-z0-9_]*$/.test(status.budget) &&
       typeof dispatchCommitted === "boolean",
     "COMMISSION_CONTRACT_INVALID",
     422,

@@ -116,6 +116,14 @@ export function roomNameKey(name) {
     .replace(/\s+/gu, " ");
 }
 
+/** Duplicate key for entries that identify a slot, section or shot
+ * (research questions, output section headings, shot ids): they render
+ * with whitespace collapsed, so internal whitespace runs — a double
+ * space, a tab, a non-breaking space — are one key, like room names. */
+function duplicateTextKey(value) {
+  return value.trim().normalize("NFC").replace(/\s+/gu, " ");
+}
+
 function check(errors, where, condition, message) {
   if (!condition) errors.push(`${where}: ${message}`);
   return condition;
@@ -193,11 +201,12 @@ function checkConfig(errors, where, kind, config) {
     case "research":
       if (!exactKeys(errors, where, config, ["kind", "questions", "citation_policy"])) return;
       if (check(errors, where + ".questions", Array.isArray(config.questions) && config.questions.length >= 1 && config.questions.length <= 16, "must be a list of 1-16 questions")) {
-        // Questions identify research slots, so duplicates after trimming
-        // and NFC normalization (like shot ids) would ask the same
+        // Questions identify research slots, so duplicates after trimming,
+        // NFC normalization and internal-whitespace collapsing (like shot
+        // ids) would ask the same
         // question twice and waste a slot.
         const questionKeys = config.questions.map((question) =>
-          typeof question === "string" ? question.trim().normalize("NFC") : question);
+          typeof question === "string" ? duplicateTextKey(question) : question);
         check(errors, where + ".questions", new Set(questionKeys).size === questionKeys.length, "must be a list without duplicates");
         // Indexed, not forEach: forEach skips sparse holes, so a missing
         // question would pass unchecked.
@@ -237,10 +246,11 @@ function checkConfig(errors, where, kind, config) {
           check(errors, at + ".shot_id", shot.shot_id.isWellFormed(), "must not contain lone surrogates");
           check(errors, at + ".shot_id", !SECRET.some((pattern) => pattern.test(shot.shot_id)), "looks like it contains a secret");
         }
-        // Ids compare after trimming and NFC normalization, like room names:
+        // Ids compare after trimming, NFC normalization and internal-
+        // whitespace collapsing, like room names:
         // "intro" and " intro " (or composed/decomposed spellings) are one id,
         // so two shots under them would be ambiguous to anything that trims.
-        const shotKey = typeof shot.shot_id === "string" ? shot.shot_id.trim().normalize("NFC") : shot.shot_id;
+        const shotKey = typeof shot.shot_id === "string" ? duplicateTextKey(shot.shot_id) : shot.shot_id;
         check(errors, at + ".shot_id", !ids.has(shotKey), "must be unique");
         ids.add(shotKey);
         text(errors, at + ".description", shot.description, 4096, { allowWordBreak: true });
@@ -310,8 +320,9 @@ export function checkTemplate(template, where, status) {
     check(errors, where + ".contact_role", seen.has(template.contact_role), "must be one of the room's roles");
   }
   if (check(errors, where + ".output_sections", Array.isArray(template.output_sections) && template.output_sections.length >= 1 && template.output_sections.length <= 12, "must list 1-12 sections")) {
-    // Headings identify deliverable sections, so duplicates after trimming
-    // and NFC normalization (like shot ids) would be ambiguous.
+    // Headings identify deliverable sections, so duplicates after trimming,
+    // NFC normalization and internal-whitespace collapsing (like shot ids)
+    // would be ambiguous.
     const seenSections = new Set();
     for (let i = 0; i < template.output_sections.length; i++) {
       const section = template.output_sections[i];
@@ -322,20 +333,31 @@ export function checkTemplate(template, where, status) {
       // room-name and shot-id guards.
       checkIdentifierOperators(errors, `${where}.output_sections[${i}]`, section);
       if (typeof section !== "string") continue;
-      const sectionKey = section.trim().normalize("NFC");
+      const sectionKey = duplicateTextKey(section);
       check(errors, `${where}.output_sections[${i}]`, !seenSections.has(sectionKey), "must not repeat a section heading");
       seenSections.add(sectionKey);
     }
   }
+  const capabilityShapeOk = {};
   for (const field of ["required_work_capabilities", "optional_work_capabilities"]) {
     const list = template[field];
-    if (!check(errors, `${where}.${field}`, Array.isArray(list) && new Set(list).size === list.length, "must be a list without duplicates")) continue;
+    // Only CAPABILITIES.length distinct known capabilities exist, so a longer
+    // list is necessarily duplicate or unknown entries. Refuse it by length
+    // before the duplicate Set and one error per entry: a 100,000-entry list
+    // otherwise produced 100,000 errors (29 MB joined) from one template.
+    capabilityShapeOk[field] = check(errors, `${where}.${field}`, Array.isArray(list) && list.length <= CAPABILITIES.length && new Set(list).size === list.length, "must be a list without duplicates");
+    if (!capabilityShapeOk[field]) continue;
     for (const capability of list)
       check(errors, `${where}.${field}`, CAPABILITIES.includes(capability), `unknown capability "${capability}"; use one of ${CAPABILITIES.join(", ")}`);
   }
-  if (Array.isArray(template.required_work_capabilities) && Array.isArray(template.optional_work_capabilities)) {
+  // Cross-list checks scan the original arrays, so they must honor the same
+  // shape/size gate: a rejected list never reaches the minimum or overlap
+  // pass (an oversized list would otherwise be scanned entry by entry).
+  if (capabilityShapeOk.required_work_capabilities) {
     for (const capability of KIND_MINIMUM[template.kind])
       check(errors, where + ".required_work_capabilities", template.required_work_capabilities.includes(capability), `a ${template.kind} room must require "${capability}"`);
+  }
+  if (capabilityShapeOk.required_work_capabilities && capabilityShapeOk.optional_work_capabilities) {
     for (const capability of template.optional_work_capabilities)
       check(errors, where + ".optional_work_capabilities", !template.required_work_capabilities.includes(capability), `"${capability}" is already required`);
   }

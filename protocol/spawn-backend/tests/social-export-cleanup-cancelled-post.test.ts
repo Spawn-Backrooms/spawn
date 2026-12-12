@@ -110,6 +110,14 @@ describe("expired export of an approved, linked post", () => {
     ["cancelled status with a target still queued", post("cancelled", "cancelled", "queued")],
     ["an unknown status", post("archived", "cancelled", "cancelled")],
   ];
+  // A blank-rendering-only remote_id names no published post a reader can
+  // see, so it is not evidence the publisher is finished with the export.
+  for (const blankOnly of ["\u2800", "\u200B", "\u115F", "\u0085"])
+    it("keeps the export of a published post whose remote_id is blank-rendering-only " + JSON.stringify(blankOnly), async () => {
+      expect(await sweep(post("published", "published", "published", { x: { remote_id: blankOnly }, ig: { remote_id: "2" } })))
+        .toEqual({ deleted: 0, receipts: 1, reads: 3 });
+    });
+
   for (const [name, value] of retained)
     it("keeps the export of a post that is " + name, async () => {
       expect(await sweep(value)).toEqual({ deleted: 0, receipts: 1, reads: 3 });

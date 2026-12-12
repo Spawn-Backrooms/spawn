@@ -243,7 +243,7 @@ export const contentWorkflowEvaluateCommand = z
     expected_room_revision: revision,
     rubric_version: z.literal("content-quality-v1"),
     scores: contentWorkflowScores,
-    notes: z.string().trim().min(1).max(2_000),
+    notes: visibleText(2_000),
   })
   .strict();
 // The notes rule as a check only: a stored note is returned as it was
@@ -289,9 +289,9 @@ const contentWorkflowEvaluationBase = (
       });
   });
 /** A new evaluation meets the current rubric rule: manual_pass needs every
- * dimension to score at least 3. */
+ * dimension to score at least 3, and notes must contain visible text. */
 export const contentWorkflowEvaluation =
-  contentWorkflowEvaluationBase(z.string().trim().min(1).max(2_000)).superRefine((evaluation, issue) => {
+  contentWorkflowEvaluationBase(visibleText(2_000)).superRefine((evaluation, issue) => {
     if (
       evaluation.result === "manual_pass" &&
       Object.values(evaluation.scores).some((score) => score < 3)
@@ -337,8 +337,16 @@ export const comfyGraphInspection = z
     format: z.literal("comfy-api"),
     structurally_valid: z.boolean(),
     execution_status: z.literal("not_admitted"),
-    node_count: z.number().int().nonnegative(),
-    link_count: z.number().int().nonnegative(),
+    node_count: z
+      .number()
+      .int()
+      .nonnegative()
+      .max(CONTENT_WORKFLOW_LIMITS.graphNodes),
+    link_count: z
+      .number()
+      .int()
+      .nonnegative()
+      .max(CONTENT_WORKFLOW_LIMITS.graphLinks),
     signature_snapshot: z.string().max(200),
     classes: z
       .array(
@@ -357,16 +365,16 @@ export const comfyGraphInspection = z
         z
           .object({
             severity: z.enum(["error", "warning"]),
-            code: z.string().trim().min(1).max(80),
+            code: visibleText(80),
             node_id: z.string().max(160).optional(),
             input: z.string().max(160).optional(),
-            message: z.string().trim().min(1).max(500),
+            message: visibleText(500),
           })
           .strict(),
       )
       .max(CONTENT_WORKFLOW_LIMITS.graphIssues),
     limitations: z
-      .array(z.string().trim().min(1).max(500))
+      .array(visibleText(500))
       .min(1)
       .max(10)
       .refine((items) => new Set(items).size === items.length, {
@@ -383,6 +391,17 @@ export const comfyGraphInspection = z
         code: "custom",
         path: ["structurally_valid"],
         message: "structurally_valid cannot be true when error issues are present",
+      });
+    }
+    if (
+      !inspection.structurally_valid &&
+      !inspection.issues.some((entry) => entry.severity === "error")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["structurally_valid"],
+        message:
+          "structurally_valid cannot be false without an error issue",
       });
     }
     const seenClasses = new Set<string>();
@@ -406,32 +425,51 @@ export const comfyGraphInspection = z
         message: "Sum of class node counts cannot exceed node_count",
       });
     }
+    // Invalid nodes are counted in node_count but omitted from classes,
+    // so a shortfall is legitimate only alongside the error that caused
+    // it. A structurally valid report has no invalid nodes: its classes
+    // must account for every node, and the graph it inspected was
+    // non-empty (the inspector refuses an empty graph as an error).
+    if (
+      inspection.structurally_valid &&
+      (inspection.node_count < 1 || classNodeTotal !== inspection.node_count)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["classes"],
+        message:
+          "Structurally valid inspection classes must account for every node",
+      });
+    }
   });
 export type ComfyGraphInspection = z.infer<typeof comfyGraphInspection>;
 
 export const contentWorkflowCatalog = z
   .object({
     catalog_version: z.literal("content-workflows-v1"),
-    checked_at: z.string(),
-    native_presets: z.array(z.string().trim().min(1).max(80)).max(6),
+    // The shipped catalog carries an ISO date; fixtures also use a full
+    // ISO datetime. Anything else (blank, free text, an impossible
+    // calendar date) is not a freshness stamp a reader can trust.
+    checked_at: z.union([z.iso.date(), z.iso.datetime()]),
+    native_presets: z.array(visibleText(80)).max(6),
     providers: z
       .array(
         z
           .object({
-            id: z.string().trim().min(1).max(80),
-            name: z.string().trim().min(1).max(100),
+            id: visibleText(80),
+            name: visibleText(100),
             delivery: z.enum(["open_source", "hosted", "hybrid", "utility"]),
             status: z.enum([
               "learning_only",
               "inspect_only",
               "creator_capability_required",
             ]),
-            summary: z.string().trim().min(1).max(1_000),
+            summary: visibleText(1_000),
             sources: z
               .array(
                 z
                   .object({
-                    label: z.string().trim().min(1).max(100),
+                    label: visibleText(100),
                     url: z
                       .url({ protocol: /^https$/ })
                       .max(500)
@@ -472,10 +510,10 @@ export const contentWorkflowCatalog = z
       .array(
         z
           .object({
-            id: z.string().trim().min(1).max(40),
-            title: z.string().trim().min(1).max(100),
-            deliverable: z.string().trim().min(1).max(1_000),
-            acceptance: z.string().trim().min(1).max(1_000),
+            id: visibleText(40),
+            title: visibleText(100),
+            deliverable: visibleText(1_000),
+            acceptance: visibleText(1_000),
             status: z.literal("not_evaluated"),
           })
           .strict(),

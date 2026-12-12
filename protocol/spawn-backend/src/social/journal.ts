@@ -135,8 +135,12 @@ function terminalPost(
   status: string | null,
   targets: PublisherPost["targets"] | null,
 ): boolean {
+  if (!targets?.length) return false;
+  // A cancelled post is finished, as export cleanup already treats it:
+  // the publisher moves no target out of "cancelled".
+  if (status === "cancelled")
+    return targets.every((target) => target.status === "cancelled");
   if (
-    !targets?.length ||
     !targets.every(
       (target) => target.status === "published" || target.status === "failed",
     )
@@ -332,6 +336,16 @@ export class SocialJournal implements SocialJournalPort {
       JSON.stringify(observation),
       hash(observation),
     );
+    // The scope fence above updates zero rows when a stored row for this
+    // review belongs to another scope. That must fail closed: returning a
+    // revision that was never persisted would make observe() silently
+    // drop every later publisher state for this review.
+    const saved = this.observation(scope, reviewId);
+    if (!saved || hash(saved) !== hash(observation))
+      throw new SocialJournalError(
+        "SOCIAL_OBSERVATION_INTEGRITY_FAILED",
+        503,
+      );
   }
   /** Existing outbound post calls receive a durable observation revision first.
    * A lost response or an older GET cannot turn a newer retry into terminal. */

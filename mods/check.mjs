@@ -239,23 +239,115 @@ async function main() {
     if (previews.length > 1) errors.push(`${at}: v1 mods contain only one preview image`);
     for (const preview of previews) {
       // The extension is not evidence of an image: an empty or text file
-      // named preview.png would publish as a broken catalogue preview.
+      // named preview.png would publish as a broken catalogue preview. The
+      // magic bytes alone are not evidence either: a file holding only the
+      // 8-byte PNG signature (or the 12-byte RIFF/WEBP header) is a
+      // truncated image no decoder can render, so require the first chunk
+      // header too, and for PNG the closing IEND chunk at the end of file.
       let header = Buffer.alloc(0);
+      let hasPngIdat = false;
+      let hasWebpImageChunk = false;
+      let tail = Buffer.alloc(0);
+      let size = 0;
       try {
         const handle = await open(join(dir, preview.name), "r");
         try {
-          const buffer = Buffer.alloc(12);
-          const { bytesRead } = await handle.read(buffer, 0, 12, 0);
+          size = (await handle.stat()).size;
+          const buffer = Buffer.alloc(33);
+          const { bytesRead } = await handle.read(buffer, 0, 33, 0);
           header = buffer.subarray(0, bytesRead);
+          if (size >= 12) {
+            const tailBuffer = Buffer.alloc(12);
+            const tailRead = await handle.read(tailBuffer, 0, 12, size - 12);
+            tail = tailBuffer.subarray(0, tailRead.bytesRead);
+          }
+          // A PNG signature + IHDR + IEND carries no image data: require a
+          // non-empty IDAT chunk before the closing IEND, walking chunk
+          // headers from just after IHDR (offset 33) so ancillary chunks may
+          // precede it.
+          if (preview.name === "preview.png" && header.length >= 33) {
+            let offset = 33;
+            while (offset + 8 <= size - 12) {
+              const chunk = Buffer.alloc(8);
+              const chunkRead = await handle.read(chunk, 0, 8, offset);
+              if (chunkRead.bytesRead < 8) break;
+              const chunkLength = chunk.readUInt32BE(0);
+              // The complete chunk (header, declared data, CRC) must end
+              // before the closing IEND; a truncated IDAT is not image data.
+              if (offset + 12 + chunkLength > size - 12) break;
+              if (chunkLength > 0 && chunk.toString("ascii", 4, 8) === "IDAT") {
+                hasPngIdat = true;
+                break;
+              }
+              offset += 12 + chunkLength;
+            }
+          }
+          // A lone VP8X canvas header carries no image data: walk the
+          // subchunks after it (RIFF chunks pad to even sizes) and require
+          // a VP8/VP8L image chunk with in-bounds, non-zero data. In an
+          // animated WebP the image chunk is not at the top level: it sits
+          // inside an ANMF frame chunk, after the 16-byte frame header
+          // (and an optional ALPH subchunk), so descend into ANMF too.
+          if (
+            preview.name === "preview.webp" &&
+            header.length >= 20 &&
+            header.toString("ascii", 12, 16) === "VP8X"
+          ) {
+            const vp8xLength = header.readUInt32LE(16);
+            let offset = 20 + vp8xLength + (vp8xLength % 2);
+            while (offset + 8 <= size) {
+              const chunk = Buffer.alloc(8);
+              const chunkRead = await handle.read(chunk, 0, 8, offset);
+              if (chunkRead.bytesRead < 8) break;
+              const chunkLength = chunk.readUInt32LE(4);
+              if (offset + 8 + chunkLength > size) break;
+              const chunkType = chunk.toString("ascii", 0, 4);
+              if (chunkLength > 0 && ["VP8 ", "VP8L"].includes(chunkType)) {
+                hasWebpImageChunk = true;
+                break;
+              }
+              if (chunkType === "ANMF" && chunkLength >= 16) {
+                const frameEnd = offset + 8 + chunkLength;
+                let subOffset = offset + 8 + 16;
+                while (subOffset + 8 <= frameEnd) {
+                  const subChunk = Buffer.alloc(8);
+                  const subRead = await handle.read(subChunk, 0, 8, subOffset);
+                  if (subRead.bytesRead < 8) break;
+                  const subLength = subChunk.readUInt32LE(4);
+                  if (subOffset + 8 + subLength > frameEnd) break;
+                  if (
+                    subLength > 0 &&
+                    ["VP8 ", "VP8L"].includes(subChunk.toString("ascii", 0, 4))
+                  ) {
+                    hasWebpImageChunk = true;
+                    break;
+                  }
+                  subOffset += 8 + subLength + (subLength % 2);
+                }
+                if (hasWebpImageChunk) break;
+              }
+              offset += 8 + chunkLength + (chunkLength % 2);
+            }
+          }
         } finally { await handle.close(); }
       } catch (error) {
         errors.push(`${relative(here, join(dir, preview.name))}: cannot read preview image (${error.message})`);
         continue;
       }
-      const isPng = preview.name === "preview.png" && header.length >= 8 &&
-        header.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-      const isWebp = preview.name === "preview.webp" && header.length >= 12 &&
-        header.toString("ascii", 0, 4) === "RIFF" && header.toString("ascii", 8, 12) === "WEBP";
+      const isPng = preview.name === "preview.png" && header.length >= 33 &&
+        header.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) &&
+        header.readUInt32BE(8) === 13 && header.toString("ascii", 12, 16) === "IHDR" &&
+        hasPngIdat &&
+        header.readUInt32BE(16) > 0 && header.readUInt32BE(20) > 0 &&
+        tail.equals(Buffer.from([0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]));
+      // A 16-byte RIFF/WEBP/VP8 header has no chunk-size field or image data.
+      const isWebp = preview.name === "preview.webp" && header.length >= 20 &&
+        header.toString("ascii", 0, 4) === "RIFF" && header.toString("ascii", 8, 12) === "WEBP" &&
+        header.readUInt32LE(4) === size - 8 &&
+        header.readUInt32LE(16) > 0 &&
+        20 + header.readUInt32LE(16) <= size &&
+        (["VP8 ", "VP8L"].includes(header.toString("ascii", 12, 16)) ||
+          (header.toString("ascii", 12, 16) === "VP8X" && hasWebpImageChunk));
       if (!isPng && !isWebp)
         errors.push(`${relative(here, join(dir, preview.name))}: preview image must be a ${preview.name.endsWith(".png") ? "PNG" : "WebP"} file`);
     }

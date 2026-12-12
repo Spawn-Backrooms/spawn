@@ -114,7 +114,14 @@ function jsonResponse(body, status = 200, extraHeaders = {}) {
 
 function parseScope(scope) {
   if (scope == null || scope === "") return [];
-  return String(scope).split(/\s+/).filter(Boolean);
+  // RFC 6749 section 3.3 (and RFC 7591 section 2 for the client
+  // document): scope is scope-token *(SP scope-token) -- the delimiter is
+  // the space character only. Splitting on any whitespace (tab, newline,
+  // NBSP, BOM) would grant scopes a host re-parsing the same value with
+  // the standard space delimiter never sees, the same parser differential
+  // rejectDuplicateParams above exists to prevent. A token carrying other
+  // whitespace simply matches no available scope and is refused below.
+  return String(scope).split(" ").filter(Boolean);
 }
 
 /**
@@ -168,8 +175,16 @@ function isLoopbackRedirect(uri) {
 
 function parseMaxAge(cacheControl) {
   if (!cacheControl) return null;
-  if (/\bno-store\b/i.test(cacheControl)) return 0;
-  const match = /\bmax-age=(\d+)/i.exec(cacheControl);
+  // no-cache (RFC 9111 §5.2.2.4) forbids reusing the stored response
+  // without successful validation; this cache keeps no validator, so the
+  // only compliant reuse is none — refetch, like no-store, even when a
+  // max-age rides along.
+  if (/\bno-(?:store|cache)\b/i.test(cacheControl)) return 0;
+  // Anchor on a directive boundary: s-maxage is the shared-cache lifetime,
+  // not this client's max-age, and /\bmax-age/ matches inside it, so
+  // "s-maxage=86400, max-age=120" cached the client metadata for a day
+  // instead of two minutes.
+  const match = /(?:^|,)\s*max-age\s*=\s*(\d+)/i.exec(cacheControl);
   return match ? Number(match[1]) * 1000 : null;
 }
 
@@ -439,6 +454,7 @@ export function createClaudeOAuth(config = {}) {
     if (!reader) throw new OAuthError("invalid_client", "Client metadata has no body");
     const bytes = new Uint8Array(MAX_CIMD_BYTES);
     let length = 0;
+    let emptyChunks = 0;
     let complete = false;
     try {
       for (;;) {
@@ -447,7 +463,13 @@ export function createClaudeOAuth(config = {}) {
           complete = true;
           break;
         }
-        if (value.byteLength > MAX_CIMD_BYTES - length) {
+        // Empty chunks add no bytes, so bound their count too: otherwise
+        // a metadata endpoint streaming empty chunks keeps this loop spinning
+        // without ever reaching the byte bound. Only empty chunks count, so
+        // a document within the byte bound is never refused for how its
+        // delivery was chunked.
+        if ((value.byteLength === 0 && ++emptyChunks > MAX_CIMD_BYTES) ||
+            value.byteLength > MAX_CIMD_BYTES - length) {
           throw new OAuthError("invalid_client", "Client metadata is too large");
         }
         bytes.set(value, length);

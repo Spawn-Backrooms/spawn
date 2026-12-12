@@ -177,7 +177,7 @@ export const autonomousMarkSchema = z
       v.available_at_ms < v.expires_at_ms,
   );
 export type AutonomousMark = z.infer<typeof autonomousMarkSchema>;
-export const autonomousSnapshotSchema = z
+const autonomousSnapshotObject = z
   .object({
     schema_version: z.literal(1),
     evidence_mode: z.literal("synthetic_fixture"),
@@ -213,10 +213,27 @@ export const autonomousSnapshotSchema = z
     data_cost_usdc_micros: amount,
   })
   .strict();
+export const autonomousSnapshotSchema = autonomousSnapshotObject.refine(
+  (v) =>
+    // A decision snapshot cannot use inputs that only become available
+    // after the decision: that is lookahead, not a stale-but-honest read.
+    // Expiry before the decision stays representable for downstream refusal.
+    v.event_at_ms <= v.available_at_ms &&
+    v.available_at_ms <= v.decision_at_ms &&
+    v.signal_observed_at_ms <= v.signal_available_at_ms &&
+    v.signal_available_at_ms <= v.decision_at_ms &&
+    (v.base_mark === null || v.base_mark.available_at_ms <= v.decision_at_ms) &&
+    (v.quote_mark === null ||
+      v.quote_mark.available_at_ms <= v.decision_at_ms) &&
+    (v.base_mark === null ||
+      v.quote_mark === null ||
+      v.base_mark.asset_id !== v.quote_mark.asset_id),
+  "Snapshot inputs must be available by decision time, with distinct mark assets",
+);
 export type AutonomousSnapshot = z.infer<typeof autonomousSnapshotSchema>;
 /** Execution observations contain no future sentiment, provider opinions or strategy signals. */
 export const autonomousExecutionObservationSchema =
-  autonomousSnapshotSchema.pick({
+  autonomousSnapshotObject.pick({
     schema_version: true,
     evidence_mode: true,
     event_id: true,
@@ -292,7 +309,27 @@ export const autonomousAdmissionSchema = z
   .refine((v) => v.expires_at_ms >= v.admitted_at_ms, {
     path: ["expires_at_ms"],
     message: "expires_at_ms must not precede admitted_at_ms",
-  });
+  })
+  .refine(
+    (v) => {
+      // The two deltas are the pinned market's two legs: naming one asset
+      // twice (or a foreign asset) would leave the other leg's debit/credit
+      // unconstrained by the admission that supposedly bounds it.
+      const legs = new Set([
+        v.market_pin.base_asset.asset_id,
+        v.market_pin.quote_asset.asset_id,
+      ]);
+      const deltaIds = v.asset_deltas.map((delta) => delta.asset_id);
+      const feeIds = v.fee_reserves.map((reserve) => reserve.asset_id);
+      return (
+        deltaIds.length === legs.size &&
+        deltaIds.every((id) => legs.has(id)) &&
+        new Set(deltaIds).size === deltaIds.length &&
+        new Set(feeIds).size === feeIds.length
+      );
+    },
+    "Admission deltas must name each pinned market leg once, with one fee reserve per asset",
+  );
 export type AutonomousAdmission = z.infer<typeof autonomousAdmissionSchema>;
 
 export interface AutonomousBalance {
