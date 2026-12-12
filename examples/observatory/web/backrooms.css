@@ -1,0 +1,18 @@
+.backrooms-index { overflow: auto; }
+.backrooms-index .brand { color: var(--text); text-decoration: none; }
+.live-index { max-width: 68rem; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+.live-index h1 { font-size: clamp(1.9rem, 5vw, 3rem); letter-spacing: -.045em; }
+.live-index p { color: var(--muted); margin-top: .6rem; line-height: 1.55; }
+.live-grid { display: grid; grid-template-columns: minmax(13rem, 1fr) minmax(0, 2fr); gap: 1rem; margin-top: 2rem; }
+.live-grid > * { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: .7rem; padding: 1rem; }
+.live-grid h2 { font-size: 1.13rem; overflow-wrap: anywhere; }
+.live-grid h3 { color: var(--muted); font-size: .9rem; margin-top: 1.2rem; }
+.live-grid ul { list-style: none; padding: 0; margin: .7rem 0 0; }
+.live-grid button { border: 1px solid var(--line); background: var(--panel-deep); border-radius: .35rem; min-height: 44px; padding: .45rem .75rem; }
+#live-rooms li + li { margin-top: .25rem; }
+#live-rooms button { width: 100%; text-align: left; overflow-wrap: anywhere; }
+#live-rooms button[aria-current="true"] { background: var(--green-dark); border-color: var(--green); }
+.live-toolbar { display: flex; gap: .5rem; align-items: center; justify-content: space-between; }
+#work-list li { border-top: 1px solid var(--line); padding: .7rem 0; overflow-wrap: anywhere; }
+#work-list time { display: block; color: var(--muted); font-size: .78rem; margin-top: .2rem; }
+@media (max-width: 640px) { .live-grid { grid-template-columns: minmax(0, 1fr); } }
