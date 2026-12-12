@@ -45,21 +45,27 @@ export const agent = z.object({
 });
 // A run identifier that renders as nothing (empty, whitespace, zero-width,
 // braille blank) is not an identifier: agent_id / model_route_id / attempt_id
-// must be absent or carry visible text, like run_id (id) above. A blank
+// must be absent or carry visible text; required run_id and nested
+// attempts[].attempt_id (which the transform copies to the outer field
+// when it is omitted) must carry visible text too. A blank
 // attempt_id otherwise survives the transform below when no complete attempt
 // history is present to contradict it.
 const BLANK_RENDERING_RUN_ID =
   /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
-const visibleRunIdentifier = (field: string) =>
-  str
-    .refine(
-      (value) => value.replace(BLANK_RENDERING_RUN_ID, "").trim().length > 0,
-      { message: `run.${field} must contain visible text when present` },
-    )
-    .optional();
+const visibleRunIdentifier = (field: string, optional = true) => {
+  const visible = str.refine(
+    (value) => value.replace(BLANK_RENDERING_RUN_ID, "").trim().length > 0,
+    {
+      message: optional
+        ? `run.${field} must contain visible text when present`
+        : `run.${field} must contain visible text`,
+    },
+  );
+  return optional ? visible.optional() : visible;
+};
 export const run = z
   .object({
-    run_id: id,
+    run_id: visibleRunIdentifier("run_id", false),
     revision: nonneg,
     state: z.enum([
       "queued",
@@ -77,7 +83,7 @@ export const run = z
     attempts: z
       .array(
         z.object({
-          attempt_id: id,
+          attempt_id: visibleRunIdentifier("attempt_id", false),
           number: nonneg,
           state: str,
           error_code: str.nullable(),
