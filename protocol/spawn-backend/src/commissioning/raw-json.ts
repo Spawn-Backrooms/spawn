@@ -184,6 +184,13 @@ export async function commissioningJsonBody(
 ): Promise<unknown> {
   if (!isUtf8JsonContentType(request.headers.get("content-type")))
     throw new DomainError("JSON_REQUIRED", 415);
+  // The body is decoded as plain UTF-8 JSON, never decompressed, so a
+  // Content-Encoding label must refuse rather than be silently ignored
+  // (the same refusal boundedBytes makes for external-work bodies):
+  // otherwise a plain body labelled gzip is accepted as if unencoded,
+  // and a genuinely encoded one fails later as malformed JSON.
+  if (request.headers.get("content-encoding"))
+    throw new DomainError("ENCODED_BODY_REJECTED", 415);
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   try {
     reader = request.body?.getReader();
