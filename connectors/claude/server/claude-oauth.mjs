@@ -114,7 +114,14 @@ function jsonResponse(body, status = 200, extraHeaders = {}) {
 
 function parseScope(scope) {
   if (scope == null || scope === "") return [];
-  return String(scope).split(/\s+/).filter(Boolean);
+  // RFC 6749 section 3.3 (and RFC 7591 section 2 for the client
+  // document): scope is scope-token *(SP scope-token) -- the delimiter is
+  // the space character only. Splitting on any whitespace (tab, newline,
+  // NBSP, BOM) would grant scopes a host re-parsing the same value with
+  // the standard space delimiter never sees, the same parser differential
+  // rejectDuplicateParams above exists to prevent. A token carrying other
+  // whitespace simply matches no available scope and is refused below.
+  return String(scope).split(" ").filter(Boolean);
 }
 
 /**
