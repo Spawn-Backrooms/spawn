@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   comfyGraphInspection,
   contentWorkflowEntry,
+  contentWorkflowEvaluateCommand,
   contentWorkflowEvaluation,
   contentWorkflowSaveCommand,
   storedContentWorkflowEntry,
+  storedContentWorkflowEvaluation,
 } from "../../../src/api/contentWorkflowSchemas";
 
 const digest = `sha256:${"a".repeat(64)}`;
@@ -314,5 +316,26 @@ describe("contentWorkflowSchemas entry, inspection, and reviewer guards", () => 
     expect(padded.success).toBe(true);
     if (padded.success) expect(padded.data.name).toBe(" \u2800 ");
     expect(contentWorkflowEntry.safeParse({ ...baseEntry, name: " \u2800 " }).success).toBe(false);
+  });
+
+  it("rejects blank-rendering-only evaluation notes, but keeps stored notes readable", () => {
+    const blanks = ["\u2800", "\u115F\u1160", "\u3164", "\uFFA0", " \u2800 ", "\u2800\u115F", "\u200D"];
+    const baseCommand = {
+      workflow_id: "wf_1",
+      creator_run_id: "run_1",
+      expected_run_revision: 1,
+      expected_room_revision: 1,
+      rubric_version: "content-quality-v1" as const,
+      scores: baseEvaluation.scores,
+      notes: "Matches brief",
+    };
+    for (const blank of blanks) {
+      const evaluation = { ...baseEvaluation, notes: blank };
+      expect(contentWorkflowEvaluation.safeParse(evaluation).success).toBe(false);
+      expect(contentWorkflowEvaluateCommand.safeParse({ ...baseCommand, notes: blank }).success).toBe(false);
+      expect(storedContentWorkflowEvaluation.parse(evaluation).notes).toBe(blank);
+    }
+    expect(contentWorkflowEvaluation.safeParse({ ...baseEvaluation, notes: "Matches \u2800brief" }).success).toBe(true);
+    expect(contentWorkflowEvaluation.safeParse({ ...baseEvaluation, notes: "\u11FF" }).success).toBe(true);
   });
 });

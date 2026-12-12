@@ -243,7 +243,7 @@ export const contentWorkflowEvaluateCommand = z
     expected_room_revision: revision,
     rubric_version: z.literal("content-quality-v1"),
     scores: contentWorkflowScores,
-    notes: z.string().trim().min(1).max(2_000),
+    notes: visibleText(2_000),
   })
   .strict();
 // The notes rule as a check only: a stored note is returned as it was
@@ -291,7 +291,7 @@ const contentWorkflowEvaluationBase = (
 /** A new evaluation meets the current rubric rule: manual_pass needs every
  * dimension to score at least 3. */
 export const contentWorkflowEvaluation =
-  contentWorkflowEvaluationBase(z.string().trim().min(1).max(2_000)).superRefine((evaluation, issue) => {
+  contentWorkflowEvaluationBase(visibleText(2_000)).superRefine((evaluation, issue) => {
     if (
       evaluation.result === "manual_pass" &&
       Object.values(evaluation.scores).some((score) => score < 3)
