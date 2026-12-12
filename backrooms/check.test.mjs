@@ -546,6 +546,44 @@ test("art.pixel_grid does not replace the art minimum and unknown capabilities a
   assert.ok(unknown.some((error) => error.includes('unknown capability "art.hologram"')));
 });
 
+test("an oversized capability list is refused by length, not one error per entry", () => {
+  // Only CAPABILITIES.length distinct known capabilities exist, so a longer
+  // list is necessarily duplicates or unknowns. It must cost one error, not
+  // a duplicate Set plus an unknown-capability error for every entry.
+  const template = artTemplate(["art.image_generate"],
+    Array.from({ length: 10_000 }, (_, i) => `bogus.${i}`));
+  const errors = checkTemplate(template, "test", "proposed");
+  assert.equal(errors.filter((error) => error.includes(".optional_work_capabilities")).length, 1);
+  assert.ok(errors[0].includes("must be a list without duplicates"));
+  // Every known capability at once is still within the bound.
+  const all = artTemplate(["art.image_generate"],
+    ["text.generate", "research.cited_findings", "research.web_search", "coding.diff_review",
+     "coding.repository_write", "art.pixel_grid", "video.render", "avatar.live_session",
+     "avatar.image_generate", "media.upload"]);
+  assert.deepEqual(checkTemplate(all, "test", "proposed"), []);
+});
+
+test("a rejected capability list never reaches the cross-list checks", () => {
+  const oversized = (extra) => [extra, ...Array.from({ length: 10_000 }, (_, i) => `bogus.${i}`)];
+  // Oversized optional list containing the required capability: one size
+  // error, no overlap scan emitting "already required".
+  const optionalErrors = checkTemplate(
+    artTemplate(["art.image_generate"], oversized("art.image_generate")), "test", "proposed");
+  assert.equal(optionalErrors.length, 1);
+  assert.ok(!optionalErrors.some((error) => error.includes("already required")));
+  // Oversized required list missing the kind minimum: one size error, no
+  // minimum or overlap scan over the rejected array.
+  const requiredErrors = checkTemplate(
+    artTemplate(oversized("text.generate"), ["text.generate"]), "test", "proposed");
+  assert.equal(requiredErrors.length, 1);
+  assert.ok(!requiredErrors.some((error) => error.includes("must require")));
+  assert.ok(!requiredErrors.some((error) => error.includes("already required")));
+  // Valid lists still get the overlap diagnostic.
+  const overlap = checkTemplate(
+    artTemplate(["art.image_generate"], ["art.image_generate"]), "test", "proposed");
+  assert.ok(overlap.some((error) => error.includes('"art.image_generate" is already required')));
+});
+
 
 // A proposal whose JSON value is not an object must produce a validation
 // error, not an uncaught TypeError from the CLI's file-name checks.
