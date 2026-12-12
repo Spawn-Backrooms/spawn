@@ -71,7 +71,7 @@ const baseInspection = {
   format: "comfy-api" as const,
   structurally_valid: true,
   execution_status: "not_admitted" as const,
-  node_count: 2,
+  node_count: 1,
   link_count: 1,
   signature_snapshot: "ComfyUI@test",
   classes: [
