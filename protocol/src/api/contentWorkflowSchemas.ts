@@ -155,12 +155,28 @@ const visibleText = (max: number) =>
     .refine((value) => value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").trim().length > 0, {
       message: "Text must contain visible characters",
     });
+// Tags are display labels, so two spellings that render as one tag are
+// one tag: composed/decomposed Unicode, a whitespace run, and embedded
+// invisible format characters must not let the same tag sit twice in
+// one list (the shot-id and question rules in roomSchemas compare
+// after NFC for the same reason). Stored entries keep the previous
+// rule below, so a retained entry is not stranded by this write rule.
+const workflowTagKey = (tag: string): string =>
+  tag
+    .trim()
+    .normalize("NFC")
+    .replace(/[\p{Default_Ignorable_Code_Point}\u2800]/gu, "")
+    .replace(/\s+/gu, " ")
+    .normalize("NFC");
 const workflowTags = z
   .array(visibleText(32))
   .max(8)
-  .refine((tags) => new Set(tags).size === tags.length, {
-    message: "Duplicate tag",
-  });
+  .refine(
+    (tags) => new Set(tags.map(workflowTagKey)).size === tags.length,
+    {
+      message: "Duplicate tag",
+    },
+  );
 // The tag rule before #773, as a check only: a stored tag is returned as it
 // was stored, so the returned entry keeps its hash and replays.
 const storedWorkflowTags = z
