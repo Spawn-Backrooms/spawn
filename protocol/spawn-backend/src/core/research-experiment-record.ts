@@ -74,16 +74,49 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
       issue.code === "custom" &&
       (issue as { params?: { research_endpoint_comparison?: unknown } }).params
         ?.research_endpoint_comparison === true;
+    // Roster-reference and control-disposition refusals are schema
+    // issues too, tagged with params.researchCode, and keep their own
+    // codes in the domain checks' order: duplicate references first,
+    // then component references, control references and disposition,
+    // and endpoint comparisons last.
+    const taggedCode = (issue: (typeof parsed.error.issues)[number]) => {
+      const code = (issue as { params?: { researchCode?: unknown } }).params
+        ?.researchCode;
+      return issue.code === "custom" &&
+        (code === "RESEARCH_COMPONENT_REFERENCE" ||
+          code === "RESEARCH_CONTROL_REFERENCE" ||
+          code === "RESEARCH_CONTROL_DISPOSITION")
+        ? code
+        : null;
+    };
     const issues = parsed.error.issues;
-    const codes = issues.map((issue) => referenceCode(issue.path));
+    // A dangling-reference issue shares the duplicate-reference path
+    // shape, so the tagged code wins for that issue; a genuine
+    // duplicate in the same list still reports its duplicate code
+    // first through the precedence below, as the domain checks do.
+    const codes = issues.map(
+      (issue) =>
+        taggedCode(issue) ??
+        referenceCode(issue.path) ??
+        (endpointComparison(issue) ? "RESEARCH_ENDPOINT_COMPARISON" : null),
+    );
     assert(
-      issues.length > 0 &&
-        issues.every((issue, i) => codes[i] !== null || endpointComparison(issue)),
+      issues.length > 0 && codes.every((code) => code !== null),
       "RESEARCH_PREREGISTRATION_INVALID",
       422,
     );
+    const precedence = [
+      "RESEARCH_DUPLICATE_MODEL_REFERENCE",
+      "RESEARCH_DUPLICATE_TOOL_REFERENCE",
+      "RESEARCH_DUPLICATE_CONTROL_REFERENCE",
+      "RESEARCH_COMPONENT_REFERENCE",
+      "RESEARCH_CONTROL_REFERENCE",
+      "RESEARCH_CONTROL_DISPOSITION",
+      "RESEARCH_ENDPOINT_COMPARISON",
+    ];
     throw new DomainError(
-      codes.find((code) => code !== null) ?? "RESEARCH_ENDPOINT_COMPARISON",
+      precedence.find((code) => codes.includes(code)) ??
+        "RESEARCH_PREREGISTRATION_INVALID",
       422,
     );
   }
