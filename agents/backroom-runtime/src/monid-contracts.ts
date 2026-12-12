@@ -127,10 +127,22 @@ export const monidStageRequirementSchema = v.strictObject({
   semanticAcceptance: shortText(1024),
   allowedEffects: effectClassSet,
   deadlineMs: time,
-  budgetPolicy: v.strictObject({
-    kind: v.picklist(['none', 'bounded']),
-    maxCostMinor: v.optional(moneyMinor),
-  }),
+  // 'none' is a zero budget and carries no bound; 'bounded' is meaningless
+  // without its bound. Refuse both mismatches instead of letting the
+  // executability gate guess what an absent or stray maxCostMinor means.
+  budgetPolicy: v.pipe(
+    v.strictObject({
+      kind: v.picklist(['none', 'bounded']),
+      maxCostMinor: v.optional(moneyMinor),
+    }),
+    v.check(
+      (policy) =>
+        policy.kind === 'none'
+          ? policy.maxCostMinor === undefined
+          : policy.maxCostMinor !== undefined,
+      'INVALID_MONID_BUDGET_POLICY',
+    ),
+  ),
   reviewer: identifier,
   continuationPoint: identifier,
   contribution: monidContributionSchema,
@@ -340,7 +352,8 @@ export type MonidExecutableCheck =
  * Decide whether a route may execute for one room and stage right now.
  * Fails closed: any unknown version, any unqualified/disabled/expired/revoked
  * route, any binding mismatch, any room binding not yet enabled or expired, any effect outside
- * the stage's allowance or the profile's room-level ceiling, a malformed
+ * the stage's allowance or the profile's room-level ceiling, a route price
+ * bound above the stage's budget policy, a malformed
  * clock, or a missing stage requirement means "not executable". A model
  * proposal, catalog entry, role name or room template is never consulted
  * here and can never enable a route: only a qualified route plus an enabled
@@ -410,6 +423,27 @@ export function isRouteExecutableForRoom(
   }
   if (!(nowMs >= Date.parse(route.validFrom) && nowMs <= Date.parse(route.validUntil))) {
     return { executable: false, reason: 'MONID_ROUTE_EXPIRED' };
+  }
+  // Operational readiness includes funding: the route's price bound must fit
+  // the stage's budget policy. 'none' is a zero budget, so only a free route
+  // executes; 'bounded' caps the price at maxCostMinor, inclusive. Amounts
+  // are compared as BigInt so a 16-digit minor amount never loses precision.
+  // A record built without the parser (a 'bounded' policy with no bound, or
+  // an amount moneyMinor would refuse) fails closed instead of throwing or
+  // being read leniently by BigInt.
+  const moneyPattern = /^(0|[1-9][0-9]{0,15})$/;
+  const priceMinor = moneyPattern.test(route.priceBound.maxCostMinor)
+    ? BigInt(route.priceBound.maxCostMinor)
+    : undefined;
+  const budgetMinor =
+    requirement.budgetPolicy.kind === 'none'
+      ? 0n
+      : requirement.budgetPolicy.maxCostMinor !== undefined &&
+          moneyPattern.test(requirement.budgetPolicy.maxCostMinor)
+        ? BigInt(requirement.budgetPolicy.maxCostMinor)
+        : undefined;
+  if (priceMinor === undefined || budgetMinor === undefined || priceMinor > budgetMinor) {
+    return { executable: false, reason: 'MONID_BUDGET_EXCEEDED' };
   }
   return { executable: true };
 }
