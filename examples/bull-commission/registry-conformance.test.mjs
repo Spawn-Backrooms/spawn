@@ -53,7 +53,7 @@ test('a new registered token is not an executable token-family payment', () => {
 });
 
 test('junk or duplicated registered-token entries do not inflate the count', () => {
-  for (const tokens of [[null], ['FIXTURE'], [[]], [{ symbol: 'FIXTURE' }, { symbol: 'FIXTURE' }]]) {
+  for (const tokens of [[null], ['FIXTURE'], [[]], [{}], [{}, { note: 'x' }], [{ symbol: '' }], [{ symbol: '  ' }], [{ symbol: 'FIXTURE' }, { symbol: 'FIXTURE' }]]) {
     const f = fixture(); f.project.tokens = tokens;
     assert.throws(() => checkRegistry(f), /registered token/, JSON.stringify(tokens));
   }
