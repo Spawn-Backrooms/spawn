@@ -24,11 +24,18 @@ Extract the F01 base and F03 update as siblings. From the parent folder run `nod
 - Inspect `/#room/PRESSBOX-74` for separately supported work on two original levels.
 - Compare `/#study/CLIPS-00` with `/#room/CLIPS-00` using **Return to original**.
 
+## Verification
+
+Both scenes in the linked Cloud Blender master reopened in Blender 4.3.2 with all 111 sites. **Registered world** has 118 furnishings across 92 rooms. **Interior studies** includes all 144 furnishings across 110 rooms. Their placement matrices match the browser manifests within 0.000004 per component. Keep the master in the existing delivery folder so its libraries resolve. The private cumulative update includes a portable build script for separate machines.
+
+The 67 F03 assemblies passed same-camera visible and hidden comparisons in Chromium WebGL 2 at fit and 1.5× zoom. Restoring the original framing produced zero differing pixels at the comparison threshold of eight values per channel. The browser loaded 55 sets against original shells and 12 against optional studies. These checks establish visibility at room level. They do not certify every object, texture or access route.
+
 ## Next review
 
 The private workbook tracks 276 unbound records, including 31 evidence holds. A record can describe a detail, a machine or an architectural service. These counts are separate from the earlier 50 high-priority production slots. Start with the fittings and displays that are visible from the inspection camera. Where the earlier Blender collection included a human figure or a source photograph, the new registration retains the physical housing and leaves the insert unprinted. Keep artwork, final finish, interactions and walking clearance as separate reviews.
 
-## Earlier checkpoint
+<details>
+<summary>F02 historical report and 50-item production register</summary>
 
 ### F02
 
@@ -124,3 +131,5 @@ Each row describes the primary item or station. Additional props and repeated in
 | S12 | FALSEWALL-66 | Lidded equipment case | Installed | Generated |
 | S13 | FLIGHTCASE-63 | Inspection lamp | Interior study | Inspection lamp at the case station |
 | S14 | SPLICE-01 | Articulated work lamp | Interior study | Articulated lamp on the drawer rack |
+
+</details>
