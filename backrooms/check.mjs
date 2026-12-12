@@ -174,7 +174,9 @@ function checkConfig(errors, where, kind, config) {
     case "coding":
       if (!exactKeys(errors, where, config, ["kind", "language", "repository_label"])) return;
       nullableText(errors, where + ".language", config.language, 100);
+      checkIdentifierOperators(errors, where + ".language", config.language);
       nullableText(errors, where + ".repository_label", config.repository_label, 200);
+      checkIdentifierOperators(errors, where + ".repository_label", config.repository_label);
       break;
     case "research":
       if (!exactKeys(errors, where, config, ["kind", "questions", "citation_policy"])) return;
@@ -300,6 +302,11 @@ export function checkTemplate(template, where, status) {
     for (let i = 0; i < template.output_sections.length; i++) {
       const section = template.output_sections[i];
       text(errors, `${where}.output_sections[${i}]`, section, 200);
+      // Headings identify deliverable sections, so an invisible operator
+      // would let "Summary\u2061" render as the existing "Summary" heading
+      // while the duplicate check below keeps them distinct, like the
+      // room-name and shot-id guards.
+      checkIdentifierOperators(errors, `${where}.output_sections[${i}]`, section);
       if (typeof section !== "string") continue;
       const sectionKey = section.trim().normalize("NFC");
       check(errors, `${where}.output_sections[${i}]`, !seenSections.has(sectionKey), "must not repeat a section heading");
@@ -445,6 +452,9 @@ async function main() {
     if (exactKeys(errors, `${catalogueWhere}.source`, catalogue.source,
       ["path", "commit", "sha256"])) {
       text(errors, `${catalogueWhere}.source.path`, catalogue.source.path, 512);
+      // The pin is an identifier like catalogue_id: an invisible operator
+      // would make it render as a different path than the one validated.
+      checkIdentifierOperators(errors, `${catalogueWhere}.source.path`, catalogue.source.path);
       // The pin names a file in the source repository. An absolute path, a
       // ".." escape, a backslash spelling or a URL does not identify that
       // file, so the catalogue would claim a provenance nobody can check.

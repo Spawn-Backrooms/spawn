@@ -1238,3 +1238,25 @@ test("visible mathematical prose can retain its invisible operators", () => {
   room.description = "Compare f\u2061(x), a\u2062b, x\u2063y and 2\u2064½.";
   assert.deepEqual(checkTemplate(room, "test", "proposed"), []);
 });
+
+test("invisible mathematical operators are rejected in section headings, coding labels and the source pin", () => {
+  // Headings identify deliverable sections: "Summary\u2061" renders as the
+  // existing "Summary" heading while the duplicate check keeps them
+  // distinct. The coding labels and the catalogue source pin are
+  // identifiers like the room name, shot_id and catalogue_id, which
+  // already reject these operators; prose keeps them (see above).
+  const room = researchTemplate(["Only one question?"]);
+  room.output_sections = ["Summary", "Summary\u2061"];
+  assert.deepEqual(checkTemplate(room, "test", "proposed"),
+    ["test.output_sections[1]: must not contain invisible mathematical operators"]);
+  const coding = wordBreakCodingTemplate();
+  coding.config.language = "Type\u2062Script";
+  coding.config.repository_label = "spawn\u2063core";
+  assert.deepEqual(checkTemplate(coding, "test", "proposed"), [
+    "test.config.language: must not contain invisible mathematical operators",
+    "test.config.repository_label: must not contain invisible mathematical operators",
+  ]);
+  const result = runChecker((catalogue) => { catalogue.source.path = "src\u2064/api/demo.ts"; });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /source\.path: must not contain invisible mathematical operators/);
+});
