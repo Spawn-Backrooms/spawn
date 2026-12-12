@@ -18,7 +18,7 @@ function fixture(run, overrides = {}) {
       catch (e) { db.exec("ROLLBACK"); throw e; }
     }, { spacingMs: 10, leaseMs: 50, retryMs: 20, maxPending: 300, maxPendingPerRoom: 100, ...overrides });
   }
-  try { run(open); } finally { connections.forEach(db => db.close()); rmSync(dir, { recursive: true, force: true }); }
+  try { run(open, dir); } finally { connections.forEach(db => db.close()); rmSync(dir, { recursive: true, force: true }); }
 }
 
 test("100 rooms contend with a busy room, all receive a turn before a second busy-room read", () => fixture(open => {
@@ -217,3 +217,21 @@ test("a callback that admits the room-reserved original releases the room reserv
   assert.deepEqual([next.queued, next.roomFull, next.deferred], [2, 1, 1]);
   assert.deepEqual([serve(queue, 100), serve(queue, 110)], ["b1", "a1"]);
 }, { maxPending: 4, maxPendingPerRoom: 1 }));
+test("a corrupt gate next_at is rejected", () => fixture((open, dir) => {
+  const queue = open();
+  queue.wake("a", "r", 0);
+  const db = new DatabaseSync(join(dir, "queue.db"));
+  db.exec("UPDATE bull_obs_gate SET next_at='corrupt' WHERE id=1");
+  db.close();
+  assert.throws(() => queue.claim(0), /Corrupt Bull observation gate/);
+  assert.throws(() => queue.nextWakeAt(), /Corrupt Bull observation gate/);
+}));
+test("a corrupt gate sequence is rejected", () => fixture((open, dir) => {
+  const queue = open();
+  queue.wake("a", "r", 0);
+  const db = new DatabaseSync(join(dir, "queue.db"));
+  db.exec("UPDATE bull_obs_gate SET sequence='corrupt' WHERE id=1");
+  db.close();
+  assert.throws(() => queue.claim(0), /Corrupt Bull observation gate/);
+  assert.throws(() => queue.nextWakeAt(), /Corrupt Bull observation gate/);
+}));
