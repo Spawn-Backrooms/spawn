@@ -249,6 +249,38 @@
     },
     {
       "match": "file",
+      "path": "examples/observatory/FURNISHINGS.md",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Furnishing checkpoints, scope limits and private studio verification instructions."
+    },
+    {
+      "match": "file",
+      "path": "examples/observatory/FURNISHING-COVERAGE.csv",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Room-level progress counts, viewing modes and registered inspection routes."
+    },
+    {
+      "match": "file",
+      "path": "examples/observatory/FURNISHING-EQUIPMENT.csv",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Equipment placement and existing geometry outcomes for the F04 review."
+    },
+    {
+      "match": "file",
+      "path": "examples/observatory/FURNISHING-OPEN.csv",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "Room-specific supporting details and unresolved source evidence for furnishing review."
+    },
+    {
+      "match": "file",
       "path": "examples/observatory/JOURNEY.md",
       "current_class": "private-managed-export",
       "owner_role": "Observatory package maintainers",

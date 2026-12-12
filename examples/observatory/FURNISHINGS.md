@@ -30,6 +30,17 @@ Open the [local studio](http://127.0.0.1:3000/) and try [DRUMHOUR](http://127.0.
 
 The SHA-256 digest of `SPAWN-F04-Equipment.zip` is `e0ff1c44ac51727ac9115e616c583cf55d7b96f32f173aedbb475c539c405919`. The package checks 376 viewer files across the three folders and 61 documents. For a local Blender rebuild, follow the private package’s `START-HERE.txt`.
 
+## Verification in Blender and Chromium
+
+The linked master reopened in Blender 4.3.2 with all 113 libraries resolved. Both scenes preserve 111 sites. The counts below include earlier equipment.
+
+| Scene | Furnished rooms | Placements | New assemblies |
+| --- | ---: | ---: | ---: |
+| Registered world | 92 | 160 | 42 |
+| Interior studies, including registered rooms | 110 | 187 | 43 |
+
+The private comparison gallery contains 43 before-and-after pairs. Each WebGL 2 capture uses the same 1.5× camera for both frames and hides only the new assembly for the earlier view. Forty-two rooms show a change from the default angle. In KINLOOM-27 the panel is hidden there, so the gallery shows the entrance from 38° to the side. SPLICE-01 uses its optional study. The comparisons confirm that each new assembly is visible from the recorded angle. Check individual details and finish against the approved portraits separately.
+
 <details>
 <summary>F03 historical checkpoint and earlier reports</summary>
 
