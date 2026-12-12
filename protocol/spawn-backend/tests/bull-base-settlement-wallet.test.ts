@@ -138,6 +138,11 @@ describe("durable direct Base Bull settlement", () => {
     const signOnly = vi.fn(mandate.signOnly);
     await expect(journal.sign(id, {...mandate, signOnly})).rejects.toThrow("BULL_SETTLEMENT_WALLET_REQUEST_CORRUPT");
     expect(signOnly).not.toHaveBeenCalled();
+    const { request_id: _requestId, ...settlementBody } = req;
+    const extraBody = { ...settlementBody, signed_bytes: "0xdeadbeef" };
+    sql.exec("UPDATE bull_settlement_wallet_requests SET body=? WHERE order_id=?",
+      JSON.stringify({ ...extraBody, request_id: hash(extraBody) }), id);
+    expect(() => journal.read(id)).toThrow("BULL_SETTLEMENT_WALLET_REQUEST_CORRUPT");
   });
   it("mounts a current exact buyer refund grant without supplying submission authority", async () => {
     await fund();
