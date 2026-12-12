@@ -61,14 +61,47 @@ test('verifyOpenVmReceipt rejects non-Uint8Array, detached ArrayBuffer, and revo
     () => verifyOpenVmReceipt({ original, expectedJournal: valid }, revoked, inertVerifier),
     /invalid receipt/,
   );
+
+  const rab = new ArrayBuffer(8, { maxByteLength: 16 });
+  const oobResized = new Uint8Array(rab, 0, 4);
+  rab.resize(2);
+  assert.throws(
+    () => verifyOpenVmReceipt({ original, expectedJournal: oobResized }, valid, inertVerifier),
+    /invalid expectedJournal/,
+  );
+  assert.throws(
+    () => verifyOpenVmReceipt({ original, expectedJournal: valid }, oobResized, inertVerifier),
+    /invalid receipt/,
+  );
 });
 
-test('verifyOpenVmReceipt accepts plain and cross-realm Uint8Array inputs before pinned verifier check', () => {
+test('verifyOpenVmReceipt accepts plain, cross-realm, and valid empty Uint8Array inputs before pinned verifier check', () => {
   const original = { envelope_sha256: 'sha256:00', stage: 'stage-01', rule: 'spawn.check.count-lf.v1' };
   const crossRealmJournal = vm.runInNewContext('new Uint8Array([0xde, 0xad, 0xbe, 0xef])');
   const crossRealmReceipt = vm.runInNewContext('new Uint8Array([0x01, 0x02, 0x03])');
   assert.throws(
     () => verifyOpenVmReceipt({ original, expectedJournal: crossRealmJournal }, crossRealmReceipt, inertVerifier),
     /unapproved local verifier/,
+  );
+
+  for (const validEmpty of [new Uint8Array(0), new Uint8Array(new ArrayBuffer(0, { maxByteLength: 16 }))]) {
+    assert.throws(
+      () => verifyOpenVmReceipt({ original, expectedJournal: validEmpty }, validEmpty, inertVerifier),
+      /unapproved local verifier/,
+    );
+  }
+});
+
+test('verifyOpenVmReceipt refuses an oversized journal or receipt before the pinned verifier check', () => {
+  const original = { envelope_sha256: 'sha256:00', stage: 'stage-01', rule: 'spawn.check.count-lf.v1' };
+  const valid = new Uint8Array([1, 2, 3, 4]);
+  const oversized = new Uint8Array(8 * 1024 * 1024 + 1);
+  assert.throws(
+    () => verifyOpenVmReceipt({ original, expectedJournal: oversized }, valid, inertVerifier),
+    /invalid expectedJournal/,
+  );
+  assert.throws(
+    () => verifyOpenVmReceipt({ original, expectedJournal: valid }, oversized, inertVerifier),
+    /invalid receipt/,
   );
 });

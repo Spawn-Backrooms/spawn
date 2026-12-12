@@ -15,26 +15,26 @@ export async function verifyOpenVmDelivery(delivery, stage, input, artifact, pro
 
 const TypedArrayProto = Object.getPrototypeOf(Uint8Array.prototype);
 const getTypedArrayTag = Object.getOwnPropertyDescriptor(TypedArrayProto, Symbol.toStringTag).get;
-const getTypedArrayBuffer = Object.getOwnPropertyDescriptor(TypedArrayProto, 'buffer').get;
-const getTypedArrayOffset = Object.getOwnPropertyDescriptor(TypedArrayProto, 'byteOffset').get;
-const getTypedArrayLength = Object.getOwnPropertyDescriptor(TypedArrayProto, 'byteLength').get;
-const getArrayBufferDetached = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, 'detached')?.get;
+const getTypedArrayLength = Object.getOwnPropertyDescriptor(TypedArrayProto, 'length').get;
+const typedArraySet = TypedArrayProto.set;
+
+// Same 8 MiB ceiling the file entry point (boundedFile) and the RISC Zero
+// receipt path enforce; without it this byte entry point copies an unbounded
+// receipt and hex-encodes an unbounded journal into the verifier argv.
+const MAX_BYTES = 8 * 1024 * 1024;
 
 function snapshotBytes(value, label) {
-  let tag, buffer, byteOffset, byteLength;
+  let out;
   try {
-    tag = getTypedArrayTag.call(value);
-    if (tag !== 'Uint8Array') throw TypeError('not Uint8Array');
-    buffer = getTypedArrayBuffer.call(value);
-    if (getArrayBufferDetached && Object.prototype.toString.call(buffer) === '[object ArrayBuffer]' && getArrayBufferDetached.call(buffer)) {
-      throw TypeError('detached buffer');
-    }
-    byteOffset = getTypedArrayOffset.call(value);
-    byteLength = getTypedArrayLength.call(value);
-    return Buffer.from(Uint8Array.prototype.slice.call(new Uint8Array(buffer, byteOffset, byteLength)));
+    if (getTypedArrayTag.call(value) !== 'Uint8Array') throw TypeError('not Uint8Array');
+    const length = getTypedArrayLength.call(value);
+    if (length > MAX_BYTES) throw RangeError('too large');
+    out = Buffer.allocUnsafe(length);
+    typedArraySet.call(out, value);
   } catch {
     throw Error(`invalid ${label}: expected non-detached Uint8Array`);
   }
+  return out;
 }
 
 export function verifyOpenVmReceipt({ original, expectedJournal }, receipt, localVerifier) {

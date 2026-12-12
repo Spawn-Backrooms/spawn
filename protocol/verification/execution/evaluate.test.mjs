@@ -5,10 +5,12 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
+import { canonicalJson, parseEnvelope } from '../../spawn-backend/src/core/research-exchange.mjs';
 import { evaluateFiles, receiptProfile, replayDeliveryBytes } from './evaluate.mjs';
 import { RULE, PROFILE, prepare, verifyRiscZeroReceipt } from './handoff.mjs';
 import { RULE as DELTA_RULE, STAGE } from './delta/verify.mjs';
-import { DELTA_OPENVM_PROFILE, DELTA_RISC_ZERO_PROFILE, OPENVM_PROFILE } from './verify.mjs';
+import { DELTA_OPENVM_PROFILE, DELTA_RISC_ZERO_PROFILE, OPENVM_PROFILE, verifyDeliveryBytes } from './verify.mjs';
 
 const file = name => fileURLToPath(new URL(name, import.meta.url));
 const count = [file('fixtures/delivery.json'), 'stage-01', file('fixtures/input.txt'), file('fixtures/count.le32')];
@@ -98,6 +100,30 @@ test('handoff prepare and verifyRiscZeroReceipt validate and snapshot Uint8Array
     await assert.rejects(prepare(countWork.delivery, countWork.stage, detachedJournal, countWork.artifact), /wrong fixture size/);
     await assert.rejects(prepare(countWork.delivery, countWork.stage, countWork.input, detachedReceipt), /wrong fixture size/);
     await assert.rejects(prepare(countWork.delivery, countWork.stage, revoked, countWork.artifact), /wrong fixture size/);
+
+    // Out-of-bounds fixed-length Uint8Array backed by a still-attached shrunk resizable ArrayBuffer
+    const rab = new ArrayBuffer(8, { maxByteLength: 16 });
+    const oobResized = new Uint8Array(rab, 0, 4);
+    rab.resize(2);
+    assert.equal(rab.detached, false);
+
+    await assert.rejects(prepare(countWork.delivery, countWork.stage, oobResized, countWork.artifact), /wrong fixture size/);
+    await assert.rejects(replayDeliveryBytes(RULE, { ...countWork, input: oobResized }), /invalid execution input/);
+    await assert.rejects(
+      verifyDeliveryBytes(PROFILE, { ...countWork, input: oobResized, receipt: valid, localVerifier: inertVerifier }),
+      /invalid execution input/,
+    );
+
+    // Valid empty-input controls (both fixed and resizable ArrayBuffer backing) remain accepted
+    for (const validEmpty of [new Uint8Array(0), new Uint8Array(new ArrayBuffer(0, { maxByteLength: 16 }))]) {
+      const emptyPrepared = await prepare(countWork.delivery, countWork.stage, validEmpty, countWork.artifact);
+      assert.ok(Buffer.isBuffer(emptyPrepared.expectedJournal) && emptyPrepared.expectedJournal.length > 0);
+      await assert.rejects(replayDeliveryBytes(RULE, { ...countWork, input: validEmpty }), /disagrees/);
+      await assert.rejects(
+        verifyDeliveryBytes(PROFILE, { ...countWork, input: validEmpty, receipt: valid, localVerifier: inertVerifier }),
+        /unapproved local verifier/,
+      );
+    }
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }
@@ -111,3 +137,46 @@ test('prepare accepts attached input buffers with application metadata', async (
   const expected = await prepare(work.delivery, work.stage, work.input, work.artifact);
   assert.deepEqual(prepared, expected);
 });
+
+// #1212 kept stored v1 envelopes readable after fresh Git-source admission refused these
+// paths. A retained candidate citing such evidence is still the receiver's original work.
+function priorWriterDelivery(delivery, paths) {
+  const sha = text => 'sha256:' + createHash('sha256').update(text).digest('hex');
+  const prior = structuredClone(delivery);
+  prior.payload.candidate.supporting_evidence = [{ candidate_sha256: sha('dependency'), source: {
+    kind: 'git', repo_ref: 'repo', base: '1'.repeat(40), commit: '2'.repeat(40), tree: '3'.repeat(40),
+    files: paths.map((path, index) => ({ path, sha256: sha('retained ' + index), size_bytes: 10 })) } }];
+  prior.payload_sha256 = sha(canonicalJson(prior.payload));
+  return { prior, envelope_sha256: sha(canonicalJson(prior)) };
+}
+
+for (const [label, paths] of [['reserved name', ['CON.txt']], ['nonportable character', ['notes/a?b.txt']],
+  ['case-distinct originals', ['Notes.txt', 'notes.txt']]]) {
+  test(`replay and receipt preparation accept a retained candidate with prior-writer evidence: ${label}`, async () => {
+    const countWork = selected(count);
+    const { prior, envelope_sha256 } = priorWriterDelivery(countWork.delivery, paths);
+    assert.throws(() => parseEnvelope(prior), /RESEARCH_INVALID/);
+    const replay = await replayDeliveryBytes(RULE, { ...countWork, delivery: prior });
+    assert.equal(replay.verdict, 'direct_replay_matched');
+    assert.equal(replay.envelope_sha256, envelope_sha256);
+    const prepared = await prepare(prior, countWork.stage, countWork.input, countWork.artifact);
+    assert.deepEqual(prepared.original, { envelope_sha256, stage: countWork.stage, rule: RULE });
+    await assert.rejects(verifyDeliveryBytes(PROFILE, { ...countWork, delivery: prior, receipt: Buffer.of(1),
+      localVerifier: file('fixtures/missing-verifier') }), /ENOENT/);
+    const dir = mkdtempSync(join(tmpdir(), 'retained-delivery-'));
+    try {
+      writeFileSync(join(dir, 'delivery.json'), canonicalJson(prior) + '\n');
+      const fromFile = await evaluateFiles(RULE, join(dir, 'delivery.json'), ...count.slice(1));
+      assert.deepEqual(fromFile, replay);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+
+    const deltaWork = selected(delta('pass'));
+    const deltaPrior = priorWriterDelivery(deltaWork.delivery, paths);
+    const decision = await replayDeliveryBytes(DELTA_RULE, { ...deltaWork, delivery: deltaPrior.prior });
+    assert.equal(decision.verdict, 'direct_replay_matched');
+    assert.equal(decision.check_outcome, 'pass');
+    assert.equal(decision.envelope_sha256, deltaPrior.envelope_sha256);
+  });
+}

@@ -7,7 +7,13 @@ export function onlyFields(value:object,fields:readonly string[],code:string):vo
 export function lamports(value:unknown):bigint {requireCondition(typeof value==='string'&&/^(0|[1-9][0-9]*)$/.test(value)&&value.length<=80,'INVALID_LAMPORT_AMOUNT');return BigInt(value);}
 export function amount(value:bigint):Lamports{return String(value) as Lamports;}
 export function publicKey(value:string):string {requireCondition(typeof value==='string','INVALID_PUBLIC_KEY');let key:PublicKey;try{key=new PublicKey(value);}catch{throw new LaunchError('INVALID_PUBLIC_KEY');}requireCondition(key.toBase58()===value&&!key.equals(PublicKey.default),'INVALID_PUBLIC_KEY');return value;}
-export function frozen<T>(value:T):T {if(value!==null&&typeof value==='object'){for(const item of Object.values(value))frozen(item);Object.freeze(value);}return value;}
+// Visit each object once, like isDeeplyFrozen below: structuredClone
+// preserves cycles and shared references, so a cyclic value reaching a
+// frozen verdict (for example a cyclic proposal agent_id, which evaluates
+// to a blocked identity mismatch) must not recurse until the stack
+// overflows, and a doubling shared-object DAG must not be re-walked per
+// reference.
+export function frozen<T>(value:T,seen=new Set<object>()):T {if(value!==null&&typeof value==='object'&&!seen.has(value)){seen.add(value);for(const item of Object.values(value))frozen(item,seen);Object.freeze(value);}return value;}
 function isDeeplyFrozen(value:unknown,seen=new Set<object>()):boolean{
  try{
   if(value===null||typeof value!=='object')return true;
@@ -62,20 +68,26 @@ export function validateRecipients(recipients:readonly FeeRecipient[],expectedTo
  for(const recipient of recipients){onlyFields(recipient,['address','share_bps'],'UNKNOWN_RECIPIENT_FIELD');publicKey(recipient.address);requireCondition(!seen.has(recipient.address),'DUPLICATE_RECIPIENT');seen.add(recipient.address);requireCondition(Number.isSafeInteger(recipient.share_bps)&&recipient.share_bps>0&&recipient.share_bps<=10000,'INVALID_RECIPIENT_SHARE');sum+=recipient.share_bps;}
  if(expectedTotal!==undefined)requireCondition(sum===expectedTotal,'INCOMPLETE_RECIPIENT_ALLOCATION');
 }
+export function snapshotOwnEnumerableObject<T>(value:T,code:string,cloneCode=code):T{
+ requireCondition(value!==null&&typeof value==='object'&&!Array.isArray(value),code);
+ let proto:unknown;
+ let ownKeys:(string|symbol)[];
+ try{proto=Object.getPrototypeOf(value);ownKeys=Reflect.ownKeys(value);}catch{throw new LaunchError(code);}
+ requireCondition(proto===Object.prototype||proto===null,code);
+ const materialized:Record<string,unknown>={};
+ for(const key of ownKeys){
+  requireCondition(typeof key==='string',code);
+  let desc:PropertyDescriptor|undefined;
+  try{desc=Object.getOwnPropertyDescriptor(value,key);}catch{throw new LaunchError(code);}
+  requireCondition(desc!==undefined&&desc.enumerable===true&&'value' in desc,code);
+  Object.defineProperty(materialized,key,{value:desc.value,enumerable:true,writable:true,configurable:true});
+ }
+ return cloneStructured(materialized,cloneCode) as T;
+}
 /** Internal compatibility reader: retain structural checks without imposing a new write invariant on stored policies. */
 export function normalizeEconomyPolicy(input:EconomyPolicyInput,{zeroWidth='refuse'}:{zeroWidth?:'refuse'|'visible'|'stored'}={}):Readonly<EconomyPolicy>{
  requireCondition(input!==null&&typeof input==='object'&&!Array.isArray(input),'UNKNOWN_POLICY_FIELD');
- let proto:unknown;
- let ownKeys:(string|symbol)[];
- try{proto=Object.getPrototypeOf(input);ownKeys=Reflect.ownKeys(input);}catch{throw new LaunchError('INVALID_ECONOMY_POLICY');}
- requireCondition(proto===Object.prototype||proto===null,'INVALID_ECONOMY_POLICY');
- for(const key of ownKeys){
-  requireCondition(typeof key==='string','INVALID_ECONOMY_POLICY');
-  let desc:PropertyDescriptor|undefined;
-  try{desc=Object.getOwnPropertyDescriptor(input,key);}catch{throw new LaunchError('INVALID_ECONOMY_POLICY');}
-  requireCondition(desc!==undefined&&desc.enumerable===true,'INVALID_ECONOMY_POLICY');
- }
- const raw=cloneStructured(input,'INVALID_ECONOMY_POLICY');
+ const raw=snapshotOwnEnumerableObject(input,'INVALID_ECONOMY_POLICY');
  onlyFields(raw,['economy_id','owner_id','version','fee_basis','basis_confirmed','approval_status','platform_recipient','other_recipients','allowed_actions','max_proposal_lamports','max_reserved_lamports','revoked','platform_share_bps','execution_mode'],'UNKNOWN_POLICY_FIELD');
  const supplied=raw as EconomyPolicy;requireCondition(supplied.platform_share_bps===undefined||supplied.platform_share_bps===2000,'INVALID_PLATFORM_SHARE');requireCondition(supplied.execution_mode===undefined||supplied.execution_mode==='human_review_only','INVALID_EXECUTION_MODE');
  validateText(raw.economy_id,160,'INVALID_ECONOMY_ID',{zeroWidth});validateText(raw.owner_id,160,'INVALID_OWNER_ID',{zeroWidth});requireCondition(Number.isSafeInteger(raw.version)&&raw.version>0,'INVALID_POLICY_VERSION');
@@ -109,15 +121,16 @@ export function policyBlockReason(binding:EconomyBinding,policy:EconomyPolicy):s
 /** Stored audit entries come from recordEconomyProposal. Evaluating re-reads that stored list, so a
  * corrupted or forged entry must fail closed with a typed error instead of crashing with a raw
  * TypeError or silently undercounting the reserved budget. Recording appends to the same list, so it
- * runs the same check before it searches the list or copies it forward. Only eligible_human_review entries reach
- * the reserved sum, so only their proposal is checked field by field; a blocked entry is never
- * counted and stays readable even when a writer before #165 stored it without validation. When
+ * runs the same check before it searches the list or copies it forward, and economyTreasuryReport
+ * runs it before counting the list, so a duplicated or forged entry cannot inflate its counts. Only eligible_human_review entries reach
+ * the reserved sum, so only their proposal is checked field by field; a blocked entry never
+ * reaches that sum and stays readable even when a writer before #165 stored it without validation. When
  * evaluating, the caller also passes the normalized binding and policy: an eligible entry that
  * reaches this policy's reserved sum (same economy and policy version) must be one this policy
  * could have produced — an action outside allowed_actions, or a request above
  * max_proposal_lamports, is forged. Entries from another economy or policy version belong to a
  * different policy and are not judged against this one. */
-function requireStoredAuditEntry(item:unknown,context?:{binding:EconomyBinding;policy:EconomyPolicy}):void{
+export function requireStoredAuditEntry(item:unknown,context?:{binding:EconomyBinding;policy:EconomyPolicy}):void{
  onlyFields(item as object,['proposal','status','reason','can_sign','can_execute'],'INVALID_PROPOSAL_AUDIT');
  const entry=item as EvaluatedEconomyProposal;
  requireCondition(entry.can_sign===false&&entry.can_execute===false&&(entry.status==='blocked'||entry.status==='eligible_human_review'),'INVALID_PROPOSAL_AUDIT');
@@ -146,16 +159,21 @@ function requireStoredAuditEntry(item:unknown,context?:{binding:EconomyBinding;p
  // that reaches this policy's reserved sum and breaks either bound is forged
  // too — even when the action itself is real. Entries under another economy
  // or policy version never reach this reserved sum and are left alone.
+ // Identity is part of the same invariant: the writer blocks a proposal
+ // whose agent_id or owner_id differs from the binding
+ // (PROPOSAL_IDENTITY_MISMATCH), so an eligible entry under this economy and
+ // policy version carrying a foreign agent or owner is forged as well.
  if(context&&entry.proposal.economy_id===context.binding.economy_id&&entry.proposal.policy_version===context.policy.version){
   requireCondition(context.policy.allowed_actions.includes(entry.proposal.action),'INVALID_PROPOSAL_AUDIT');
   requireCondition(requested<=lamports(context.policy.max_proposal_lamports),'INVALID_PROPOSAL_AUDIT');
+  requireCondition(entry.proposal.agent_id===context.binding.agent_id&&entry.proposal.owner_id===context.binding.owner_id,'INVALID_PROPOSAL_AUDIT');
  }
 }
 // recordEconomyProposal is idempotent by proposal_id, so a stored ledger can
 // never hold two eligible entries for one proposal. A duplicated eligible
 // entry would count its reservation twice toward the reserved budget and
 // veto legitimate proposals, so it is forged/corrupt like the entries above.
-function requireUniqueEligibleProposalIds(audit:readonly EvaluatedEconomyProposal[]):void{
+export function requireUniqueEligibleProposalIds(audit:readonly EvaluatedEconomyProposal[]):void{
  const seen=new Set<string>();
  for(const item of audit){
   if(item.status!=='eligible_human_review')continue;
