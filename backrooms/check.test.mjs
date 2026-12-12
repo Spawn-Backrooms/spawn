@@ -1286,3 +1286,28 @@ test("invisible mathematical operators are rejected in section headings, coding 
   assert.equal(result.status, 1, result.stdout);
   assert.match(result.stderr, /source\.path: must not contain invisible mathematical operators/);
 });
+
+for (const invisible of ["\u00ad", "\u034f", "\u180e"]) {
+  const code = "U+" + invisible.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
+  test(code + " is rejected in section headings, coding labels and the source pin", () => {
+    // The format-character counterpart of the invisible-operator guard
+    // above: "Summary<invisible>" renders as the existing "Summary"
+    // heading while the duplicate check keeps them distinct, and the
+    // coding labels and source pin are identifiers like the room name,
+    // shot_id and catalogue_id, which already reject these characters.
+    const room = researchTemplate(["Only one question?"]);
+    room.output_sections = ["Summary", "Summary" + invisible];
+    assert.deepEqual(checkTemplate(room, "test", "proposed"),
+      ["test.output_sections[1]: must not contain invisible format characters"]);
+    const coding = wordBreakCodingTemplate();
+    coding.config.language = "Type" + invisible + "Script";
+    coding.config.repository_label = "spawn" + invisible + "core";
+    assert.deepEqual(checkTemplate(coding, "test", "proposed"), [
+      "test.config.language: must not contain invisible format characters",
+      "test.config.repository_label: must not contain invisible format characters",
+    ]);
+    const result = runChecker((catalogue) => { catalogue.source.path = "src" + invisible + "/api/demo.ts"; });
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /source\.path: must not contain invisible format characters/);
+  });
+}
