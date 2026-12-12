@@ -476,6 +476,14 @@ export function createClaudeOAuth(config = {}) {
     if (params.get("code_challenge_method") !== "S256") {
       throw fail("invalid_request", "code_challenge_method must be S256");
     }
+    // S256 is BASE64URL(SHA256(verifier)) (RFC 7636): exactly 43 unpadded
+    // base64url characters. A challenge of any other shape can never match
+    // a verifier at the token endpoint, so refuse it here, while the error
+    // can still be redirected to the client, instead of letting the host
+    // mint an authorization code that is dead on arrival.
+    if (!/^[A-Za-z0-9_-]{43}$/.test(params.get("code_challenge"))) {
+      throw fail("invalid_request", "code_challenge must be a base64url SHA-256 digest");
+    }
     const resource = params.get("resource");
     if (resource != null && !isAcceptedResource(resource)) {
       throw fail("invalid_target", "resource is not this MCP server");

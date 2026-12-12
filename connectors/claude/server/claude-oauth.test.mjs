@@ -255,6 +255,29 @@ test("PKCE S256, response_type code and a matching resource are required", async
   assert.equal(legacy.resource, MCP_URL);
 });
 
+test("an S256 code_challenge that is not a base64url SHA-256 digest is refused", async () => {
+  const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: hostedDoc() }) });
+  // S256 is BASE64URL(SHA256(verifier)): exactly 43 unpadded base64url
+  // characters. Anything else can never match a verifier at the token
+  // endpoint, so the authorize request must fail here, while the error can
+  // still be redirected back to the client, instead of minting a dead code.
+  for (const code_challenge of [
+    "abc",
+    "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-c", // 42 characters
+    "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cMM", // 44 characters
+    "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw+cM", // standard base64, not base64url
+    "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw/cM",
+    "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw=cM", // padding is not part of the digest form
+    "a".repeat(1000),
+  ]) {
+    const err = await oauth.validateAuthorizeRequest(authorizeParams({ code_challenge })).catch((e) => e);
+    assert.equal(err.code, "invalid_request", code_challenge);
+    assert.equal(err.redirectable, true, code_challenge);
+  }
+  const ok = await oauth.validateAuthorizeRequest(authorizeParams());
+  assert.equal(ok.codeChallenge, "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+});
+
 test("client_id URLs off claude.ai, or malformed, are refused without fetching", async () => {
   const calls = [];
   const oauth = createClaudeOAuth({ fetch: fakeFetch({}, calls) });
