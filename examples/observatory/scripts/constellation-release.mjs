@@ -152,7 +152,9 @@ async function release() {
   const source = await readFile(path.join(web, 'constellation.html'), 'utf8');
   const tags = source.match(/<html\b[^>]*>/gi) ?? [];
   assert.equal(tags.length, 1, 'Expected one root html element');
-  const rootTag = tags[0].replace(/\sdata-edition\s*=\s*(?:"[^"]*"|'[^']*')/i, '').replace(/>$/, ' data-edition="studio">');
+  const hasDirectory = await exists(path.join(studio,'assets/directory.json'));
+  const rootTag = tags[0].replace(/\sdata-edition\s*=\s*(?:"[^"]*"|'[^']*')/i, '').replace(/>$/,
+    hasDirectory ? ' data-edition="studio" data-directory="snapshot">' : ' data-edition="studio">');
   const markup = source.replace(tags[0], rootTag);
   for (const file of ['constellation.html', 'index.html']) {
     const destination = path.join(studio, file);

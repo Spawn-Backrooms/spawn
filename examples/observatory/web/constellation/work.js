@@ -7,16 +7,21 @@ const section = (title, content) => content ?
   `<div class="section"><h3 class="subhead">${escape(title)}</h3>${content}</div>` : '';
 const numbers = new Intl.NumberFormat('en-US');
 
-function nativeWork(room) {
+function nativeWork(room, directory) {
+  const entry = directory?.id === room.id ? directory : null;
+  const lookup = entry ? section('Public directory · ' + entry.checked,
+    (entry.services.length ? paragraph('Matched ' + entry.services.join(' and ') + '. A new quote would be required.') : '') +
+    (entry.inbox ? paragraph('The conversation directory listed a room inbox.') : '') +
+    paragraph('This dated lookup cannot confirm a current job or availability.')) : '';
   const handoff = room.artifacts?.find(item => item.kind === 'native-handoff');
   const description = handoff?.label || (handoff ? 'The carrier is unresolved in the approved portrait.' : '');
-  return section('Native room', paragraph('The public atlas lists no stage sequence or assigned participants for this native room.')) +
+  return lookup + section('Native room', paragraph('The public atlas lists no stage sequence or assigned participants for this native room.')) +
     section('Documented handoff', paragraph(description));
 }
 
-export function workTab(room, observed) {
+export function workTab(room, observed, directory) {
   const blueprint = room.blueprint;
-  if (!blueprint) return nativeWork(room);
+  if (!blueprint) return nativeWork(room, directory);
 
   const validObservation = observed?.id === room.id ? observed : null;
   const checked = new Set((validObservation?.stages ?? [])
@@ -90,6 +95,11 @@ export function detailsTab(room, placement) {
   const record = placement?.id === room.id && placement.site === room.site ? placement : null;
   const site = section('F01 site', `<p><strong class="role">${escape(room.site)}</strong> · ${escape(room.campus)}</p>` +
     paragraph(room.siteStatus === 'Retained' ? 'Retained original site.' : 'Proposed site in the published formation.'));
+  const bounds = record?.bounds;
+  const span = bounds && bounds.max.map((v,i) => (v - bounds.min[i]) * record.scale);
+  const measurements = span?.every(Number.isFinite) ? section('Shell envelope',
+    paragraph([0,2,1].map(i => span[i].toFixed(2) + ' m').join(' × ')) +
+    paragraph('Original model X, Z and vertical spans at site scale, including external details. Interior clearance is unmeasured.')) : '';
   const registration = record?.registration;
   let position = paragraph(registrations.get(registration?.method));
   const delta = registration?.rawEntranceToLandingMetres;
@@ -107,6 +117,6 @@ export function detailsTab(room, placement) {
   const hash = typeof tripo?.sha256 === 'string' && /^[a-f0-9]{64}$/.test(tripo.sha256) ?
     `<details><summary>Source file SHA-256</summary><p><code>${tripo.sha256.match(/.{8}/g).join('<wbr>')}</code></p></details>` : '';
   const origin = paragraph('Site coordinates come from the F01 formation. File size, triangle count and checksum come from the original delivery register.');
-  return site + section('Entrance registration', position) + artifactsTabSection(room.artifacts) +
+  return site + measurements + section('Entrance registration', position) + artifactsTabSection(room.artifacts) +
     section('Model provenance', source + origin + hash);
 }

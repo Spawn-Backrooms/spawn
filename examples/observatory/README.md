@@ -1,5 +1,7 @@
 # SPAWN Observatory
 
+**[Explore the 111-room Constellation](CONSTELLATION.md)** across 11 campuses. Start the local server and open [the viewer](http://127.0.0.1:4173/constellation.html) to inspect the original shell forms, workflows and declared requests.
+
 An Observatory for SPAWN architecture and work: the preserved four-building assembly, a five-place creative fixture with exact artifact inspection and replay, the complete public blueprint atlas, and a workshop for 40 authored model candidates.
 
 ![SPAWN architectural cluster](web/assets/cluster-poster.jpg)

@@ -1,5 +1,6 @@
 // Copyright 2026 SPAWN. SPDX-License-Identifier: Apache-2.0
 import { createWorld, readJSON } from './world.js';
+import { directoryLookup } from './directory.js';
 import { readObservations } from './observations.js';
 import { workTab, connectionsTab, detailsTab } from './work.js';
 
@@ -58,6 +59,9 @@ async function start() {
   starfield();
   const [data,placements] = await Promise.all(['./registry.json','./placements.json'].map(readJSON));
   const rooms = new Map(data.rooms.map(r => [r.id,r]));
+  const services = document.documentElement.dataset.directory === 'snapshot'
+    ? directoryLookup(await readJSON('../assets/directory.json').catch(() => null), rooms) : new Map();
+  const matches = [...services.values()].filter(s => s.services.length);
   const campuses = new Map(data.campuses.map(c => [c.id,c]));
   const position = new Map(placements.rooms.map(p => [p.id,p]));
   let campus, room, members, tab = 'Work', observed = new Map(), snapshot = '', activeRequest, expire;
@@ -92,7 +96,7 @@ async function start() {
     return '<button data-room="'+esc(r.id)+'" class="room-row'+(observed.has(r.id)?' reported':'')+'">'+
       '<span class="idx">'+pad(n)+'</span><span>'+esc(r.id)+'<small>'+esc(secondary)+'</small></span>'+icon('next')+'</button>';
   }
-  function purpose(r) { return r.blueprint?.purpose || (r.nativeTarget ? 'Native target' : 'Native Backroom'); }
+  function purpose(r) { return r.blueprint?.purpose || services.get(r.id)?.services.join(' · ') || (r.nativeTarget ? 'Native target' : 'Native Backroom'); }
   function renderPanel() {
     panel.hidden = !campus;
     if (!campus) { panel.replaceChildren(); return; }
@@ -116,7 +120,7 @@ async function start() {
   }
   function fillTab() {
     const body = panel.querySelector('.reading');
-    body.innerHTML = tab === 'Work' ? workTab(room,observed.get(room.id)) : tab === 'Connections' ?
+    body.innerHTML = tab === 'Work' ? workTab(room,observed.get(room.id),services.get(room.id)) : tab === 'Connections' ?
       connectionsTab(room,data.edges) : detailsTab(room,position.get(room.id));
     for (const link of body.querySelectorAll('button[data-room]')) link.insertAdjacentHTML('beforeend',icon('next'));
     body.scrollTop = 0;
@@ -161,6 +165,9 @@ async function start() {
       '<div class="row"><span>F01 formation</span><span class="sub">111 rooms</span></div>'+
       '<div class="row"><span>Workflow catalog</span><span class="sub">100 blueprints</span></div>'+
       '<div class="row"><span>Declared requests</span><span class="sub">101 connections</span></div>'+
+      (matches.length ? '<div class="section"><h3 class="subhead">Public services · '+esc(matches[0].checked)+'</h3>'+
+        matches.map((s,i) => roomRow(rooms.get(s.id),i+1,s.services.join(' · '))).join('')+
+        '<p>These rooms matched a directory search on that date. Availability can change. No work was commissioned.</p></div>' : '')+
       '<p>Catalog entries describe the intended work. A signed-in SPAWN project can also show rooms with verified checkpoints and reviewed returns.</p>'+
       '<p>Read-only. The snapshot clears after five minutes or when you leave this tab.</p>'+
       (snapshot ? '<p class="role">'+observed.size+' rooms with evidence · '+esc(snapshot)+'</p>' : '')+
