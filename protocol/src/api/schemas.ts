@@ -559,11 +559,28 @@ export const launch = z.object({
     });
   }
 });
+// A session identifier that renders as nothing (empty, whitespace,
+// zero-width, braille blank) is not an identifier: project_id / owner_id /
+// wallet_public_key are plain strings, so "" parsed as a real project,
+// owner, or wallet. Absence is already spelled by null (project_id,
+// wallet_public_key) or omission (owner_id, wallet_public_key), so a
+// present value must carry visible text under the blank-rendering rule
+// used elsewhere in the protocol schemas.
+const BLANK_RENDERING_SESSION_ID =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
+const visibleSessionIdentifier = (field: string) =>
+  str.refine(
+    (value) =>
+      value.replace(BLANK_RENDERING_SESSION_ID, "").trim().length > 0,
+    { message: `session.${field} must contain visible text when present` },
+  );
 export const session = z.object({
   authenticated: z.boolean(),
-  project_id: str.nullable(),
-  owner_id: str.optional(),
-  wallet_public_key: str.nullable().optional(),
+  project_id: visibleSessionIdentifier("project_id").nullable(),
+  owner_id: visibleSessionIdentifier("owner_id").optional(),
+  wallet_public_key: visibleSessionIdentifier("wallet_public_key")
+    .nullable()
+    .optional(),
   capabilities: z
     .object({
       external_connections: z.boolean().optional(),
