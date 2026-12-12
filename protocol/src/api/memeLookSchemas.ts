@@ -78,10 +78,17 @@ const memeLookCatalogueObject = z
 // sit in one catalogue as three looks.
 const lookNameKey = (name: string): string =>
   name
-    .trim()
     .normalize("NFC")
     .toLowerCase()
-    .replace(/[\p{Default_Ignorable_Code_Point}\u2800]/gu, "")
+    // Control characters render as nothing (or as a replacement glyph)
+    // inside a label, so they are stripped like the invisible format
+    // characters; the trim at the end (after stripping and collapsing)
+    // folds boundary padding such as "Deep fried \u200b" and
+    // "\u200b Deep fried" onto "deep fried".
+    .replace(
+      /[\p{Default_Ignorable_Code_Point}\u2800\u0000-\u001f\u007f-\u009f]/gu,
+      "",
+    )
     .replaceAll("ß", "ss")
     .replaceAll("ς", "σ")
     .replaceAll("ſ", "s")
@@ -93,7 +100,8 @@ const lookNameKey = (name: string): string =>
     .replaceAll("ﬅ", "st")
     .replaceAll("ﬆ", "st")
     .normalize("NFC")
-    .replace(/\s+/gu, " ");
+    .replace(/\s+/gu, " ")
+    .trim();
 
 // Creation refuses duplicate display names; the retained read variant
 // below keeps only the id/default checks, so a stored room whose looks
