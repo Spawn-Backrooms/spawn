@@ -343,3 +343,100 @@ describe("characterMediaSchemas validation guards", () => {
     expect(characterJob.safeParse({ ...validJob, artifact_ids: ["art_1", "art_1"] }).success).toBe(false);
   });
 });
+
+describe("unavailable reason must contain visible text", () => {
+  const blanks = [
+    "\u2800",
+    "\u115F\u1160",
+    "\u3164",
+    "\uFFA0",
+    "\u200B",
+    "\u200D",
+    " \u2800 ",
+  ];
+
+  it("rejects blank-rendering-only reasons in characterCapabilities", () => {
+        const validSha = "a".repeat(64);
+    const baseCapabilities = {
+      version: "character-room-capabilities-v1" as const,
+      available: true,
+      reason: null,
+      reference_transport: "private_inline_images" as const,
+      live_avatar_available: false as const,
+      recipes: [],
+      model_recommendations: {
+                image: { recommended_model_id: "openai/gpt-image-2.5-sunburst", alternative_model_ids: [] },
+      },
+      references: [
+        {
+          artifact_id: "art_1",
+          title: "Headshot",
+          pin: {
+            artifact_id: "art_1",
+            owner_id: "owner_1",
+            project_id: "proj_1",
+            sha256: validSha,
+            mime_type: "image/png" as const,
+          },
+        },
+      ],
+    };
+    expect(characterCapabilities.safeParse(baseCapabilities).success).toBe(true);
+    for (const blank of blanks) {
+      expect(
+        characterCapabilities.safeParse({
+          ...baseCapabilities,
+          available: false,
+          reason: blank,
+        }).success,
+      ).toBe(false);
+    }
+    // Visible text still passes; a missing reason is still rejected.
+    expect(
+      characterCapabilities.safeParse({
+        ...baseCapabilities,
+        available: false,
+        reason: "Character generation is disabled for this room",
+      }).success,
+    ).toBe(true);
+    expect(
+      characterCapabilities.safeParse({
+        ...baseCapabilities,
+        available: false,
+        reason: null,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects blank-rendering-only reasons in characterRecipe", () => {
+    const validRecipe = {
+      recipe_id: "recipe_1",
+      request: { kind: "image" as const, model: "openai/gpt-image-2.5-sunburst", aspect_ratio: "1:1", quality: "auto" as const },
+      max_references: 2,
+      reference_types: ["image" as const, "video" as const],
+      max_frame_images: 0,
+      upper_bound_micro_usd: "10000",
+            available: true,
+      reason: null,
+    };
+    expect(characterRecipe.safeParse(validRecipe).success).toBe(true);
+    for (const blank of blanks) {
+      expect(
+        characterRecipe.safeParse({
+          ...validRecipe,
+          available: false,
+          upper_bound_micro_usd: null,
+          reason: blank,
+        }).success,
+      ).toBe(false);
+    }
+    expect(
+      characterRecipe.safeParse({
+        ...validRecipe,
+        available: false,
+        upper_bound_micro_usd: null,
+        reason: "No GPU capacity",
+      }).success,
+    ).toBe(true);
+  });
+});

@@ -451,7 +451,10 @@ export const characterRecipe = z
           "Available recipe must carry an upper bound and no reason",
       });
     }
-    if (!value.available && !value.reason?.trim()) {
+    if (
+      !value.available &&
+      (value.reason === null || !hasVisibleText(value.reason))
+    ) {
       ctx.addIssue({
         code: "custom",
         path: ["reason"],
@@ -575,10 +578,15 @@ export const characterCapabilities = z
     path: ["reason"],
     message: "Available character capabilities must not include a reason",
   })
-  .refine((value) => value.available || !!value.reason?.trim(), {
-    path: ["reason"],
-    message: "Unavailable character capabilities must include a reason",
-  });
+  .refine(
+    (value) =>
+      value.available ||
+      (value.reason !== null && hasVisibleText(value.reason)),
+    {
+      path: ["reason"],
+      message: "Unavailable character capabilities must include a reason",
+    },
+  );
 export const characterWorkflow = z
   .object({
     workflow_id: id,
