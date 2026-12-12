@@ -336,10 +336,31 @@ export const memory = z.object({
 });
 // All public objects are deliberately allowlisted; unknown/private fields are stripped.
 export const publicTask = z.object({
-  task_id: id,
-  title: str,
+  // A published identifier or title that renders as nothing (empty,
+  // whitespace, zero-width, braille blank, control-only) names no task
+  // and no agent; output is not touched.
+  task_id: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "publicTask.task_id must contain visible text" },
+  ),
+  title: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "publicTask.title must contain visible text" },
+  ),
   output: str,
-  agent_id: id,
+  agent_id: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "publicTask.agent_id must contain visible text" },
+  ),
 });
 export const publicAgent = z.object({
   agent_id: id,
@@ -352,8 +373,20 @@ export const publicAgent = z.object({
 });
 export const publicRoom = z
   .object({
-    room_id: id,
-    name: str,
+    room_id: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "publicRoom.room_id must contain visible text" },
+  ),
+    name: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "publicRoom.name must contain visible text" },
+  ),
     description: str,
     agents: z.array(publicAgent),
     tasks: z.array(publicTask),
