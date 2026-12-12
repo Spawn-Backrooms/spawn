@@ -570,6 +570,7 @@ export const researchExperimentRecord = z.object({
       const measuredIds = attempt.measurements.map((item) => item.endpoint_id);
       if (
         measuredIds.length !== endpointIds.length ||
+        new Set(measuredIds).size !== measuredIds.length ||
         measuredIds.some((id) => !endpointIds.includes(id))
       )
         ctx.addIssue({

@@ -135,4 +135,29 @@ describe("researchExperimentRecord attempt ledger", () => {
     expect(researchExperimentRecord.safeParse(record).success).toBe(false);
     expect(refusalCode(record)).toBe(code);
   });
+
+  it("rejects a same-length measurement list duplicating one endpoint", () => {
+    // Two endpoints, two measurements, every id known -- but both name
+    // the first endpoint, so the second is unmeasured. Length plus
+    // known-ids alone would accept this. Schema-only assertion: adding
+    // an endpoint changes the preregistration hash, which the domain
+    // validator refuses before it reaches measurement coverage.
+    const record = fixture();
+    const endpoint = record.preregistration.endpoints[0]!;
+    record.preregistration.endpoints.push({
+      ...endpoint,
+      endpoint_id: "second-endpoint",
+    });
+    record.analyses.push({
+      ...record.analyses[0]!,
+      endpoint_id: "second-endpoint",
+      included_attempt_ids: [...record.analyses[0]!.included_attempt_ids],
+      excluded_attempts: [],
+    });
+    record.attempts[0]!.measurements = [
+      { ...record.attempts[0]!.measurements[0]! },
+      { ...record.attempts[0]!.measurements[0]! },
+    ];
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
 });
