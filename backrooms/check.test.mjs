@@ -914,6 +914,39 @@ test("an explicitly named symlinked proposal is rejected like a scanned one", ()
   }
 });
 
+test("importing check.mjs from an inline caller does not run the catalogue checker", () => {
+  const result = spawnSync(process.execPath, [
+    "--input-type=module",
+    "-e",
+    "import { pathToFileURL } from 'node:url'; const m = await import(pathToFileURL(process.argv[1]).href); console.log(typeof m.parseManifestJson);",
+    join(here, "check.mjs"),
+  ], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, "function\n");
+});
+
+test("the catalogue checker still runs as a direct CLI and behind --import", () => {
+  const direct = spawnSync(process.execPath, [join(here, "check.mjs")], { encoding: "utf8" });
+  assert.equal(direct.status, 0, direct.stderr);
+  assert.match(direct.stdout, /catalogue \(\d+ rooms\)/);
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-import-"));
+  try {
+    writeFileSync(join(dir, "preload.mjs"), "export {};\n");
+    const preloaded = spawnSync(process.execPath, ["--import", "./preload.mjs", join(here, "check.mjs")], {
+      cwd: dir,
+      encoding: "utf8",
+    });
+    assert.equal(preloaded.status, 0, preloaded.stderr);
+    assert.equal(preloaded.stdout, direct.stdout);
+    const script = join(here, "check.mjs");
+    const selfPreloaded = spawnSync(process.execPath, ["--import", script, script], { encoding: "utf8" });
+    assert.equal(selfPreloaded.status, 0, selfPreloaded.stderr);
+    assert.equal(selfPreloaded.stdout, direct.stdout);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("invoking check.mjs through a symlinked directory alias still runs the CLI entrypoint", () => {
   const root = mkdtempSync(join(tmpdir(), "backrooms-check-symlink-"));
   try {
