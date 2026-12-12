@@ -626,6 +626,44 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
     });
     assert.equal(vp8xWithImage.status, 0, vp8xWithImage.stderr);
     rmSync(join(modDir, "preview.webp"));
+    // An animated WebP keeps its frame data inside ANMF, not at the top
+    // level: VP8X (animation flag set) + ANIM + one ANMF frame whose
+    // VP8L subchunk follows the 16-byte frame header. That is a preview.
+    const animatedWebp = Buffer.from([
+      0x52, 0x49, 0x46, 0x46, 70, 0, 0, 0, 0x57, 0x45, 0x42, 0x50,
+      // VP8X: animation flag, 1x1 canvas.
+      0x56, 0x50, 0x38, 0x58, 10, 0, 0, 0, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      // ANIM: background colour + loop count.
+      0x41, 0x4e, 0x49, 0x4d, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      // ANMF: frame header (1x1, 100 ms) + VP8L subchunk.
+      0x41, 0x4e, 0x4d, 0x46, 26, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100, 0, 0, 0,
+      0x56, 0x50, 0x38, 0x4c, 1, 0, 0, 0, 0x2f, 0,
+    ]);
+    writeFileSync(join(modDir, "preview.webp"), animatedWebp);
+    const animated = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
+      encoding: "utf8",
+    });
+    assert.equal(animated.status, 0, animated.stderr);
+    rmSync(join(modDir, "preview.webp"));
+    // An ANMF frame with no image subchunk after its header is not a
+    // preview, even with ANIM present.
+    writeFileSync(
+      join(modDir, "preview.webp"),
+      Buffer.from([
+        0x52, 0x49, 0x46, 0x46, 60, 0, 0, 0, 0x57, 0x45, 0x42, 0x50,
+        0x56, 0x50, 0x38, 0x58, 10, 0, 0, 0, 0x02, 0, 0, 0, 0, 0, 0, 0, 0,
+        0x41, 0x4e, 0x49, 0x4d, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0x41, 0x4e, 0x4d, 0x46, 16, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100, 0, 0, 0,
+      ]),
+    );
+    const framelessAnimated = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
+      encoding: "utf8",
+    });
+    assert.equal(framelessAnimated.status, 1, framelessAnimated.stdout);
+    assert.match(framelessAnimated.stderr, /preview[.]webp: preview image must be a WebP file/);
+    rmSync(join(modDir, "preview.webp"));
     writeFileSync(join(modDir, "preview.png"), Buffer.from(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
       "base64"));
