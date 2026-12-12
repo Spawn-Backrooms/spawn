@@ -28,6 +28,15 @@ const object = v => v !== null && typeof v === 'object' && !Array.isArray(v) &&
   (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 const plainArray = v => Array.isArray(v) && Object.getPrototypeOf(v) === Array.prototype;
 const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
+// Identity and set entries name an owner, room, scope or capability, so a
+// value made only of whitespace or blank-rendering characters (zero-width
+// format characters, Braille blank, Hangul fillers) names nothing: the same
+// blank owner_id before and after would otherwise pass the binding check
+// and qualify a capture whose authority was never identified. Strip those
+// characters from a validation copy only, as mods/check.mjs does for
+// display text, so joiners inside a visible identifier keep working.
+const visibleString = v => string(v) &&
+  v.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0]/gu, '').trim().length > 0;
 const uint = v => Number.isSafeInteger(v) && v >= 0;
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 function requireCondition(ok, reason) { if (!ok) throw new Error(reason); }
@@ -99,7 +108,7 @@ function readStrings(v, reason, limit = Infinity) {
   const items = readDenseArray(v, reason);
   const seen = new Set();
   for (const item of items) {
-    requireCondition(string(item) && !seen.has(item), reason);
+    requireCondition(visibleString(item) && !seen.has(item), reason);
     seen.add(item);
   }
   return items;
@@ -145,7 +154,7 @@ function binding(identity) {
   const fieldValues = {};
   for (const k of fields) {
     const value = readOwnData(identity, k, 'identity_binding_missing');
-    requireCondition(string(value), 'identity_binding_missing');
+    requireCondition(visibleString(value), 'identity_binding_missing');
     fieldValues[k] = value;
   }
   const grantEpoch = readOwnData(identity, 'grant_epoch', 'identity_revision_missing');
@@ -154,7 +163,7 @@ function binding(identity) {
   const roomCreationAllowed = readOwnData(identity, 'room_creation_allowed', 'room_policy_missing');
   const homeRoomId = readOwnData(identity, 'home_room_id', 'room_policy_missing');
   requireCondition(typeof roomCreationAllowed === 'boolean' &&
-    (homeRoomId === null || string(homeRoomId)), 'room_policy_missing');
+    (homeRoomId === null || visibleString(homeRoomId)), 'room_policy_missing');
   const ids = ['scopes', 'room_ids', 'job_ids'];
   const idValues = {};
   for (const k of ids) {
@@ -162,7 +171,7 @@ function binding(identity) {
     idValues[k] = readStrings(value, 'identity_sets_invalid', k === 'scopes' ? 32 : Infinity).sort();
   }
   const clientId = readOwnData(identity, 'client_id', 'client_id_invalid');
-  requireCondition(clientId === undefined || string(clientId), 'client_id_invalid');
+  requireCondition(clientId === undefined || visibleString(clientId), 'client_id_invalid');
   const hostCapabilities = readOwnData(identity, 'host_capabilities', 'host_capabilities_invalid');
   return {
     host_capabilities: hostCapabilities === undefined ? [] : readStrings(hostCapabilities, 'host_capabilities_invalid', 32).sort(),
