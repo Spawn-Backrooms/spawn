@@ -437,6 +437,19 @@ export const room = z
         message: "Room config.kind must match room kind",
       });
     }
+    // A blocked session must say why, like an unavailable capability: a
+    // null or blank-rendering reason reads as "blocked for no reason".
+    if (
+      value.session?.state === "blocked" &&
+      (value.session.reason === null ||
+        !hasVisibleReasonText(value.session.reason))
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["session", "reason"],
+        message: "Blocked session must include a reason",
+      });
+    }
     const checkUnique = <T>(
       items: readonly T[],
       keyOf: (item: T) => string,
@@ -564,6 +577,16 @@ export const workflow = z.object({
   created_at: s,
   updated_at: s,
 }).superRefine((value, ctx) => {
+  if (
+    value.state === "blocked" &&
+    (value.reason === null || !hasVisibleReasonText(value.reason))
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["reason"],
+      message: "Blocked workflow must include a reason",
+    });
+  }
   const contextIds = new Set<string>();
   for (let i = 0; i < value.context_snapshot.length; i++) {
     const contextId = value.context_snapshot[i]!.context_id;
