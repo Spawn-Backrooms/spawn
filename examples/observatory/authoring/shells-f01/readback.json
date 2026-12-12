@@ -2,14 +2,54 @@
   "schema": "public-shell-reopen/1",
   "passed": true,
   "blender": "4.3.2",
-  "assembly_sha256": "79a9d4b5c57542082320b24ff6b13da6416ad93a3031164736be72cf40212182",
-  "placements_sha256": "aa1758a039bf131e0de6da6dae4a98575322792152f71a981e667af48af1b1aa",
+  "assembly_sha256": "dc97099989dc30842cba70fa0c0f34dab0485942e6b1da23948aac222af714a9",
+  "placements_sha256": "b01e4d2542ea693b8e36317210aa2465341f4f0f20b737b39020fcbbaf151f97",
   "registered_sites_verified": 111,
-  "original_sites_retained": 61,
-  "replaced_sites_verified": 50,
+  "original_sites_retained": 50,
+  "replaced_sites_verified": 61,
   "protected_GRAIN_components": 0,
-  "relative_libraries_verified": 160,
+  "relative_libraries_verified": 171,
   "replacements": {
+    "CHAR-67": {
+      "site": "F01-01-05",
+      "sill_error_m": 2.384185791015625e-07,
+      "front_vector_error": 6.224691442908472e-07,
+      "proxy_sha256": "b68dd5964461a13b2c34033c5c9b82a9f51f798f42c0b4affc1de2e3dedec9ad",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71977,
+      "bounds_error_m": 3.859400749206543e-06
+    },
+    "BEATMAP-21": {
+      "site": "F01-02-03",
+      "sill_error_m": 3.814697265625e-06,
+      "front_vector_error": 8.940696716308594e-08,
+      "proxy_sha256": "f42a307ca29a4de0c9d3e51e6767f4763d45e1403eac17c002818ac3c5312078",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71941,
+      "bounds_error_m": 2.384185791015625e-07
+    },
+    "GUTTER-07": {
+      "site": "F01-02-04",
+      "sill_error_m": 3.844384073399806e-06,
+      "front_vector_error": 1.1920928955078125e-07,
+      "proxy_sha256": "95e42df1c7200caf3db2f6845dc5386026822c35f1c93274f777be075afdc5c1",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71994,
+      "bounds_error_m": 3.5315752029418945e-06
+    },
+    "SALON-06": {
+      "site": "F01-02-05",
+      "sill_error_m": 3.814697265625e-06,
+      "front_vector_error": 6.664001874625056e-08,
+      "proxy_sha256": "7082476eab2a01f6ea84156c5596eb9ff9a687f02a8d994e84332ad03f76f9d1",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71961,
+      "bounds_error_m": 2.384185791015625e-06
+    },
     "HALFROLL-11": {
       "site": "F01-02-07",
       "sill_error_m": 2.9802322387695312e-08,
@@ -30,6 +70,16 @@
       "triangles": 71978,
       "bounds_error_m": 9.417533874511719e-06
     },
+    "GHOSTBOX-67": {
+      "site": "F01-02-10",
+      "sill_error_m": 3.844384073399806e-06,
+      "front_vector_error": 1.0745380149674383e-07,
+      "proxy_sha256": "a7e7ff88c43e01625a1243baab2b681e4130af53c38e918451f083806ab7b81e",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71951,
+      "bounds_error_m": 3.5762786865234375e-06
+    },
     "NIB-09": {
       "site": "F01-02-11",
       "sill_error_m": 7.62939453125e-06,
@@ -39,6 +89,36 @@
       "evaluated_meshes": 1,
       "triangles": 71977,
       "bounds_error_m": 7.748603820800781e-06
+    },
+    "LIVERY-83": {
+      "site": "F01-02-12",
+      "sill_error_m": 0.0,
+      "front_vector_error": 6.664001874625056e-08,
+      "proxy_sha256": "eda2344ba7596d4a83641174ce03e93790225c6ab2104db2994d6370b6fdc6c5",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71934,
+      "bounds_error_m": 1.1920928955078125e-07
+    },
+    "TURNAROUND-12": {
+      "site": "F01-02-13",
+      "sill_error_m": 2.384185791015625e-07,
+      "front_vector_error": 8.429369702178807e-08,
+      "proxy_sha256": "deb3efad19bce0cebe8f900e48c2dc2faf2f2ad853b0dd092ebe2cafc025f4f1",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71980,
+      "bounds_error_m": 2.384185791015625e-07
+    },
+    "NEEDLEDROP-18": {
+      "site": "F01-03-01",
+      "sill_error_m": 3.932099938981686e-06,
+      "front_vector_error": 8.429369702178807e-08,
+      "proxy_sha256": "a0fb3bb14ffa5db773a0b635154e79e265fb400f8257aa64718dbc4261ab8400",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71991,
+      "bounds_error_m": 6.198883056640625e-06
     },
     "CROSSING-49": {
       "site": "F01-05-05",
@@ -119,6 +199,36 @@
       "evaluated_meshes": 1,
       "triangles": 71990,
       "bounds_error_m": 3.814697265625e-06
+    },
+    "CHIMERA-00": {
+      "site": "F01-06-04",
+      "sill_error_m": 3.844384073399806e-06,
+      "front_vector_error": 8.940696716308594e-08,
+      "proxy_sha256": "07b713d2df0c5b6c5d82ada5a5a485ec170dc6f3e0eb9c669c1916b8b9f341ac",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71989,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "BLINDSTAIR-42": {
+      "site": "F01-06-05",
+      "sill_error_m": 3.814697265625e-06,
+      "front_vector_error": 1.3328003749250113e-07,
+      "proxy_sha256": "fac30dbe2b076357810bdd0b8124f9b156d4889a1502ffda53c9875b321ab726",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71999,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "WAYBILL-39": {
+      "site": "F01-06-06",
+      "sill_error_m": 1.9073486328125e-06,
+      "front_vector_error": 2.602375924076584e-07,
+      "proxy_sha256": "3d5acefedff74547f5ab7208422faf4ccc5c651cca825dd40dd1dd0bdcb4e4dd",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71901,
+      "bounds_error_m": 1.9073486328125e-06
     },
     "PINCH-52": {
       "site": "F01-07-01",
