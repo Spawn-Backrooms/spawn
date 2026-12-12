@@ -56,6 +56,15 @@ const externalToolPortId = z
   .string()
   .regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/);
 
+const externalToolPortVersionString = z
+  .string()
+  .min(1)
+  .max(128)
+  .refine(
+    (value) => value.trim().length > 0 && value === value.trim(),
+    "Version identifier must not be blank or have surrounding whitespace",
+  );
+
 export const externalToolPort = z
   .object({
     version: z.literal(monidExternalToolPortVersion),
@@ -63,8 +72,15 @@ export const externalToolPort = z
     room_id: externalToolPortId,
     stage_id: externalToolPortId,
     workflow_revision: externalToolPortDigest,
-    requested_version: z.string().min(1).max(128),
-    supported_versions: z.array(z.string().min(1).max(128)).min(1).max(8),
+    requested_version: externalToolPortVersionString,
+    supported_versions: z
+      .array(externalToolPortVersionString)
+      .min(1)
+      .max(8)
+      .refine(
+        (versions) => new Set(versions).size === versions.length,
+        "Duplicate supported_versions entry",
+      ),
     request_digest: externalToolPortDigest,
   })
   .strict();
