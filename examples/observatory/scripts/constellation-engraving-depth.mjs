@@ -54,7 +54,9 @@ export function samplePlaque(bytes, room, front, rectangle) {
   assert.equal(front[1], 0);
   assert([front[0], front[2]].every(v => [-1, 0, 1].includes(v)) && Math.abs(front[0]) + Math.abs(front[2]) === 1);
   const [left, top, right, bottom, kind] = rectangle;
-  assert(left >= 0 && top >= 0 && right > left && bottom > top && right <= PIXELS && bottom <= PIXELS);
+  // TOPLINE's right return continues beyond the original elevation crop.
+  assert(left >= 0 && top >= 0 && right > left && bottom > top && bottom <= PIXELS);
+  assert(right <= PIXELS || (room.id==='TOPLINE-30' && right <= 481));
   assert(['plate', 'lintel'].includes(kind));
   const [doc, payload] = glb(bytes);
   assert.deepEqual(doc.scenes[doc.scene ?? 0].nodes, [0]);

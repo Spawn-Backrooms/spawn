@@ -59,6 +59,19 @@ try {
     console.log(campus.name,visited.size);
   }
   await route('room','GRAIN-02','GRAIN-02');
+  await page.click('#inspect');
+  await page.waitForURL(url => url.hash === '#engraving/GRAIN-02');
+  await page.waitForSelector('#inspect[aria-pressed=true]');
+  await page.click('#tune');
+  await page.click('[data-effect="engraving"]');
+  assert.equal(await page.isChecked('[data-effect="engraving"]'), false);
+  await page.click('#restore');
+  assert.equal(await page.isChecked('[data-effect="engraving"]'), true);
+  await page.click('button[data-step][aria-label="Next Backroom"]');
+  await page.waitForFunction(() => location.hash.startsWith('#engraving/') && location.hash !== '#engraving/GRAIN-02');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => location.hash.startsWith('#room/'));
+  await route('room','GRAIN-02','GRAIN-02');
   await page.click('[data-tab="Connections"]');
   await page.click('.trace[href="#trace/GRAIN-02/SPLICE-01"]');
   const badge = page.locator('#panel [data-beam]');

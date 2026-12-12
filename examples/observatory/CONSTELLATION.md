@@ -4,6 +4,34 @@ Run `npm start` from `examples/observatory` with Node.js 24. Open [the world](ht
 
 Select a campus and a Backroom. **Work** shows the room's intended workflow, participants, inputs and deliverable where the public atlas supplies them. **Connections** follows requests in either direction. For example, GRAIN-02 can send restoration material to SPLICE-01 for shot planning. **Details** includes site identity, exterior spans, entrance registration and authored artifact records. The authored inventory stays separate from lighting and connection previews. Use **Directory** for an unobstructed list, **/** for search, **F** for a new fit and **Esc** to move up one level.
 
+## Engraved room names
+
+Select **Engraving** below a room or open [DRUMHOUR-55](http://127.0.0.1:4173/constellation.html#engraving/DRUMHOUR-55). Orbit to see the cut edges. The previous and next arrows keep the same close framing on each plaque. **Room** or **Esc** returns to the full shell. To compare against the underlying model from the same camera, open Preview settings and toggle **Engraved names**. Zoomed-out world views omit subpixel lettering.
+
+One removable insert carries each exact registry ID, including the space and mixed case in `The Backrooms`. The [facade survey](web/constellation/engraving-survey.json) records 105 existing plates and six usable lintels at CHAR-67, COUNTERFOIL-29, LOTMARK-31, SIEVE-50, KEDAI-35 and BLINDSTAIR-42. Rectangles refer to the full 480-pixel orthographic elevation, with a one-pixel extension to measure TOPLINE-30's oblique right return. The [fitted geometry](web/constellation/engravings.json) uses the original, detail and overview surfaces. Each seat has 533 depth samples on the matching full Tripo mesh. Sampled clearance does not certify contact at every edge.
+
+The approved images guide placement and contrast. The specific typeface, stone grain and depth are design choices. Inter outlines from the bundled [licensed font](web/constellation/fonts/inter-LICENSE.txt) form actual openings with bevels, solid counters and dark floors 4.2–7.5 mm below the face at site scale. Four countersunk corner fasteners and a neutral mineral texture are shared details. The source shell, baked lettering, dimensions, entrance, site transform and independent lights remain intact.
+
+### Blender handoff
+
+Run the following in `examples/observatory` after installing the package dependencies. Use a fresh output directory. The first two commands produce the full F01 layer. The third produces a plate for a single untransformed GLB.
+
+```sh
+node scripts/constellation-engraving-export.mjs "$BUILD/F01-Engraved-Names.glb"
+blender --offline-mode -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/constellation-engraving-blend.py -- "$BUILD/F01-Engraved-Names.glb" "$BUILD/F01-Engraved-Names.blend"
+node scripts/constellation-engraving-export.mjs "$BUILD/DRUMHOUR.glb" --local DRUMHOUR-55
+```
+
+In the registered original-shell F01 scene use **File → Append → F01-Engraved-Names.blend → Collection → F01 | Engraved names**. Keep the collection at the world origin. The file contains 11 campus subcollections and 111 independent meshes with a packed texture. Use the world GLB or the Blender collection once, since importing both duplicates the same layer. Local exports retain the source room origin and need the same parent transform as their shell.
+
+Rebuilding the seats requires the private original delivery and the matching studio assets. With NumPy, SciPy, Pillow, FontTools, Brotli, Shapely 2.1+ and a C++17 compiler available, run the following. The intermediate master depth grids stay outside the public checkout.
+
+```sh
+node scripts/constellation-engraving-depth.mjs "$DELIVERY" "$BUILD/plate-depth.json"
+OPENBLAS_NUM_THREADS=1 python3 scripts/constellation-engravings.py "$STUDIO/assets" "$BUILD/plate-depth.json" --check
+node --test scripts/constellation-engraving.test.mjs
+```
+
 ## Preview glass, lights and signals
 
 Open [VARIANT-89 to CURBSIDE-88](http://127.0.0.1:4173/constellation.html#trace/VARIANT-89/CURBSIDE-88) or choose **Connections → Trace** on any declared request. Select **Error** for the receiver to stop the pulse. **Inactive** darkens the lighting and leaves an idle cable. Return both endpoints to **Active** to resume. The top controls apply to the current room, pair, campus or whole world. A trace follows the direction of the selected request, even when there is a reciprocal request.

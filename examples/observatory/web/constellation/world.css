@@ -59,7 +59,7 @@ h1{margin:7px 0 6px;font-size:clamp(26px,2.35vw,42px);font-weight:520;letter-spa
 #controls{position:absolute;left:50%;transform:translateX(-50%);background:#0b1418ed;border:1px solid #314248;box-shadow:0 8px 22px #0003;display:flex;align-items:center;gap:4px;padding:5px;border-radius:9px}
 #controls span{margin:0 4px}
 #compass{display:flex;gap:10px;flex-direction:row-reverse;align-items:center;color:#93adb1}
-#scale{color:#9daeb3;font-size:10px;letter-spacing:.05em;border-bottom:1px solid #869ca1;text-align:center;padding:0 0 4px;text-transform:none}
+#scale{white-space:nowrap;color:#9daeb3;font-size:10px;letter-spacing:.05em;border-bottom:1px solid #869ca1;text-align:center;padding:0 0 4px;text-transform:none}
 #progress,.float,#message{position:absolute;z-index:4;border:1px solid #32434a;border-radius:8px;box-shadow:0 8px 18px #0003;background:#0a1318f7}
 #progress,#message{left:50%;transform:translateX(-50%);bottom:95px;padding:10px 15px;text-align:center;max-width:90%;width:max-content}
 #message{font-size:13px;bottom:90px}
@@ -235,4 +235,11 @@ summary{cursor:pointer;color:var(--mint)}
 @media(max-height:680px) and (max-width:740px){
   #stage:not([data-scope=world]) #previewCaption{display:none}
   #stage:not([data-scope=world]) #signalBar{top:40px}
+}
+#inspect{font-size:12px;font-weight:500;padding:0 10px;height:32px;gap:6px;border-radius:5px}
+#inspect .ico{width:15px;height:15px}
+#inspect[aria-pressed=true],#inspect:hover{color:var(--mint);background:#11322b}
+@media(max-width:740px){
+  #inspect{padding:0 6px;font-size:11px}
+  #stage[data-scope=room] #browse{font-size:0;padding:0 9px;gap:0}
 }

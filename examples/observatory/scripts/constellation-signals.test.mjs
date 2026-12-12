@@ -23,11 +23,11 @@ test('reset restores the initial room states, preview options and reduced-motion
     assert.deepEqual(new Set(Object.values(initial)), new Set(['active', 'inactive', 'error']));
     assert.ok([...tour].every(id => placements.has(id)));
     preview.set(allIds, 'inactive');
-    Object.assign(preview, { enabled: false, glass: false, lamps: false, cables: false, beams: false,
+    Object.assign(preview, { enabled: false, engraving: false, glass: false, lamps: false, cables: false, beams: false,
       full: true, backbone: true, paused: !reducedMotion, speed: 3 });
     preview.reset();
     assert.deepEqual(snapshot(), initial);
-    for (const key of ['enabled', 'glass', 'lamps', 'cables', 'beams']) assert.equal(preview[key], true, key);
+    for (const key of ['enabled', 'engraving', 'glass', 'lamps', 'cables', 'beams']) assert.equal(preview[key], true, key);
     for (const key of ['full', 'backbone']) assert.equal(preview[key], false, key);
     assert.equal(preview.paused, reducedMotion);
     assert.equal(preview.speed, 1);

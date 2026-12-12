@@ -2,6 +2,8 @@
 // Independent inserts only. All positions in this module are in the original GLB scene frame.
 import * as T from '../vendor/three.module.js';
 
+import { plaqueFrame } from './engraving.js';
+
 const vector = a => new T.Vector3(...a);
 const up = vector([0,1,0]);
 const white = new T.Color(0xffffff);
@@ -79,7 +81,7 @@ function paneMesh(pane,loc,material) {
   return mesh;
 }
 
-export function makeOptics(glass, lights) {
+export function makeOptics(glass, lights, lettering) {
   const material = makeGlass(), bloom = bloomMap();
   const box = new T.BoxGeometry(), plane = new T.PlaneGeometry();
   const casing = new T.MeshStandardMaterial({color:0x253135,metalness:.55,roughness:.45});
@@ -146,16 +148,23 @@ export function makeOptics(glass, lights) {
         bar(glazing,box,glassEdge,loc((x0+x1)*.5,y0+.002,(z0+z1)*.5),right,normal,span,.001,.001);
       }
     }
+    // Some inferred highlights are light spilled onto the old sign. The new plate
+    // covers them. Suppress those lenses while it is fitted, including their glow.
+    const plate=lettering.rooms[id], inverse=plaqueFrame(plate).invert();
+    const covered=[];
     for (const strip of lights.rooms[id] || []) {
       const axis = vector(strip.axis).normalize(), n = vector(strip.normal).normalize();
       if (Math.abs(axis.dot(n)) > .96) continue;
       lamp(vector(strip.center),axis,n,strip.length,Math.min(.008,strip.width*.8),false);
+      const hit=vector(strip.center).applyMatrix4(inverse);
+      if (Math.abs(hit.x)<plate.width/2 && Math.abs(hit.y)<plate.height/2 &&
+          hit.z<=0 && hit.z>-.02) covered.push(lenses.at(-1),halos.at(-1));
     }
     if (!sources.length) {
       const [x,y,z] = site.p.registration.rawEntranceLocal || [0,site.p.bounds.max[1]*.2,0];
       sources.push(vector([x,y,z]).addScaledVector(normal,-.08).addScaledVector(up,.12));
     }
-    const result = {group,glazing,fixtures,lenses,halos,sources};
+    const result = {group,glazing,fixtures,lenses,halos,sources,covered};
     local.set(id,result);
     return result;
   }
@@ -175,6 +184,7 @@ export function makeOptics(glass, lights) {
       item.glazing.visible=preview.glass;
       item.fixtures.visible=lit;
       if (!lit) continue;
+      for (const part of item.covered) part.visible=!preview.engraving;
       for (const lens of item.lenses) lens.material=settings[state].lens;
       for (const halo of item.halos) halo.material=settings[state].halo;
       if (mode==='campus') continue;

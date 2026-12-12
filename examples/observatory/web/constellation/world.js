@@ -5,6 +5,7 @@ import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import { nativeVisibility } from './visibility.js';
 import { makeOptics, shadeLamps } from './optics.js';
+import { makeEngravings, plaqueFrame } from './engraving.js';
 import { makeBeams } from './beams.js';
 import { planConduits } from './routing.js';
 import { Labels } from './labels.js';
@@ -171,10 +172,11 @@ export async function createWorld(data, placements, navigate, notify, preview) {
     const center = members.reduce((v,s) => v.add(s.center), vector()).divideScalar(members.length);
     return { campus, members, box, center, sphere:box.getBoundingSphere(new T.Sphere()) };
   });
-  const [glass, lamps, sockets, paths] = await Promise.all(
-    ['./glass.json','./lights.json','./sockets.json','./paths.json'].map(readJSON));
+  const [glass, lamps, sockets, paths, lettering] = await Promise.all(
+    ['./glass.json','./lights.json','./sockets.json','./paths.json','./engravings.json'].map(readJSON));
   const routes = planConduits(data,placements,sockets);
-  const optics = makeOptics(glass,lamps);
+  const engraving = makeEngravings(lettering);
+  const optics = makeOptics(glass,lamps,lettering);
   const beams = makeBeams(scene,routes,sockets,paths);
   let width, height, campus, focus, pair, mode, visible = all, reported = new Set();
   let structure, requests, scheduled = false, built = false, detailIndex;
@@ -213,8 +215,28 @@ export async function createWorld(data, placements, navigate, notify, preview) {
     fit();
   }
 
-  let initialView = true;
+  let initialView = true, inspectPlate = false;
   function fit() {
+    if (inspectPlate && focus && !pair) {
+      const plate=lettering.rooms[focus.room.id];
+      const local=plaqueFrame(plate);
+      const world=focus.root.matrix.clone().multiply(local);
+      const center=vector().setFromMatrixPosition(world);
+      const direction=vector([.135,.055,1]).transformDirection(world);
+      // Aim at the fitted face, even when the original plaque wraps round a corner.
+      const extent=Math.max(plate.width/camera.aspect,plate.height*1.35);
+      const distance=focus.p.scale*extent*.79/Math.tan(T.MathUtils.degToRad(camera.fov/2));
+      camera.position.copy(center).addScaledVector(direction,distance);
+      camera.near=Math.max(.002,distance/4000);
+      camera.far=1000;
+      camera.updateProjectionMatrix();
+      controls.target.copy(center);
+      controls.minDistance=distance*.08;
+      controls.maxDistance=Math.max(distance*5,focus.p.scale*5);
+      controls.update();
+      schedule();
+      return;
+    }
     let dir = vector([.397848,.207911,.893582]);
     if (campus) dir = vector([.38,.31,.92]).normalize();
     if (focus) {
@@ -242,7 +264,8 @@ export async function createWorld(data, placements, navigate, notify, preview) {
     schedule();
   }
 
-  function show(selectedCampus, selectedRoom, edge=null) {
+  function show(selectedCampus, selectedRoom, edge=null, engravingView=false) {
+    inspectPlate=engravingView;
     pair = edge;
     mode = edge?'pair':selectedRoom?'room':selectedCampus?'campus':'world';
     campus = selectedCampus;
@@ -357,6 +380,10 @@ export async function createWorld(data, placements, navigate, notify, preview) {
     wanted = built && detailIndex && campus ? visible.filter(site => tiers[site.index] >= 2) : [];
     for (const site of all) {
       site.root.visible = tiers[site.index] > 0;
+      if (renderer && site.root.visible) {
+        const readName = mode !== 'world' || rows[site.index*3] > 110;
+        engraving(site,preview.enabled && preview.engraving && readName);
+      }
       const detail = !!site.detail && wanted.includes(site);
       if (site.low) site.low.visible = !detail;
       if (site.detail) site.detail.visible = detail;

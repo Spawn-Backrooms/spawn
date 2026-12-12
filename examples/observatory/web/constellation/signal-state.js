@@ -19,7 +19,7 @@ export function makePreview(rooms, reduceMotion=false) {
     },
     reset() {
       for (const {id} of rooms) values.set(id,faults.has(id)?'error':resting.has(id)?'inactive':'active');
-      Object.assign(this,{enabled:true, glass:true, lamps:true, cables:true, beams:true,
+      Object.assign(this,{enabled:true, engraving:true, glass:true, lamps:true, cables:true, beams:true,
         paused:reduceMotion, full:false, backbone:false, speed:1});
     },
   };

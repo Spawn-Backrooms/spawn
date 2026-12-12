@@ -69,7 +69,7 @@ async function start() {
   const campuses = new Map(data.campuses.map(c => [c.id,c]));
   const position = new Map(placements.rooms.map(p => [p.id,p]));
   let campus, room, members, tab = 'Work', observed = new Map(), snapshot = '', activeRequest, expire;
-  let pair, returnTab;
+  let pair, returnTab, inspecting;
   const preview = makePreview(data.rooms,matchMedia('(prefers-reduced-motion: reduce)').matches);
   const world = await createWorld(data,placements,navigate,notify,preview);
 
@@ -166,7 +166,9 @@ async function start() {
     else route();
   }
   function up() {
-    if (pair) {
+    if (inspecting) {
+      navigate('room',room.id);
+    } else if (pair) {
       returnTab='Connections';
       navigate('room',room.id);
     } else if (room) navigate('campus',room.campusId);
@@ -185,10 +187,12 @@ async function start() {
     let key;
     try { key = decodeURIComponent(id || ''); } catch { key = ''; }
     room = pair ? rooms.get(prior && [pair.from,pair.to].includes(prior.id) ? prior.id : pair.from) :
-      kind === 'room' && rooms.get(key);
+      ['room','engraving'].includes(kind) && rooms.get(key);
+    inspecting=kind==='engraving' && !!room;
+    if (inspecting) preview.enabled=preview.engraving=true;
     campus = room ? campuses.get(room.campusId) : kind === 'campus' && campuses.get(key);
     members = campus ? data.rooms.filter(r => r.campusId === campus.id) : [];
-    if (!campus && ['room','campus'].includes(kind)) notify('Unknown destination. Showing the constellation.');
+    if (!campus && ['room','campus','engraving'].includes(kind)) notify('Unknown destination. Showing the constellation.');
     tab = returnTab || 'Work';
     returnTab = null;
     $('info').hidden = !!campus;
@@ -199,7 +203,13 @@ async function start() {
     document.title = (room?.id || campus?.name || 'Constellation') + ' · SPAWN Observatory';
     renderPanel();
     signalControls();
-    world.show(campus,room,pair);
+    $('names').hidden=!!room && !pair;
+    $('layers').hidden=!!room && !pair;
+    $('inspect').hidden=!room || !!pair;
+    $('inspect').setAttribute('aria-pressed',!!inspecting);
+    $('inspect').title=inspecting?'Return to room':'Inspect engraved name';
+    $('inspect').innerHTML=icon(inspecting?'back':'search')+(inspecting?'Room':'Engraving');
+    world.show(campus,room,pair,inspecting);
   }
   function roomRow(r,n,secondary) {
     return '<button data-room="'+esc(r.id)+'" class="room-row'+(observed.has(r.id)?' reported':'')+'">'+
@@ -221,7 +231,7 @@ async function start() {
     const i = members.indexOf(room);
     const tabs = ['Work','Connections','Details'].map(name => '<button data-tab="'+name+
       '" aria-pressed="'+(name===tab)+'">'+name+'</button>').join('');
-    const step = (delta,label) => '<button class="icon" aria-label="'+label+' Backroom" data-room="'+
+    const step = (delta,label) => '<button class="icon" aria-label="'+label+' Backroom" data-step data-room="'+
       esc(members[(i+members.length+delta)%members.length].id)+'">'+icon(delta===1?'next':'back')+'</button>';
     panel.innerHTML = head+'<div class="tabs">'+tabs+'</div><div class="reading scroller"></div>'+
       '<div class="panel-foot"><span class="sub">'+(i+1)+' of '+members.length+' in campus</span>'+
@@ -274,7 +284,7 @@ async function start() {
       row('Orbit','Drag')+row('Zoom','Wheel or pinch')+row('Pan','Right drag or two fingers')+
       row('Search','/ or ⌘ K')+row('Step back','Esc')+row('Reset view','F')+
       '<p>Select a campus, then a Backroom. Open Connections to follow an authored request. Use Map layers in the world view to see all 101 requests.</p>'+
-      '<p>Original Tripo models, reduced for display. Preview adds reversible glass, lighting and proposed conduits to the original assembly. Choose a state here or at either end of a trace. Only active pairs send pulses. This simulation never starts or changes work.</p>'+
+      '<p>Original Tripo models, reduced for display. Select Engraving below a room to inspect its plaque. Preview adds reversible lettering, glass, lighting and proposed conduits to the original assembly. Choose a state here or at either end of a trace. Only active pairs send pulses. This simulation never starts or changes work.</p>'+
       '<p>'+world.status.edition+' · Three.js r180 · '+world.status.gpu+' · '+world.status.engine+'</p>');
   }
   function sourceDialog(message = '') {
@@ -340,6 +350,7 @@ async function start() {
   $('find').onclick = () => directory(true);
   $('browse').onclick = () => directory(false);
   $('help').onclick = help;
+  $('inspect').onclick=()=>navigate(inspecting?'room':'engraving',room.id);
   $('fit').onclick = world.fit;
   $('plus').onclick = () => world.zoom(.8);
   $('minus').onclick = () => world.zoom(1.25);
@@ -369,7 +380,7 @@ async function start() {
     if (b.hasAttribute('data-dismiss')) { if (modal.open) modal.close(); else up(); }
     if (b.hasAttribute('data-world')) navigate('world');
     if (b.dataset.campus) navigate('campus',b.dataset.campus);
-    if (b.dataset.room) navigate('room',b.dataset.room);
+    if (b.dataset.room) navigate(inspecting && b.hasAttribute('data-step')?'engraving':'room',b.dataset.room);
     if (b.dataset.tab) { tab = b.dataset.tab; fillTab(); }
   });
   document.addEventListener('keydown',e => {

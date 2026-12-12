@@ -44,6 +44,7 @@
       <div id="tuning" class="float" hidden>
         <div class="topline"><h2>Signal preview</h2><button class="icon" id="closeTuning" aria-label="Close preview settings"><i data-icon="close"></i></button></div>
         <p>Test lighting and request paths locally. These controls leave real work untouched.</p>
+        <label><input type="checkbox" data-effect="engraving">Engraved names</label>
         <label><input type="checkbox" data-effect="glass">Reflective glazing</label>
         <label><input type="checkbox" data-effect="lamps">Interior lights</label>
         <label><input type="checkbox" data-effect="cables">Physical connectors</label>
@@ -56,6 +57,7 @@
       <div id="lower">
         <button class="action" id="browse"><i data-icon="list"></i>Directory</button>
         <div id="controls" role="group" aria-label="View options">
+          <button id="inspect" hidden title="Inspect engraved name"></button>
           <button class="icon" id="layers" title="Map layers" aria-label="Map layers" aria-expanded="false"><i data-icon="layers"></i></button>
           <button class="icon" id="names" title="Toggle labels" aria-label="Show labels" aria-pressed="true"><i data-icon="label"></i></button>
           <span></span>
