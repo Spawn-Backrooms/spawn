@@ -1,4 +1,5 @@
 // Copyright 2026 SPAWN. SPDX-License-Identifier: Apache-2.0
+import { makePreview, modeTitle, signalState, states } from './signal-state.js';
 import { createWorld, readJSON } from './world.js';
 import { directoryLookup } from './directory.js';
 import { readObservations } from './observations.js';
@@ -8,6 +9,9 @@ const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2,'0');
 const esc = value => String(value).replace(/[&<>"']/g,c => '&#' + c.charCodeAt(0) + ';');
 const glyph = {
+  pulse:'M2 12h5l3-8 4 16 3-8h5',
+  pause:'M8 5v14M16 5v14',play:'M7 4l12 8-12 8z',
+  tune:'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   search:'M17 17l4 4 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0',
   radio:'M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2.3c-1.2.9-2 1.2-2 2.7M12 17h.01',
@@ -65,7 +69,95 @@ async function start() {
   const campuses = new Map(data.campuses.map(c => [c.id,c]));
   const position = new Map(placements.rooms.map(p => [p.id,p]));
   let campus, room, members, tab = 'Work', observed = new Map(), snapshot = '', activeRequest, expire;
-  const world = await createWorld(data,placements,navigate,notify);
+  let pair, returnTab;
+  const preview = makePreview(data.rooms,matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const world = await createWorld(data,placements,navigate,notify,preview);
+
+  function targetIds() {
+    if (pair) return [pair.from,pair.to];
+    return room ? [room.id] : campus ? members.map(r=>r.id) : [...rooms.keys()];
+  }
+
+  function traceLink(edge) {
+    return '#trace/'+encodeURIComponent(edge.from)+'/'+encodeURIComponent(edge.to);
+  }
+  function signalControls() {
+    const ids=targetIds(), current=preview.state(ids[0]);
+    const same=ids.every(id=>preview.state(id)===current);
+    const scope=pair?'Both rooms':room?room.id:campus?'Campus '+pad(campus.number):'All Backrooms';
+    $('stage').dataset.scope=pair?'pair':room?'room':campus?'campus':'world';
+    $('signalBar').hidden=!preview.enabled;
+    $('signal').setAttribute('aria-pressed',preview.enabled);
+    $('previewCaption').textContent='Preview  /  '+scope;
+    for (const button of document.querySelectorAll('[data-state]')) {
+      button.setAttribute('aria-pressed',same && button.dataset.state===current);
+      button.title='Preview '+scope+' as '+modeTitle[button.dataset.state];
+    }
+    $('motion').innerHTML=icon(preview.paused?'play':'pause');
+    $('motion').title=preview.paused?'Play pulses':'Pause pulses';
+    $('motion').setAttribute('aria-label',$('motion').title);
+    $('motion').disabled=!(preview.beams && preview.cables);
+    $('speed').value=preview.speed;
+    $('rate').value=preview.speed+'×';
+    for (const box of document.querySelectorAll('[data-effect]')) {
+      const key=box.dataset.effect;
+      box.checked=preview[key];
+      box.disabled=(!preview.cables && ['beams','full','backbone'].includes(key)) ||
+        (campus && ['full','backbone'].includes(key)) || (!campus && key==='glass');
+    }
+    for (const dot of document.querySelectorAll('[data-lamp]')) {
+      dot.dataset.status=preview.enabled?preview.state(dot.dataset.lamp):'off';
+      dot.title=preview.enabled?'Preview · '+modeTitle[dot.dataset.status]:'Preview off';
+    }
+    for (const control of panel.querySelectorAll('[data-end]')) {
+      control.setAttribute('aria-pressed',preview.enabled && preview.state(control.dataset.end)===control.dataset.value);
+    }
+    for (const badge of panel.querySelectorAll('[data-beam]')) {
+      const edge=data.edges.find(e=>e.id===badge.dataset.beam);
+      const state=signalState(preview,edge);
+      badge.dataset.status=state;
+      badge.textContent=!preview.enabled?'Preview off':state==='off'?'Connectors off':state==='error'?'Error · transfer blocked':
+        state==='inactive'?'Inactive · no transfer':!preview.beams?'Pulses off':preview.paused?'Active · paused':'Active · sending';
+    }
+  }
+  function refresh() {
+    signalControls();
+    world.refresh();
+  }
+  function tuning(open) {
+    $('tuning').hidden=!open;
+    $('tune').setAttribute('aria-expanded',open);
+  }
+  $('signal').onclick=()=>{
+    preview.enabled=!preview.enabled;
+    refresh();
+  };
+  $('tune').onclick=()=>tuning($('tuning').hidden);
+  $('closeTuning').onclick=()=>{tuning(false);$('tune').focus();};
+  for (const control of document.querySelectorAll('[data-state]')) control.onclick=()=>{
+    preview.set(targetIds(),control.dataset.state);
+    refresh();
+  };
+  for (const box of document.querySelectorAll('[data-effect]')) box.onchange=()=>{
+    preview[box.dataset.effect]=box.checked;
+    refresh();
+  };
+  $('motion').onclick=()=>{preview.paused=!preview.paused; refresh();};
+  $('restore').onclick=()=>{preview.reset(); refresh();tuning(false);};
+  $('speed').oninput=()=>{preview.speed=Number($('speed').value);refresh();};
+
+  function pairPanel() {
+    const endpoint=(id,title)=>'<section class="section"><h3 class="subhead">'+title+'</h3>'+
+      '<button class="item" data-room="'+esc(id)+'">'+esc(id)+icon('next')+'</button>'+
+      '<div class="end-states">'+states.map(s=>'<button data-end="'+esc(id)+'" data-value="'+s+'">'+modeTitle[s]+'</button>').join('')+'</div></section>';
+    return '<div class="panel-head"><div class="topline"><span class="eyebrow">Request preview</span>'+close+
+      '</div><h2>Signal path</h2><div class="sub" data-beam="'+esc(pair.id)+'"></div></div>'+
+      '<div class="reading scroller">'+endpoint(pair.from,'From')+endpoint(pair.to,'To')+
+      '<section class="section"><h3 class="subhead">Declared request</h3><p>'+esc(pair.request)+'</p></section>'+
+      '<p class="sub">This is a proposed physical route. The pulse simulates a transfer when both rooms are active.</p></div>'+
+      '<div class="panel-foot"><button class="action" id="leaveTrace">'+icon('back')+'Connections</button></div>';
+  }
+
 
   function navigate(kind,id) {
     if (modal.open) modal.close();
@@ -73,16 +165,32 @@ async function start() {
     if (location.hash !== target) location.hash = target;
     else route();
   }
-  function up() { if (room) navigate('campus',room.campusId); else if (campus) navigate('world'); }
+  function up() {
+    if (pair) {
+      returnTab='Connections';
+      navigate('room',room.id);
+    } else if (room) navigate('campus',room.campusId);
+    else if (campus) navigate('world');
+  }
   function route() {
     const [kind,id] = location.hash.slice(1).split('/');
+    const prior=room;
+    pair = kind==='trace' && data.edges.find(e=>traceLink(e)===location.hash && world.routes.some(r=>r.id===e.id));
+    if (pair) {
+      preview.enabled=true;
+      preview.cables=true;
+      preview.beams=true;
+    }
+    tuning(false);
     let key;
     try { key = decodeURIComponent(id || ''); } catch { key = ''; }
-    room = kind === 'room' && rooms.get(key);
+    room = pair ? rooms.get(prior && [pair.from,pair.to].includes(prior.id) ? prior.id : pair.from) :
+      kind === 'room' && rooms.get(key);
     campus = room ? campuses.get(room.campusId) : kind === 'campus' && campuses.get(key);
     members = campus ? data.rooms.filter(r => r.campusId === campus.id) : [];
     if (!campus && ['room','campus'].includes(kind)) notify('Unknown destination. Showing the constellation.');
-    tab = 'Work';
+    tab = returnTab || 'Work';
+    returnTab = null;
     $('info').hidden = !!campus;
     $('trail').innerHTML = campus ? '<button data-world>'+icon('arrow')+'Constellation</button>' +
       (room ? icon('next')+'<button data-campus="'+esc(campus.id)+'">'+esc(campus.name)+'</button>' : '') : '';
@@ -90,19 +198,21 @@ async function start() {
     $('layers').setAttribute('aria-expanded','false');
     document.title = (room?.id || campus?.name || 'Constellation') + ' · SPAWN Observatory';
     renderPanel();
-    world.show(campus,room);
+    signalControls();
+    world.show(campus,room,pair);
   }
   function roomRow(r,n,secondary) {
     return '<button data-room="'+esc(r.id)+'" class="room-row'+(observed.has(r.id)?' reported':'')+'">'+
-      '<span class="idx">'+pad(n)+'</span><span>'+esc(r.id)+'<small>'+esc(secondary)+'</small></span>'+icon('next')+'</button>';
+      '<span class="idx">'+pad(n)+'</span><span>'+esc(r.id)+'<small>'+esc(secondary)+'</small></span><b data-lamp="'+esc(r.id)+'"></b>'+icon('next')+'</button>';
   }
   function purpose(r) { return r.blueprint?.purpose || services.get(r.id)?.services.join(' · ') || (r.nativeTarget ? 'Native target' : 'Native Backroom'); }
   function renderPanel() {
     panel.hidden = !campus;
     if (!campus) { panel.replaceChildren(); return; }
+    if (pair) { panel.innerHTML=pairPanel(); signalControls(); return; }
     const head = '<div class="panel-head"><div class="topline"><span class="eyebrow">'+
       (room ? esc(room.site) : 'Campus '+pad(campus.number))+'</span>'+close+'</div><h2>'+
-      esc(room ? room.id : campus.name)+'</h2><div class="sub">'+
+      esc(room ? room.id : campus.name)+(room?'<b data-lamp="'+esc(room.id)+'"></b>':'')+'</h2><div class="sub">'+
       (room ? esc(purpose(room)) : members.length+' Backrooms')+'</div></div>';
     if (!room) {
       panel.innerHTML = head+'<div class="scroller room-list">'+members.map((r,i)=>roomRow(r,i+1,purpose(r))).join('')+'</div>';
@@ -123,7 +233,14 @@ async function start() {
     body.innerHTML = tab === 'Work' ? workTab(room,observed.get(room.id),services.get(room.id)) : tab === 'Connections' ?
       connectionsTab(room,data.edges) : detailsTab(room,position.get(room.id));
     for (const link of body.querySelectorAll('button[data-room]')) link.insertAdjacentHTML('beforeend',icon('next'));
+    if (tab==='Connections') for (const link of body.querySelectorAll('button[data-room]')) {
+      const edge=data.edges.find(e=>e.id===link.dataset.request);
+      if (!edge || !world.routes.some(r=>r.id===edge.id)) continue;
+      link.insertAdjacentHTML('afterend','<a class="trace" href="'+traceLink(edge)+'">'+icon('pulse')+
+        'Trace '+esc(edge.from)+' → '+esc(edge.to)+'</a>');
+    }
     body.scrollTop = 0;
+    signalControls();
     for (const button of panel.querySelectorAll('[data-tab]')) button.setAttribute('aria-pressed',button.dataset.tab===tab);
   }
   function directory(search) {
@@ -157,7 +274,7 @@ async function start() {
       row('Orbit','Drag')+row('Zoom','Wheel or pinch')+row('Pan','Right drag or two fingers')+
       row('Search','/ or ⌘ K')+row('Step back','Esc')+row('Reset view','F')+
       '<p>Select a campus, then a Backroom. Open Connections to follow an authored request. Use Map layers in the world view to see all 101 requests.</p>'+
-      '<p>Original Tripo models, reduced for display. Mint and copper routes come from the F01 assembly. Camera controls only.</p>'+
+      '<p>Original Tripo models, reduced for display. Preview adds reversible glass, lighting and proposed conduits to the original assembly. Choose a state here or at either end of a trace. Only active pairs send pulses. This simulation never starts or changes work.</p>'+
       '<p>'+world.status.edition+' · Three.js r180 · '+world.status.gpu+' · '+world.status.engine+'</p>');
   }
   function sourceDialog(message = '') {
@@ -184,6 +301,7 @@ async function start() {
     $('data').querySelector('span').textContent = snapshot ? 'Project · '+observed.size : 'Catalog';
     world.setObserved(new Set(observed.keys()));
     renderPanel();
+    signalControls();
   }
   function clearSnapshot() {
     clearTimeout(expire);
@@ -242,9 +360,12 @@ async function start() {
     world.setObserved(new Set(observed.keys()));
   };
   document.addEventListener('click',e => {
+    if (!e.target.closest('#tuning,#tune')) tuning(false);
     if (!$('layerPanel').hidden && !e.target.closest('#layerPanel,#layers')) $('layers').click();
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.end) { preview.set([b.dataset.end],b.dataset.value); refresh(); }
+    if (b.id==='leaveTrace') up();
     if (b.hasAttribute('data-dismiss')) { if (modal.open) modal.close(); else up(); }
     if (b.hasAttribute('data-world')) navigate('world');
     if (b.dataset.campus) navigate('campus',b.dataset.campus);
@@ -257,7 +378,7 @@ async function start() {
       e.preventDefault();
       directory(true);
     } else if (e.key === 'Escape') {
-      if (!$('layerPanel').hidden) $('layers').click(); else up();
+      if (!$('tuning').hidden) tuning(false); else if (!$('layerPanel').hidden) $('layers').click(); else up();
     } else if (!e.metaKey && !e.ctrlKey && e.key.toLowerCase() === 'f') world.fit();
   });
   window.addEventListener('hashchange',route);

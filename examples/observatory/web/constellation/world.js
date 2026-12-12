@@ -4,6 +4,9 @@ import { OrbitControls } from '../vendor/OrbitControls.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import { nativeVisibility } from './visibility.js';
+import { makeOptics, shadeLamps } from './optics.js';
+import { makeBeams } from './beams.js';
+import { planConduits } from './routing.js';
 import { Labels } from './labels.js';
 
 const $ = id => document.getElementById(id);
@@ -88,6 +91,7 @@ function frame(subjects, direction, camera, controls, margin) {
 }
 
 function dispose(root) {
+  shadeLamps(root,false,true);
   root.removeFromParent();
   const freed = new Set();
   root.traverse(node => {
@@ -125,7 +129,7 @@ function declaredRequests(edges, sites) {
   return group;
 }
 
-export async function createWorld(data, placements, navigate, notify) {
+export async function createWorld(data, placements, navigate, notify, preview) {
   const viewport = $('viewport'), labels = new Labels($('labels'));
   let [renderer, kernel] = await Promise.all([createRenderer(), nativeVisibility()]);
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(32,1,.01,3000);
@@ -167,9 +171,20 @@ export async function createWorld(data, placements, navigate, notify) {
     const center = members.reduce((v,s) => v.add(s.center), vector()).divideScalar(members.length);
     return { campus, members, box, center, sphere:box.getBoundingSphere(new T.Sphere()) };
   });
-  let width, height, campus, focus, visible = all, reported = new Set();
+  const [glass, lamps, sockets, paths] = await Promise.all(
+    ['./glass.json','./lights.json','./sockets.json','./paths.json'].map(readJSON));
+  const routes = planConduits(data,placements,sockets);
+  const optics = makeOptics(glass,lamps);
+  const beams = makeBeams(scene,routes,sockets,paths);
+  let width, height, campus, focus, pair, mode, visible = all, reported = new Set();
   let structure, requests, scheduled = false, built = false, detailIndex;
   const layerNames = ['structure','ties','flows','links'];
+  function refresh() {
+    if (!mode) return;
+    if (renderer) optics(visible,preview,mode,scene);
+    beams.update(preview,visible,mode,pair,{flows:$('flows').checked,ties:$('ties').checked});
+    schedule();
+  }
   function layers() {
     if (structure) for (const child of structure.children) {
       const layer = child.userData.layer;
@@ -184,7 +199,7 @@ export async function createWorld(data, placements, navigate, notify) {
     }
     if (requests) requests.visible = !campus && $('links').checked;
     for (const name of layerNames) $(name).disabled = !!focus || (!!campus && name !== 'structure');
-    schedule();
+    refresh();
   }
   for (const name of layerNames) $(name).onchange = layers;
 
@@ -211,17 +226,31 @@ export async function createWorld(data, placements, navigate, notify) {
           .transformDirection(focus.root.matrix);
       }
     }
-    frame(visible, dir, camera, controls, focus ? 1.12 : campus ? 1.22 : 1.18);
+    let subjects=visible;
+    if (pair) {
+      const span=visible[1].center.clone().sub(visible[0].center);
+      const lateral=vector([span.z,0,-span.x]).normalize();
+      const forward=vector(visible[0].p.frontDirection).add(vector(visible[1].p.frontDirection));
+      if (lateral.dot(forward)<0) lateral.negate();
+      if (!lateral.lengthSq()) lateral.set(0,0,1);
+      dir=lateral.addScaledVector(forward,.22).add(vector([0,.39,0])).normalize();
+      const path=routes.find(r=>r.id===pair.id);
+      if (path) subjects=visible.concat([{box:new T.Box3().setFromPoints(path.points.map(vector))}]);
+    }
+    frame(subjects, dir, camera, controls, pair ? 1.16 : focus ? 1.12 : campus ? 1.22 : 1.18);
     initialView = true;
     schedule();
   }
 
-  function show(selectedCampus, selectedRoom) {
+  function show(selectedCampus, selectedRoom, edge=null) {
+    pair = edge;
+    mode = edge?'pair':selectedRoom?'room':selectedCampus?'campus':'world';
     campus = selectedCampus;
     focus = selectedRoom ? sites.get(selectedRoom.id) : null;
-    visible = focus ? [focus] : campus ? all.filter(s => s.room.campusId === campus.id) : all;
+    visible = pair ? [sites.get(pair.from),sites.get(pair.to)] : focus ? [focus] : campus ? all.filter(s => s.room.campusId === campus.id) : all;
     for (const site of all) site.active = visible.includes(site);
-    $('names').disabled = $('layers').disabled = !!focus;
+    $('names').disabled = !!focus && !pair;
+    $('layers').disabled = !!focus;
     viewport.style.cursor = '';
     viewport.dataset.quality = 'changing';
     labels.highlight(null);
@@ -259,7 +288,9 @@ export async function createWorld(data, placements, navigate, notify) {
   }
   if (renderer?.isWebGPURenderer) renderer.onDeviceLost = recover;
 
-  function schedule() {
+  let redrawLabels=true;
+  function schedule(dynamic=false) {
+    if (dynamic !== true) redrawLabels=true;
     if (!scheduled) requestAnimationFrame(draw);
     scheduled = true;
   }
@@ -304,7 +335,7 @@ export async function createWorld(data, placements, navigate, notify) {
     }
   }
 
-  function draw() {
+  function draw(now) {
     scheduled = false;
     if (!width) return;
     camera.updateMatrixWorld();
@@ -322,22 +353,28 @@ export async function createWorld(data, placements, navigate, notify) {
       rows.set([radius, +(site.active && frustum.intersectsSphere(site.sphere)), distance],site.index*3);
     }
     const tiers = kernel.evaluate(rows, focus?.index);
+    if (pair) for (const site of visible) if (tiers[site.index]) tiers[site.index]=3;
     wanted = built && detailIndex && campus ? visible.filter(site => tiers[site.index] >= 2) : [];
     for (const site of all) {
       site.root.visible = tiers[site.index] > 0;
       const detail = !!site.detail && wanted.includes(site);
       if (site.low) site.low.visible = !detail;
       if (site.detail) site.detail.visible = detail;
+      const model = detail ? site.detail : site.low;
+      if (studio && model && site.root.visible) {
+        shadeLamps(model,preview.enabled && (!preview.lamps || preview.state(site.room.id)!=='active'));
+      }
     }
     pump();
     if (built) {
-      const pending = focus && wanted.includes(focus) && !focus.detail && !failed.has(focus);
+      const pending = focus && wanted.some(s=>!s.detail && !failed.has(s));
       $('progress').hidden = !!renderer && !pending;
       $('progress').textContent = !renderer ? '3D unavailable · Directory mode' : pending ? 'Loading close view…' : '';
       viewport.dataset.quality = !renderer ? 'labels' : focus?.detail?.visible ? 'detail' : 'overview';
       viewport.dataset.backend = status.gpu;
     }
     key.position.copy(vector([-.55,.9,.65]).applyQuaternion(camera.quaternion));
+    const playing = built && renderer && !document.hidden && beams.tick(now);
     if (renderer) {
       try { renderer.render(scene,camera); }
       catch (error) {
@@ -345,13 +382,16 @@ export async function createWorld(data, placements, navigate, notify) {
         recover();
       }
     }
-    const items = focus ? [] : campus ? visible.map((s,i) => ({
+    if (playing) schedule(true);
+    if (!redrawLabels) return;
+    redrawLabels=false;
+    const items = focus && !pair ? [] : campus ? visible.map((s,i) => ({
       ...project(s), id:s.room.id, number:i+1, name:s.room.id, kind:'room', reported:reported.has(s.room.id),
     })) : clusters.map(s => ({
       ...project(s), id:s.campus.id, number:s.campus.number, name:s.campus.name, count:s.members.length,
       kind:'campus', initialView, reported:s.members.some(m => reported.has(m.room.id)),
     }));
-    labels.draw(items.filter(a => a.z >= -1 && a.z <= 1 && a.x >= 0 && a.y >= 0 && a.x < width && a.y < height),width,height);
+    if (!$('labels').hidden) labels.draw(items.filter(a => a.z >= -1 && a.z <= 1 && a.x >= 0 && a.y >= 0 && a.x < width && a.y < height),width,height);
     const length = controls.getDistance() * 70 / pixels;
     const metres = 10 ** Math.floor(Math.log10(length));
     const scale = (length/metres >= 5 ? 5 : length/metres >= 2 ? 2 : 1) * metres;
@@ -363,7 +403,7 @@ export async function createWorld(data, placements, navigate, notify) {
   const ray = new T.Raycaster();
   let down, hoverFrame;
   function pick(event) {
-    if (focus || !built) return;
+    if ((focus && !pair) || !built) return;
     const rect = viewport.getBoundingClientRect();
     ray.setFromCamera(new T.Vector2((event.clientX-rect.left)*2/width-1, 1-(event.clientY-rect.top)*2/height),camera);
     const objects = [];
@@ -446,5 +486,6 @@ export async function createWorld(data, placements, navigate, notify) {
     console.error(error);
     $('progress').textContent = 'World assets incomplete · Directory available';
   });
-  return { show, fit, zoom, status, setObserved(ids) { reported = ids; schedule(); } };
+  document.addEventListener('visibilitychange',schedule);
+  return { show, fit, zoom, status, refresh, routes, setObserved(ids) { reported = ids; schedule(); } };
 }

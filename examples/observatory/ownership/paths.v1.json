@@ -241,6 +241,14 @@
     },
     {
       "match": "file",
+      "path": "examples/observatory/CONSTELLATION.md",
+      "current_class": "private-managed-export",
+      "owner_role": "Observatory package maintainers",
+      "change_direction": "Public feature branch → reviewed public PR → accepted native overlay or exact pin before re-export",
+      "purpose": "F01 constellation viewer, studio distribution, signal controls and verification guide."
+    },
+    {
+      "match": "file",
       "path": "examples/observatory/JOURNEY.md",
       "current_class": "private-managed-export",
       "owner_role": "Observatory package maintainers",

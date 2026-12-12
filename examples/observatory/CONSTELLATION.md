@@ -2,7 +2,22 @@
 
 Run `npm start` from `examples/observatory` with Node.js 24. Open [the world](http://127.0.0.1:4173/constellation.html), [Film & visual art](http://127.0.0.1:4173/constellation.html#campus/visual) or [GRAIN-02](http://127.0.0.1:4173/constellation.html#room/GRAIN-02). The existing four-building view and archived Blender checkpoints remain available.
 
-Select a campus and a Backroom. **Work** shows the room's intended workflow, participants, inputs and deliverable where the public atlas supplies them. **Connections** follows requests in either direction. For example, GRAIN-02 can send restoration material to SPLICE-01 for shot planning. **Details** includes site identity, exterior spans, entrance registration and authored artifact records. No new equipment is installed. Use **Directory** for an unobstructed list, **/** for search, **F** for a new fit and **Esc** to move up one level.
+Select a campus and a Backroom. **Work** shows the room's intended workflow, participants, inputs and deliverable where the public atlas supplies them. **Connections** follows requests in either direction. For example, GRAIN-02 can send restoration material to SPLICE-01 for shot planning. **Details** includes site identity, exterior spans, entrance registration and authored artifact records. The authored inventory stays separate from lighting and connection previews. Use **Directory** for an unobstructed list, **/** for search, **F** for a new fit and **Esc** to move up one level.
+
+## Preview glass, lights and signals
+
+Open [VARIANT-89 to CURBSIDE-88](http://127.0.0.1:4173/constellation.html#trace/VARIANT-89/CURBSIDE-88) or choose **Connections → Trace** on any declared request. Select **Error** for the receiver to stop the pulse. **Inactive** darkens the lighting and leaves an idle cable. Return both endpoints to **Active** to resume. The top controls apply to the current room, pair, campus or whole world. A trace follows the direction of the selected request, even when there is a reciprocal request.
+
+**Preview** hides or shows the additions in place. The sliders button controls glazing, lights, physical connectors, pulses and speed (0.25× to 2×). **Reset preview** restores the demonstration mix. Motion starts paused when the browser requests reduced motion. The simulation lives in this tab until reload. It sends no jobs, changes no project records and represents no measured throughput or service health.
+
+| Layer | How to inspect it | Coverage and limits |
+| --- | --- | --- |
+| Glazing | Open a room or campus. Orbit and toggle **Reflective glazing**. | [116 panes on 107 shells](web/constellation/glass.json) follow surveyed openings, including curved fronts. Reflections use a studio environment. NIGHTJAR-48, PORTAGE-79, ELSEWHERE-16 and RAVEL-12 have no clear bay to glaze without obscuring solid walls or a doorway. |
+| Lighting | Inspect [GRAIN-02](http://127.0.0.1:4173/constellation.html#room/GRAIN-02) through all three states. | [382 likely fixtures](web/constellation/lights.json) span 108 rooms. They come from base-colour marks and triangle positions. RAVEL-12, BLINDSTAIR-42 and CRISPER-54 lack a reliable painted fixture. The renderer adds window-head strips where applicable and point lights in close views. When dimming, a temporary texture suppresses painted mint highlights. Switch Preview off to restore the original display materials. |
+| Proposed connections | In the world, start with 18 routes. Toggle **Show all world conduits** for the entire network. A campus shows local pairs. | [111 roof contacts](web/constellation/sockets.json) anchor [90 routed conduits](web/constellation/routing.js) for 101 directed requests. Eleven reciprocal pairs share a cable. The Backrooms, CHAR-67 and AL1C3-00 have no declared request. Routes avoid other room envelopes. Structural support, crossings with service hardware and installability remain unverified. |
+| Existing infrastructure | In the world, enable **Pulse existing trunk lines**. Use map layers to control service and work visibility. | [68 original Blender paths](web/constellation/paths.json) retain 30 work paths, 11 service ties and 27 economy paths. The extra animation follows the work and service centerlines only. The direction reflects spline order. The original receivers remain independent of proposed room connections. |
+
+The glass, fixtures, sockets and pulses are viewer additions. The source meshes, doors, materials, scale and placement matrices stay intact. Keep display settings separate from any future telemetry adapter.
 
 ## Source of truth
 
@@ -47,4 +62,15 @@ npm run check
 
 With the private delivery root available, add `--models "$DELIVERY"` to the placement check to recompute extrema directly from the original GLBs. Rebuild support geometry by opening the pinned master with Blender in background mode, running `scripts/constellation-structure.py -- "$BUILD"`, then running `node scripts/constellation-structure.mjs "$BUILD"` after `npm ci`.
 
-With Playwright and Chromium available, run `node scripts/check-constellation-browser.mjs` against the local checkout server. Supply `http://127.0.0.1:3000/` to exercise the private package. Set `CHROMIUM_PATH` if using a system browser and `SOFTWARE_GL=1` for a software-only smoke test. The replay checks all 11 campus lists, all 111 room selections, both endpoints of every request, stage counts and a return visit. Studio mode also requires 111 distinct close-view downloads and no initial detail transfers. It issues no project requests.
+With Playwright and Chromium available, run `node scripts/check-constellation-browser.mjs` against the local checkout server. Supply `http://127.0.0.1:3000/` to exercise the private package. Set `CHROMIUM_PATH` if using a system browser and `SOFTWARE_GL=1` for a software-only smoke test. The replay checks all 11 campus lists, all 111 room selections, both endpoints of every request, stage counts, trace controls, preview reset and a return visit. Studio mode also requires 111 distinct close-view downloads and no initial detail transfers. It issues no project requests.
+
+
+To reproduce the display registers from the private studio assets, use the same detail files and the checked-in facade measurements.
+
+```sh
+OPENBLAS_NUM_THREADS=1 python3 scripts/constellation-glass.py "$STUDIO/assets" --check
+python3 scripts/constellation-lights.py --assets "$STUDIO/assets" --output "$BUILD/lights.json"
+cmp "$BUILD/lights.json" web/constellation/lights.json
+blender --offline-mode -b --factory-startup --disable-autoexec -t 1 --python-exit-code 1 -P scripts/constellation-sockets.py -- --assets "$STUDIO/assets" --check
+blender -b authoring/shells-f01/Observatory-Review.blend --offline-mode --disable-autoexec --python-exit-code 1 -P scripts/constellation-paths.py -- --check
+```

@@ -173,3 +173,66 @@ summary{cursor:pointer;color:var(--mint)}
 #labels .map-label.reported{border-color:#4cffa9}
 #layerPanel label:has(input:disabled){display:none}
 .snapshot{overflow:auto;max-height:36vh;margin-top:14px}
+
+#signal{background:#101a1e;padding:8px 11px;border-radius:6px;border:1px solid #344449;font-weight:520;font-size:12px}
+#signal[aria-pressed=true]{color:var(--mint);background:#0d231e;border-color:#22543f}
+#signal b{border-radius:12px;width:22px;height:13px;background:#445458;padding:3px}
+#signal b:after{content:"";display:block;width:7px;height:7px;border-radius:50%;background:#d5e7eb}
+#signal[aria-pressed=true] b{background:var(--mint)}
+#signal[aria-pressed=true] b:after{background:#093320;margin-left:auto}
+#signalBar{position:absolute;right:var(--pad);top:23px;z-index:2}
+#previewCaption{font:10px var(--mono);letter-spacing:.095em;text-transform:uppercase;color:#adc1c5;text-align:right;margin-bottom:8px}
+.switches,.end-states{display:flex;background:#0a1419eb;align-items:center;border:1px solid #314349;gap:3px;padding:4px;border-radius:8px;box-shadow:0 6px 15px #0002}
+.switches .icon{width:31px;height:31px}
+.switches>span{height:17px;width:1px;background:var(--line);margin:0 3px}
+[data-state],[data-value]{height:31px;gap:7px;border-radius:5px;font-size:12px;font-weight:510;color:#b2c1c5;padding:0 10px}
+[data-state=active],[data-value=active],[data-status=active]{--tint:#4cffa9}
+[data-state=inactive],[data-value=inactive],[data-status=inactive]{--tint:#a1b1b7}
+[data-state=error],[data-value=error],[data-status=error]{--tint:#ff846e}
+[data-state]:hover,[data-state][aria-pressed=true],[data-value][aria-pressed=true],[data-value]:hover{background:color-mix(in srgb,var(--tint) 13%,transparent);color:var(--tint)}
+[data-state] b,[data-lamp]{display:inline-block;background:var(--tint);width:6px;height:6px;border-radius:50%}
+[data-state=inactive] b{background:transparent;border:1px solid var(--tint)}
+[data-lamp]{vertical-align:middle;width:7px;height:7px;margin-left:10px;box-shadow:0 0 10px var(--tint)}
+[data-lamp][data-status=off],[data-lamp]:not([data-status]),dialog [data-lamp]{display:none}
+.room-row [data-lamp]{flex:none;margin-left:auto}
+.room-row [data-lamp]:not([data-status=off])[data-status]+.ico{margin-left:0}
+[data-beam]{color:var(--tint)}
+.end-states{margin-top:12px;width:100%}
+.end-states button{flex:1}
+#tuning{left:auto;right:var(--pad);top:98px;bottom:auto;max-height:calc(100% - 122px);overflow:auto;transform:none;width:min(315px,94%);padding:19px 21px}
+#tuning h2{margin:0}
+#tuning p{margin-bottom:10px}
+#tuning .action{width:100%;margin-top:10px}
+#tuning input[type=range]{accent-color:var(--mint);width:50%}
+#rate{font:12px var(--mono);min-width:38px;color:var(--mint)}
+.trace{display:inline-flex;align-items:center;gap:7px;text-decoration:none;font-size:11px;color:#88efc2;border:1px solid #224e41;background:#0e2420;border-radius:6px;padding:7px 10px;margin:0 0 8px}
+.trace:hover{border-color:var(--mint)}
+.trace .ico{width:15px;height:15px}
+@media(max-width:1130px){
+  #stage:not([data-scope=world]) #signalBar{top:69px}
+  #stage:not([data-scope=world]) #tuning{top:143px;max-height:calc(100% - 156px)}
+}
+@media(max-width:850px){
+  #signal{padding:7px}
+  #signal span{display:none}
+}
+@media(max-width:740px){
+  #signal{gap:5px;padding:4px;border:0}
+  #signal .ico{display:none}
+  #signalBar{right:50%;transform:translateX(50%);top:99px}
+  #stage:not([data-scope=world]) #signalBar{top:51px}
+  #previewCaption{font-size:9px;text-align:center;margin-bottom:5px}
+  .switches{gap:1px;padding:3px}
+  .switches .icon{height:28px;width:29px}
+  [data-state]{height:28px;font-size:11px;gap:5px;padding:0 8px}
+  #tuning,#stage:not([data-scope=world]) #tuning{top:10px;right:50%;transform:translateX(50%);max-height:calc(100% - 20px)}
+  header{gap:10px}
+}
+@media(max-width:376px){
+  .observatory,.divider{display:none}
+  [data-state]{padding:0 6px}
+}
+@media(max-height:680px) and (max-width:740px){
+  #stage:not([data-scope=world]) #previewCaption{display:none}
+  #stage:not([data-scope=world]) #signalBar{top:40px}
+}

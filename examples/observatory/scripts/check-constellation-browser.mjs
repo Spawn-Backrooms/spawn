@@ -13,7 +13,7 @@ const browser = await chromium.launch({
   args:process.env.SOFTWARE_GL ? ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] : [],
 });
 try {
-  const page = await browser.newPage({viewport:{width:960,height:680}});
+  const page = await browser.newPage({reducedMotion:'reduce',viewport:{width:960,height:680}});
   const errors = [], visited = new Set(), loaded = new Set();
   page.on('pageerror',e => errors.push(e.message));
   page.on('response',r => {
@@ -44,19 +44,44 @@ try {
         const stages = document.querySelectorAll('.reading ol li').length;
         click('Connections');
         const links = [...document.querySelectorAll('.reading [data-room]')].map(el => el.dataset.room);
+        const traces = [...document.querySelectorAll('.reading a.trace')].map(el => el.hash);
         click('Details');
-        return { stages, links, site:document.querySelector('.reading strong')?.textContent };
+        return { stages, links, traces, site:document.querySelector('.reading strong')?.textContent };
       });
       assert.equal(actual.stages,room.blueprint?.stages.length || 0,room.id);
       assert.equal(actual.site,room.site);
       const expected = registry.edges.flatMap(e => e.from === room.id ? [e.to] : e.to === room.id ? [e.from] : []);
       assert.deepEqual(actual.links.sort(),expected.sort(),room.id);
+      const traces = registry.edges.filter(e => [e.from,e.to].includes(room.id)).map(e => '#trace/'+e.from+'/'+e.to);
+      assert.deepEqual(actual.traces.sort(),traces.sort(),room.id);
       visited.add(room.id);
     }
     console.log(campus.name,visited.size);
   }
   await route('room','GRAIN-02','GRAIN-02');
   await page.click('[data-tab="Connections"]');
+  await page.click('.trace[href="#trace/GRAIN-02/SPLICE-01"]');
+  const badge = page.locator('#panel [data-beam]');
+  assert.equal(await badge.innerText(),'Active · paused');
+  await page.click('#motion');
+  assert.equal(await badge.innerText(),'Active · sending');
+  await page.click('[data-end="SPLICE-01"][data-value="error"]');
+  assert.equal(await badge.innerText(),'Error · transfer blocked');
+  await page.click('[data-end="GRAIN-02"][data-value="inactive"]');
+  assert.equal(await badge.getAttribute('data-status'),'error');
+  await page.click('[data-end="SPLICE-01"][data-value="active"]');
+  assert.equal(await badge.getAttribute('data-status'),'inactive');
+  await page.click('#tune');
+  await page.click('[data-effect="cables"]');
+  assert.equal(await badge.getAttribute('data-status'),'off');
+  await page.click('#restore');
+  assert.equal(await badge.innerText(),'Active · paused');
+  await page.click('#signal');
+  assert.equal(await badge.innerText(),'Preview off');
+  assert.equal(await page.locator('#signalBar').isVisible(),false);
+  await page.click('#signal');
+  assert.equal(await badge.innerText(),'Active · paused');
+  await page.click('#leaveTrace');
   await page.click('.reading [data-room="SPLICE-01"]');
   await page.waitForSelector('h2:text("SPLICE-01")');
   assert.equal(visited.size,111);

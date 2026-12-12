@@ -14,6 +14,7 @@
     <span class="divider"></span><span class="observatory">Observatory</span>
     <div class="actions">
       <button id="find" title="Search all Backrooms" aria-label="Search all Backrooms"><i data-icon="search"></i><span>Find a Backroom</span><kbd>/</kbd></button>
+      <button id="signal" aria-label="Enable signal preview" aria-pressed="true" title="Toggle preview effects"><i data-icon="pulse"></i><span>Preview</span><b></b></button>
       <button id="data" aria-label="Data sources and authorized work"><i data-icon="radio"></i><span>Catalog</span></button>
       <button id="help" class="icon" title="Controls and credits" aria-label="Controls and credits"><i data-icon="help"></i></button>
     </div>
@@ -29,6 +30,29 @@
         <div id="numbers">11 campuses <b>·</b> 111 Backrooms</div>
       </div>
       <nav aria-label="World navigation" id="trail"></nav>
+      <div id="signalBar">
+        <div id="previewCaption"></div>
+        <div class="switches" role="group" aria-label="Preview state">
+          <button data-state="active"><b></b>Active</button>
+          <button data-state="inactive"><b></b>Inactive</button>
+          <button data-state="error"><b></b>Error</button>
+          <span></span>
+          <button class="icon" id="motion" aria-label="Pause pulses" title="Pause pulses"><i data-icon="pause"></i></button>
+          <button class="icon" id="tune" aria-expanded="false" aria-label="Preview settings" title="Preview settings"><i data-icon="tune"></i></button>
+        </div>
+      </div>
+      <div id="tuning" class="float" hidden>
+        <div class="topline"><h2>Signal preview</h2><button class="icon" id="closeTuning" aria-label="Close preview settings"><i data-icon="close"></i></button></div>
+        <p>Test lighting and request paths locally. These controls leave real work untouched.</p>
+        <label><input type="checkbox" data-effect="glass">Reflective glazing</label>
+        <label><input type="checkbox" data-effect="lamps">Interior lights</label>
+        <label><input type="checkbox" data-effect="cables">Physical connectors</label>
+        <label><input type="checkbox" data-effect="beams">Data pulses</label>
+        <label><input type="checkbox" data-effect="full">Show all world conduits</label>
+        <label><input type="checkbox" data-effect="backbone">Pulse existing trunk lines</label>
+        <div class="row"><label for="speed">Speed</label><input type="range" min="0.25" max="2" step=".25" id="speed" value="1"><output id="rate" for="speed">1×</output></div>
+        <button id="restore" class="action">Reset preview</button>
+      </div>
       <div id="lower">
         <button class="action" id="browse"><i data-icon="list"></i>Directory</button>
         <div id="controls" role="group" aria-label="View options">

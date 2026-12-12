@@ -11,7 +11,7 @@ function overlaps(a, b, gap = 4) {
 function reservedSpace(container, width, height) {
   const outer = container.getBoundingClientRect();
   const boxes = [];
-  for (const id of ["info", "trail", "lower"]) {
+  for (const id of ["info", "trail", "lower", "signalBar"]) {
     const el = container.ownerDocument.getElementById(id);
     if (!el || el.hidden || !el.getClientRects().length) continue;
     const r = el.getBoundingClientRect();

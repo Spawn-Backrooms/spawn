@@ -51,7 +51,7 @@ export function workTab(room, observed, directory) {
 function requests(title, edges, endpoint) {
   const entries = edges.map(edge => {
     const id = escape(edge[endpoint]);
-    return `<button type="button" class="item" data-room="${id}"><span><strong class="role">${id}</strong><br><span class="sub">${escape(edge.request)}</span></span></button>`;
+    return `<button type="button" class="item" data-room="${id}" data-request="${escape(edge.id)}"><span><strong class="role">${id}</strong><br><span class="sub">${escape(edge.request)}</span></span></button>`;
   }).join('');
   return section(title, entries);
 }
