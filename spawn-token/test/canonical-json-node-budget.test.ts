@@ -19,6 +19,23 @@ describe("canonicalJson shared-object expansion", () => {
     expect((caught as LaunchError).code).toBe("NON_CANONICAL_VALUE");
   });
 
+  it("refuses a repeated long string whose expansion exceeds the character budget", () => {
+    // Node count alone does not bound the output: 1,000 references to one
+    // 2,000-character string visit only ~1,001 nodes but expand to a
+    // ~2 MB canonical string before any hash comparison can refuse it.
+    const shared = "x".repeat(2_000);
+    let caught: unknown;
+    try {
+      canonicalJson(Array.from({ length: 1_000 }, () => shared));
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(LaunchError);
+    expect((caught as LaunchError).code).toBe("NON_CANONICAL_VALUE");
+    // A long string within the budget still canonicalizes.
+    expect(canonicalJson({ note: shared })).toContain(shared);
+  });
+
   it("still canonicalizes ordinary shared references and flat lists", () => {
     const shared = { x: 1 };
     expect(canonicalJson({ a: shared, b: shared })).toBe(
