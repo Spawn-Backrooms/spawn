@@ -94,3 +94,25 @@ test('projection rejects duplicate room, stage and native-target ids and unknown
     assert.match(result.stderr, pattern);
   }
 });
+
+test('projection keeps native targets from a one-shot iterable', t => {
+  const home = mkdtempSync(join(tmpdir(), 'bull-atlas-oneshot-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const importer = join(home, 'importer.mjs');
+  const room = {
+    id: 'room-1', residents: [{ id: 'resident-1', kind: 'agent' }],
+    brief: 'brief', output: 'output', acceptance: 'acceptance',
+    workflow: [{ id: 'stage-1', roleId: 'resident-1' }],
+    exchanges: [{ target: 'target-1', description: 'hi' }],
+  };
+  writeFileSync(importer,
+    `const { projectBullCatalogue } = await import(${JSON.stringify(new URL('./atlas-coverage.mjs', import.meta.url).href)});\n` +
+    `function* targets() { yield ['target-1', 'room-1']; yield ['target-2', 'room-1']; }\n` +
+    `process.stdout.write(JSON.stringify(projectBullCatalogue([${JSON.stringify(room)}], targets()).native_targets));\n`);
+  const result = run(importer);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), [
+    { id: 'target-1', room_id: 'room-1' },
+    { id: 'target-2', room_id: 'room-1' },
+  ]);
+});

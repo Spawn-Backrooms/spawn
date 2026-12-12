@@ -39,8 +39,12 @@ export function projectBullCatalogue(rooms, nativeTargets) {
     if (roomIds.has(room.id)) throw new Error(`Duplicate room ${room.id}`);
     roomIds.add(room.id);
   }
+  // Materialize once: a one-shot iterable (e.g. a generator) must feed both
+  // validation and projection, or validation would exhaust it and the
+  // projection would silently emit an empty native_targets list.
+  const targets = [...nativeTargets];
   const targetIds = new Set();
-  for (const [id] of nativeTargets) {
+  for (const [id] of targets) {
     if (targetIds.has(id) || roomIds.has(id))
       throw new Error(`Duplicate native target ${id}`);
     targetIds.add(id);
@@ -89,7 +93,7 @@ export function projectBullCatalogue(rooms, nativeTargets) {
         };
       })
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
-    native_targets: [...nativeTargets]
+    native_targets: targets
       .map(([id, room_id]) => ({ id, room_id }))
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
   };
