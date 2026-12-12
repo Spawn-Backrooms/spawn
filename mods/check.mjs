@@ -248,28 +248,52 @@ async function main() {
             }
           }
           // A lone VP8X canvas header carries no image data: walk the
-        // subchunks after it (RIFF chunks pad to even sizes) and require
-        // a VP8/VP8L image chunk with in-bounds, non-zero data.
-        if (
-          preview.name === "preview.webp" &&
-          header.length >= 20 &&
-          header.toString("ascii", 12, 16) === "VP8X"
-        ) {
-          const vp8xLength = header.readUInt32LE(16);
-          let offset = 20 + vp8xLength + (vp8xLength % 2);
-          while (offset + 8 <= size) {
-            const chunk = Buffer.alloc(8);
-            const chunkRead = await handle.read(chunk, 0, 8, offset);
-            if (chunkRead.bytesRead < 8) break;
-            const chunkLength = chunk.readUInt32LE(4);
-            if (offset + 8 + chunkLength > size) break;
-            if (chunkLength > 0 && ["VP8 ", "VP8L"].includes(chunk.toString("ascii", 0, 4))) {
-              hasWebpImageChunk = true;
-              break;
+          // subchunks after it (RIFF chunks pad to even sizes) and require
+          // a VP8/VP8L image chunk with in-bounds, non-zero data. In an
+          // animated WebP the image chunk is not at the top level: it sits
+          // inside an ANMF frame chunk, after the 16-byte frame header
+          // (and an optional ALPH subchunk), so descend into ANMF too.
+          if (
+            preview.name === "preview.webp" &&
+            header.length >= 20 &&
+            header.toString("ascii", 12, 16) === "VP8X"
+          ) {
+            const vp8xLength = header.readUInt32LE(16);
+            let offset = 20 + vp8xLength + (vp8xLength % 2);
+            while (offset + 8 <= size) {
+              const chunk = Buffer.alloc(8);
+              const chunkRead = await handle.read(chunk, 0, 8, offset);
+              if (chunkRead.bytesRead < 8) break;
+              const chunkLength = chunk.readUInt32LE(4);
+              if (offset + 8 + chunkLength > size) break;
+              const chunkType = chunk.toString("ascii", 0, 4);
+              if (chunkLength > 0 && ["VP8 ", "VP8L"].includes(chunkType)) {
+                hasWebpImageChunk = true;
+                break;
+              }
+              if (chunkType === "ANMF" && chunkLength >= 16) {
+                const frameEnd = offset + 8 + chunkLength;
+                let subOffset = offset + 8 + 16;
+                while (subOffset + 8 <= frameEnd) {
+                  const subChunk = Buffer.alloc(8);
+                  const subRead = await handle.read(subChunk, 0, 8, subOffset);
+                  if (subRead.bytesRead < 8) break;
+                  const subLength = subChunk.readUInt32LE(4);
+                  if (subOffset + 8 + subLength > frameEnd) break;
+                  if (
+                    subLength > 0 &&
+                    ["VP8 ", "VP8L"].includes(subChunk.toString("ascii", 0, 4))
+                  ) {
+                    hasWebpImageChunk = true;
+                    break;
+                  }
+                  subOffset += 8 + subLength + (subLength % 2);
+                }
+                if (hasWebpImageChunk) break;
+              }
+              offset += 8 + chunkLength + (chunkLength % 2);
             }
-            offset += 8 + chunkLength + (chunkLength % 2);
           }
-        }
         } finally { await handle.close(); }
       } catch (error) {
         errors.push(`${relative(here, join(dir, preview.name))}: cannot read preview image (${error.message})`);
