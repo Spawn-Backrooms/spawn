@@ -279,20 +279,31 @@ export const creatorReview = z
   })
   .strict()
   .superRefine((value, ctx) => {
-    const generationIds = new Set(
+    const generationNodes = new Map(
       value.definition.nodes
         .filter((node) => node.kind === "generate_video")
-        .map((node) => node.node_id),
+        .map((node) => [node.node_id, node] as const),
     );
     let sum = 0n;
     let allAmountsValid = AMOUNT_PATTERN.test(value.total_micro_usd);
     for (let i = 0; i < value.generations.length; i++) {
       const generation = value.generations[i];
-      if (!generationIds.has(generation.node_id))
+      const node = generationNodes.get(generation.node_id);
+      if (!node)
         ctx.addIssue({
           code: "custom",
           path: ["generations", i, "node_id"],
           message: "Generation references unknown generate_video node",
+        });
+      // A definition node that names its role is quoted for that role; a
+      // review generation naming another role would price and run a
+      // different role than the definition the reviewer approved. A null
+      // definition role is assigned by the planner, as before.
+      else if (node.role_id !== null && generation.role_id !== node.role_id)
+        ctx.addIssue({
+          code: "custom",
+          path: ["generations", i, "role_id"],
+          message: "Generation role_id must match the definition node role_id",
         });
       if (generation.request.kind !== "video")
         ctx.addIssue({
@@ -306,7 +317,7 @@ export const creatorReview = z
         allAmountsValid = false;
       }
     }
-    if (value.generations.length !== generationIds.size)
+    if (value.generations.length !== generationNodes.size)
       ctx.addIssue({
         code: "custom",
         path: ["generations"],
