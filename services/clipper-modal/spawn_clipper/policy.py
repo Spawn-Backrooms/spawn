@@ -496,10 +496,19 @@ def windows_from_transcript(
     start = None
     last_end = None
     texts: list[str] = []
+    # Transcript segments can overlap (a segment may start before the
+    # previous one ends), so a segment can straddle a flush boundary:
+    # its start lies inside the clip just suggested while its speech
+    # runs past it. Track how far suggested clips already cover so the
+    # next window starts there instead of re-suggesting covered speech
+    # in an overlapping clip.
+    covered_until = 0
     def append_usable(window_start: int, speech_end: int) -> None:
+        nonlocal covered_until
         clip = _window(window_start, speech_end, texts, duration_ms)
         if clip["out_ms"] - clip["in_ms"] >= 1000:
             clips.append(clip)
+            covered_until = clip["out_ms"]
 
     for segment in _split_long_segments(segments, duration_ms):
         # A transcript can carry a null/string entry among valid segments.
@@ -516,14 +525,18 @@ def windows_from_transcript(
         text = str(segment.get("text") or "").strip()
         if seg_end <= seg_start or seg_start < 0 or seg_end > duration_ms or not text:
             continue
+        if seg_end <= covered_until:
+            # The segment's speech lies entirely inside a clip already
+            # suggested; suggesting it again would only duplicate it.
+            continue
         if start is None:
-            start = seg_start
+            start = max(seg_start, covered_until)
         if seg_end - start > 45_000 and last_end is not None:
             # End at the last speech, not at the next segment's start:
             # the gap between bursts is silence, not a moment worth clipping.
             append_usable(start, last_end)
             texts = []
-            start = seg_start
+            start = max(seg_start, covered_until)
             last_end = None
             if len(clips) >= max_clips:
                 break
