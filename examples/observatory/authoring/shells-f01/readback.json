@@ -2,13 +2,13 @@
   "schema": "public-shell-reopen/1",
   "passed": true,
   "blender": "4.3.2",
-  "assembly_sha256": "7386d6168e3a1fccf8c25d091c59630e00c8c224f44104810f76085aabf4d930",
-  "placements_sha256": "46012b450396d34a7ae0407b9e9b303a26e4f6ae2b92244fd94c4708a62338b6",
+  "assembly_sha256": "98ec9dd28215565748a312699ec9def55a263affa6300ef6f6565721795b8242",
+  "placements_sha256": "aa8e317f266d2a74829bb70c4d8fe6189b69b6f55fc1ee3a621535b24f3bb59e",
   "registered_sites_verified": 111,
-  "original_sites_retained": 2,
-  "replaced_sites_verified": 109,
+  "original_sites_retained": 0,
+  "replaced_sites_verified": 111,
   "protected_GRAIN_components": 16,
-  "relative_libraries_verified": 219,
+  "relative_libraries_verified": 221,
   "replacements": {
     "CATGPT-00": {
       "site": "F01-01-01",
@@ -1103,8 +1103,8 @@
     "FIELDNOTE-26": {
       "site": "F01-04-03",
       "sill_error_m": 7.64428116888113e-06,
-      "front_vector_error": 1.4901161193847656e-07,
-      "proxy_sha256": "3709e156569835f0e194dc598292e7d92e2c37b0e3d55f5a225a7745b99b0573",
+      "front_vector_error": 2.9802322387695312e-08,
+      "proxy_sha256": "7a48b2ac5e173e0b737c2aee593f63012d7072da268c08ff0da4760a99752ea9",
       "bearing_extensions": 2,
       "support_proof": [
         {
@@ -1119,21 +1119,21 @@
             -0.003999948501586914
           ],
           "housing_patch_offsets_m": [
-            -0.011997918915312766,
-            -0.011981112153080176,
-            -0.014936147244497988,
-            -0.01294661222891591,
-            -0.01262794074273188
+            -0.011988498699338379,
+            -0.007221596444423994,
+            -0.012731727741254417,
+            -0.009318954975356064,
+            -0.012227463842293673
           ],
           "shoe_face": 112,
-          "housing_face": 28172,
+          "housing_face": 37334,
           "slot_min_clearance_m": 0.023999452590942383,
-          "entry_horizontal_clearance_m": 4.743972934913804,
+          "entry_horizontal_clearance_m": 4.803285677075083,
           "legacy_vertical_contact_rays": 4
         },
         {
-          "vertices": 168,
-          "quad_faces": 126,
+          "vertices": 192,
+          "quad_faces": 144,
           "geometry_max_error_m": 0.0,
           "shoe_patch_offsets_m": [
             -0.003999948501586914,
@@ -1143,22 +1143,22 @@
             -0.003999948501586914
           ],
           "housing_patch_offsets_m": [
-            -0.012005146189039806,
-            -0.016397885174228577,
-            -0.013297264073116821,
-            -0.012533863837234094,
-            -0.010944820971417357
+            -0.011989783028545808,
+            -0.011997078078272772,
+            -0.011750827891225946,
+            -0.011999312321129274,
+            -0.011695294988746774
           ],
           "shoe_face": 81,
-          "housing_face": 37642,
+          "housing_face": 28044,
           "slot_min_clearance_m": 0.023999452590942383,
-          "entry_horizontal_clearance_m": 4.185468787493373,
+          "entry_horizontal_clearance_m": 4.143922829945694,
           "legacy_vertical_contact_rays": 4
         }
       ],
-      "evaluated_meshes": 1,
-      "triangles": 71996,
-      "bounds_error_m": 7.510185241699219e-06
+      "evaluated_meshes": 24,
+      "triangles": 75840,
+      "bounds_error_m": 7.539987564086914e-06
     },
     "COUNTERFOIL-29": {
       "site": "F01-04-04",
@@ -2330,6 +2330,66 @@
       "triangles": 71901,
       "bounds_error_m": 1.9073486328125e-06
     },
+    "SIDECANON-45": {
+      "site": "F01-06-07",
+      "sill_error_m": 7.864199877963372e-06,
+      "front_vector_error": 4.953375500021774e-07,
+      "proxy_sha256": "636108c4ce375de89b37a7fbf1b3089dbbe01e0b3b7839d575e5832f146f5701",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011985823919530958,
+            -0.011680929746944457,
+            -0.010073241894133389,
+            -0.012374111509416252,
+            -0.011104442703071982
+          ],
+          "shoe_face": 106,
+          "housing_face": 49163,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 3.795569778236516,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011993100866675377,
+            -0.013600575621239841,
+            -0.012046626769006252,
+            -0.010167498083319515,
+            -0.0062240828410722315
+          ],
+          "shoe_face": 75,
+          "housing_face": 58942,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 3.5710533074082966,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 13,
+      "triangles": 68542,
+      "bounds_error_m": 7.033348083496094e-06
+    },
     "TOUCHLINE-41": {
       "site": "F01-06-08",
       "sill_error_m": 1.9073486328125e-06,
@@ -2569,6 +2629,16 @@
       "evaluated_meshes": 1,
       "triangles": 71987,
       "bounds_error_m": 1.3530254364013672e-05
+    },
+    "EMBER-51": {
+      "site": "F01-07-02",
+      "sill_error_m": 4.074098465594068e-06,
+      "front_vector_error": 9.541398640621973e-08,
+      "proxy_sha256": "eb734b260b47e76557d4a078e6735a43a826b030c5700bbd8f33844c9aaaf093",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 13,
+      "triangles": 70607,
+      "bounds_error_m": 4.455447196960449e-06
     },
     "COVERS-53": {
       "site": "F01-07-03",
@@ -3784,12 +3854,12 @@
     "CASTING-80": {
       "site": "F01-10-09",
       "sill_error_m": 3.5762786865234375e-07,
-      "front_vector_error": 1.884864366154897e-07,
-      "proxy_sha256": "21b27b72ac4dca3b0aebf662e5058856185d10e1f75b6de86b0219fa040df6dc",
+      "front_vector_error": 1.744136200952474e-07,
+      "proxy_sha256": "137f19bc8efd07bba3479c0aaaaac82168c3e39a21c8850239fded76351b55e1",
       "bearing_extensions": 0,
-      "evaluated_meshes": 1,
-      "triangles": 71975,
-      "bounds_error_m": 4.634261131286621e-06
+      "evaluated_meshes": 14,
+      "triangles": 72251,
+      "bounds_error_m": 9.5367431640625e-07
     },
     "PORTAGE-79": {
       "site": "F01-10-10",
@@ -4431,5 +4501,97 @@
       "triangles": 71980,
       "bounds_error_m": 3.814697265625e-06
     }
+  },
+  "foundation_study": {
+    "site": "F01-02-14",
+    "contacts": [
+      [
+        "foot0",
+        "near-left-under::CLUSTER_R3_solid_utility_stack__Concrete_neutr",
+        4
+      ],
+      [
+        "head0",
+        "GRAIN-02 | Generated shell",
+        11
+      ],
+      [
+        "foot1",
+        "near-left-under::CLUSTER_R3_solid_utility_stack__Concrete_neutr",
+        4
+      ],
+      [
+        "head1",
+        "GRAIN-02 | Generated shell",
+        4
+      ]
+    ],
+    "pads": [
+      {
+        "min_z": -0.24225412912750244,
+        "max_z": -0.24225412912750244,
+        "normal_z": [
+          1.0,
+          1.0
+        ],
+        "faces": [
+          548
+        ],
+        "rays": 25
+      },
+      {
+        "min_z": 0.24522645167922974,
+        "max_z": 0.2497007339439392,
+        "normal_z": [
+          -0.9999271035194397,
+          -0.9998998045921326
+        ],
+        "faces": [
+          15588,
+          15589,
+          20403,
+          20444,
+          20447
+        ],
+        "rays": 25
+      },
+      {
+        "min_z": -0.24225412912750244,
+        "max_z": -0.24225412912750244,
+        "normal_z": [
+          1.0,
+          1.0
+        ],
+        "faces": [
+          548
+        ],
+        "rays": 25
+      },
+      {
+        "min_z": 0.2983947484931946,
+        "max_z": 0.3040092676124573,
+        "normal_z": [
+          -0.9996150732040405,
+          -0.9996150732040405
+        ],
+        "faces": [
+          28152
+        ],
+        "rays": 25
+      }
+    ],
+    "unintended_triangle_intersections": [],
+    "nearby_evaluated_shapes": 40,
+    "registered_objects_checked": 16,
+    "socket_clearance_m": {
+      "grain-restoration-primary::GRAIN_R3_ECON": 5.735316276550293,
+      "grain-restoration-primary::GRAIN_R3_GOV": 8.748895645141602,
+      "grain-restoration-primary::GRAIN_R3_IN": 4.630523681640625,
+      "grain-restoration-primary::GRAIN_R3_OUT": 8.400527000427246
+    },
+    "door_witness_clearance_m": 9.140861511230469,
+    "mesh_world_position_max_error_m": 0.0,
+    "vertices": 128,
+    "faces": 96
   }
 }

@@ -1,6 +1,6 @@
 # Inspect the empty shells in Blender
 
-The [room register](rooms.csv) maps each room to its F01 site. A **Yes** in *Public shell geometry* means this revision includes an editable Blender library. Other sites keep the original model. The [repair record](review/) documents 24 revised libraries. The [archived originals](review/baseline/) are outside the master. Two sites keep their original rooms while SIDECANON-45 awaits generation and EMBER-51 awaits export.
+The [room register](rooms.csv) maps each room to its F01 site. A **Yes** in *Public shell geometry* means this revision includes an editable Blender library. Other sites keep the original model. The [repair record](review/) documents 24 revised libraries. The [archived originals](review/baseline/) are outside the master. All 111 sites have linked replacements. The [visual review](fidelity/) lists remaining discrepancies.
 
 ## Get the matching files
 
@@ -33,7 +33,7 @@ Keep the output beside `placements.json` so the linked paths resolve. Open the r
 
 ## Check a support
 
-The [support register](supports/) records the 55 previously flagged sites. Rebuilding the assembly replays the saved adapter geometry, including the single extension at PRESSBOX-74. The fresh Blender process checks contact witnesses against the original shoes and the transformed shell. Inspect `support_proof` in [readback.json](readback.json) alongside `bearing_extensions` and `direct_contacts` in the placement records. Near-envelope placements have no added structure. GRAIN-02 is still awaiting a foundation design.
+The [support register](supports/) records the 55 previously flagged sites. Rebuilding the assembly replays the saved adapter geometry, including the single extension at PRESSBOX-74. The fresh Blender process checks contact witnesses against the original shoes and the transformed shell. Inspect `support_proof` in [readback.json](readback.json) alongside `bearing_extensions` and `direct_contacts` in the placement records. Near-envelope placements have no added structure. GRAIN-02 uses a separate [removable transfer frame](supports/foundation/). Its contact plan and verification are under `foundation_study`. The frame is a design proposal. The structure still needs engineering review.
 
 ## Inspect a single room
 

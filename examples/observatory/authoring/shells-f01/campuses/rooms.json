@@ -371,7 +371,7 @@
       7.188697362622397
     ],
     "front": "+X",
-    "rear_support": "Review contacts",
+    "rear_support": "Foundation study",
     "inspection_glass_hidden": false
   },
   {
@@ -591,9 +591,9 @@
     "status": "Placed",
     "detail": "In assembly",
     "size": [
-      7.643996772553188,
-      3.931850523545462,
-      3.56211010481583
+      7.6439903408098,
+      3.9304674701417843,
+      3.5621071076170097
     ],
     "front": "+X",
     "rear_support": "Paired extensions",
@@ -933,8 +933,16 @@
     "room": "SIDECANON-45",
     "site": "F01-06-07",
     "campus": "Games & worlds",
-    "status": "Blocked",
-    "detail": "Submission blocked"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.754260341141449,
+      4.806415555948695,
+      4.404392847031609
+    ],
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "TOUCHLINE-41",
@@ -1000,8 +1008,16 @@
     "room": "EMBER-51",
     "site": "F01-07-02",
     "campus": "Food & kitchens",
-    "status": "Blocked",
-    "detail": "Export rejected"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.105461448533719,
+      5.775176885402935,
+      3.4046265937753963
+    ],
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "COVERS-53",
@@ -1430,9 +1446,9 @@
     "status": "Placed",
     "detail": "In assembly",
     "size": [
-      6.856586193833043,
-      6.859999128722955,
-      4.409938494627437
+      5.636566669031626,
+      5.6393723269057086,
+      3.625260680548775
     ],
     "front": "+X",
     "rear_support": "Within 100 mm",

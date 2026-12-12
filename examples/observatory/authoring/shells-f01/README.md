@@ -1,22 +1,27 @@
 # Observatory F01 · Empty shells
 
-**109 of 111 shells placed in the working assembly** · 111 four-view sets ready · 110 models generated · 109 GLBs saved
+**111 of 111 shells placed in the working assembly** · 111 four-view sets ready · 111 models generated · 111 GLBs saved
 
-Checkpoint at 2026-12-12 09:14 UTC. [11 campus sheets](campuses/) · [All 111 sites and depth measurements](rooms.csv) · [Original formation](../formation-f01/README.md) · [PR #802](https://github.com/Spawn-Backrooms/spawn/pull/802)
+Checkpoint at 2026-12-12 10:28 UTC. [All 111 sites and depth measurements](rooms.csv) · [Original formation](../formation-f01/README.md) · [PR #802](https://github.com/Spawn-Backrooms/spawn/pull/802)
 
-[Check out all three folders](BLENDER.md) and open [Observatory-Review.blend](Observatory-Review.blend) for the 109 geometry libraries in this revision. The **Public shell geometry** column identifies the libraries linked into this master.
+[Check out all three folders](BLENDER.md) and open [Observatory-Review.blend](Observatory-Review.blend) for the 111 geometry libraries in this revision. The **Public shell geometry** column identifies the libraries linked into this master.
 
-Blender 4.3.2 reopened the working assembly and checked all 111 registered sites. All 85 earlier replacement transforms are unchanged. The original F01 rooms remain available for rollback. This checkpoint covers architecture only.
+Blender 4.3.2 reopened all 111 sites with the original site transforms. All displaced F01 rooms remain available for rollback. This is the empty architecture pass. Gameplay and finished art remain open.
 
-## What changed
+## Changes since [3b7bf93](https://github.com/Spawn-Backrooms/spawn/commit/3b7bf93c72527b1a060ea9317c694aa5b2ab1b70)
 
-[All 24 corrected rooms](review/) are now installed. See the [before and after sections](review/sections/) for the 18 interior depth corrections and the entry results for six refitted approaches. Two of the 18 interiors also needed return door corrections. The [previous meshes](review/baseline/) remain available for comparison.
+- **EMBER-51 and SIDECANON-45** now replace the two remaining first-pass rooms. The 107 unchanged shell libraries retain their placement matrices.
+- **FIELDNOTE-26 and CASTING-80** now have right-hand entrances. The original F01 sites are fixed. The shell contact points follow the revised geometry.
+- **GRAIN-02** has a [removable foundation study](supports/foundation/) with four verified geometric contacts on the utility stack and the shell underside.
+- [Room-by-room visual review](fidelity/) covers all 111 portraits and 444 generated input views. The [earlier repair register](review/) preserves 24 original meshes and 18 paired sections.
 
+<!-- campus gallery -->
 [![One placed shell from each campus](campuses/overview.jpg)](campuses/)
 
-[Browse all 109 placed shells and both blocked sites](campuses/) · [Compare six shells at one scale](installed-shell-geometry.jpg)
+[Browse all 111 placed shells](campuses/) · [Compare six shells at one scale](installed-shell-geometry.jpg)
+<!-- /campus gallery -->
 
-All 109 saved GLBs have 4096 × 4096 base color, normal and metallic-roughness maps in the private production workspace. The public libraries are untextured working meshes.
+All 111 saved GLBs have 4096 × 4096 base color, normal and metallic-roughness maps in the private production workspace. The public libraries are untextured working meshes.
 
 ## Campus progress
 
@@ -29,28 +34,19 @@ Each column counts sites at that stage or beyond. Hold counts unresolved generat
 | Writing & music | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 0 |
 | Research & public life | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 0 |
 | Learning & reflection | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 0 |
-| Games & worlds | 10 | 10 | 9 | 9 | 9 | 9 | 9 | 1 |
-| Food & kitchens | 8 | 8 | 8 | 8 | 7 | 7 | 7 | 1 |
+| Games & worlds | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 0 |
+| Food & kitchens | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 0 |
 | Travel & places | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 0 |
 | Sport & clubs | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 0 |
 | Engineering & making | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 0 |
 | Commerce & finance | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 0 |
-| **Total** | 111 | 111 | 110 | 110 | 109 | 109 | 109 | 2 |
-
-## Original rooms still active
-
-The two remaining sites use the original F01 rooms. Neither operation was resubmitted during repairs.
-
-| Site | Room | Stage | Reason |
-|---|---|---|---|
-| F01-06-07 | SIDECANON-45 | Generation blocked | Provider content check unavailable. No generation accepted. |
-| F01-07-02 | EMBER-51 | Export blocked | Account concurrency limit. No automatic resubmission. |
+| **Total** | 111 | 111 | 111 | 111 | 111 | 111 | 111 | 0 |
 
 ## Rear supports
 
-**81 of 109 shells have paired extensions.** PRESSBOX-74 combines one extension with an existing seat. Another 26 sit within 100 mm of the rear envelope. **GRAIN-02 needs a foundation design.** The existing structure remains in place.
+**82 rooms have paired extensions.** PRESSBOX-74 combines an extension with an existing seat. Another 27 shells sit within 100 mm of the rear envelope. GRAIN-02 has a separate study frame whose feet extend behind the original slot.
 
-The [55-site review](supports/) documents the previous support flags. Blender confirmed two paths to the housing for 54 of those rooms. The [full site register](rooms.csv) also includes the 24 newly installed shells. The rear gap measures from a shell to its original site boundary. The bearing length includes the change in elevation. Proximity to the rear envelope alone does not prove contact. These geometry checks do not establish structural capacity.
+The [original 55-site review](supports/) is a historical record. Use the current [room register](rooms.csv) and [fresh Blender checks](readback.json) for this revision. The rear gap measures from a shell to its original site boundary. The bearing length includes elevation changes. Proximity alone cannot prove contact, and geometry tests cannot establish structural capacity.
 
 ## How to read the depth samples
 

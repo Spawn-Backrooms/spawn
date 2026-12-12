@@ -13,6 +13,7 @@ import tempfile
 if 'bpy' in sys.modules:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import f02_bearings as bearings
+    import grain_foundation as foundation
 
 
 def require(ok, message):
@@ -150,6 +151,7 @@ def install(folder, target):
             require([ob.hide_viewport,ob.hide_render] == old_state, rid+' original visibility changed: '+name)
             ob.hide_viewport = ob.hide_render = True
         apply_bearings(scene, row, data)
+    foundation.install(scene,read(folder/'placements.json')['foundation_study'])
     scene['site_ledger'] = '//../formation-f01/layout/formation.json'
     scene['shell_placements'] = '//placements.json'
     bpy.context.preferences.filepaths.save_version = 0
@@ -272,6 +274,7 @@ def verify(folder, path, report):
              'registered_sites_verified':len(sites),'original_sites_retained':retained_count,
              'replaced_sites_verified':len(changed),'protected_GRAIN_components':protected_total,
              'relative_libraries_verified':len(bpy.data.libraries),'replacements':changed}
+    proof['foundation_study'] = foundation.verify(scene,read(folder/'placements.json')['foundation_study'])
     report.write_text(json.dumps(proof,indent=2)+'\n',encoding='utf-8')
     print('Verified',len(sites),'sites;',len(changed),'installed shells.',flush=True)
 

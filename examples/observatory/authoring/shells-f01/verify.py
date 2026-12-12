@@ -91,6 +91,21 @@ def main():
         require(entry["library_sha256"] == bound["proxy_sha256"], f"Unexpected geometry loaded for {rid}")
         paths = sum("f02_recipe" in arm for arm in entry["bearing_extensions"]) + len(entry.get("direct_contacts", []))
         require(paths in (0, 2) and paths == len(bound.get("support_proof", [])), f"Missing support proof for {rid}")
+    require(len(included) == 111 and readback["original_sites_retained"] == 0, "Incomplete shell installation")
+    require(readback["relative_libraries_verified"] == 221, "Wrong relative link count")
+    study = readback["foundation_study"]
+    require(plan["foundation_study"]["site_id"] == study["site"] == known["GRAIN-02"], "Foundation site mismatch")
+    require(len(study["contacts"]) == 4 and not study["unintended_triangle_intersections"],
+            "Unexpected GRAIN study contact")
+    require(readback["protected_GRAIN_components"] == 16 and study["registered_objects_checked"] >= 16,
+            "Missing protected GRAIN objects")
+    for report in ("outline.csv", "review.csv"):
+        results = rows(HERE / "fidelity" / report)
+        require(len(results) == len(included) and {v["room"] for v in results} == included, "Incomplete fidelity table")
+        for result in results:
+            rid = result["room"]
+            require(result["public_geometry_sha256"] == by_room[rid]["library_sha256"],
+                    f"Recheck the visual review for {rid}")
     gallery = HERE / "campuses"
     index = json.loads((gallery / "rooms.json").read_text(encoding="utf-8"))
     views = {item["room"]: item for item in index}

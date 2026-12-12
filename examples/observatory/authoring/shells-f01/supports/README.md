@@ -1,4 +1,6 @@
-# Rear support review
+# Rear support review at 8fb9526
+
+**Since this review** the assembly has gained a [removable foundation proposal for GRAIN-02](foundation/) and a refitted FIELDNOTE-26. See the [current contact results](../readback.json) for the installed geometry.
 
 This review covers the **55 room sites flagged at baseline `8fb9526`**, before the recovery of 24 additional shells. Of those 55, 52 had a surveyed span longer than 0.50 m, two lacked a verified shell contact, and one lacked a surveyed pair of bearing shoes. The [room-by-room register](bearing-reviews.csv) contains one row per original flag.
 
