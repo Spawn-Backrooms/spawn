@@ -72,10 +72,17 @@ function clean(raw, code = 'CONVERSATION_INVALID') { try { return JSON.parse(can
 function text(x, max) { check(typeof x === 'string' && x.isWellFormed() && x.length > 0 && [...x].length <= max); return x; }
 // Prose permits U+200B word breaks; labels stay single-line. Script-shaping
 // joiners are allowed in either, provided visible text remains.
+// Blank-rendering fillers (U+2800 BRAILLE PATTERN BLANK, Hangul fillers
+// U+115F/U+1160/U+3164/U+FFA0) are not whitespace, so trim() does not strip
+// them — yet they render as nothing, so a label made only of them looks
+// empty to the counterparty. They are stripped from the validation copy
+// only; the stored value is unchanged, so fillers inside visible text
+// (and U+11FF, a real consonant) keep working.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
 const FORBIDDEN_TEXT_CHARS = /(?![\u200B\u200C\u200D])[\p{Cf}\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/u;
 const FORBIDDEN_LABEL_CHARS = /(?![\u200C\u200D])[\p{Cf}\x00-\x1f\x7f-\x9f]/u;
 function visibleText(x, singleLine = false) {
-  check(x.replace(/[\u200B\u200C\u200D]/g, '').trim().length > 0);
+  check(x.replace(BLANK_RENDERING, '').trim().length > 0);
   check(!(singleLine ? FORBIDDEN_LABEL_CHARS : FORBIDDEN_TEXT_CHARS).test(x));
   return x;
 }

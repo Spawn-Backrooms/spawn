@@ -359,27 +359,32 @@ describe("conversation negotiation conformance", () => {
     const { store, conv } = openHost();
     try {
       // Labels are single-line display strings shown to the counterparty.
-      for (const label of [" ", "‌", "Room A‮", "AB", "A​B"]) {
+      for (const label of [" ", "‌", "Room A‮", "AB", "A​B", "\u2800", "\u115F\u1160", "\u3164", "\uFFA0", " \u2800 "]) {
         expect(errorOf(() => conv.registerTarget({ target_ref: "room-x", visibility: "public", label }, sa))).toBe("CONVERSATION_INVALID");
       }
       // A joiner inside visible text is ordinary script shaping, not spoofing.
       // (Registered under a third principal: one principal holds one target.)
       expect(conv.registerTarget({ target_ref: "room-z", visibility: "public", label: "A‌B" }, sc).label).toBe("A‌B");
       // Purpose takes the same visible-text rule as the front door's purpose guard.
-      for (const purpose of ["‌", "A‮"]) {
+      for (const purpose of ["‌", "A‮", "\u2800", "\u115F\u1160", "\u3164", "\uFFA0", " \u2800 "]) {
         expect(errorOf(() => conv.open({ idempotency_key: "o-bad", target_ref: "room-b", terms: { purpose } }, sa))).toBe("CONVERSATION_INVALID");
       }
       const id = activePair(conv);
       const m = conv.send({ conversation_id: id, idempotency_key: "m1", body: "hi" }, sa);
       conv.agree(id, m.transcript_hash, sa); conv.agree(id, m.transcript_hash, sb);
       expect(errorOf(() => conv.request({ conversation_id: id, idempotency_key: "r-bad", transcript_hash: m.transcript_hash, scope: { ...scope, title: " " } }, sa))).toBe("CONVERSATION_INVALID");
+      expect(errorOf(() => conv.request({ conversation_id: id, idempotency_key: "r-filler", transcript_hash: m.transcript_hash, scope: { ...scope, title: "\u2800" } }, sa))).toBe("CONVERSATION_INVALID");
       // Scope and proposal titles are single-line display strings too: a
       // newline in either still passes without the singleLine rule.
       expect(errorOf(() => conv.request({ conversation_id: id, idempotency_key: "r-nl", transcript_hash: m.transcript_hash, scope: { ...scope, title: "A\nB" } }, sa))).toBe("CONVERSATION_INVALID");
       expect(errorOf(() => conv.draftProposal({ conversation_id: id, idempotency_key: "d-bad", transcript_hash: m.transcript_hash, proposal: { title: "A‮", summary: "s", deliverable: "d", acceptance_criteria: ["ok"] } }, sa))).toBe("CONVERSATION_INVALID");
+      expect(errorOf(() => conv.draftProposal({ conversation_id: id, idempotency_key: "d-filler", transcript_hash: m.transcript_hash, proposal: { title: "\u2800", summary: "s", deliverable: "d", acceptance_criteria: ["ok"] } }, sa))).toBe("CONVERSATION_INVALID");
       expect(errorOf(() => conv.draftProposal({ conversation_id: id, idempotency_key: "d-nl", transcript_hash: m.transcript_hash, proposal: { title: "A\nB", summary: "s", deliverable: "d", acceptance_criteria: ["ok"] } }, sa))).toBe("CONVERSATION_INVALID");
       // ... but a purpose with a joiner inside visible text still opens.
       expect(conv.open({ idempotency_key: "o-ok", target_ref: "room-b", terms: { purpose: "A‌B" } }, sa).conversation_id).toBeTruthy();
+          // Fillers inside visible text stay allowed, stored unchanged.
+          expect(conv.request({ conversation_id: id, idempotency_key: "r-mixed", transcript_hash: m.transcript_hash, scope: { ...scope, title: "Room \u2800A" } }, sa).request_id).toBeTruthy();
+          expect(conv.open({ idempotency_key: "o-11ff", target_ref: "room-b", terms: { purpose: "\u11FF" } }, sa).conversation_id).toBe(id);
     } finally { store.close(); }
   });
 });
