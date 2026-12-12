@@ -97,6 +97,7 @@ class PolicyTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "LICENSE").write_text("MIT License\n", encoding="utf-8")
+            (root / "main.py").write_text("", encoding="utf-8")
             assert_core_checkout(root)
             (root / "cloud").mkdir()
             with self.assertRaises(PolicyError) as caught:

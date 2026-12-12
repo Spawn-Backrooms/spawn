@@ -64,8 +64,10 @@ def _read_render(path: Path) -> bytes:
 
 def run_job(job: dict) -> dict:
     refuse_publish_environment()
-    if os.path.isdir(CORE_ROOT):
-        assert_core_checkout(CORE_ROOT)
+    # Unconditional, before any download: the transcription path imports
+    # the pinned core, so a missing/file/empty root must refuse here
+    # rather than download first and import whatever `main` resolves to.
+    assert_core_checkout(CORE_ROOT)
     work = tempfile.mkdtemp(prefix=f"spawn-clip-{job['job_id']}-")
     try:
         source = Path(work) / "source"

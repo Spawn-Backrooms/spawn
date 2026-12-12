@@ -141,8 +141,20 @@ def reframe_clip(source: Path, output: Path, core_root: str, mode: str = "auto")
     if mode == "contain":
         _whole_frame(source, output)
         return "whole_frame"
-    assert_core_checkout(core_root)
-    if core_root not in sys.path:
+    # Validate BEFORE mutating sys.path or the environment: a refused root
+    # must leave neither behind for later imports in this process. A
+    # missing core is the optional-framing whole-frame fallback, but a
+    # cloud-present checkout is a policy refusal and surfaces as one.
+    try:
+        assert_core_checkout(core_root)
+    except PolicyError as error:
+        if error.code != "OPENSHORTS_CORE_MISSING":
+            raise
+        print("SPAWN framing fallback: PolicyError; preserving whole frame", flush=True)
+        _whole_frame(source, output)
+        return "whole_frame_fallback"
+    inserted = core_root not in sys.path
+    if inserted:
         sys.path.insert(0, core_root)
     # Set BEFORE imports and override cached module flags too. A rendering job
     # must never acquire a direct-provider path from deployment environment.
@@ -192,6 +204,8 @@ def reframe_clip(source: Path, output: Path, core_root: str, mode: str = "auto")
     except Exception as error:
         # Full-frame is an honest safe fallback; log the cause, not a false
         # successful tracking claim. Do not log signed source URLs or secrets.
+        if inserted and core_root in sys.path:
+            sys.path.remove(core_root)
         print(f"SPAWN framing fallback: {type(error).__name__}; preserving whole frame", flush=True)
         _whole_frame(source, output)
         return "whole_frame_fallback"
