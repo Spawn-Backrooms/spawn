@@ -80,6 +80,16 @@ function shape(value, rule, path, errors) {
     if (!value.isWellFormed()) errors.push(`${path}: lone surrogate`);
     if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value)) errors.push(`${path}: control characters`);
     if (rule.minLength && value.length < rule.minLength) errors.push(`${path}: empty value`);
+    // A minLength field must also render as something: default-ignorable
+    // format characters (U+200B, U+2060, U+FEFF, joiners on their own) and
+    // the blank fillers outside that property (U+2800, U+115F/U+3164/U+FFA0)
+    // survive trim(), so an accountable-owner identity, decision reference
+    // or evidence reference made only of them passed as assigned/resolved
+    // while displaying blank. Strip them from a validation copy only, so
+    // joiners inside visible text keep working. Same rule
+    // backrooms/check.mjs applies to template text.
+    if (rule.minLength && !value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0]/gu, '').trim())
+      errors.push(`${path}: blank-rendering-only value`);
     if (rule.pattern && !new RegExp(rule.pattern).test(value)) errors.push(`${path}: invalid format`);
   }
   if (typeof value === 'number' && rule.minimum !== undefined && value < rule.minimum) errors.push(`${path}: below minimum`);

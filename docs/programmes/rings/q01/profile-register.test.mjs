@@ -95,6 +95,12 @@ function cases(register,schema,validate){
   qualification(x);
   x.profiles[0].implementation_owner = x.profiles[0].reviewer;
  }, false);
+ test("blank-rendering-only owner cannot count as assigned",x=>{x.profiles[0].implementation_owner="\u200b\u2060";},false);
+ test("blank-rendering-only reviewer cannot count as assigned",x=>{x.profiles[0].reviewer="\u3164";},false);
+ test("blank-rendering-only role binding cannot count as bound",x=>{x.profiles[0].roles[0].binding="\ufeff";},false);
+ test("lone surrogate in register text",x=>{x.profiles[0].objective="objective\ud800";},false);
+ test("bidi control in register text",x=>{x.profiles[0].objective="objective\u202eevitcejbo";},false);
+ test("joiner inside visible register text stays valid",x=>{x.profiles[0].objective="objective\u200dteam";},true);
  return result;
 }
 const result=cases(register,schema,validate);
