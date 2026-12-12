@@ -791,3 +791,30 @@ test('contract tool and scope lists are bounded like the capture side', () => {
   wideIdentity.after = structuredClone(wideIdentity.before);
   assert.throws(() => checkCatalog(wideIdentity, contract), /identity_sets_invalid/);
 });
+
+test('a blank-rendering identity or set entry does not bind a capture', () => {
+  const { contract, capture } = fixture();
+  for (const blank of [' ', '\u200b', '\u2800', '\u3164']) {
+    const blankOwner = structuredClone(capture);
+    blankOwner.before.owner_id = blank;
+    blankOwner.after = structuredClone(blankOwner.before);
+    assert.throws(() => checkCatalog(blankOwner, contract), /identity_binding_missing/);
+    const blankRoom = structuredClone(capture);
+    blankRoom.before.room_ids = [blank];
+    blankRoom.after = structuredClone(blankRoom.before);
+    assert.throws(() => checkCatalog(blankRoom, contract), /identity_sets_invalid/);
+  }
+  const blankHome = structuredClone(capture);
+  blankHome.before.home_room_id = '\u200b';
+  blankHome.after = structuredClone(blankHome.before);
+  assert.throws(() => checkCatalog(blankHome, contract), /room_policy_missing/);
+  const blankClient = structuredClone(capture);
+  blankClient.before.client_id = ' ';
+  blankClient.after = structuredClone(blankClient.before);
+  assert.throws(() => checkCatalog(blankClient, contract), /client_id_invalid/);
+  // A joiner inside a visible identifier still binds.
+  const joined = structuredClone(capture);
+  joined.before.owner_id = 'fixture\u200downer';
+  joined.after = structuredClone(joined.before);
+  assert.equal(checkCatalog(joined, contract).overallMatch, true);
+});
