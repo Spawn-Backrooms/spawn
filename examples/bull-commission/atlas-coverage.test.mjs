@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -115,4 +115,22 @@ test('projection keeps native targets from a one-shot iterable', t => {
     { id: 'target-1', room_id: 'room-1' },
     { id: 'target-2', room_id: 'room-1' },
   ]);
+});
+
+test('export refuses to overwrite its input catalogue', t => {
+  const home = mkdtempSync(join(tmpdir(), 'bull-atlas-overwrite-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const input = join(home, 'catalog.ts');
+  const source = 'export const discoveryRooms = [];\nexport const nativeExchangeTargets = [];\n';
+  writeFileSync(input, source);
+  const alias = join(home, 'alias.ts');
+  symlinkSync(input, alias);
+  const hardLink = join(home, 'hard-link.ts');
+  linkSync(input, hardLink);
+  for (const output of [input, alias, hardLink]) {
+    const result = run(command, '--export', input, output);
+    assert.equal(result.status, 1, output);
+    assert.match(result.stderr, /must not overwrite the input catalogue/);
+    assert.equal(readFileSync(input, 'utf8'), source);
+  }
 });
