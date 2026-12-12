@@ -571,6 +571,61 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
     assert.equal(truncatedIdat.status, 1, truncatedIdat.stdout);
     assert.match(truncatedIdat.stderr, /preview\.png: preview image must be a PNG file/);
     rmSync(join(modDir, "preview.png"));
+    // A zero-length IDAT chunk carries no image data either.
+    const emptyIdat = Buffer.from([
+      0, 0, 0, 0, 0x49, 0x44, 0x41, 0x54, 0x35, 0xaf, 0x06, 0x1e,
+    ]);
+    writeFileSync(
+      join(modDir, "preview.png"),
+      Buffer.concat([
+        validPng.subarray(0, 33),
+        emptyIdat,
+        validPng.subarray(validPng.length - 12),
+      ]),
+    );
+    const zeroLengthIdat = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
+      encoding: "utf8",
+    });
+    assert.equal(zeroLengthIdat.status, 1, zeroLengthIdat.stdout);
+    assert.match(zeroLengthIdat.stderr, /preview[.]png: preview image must be a PNG file/);
+    rmSync(join(modDir, "preview.png"));
+    // An empty IDAT before a real one is still a preview.
+    writeFileSync(
+      join(modDir, "preview.png"),
+      Buffer.concat([validPng.subarray(0, 33), emptyIdat, validPng.subarray(33)]),
+    );
+    const emptyThenRealIdat = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
+      encoding: "utf8",
+    });
+    assert.equal(emptyThenRealIdat.status, 0, emptyThenRealIdat.stderr);
+    rmSync(join(modDir, "preview.png"));
+    // A VP8X canvas header with no VP8/VP8L image chunk after it
+    // carries no image data.
+    const vp8xOnly = Buffer.from([
+      0x52, 0x49, 0x46, 0x46, 22, 0, 0, 0, 0x57, 0x45, 0x42, 0x50,
+      0x56, 0x50, 0x38, 0x58, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ]);
+    writeFileSync(join(modDir, "preview.webp"), vp8xOnly);
+    const vp8xOnlyWebp = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
+      encoding: "utf8",
+    });
+    assert.equal(vp8xOnlyWebp.status, 1, vp8xOnlyWebp.stdout);
+    assert.match(vp8xOnlyWebp.stderr, /preview[.]webp: preview image must be a WebP file/);
+    rmSync(join(modDir, "preview.webp"));
+    // The same VP8X header followed by a VP8L image chunk is a preview.
+    writeFileSync(
+      join(modDir, "preview.webp"),
+      Buffer.concat([
+        Buffer.from([0x52, 0x49, 0x46, 0x46, 32, 0, 0, 0]),
+        vp8xOnly.subarray(8),
+        Buffer.from([0x56, 0x50, 0x38, 0x4c, 1, 0, 0, 0, 0x2f, 0]),
+      ]),
+    );
+    const vp8xWithImage = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
+      encoding: "utf8",
+    });
+    assert.equal(vp8xWithImage.status, 0, vp8xWithImage.stderr);
+    rmSync(join(modDir, "preview.webp"));
     writeFileSync(join(modDir, "preview.png"), Buffer.from(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
       "base64"));
