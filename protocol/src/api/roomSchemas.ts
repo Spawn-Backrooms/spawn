@@ -35,9 +35,12 @@ export const role = z.object({
 // passes trim().min(1) but shows as nothing wherever the room's research
 // questions are listed. Same rule characterMediaSchemas applies to
 // character text, and backrooms/check.mjs already enforces it for
-// templates via hasVisibleText — this closes the same hole in the shared
-// room-read parser. Named distinctly from the open #1534/#1618 helpers so
-// this patch applies cleanly before or after either merges.
+// templates via hasVisibleText. Write-only: this helper backs
+// `researchConfigForWrite` below, not the shared room-read parser —
+// rooms saved before this rule could already carry such a question, and
+// rejecting it on read would strand the whole room (rndrntwrk review on
+// #1697). Named distinctly from the open #1534/#1618 helpers so this
+// patch applies cleanly before or after either merges.
 const QUESTION_BLANK_RENDERING =
     /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}]/gu;
 const hasVisibleQuestionText = (value: string) =>
@@ -119,10 +122,8 @@ export const config = z.discriminatedUnion("kind", [
           .max(2048)
           .refine((value) => new TextEncoder().encode(value).length <= 2048, {
             message: "Question must be at most 2048 bytes",
-          })
-        .refine((value) => hasVisibleQuestionText(value), {
-          message: "Question must contain visible text",
-        }),
+          }),
+        
       )
       // No .min()/.max() here either: empty research drafts stay valid
       // and retained rooms with more than 16 questions must still decode
@@ -155,6 +156,57 @@ export const config = z.discriminatedUnion("kind", [
     feed_mode: z.literal("text"),
   }),
 ]);
+
+// New writes only (rndrntwrk review on #1697): a research question that
+// renders as nothing wastes one of the 16 research slots, so room
+// creation / configuration must reject it. The shared `config` above is
+// also the stored-room reader, and rooms saved before this rule could
+// already carry such a question — rejecting it there would make the whole
+// room unreadable — so the rule lives here, on the write-side schema, and
+// `config` keeps accepting old values. Same split as `memeLookCatalogue`
+// (write) vs `retainedMemeLookCatalogue` (read). The 1-16 count bound
+// stays with the server's write path (CONTRIBUTING.md, #19); this schema
+// only adds the visible-text rule, nothing else.
+export const researchConfigForWrite = z.object({
+    kind: z.literal("research"),
+    questions: z
+          .array(
+                  z
+                    .string()
+                    .trim()
+                    .min(1)
+                    // Same 2048 cap backrooms/check.mjs enforces for templates —
+                    // but that cap is UTF-8 *bytes* (TextEncoder), while Zod's
+                    // .max() counts UTF-16 code units, so the byte refine below
+                    // is what actually aligns the two for non-ASCII text.
+                    .max(2048)
+                    .refine((value) => new TextEncoder().encode(value).length <= 2048, {
+                                message: "Question must be at most 2048 bytes",
+                    })
+                    .refine((value) => hasVisibleQuestionText(value), {
+                                message: "Question must contain visible text",
+                    }),
+                )
+          // Duplicates stay rejected on write, like the shared read parser:
+          // composed/decomposed spellings of the same question are one
+          // question, and backrooms/check.mjs rejects duplicates in
+          // templates too.
+          .superRefine((questions, ctx) => {
+                  const seen = new Set<string>();
+                  for (let i = 0; i < questions.length; i++) {
+                            const key = questions[i]!.normalize("NFC");
+                            if (seen.has(key)) {
+                                        ctx.addIssue({
+                                                      code: "custom",
+                                                      path: [i],
+                                                      message: "Duplicate question in questions",
+                                        });
+                            }
+                            seen.add(key);
+                  }
+          }),
+    citation_policy: z.literal("provided_sources_only"),
+});
 export const context = z.object({
   context_id: id,
   kind: z.enum(["note", "source_file", "reference"]),
