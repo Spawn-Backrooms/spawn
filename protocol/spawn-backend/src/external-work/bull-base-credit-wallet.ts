@@ -63,6 +63,9 @@ type Row = { order_id: string; sender: string; nonce: number; body: string; sign
 function decode(row: Row): BullBaseCreditRequest {
   try {
     const request = JSON.parse(row.body) as BullBaseCreditRequest;
+    if (Object.keys(request).sort().join(",") !==
+      "additional_fee_bound_wei,aggregate_gas_bound_wei,agreement_id,amount_micro,claim_gas_bound_wei,credit_digest,destination,funding_transaction_hash,max_gas_cost_wei,order_digest,order_id,prior_gas_bound_wei,request_id,schema,sender,settlement_transaction_hash,token,unsigned_transaction")
+      throw Error("bad row");
     const { request_id, ...rest } = request;
     const tx = Transaction.from(request.unsigned_transaction);
     if (request.schema !== "spawn.bull-base-credit-wallet-request.v1" ||
