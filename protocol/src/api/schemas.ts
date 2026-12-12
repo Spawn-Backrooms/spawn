@@ -478,7 +478,16 @@ export const launch = z.object({
   history: z
     .array(
       z.object({
-        state: str,
+        // A history entry whose state renders as nothing (empty,
+        // whitespace, zero-width, braille blank, control-only) records
+        // no state transition; message/created_at are not touched.
+        state: str.refine(
+          (value) =>
+            value
+              .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+              .trim().length > 0,
+          { message: "launch.history.state must contain visible text" },
+        ),
         message: str.optional(),
         created_at: str.optional(),
       }),
