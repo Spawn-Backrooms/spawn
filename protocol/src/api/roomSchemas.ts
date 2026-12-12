@@ -252,6 +252,18 @@ export const artifact = z.object({
       message: `Artifact content does not match kind ${value.kind}`,
     });
   }
+  // agent_version is a revision of one agent: without agent_id it
+  // attributes the artifact to a version of nobody in particular.
+  if (
+    value.provenance.agent_version !== null &&
+    value.provenance.agent_id === null
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["provenance", "agent_version"],
+      message: "Artifact provenance agent_version requires agent_id",
+    });
+  }
   const checkUniqueProvenanceIds = (
     items: readonly string[],
     field: string,
