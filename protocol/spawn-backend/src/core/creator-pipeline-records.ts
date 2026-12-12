@@ -62,7 +62,7 @@ function serializeRecord(
 function validateRunRecord(
   snapshot: Record<string, unknown>,
   id: string,
-): { pipeline_id: string; automation?: { next_attempt_at?: number | null } } {
+): { pipeline_id: string; automation?: { state?: unknown; next_attempt_at?: number | null } } {
   const candidate = snapshot.run;
   assert(
     candidate !== null &&
@@ -76,7 +76,7 @@ function validateRunRecord(
     pipeline_id?: unknown;
     state?: unknown;
     cancellation_pending?: unknown;
-    automation?: { next_attempt_at?: unknown };
+    automation?: { state?: unknown;  next_attempt_at?: unknown };
   };
   assert(
     run.run_id === undefined || run.run_id === id,
@@ -112,9 +112,15 @@ function validateRunRecord(
     "CREATOR_RECORD_INVALID",
     422,
   );
+  assert(
+  !(run.automation?.state === "finished" && typeof next === "number"),
+  
+    "CREATOR_RECORD_INVALID",
+    422,
+  );
   return run as {
     pipeline_id: string;
-    automation?: { next_attempt_at?: number | null };
+    automation?: { state?: unknown;  next_attempt_at?: number | null };
   };
 }
 
