@@ -9,6 +9,7 @@ It measures one local process on one machine. Do not use its numbers as a produc
 | Part | Command | Runs in CI | Asserts timing |
 | --- | --- | --- | --- |
 | Functional invariants | `npm run check` (`spawn-backend/tests/capacity-harness-invariants.test.ts`) | yes | never |
+| Manifest and perf-CLI guards | `node --test workbench/capacity-harness-manifest.test.mjs workbench/capacity-perf-cli.test.mjs` from `protocol/` | yes, in CI's `protocol` job | never |
 | Timed perf run | `npm run perf:capacity` from `protocol/`, or `node protocol/workbench/capacity-perf.mjs` | no, opt-in only | never; it reports |
 
 The invariant tests check:
