@@ -60,7 +60,7 @@ CI also runs connector checks, the Signal Below fixture, and package-specific bu
 
 ## Resolved source findings
 
-- Caption colors must be strings such as `"#FFFFFF"`. The checker now rejects color arrays, with regression tests for all three fields. [Contributor fix](https://github.com/Spawn-Backrooms/spawn/pull/6)
+- Caption colors must be strings such as `"#FFFFFF"`. The checker now rejects color arrays, with regression tests for all three fields. [Closed finding](https://github.com/Spawn-Backrooms/spawn/issues/5)
 - CLIPS admission now claims a job ID before starting its worker, preventing duplicate starts for the same admitted job. [Contributor fix](https://github.com/Spawn-Backrooms/spawn/pull/29)
 - A late analysis or render result cannot overwrite an acknowledged cancellation in the published implementation. [Contributor fix](https://github.com/Spawn-Backrooms/spawn/pull/8)
 - The coordinator's explicitly selected `v2` prompt can describe one research step that also synthesizes its findings when only one step fits the budget. Default `v1` wording stays unchanged for retained work. This is a standalone helper contract; hosted caller adoption and release need their own qualification. [Contributor fix](https://github.com/Spawn-Backrooms/spawn/pull/7)
