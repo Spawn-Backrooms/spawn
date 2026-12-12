@@ -31,6 +31,9 @@ function saved(sql: SqlLike, id: string) {
   if (!row) return null;
   try {
     const request = JSON.parse(row.body) as BullBaseAttestationRequest;
+    if (Object.keys(request).sort().join(",") !==
+      "additional_fee_bound_wei,aggregate_gas_bound_wei,agreement_id,anchor_block_hash,anchor_block_number,approval_transaction_hash,attestation_gas_bound_wei,data,expires_at_seconds,funding_transaction_hash,max_gas_cost_wei,order_digest,order_id,prior_gas_bound_wei,request_id,review_digest,review_receipt_id,review_recorded_at_ms,schema,sender,to,unsigned_transaction,value")
+      throw Error();
     const { request_id, ...body } = request;
     const tx = Transaction.from(request.unsigned_transaction);
     const additional = parseUint256(request.additional_fee_bound_wei);
@@ -53,7 +56,10 @@ function saved(sql: SqlLike, id: string) {
         signed.unsignedSerialized !== request.unsigned_transaction || signed.from?.toLowerCase() !== row.sender) throw Error();
     }
     const receipt: BaseBullAttestationReceipt | null = row.receipt === null ? null : JSON.parse(row.receipt);
-    if (row.receipt !== null && (!row.tx_hash || !receipt || receipt.request_id !== request_id ||
+    if (row.receipt !== null && (!row.tx_hash || !receipt ||
+      Object.keys(receipt).sort().join(",") !==
+        "agreement_id,block_hash,block_number,block_timestamp_seconds,request_id,review_digest,transaction_hash,transaction_index" ||
+      receipt.request_id !== request_id ||
       receipt.transaction_hash !== row.tx_hash || receipt.agreement_id !== request.agreement_id ||
       receipt.review_digest !== request.review_digest || !/^0x[0-9a-f]{64}$/.test(receipt.block_hash) ||
       !Number.isSafeInteger(receipt.block_number) || receipt.block_number <= request.anchor_block_number)) throw Error();

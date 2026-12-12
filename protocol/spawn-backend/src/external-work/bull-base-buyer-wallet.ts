@@ -120,6 +120,9 @@ export class BullBaseBuyerWalletJournal {
   private request(row: Row): BullBuyerWalletRequest {
     try {
       const request = JSON.parse(row.body) as BullBuyerWalletRequest;
+      if (Object.keys(request).sort().join(",") !==
+        "additional_fee_bound_wei,max_gas_cost_wei,order_digest,order_id,quote_expiry_seconds,request_id,sender,step,unsigned_transaction")
+        throw Error("invalid request");
       const { request_id, ...body } = request;
       const tx = Transaction.from(request.unsigned_transaction);
       if (hash(body) !== request_id || request.order_id !== row.order_id ||

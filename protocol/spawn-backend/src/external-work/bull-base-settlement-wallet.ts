@@ -32,12 +32,22 @@ type Row = {
 function check(ok: unknown, code: string): asserts ok {
   assert(ok, code, 409);
 }
+const REQUEST_FIELDS = new Set([
+  "schema", "order_id", "order_digest", "agreement_id", "kind",
+  "attestation_request_id", "attestation_transaction_hash", "sender",
+  "review_receipt_id", "review_digest", "approval_transaction_hash",
+  "funding_transaction_hash", "unsigned_transaction",
+  "additional_fee_bound_wei", "prior_gas_bound_wei",
+  "settlement_gas_bound_wei", "aggregate_gas_bound_wei",
+  "max_gas_cost_wei", "request_id",
+]);
 function decoded(row: Row): BullBaseSettlementRequest {
   try {
     const request = JSON.parse(row.body) as BullBaseSettlementRequest;
     const { request_id, ...rest } = request;
     const tx = Transaction.from(request.unsigned_transaction);
-    if (request.schema !== "spawn.bull-base-settlement-wallet-request.v1" ||
+    if (!Object.keys(request).every((key) => REQUEST_FIELDS.has(key)) ||
+      request.schema !== "spawn.bull-base-settlement-wallet-request.v1" ||
       request_id !== hash(rest) || request.order_id !== row.order_id ||
       request.sender !== row.sender || tx.nonce !== row.nonce ||
       !["release", "refund"].includes(request.kind) ||
