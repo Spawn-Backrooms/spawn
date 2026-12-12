@@ -33,8 +33,9 @@ function resolve(from, specifier) {
 }
 // A comment is whitespace to the parser: `fetch/*c*/(url)` and a line comment
 // before the parenthesis are the same call as `fetch(url)`, so the gap
-// between a banned token and what follows it may hold comments too.
-const gap = String.raw`(?:\s|//[^\n]*\n|/\*[\s\S]*?\*/)*`;
+// between a banned token and what follows it may hold comments too. A
+// line comment ends at any ECMAScript LineTerminator, not only LF.
+const gap = String.raw`(?:\s|//[^\n\r\u2028\u2029]*[\n\r\u2028\u2029]|/\*[\s\S]*?\*/)*`;
 const activeAuthority = new RegExp(
   String.raw`\b(?:import${gap}\(|require${gap}\(|eval${gap}\(|new${gap}Function${gap}\(|fetch${gap}\(|new${gap}(?:WebSocket|XMLHttpRequest)${gap}\(|process${gap}\.${gap}env\b|(?:signTransaction|signAllTransactions|sendTransaction|sendRawTransaction|broadcastTransaction|placeOrder|submitOrder)${gap}\()`);
 const importSpecifier = new RegExp(String.raw`\b(?:from${gap}|import${gap})(["'])([^"'\n]+)\1`, "g");

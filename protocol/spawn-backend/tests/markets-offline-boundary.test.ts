@@ -12,7 +12,7 @@ describe("offline markets authority boundary", () => {
       // process.env) is whitespace to the parser, not a different call.
       'import/*c*/("node:net");','fetch/*c*/("https://example.invalid");','fetch//c\n("https://example.invalid");',
       'process/*c*/./*c*/env.LIVE_KEY;','eval/*c*/("1");','new/*c*/Function/*c*/("return 1")();',
-      'sendTransaction/*c*/({});','import/*c*/"../wallet/signer";']) {
+      'sendTransaction/*c*/({});','import/*c*/"../wallet/signer";','fetch//c\r("https://example.invalid");','fetch//c\u2028("https://example.invalid");','fetch//c\u2029("https://example.invalid");','eval//c\r("1");']) {
       expect(() => checkMarketsBoundary({...sources,"trading/paper.ts":sources["trading/paper.ts"]+"\n"+injected})).toThrow();
     }
   });
