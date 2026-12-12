@@ -82,20 +82,24 @@ export const agent = z.object({
 // history is present to contradict it.
 const BLANK_RENDERING_RUN_ID =
   /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
-const visibleRunIdentifier = (field: string, optional = true) => {
-  const visible = str.refine(
+const requiredRunIdentifier = (
+  field: string,
+  message = `run.${field} must contain visible text`,
+) =>
+  str.refine(
     (value) => value.replace(BLANK_RENDERING_RUN_ID, "").trim().length > 0,
-    {
-      message: optional
-        ? `run.${field} must contain visible text when present`
-        : `run.${field} must contain visible text`,
-    },
+    { message },
   );
-  return optional ? visible.optional() : visible;
-};
+// Separate helpers keep the required fields typed as string, not
+// string | undefined.
+const visibleRunIdentifier = (field: string) =>
+  requiredRunIdentifier(
+    field,
+    `run.${field} must contain visible text when present`,
+  ).optional();
 export const run = z
   .object({
-    run_id: visibleRunIdentifier("run_id", false),
+    run_id: requiredRunIdentifier("run_id"),
     revision: nonneg,
     state: z.enum([
       "queued",
@@ -113,7 +117,7 @@ export const run = z
     attempts: z
       .array(
         z.object({
-          attempt_id: visibleRunIdentifier("attempt_id", false),
+          attempt_id: requiredRunIdentifier("attempt_id"),
           number: nonneg,
           state: str,
           error_code: str.nullable(),

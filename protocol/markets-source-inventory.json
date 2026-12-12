@@ -16,7 +16,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/autonomous-contracts.ts",
-      "git_blob_sha1": "c8e1e68842da162ca70decbbdade1a234b6220f9"
+      "git_blob_sha1": "b962c592200701db6d1e5dfefe82091e591805ff"
     },
     {
       "path": "protocol/spawn-backend/src/trading/causal/controls-domain.ts",
@@ -56,7 +56,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/offline-boundary.mjs",
-      "git_blob_sha1": "a7c25f261c8600187b3464d95637971b3352f4f0"
+      "git_blob_sha1": "4fb0f23412e4f03c20ba59f5fdca942ce642211c"
     },
     {
       "path": "protocol/spawn-backend/src/trading/paper-input-boundary.d.mts",
@@ -64,7 +64,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/paper-input-boundary.mjs",
-      "git_blob_sha1": "4162a59c8e4b1e648ed34c051392492809c8f0f3"
+      "git_blob_sha1": "54b97f46d8dcccfe31d391cae533fc5457d215d7"
     },
     {
       "path": "protocol/spawn-backend/src/trading/paper.ts",
@@ -96,11 +96,11 @@
     },
     {
       "path": "protocol/spawn-backend/tests/markets-offline-boundary.test.ts",
-      "git_blob_sha1": "6fddf767ab0bf43616a8bcae8907a428b662fb6b"
+      "git_blob_sha1": "64f258d2526d5d7049aec4bf12b430291b28a26f"
     },
     {
       "path": "protocol/spawn-backend/tests/paper-input-boundary.test.mjs",
-      "git_blob_sha1": "b64adf34e065827cd8d3c14bd99c5591c9a2b3ce"
+      "git_blob_sha1": "0ae0f1426ada2d798a4e4c94851e866b8d08a366"
     },
     {
       "path": "protocol/spawn-backend/tests/trading-historical-evaluation-kernel.test.ts",
@@ -164,7 +164,7 @@
     }
   ],
   "shared_common": {
-    "public_blob": "0755c65f6e10941ead9211d5ca4cd026d854a431",
+    "public_blob": "b4c641f1bcc87d76a801a4f16f7a489394d2b2de",
     "native_blob": "50d60de17a7b7b8d3502191630246b71e0ee3e27",
     "note": "Public common.ts is retained at the recorded blob. Native canonical-hash parity is a separate review gate."
   },

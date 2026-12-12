@@ -241,7 +241,7 @@ describe("characterMediaSchemas validation guards", () => {
       recipe_id: "recipe_1",
       request: { kind: "image" as const, model: "openai/gpt-image-2.5-sunburst", aspect_ratio: "1:1", quality: "auto" as const },
       max_references: 2,
-      reference_types: ["image" as const, "video" as const],
+      reference_types: ["image" as const],
       max_frame_images: 0,
       upper_bound_micro_usd: "10000",
       available: true,

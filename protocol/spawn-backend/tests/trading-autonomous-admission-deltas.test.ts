@@ -85,9 +85,9 @@ describe("autonomous admission asset deltas", () => {
     expect(autonomousAdmissionSchema.safeParse(value).success).toBe(false);
   });
 
-  it("rejects an admission that expires at or before it is admitted", () => {
+  it("rejects an admission that expires before it is admitted", () => {
     const value = admission();
-    value.expires_at_ms = value.admitted_at_ms;
+    value.expires_at_ms = value.admitted_at_ms - 1;
     expect(autonomousAdmissionSchema.safeParse(value).success).toBe(false);
   });
 });

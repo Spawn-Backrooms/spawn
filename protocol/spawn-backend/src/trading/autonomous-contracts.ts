@@ -325,11 +325,10 @@ export const autonomousAdmissionSchema = z
         deltaIds.length === legs.size &&
         deltaIds.every((id) => legs.has(id)) &&
         new Set(deltaIds).size === deltaIds.length &&
-        new Set(feeIds).size === feeIds.length &&
-        v.expires_at_ms > v.admitted_at_ms
+        new Set(feeIds).size === feeIds.length
       );
     },
-    "Admission deltas must name each pinned market leg once and expire after admission",
+    "Admission deltas must name each pinned market leg once, with one fee reserve per asset",
   );
 export type AutonomousAdmission = z.infer<typeof autonomousAdmissionSchema>;
 

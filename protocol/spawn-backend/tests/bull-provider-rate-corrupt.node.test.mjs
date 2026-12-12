@@ -5,12 +5,7 @@ import { BullProviderRateGate } from "../src/external-work/bull-provider-rate.ts
 
 function fixture() {
   const db = new DatabaseSync(":memory:");
-  const sql = {
-    exec: (query, ...params) => {
-      const statement = db.prepare(query);
-      return /^\s*(select|pragma)\b/i.test(query) ? { toArray: () => statement.all(...params) } : statement.run(...params);
-    },
-  };
+  const sql = { exec: (query, ...params) => db.prepare(query).all(...params) };
   const tx = (run) => {
     db.exec("BEGIN IMMEDIATE");
     try {
@@ -22,7 +17,7 @@ function fixture() {
       throw error;
     }
   };
-  return { db, gate: new BullProviderRateGate({ sql, tx }) };
+  return { db, gate: new BullProviderRateGate(sql, tx) };
 }
 
 test("corrupt stored next_at fails closed in reserve and throttle", () => {

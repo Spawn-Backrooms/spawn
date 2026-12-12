@@ -61,7 +61,7 @@ export function openConversationHost(path, options = {}) {
     // and rethrowing it would make the public error type caller-controlled.
     fail('FIXTURE_OPTIONS');
   }
-  if (pageSize !== undefined && (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100)) fail('FIXTURE_OPTIONS');
+  // The negotiation owns the page-size range and its CONVERSATION_INVALID code.
   const limits = pageSize === undefined ? {} : {pageSize};
   const catalog = JSON.parse(readFileSync(CATALOG, 'utf8'));
   let store, negotiation, tools, subjects, identities, armed, observed;

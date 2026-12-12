@@ -392,7 +392,7 @@ test("empty chunks beside a document within the byte bound still resolve", async
   const res = new Response(stream, { headers: { "content-type": "application/json" } });
   const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: res }) });
   const client = await oauth.resolveMetadataClient(HOSTED_ID);
-  assert.equal(client.client_id, HOSTED_ID);
+  assert.equal(client.clientId, HOSTED_ID);
 });
 
 test("the cache honours max-age within bounds and no-store", async () => {

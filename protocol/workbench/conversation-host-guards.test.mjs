@@ -29,7 +29,8 @@ test('openConversationHost normalizes hostile options to FIXTURE_OPTIONS', () =>
   const throwing = { get pageSize() { throw new Error('boom'); } };
   assert.throws(() => openConversationHost(path(), throwing), /FIXTURE_OPTIONS/);
   for (const pageSize of [0, -1, 1.5, 101, '4', Number.NaN]) {
-    assert.throws(() => openConversationHost(path(), { pageSize }), /FIXTURE_OPTIONS/);
+    // A readable but out-of-range size keeps the negotiation's own refusal.
+    assert.throws(() => openConversationHost(path(), { pageSize }), /CONVERSATION_INVALID/);
   }
 });
 
