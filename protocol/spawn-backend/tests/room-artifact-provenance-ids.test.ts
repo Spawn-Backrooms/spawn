@@ -29,17 +29,6 @@ function makeArtifact(provenance: Record<string, unknown>) {
 }
 
 describe("roomSchemas artifact provenance identifiers", () => {
-  it("rejects a run_id with no task_id", () => {
-    const parsed = artifact.safeParse(makeArtifact({ run_id: "run-1" }));
-    expect(parsed.success).toBe(false);
-    if (!parsed.success) {
-      expect(parsed.error.issues).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ path: ["provenance", "run_id"] }),
-        ]),
-      );
-    }
-  });
 
   it("rejects blank provenance identifiers", () => {
     for (const field of ["task_id", "run_id", "workflow_id", "agent_id"]) {
@@ -51,6 +40,20 @@ describe("roomSchemas artifact provenance identifiers", () => {
   });
 
   it("accepts paired task/run ids and all-null provenance", () => {
+    // Generated media artifacts legitimately carry a run_id and no
+    // task_id: a media run is not started from a task.
+    expect(
+      artifact.safeParse({
+        ...makeArtifact({ task_id: null, run_id: "run-1" }),
+        kind: "image",
+        content: {
+          type: "media",
+          url: "https://example.invalid/art.png",
+          mime_type: "image/png",
+          caption: "",
+        },
+      }).success,
+    ).toBe(true);
     expect(
       artifact.safeParse(
         makeArtifact({ task_id: "task-1", run_id: "run-1" }),
