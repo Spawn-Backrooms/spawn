@@ -80,11 +80,15 @@ const lookNameKey = (name: string): string =>
   name
     .normalize("NFC")
     .toLowerCase()
-    // Control characters render as nothing (or as a replacement glyph)
-    // inside a label, so they are stripped like the invisible format
-    // characters; the trim at the end (after stripping and collapsing)
-    // folds boundary padding such as "Deep fried \u200b" and
-    // "\u200b Deep fried" onto "deep fried".
+    // Whitespace controls separate words, so they become a space before
+    // the strip below: stripping them first would key "Deep\tfried" as
+    // "deepfried" instead of "deep fried".
+    .replace(/[\t\n\v\f\r\u0085]/gu, " ")
+    // Remaining control characters render as nothing (or as a
+    // replacement glyph) inside a label, so they are stripped like the
+    // invisible format characters; the trim at the end (after stripping
+    // and collapsing) folds boundary padding such as "Deep fried \u200b"
+    // and "\u200b Deep fried" onto "deep fried".
     .replace(
       /[\p{Default_Ignorable_Code_Point}\u2800\u0000-\u001f\u007f-\u009f]/gu,
       "",

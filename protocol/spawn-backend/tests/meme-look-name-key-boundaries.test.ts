@@ -32,6 +32,15 @@ describe("memeLookCatalogue name key boundaries", () => {
     ).toBe(false);
   });
 
+  it("rejects the same name separated by a tab or newline", () => {
+    expect(memeLookCatalogue.safeParse(catalogue("Deep\tfried")).success).toBe(
+      false,
+    );
+    expect(memeLookCatalogue.safeParse(catalogue("Deep\nfried")).success).toBe(
+      false,
+    );
+  });
+
   it("rejects the same name carrying a control character", () => {
     expect(
       memeLookCatalogue.safeParse(catalogue("Deep fried\u0007")).success,
