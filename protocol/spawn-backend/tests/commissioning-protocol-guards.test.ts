@@ -125,4 +125,36 @@ describe("commissioning protocol guards", () => {
       expect(result.budget).toBe("held");
     }
   });
+
+  it("cancellationStatus fails closed on a phase outside the work-order phases or a malformed budget token", () => {
+    // A stored status whose phase only differs from a known phase by
+    // padding, case or an invisible character is not that phase: treating
+    // "delivered " as cancellable would release the budget of a delivered
+    // order, and "running " as pre-dispatch would cancel work that is
+    // already executing instead of waiting for settlement.
+    for (const phase of ["delivered ", " delivered", "DELIVERED", "running ", "cancelled ", "unknown_phase"]) {
+      const err = capture(() =>
+        cancellationStatus({ phase, budget: "held", authorization: "active" } as never, false),
+      );
+      expect(err).toBeInstanceOf(DomainError);
+      expect((err as DomainError).code).toBe("COMMISSION_CONTRACT_INVALID");
+      expect((err as DomainError).status).toBe(422);
+    }
+
+    // The same for the budget token: "settled " is not the settled budget
+    // the pre-dispatch branch preserves, so it must not fall through to
+    // release_pending. A legacy snake_case budget such as "reserved"
+    // (commissioning-protocol.test.ts) stays readable.
+    for (const budget of ["settled ", " settled", "SETTLED", "held "]) {
+      const err = capture(() =>
+        cancellationStatus({ phase: "quoted", budget, authorization: "active" } as never, false),
+      );
+      expect(err).toBeInstanceOf(DomainError);
+      expect((err as DomainError).code).toBe("COMMISSION_CONTRACT_INVALID");
+      expect((err as DomainError).status).toBe(422);
+    }
+    expect(
+      cancellationStatus({ phase: "quoted", budget: "reserved", authorization: "active" } as never, false),
+    ).toMatchObject({ phase: "cancelled", budget: "release_pending" });
+  });
 });
