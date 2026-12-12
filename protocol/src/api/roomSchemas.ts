@@ -595,6 +595,7 @@ export const workflow = z.object({
   };
   checkUniqueArtifactIds(value.artifact_ids, ["artifact_ids"]);
   const stepIds = new Set<string>();
+  const stepTaskRuns = new Map<string, Set<string>>();
   for (let i = 0; i < value.steps.length; i++) {
     const step = value.steps[i]!;
     checkUniqueArtifactIds(step.artifact_ids, ["steps", i, "artifact_ids"]);
@@ -612,6 +613,28 @@ export const workflow = z.object({
         path: ["steps", i, "role_id"],
         message: "workflow steps must reference a role in role_snapshot",
       });
+    }
+    if (step.task_id === null && step.run_id !== null) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["steps", i, "run_id"],
+        message: "workflow step run_id requires a non-null task_id",
+      });
+    }
+    if (step.task_id !== null && step.run_id !== null) {
+      let runs = stepTaskRuns.get(step.task_id);
+      if (runs === undefined) {
+        runs = new Set<string>();
+        stepTaskRuns.set(step.task_id, runs);
+      }
+      if (runs.has(step.run_id)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["steps", i, "run_id"],
+          message: "Duplicate (task_id, run_id) pair across workflow steps",
+        });
+      }
+      runs.add(step.run_id);
     }
   }
 });
