@@ -96,9 +96,12 @@ Run `check` to obtain that scope. Obtain a separate `publish_case_study` record 
 
 ## Reproduce the qualification
 
+Run from the repository root with Node.js 24 or newer. The full Bull commission suite uses the protocol package's dependencies, so install them locked first, as CI's `protocol` job does:
+
 ```sh
+(cd protocol && npm ci --ignore-scripts)
 node --test examples/bull-commission/pilot-package.test.mjs
 node --test examples/bull-commission/*.test.mjs
 ```
 
-The second command uses the existing protocol dependencies. The tests run the actual CLI with empty and synthetic packages, exercise exact-scope changes and refusal paths, and check that raw private content does not appear in output. They establish local package behavior. Mounted operational recovery, production deployment, live funds, external operator identity, accepted service delivery and public consent need their own evidence.
+The tests run the actual CLI with empty and synthetic packages, exercise exact-scope changes and refusal paths, and check that raw private content does not appear in output. They establish local package behavior. Mounted operational recovery, production deployment, live funds, external operator identity, accepted service delivery and public consent need their own evidence.
