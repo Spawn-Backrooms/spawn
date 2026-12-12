@@ -97,8 +97,6 @@ Each of the 15 SPAWN capability families maps to its public source (on `main` or
 
 Use Node.js 24 or newer and the checked-in lockfile for each Node package. The [public Checks workflow](.github/workflows/checks.yml) is the CI reference.
 
-> **Hosted CI status note:** On `7613c4dc`, 7 of 8 hosted jobs pass; `checks/backroom-runtime` currently fails its `npm audit --omit=dev` step on upstream advisory `GHSA-ghv9-86vm-4v8m` (`cross-spawn`), tracked separately in [#177](https://github.com/Spawn-Backrooms/spawn/pull/177). Local `agents/backroom-runtime` unit and Workerd suites pass independently of that audit.
-
 | Changed surface | Reproduce | What it establishes |
 | --- | --- | --- |
 | Room catalogue or mod schemas | `node backrooms/check.mjs && node --test backrooms/check.test.mjs && node mods/check.mjs && node --test mods/check.test.mjs` | Local JSON and catalogue invariants; no hosted room provisioning. |
