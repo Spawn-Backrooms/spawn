@@ -115,6 +115,7 @@ describe("common.ts guards", () => {
     expect(canonical(new Boolean(true))).toBe("true");
     expect(canonical(new Boolean(false))).toBe("false");
     expect(canonical(new String("hi"))).toBe('"hi"');
+    expect(() => canonical(Object(1n))).toThrow(TypeError);
     expect(hash({ n: new Number(42) })).toBe(hash({ n: 42 }));
 
     const cyclicToJson: Record<string, unknown> = {};
