@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   artifact,
   config,
+    researchConfigForWrite,
   room,
   taskLink,
   workflow,
@@ -383,6 +384,9 @@ describe("roomSchemas artifact-kind, uniqueness, and numeric guards", () => {
     expect(config.safeParse(researchConfig(["q1", ""])).success).toBe(false);
     // A question of only blank-rendering characters passes trim().min(1)
     // but renders as nothing — same hole as the unavailable-reason gates.
+        // New writes reject it (researchConfigForWrite); the stored-room
+        // reader (config) keeps accepting it, or a room saved before this
+        // rule would become unreadable (rndrntwrk review on #1697).
     for (const blank of [
       "\u2800",
       "\u115F\u1160",
@@ -396,15 +400,28 @@ describe("roomSchemas artifact-kind, uniqueness, and numeric guards", () => {
       " \u2800 ",
   ]) {
       expect(
-        config.safeParse(researchConfig([blank])).success,
+        researchConfigForWrite.safeParse(researchConfig([blank])).success,
         JSON.stringify(blank),
     ).toBe(false);
+            expect(
+                      config.safeParse(researchConfig([blank])).success,
+                      JSON.stringify(blank),
+                    ).toBe(true);
     }
-    // Visible questions still parse, including blank-rendering characters
-        // inside visible words.
+    // Visible questions still parse, incluing blank-rendering characters
+        // inside visible words — on write and on read alike.
+        expect(
+                researchConfigForWrite.safeParse(
+                          researchConfig(["Launch \u2800flow?"]),
+                        ).success,
+              ).toBe(true);
     expect(
       config.safeParse(researchConfig(["Launch \u2800flow?"])).success,
-      ).toBe(true);
+  ).toBe(true);
+        expect(
+                researchConfigForWrite.safeParse(researchConfig(["A\u200DB?"]))
+                  .success,
+              ).toBe(true);
     expect(config.safeParse(researchConfig(["A\u200DB?"])).success).toBe(true);
 
     // Duplicates, including padded or canonically-equivalent spellings
