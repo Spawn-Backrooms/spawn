@@ -393,6 +393,15 @@ export const task = z.object({
     message: "task.run.agent_id must match task.agent_id",
   },
 );
+// An event identifier that renders as nothing (empty, whitespace, zero-width,
+// braille blank) is not an identifier: actor_agent_id / run_id / attempt_id
+// must be absent, null (actor only), or carry visible text, like event_id.
+const BLANK_RENDERING_EVENT_ID =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
+const blankEventId = (value: string | null | undefined) =>
+  value !== undefined &&
+  value !== null &&
+  value.replace(BLANK_RENDERING_EVENT_ID, "").trim().length === 0;
 export const event = z
   .object({
     event_id: id,
@@ -403,6 +412,17 @@ export const event = z
     created_at: str.optional(),
     run_id: str.optional(),
     attempt_id: str.optional(),
+  })
+  .superRefine((value, ctx) => {
+    for (const field of ["actor_agent_id", "run_id", "attempt_id"] as const) {
+      if (blankEventId(value[field])) {
+        ctx.addIssue({
+          code: "custom",
+          path: [field],
+          message: `event.${field} must contain visible text when present`,
+        });
+      }
+    }
   })
   .transform((v) => ({
     ...v,
