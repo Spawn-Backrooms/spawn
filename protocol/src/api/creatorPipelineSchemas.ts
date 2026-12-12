@@ -546,6 +546,17 @@ export const creatorRunWrite = creatorRun.superRefine((value, ctx) => {
       message:
         "Terminal creator run must not carry automation.next_attempt_at",
     });
+  if (
+        value.automation.state === "finished" &&
+  
+    value.automation.next_attempt_at !== null
+  )
+    ctx.addIssue({
+      code: "custom",
+      path: ["automation", "next_attempt_at"],
+      message:
+        "Finished creator automation must not carry automation.next_attempt_at",
+    });
 });
 export const creatorProposal = z
   .object({
