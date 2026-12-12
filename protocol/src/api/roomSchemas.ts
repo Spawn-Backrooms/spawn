@@ -170,12 +170,30 @@ export const content = z.discriminatedUnion("type", [
     summary: s,
     verdict,
     findings: z.array(
-      z.object({
-        severity: z.enum(["info", "warning", "error"]),
-        file: s.nullable(),
-        line: pos.nullable(),
-        message: s,
-      }),
+      z
+        .object({
+          severity: z.enum(["info", "warning", "error"]),
+          file: s.nullable(),
+          line: pos.nullable(),
+          message: s,
+        })
+        // A line number names a place in a file: without the file (or
+        // with a blank-rendering one such as "\u200b" or "\u2800", which
+        // trim() alone lets through) the finding points at line N of
+        // nothing, so a reader cannot locate what it flags.
+        .refine(
+          (finding) =>
+            finding.line === null ||
+            (finding.file !== null &&
+              finding.file.replace(
+                /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{Cc}\p{White_Space}]/gu,
+                "",
+              ).length > 0),
+          {
+            path: ["line"],
+            message: "code_review finding line requires a file",
+          },
+        ),
     ),
   }),
   z
