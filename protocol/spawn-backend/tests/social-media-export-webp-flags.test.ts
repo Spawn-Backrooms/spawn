@@ -57,6 +57,14 @@ describe("WebP extended feature flags", () => {
         chunk("EXIF", [3, 4]),
         chunk("XMP ", [5, 6]),
       ),
+      // Metadata may precede the frame (RFC 9649 section 2.7): only the
+      // reconstruction and colour chunks have a mandatory order.
+      webp(
+        vp8x(EXIF | XMP),
+        chunk("EXIF", [3, 4]),
+        chunk("XMP ", [5, 6]),
+        vp8l(false),
+      ),
     ])
       expect(inspectGeneratedMediaBytes(bytes)).toMatchObject({
         mime_type: "image/webp",
@@ -94,9 +102,10 @@ describe("WebP extended feature flags", () => {
 
   it("rejects extended chunks out of order, duplicated, or undeclared", () => {
     for (const bytes of [
-      // Metadata belongs after the frame, the profile before it.
-      webp(vp8x(EXIF), chunk("EXIF", [3, 4]), vp8l(false)),
+      // The profile and the alpha bitstream belong before the frame;
+      // metadata on either side of it is accepted above.
       webp(vp8x(ICC), vp8l(false), chunk("ICCP", [1, 2])),
+      webp(vp8x(ALPHA), vp8(), chunk("ALPH", [0, 0])),
       webp(vp8x(EXIF), vp8l(false), chunk("EXIF", [3, 4]), chunk("EXIF", [5, 6])),
       // The simple format holds the frame chunk alone.
       webp(chunk("ICCP", [1, 2]), vp8l(false)),
