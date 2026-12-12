@@ -400,8 +400,8 @@ describe("roomSchemas artifact-kind, uniqueness, and numeric guards", () => {
         JSON.stringify(blank),
     ).toBe(false);
     }
-// Visible questions still parse, including blank-rendering characters
-    // inside visible words.
+    // Visible questions still parse, including blank-rendering characters
+        // inside visible words.
     expect(
       config.safeParse(researchConfig(["Launch \u2800flow?"])).success,
       ).toBe(true);
