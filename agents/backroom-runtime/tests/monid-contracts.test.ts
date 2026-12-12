@@ -477,3 +477,10 @@ test('effect class lists are sets: duplicate entries are refused', () => {
   assert.deepEqual(parseQualifiedRoute(route({ effectClasses: [...all] })).effectClasses, [...all]);
   assert.deepEqual(parseRoomCapabilityProfile(profile({ allowedEffects: [...all] })).allowedEffects, [...all]);
 });
+
+test('a stage budget is bounded only with a cap, and none carries none', () => {
+  assert.throws(() => parseRoomCapabilityProfile(profile({ stageRequirements: [requirement({ budgetPolicy: { kind: 'bounded' } })] })), /INVALID_MONID_BUDGET_POLICY/);
+  assert.throws(() => parseRoomCapabilityProfile(profile({ stageRequirements: [requirement({ budgetPolicy: { kind: 'none', maxCostMinor: '500' } })] })), /INVALID_MONID_BUDGET_POLICY/);
+  const bounded = parseRoomCapabilityProfile(profile({ stageRequirements: [requirement({ budgetPolicy: { kind: 'bounded', maxCostMinor: '500' } })] }));
+  assert.equal(bounded.stageRequirements[0].budgetPolicy.maxCostMinor, '500');
+});
