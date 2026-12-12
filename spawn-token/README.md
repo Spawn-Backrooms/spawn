@@ -8,8 +8,12 @@ Node.js `>=24`. Node 22 is outside `engines`.
 
 ```sh
 npm ci --ignore-scripts
+npm audit --omit=dev
 npm run check
 ```
+
+`npm audit --omit=dev` is the audit gate CI runs between the locked install
+and `npm run check`.
 
 The tests use synthetic fixtures. A passing test does not establish a deployed or funded production capability.
 
