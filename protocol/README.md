@@ -49,8 +49,10 @@ node workbench/check.mjs --all
 node --test spawn-backend/tests/workbench-bundle-guards.test.mjs
 node --test workbench/capacity-harness-manifest.test.mjs workbench/capacity-perf-cli.test.mjs workbench/check-cli.test.mjs workbench/demo-cli.test.mjs workbench/fixture-host-guards.test.mjs
 node --test verification/execution/byte-inputs.test.mjs verification/execution/delta/byte-inputs.test.mjs
-node spawn-backend/tests/fixtures/host-exchange/export-vectors.mjs > /tmp/exchange-vectors.json
-python3 spawn-backend/tests/fixtures/host-exchange/peer.py /tmp/exchange-vectors.json
+vectors=$(mktemp)
+node spawn-backend/tests/fixtures/host-exchange/export-vectors.mjs > "$vectors"
+python3 spawn-backend/tests/fixtures/host-exchange/peer.py "$vectors"
+rm -f "$vectors"
 
 # 2. Local Creator -> held Publisher draft composition (requires ffmpeg/ffprobe and pinned social-publisher checkout)
 SPAWN_LOCAL_PUBLISHER_ROOT=/path/to/social-publisher \
