@@ -105,6 +105,11 @@ def assert_core_checkout(root: str | os.PathLike[str]) -> None:
         candidate = path / marker
         if candidate.exists() or candidate.is_symlink():
             raise PolicyError("OPENSHORTS_CLOUD_PRESENT")
+    # An empty (or wrong) directory is not a checkout: both callers import
+    # the pinned core module `main` from this root, so require it before
+    # either path proceeds instead of resolving some other `main`.
+    if not (path / "main.py").is_file():
+        raise PolicyError("OPENSHORTS_CORE_MISSING")
 
 
 def canonical_message(timestamp: str, method: str, path: str, body: bytes) -> bytes:
