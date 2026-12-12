@@ -225,6 +225,30 @@ test("missing scope defaults to the 15; markets, Bull and commission scopes are 
   assert.deepEqual(narrow.scopes, ["jobs:read_open", "offers:read"]);
 });
 
+test("scope is space-delimited: tab, newline and other whitespace do not separate scopes", async () => {
+  // RFC 6749 section 3.3: scope = scope-token *(SP scope-token). Splitting
+  // on any whitespace grants scopes a host re-parsing the same request
+  // with the standard space delimiter would never see.
+  const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: hostedDoc() }) });
+  for (const scope of [
+    "jobs:read_open\toffers:read",
+    "jobs:read_open\noffers:read",
+    "jobs:read_open\roffers:read",
+    "jobs:read_open\u00a0offers:read",
+    "jobs:read_open\ufeffoffers:read",
+  ]) {
+    const err = await oauth.validateAuthorizeRequest(authorizeParams({ scope })).catch((e) => e);
+    assert.equal(err.code, "invalid_scope", JSON.stringify(scope));
+    assert.equal(err.redirectable, true);
+  }
+  // The same grammar binds the client document's declared scope
+  // (RFC 7591 section 2): a tab-joined pair names no available scope.
+  const tabbed = createClaudeOAuth({
+    fetch: fakeFetch({ [HOSTED_ID]: hostedDoc({ scope: "jobs:read_open\toffers:read" }) }),
+  });
+  await rejects(tabbed.resolveMetadataClient(HOSTED_ID), "invalid_client");
+});
+
 test("a client document that declares wider scopes is capped to the 15", async () => {
   const oauth = createClaudeOAuth({
     fetch: fakeFetch({ [HOSTED_ID]: hostedDoc({ scope: `jobs:read_open markets:read bull:read` }) }),
