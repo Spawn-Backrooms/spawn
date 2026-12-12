@@ -4,21 +4,17 @@ const str = z.string(),
   visibility = z.enum(["private", "public"]),
   nonneg = z.number().int().nonnegative(),
   decimal = str.regex(/^\d+(\.\d+)?$/);
-// A model route/pricing/schema name that renders as nothing (empty,
-// whitespace, zero-width, braille blank, control-only) names nothing:
-// route_id must carry visible text, and pricing_version /
-// supported_output_schema must too when present (null pricing_version
-// stays the explicit "unknown").
-const visibleModelText = (field: string) =>
-  str.refine(
+export const model = z.object({
+  // A route/pricing/schema name that renders as nothing (empty,
+  // whitespace, zero-width, braille blank, control-only) names nothing;
+  // null pricing_version stays the explicit "unknown".
+  route_id: str.refine(
     (value) =>
       value
         .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
         .trim().length > 0,
-    { message: `model.${field} must contain visible text` },
-  );
-export const model = z.object({
-  route_id: visibleModelText("route_id"),
+    { message: "model.route_id must contain visible text" },
+  ),
   provider: str,
   model: str,
   purpose: z.enum(["generation", "decision"]),
@@ -26,13 +22,25 @@ export const model = z.object({
   authorized: z.boolean().optional(),
   input_token_limit: nonneg,
   output_token_limit: nonneg,
-  pricing_version: visibleModelText("pricing_version").nullable(),
+  pricing_version: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "model.pricing_version must contain visible text" },
+  ).nullable(),
   configured: z.boolean().optional(),
   available: z.boolean().optional(),
   unavailable_reason: str.nullable().optional(),
   input_micro_usd_per_token: decimal.nullable(),
   output_micro_usd_per_token: decimal.nullable(),
-  supported_output_schema: visibleModelText("supported_output_schema").optional(),
+  supported_output_schema: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "model.supported_output_schema must contain visible text" },
+  ).optional(),
 }).refine(
   (value) =>
     value.available !== true ||
