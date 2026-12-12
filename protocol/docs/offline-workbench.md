@@ -16,8 +16,9 @@ node --experimental-sqlite protocol/workbench/demo.mjs
 To export a standalone source directory from the checkout, use the allowlisted dependency assembler. It checks the selected pins and the original repository license before writing any output. The destination must be new and outside the source checkout:
 
 ```sh
-node protocol/workbench/bundle.mjs --all /tmp/spawn-workbench-full
-cd /tmp/spawn-workbench-full
+workbench_out=$(mktemp -d)/spawn-workbench-full
+node protocol/workbench/bundle.mjs --all "$workbench_out"
+cd "$workbench_out"
 node protocol/workbench/check.mjs --all --verify-upstream
 ```
 
