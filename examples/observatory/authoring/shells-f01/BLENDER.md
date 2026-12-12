@@ -1,6 +1,6 @@
 # Inspect the empty shells in Blender
 
-The [room register](rooms.csv) maps each room to its F01 site. A **Yes** in *Public shell geometry* means this revision includes an editable Blender library. Other sites keep the original model. A separate [review folder](review/) contains unplaced meshes for artists and installation reviewers. It has no links into the master. The *Working assembly* column tracks production and can be ahead of the public cut.
+The [room register](rooms.csv) maps each room to its F01 site. A **Yes** in *Public shell geometry* means this revision includes an editable Blender library. Other sites keep the original model. The [repair record](review/) documents 24 revised libraries. The [archived originals](review/baseline/) are outside the master. Two sites keep their original rooms while SIDECANON-45 awaits generation and EMBER-51 awaits export.
 
 ## Get the matching files
 
@@ -30,6 +30,10 @@ python3 build.py
 If Blender is outside your shell’s search path, pass its executable to `python3 build.py --blender /path/to/blender`. The build loads the original formation, replaces the selected room instances and writes a separate `Observatory-Shells.blend`. A second Blender process opens it and checks the 111 sites, the linked libraries, the transforms and the mesh bounds. Inspect `verification.json` for the individual results. To repeat only the reopen check, run `python3 build.py --verify-only`.
 
 Keep the output beside `placements.json` so the linked paths resolve. Open the result in Solid mode. Use the F01 inspection cameras to compare campus silhouettes. For the original version, open `../formation-f01/assembly/Observatory-Formation.blend`. Save any local edits in a separately named copy before rebuilding.
+
+## Check a support
+
+The [support register](supports/) records the 55 previously flagged sites. Rebuilding the assembly replays the saved adapter geometry, including the single extension at PRESSBOX-74. The fresh Blender process checks contact witnesses against the original shoes and the transformed shell. Inspect `support_proof` in [readback.json](readback.json) alongside `bearing_extensions` and `direct_contacts` in the placement records. Near-envelope placements have no added structure. GRAIN-02 is still awaiting a foundation design.
 
 ## Inspect a single room
 

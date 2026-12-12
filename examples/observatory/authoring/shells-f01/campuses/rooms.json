@@ -3,29 +3,61 @@
     "room": "CATGPT-00",
     "site": "F01-01-01",
     "campus": "Native Backrooms",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.275708691649638,
+      6.357766427856605,
+      3.748462185879188
+    ],
+    "front": "-Y",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "The Backrooms",
     "site": "F01-01-02",
     "campus": "Native Backrooms",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.960584290055875,
+      6.7734904365650745,
+      4.018620061437809
+    ],
+    "front": "-X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": true
   },
   {
     "room": "INDEX-09",
     "site": "F01-01-03",
     "campus": "Native Backrooms",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.033956113753016,
+      7.092057847310625,
+      3.550978315147639
+    ],
+    "front": "-Y",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "CLIPS-00",
     "site": "F01-01-04",
     "campus": "Native Backrooms",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      8.328575455674125,
+      4.900898892034637,
+      4.327461086994753
+    ],
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": true
   },
   {
     "room": "CHAR-67",
@@ -38,7 +70,9 @@
       5.724163416985292,
       3.850549857742591
     ],
-    "front": "-X"
+    "front": "-X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "AL1C3-00",
@@ -51,7 +85,9 @@
       6.0698941334382175,
       3.1329704364140003
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "LATCH-03",
@@ -64,7 +100,9 @@
       5.148958223339577,
       3.135144949499558
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "ECHO-19",
@@ -77,14 +115,24 @@
       5.902895143424244,
       3.4637743200093207
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "RAVEL-12",
     "site": "F01-01-09",
     "campus": "Native Backrooms",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.125389928187408,
+      7.166417332956042,
+      3.226225649985718
+    ],
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": true
   },
   {
     "room": "VESPER-04",
@@ -97,7 +145,9 @@
       3.9750052961358784,
       3.3388628214870546
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "MOTH-07",
@@ -110,21 +160,39 @@
       4.900899299633651,
       4.176452562159109
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "RUSHES-03",
     "site": "F01-02-01",
     "campus": "Film & visual art",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      8.1876898423637,
+      4.887944819986795,
+      4.548999741228587
+    ],
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": true
   },
   {
     "room": "SPLICE-01",
     "site": "F01-02-02",
     "campus": "Film & visual art",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      9.038783514469367,
+      4.959999415020209,
+      4.245523308808965
+    ],
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": true
   },
   {
     "room": "BEATMAP-21",
@@ -137,7 +205,9 @@
       4.626964422596007,
       4.397225834883303
     ],
-    "front": "-X"
+    "front": "-X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "GUTTER-07",
@@ -150,7 +220,9 @@
       4.597097966787705,
       3.2675355949979417
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "SALON-06",
@@ -163,14 +235,24 @@
       5.182007558620873,
       3.532000039772775
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "RELIEF-04",
     "site": "F01-02-06",
     "campus": "Film & visual art",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      9.440239431453586,
+      6.128996821328488,
+      4.218709683766506
+    ],
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": true
   },
   {
     "room": "HALFROLL-11",
@@ -183,14 +265,24 @@
       4.847520218112914,
       4.548999748330606
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "SIDECAR-08",
     "site": "F01-02-08",
     "campus": "Film & visual art",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.425511830492366,
+      6.7969898546592535,
+      3.5242454694841956
+    ],
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": true
   },
   {
     "room": "DERMIS-05",
@@ -203,7 +295,9 @@
       5.85471279449636,
       3.274669868108134
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "GHOSTBOX-67",
@@ -216,7 +310,9 @@
       6.784465997422201,
       3.5037773635989575
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "NIB-09",
@@ -229,7 +325,9 @@
       6.005159768677179,
       3.3972310451548067
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "LIVERY-83",
@@ -242,7 +340,9 @@
       5.518280435537055,
       3.4074138025979233
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "TURNAROUND-12",
@@ -255,7 +355,9 @@
       5.87907544006761,
       3.5913997885526467
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "GRAIN-02",
@@ -268,7 +370,9 @@
       7.768765161335444,
       7.188697362622397
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Review contacts",
+    "inspection_glass_hidden": false
   },
   {
     "room": "NEEDLEDROP-18",
@@ -281,7 +385,9 @@
       5.68403437016102,
       3.5913997932945847
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "FOURTRACK-17",
@@ -294,7 +400,9 @@
       4.931072093937356,
       3.491701186676431
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "FLYPOST-22",
@@ -307,7 +415,9 @@
       5.112089936979691,
       3.7332180520324845
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "HOTMIC-15",
@@ -320,7 +430,9 @@
       5.961999015156119,
       3.6619488227381254
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "BEND-19",
@@ -333,21 +445,39 @@
       5.163437735585675,
       3.591399887013185
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "CURFEW-23",
     "site": "F01-03-06",
     "campus": "Writing & music",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.702018833969883,
+      5.317579901118961,
+      3.213191023217704
+    ],
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": true
   },
   {
     "room": "EARWORM-20",
     "site": "F01-03-07",
     "campus": "Writing & music",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.981782120404616,
+      5.679291829924307,
+      3.5913998942843715
+    ],
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": true
   },
   {
     "room": "SPLITSHEET-24",
@@ -360,7 +490,9 @@
       6.462210454233764,
       4.111999918764836
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "DOGEAR-13",
@@ -373,7 +505,9 @@
       5.063278560260135,
       3.5913998413803103
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "MARGIN-14",
@@ -386,14 +520,24 @@
       6.314721836973071,
       3.6082998561580206
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "ELSEWHERE-16",
     "site": "F01-03-11",
     "campus": "Writing & music",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      5.944152779918544,
+      5.74958996957398,
+      3.881639033756391
+    ],
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": true
   },
   {
     "room": "PETTY-25",
@@ -406,14 +550,24 @@
       6.530994713065486,
       3.7602203078842082
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "TOPLINE-30",
     "site": "F01-04-01",
     "campus": "Research & public life",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.96363376412236,
+      4.205808022289336,
+      3.955401469321927
+    ],
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": true
   },
   {
     "room": "NIGHTWIRE-32",
@@ -426,7 +580,9 @@
       6.252770469296237,
       4.231999717177254
     ],
-    "front": "-X"
+    "front": "-X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "FIELDNOTE-26",
@@ -439,7 +595,9 @@
       3.931850523545462,
       3.56211010481583
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "COUNTERFOIL-29",
@@ -452,7 +610,9 @@
       4.590045693206539,
       3.7785999157067676
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "LOTMARK-31",
@@ -465,21 +625,39 @@
       6.408810367696952,
       4.160398105805525
     ],
-    "front": "-X"
+    "front": "-X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "ODDLIGHT-99",
     "site": "F01-04-06",
     "campus": "Research & public life",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      5.90418298634861,
+      4.070174146148144,
+      2.9867958749901296
+    ],
+    "front": "-Y",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "KINLOOM-27",
     "site": "F01-04-07",
     "campus": "Research & public life",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      9.531267235020438,
+      4.510723606803155,
+      5.587866999565968
+    ],
+    "front": "-Y",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "SIEVE-50",
@@ -492,14 +670,24 @@
       3.961003068735413,
       4.12369192525849
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "DOCKET-28",
     "site": "F01-04-09",
     "campus": "Research & public life",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.643997395866016,
+      5.660001057956783,
+      3.7539949883642114
+    ],
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": true
   },
   {
     "room": "SHOEBOX-36",
@@ -512,7 +700,9 @@
       6.53100008346112,
       3.2372246722793334
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "CARRY-34",
@@ -525,7 +715,9 @@
       6.198069479807597,
       3.6389849708766056
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "KEDAI-35",
@@ -538,7 +730,9 @@
       6.013677031013992,
       3.6551868883311234
     ],
-    "front": "-X"
+    "front": "-X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "PARALLAX-37",
@@ -551,7 +745,9 @@
       6.630105315887192,
       4.104000087682313
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "CROSSING-49",
@@ -564,7 +760,9 @@
       4.261128537052142,
       3.891299832854395
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "CONTRARY-33",
@@ -577,7 +775,9 @@
       4.657231224684458,
       3.5616263186689787
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "CUTDECK-46",
@@ -590,7 +790,9 @@
       4.193308638533903,
       3.5448949174738726
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "LOOPBACK-69",
@@ -603,14 +805,24 @@
       4.793023703612965,
       3.728300030859048
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "NIGHTJAR-48",
     "site": "F01-05-09",
     "campus": "Learning & reflection",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.236901176344314,
+      5.868720864508807,
+      2.736319100857785
+    ],
+    "front": "-Y",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "GLOSS-47",
@@ -623,7 +835,9 @@
       4.297238134707804,
       3.60829983036138
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "COINOP-40",
@@ -636,7 +850,9 @@
       5.373464752678162,
       3.891299823193079
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "DICEWELL-38",
@@ -649,7 +865,9 @@
       6.563367144926361,
       4.904499789793921
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "SCENESHOP-44",
@@ -662,7 +880,9 @@
       5.276794604887953,
       3.8459747675612617
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "CHIMERA-00",
@@ -675,7 +895,9 @@
       5.379993734929197,
       3.8912997510265503
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "BLINDSTAIR-42",
@@ -688,7 +910,9 @@
       4.474560152975827,
       3.6082998305396004
     ],
-    "front": "-X"
+    "front": "-X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "WAYBILL-39",
@@ -701,7 +925,9 @@
       5.094713035577433,
       3.8912998554565785
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "SIDECANON-45",
@@ -714,15 +940,31 @@
     "room": "TOUCHLINE-41",
     "site": "F01-06-08",
     "campus": "Games & worlds",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.334145638943393,
+      6.3614120993766035,
+      4.409999775290337
+    ],
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": true
   },
   {
     "room": "DRAFTLOT-71",
     "site": "F01-06-09",
     "campus": "Games & worlds",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.158585122719145,
+      6.1260061001008275,
+      3.806762972295653
+    ],
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": true
   },
   {
     "room": "TWENTY-43",
@@ -735,7 +977,9 @@
       5.73787891121496,
       3.608299816596297
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "PINCH-52",
@@ -748,7 +992,9 @@
       3.0609744496114946,
       3.6726000072328158
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "EMBER-51",
@@ -761,8 +1007,16 @@
     "room": "COVERS-53",
     "site": "F01-07-03",
     "campus": "Food & kitchens",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      5.228418658801192,
+      3.1786113751175793,
+      2.966662694892179
+    ],
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": true
   },
   {
     "room": "SIXTOP-56",
@@ -775,7 +1029,9 @@
       3.990574382928034,
       3.557599969549635
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "CRISPER-54",
@@ -788,7 +1044,9 @@
       5.268906785723666,
       3.5575999635275584
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "DRUMHOUR-55",
@@ -801,7 +1059,9 @@
       2.7641747930750675,
       3.1846713740160806
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "LASTEGG-57",
@@ -814,7 +1074,9 @@
       2.9115465358530246,
       3.2344619712498783
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "DAYBREAK-58",
@@ -827,7 +1089,9 @@
       4.33175146798193,
       3.4612109498878416
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "GROUNDLEVEL-68",
@@ -840,7 +1104,9 @@
       2.9849133893816524,
       3.173095046747491
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "LANDING-62",
@@ -853,7 +1119,9 @@
       4.456430158246708,
       3.406144912640153
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "LAYOVER-59",
@@ -866,7 +1134,9 @@
       3.9729048107213996,
       3.1439775466490634
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "THIRDPLACE-61",
@@ -879,7 +1149,9 @@
       4.601544121863009,
       3.8197378996443603
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "FALSEWALL-66",
@@ -892,7 +1164,9 @@
       6.001036731975295,
       3.696519925929476
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "RESERVE-64",
@@ -905,21 +1179,39 @@
       6.512000001918993,
       3.199771073262129
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "FLIGHTCASE-63",
     "site": "F01-08-07",
     "campus": "Travel & places",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.084123409004944,
+      5.533920445498822,
+      4.090384845418484
+    ],
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": true
   },
   {
     "room": "CHALKMARK-65",
     "site": "F01-08-08",
     "campus": "Travel & places",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.335999279220975,
+      5.177797381973698,
+      3.410721215284883
+    ],
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": true
   },
   {
     "room": "CHILANGO-60",
@@ -932,7 +1224,9 @@
       3.0303785657146793,
       3.3319999162566765
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "ROUNDBELL-75",
@@ -945,7 +1239,9 @@
       6.236897893052573,
       3.406990662586615
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "SIGHTLINE-73",
@@ -958,7 +1254,9 @@
       6.236899607350609,
       2.8064393004944157
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "PRESSBOX-74",
@@ -971,7 +1269,9 @@
       2.1062979137603737,
       5.669189030494332
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Direct and extended",
+    "inspection_glass_hidden": false
   },
   {
     "room": "BLUEICE-72",
@@ -984,7 +1284,9 @@
       7.297982168064178,
       3.644453429041801
     ],
-    "front": "-X"
+    "front": "-X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "SPLITTIME-70",
@@ -997,7 +1299,9 @@
       6.196990784726662,
       3.6628122968088674
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "RIGBAY-91",
@@ -1010,7 +1314,9 @@
       4.091821602419195,
       3.5913997340914774
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "SWITCHYARD-76",
@@ -1023,7 +1329,9 @@
       4.425000327158269,
       3.1852300240304845
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "BREADBOARD-78",
@@ -1036,7 +1344,9 @@
       6.1289967689209846,
       3.759914091287608
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "CALIPER-10",
@@ -1049,7 +1359,9 @@
       4.070665091412034,
       3.6008259293773435
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "KERF-82",
@@ -1062,7 +1374,9 @@
       4.058523025340905,
       3.0113999668054414
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "DYELOT-92",
@@ -1075,14 +1389,24 @@
       4.406692479151296,
       3.5913998515133363
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "THUMBPRINT-81",
     "site": "F01-10-07",
     "campus": "Engineering & making",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      6.1496365765103205,
+      4.734344212693179,
+      3.591400001048417
+    ],
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": true
   },
   {
     "room": "MAGPIE-77",
@@ -1095,7 +1419,9 @@
       5.675326449189016,
       3.591399799769871
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "CASTING-80",
@@ -1108,7 +1434,9 @@
       6.859999128722955,
       4.409938494627437
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "PORTAGE-79",
@@ -1121,7 +1449,9 @@
       6.069897447075344,
       2.8801910621173072
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "GRAFT-98",
@@ -1134,14 +1464,24 @@
       5.729205321903175,
       4.419999841947952
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "TIEBREAK-97",
     "site": "F01-11-01",
     "campus": "Commerce & finance",
-    "status": "Review",
-    "detail": "Placement review"
+    "status": "Placed",
+    "detail": "In assembly",
+    "size": [
+      7.135946579466972,
+      6.901777043976559,
+      3.3240517777481586
+    ],
+    "front": "-Y",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "PARVALUE-94",
@@ -1154,7 +1494,9 @@
       3.464372165509082,
       3.6758998996883827
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "VARIANT-89",
@@ -1167,7 +1509,9 @@
       4.610424817136832,
       4.055799843677885
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "BACKLABEL-84",
@@ -1180,7 +1524,9 @@
       3.68139155041094,
       3.6759000097800825
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "BOTTLECAP-85",
@@ -1193,7 +1539,9 @@
       4.798127788397625,
       3.6758998492062287
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "CURBSIDE-88",
@@ -1206,7 +1554,9 @@
       4.6806502899681774,
       3.2750001578941283
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "PARCEL-90",
@@ -1219,7 +1569,9 @@
       4.8643237446278675,
       3.7309872617106525
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "ODDWEEK-95",
@@ -1232,7 +1584,9 @@
       5.675367221679312,
       3.7958999980537795
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "NAMEPLATE-87",
@@ -1245,7 +1599,9 @@
       5.215574957194543,
       3.4594999664566743
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Within 100 mm",
+    "inspection_glass_hidden": false
   },
   {
     "room": "BAROMETER-96",
@@ -1258,7 +1614,9 @@
       3.853810228802089,
       3.49043226202273
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "SHELFTEST-93",
@@ -1271,7 +1629,9 @@
       4.459905647573346,
       3.675899955457938
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   },
   {
     "room": "SNAGLIST-86",
@@ -1284,6 +1644,8 @@
       3.7684626028056374,
       2.8561830316514025
     ],
-    "front": "+X"
+    "front": "+X",
+    "rear_support": "Paired extensions",
+    "inspection_glass_hidden": false
   }
 ]

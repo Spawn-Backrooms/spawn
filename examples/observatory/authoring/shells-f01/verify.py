@@ -50,6 +50,30 @@ def main():
         require(known[rid] == item["site"] and item["file"] == rid + ".blend", "Invalid review candidate")
         path = HERE / "review" / item["file"]
         require(not path.is_symlink() and digest(path) == item["sha256"], f"Review library changed for {rid}")
+    baseline = HERE / "review" / "baseline"
+    prior = json.loads((baseline / "candidates.json").read_text(encoding="utf-8"))
+    repaired = {item["room"] for item in prior}
+    require(len(repaired) == len(prior) == 24 and repaired <= included, "Correction set mismatch")
+    require(repaired == {p.stem for p in baseline.glob("*.blend")}, "Check archived originals")
+    for item in prior:
+        rid = item["room"]
+        path = baseline / (rid + ".blend")
+        require(known[rid] == item["site"] and not path.is_symlink() and digest(path) == item["sha256"],
+                f"Original review mesh changed for {rid}")
+        if item["action"] == "Interior depth":
+            require((HERE / "review" / "sections" / (rid + ".png")).is_file(), f"Missing section for {rid}")
+    records = rows(HERE / "supports" / "bearing-reviews.csv")
+    by_room = {entry["id"]: entry for entry in placements}
+    flagged = {record["room"] for record in records}
+    require(len(records) == len(flagged) == 55 and flagged <= included - repaired, "Wrong baseline flags")
+    for record in records:
+        rid = record["room"]
+        update = by_room[rid]
+        count = int(record["added_adapters"])
+        existing = int(record["existing_seats_confirmed"])
+        require(count == len(update["bearing_extensions"]) and existing == len(update.get("direct_contacts", [])),
+                f"Support register differs for {rid}")
+        require(count + existing == (0 if rid == "GRAIN-02" else 2), f"Check attachment paths at {rid}")
     for entry in placements:
         rid = entry["id"]
         require(known[rid] == entry["site_id"] and Path(rid).name == rid, "Invalid placement")
@@ -61,6 +85,12 @@ def main():
     require(digest(HERE / "Observatory-Review.blend") == readback["assembly_sha256"], "Review master changed")
     require(digest(HERE / "placements.json") == readback["placements_sha256"], "Review placements changed")
     require(set(readback["replacements"]) == included, "Readback selection differs")
+    for entry in placements:
+        rid = entry["id"]
+        bound = readback["replacements"][rid]
+        require(entry["library_sha256"] == bound["proxy_sha256"], f"Unexpected geometry loaded for {rid}")
+        paths = sum("f02_recipe" in arm for arm in entry["bearing_extensions"]) + len(entry.get("direct_contacts", []))
+        require(paths in (0, 2) and paths == len(bound.get("support_proof", [])), f"Missing support proof for {rid}")
     gallery = HERE / "campuses"
     index = json.loads((gallery / "rooms.json").read_text(encoding="utf-8"))
     views = {item["room"]: item for item in index}
@@ -75,11 +105,14 @@ def main():
         require(view["status"] == expected and view["site"] == row["Site"] and view["campus"] == row["Campus"],
                 f"Incorrect campus entry for {rid}")
         if rid in included:
+            require(int(row["Lanes with room depth"]) >= 2 and abs(float(row["Relative depth difference %"])) <= 18,
+                    f"Recheck interior depth and outer proportions for {rid}")
             dimensions = [float(row[k]) for k in ("Width m", "Full outer depth m", "Height m")]
             require(len(view["size"]) == 3 and all(abs(x-y) <= .00051 for x,y in zip(view["size"], dimensions)),
                     f"Campus dimensions differ for {rid}")
             extensions = readback["replacements"][rid]["bearing_extensions"]
-            require(extensions == (2 if row["Rear support"] == "Paired extensions" else 0),
+            require(extensions == (2 if row["Rear support"] == "Paired extensions" else
+                                   1 if row["Rear support"] == "Direct and extended" else 0),
                     f"Rear support count differs for {rid}")
         if row["Room"] not in installed:
             continue

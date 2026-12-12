@@ -10,6 +10,10 @@ import subprocess
 import sys
 import tempfile
 
+if 'bpy' in sys.modules:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import f02_bearings as bearings
+
 
 def require(ok, message):
     if not ok:
@@ -53,7 +57,12 @@ def apply_bearings(scene, site, update):
     front = Vector(site['outward']).normalized()
     right = up.cross(front)
     origin = Vector(site['back'])
-    for index,record in enumerate(update['bearing_extensions'], 1):
+    arms = update['bearing_extensions']
+    if arms and 'f02_recipe' in arms[0]:
+        require(all('f02_recipe' in arm for arm in arms), 'Unexpected mixed support records')
+        bearings.replay_public(scene, site, arms)
+        return
+    for index,record in enumerate(arms, 1):
         anchor = scene.objects[record['original_shoe']]
         shoe, wall = map(Vector, [record['shoe'],record['housing']])
         a = shoe + front * max(-.056,.004-(shoe-origin).dot(front))
@@ -191,6 +200,10 @@ def verify(folder, path, report):
         require(col.name == 'Shell | '+rid and col.library and col.library.filepath == '//proxies/'+rid+'.blend',rid+' wrong proxy owner')
         owners[col.library.as_pointer()] = rid
         axis = {'+X':(1,0,0),'-X':(-1,0,0),'+Y':(0,1,0),'-Y':(0,-1,0)}[d['front_axis']]
+        if 'entry_axis' in d:
+            axis = d['entry_axis']
+            facade = (world.to_3x3() @ Vector(d['facade_vector'])).normalized()
+            require((facade-Vector(d['facade_direction_world'])).length < .00001, rid+' facade moved')
         front_error = ((world.to_3x3()@Vector(axis)).normalized()-Vector(row['normal']).normalized()).length
         sill_error = (world @ Vector(d['sill_in_collection'])-Vector(row['door'])).length
         scales = world.to_scale()
@@ -200,6 +213,9 @@ def verify(folder, path, report):
             require(ob.hide_viewport and ob.hide_render,rid+' superseded source is still visible: '+name)
         for index,arm in enumerate(d['bearing_extensions'],1):
             ob = scene.objects[row['site_id']+' | Shell rear bearing '+str(index)]
+            if 'f02_recipe' in arm:
+                require(arm['object'] == ob.name and ob.type == 'MESH', rid+' wrong support owner')
+                continue
             require(ob.type=='MESH' and len(ob.data.vertices)==40 and ob.get('site_id')==row['site_id'],rid+' missing bearing')
             for point,threshold in [(arm['shoe'],.04),(arm['housing'],.16)]:
                 p = Vector(point); up = Vector((0,0,1)); inv = ob.matrix_world.inverted()
@@ -210,6 +226,7 @@ def verify(folder, path, report):
         changed[rid]={'site':row['site_id'],'sill_error_m':sill_error,'front_vector_error':front_error,
                       'proxy_sha256':sha(folder/'proxies'/(rid+'.blend')),'bearing_extensions':len(d['bearing_extensions'])}
     points = {rid:[] for rid in updates}
+    support_surfaces = {rid:[] for rid in updates}
     triangles = {rid:0 for rid in updates}
     for it in bpy.context.evaluated_depsgraph_get().object_instances:
         ob = it.object
@@ -220,9 +237,23 @@ def verify(folder, path, report):
                 ob.data.calc_loop_triangles()
                 triangles[rid] += len(ob.data.loop_triangles)
                 points[rid].extend(it.matrix_world@Vector(p) for p in ob.bound_box)
+                support_surfaces[rid].append((ob.original, it.matrix_world.copy()))
     for rid,coords in points.items():
         require(coords,rid+' no evaluated geometry')
         row = sites[rid]
+        support_checks = []
+        from mathutils import Matrix
+        world = Matrix(updates[rid]['world_from_collection'])
+        surfaces = [(ob, world.inverted() @ pose) for ob,pose in support_surfaces[rid]]
+        for arm in updates[rid]['bearing_extensions']:
+            if 'f02_recipe' in arm:
+                bridge = scene.objects[arm['object']]
+                support_checks.append(bearings.verify_arm(row,arm,bridge,surfaces,world))
+        for contact in updates[rid].get('direct_contacts',[]):
+            support_checks.append(bearings.verify_direct(row,contact,surfaces,world))
+        if support_checks:
+            require(len(support_checks)==2, rid+' missing second housing contact')
+            changed[rid]['support_proof'] = support_checks
         origin,front,up = Vector(row['back']),Vector(row['outward']).normalized(),Vector((0,0,1))
         local=[tuple((p-origin).dot(axis) for axis in (up.cross(front),front,up)) for p in coords]
         bounds=[[fn(p[i] for p in local) for i in range(3)] for fn in (min,max)]

@@ -1,16 +1,20 @@
 # Observatory F01 · Empty shells
 
-**85 of 111 shells placed in the working assembly** · 111 four-view sets ready · 110 models generated · 109 GLBs saved
+**109 of 111 shells placed in the working assembly** · 111 four-view sets ready · 110 models generated · 109 GLBs saved
 
-Checkpoint at 2026-12-12 07:14 UTC. [11 campus sheets](campuses/) · [All 111 sites and depth measurements](rooms.csv) · [Original formation](../formation-f01/README.md) · [PR #802](https://github.com/Spawn-Backrooms/spawn/pull/802)
+Checkpoint at 2026-12-12 09:14 UTC. [11 campus sheets](campuses/) · [All 111 sites and depth measurements](rooms.csv) · [Original formation](../formation-f01/README.md) · [PR #802](https://github.com/Spawn-Backrooms/spawn/pull/802)
 
-[Check out all three folders](BLENDER.md) and open [Observatory-Review.blend](Observatory-Review.blend) for the 85 geometry libraries in this revision. The **Public shell geometry** column identifies the libraries linked into this master.
+[Check out all three folders](BLENDER.md) and open [Observatory-Review.blend](Observatory-Review.blend) for the 109 geometry libraries in this revision. The **Public shell geometry** column identifies the libraries linked into this master.
 
-Blender 4.3.2 reopened the working assembly and checked all 111 registered sites. Original rooms remain available for rollback. The shell pass covers empty architecture. Entrances, scale, art, equipment and gameplay still need review.
+Blender 4.3.2 reopened the working assembly and checked all 111 registered sites. All 85 earlier replacement transforms are unchanged. The original F01 rooms remain available for rollback. This checkpoint covers architecture only.
 
-[![One placed shell from each of the 11 campuses](campuses/overview.jpg)](campuses/)
+## What changed
 
-[Browse every campus and its room libraries](campuses/) · [Compare six shells at the same scale](installed-shell-geometry.jpg)
+[All 24 corrected rooms](review/) are now installed. See the [before and after sections](review/sections/) for the 18 interior depth corrections and the entry results for six refitted approaches. Two of the 18 interiors also needed return door corrections. The [previous meshes](review/baseline/) remain available for comparison.
+
+[![One placed shell from each campus](campuses/overview.jpg)](campuses/)
+
+[Browse all 109 placed shells and both blocked sites](campuses/) · [Compare six shells at one scale](installed-shell-geometry.jpg)
 
 All 109 saved GLBs have 4096 × 4096 base color, normal and metallic-roughness maps in the private production workspace. The public libraries are untextured working meshes.
 
@@ -20,57 +24,33 @@ Each column counts sites at that stage or beyond. Hold counts unresolved generat
 
 | Campus | Sites | Inputs | Submitted | Generated | GLBs | Placed | Bound in Git | Hold |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Native Backrooms | 11 | 11 | 11 | 11 | 11 | 6 | 6 | 5 |
-| Film & visual art | 14 | 14 | 14 | 14 | 14 | 10 | 10 | 4 |
-| Writing & music | 12 | 12 | 12 | 12 | 12 | 9 | 9 | 3 |
-| Research & public life | 9 | 9 | 9 | 9 | 9 | 5 | 5 | 4 |
-| Learning & reflection | 10 | 10 | 10 | 10 | 10 | 9 | 9 | 1 |
-| Games & worlds | 10 | 10 | 9 | 9 | 9 | 7 | 7 | 3 |
-| Food & kitchens | 8 | 8 | 8 | 8 | 7 | 6 | 6 | 2 |
-| Travel & places | 9 | 9 | 9 | 9 | 9 | 7 | 7 | 2 |
+| Native Backrooms | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 0 |
+| Film & visual art | 14 | 14 | 14 | 14 | 14 | 14 | 14 | 0 |
+| Writing & music | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 0 |
+| Research & public life | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 0 |
+| Learning & reflection | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 0 |
+| Games & worlds | 10 | 10 | 9 | 9 | 9 | 9 | 9 | 1 |
+| Food & kitchens | 8 | 8 | 8 | 8 | 7 | 7 | 7 | 1 |
+| Travel & places | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 0 |
 | Sport & clubs | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 0 |
-| Engineering & making | 11 | 11 | 11 | 11 | 11 | 10 | 10 | 1 |
-| Commerce & finance | 12 | 12 | 12 | 12 | 12 | 11 | 11 | 1 |
-| **Total** | 111 | 111 | 110 | 110 | 109 | 85 | 85 | 26 |
+| Engineering & making | 11 | 11 | 11 | 11 | 11 | 11 | 11 | 0 |
+| Commerce & finance | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 0 |
+| **Total** | 111 | 111 | 110 | 110 | 109 | 109 | 109 | 2 |
 
-## Original rooms retained for review
+## Original rooms still active
 
-[Open the separate review libraries](review/) to inspect held meshes. Blocked generation and export operations have no local geometry.
+The two remaining sites use the original F01 rooms. Neither operation was resubmitted during repairs.
 
 | Site | Room | Stage | Reason |
 |---|---|---|---|
-| F01-01-01 | CATGPT-00 | Held | Door fit would shrink the shell to 1.91 × 1.92 × 1.14 m. Review the footprint and entrance. |
-| F01-01-02 | The Backrooms | Held | No room-sized hollow span verified in the Tripo mesh. |
-| F01-01-03 | INDEX-09 | Held | Manual orientation check. No dominant recessed face. |
-| F01-01-04 | CLIPS-00 | Held | No room-sized hollow span verified in the Tripo mesh. |
-| F01-01-09 | RAVEL-12 | Held | No room-sized hollow span verified in the Tripo mesh. |
-| F01-02-01 | RUSHES-03 | Held | No room-sized hollow span verified in the Tripo mesh. |
-| F01-02-02 | SPLICE-01 | Held | No room-sized hollow span verified in the Tripo mesh. |
-| F01-02-06 | RELIEF-04 | Held | No room-sized hollow span verified in the Tripo mesh. |
-| F01-02-08 | SIDECAR-08 | Held | No room-sized hollow span verified in the Tripo mesh. |
-| F01-03-06 | CURFEW-23 | Held | No room-sized hollow span verified in the Tripo mesh. |
-| F01-03-07 | EARWORM-20 | Held | No room-sized hollow span verified in the Tripo mesh. |
-| F01-03-11 | ELSEWHERE-16 | Held | No room-sized hollow span verified in the Tripo mesh. |
-| F01-04-01 | TOPLINE-30 | Held | No room-sized hollow span verified in the Tripo mesh. |
-| F01-04-06 | ODDLIGHT-99 | Held | Door fit would shrink the shell to 1.36 × 0.92 × 0.69 m. Review the footprint and entrance. |
-| F01-04-07 | KINLOOM-27 | Held | Manual orientation check. No dominant recessed face. |
-| F01-04-09 | DOCKET-28 | Held | No room-sized hollow span verified in the Tripo mesh. |
-| F01-05-09 | NIGHTJAR-48 | Held | Door fit would shrink the shell to 2.02 × 1.86 × 0.89 m. Review the footprint and entrance. |
 | F01-06-07 | SIDECANON-45 | Generation blocked | Provider content check unavailable. No generation accepted. |
-| F01-06-08 | TOUCHLINE-41 | Held | No room-sized hollow span verified in the Tripo mesh. |
-| F01-06-09 | DRAFTLOT-71 | Held | No room-sized hollow span verified in the Tripo mesh. |
 | F01-07-02 | EMBER-51 | Export blocked | Account concurrency limit. No automatic resubmission. |
-| F01-07-03 | COVERS-53 | Held | No room-sized hollow span verified in the Tripo mesh. |
-| F01-08-07 | FLIGHTCASE-63 | Held | No room-sized hollow span verified in the Tripo mesh. |
-| F01-08-08 | CHALKMARK-65 | Held | No room-sized hollow span verified in the Tripo mesh. |
-| F01-10-07 | THUMBPRINT-81 | Held | No room-sized hollow span verified in the Tripo mesh. |
-| F01-11-01 | TIEBREAK-97 | Held | Door fit would shrink the shell to 2.12 × 2.04 × 0.99 m. Review the footprint and entrance. |
 
 ## Rear supports
 
-Of the 85 placements, 12 have paired extensions and 18 sit within 100 mm of the rear envelope. The remaining **55 need support review**. Filter [rooms.csv](rooms.csv) by *Rear support* for 52 long spans and 3 sites with unconfirmed contacts.
+**81 of 109 shells have paired extensions.** PRESSBOX-74 combines one extension with an existing seat. Another 26 sit within 100 mm of the rear envelope. **GRAIN-02 needs a foundation design.** The existing structure remains in place.
 
-The rear gap measures from the shell to the original site boundary. Bearing length measures from a shoe to the housing, including the change in elevation. Where either measured span exceeded 0.50 m or paired contacts could not be established, the builder left the original supports in place without adding extensions. A placement check alone cannot establish load-bearing contact.
+The [55-site review](supports/) documents the previous support flags. Blender confirmed two paths to the housing for 54 of those rooms. The [full site register](rooms.csv) also includes the 24 newly installed shells. The rear gap measures from a shell to its original site boundary. The bearing length includes the change in elevation. Proximity to the rear envelope alone does not prove contact. These geometry checks do not establish structural capacity.
 
 ## How to read the depth samples
 

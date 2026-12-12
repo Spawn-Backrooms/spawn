@@ -1,38 +1,45 @@
-# Empty shells awaiting a decision
+# Shell repair review
 
-These standalone libraries are excluded from the constellation. Each site still uses its original room. Open a candidate in Solid mode and work on a separate copy. The geometry is in local model units. Refer to the original F01 site before assigning metres.
+This review covers 24 repaired rooms. Eighteen gained measurable interior depth. Six received a clear approach from their registered sill into a standing bay. Two of the eighteen also received entrance work on a side wall.
 
-| Site | Candidate | Review | Evidence |
-|---|---|---|---|
-| F01-01-01 | [CATGPT-00](CATGPT-00.blend) | Entrance / scale | Door fit would shrink the shell to 1.91 × 1.92 × 1.14 m. Review the footprint and entrance. |
-| F01-01-02 | [The Backrooms](The%20Backrooms.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
-| F01-01-03 | [INDEX-09](INDEX-09.blend) | Orientation | Manual orientation check. No dominant recessed face. |
-| F01-01-04 | [CLIPS-00](CLIPS-00.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
-| F01-01-09 | [RAVEL-12](RAVEL-12.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
-| F01-02-01 | [RUSHES-03](RUSHES-03.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
-| F01-02-02 | [SPLICE-01](SPLICE-01.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
-| F01-02-06 | [RELIEF-04](RELIEF-04.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
-| F01-02-08 | [SIDECAR-08](SIDECAR-08.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
-| F01-03-06 | [CURFEW-23](CURFEW-23.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
-| F01-03-07 | [EARWORM-20](EARWORM-20.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
-| F01-03-11 | [ELSEWHERE-16](ELSEWHERE-16.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
-| F01-04-01 | [TOPLINE-30](TOPLINE-30.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
-| F01-04-06 | [ODDLIGHT-99](ODDLIGHT-99.blend) | Entrance / scale | Door fit would shrink the shell to 1.36 × 0.92 × 0.69 m. Review the footprint and entrance. |
-| F01-04-07 | [KINLOOM-27](KINLOOM-27.blend) | Orientation | Manual orientation check. No dominant recessed face. |
-| F01-04-09 | [DOCKET-28](DOCKET-28.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
-| F01-05-09 | [NIGHTJAR-48](NIGHTJAR-48.blend) | Entrance / scale | Door fit would shrink the shell to 2.02 × 1.86 × 0.89 m. Review the footprint and entrance. |
-| F01-06-08 | [TOUCHLINE-41](TOUCHLINE-41.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
-| F01-06-09 | [DRAFTLOT-71](DRAFTLOT-71.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
-| F01-07-03 | [COVERS-53](COVERS-53.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
-| F01-08-07 | [FLIGHTCASE-63](FLIGHTCASE-63.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
-| F01-08-08 | [CHALKMARK-65](CHALKMARK-65.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
-| F01-10-07 | [THUMBPRINT-81](THUMBPRINT-81.blend) | Interior depth | No room-sized hollow span verified in the Tripo mesh. |
-| F01-11-01 | [TIEBREAK-97](TIEBREAK-97.blend) | Entrance / scale | Door fit would shrink the shell to 2.12 × 2.04 × 0.99 m. Review the footprint and entrance. |
+Open the earlier room and its updated counterpart in Blender to inspect a change at full scale. The baseline register identifies the original issue for each room. [Earlier meshes and register](baseline/candidates.json) · [Updated meshes](../proxies/)
 
-## Review steps
+## Interior depth
 
-- **Interior depth** — Section the mesh from the glazing toward the rear. Confirm opposing floor and ceiling faces and measure the available depth at the work area. Check whether a thin surface closes off a larger void.
-- **Entrance and scale** — Locate the actual sill and compare the full footprint with the registered arrival and support geometry. Preserve uniform proportions. A tiny copy that fits inside the old site is unusable.
-- **Orientation** — Match the entrance to the correct face before testing the world transform. Radial and multi-front shells can have several deep openings.
+The plans cut both meshes horizontally at the same height and scale. The front of each room is at the bottom. Gray marks the space inside solid material. Green spans mark clear space bounded by two physical surfaces, such as the inside of a pane and the interior face of a rear wall.
 
-Record the room, site, baseline commit and evidence in [installation review](https://github.com/Spawn-Backrooms/spawn/issues/1269) or [art review](https://github.com/Spawn-Backrooms/spawn/issues/1271). Keep source imagery and material maps private.
+Across 18 rooms, the median clear depth rose from 0% to between 66% and 89% of the original front-to-back dimension. The measurements pair 5,827 rays across three heights within the opening. One additional ray on the earlier ELSEWHERE-16 mesh had an unmatched crossing and was excluded. A separate Blender triangle check repeated 910 rays.
+
+![Before and after, CHALKMARK through DRAFTLOT](sections/overview-01.png)
+
+![Before and after, EARWORM through RUSHES](sections/overview-02.png)
+
+![Before and after, SIDECAR through The Backrooms](sections/overview-03.png)
+
+Each detailed sheet shows the section at the middle of the opening. The CSV lists each room, its viewing direction, sample count and relative depth. [Measurements](sections/interior-depth.csv) · [Individual sheets](sections/)
+
+## Six entrance repairs
+
+Each revised entrance opens from its registered sill into a fitted bay. The entrance dimensions and the path along its centerline are in metres. The final column measures the longest supported interior span on a separate depth survey.
+
+| Updated room | Earlier fit issue | Clear opening, W × H (m) | Sill-to-bay path (m) | Depth lanes of 11 | Longest supported span (m) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [CATGPT-00](../proxies/CATGPT-00.blend) | Door fit reduced shell height to 1.14 m | 0.95 × 2.09 | 2.12 | 11 | 6.04 |
+| [INDEX-09](../proxies/INDEX-09.blend) | Ambiguous entrance orientation | 0.93 × 2.04 | 1.75 | 10 | 3.97 |
+| [KINLOOM-27](../proxies/KINLOOM-27.blend) | Ambiguous entrance orientation | 0.93 × 2.05 | 2.14 | 3 | 1.93 |
+| [NIGHTJAR-48](../proxies/NIGHTJAR-48.blend) | Door fit reduced shell height to 0.89 m | 0.93 × 2.04 | 2.74 | 4 | 4.74 |
+| [ODDLIGHT-99](../proxies/ODDLIGHT-99.blend) | Door fit reduced shell height to 0.69 m | 0.93 × 2.05 | 1.88 | 8 | 3.66 |
+| [TIEBREAK-97](../proxies/TIEBREAK-97.blend) | Door fit reduced shell height to 0.99 m | 0.93 × 2.04 | 2.02 | 9 | 6.57 |
+
+In each room, 391 forward approach samples cleared the shell. All 1,297 standing samples found a floor and overhead enclosure, with zero obstructions at body height. These measurements cover the local approach and bay. [Detailed entrance measurements](sections/entrances.csv)
+
+## Two return doors
+
+Both entrances sit on angled side walls with a framed jamb and a transom. Mint lighting is present in the textured working files only. The separate door leaf is closed in the saved file. With that leaf omitted, all 30 probes across each opening cleared the surrounding geometry.
+
+| Updated room | Return, viewed from front | Clear opening, W × H (m) | Inspection note |
+| --- | --- | ---: | --- |
+| [COVERS-53](../proxies/COVERS-53.blend) | Left | 0.895 × 2.01 | The former rear opening is closed with a fitted service panel. |
+| [TOPLINE-30](../proxies/TOPLINE-30.blend) | Right | 0.815 × 2.15 | The entrance is on the angled east return beside the broad glazing. |
+
+The individual plans show each doorway in relation to its chamber. [COVERS-53](sections/COVERS-53.png) · [TOPLINE-30](sections/TOPLINE-30.png) · [Return-door measurements](sections/return-doors.csv)

@@ -1,0 +1,7 @@
+room,clear_width_m,clear_height_m,clear_bay_width_m,clear_bay_depth_m,sill_to_bay_centerline_m,supported_room_depth_lanes_out_of_11,longest_supported_room_depth_m,standing_samples,body_obstructions,floor_misses,open_sky_probes,clear_approach_samples,total_approach_samples
+CATGPT-00,0.9456,2.0870,1.9281,1.7640,2.1229,11,6.0397,1297,0,0,0,391,391
+INDEX-09,0.9262,2.0443,2.0092,2.0092,1.7476,10,3.9710,1297,0,0,0,391,391
+KINLOOM-27,0.9273,2.0467,1.6696,1.4483,2.1368,3,1.9285,1297,0,0,0,391,391
+NIGHTJAR-48,0.9263,2.0446,2.0898,2.5520,2.7402,4,4.7406,1297,0,0,0,391,391
+ODDLIGHT-99,0.9284,2.0491,1.5708,1.3694,1.8806,8,3.6638,1297,0,0,0,391,391
+TIEBREAK-97,0.9254,2.0425,2.0475,2.1077,2.0201,9,6.5693,1297,0,0,0,391,391
