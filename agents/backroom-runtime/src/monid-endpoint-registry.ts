@@ -626,7 +626,25 @@ export class MonidEndpointRegistry {
     // caller-supplied copy: a stale pre-invalidation copy must not report
     // "no risk" after the stored record was invalidated. A record the
     // registry never stored cannot be verified, so it is risky by default.
+    //
+    // Lifecycle alone is not enough: a metadata-only refresh keeps the
+    // stored record `qualified` while moving its latest observation, so
+    // the original qualification identity must be retained through the
+    // refresh and compared here. The in-flight original was admitted
+    // under the identity in `record`; if the stored identity has moved
+    // since (refreshed metadata digest, different schema/adapter, or a
+    // different reviewed identity), upstream drifted after admission and
+    // the risk is reported even though the record stayed qualified.
     const stored = this.records.get(record.recordId);
+    const identityMoved =
+      stored !== undefined &&
+      (stored.providerId !== record.providerId ||
+        stored.endpointId !== record.endpointId ||
+        stored.routeId !== record.routeId ||
+        stored.adapterRevision !== record.adapterRevision ||
+        stored.inspectedMetadataDigest !== record.inspectedMetadataDigest ||
+        stored.reviewedMetadataDigest !== record.reviewedMetadataDigest ||
+        stored.schemaDigest !== record.schemaDigest);
     return {
       original,
       metadataSnapshot: {
@@ -635,7 +653,7 @@ export class MonidEndpointRegistry {
         schemaDigest: record.schemaDigest,
         inspectedAt: record.inspectedAt,
       },
-      unpinnedUpstreamChangeRisk: stored === undefined ? true : stored.lifecycle !== 'qualified',
+      unpinnedUpstreamChangeRisk: stored === undefined ? true : stored.lifecycle !== 'qualified' || identityMoved,
     };
   }
 

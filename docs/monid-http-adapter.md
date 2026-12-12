@@ -249,7 +249,12 @@ was admitted with and exposes `unpinnedUpstreamChangeRisk` when drift
 appeared afterwards. The snapshot is kept; the risk is explicit. The risk
 resolves against the **stored** record: a stale pre-invalidation copy
 reports the risk once the stored record is invalidated, and a record the
-registry never stored reports the risk (fail closed).
+registry never stored reports the risk (fail closed). A metadata-only
+refresh keeps the stored record `qualified` while moving its latest
+observation, so the original qualification identity is retained through
+the refresh and compared: an in-flight original admitted under the
+pre-refresh identity still reports the drift, while a check against the
+refreshed identity itself does not.
 
 ### What can and cannot be pinned
 
@@ -302,7 +307,7 @@ in the same file to pin the metered-bound rule.
   plain-object checks, get/stop lifecycle (incl. getRun response-identity
   rejection), transport failures and
   timeouts, price/money conversion, path and digest helpers.
-- `tests/monid-endpoint-registry.test.ts` — 20 tests: qualification and its
+- `tests/monid-endpoint-registry.test.ts` — 21 tests: qualification and its
   refusals, verified review receipts (incl. mismatch and self-review
   cases), unverified independent receipts refused at `qualify` and at
   restore (incl. allowlist-verifier acceptance of the exact receipt),
@@ -312,8 +317,8 @@ in the same file to pin the metered-bound rule.
   fixture-only admission refusal, detached copies, record-id
   collision cases, duplicate-id rejection, metered qualification, drift
   detection in priority order, retirement, `applyAssessment`, fail-closed
-  admission, in-flight retention (incl. stale-copy and unstored-record
-  risk), serialize/parse round-trip with tamper rejection,
+  admission, in-flight retention (incl. stale-copy, unstored-record, and
+  metadata-refresh original-identity risk), serialize/parse round-trip with tamper rejection,
   re-qualification supersedes, drift report.
 - Fixtures: `tests/fixtures/monid-http-fixtures.json` (21 recorded cases,
   pinned to the 2026-12-11 observation; one fixture note carries an

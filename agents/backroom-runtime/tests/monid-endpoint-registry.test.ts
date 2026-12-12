@@ -624,3 +624,37 @@ test('retainInFlight on a record the registry never stored reports risk', async 
   assert.equal(retained.unpinnedUpstreamChangeRisk, true);
   assert.equal(retained.metadataSnapshot.schemaDigest, record.schemaDigest);
 });
+
+test('retainInFlight reports drift for the original after a metadata refresh (gl4sspr1sm review on PR #1282)', async () => {
+  const inspected = await inspectedExa();
+  const registry = new MonidEndpointRegistry();
+  const record = registry.qualify(inspected, qualifyInput(inspected));
+  const original = { runId: '01JGXYZABCDEFGHJKMNPQRSTVW', step: 1 };
+
+  // Admitted under the original qualification identity: no drift yet.
+  assert.equal(registry.retainInFlight(record, original).unpinnedUpstreamChangeRisk, false);
+
+  // Assess metadata drift and refresh: the record stays qualified and the
+  // latest observation moves, but the original qualification identity
+  // (the reviewed evidence) is retained through the refresh.
+  const metadataChanged = structuredClone(inspected);
+  metadataChanged.metadataDigest = D('e');
+  const assessment = registry.assess(record, metadataChanged, NOW);
+  assert.equal(assessment.drift, 'metadata');
+  const refreshed = registry.applyAssessment(record, metadataChanged, assessment);
+  assert.equal(refreshed.lifecycle, 'qualified');
+  assert.equal(refreshed.inspectedMetadataDigest, D('e'));
+  assert.equal(refreshed.reviewedMetadataDigest, record.reviewedMetadataDigest);
+
+  // Regression: the in-flight original was admitted under the ORIGINAL
+  // identity, so the refresh must not erase the drift for it — the
+  // retained snapshot stays the admitted one and the risk is reported.
+  const retainedOriginal = registry.retainInFlight(record, original);
+  assert.equal(retainedOriginal.unpinnedUpstreamChangeRisk, true);
+  assert.equal(retainedOriginal.metadataSnapshot.inspectedMetadataDigest, record.inspectedMetadataDigest);
+  assert.equal(retainedOriginal.metadataSnapshot.schemaDigest, record.schemaDigest);
+
+  // A check against the refreshed identity itself reports no drift: the
+  // risk is about the original identity, not a blanket post-refresh flag.
+  assert.equal(registry.retainInFlight(refreshed, original).unpinnedUpstreamChangeRisk, false);
+});
