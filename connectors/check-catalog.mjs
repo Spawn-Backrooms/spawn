@@ -35,7 +35,18 @@ const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
 // and qualify a capture whose authority was never identified. Strip those
 // characters from a validation copy only, as mods/check.mjs does for
 // display text, so joiners inside a visible identifier keep working.
-const visibleString = v => string(v) &&
+// Embedded in visible text, the same characters spoof the identity too:
+// "fixture\u00adowner" displays as "fixtureowner" yet binds as a distinct
+// owner, and a spoofed room id makes two set entries render as one. The
+// purely invisible format characters (U+00AD, U+034F, U+180E), invisible
+// mathematical operators (U+2061-U+2064), zero-width format characters
+// (U+200B, U+2060, U+FEFF), bidi embedding/override/isolate controls and
+// C0/C1 controls are the set backrooms/check.mjs, mods/check.mjs and
+// check-connector.mjs refuse in catalogue names and identifiers; a lone
+// surrogate is not a Unicode scalar value either (UTF-8 writes it as
+// U+FFFD). U+200C/U+200D stay allowed: real scripts and emoji need them.
+const visibleString = v => string(v) && v.isWellFormed() &&
+  !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u180e\u200b\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/u.test(v) &&
   v.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0]/gu, '').trim().length > 0;
 const uint = v => Number.isSafeInteger(v) && v >= 0;
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
