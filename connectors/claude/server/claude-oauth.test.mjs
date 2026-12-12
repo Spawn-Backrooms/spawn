@@ -268,6 +268,15 @@ test("an S256 code_challenge that is not a base64url SHA-256 digest is refused",
     "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw+cM", // standard base64, not base64url
     "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw/cM",
     "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw=cM", // padding is not part of the digest form
+    // 43 base64url characters, but not canonical: 32 bytes leave 2 unused
+    // padding bits in the final character, which must be zero. The valid
+    // fixture ends in M; N/O/P differ only in those padding bits, so no
+    // verifier can hash to them either.
+    "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cN",
+    "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cO",
+    "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cP",
+    "A".repeat(42) + "B", // final-char padding bits 01
+    "A".repeat(42) + "_", // final-char padding bits 11
     "a".repeat(1000),
   ]) {
     const err = await oauth.validateAuthorizeRequest(authorizeParams({ code_challenge })).catch((e) => e);

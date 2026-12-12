@@ -480,8 +480,16 @@ export function createClaudeOAuth(config = {}) {
     // base64url characters. A challenge of any other shape can never match
     // a verifier at the token endpoint, so refuse it here, while the error
     // can still be redirected to the client, instead of letting the host
-    // mint an authorization code that is dead on arrival.
-    if (!/^[A-Za-z0-9_-]{43}$/.test(params.get("code_challenge"))) {
+    // mint an authorization code that is dead on arrival. The shape alone is
+    // not enough: 32 bytes leave 2 unused padding bits in the final
+    // character, so the encoding must also be canonical — decoding and
+    // re-encoding must reproduce it exactly (e.g. a final M mutated to N
+    // differs only in those padding bits and can never be a digest).
+    const codeChallenge = params.get("code_challenge");
+    if (
+      !/^[A-Za-z0-9_-]{43}$/.test(codeChallenge) ||
+      Buffer.from(codeChallenge, "base64url").toString("base64url") !== codeChallenge
+    ) {
       throw fail("invalid_request", "code_challenge must be a base64url SHA-256 digest");
     }
     const resource = params.get("resource");
