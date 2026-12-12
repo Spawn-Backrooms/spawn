@@ -74,6 +74,8 @@ function validateRunRecord(
   const run = candidate as {
     run_id?: unknown;
     pipeline_id?: unknown;
+    state?: unknown;
+    cancellation_pending?: unknown;
     automation?: { next_attempt_at?: unknown };
   };
   assert(
@@ -92,6 +94,21 @@ function validateRunRecord(
       next === null ||
       // The schema requires a positive integer (.positive()): 0 is not a valid next attempt.
       (typeof next === "number" && Number.isSafeInteger(next) && next > 0),
+    "CREATOR_RECORD_INVALID",
+    422,
+  );
+  // Fresh write admission: a settled run must not be newly scheduled.
+  // Retained legacy bodies already carrying a timestamp are not rewritten
+  // here -- read() and the continuation repair preserve them while
+  // removing the due row. A pending cancellation's retry stays schedulable.
+  assert(
+    !(
+      (run.state === "completed" ||
+        run.state === "failed" ||
+        run.state === "cancelled") &&
+      run.cancellation_pending !== true &&
+      typeof next === "number"
+    ),
     "CREATOR_RECORD_INVALID",
     422,
   );
