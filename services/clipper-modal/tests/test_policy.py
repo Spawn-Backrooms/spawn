@@ -330,6 +330,32 @@ class PolicyTest(unittest.TestCase):
                     [(c["in_ms"], c["out_ms"]) for c in clips], expected
                 )
 
+    def test_transcript_windows_never_overlap_across_a_flush(self):
+        # Overlapping segments can straddle a flush boundary: the next
+        # segment starts inside the clip just suggested while its speech
+        # runs past it. The next window must start where the suggested
+        # clip ends, not re-suggest the covered speech in an overlapping
+        # clip. Both flush paths (15s of speech, 45s window) are covered,
+        # plus a segment lying entirely inside a suggested clip.
+        cases = (
+            ([{"start_ms": 0, "end_ms": 16_000, "text": "A"},
+              {"start_ms": 15_000, "end_ms": 30_000, "text": "B"}],
+             [(0, 16_000), (16_000, 30_000)]),
+            ([{"start_ms": 0, "end_ms": 14_000, "text": "A"},
+              {"start_ms": 13_000, "end_ms": 50_000, "text": "B"}],
+             [(0, 14_000), (14_000, 50_000)]),
+            ([{"start_ms": 0, "end_ms": 16_000, "text": "A"},
+              {"start_ms": 15_000, "end_ms": 30_000, "text": "B"},
+              {"start_ms": 15_500, "end_ms": 15_800, "text": "C"}],
+             [(0, 16_000), (16_000, 30_000)]),
+        )
+        for segments, expected in cases:
+            with self.subTest(segments=segments):
+                clips = windows_from_transcript(segments, 120_000, 4)
+                self.assertEqual(
+                    [(c["in_ms"], c["out_ms"]) for c in clips], expected
+                )
+
     def test_transcript_windows_only_spend_budget_on_usable_clips(self):
         for first_end, expected in (
             (500, [(50_000, 58_000)]),
