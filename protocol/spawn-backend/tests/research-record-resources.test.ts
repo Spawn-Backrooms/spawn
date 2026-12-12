@@ -50,6 +50,28 @@ describe("researchExperimentRecord resource accounting", () => {
       "RESEARCH_INHERITED_COST_BINDING",
     ],
     [
+      "inherited knowledge cost bound to an attempt as well as an artifact",
+      (record: ResearchExperimentRecord) => {
+        record.resources.entries[0]!.attempt_id = "attempt-1";
+      },
+      "RESEARCH_INHERITED_COST_BINDING",
+    ],
+    [
+      "a subsidy annotation that also carries usage",
+      (record: ResearchExperimentRecord) => {
+        record.resources.entries[1]!.money = {
+          kind: "subsidy",
+          micro_usd: "100",
+          evidence: {
+            ref: "subsidy-evidence",
+            sha256: `sha256:${"a".repeat(64)}`,
+            version: "synthetic-v1",
+          },
+        };
+      },
+      "RESEARCH_TRANSFER_DUPLICATES_USAGE",
+    ],
+    [
       "a transfer annotation that also carries usage",
       (record: ResearchExperimentRecord) => {
         record.resources.entries[1]!.money = {
