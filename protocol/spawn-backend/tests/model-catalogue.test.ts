@@ -450,6 +450,26 @@ describe("modelCatalogue authorization, deduplication, and options guards", () =
         generation_routes: [],
       }),
     ).toBe(false);
+    // A coordinator reason with no coordinator_available is an orphan: the
+    // snapshot explains a coordinator outage it never declares. Omitting
+    // both fields (a legacy snapshot) stays valid.
+    expect(
+      parseOptions({
+        ...baseDisplay,
+        available: true,
+        unavailable_reason: null,
+        coordinator_unavailable_reason: "disabled",
+        generation_routes: [],
+      }),
+    ).toBe(false);
+    expect(
+      parseOptions({
+        ...baseDisplay,
+        available: true,
+        unavailable_reason: null,
+        generation_routes: [],
+      }),
+    ).toBe(true);
   });
 });
 
