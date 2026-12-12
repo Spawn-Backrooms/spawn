@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -125,7 +125,9 @@ test('export refuses to overwrite its input catalogue', t => {
   writeFileSync(input, source);
   const alias = join(home, 'alias.ts');
   symlinkSync(input, alias);
-  for (const output of [input, alias]) {
+  const hardLink = join(home, 'hard-link.ts');
+  linkSync(input, hardLink);
+  for (const output of [input, alias, hardLink]) {
     const result = run(command, '--export', input, output);
     assert.equal(result.status, 1, output);
     assert.match(result.stderr, /must not overwrite the input catalogue/);

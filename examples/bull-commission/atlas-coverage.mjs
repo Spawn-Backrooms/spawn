@@ -1,4 +1,4 @@
-import { realpathSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -112,9 +112,15 @@ async function main(args) {
       "Usage: atlas-coverage.mjs [--export <discovery/catalog.ts> <output.json>]",
     );
   // The export writes args[2] unconditionally; naming the input catalogue
-  // (directly or through a symlink alias) would destroy the source it just
-  // projected, after a successful-looking run.
+  // (directly, through a symlink alias, or through a hard link sharing its
+  // inode) would destroy the source it just projected, after a
+  // successful-looking run. A hard link has a different real path, so
+  // compare device+inode when both paths exist.
   const samePath = (a, b) => {
+    try {
+      const left = statSync(a), right = statSync(b);
+      if (left.dev === right.dev && left.ino === right.ino) return true;
+    } catch { /* output may not exist yet; fall through to path checks */ }
     try { return realpathSync(a) === realpathSync(b); }
     catch { return resolve(a) === resolve(b); }
   };
