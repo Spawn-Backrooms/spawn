@@ -93,6 +93,19 @@ describe("buildAcceptedPreferencePin identity fields", () => {
     ).toThrowError("WORK_PREFERENCE_NOT_ACCEPTED");
   });
 
+  it("refuses whitespace-only scope/recipient owner or project even when both sides match", () => {
+    const { scope, state, view } = fixture();
+    for (const field of ["ownerId", "projectId"] as const) {
+      expect(() =>
+        buildAcceptedPreferencePin(
+          { ...scope, [field]: "   " },
+          state,
+          { ...view, recipient: { ...view.recipient, [field]: "   " } },
+        ),
+      ).toThrowError("WORK_PREFERENCE_NOT_ACCEPTED");
+    }
+  });
+
   it("does not copy undeclared fields from source or recipient into the pin", () => {
     const { scope, state, view } = fixture();
     const pin = buildAcceptedPreferencePin(scope, state, {

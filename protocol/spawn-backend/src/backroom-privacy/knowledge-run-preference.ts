@@ -36,9 +36,14 @@ export function buildAcceptedPreferencePin(scope: RecipientScope, state: Recipie
   // selection, release, operation, source room, audience or child.
   const named = (value: unknown): value is string =>
     typeof value === 'string' && value.trim().length > 0;
-  if (!named(scope.childId) || !named(view.selectionId) || !named(view.releaseId) ||
+  // Scope and recipient owner/project are checked for non-blank values
+  // before their equality test below: matching whitespace on both sides
+  // must not satisfy it and seal a blank recipient into the pin.
+  if (!named(scope.ownerId) || !named(scope.projectId) || !named(scope.childId) ||
+      !named(view.selectionId) || !named(view.releaseId) ||
       !named(view.operationId) || !named(view.source.ownerId) || !named(view.source.projectId) ||
-      !named(view.source.roomId) || !named(view.recipient.audienceId)) {
+      !named(view.source.roomId) || !named(view.recipient.ownerId) ||
+      !named(view.recipient.projectId) || !named(view.recipient.audienceId)) {
     throw Error('WORK_PREFERENCE_NOT_ACCEPTED');
   }
   if (!accepted || recipientLocalReuse(state) !== accepted.revision || view.purpose !== 'retrieve' ||
