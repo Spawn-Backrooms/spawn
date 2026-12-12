@@ -47,6 +47,12 @@ import {
  *   observation (`inspectedMetadataDigest`): a metadata-only refresh
  *   moves the observation but never rewrites the evidence, so a
  *   refreshed record still restores without a new review.
+ * - Admission binds to the stored reviewed identity, not just the record
+ *   id (reused when a replacement overwrites an invalidated record): a
+ *   superseded record object cannot admit against its replacement. A
+ *   record qualified under an older adapter revision cannot admit until
+ *   reassessed, and retirement is enforced at qualification and at
+ *   admission — a past-sunset endpoint never admits, assess cycle or not.
  */
 
 export const MONID_ENDPOINT_RECORD_VERSION = 'spawn.monid-endpoint-record.v1' as const;
@@ -193,6 +199,12 @@ export interface MonidEndpointRegistryOptions {
    * they qualify for drift coverage but never admit.
    */
   reviewVerifier?: MonidReviewVerifier;
+  /**
+   * Clock for sunset enforcement (defaults to `Date.now`). Retirement is
+   * enforced at qualification and at admission, not only when an
+   * assess/apply cycle happens to run, so tests inject a fixed clock.
+   */
+  now?: () => number;
 }
 
 /** One independently reviewed qualification record for one endpoint. */
@@ -358,6 +370,12 @@ function assertReceiptBindsReviewedFields(receipt: MonidReviewReceipt, fields: M
   }
 }
 
+/** True when the record's declared sunset has passed at `nowMs`. */
+function sunsetPassed(record: MonidQualifiedEndpointRecord, nowMs: number): boolean {
+  const sunsetAt = record.deprecation?.sunsetAt;
+  return sunsetAt !== undefined && Date.parse(sunsetAt) <= nowMs;
+}
+
 /**
  * The qualified endpoint registry. Records are plain validated JSON, so a
  * registry can be serialized, stored, and re-parsed without losing the
@@ -367,6 +385,7 @@ export class MonidEndpointRegistry {
   private readonly records = new Map<string, MonidQualifiedEndpointRecord>();
   private readonly adapterRevision: string;
   private readonly reviewVerifier?: MonidReviewVerifier;
+  private readonly now: () => number;
 
   constructor(
     adapterRevision: string = MONID_ADAPTER_REVISION,
@@ -375,6 +394,7 @@ export class MonidEndpointRegistry {
   ) {
     this.adapterRevision = adapterRevision;
     this.reviewVerifier = options.reviewVerifier;
+    this.now = options.now ?? Date.now;
     if (!/^sha256:[a-f0-9]{64}$/.test(adapterRevision)) {
       throw new MonidAdapterError('MONID_REGISTRY_INVALID', 'Monid registry adapterRevision must be a sha256 digest.');
     }
@@ -465,8 +485,17 @@ export class MonidEndpointRegistry {
       retryBehavior: { maxAttempts: input.retryBehavior.maxAttempts, baseBackoffMs: input.retryBehavior.baseBackoffMs },
       cancelBehavior: route.cancelBehavior,
       qualificationReceipt: receipt,
-      lifecycle: 'qualified',
-      invalidationReason: undefined,
+      // Retirement is enforced at qualification, not only after an
+      // assess/apply cycle: an endpoint whose declared sunset has
+      // already passed is stored retired and can never admit.
+      lifecycle:
+        inspected.deprecation?.sunsetAt !== undefined && Date.parse(inspected.deprecation.sunsetAt) <= this.now()
+          ? 'retired'
+          : 'qualified',
+      invalidationReason:
+        inspected.deprecation?.sunsetAt !== undefined && Date.parse(inspected.deprecation.sunsetAt) <= this.now()
+          ? 'MONID_ENDPOINT_RETIRED'
+          : undefined,
       requiresRemoteImmutability: input.requiresRemoteImmutability ?? false,
       deprecation:
         inspected.deprecation === undefined
@@ -601,7 +630,37 @@ export class MonidEndpointRegistry {
     const stored = this.records.get(record.recordId);
     if (stored === undefined) return { admitted: false, reason: 'MONID_PROPOSAL_NOT_QUALIFIED' };
     if (record.routeId !== routeId || stored.routeId !== routeId) return { admitted: false, reason: 'MONID_PROPOSAL_ROUTE_MISMATCH' };
-    if (stored.lifecycle === 'retired') return { admitted: false, reason: 'MONID_PROPOSAL_ROUTE_RETIRED' };
+    // Admission binds to the stored REVIEWED identity, not just the record
+    // id: the id is derived from provider+endpoint and is reused when a
+    // replacement qualification overwrites an invalidated one, so a
+    // superseded record object must not admit against its replacement.
+    // The latest metadata observation (`inspectedMetadataDigest`) is
+    // deliberately excluded — a metadata-only refresh moves it without
+    // changing the reviewed evidence.
+    if (
+      record.providerId !== stored.providerId ||
+      record.endpointId !== stored.endpointId ||
+      record.adapterRevision !== stored.adapterRevision ||
+      record.schemaDigest !== stored.schemaDigest ||
+      record.reviewedMetadataDigest !== stored.reviewedMetadataDigest ||
+      record.billingBounds.maxCostMinor !== stored.billingBounds.maxCostMinor ||
+      canonicalJson(record.qualificationReceipt) !== canonicalJson(stored.qualificationReceipt)
+    ) {
+      return { admitted: false, reason: 'MONID_PROPOSAL_SUPERSEDED' };
+    }
+    // A record qualified under an older local adapter revision — for
+    // example restored after an adapter upgrade — must be reassessed and
+    // re-qualified before it admits again; `assess` detecting adapter
+    // drift is not enough if admission never compares revisions.
+    if (stored.adapterRevision !== this.adapterRevision) {
+      return { admitted: false, reason: 'MONID_PROPOSAL_ADAPTER_REVISION_MISMATCH' };
+    }
+    // Retirement is enforced at admission too: a sunset that passes after
+    // qualification stops fresh proposals even before an assess/apply
+    // cycle marks the record retired.
+    if (stored.lifecycle === 'retired' || sunsetPassed(stored, this.now())) {
+      return { admitted: false, reason: 'MONID_PROPOSAL_ROUTE_RETIRED' };
+    }
     if (stored.lifecycle === 'invalidated') {
       return { admitted: false, reason: stored.invalidationReason ?? 'MONID_PROPOSAL_ROUTE_INVALIDATED' };
     }
@@ -653,7 +712,16 @@ export class MonidEndpointRegistry {
         schemaDigest: record.schemaDigest,
         inspectedAt: record.inspectedAt,
       },
-      unpinnedUpstreamChangeRisk: stored === undefined ? true : stored.lifecycle !== 'qualified' || identityMoved,
+      unpinnedUpstreamChangeRisk:
+        stored === undefined
+          ? true
+          : stored.lifecycle !== 'qualified' ||
+            identityMoved ||
+            // Restored under a new local adapter revision, or past its
+            // declared sunset: drift `assess` would report must surface
+            // here too, before any explicit reassessment.
+            stored.adapterRevision !== this.adapterRevision ||
+            sunsetPassed(stored, this.now()),
     };
   }
 

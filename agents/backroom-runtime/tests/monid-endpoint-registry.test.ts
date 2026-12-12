@@ -552,7 +552,14 @@ test('registry returns detached copies (gl4sspr1sm review on PR #1282)', async (
   assert.equal(stored?.lifecycle, 'qualified');
   assert.equal(stored?.billingBounds.maxCostMinor, '10000');
   assert.equal(stored?.qualificationReceipt.reviewer, 'reviewer-01');
-  assert.deepEqual(registry.admitProposal(returned, 'route-exa-search-01'), { admitted: true });
+  // The pristine record still admits against the stored identity, but the
+  // mutated copy no longer matches the stored reviewed identity (billing
+  // bound + receipt), so admission fails closed for it.
+  assert.deepEqual(registry.admitProposal(record, 'route-exa-search-01'), { admitted: true });
+  assert.deepEqual(registry.admitProposal(returned, 'route-exa-search-01'), {
+    admitted: false,
+    reason: 'MONID_PROPOSAL_SUPERSEDED',
+  });
 
   const listed = registry.list();
   listed[0].lifecycle = 'retired';
@@ -657,4 +664,107 @@ test('retainInFlight reports drift for the original after a metadata refresh (gl
   // A check against the refreshed identity itself reports no drift: the
   // risk is about the original identity, not a blanket post-refresh flag.
   assert.equal(registry.retainInFlight(refreshed, original).unpinnedUpstreamChangeRisk, false);
+});
+
+test('a superseded record cannot admit after a replacement qualification (gl4sspr1sm + kathrinaa-irene reviews on PR #1282)', async () => {
+  const inspected = await inspectedExa();
+  const receipt = reviewReceiptFor(inspected, { kind: 'independent' });
+  // Replacement inspection: same route, different schema + metadata digests,
+  // approved under a different receipt. The record id is reused.
+  const replacementInspected = structuredClone(inspected);
+  replacementInspected.schemaDigest = D('c');
+  replacementInspected.metadataDigest = D('d');
+  const replacementReceipt = reviewReceiptFor(replacementInspected, {
+    kind: 'independent',
+    receiptId: 'q-rec-exa-search-02',
+  });
+  const registry = new MonidEndpointRegistry(MONID_ADAPTER_REVISION, [], {
+    reviewVerifier: verifierFor(receipt, replacementReceipt),
+  });
+  const record = registry.qualify(inspected, qualifyInput(inspected, { reviewReceipt: receipt }));
+  assert.deepEqual(registry.admitProposal(record, 'route-exa-search-01'), { admitted: true });
+
+  // Schema drift invalidates the original qualification...
+  const invalidated = registry.applyAssessment(
+    record,
+    replacementInspected,
+    registry.assess(record, replacementInspected, NOW),
+  );
+  assert.equal(invalidated.lifecycle, 'invalidated');
+
+  // ...and the replacement is qualified under the same record id.
+  const replacement = registry.qualify(
+    replacementInspected,
+    qualifyInput(replacementInspected, { reviewReceipt: replacementReceipt }),
+  );
+  assert.equal(replacement.recordId, record.recordId);
+  assert.deepEqual(registry.admitProposal(replacement, 'route-exa-search-01'), { admitted: true });
+
+  // Regression: presenting the OLD (superseded) record object must not
+  // admit — admission binds to the stored reviewed identity.
+  const stale = registry.admitProposal(record, 'route-exa-search-01');
+  assert.equal(stale.admitted, false);
+  assert.equal(stale.reason, 'MONID_PROPOSAL_SUPERSEDED');
+  assert.equal(registry.retainInFlight(record, { runId: 'x' }).unpinnedUpstreamChangeRisk, true);
+});
+
+test('a record restored under a new adapter revision cannot admit before reassessment (gl4sspr1sm review on PR #1282)', async () => {
+  const inspected = await inspectedExa();
+  const receipt = reviewReceiptFor(inspected, { kind: 'independent' });
+  const registry = trustedRegistry(receipt);
+  const record = registry.qualify(inspected, qualifyInput(inspected, { reviewReceipt: receipt }));
+  assert.deepEqual(registry.admitProposal(record, 'route-exa-search-01'), { admitted: true });
+
+  // Restore the serialized record into a registry running a NEW local
+  // adapter revision, before any explicit reassessment.
+  const restored = MonidEndpointRegistry.parse(registry.serialize(), D('e'), {
+    reviewVerifier: verifierFor(receipt),
+  });
+  const admission = restored.admitProposal(record, 'route-exa-search-01');
+  assert.equal(admission.admitted, false);
+  assert.equal(admission.reason, 'MONID_PROPOSAL_ADAPTER_REVISION_MISMATCH');
+  assert.equal(restored.retainInFlight(record, { runId: 'x' }).unpinnedUpstreamChangeRisk, true);
+});
+
+test('an endpoint past its sunset cannot qualify as admissible or admit (gl4sspr1sm + kathrinaa-irene reviews on PR #1282)', async () => {
+  const inspected = await inspectedExa();
+  const sunset = structuredClone(inspected);
+  sunset.deprecation = {
+    target: 'exa#/search',
+    message: 'Replaced by /v2-search.',
+    deprecatedAt: '2026-10-01T00:00:00.000Z',
+    sunsetAt: '2026-11-01T00:00:00.000Z',
+    query: 'search the web',
+  };
+  const receipt = reviewReceiptFor(sunset, { kind: 'independent' });
+
+  // Fresh qualification AFTER the sunset (fixed clock): the record is
+  // retired on creation and cannot admit before any assess cycle.
+  const afterSunset = new MonidEndpointRegistry(MONID_ADAPTER_REVISION, [], {
+    reviewVerifier: verifierFor(receipt),
+    now: () => NOW,
+  });
+  const retired = afterSunset.qualify(sunset, qualifyInput(sunset, { reviewReceipt: receipt }));
+  assert.equal(retired.lifecycle, 'retired');
+  assert.deepEqual(afterSunset.admitProposal(retired, 'route-exa-search-01'), {
+    admitted: false,
+    reason: 'MONID_PROPOSAL_ROUTE_RETIRED',
+  });
+
+  // Qualified BEFORE the sunset, admitted then; once the clock passes the
+  // sunset, admission is refused even without an assess/apply cycle.
+  let clock = Date.parse('2026-10-15T00:00:00.000Z');
+  const beforeSunset = new MonidEndpointRegistry(MONID_ADAPTER_REVISION, [], {
+    reviewVerifier: verifierFor(receipt),
+    now: () => clock,
+  });
+  const record = beforeSunset.qualify(sunset, qualifyInput(sunset, { reviewReceipt: receipt }));
+  assert.equal(record.lifecycle, 'qualified');
+  assert.deepEqual(beforeSunset.admitProposal(record, 'route-exa-search-01'), { admitted: true });
+  clock = NOW;
+  assert.deepEqual(beforeSunset.admitProposal(record, 'route-exa-search-01'), {
+    admitted: false,
+    reason: 'MONID_PROPOSAL_ROUTE_RETIRED',
+  });
+  assert.equal(beforeSunset.retainInFlight(record, { runId: 'x' }).unpinnedUpstreamChangeRisk, true);
 });

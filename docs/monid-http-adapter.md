@@ -234,7 +234,16 @@ proposals never reach a drifted endpoint. Admission resolves against the
 registry's **stored** record, never the caller-supplied copy: a record object
 returned before an invalidation cannot admit afterwards, because the
 registry — not the caller's copy — is the source of truth. A record the
-registry never stored cannot admit at all. A record that
+registry never stored cannot admit at all. Admission also binds to the
+stored **reviewed identity** (schema digest, reviewed metadata digest,
+receipt, billing bound, adapter revision): the record id is reused when a
+replacement qualification overwrites an invalidated one, so presenting a
+superseded record object is refused (`MONID_PROPOSAL_SUPERSEDED`). A record
+qualified under an older local adapter revision — for example restored
+after an adapter upgrade — cannot admit until reassessed and re-qualified.
+Retirement is enforced at qualification and at admission (injectable
+clock), not only after an assess/apply cycle: an endpoint past its declared
+sunset is stored `retired` and fresh proposals are refused. A record that
 `requiresRemoteImmutability` is never admitted — routes needing stronger
 remote immutability stay unavailable until that guarantee is qualified,
 recorded explicitly, never assumed. A fixture-only record is never admitted
