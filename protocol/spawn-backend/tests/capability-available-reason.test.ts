@@ -35,4 +35,32 @@ describe("capability available/reason consistency", () => {
       );
     }
   });
+
+  it("rejects a blank-rendering-only reason for an unavailable capability", () => {
+    const blanks = [
+      "\u2800",
+      "\u115F\u1160",
+      "\u3164",
+      "\uFFA0",
+      "\u200B",
+      "\u200D",
+      " \u2800 ",
+    ];
+    for (const blank of blanks) {
+      expect(capability.safeParse(makeCapability(false, blank)).success).toBe(
+        false,
+      );
+    }
+    // Visible text still passes, including blank-rendering characters
+    // inside visible words; a missing reason is still rejected.
+    expect(
+      capability.safeParse(makeCapability(false, "No GPU capacity")).success,
+    ).toBe(true);
+    expect(
+      capability.safeParse(makeCapability(false, "Café\u2800menu")).success,
+    ).toBe(true);
+    expect(capability.safeParse(makeCapability(false, null)).success).toBe(
+      false,
+    );
+  });
 });
