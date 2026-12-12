@@ -299,7 +299,7 @@ describe("bull x402 kind bounds", () => {
     [2, 256],
   ])("rejects version %s with %s decimals", async (version, decimals) => {
     const fixture = makeFixture({ "/api/x402/supported": kind(version, decimals) });
-    await expect(readBullCapabilities(fixture.client)).rejects.toMatchObject({
+    await expect(readBullCapabilities(fixture.read)).rejects.toMatchObject({
       code: "BULL_CAPABILITIES_UNAVAILABLE",
       status: 502,
     });
@@ -307,6 +307,6 @@ describe("bull x402 kind bounds", () => {
 
   it("accepts a valid kind", async () => {
     const fixture = makeFixture({ "/api/x402/supported": kind(2, 6) });
-    await expect(readBullCapabilities(fixture.client)).resolves.toBeDefined();
+    await expect(readBullCapabilities(fixture.read)).resolves.toBeDefined();
   });
 });
