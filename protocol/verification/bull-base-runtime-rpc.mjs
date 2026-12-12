@@ -33,13 +33,18 @@ async function rpc(url, method, params, id, fetchImpl) {
     const reader = response.body.getReader();
     let size = 0;
     const chunks = [];
+    let emptyChunks = 0;
     try {
       while (true) {
         const {done,value} = await reader.read();
         if (done) break;
         size += value.byteLength;
-        check(size <= MAX_BODY, 'RPC_BODY_TOO_LARGE');
-        chunks.push(value);
+        // The byte cap alone never trips on empty chunks, so bound their
+        // count too: otherwise a stream of them spins until the timeout.
+        // Only empty chunks count (and they are not buffered), so a body
+        // within the cap is never refused for how it was chunked.
+        check(size <= MAX_BODY && (value.byteLength > 0 || ++emptyChunks <= MAX_BODY), 'RPC_BODY_TOO_LARGE');
+        if (value.byteLength > 0) chunks.push(value);
       }
     } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
     const body = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks,size)));

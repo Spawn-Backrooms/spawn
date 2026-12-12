@@ -171,6 +171,36 @@ test('error response, wrong response id and oversized body are rejected without 
     await assert.rejects(run(fixture(({side,req})=>side==='a'&&req.method==='eth_chainId'?response:undefined)), err=>/RPC_/.test(err.message)&&!err.message.includes('secret'));
   }
 });
+test('an occasional empty chunk is accepted, an empty-chunk flood is refused', async () => {
+  const streamed = chunks => new Response(new ReadableStream({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(chunk);
+      controller.close();
+    },
+  }));
+  const ok = fixture(({side, req}) => side === 'a' && req.method === 'eth_chainId'
+    ? streamed([new Uint8Array(0), new TextEncoder().encode(JSON.stringify({jsonrpc:'2.0', id:req.id, result:'0x2105'}))])
+    : undefined);
+  assert.equal((await run(ok)).disposition, 'runtime_match_observed');
+  let reads = 0;
+  const flood = new Response(new ReadableStream({
+    pull(controller) {
+      reads += 1;
+      if (reads <= 131073) controller.enqueue(new Uint8Array(0));
+      else {
+        controller.enqueue(new TextEncoder().encode(JSON.stringify({jsonrpc:'2.0', id:1, result:'0x2105'})));
+        controller.close();
+      }
+    },
+  }));
+  await assert.rejects(
+    run(fixture(({side, req}) => side === 'a' && req.method === 'eth_chainId' ? flood : undefined)),
+    /RPC_OBSERVATION_FAILED/,
+  );
+  // At most MAX_BODY + 1 chunks can carry a body within the byte cap;
+  // the reader must stop there rather than draining every empty chunk.
+  assert.ok(reads <= 131075, `reader drained ${reads} chunks`);
+});
 test('same host and unsafe URL fail before dispatch', async () => {
   for (const bad of [['https://a.example/1','https://a.example/2'],['https://a.example','https://a.example.'],['http://a.example','https://b.example'],['https://user:secret@a.example','https://b.example']]) {
     await assert.rejects(observeRuntime({endpoints:bad,expectedRuntime:code,fetchImpl:()=>assert.fail('unexpected network')}),/ENDPOINT/);
