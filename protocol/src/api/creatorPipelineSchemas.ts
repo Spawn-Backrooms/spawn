@@ -22,6 +22,26 @@ const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/);
 const revision = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const AMOUNT_PATTERN = /^(0|[1-9][0-9]{0,17})$/;
 const amount = z.string().regex(AMOUNT_PATTERN);
+// Chars that render as nothing but are not whitespace, so trim() does not
+// strip them: Default_Ignorable_Code_Point covers the Hangul fillers
+// (U+115F/U+1160/U+3164/U+FFA0) and the joiners (U+200C/U+200D); U+2800
+// (Braille blank) is not in that property and is listed explicitly.
+// \p{White_Space} is also stripped in this validation-only check because
+// JavaScript trim() does not remove U+0085 (NEXT LINE). U+11FF is NOT
+// stripped: it renders visibly in isolation. Same rule the affiliate
+// creative and meme-look guards apply; the stored value is unchanged, so
+// joiners inside visible text keep working.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
+const visibleText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .refine(
+      (v) => v.replace(BLANK_RENDERING, "").trim().length > 0,
+      "Must contain visible text",
+    );
 export const creatorLocalSource = z
   .object({
     source_id: id,
@@ -577,7 +597,7 @@ export const creatorProgressionCommand = z
 export const creatorPlanCommand = z
   .object({
     expected_revision: revision,
-    prompt: z.string().trim().min(1).max(4000),
+    prompt: visibleText(4000),
   })
   .strict();
 export const creatorPlanStartCommand = z
