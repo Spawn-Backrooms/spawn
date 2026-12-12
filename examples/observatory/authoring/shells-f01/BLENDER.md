@@ -1,6 +1,6 @@
 # Inspect the empty shells in Blender
 
-The [room register](rooms.csv) maps each room to its F01 site. A **Yes** in *Public shell geometry* means this revision includes an editable Blender library. Other sites keep the original model. The *Working assembly* column tracks production and can be ahead of the public cut.
+The [room register](rooms.csv) maps each room to its F01 site. A **Yes** in *Public shell geometry* means this revision includes an editable Blender library. Other sites keep the original model. A separate [review folder](review/) contains unplaced meshes for artists and installation reviewers. It has no links into the master. The *Working assembly* column tracks production and can be ahead of the public cut.
 
 ## Get the matching files
 

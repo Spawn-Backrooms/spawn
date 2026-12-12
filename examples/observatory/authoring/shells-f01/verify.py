@@ -41,6 +41,15 @@ def main():
     require(len(included) == len(placements) and included == {r["id"] for r in placements}, "Inconsistent selection")
     require(included <= installed, "Unexpected uninstalled library")
     require({p.stem for p in (HERE / "proxies").glob("*.blend")} == included, "Check proxy directory")
+    candidates = json.loads((HERE / "review/candidates.json").read_text(encoding="utf-8"))
+    held = {item["room"] for item in candidates}
+    require(len(held) == len(candidates) and held.isdisjoint(installed), "Review rooms overlap the installation")
+    require(held == {p.stem for p in (HERE / "review").glob("*.blend")}, "Check review library folder")
+    for item in candidates:
+        rid = item["room"]
+        require(known[rid] == item["site"] and item["file"] == rid + ".blend", "Invalid review candidate")
+        path = HERE / "review" / item["file"]
+        require(not path.is_symlink() and digest(path) == item["sha256"], f"Review library changed for {rid}")
     for entry in placements:
         rid = entry["id"]
         require(known[rid] == entry["site_id"] and Path(rid).name == rid, "Invalid placement")
@@ -60,7 +69,7 @@ def main():
         for key, value in row.items():
             if key.startswith("Clear m at") and value:
                 require(0 < float(value) <= outer + .002, f"Invalid span at {row['Site']}")
-    print(f"Verified {len(included)} Blender libraries, {len(roster)} sites and 11 campuses.")
+    print(f"Verified {len(included)} placed shells, {len(held)} review candidates, {len(roster)} sites and 11 campuses.")
 
 
 if __name__ == "__main__":

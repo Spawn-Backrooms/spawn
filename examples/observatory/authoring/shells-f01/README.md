@@ -1,10 +1,10 @@
 # Observatory F01 · Empty shells
 
-**70 of 111 shells placed in the working assembly** · 111 four-view sets ready · 94 models generated · 93 GLBs saved
+**70 of 111 shells placed in the working assembly** · 111 four-view sets ready · 98 models generated · 94 GLBs saved
 
-Checkpoint at 2026-12-12 06:52 UTC. [All 111 sites and depth measurements](rooms.csv) · [Original formation](../formation-f01/README.md) · [PR #802](https://github.com/Spawn-Backrooms/spawn/pull/802)
+Checkpoint at 2026-12-12 06:53 UTC. [All 111 sites and depth measurements](rooms.csv) · [Original formation](../formation-f01/README.md) · [PR #802](https://github.com/Spawn-Backrooms/spawn/pull/802)
 
-[Check out all three folders](BLENDER.md) and open [Observatory-Review.blend](Observatory-Review.blend) for the 70 geometry libraries in this revision. The **Public shell geometry** column identifies the files included.
+[Check out all three folders](BLENDER.md) and open [Observatory-Review.blend](Observatory-Review.blend) for the 70 geometry libraries in this revision. The **Public shell geometry** column identifies the libraries linked into this master.
 
 Blender 4.3.2 reopened the working assembly and checked all 111 registered sites. Original rooms remain available for rollback. The shell pass covers empty architecture. Entrances, scale, art, equipment and gameplay still need review.
 
@@ -16,12 +16,12 @@ These Blender renders share a scale and camera angle. Dimensions include exterio
 
 Each column counts sites at that stage or beyond. Hold counts unresolved generation, export and geometry checks. The input count includes all completed four-view packs, including those already submitted.
 
-| Campus | Sites | Inputs | Submitted | Generated | GLBs | Placed | Geometry in Git | Hold |
+| Campus | Sites | Inputs | Submitted | Generated | GLBs | Placed | Bound in Git | Hold |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Native Backrooms | 11 | 11 | 11 | 11 | 11 | 5 | 5 | 5 |
-| Film & visual art | 14 | 14 | 14 | 13 | 13 | 9 | 9 | 4 |
-| Writing & music | 12 | 12 | 9 | 9 | 9 | 6 | 6 | 2 |
-| Research & public life | 9 | 9 | 4 | 0 | 0 | 0 | 0 | 0 |
+| Film & visual art | 14 | 14 | 14 | 14 | 13 | 9 | 9 | 4 |
+| Writing & music | 12 | 12 | 10 | 9 | 9 | 6 | 6 | 2 |
+| Research & public life | 9 | 9 | 4 | 3 | 1 | 0 | 0 | 0 |
 | Learning & reflection | 10 | 10 | 10 | 8 | 8 | 5 | 5 | 1 |
 | Games & worlds | 10 | 10 | 9 | 8 | 8 | 6 | 6 | 3 |
 | Food & kitchens | 8 | 8 | 8 | 8 | 7 | 6 | 6 | 2 |
@@ -29,9 +29,11 @@ Each column counts sites at that stage or beyond. Hold counts unresolved generat
 | Sport & clubs | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 0 |
 | Engineering & making | 11 | 11 | 11 | 11 | 11 | 10 | 10 | 1 |
 | Commerce & finance | 12 | 12 | 12 | 12 | 12 | 11 | 11 | 1 |
-| **Total** | 111 | 111 | 102 | 94 | 93 | 70 | 70 | 21 |
+| **Total** | 111 | 111 | 103 | 98 | 94 | 70 | 70 | 21 |
 
 ## Original rooms retained for review
+
+[Open the separate review libraries](review/) to inspect held meshes. Blocked generation and export operations have no local geometry.
 
 | Site | Room | Stage | Reason |
 |---|---|---|---|
