@@ -137,8 +137,8 @@ export const researchPreregistration = z.object({
     const checkUnique = <T>(
       items: readonly T[],
       keyOf: (item: T) => string,
-      collection: string,
-      field: string,
+      collection: string | readonly (string | number)[],
+      field: string | null,
     ) => {
       const seen = new Set<string>();
       for (let i = 0; i < items.length; i++) {
@@ -146,8 +146,16 @@ export const researchPreregistration = z.object({
         if (seen.has(key)) {
           ctx.addIssue({
             code: "custom",
-            path: [collection, i, field],
-            message: `Duplicate ${field} in ${collection}`,
+            // A duplicate scalar array value ends at its array index;
+            // there is no extra field below it to point at.
+            path: [
+              ...(Array.isArray(collection) ? collection : [collection]),
+              i,
+              ...(field === null ? [] : [field]),
+            ],
+            message: `Duplicate ${field ?? "value"} in ${
+              Array.isArray(collection) ? collection.join(".") : collection
+            }`,
           });
         }
         seen.add(key);
@@ -168,6 +176,31 @@ export const researchPreregistration = z.object({
       "endpoints",
       "endpoint_id",
     );
+    // Reference lists are rosters too: the domain validator rejects a
+    // repeated model/tool/control reference (RESEARCH_DUPLICATE_*_REFERENCE),
+    // so the schema alone must not accept one either.
+    for (let i = 0; i < value.conditions.length; i++) {
+      checkUnique(
+        value.conditions[i]!.model_ids,
+        (item) => item,
+        ["conditions", i, "model_ids"],
+        null,
+      );
+      checkUnique(
+        value.conditions[i]!.tool_ids,
+        (item) => item,
+        ["conditions", i, "tool_ids"],
+        null,
+      );
+    }
+    for (let i = 0; i < value.controls.length; i++) {
+      checkUnique(
+        value.controls[i]!.condition_ids,
+        (item) => item,
+        ["controls", i, "condition_ids"],
+        null,
+      );
+    }
   });
 export type ResearchPreregistration = z.infer<typeof researchPreregistration>;
 
