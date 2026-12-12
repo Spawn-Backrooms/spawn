@@ -984,6 +984,7 @@ class Mp4Inspection {
     requireValue(tracks.length > 0 && tracks.length <= 16);
     let video: { width: number; height: number } | undefined;
     let longestTrack = 0;
+    const trackIds = new Set<number>();
     for (const track of tracks) {
       const children = this.boxes(track.data, track.end);
       const edits = children.filter((box) => box.type === "edts");
@@ -995,6 +996,11 @@ class Mp4Inspection {
       const tkhd = this.one(children, "tkhd");
       const version = this.full(tkhd, 4, [0, 1]);
       this.full(tkhd, version ? 96 : 84, [version]);
+      // track_ID (ISO/IEC 14496-12) names the track for every reference
+      // to it, so it is never zero and never shared by two tracks.
+      const trackId = this.u32(tkhd.data + (version ? 20 : 12));
+      requireValue(trackId > 0 && !trackIds.has(trackId));
+      trackIds.add(trackId);
       const trackTicks = version
         ? this.u64(tkhd.data + 28)
         : this.u32(tkhd.data + 20);
