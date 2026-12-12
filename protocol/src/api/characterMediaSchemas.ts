@@ -446,7 +446,22 @@ export const characterJob = z
         (ids) => new Set(ids).size === ids.length,
         "Duplicate artifact_id in artifact_ids",
       ),
-    error_code: z.string().nullable(),
+    // A non-null error_code must name an error: blank or blank-rendering
+    // only text (zero-width, braille blank, ...) is neither null nor a
+    // code, and trim() alone would let it through.
+    error_code: z
+      .string()
+      .refine(
+        (value) =>
+          value
+            .replace(
+              /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}]/gu,
+              "",
+            )
+            .trim().length > 0,
+        "error_code must not be blank",
+      )
+      .nullable(),
     cancel_capability: z.literal("stop_future_steps_only"),
     bank_state: z.enum([
       "unacknowledged",
@@ -458,7 +473,16 @@ export const characterJob = z
       "released",
     ]),
   })
-  .strict();
+  .strict()
+  .superRefine((job, ctx) => {
+    if (job.state === "failed" && job.error_code === null) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["error_code"],
+        message: "Failed character job must include an error_code",
+      });
+    }
+  });
 export const characterStatus = z
   .object({ workflow: characterWorkflow, job: characterJob.nullable() })
   .strict()
