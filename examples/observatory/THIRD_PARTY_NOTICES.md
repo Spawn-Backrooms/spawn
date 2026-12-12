@@ -8,8 +8,10 @@ The files listed below retain their own notices and terms.
 
 | Component | Version and source | Included notice | Adaptation |
 | --- | --- | --- | --- |
-| Three.js core, OrbitControls, GLTFLoader, RoomEnvironment, BufferGeometryUtils | `three@0.180.0`, [Three.js r180](https://github.com/mrdoob/three/tree/r180) | [MIT license](web/vendor/THREE-LICENSE.txt) | Bare Three.js imports and the geometry utility import point to adjacent vendored modules; other content is preserved |
+| Three.js core, WebGPU renderer, OrbitControls, GLTFLoader, RoomEnvironment, BufferGeometryUtils | `three@0.180.0`, [Three.js r180](https://github.com/mrdoob/three/tree/r180) | [MIT license](web/vendor/THREE-LICENSE.txt) | Three.js and geometry utility imports use adjacent vendored modules. The WebGPU build imports the same unminified core as the WebGL build. |
 | Meshoptimizer decoder | 0.22, distributed in the pinned Three.js package at `examples/jsm/libs/meshopt_decoder.module.js` | [MIT license](web/vendor/MESHOPT-LICENSE.txt), copyright 2016–2024 Arseny Kapoulkine | Decoder content is unchanged |
+| Inter variable Latin | `@fontsource-variable/inter@5.3.1` | [SIL OFL 1.1](web/constellation/fonts/inter-LICENSE.txt) | Latin normal WOFF2 |
+| IBM Plex Mono Latin | `@fontsource/ibm-plex-mono@5.3.2` | [SIL OFL 1.1](web/constellation/fonts/plex-LICENSE.txt) | Latin medium WOFF2 |
 
 The Meshoptimizer notice was retrieved from the upstream
 [v0.22 license](https://github.com/zeux/meshoptimizer/blob/v0.22/LICENSE.md).
