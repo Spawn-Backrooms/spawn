@@ -234,6 +234,14 @@ export const runDiagnostics = z.object({
     ),
 });
 export type RunDiagnostics = z.infer<typeof runDiagnostics>;
+// A run identifier that renders as nothing (empty, whitespace, zero-width,
+// braille blank) is not an identifier: message.run_id / chat.active_run_id
+// must be absent, null, or carry visible text, like every other id here.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
+const blankRunId = (value: string | null | undefined) =>
+  value !== undefined &&
+  value !== null &&
+  value.replace(BLANK_RENDERING, "").trim().length === 0;
 export const message = z.object({
   message_id: id,
   role: z.enum(["user", "assistant"]),
@@ -241,6 +249,9 @@ export const message = z.object({
   created_at: str.optional(),
   run_id: str.nullable().optional(),
   agent_version: nonneg.optional(),
+}).refine((value) => !blankRunId(value.run_id), {
+  path: ["run_id"],
+  message: "message.run_id must contain visible text when present",
 });
 export const chat = z
   .object({
@@ -280,7 +291,11 @@ export const chat = z
       path: ["active_run", "agent_id"],
       message: "chat.active_run.agent_id must match chat.agent_id",
     },
-  );
+  )
+  .refine((value) => !blankRunId(value.active_run_id), {
+    path: ["active_run_id"],
+    message: "chat.active_run_id must contain visible text when present",
+  });
 export const task = z.object({
   task_id: id,
   agent_id: id,
