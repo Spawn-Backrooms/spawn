@@ -107,7 +107,7 @@ function canonicalValue(
   const v = unwrapJsonValue(raw, key);
   if (isOmittedJsonValue(v)) return undefined;
   if (v === null || typeof v !== "object") return JSON.stringify(v);
-  if (v instanceof Number || v instanceof Boolean || v instanceof String) {
+  if (v instanceof Number || v instanceof Boolean || v instanceof String || v instanceof BigInt) {
     return JSON.stringify(v.valueOf());
   }
   if (isWrapperObj) seen.add(raw);
