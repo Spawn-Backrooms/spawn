@@ -514,6 +514,20 @@ export const characterRecipe = z
           "Recipe with zero max_references must not use a non-prompt reference mode",
       });
     }
+    // Keyframes are reference images too: a prompt-only recipe (or one
+    // allowing zero references) that still advertises frame images
+    // promises an input its mode says it does not take.
+    if (
+      value.max_frame_images > 0 &&
+      (value.reference_mode === "prompt" || value.max_references === 0)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["max_frame_images"],
+        message:
+          "Prompt-only recipe must not advertise frame images",
+      });
+    }
     if (
       (value.reference_mode === "image" || value.reference_mode === "video") &&
       value.reference_types !== undefined &&
