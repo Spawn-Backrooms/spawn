@@ -168,7 +168,11 @@ function isLoopbackRedirect(uri) {
 
 function parseMaxAge(cacheControl) {
   if (!cacheControl) return null;
-  if (/\bno-store\b/i.test(cacheControl)) return 0;
+  // no-cache (RFC 9111 §5.2.2.4) forbids reusing the stored response
+  // without successful validation; this cache keeps no validator, so the
+  // only compliant reuse is none — refetch, like no-store, even when a
+  // max-age rides along.
+  if (/\bno-(?:store|cache)\b/i.test(cacheControl)) return 0;
   const match = /\bmax-age=(\d+)/i.exec(cacheControl);
   return match ? Number(match[1]) * 1000 : null;
 }

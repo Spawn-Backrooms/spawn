@@ -364,6 +364,26 @@ test("the cache honours max-age within bounds and no-store", async () => {
   assert.equal(calls.length, 3);
 });
 
+test("a no-cache metadata document is refetched instead of reused", async () => {
+  // RFC 9111 §5.2.2.4: no-cache forbids satisfying a later request from the
+  // stored response without successful validation, and this cache has no
+  // validator to revalidate with — so even alongside max-age it must refetch,
+  // or a rotated redirect_uris list stays trusted until the TTL runs out.
+  for (const cacheControl of ["no-cache", "no-cache, max-age=600"]) {
+    const calls = [];
+    const fetch = async (url) => {
+      calls.push(url);
+      return new Response(JSON.stringify(hostedDoc()), {
+        headers: { "content-type": "application/json", "cache-control": cacheControl },
+      });
+    };
+    const oauth = createClaudeOAuth({ fetch, now: () => 0 });
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    assert.equal(calls.length, 2, cacheControl);
+  }
+});
+
 test("Claude Code loopback callbacks match on any port", async () => {
   const doc = {
     client_id: CODE_ID,
