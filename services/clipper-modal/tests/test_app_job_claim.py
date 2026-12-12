@@ -30,6 +30,11 @@ from spawn_clipper.policy import (
 
 SECRET = "test-secret"
 SIGNED = "https://account.r2.cloudflarestorage.com/bucket/object?X-Amz-Signature=abc"
+# Each role gets its own signed URL: a PUT reusing another role's URL is
+# refused, so successful jobs must not share one fixture URL across roles.
+SOURCE_GET = "https://account.r2.cloudflarestorage.com/bucket/source?X-Amz-Signature=abc"
+SUGGESTION_PUT = "https://account.r2.cloudflarestorage.com/bucket/suggestion?X-Amz-Signature=abc"
+CLIP_PUT = "https://account.r2.cloudflarestorage.com/bucket/clip?X-Amz-Signature=abc"
 
 
 class _RacingDict(dict):
@@ -146,8 +151,8 @@ class _Request:
 def _job_body():
     return json.dumps({
         "job_id": "clipjob_abc",
-        "source_get_url": SIGNED,
-        "suggestion_put_url": SIGNED,
+        "source_get_url": SOURCE_GET,
+        "suggestion_put_url": SUGGESTION_PUT,
         "render_clips": False,
         "clip_put_urls": [],
         "max_clips": 3,
@@ -162,12 +167,12 @@ def _job_body():
 def _render_body():
     return json.dumps({
         "job_id": "clipjob_abc",
-        "source_get_url": SIGNED,
+        "source_get_url": SOURCE_GET,
         "source_sha256": "ab" * 32,
         "source_bytes": 2048,
         "duration_ms": 30_000,
         "openshorts_commit": OPENSHORTS_COMMIT,
-        "clips": [{"put_url": SIGNED, "in_ms": 0, "out_ms": 5_000, "aspect": "9:16"}],
+        "clips": [{"put_url": CLIP_PUT, "in_ms": 0, "out_ms": 5_000, "aspect": "9:16"}],
     }).encode()
 
 

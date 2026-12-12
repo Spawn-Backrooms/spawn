@@ -338,6 +338,10 @@ def parse_import_request(raw: bytes) -> dict:
         raise PolicyError("REQUEST_INVALID")
     assert_direct_source_url(put)
     classify_import_url(payload.get("source_url"))
+    # A PUT back onto the direct source URL overwrites the object being
+    # imported; duplicate write targets are refused within a job below.
+    if put == payload.get("source_url"):
+        raise PolicyError("REQUEST_INVALID")
     size = payload.get("max_bytes")
     duration = payload.get("max_duration_ms")
     if (
@@ -405,7 +409,11 @@ def parse_job_request(raw: bytes) -> dict:
         raise PolicyError("ANALYSIS_PROTOCOL_UNSUPPORTED")
     if payload.get("analysis_protocol") and render:
         raise PolicyError("ANALYSIS_RENDER_UNSUPPORTED")
-    if len(set(urls)) != len(urls):
+    # Every signed URL in the job names a different object: a suggestion or
+    # clip PUT reusing the source GET URL (or each other's) overwrites the
+    # object another role is still reading or writing.
+    role_urls = [payload["source_get_url"], payload["suggestion_put_url"], *urls]
+    if len(set(role_urls)) != len(role_urls):
         raise PolicyError("REQUEST_INVALID")
     return payload
 
@@ -664,7 +672,8 @@ def parse_render_request(raw: bytes) -> dict:
     clips = payload.get("clips")
     if not isinstance(clips, list) or not 1 <= len(clips) <= MAX_CLIPS:
         raise PolicyError("REQUEST_INVALID")
-    put_urls = set()
+    # A clip PUT reusing the source GET URL overwrites the source object.
+    put_urls = {source}
     for clip in clips:
         if not isinstance(clip, dict):
             raise PolicyError("REQUEST_INVALID")
