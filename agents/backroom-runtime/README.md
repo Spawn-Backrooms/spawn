@@ -28,6 +28,7 @@ The ordinary runtime also accepts an explicitly selected, locally reviewed work 
 
 ```sh
 npm ci --ignore-scripts
+npm audit --omit=dev   # same audit gate CI runs before the suites
 npm test               # unit tests (node --test)
 npm run check:types    # TypeScript
 npm run test:workerd   # 17 scenarios in the real Workers runtime, synthetic gateway only
