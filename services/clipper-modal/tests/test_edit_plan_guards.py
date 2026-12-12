@@ -63,6 +63,32 @@ class EditPlanStrictTypeGuardsTest(unittest.TestCase):
                 with self.assertRaisesRegex(PolicyError, "RENDER_EDIT_MANIFEST_INVALID"):
                     compiled_render_clip({**base, field: spoofed})
 
+    def test_rejects_blank_rendering_only_manifest_caption(self):
+        plan = read_edit_manifest(_fixture())
+        del plan["caption_words"]
+        plan["captions"] = [{"from_ms": 500, "to_ms": 1500, "text": "\u2800"}]
+        manifest = _envelope(plan)
+        with self.assertRaisesRegex(PolicyError, "RENDER_EDIT_MANIFEST_INVALID"):
+            compiled_render_clip(_render_clip(manifest))
+
+    def test_rejects_blank_rendering_only_manifest_caption_word(self):
+        plan = read_edit_manifest(_fixture())
+        plan["caption_words"] = [{"from_ms": 500, "to_ms": 1500, "text": "\u200b\u200c"}]
+        manifest = _envelope(plan)
+        with self.assertRaisesRegex(PolicyError, "RENDER_EDIT_MANIFEST_INVALID"):
+            compiled_render_clip(_render_clip(manifest))
+
+    def test_accepts_manifest_caption_with_blank_rendering_joiner(self):
+        plan = read_edit_manifest(_fixture())
+        plan["captions"] = [{"from_ms": 500, "to_ms": 1500, "text": "Launch \u2800flow"}]
+        plan["caption_words"] = [
+            {"from_ms": 500, "to_ms": 900, "text": "Launch"},
+            {"from_ms": 900, "to_ms": 1500, "text": "\u2800flow"},
+        ]
+        manifest = _envelope(plan)
+        compiled = compiled_render_clip(_render_clip(manifest))
+        self.assertEqual(compiled["captions"][0]["text"], "Launch \u2800flow")
+
     def test_rejects_non_dict_clip_with_policy_error_instead_of_type_error(self):
         for bad_clip in (None, [], "clip", 42):
             with self.subTest(bad_clip=bad_clip):
