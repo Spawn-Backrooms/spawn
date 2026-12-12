@@ -177,7 +177,7 @@ export const autonomousMarkSchema = z
       v.available_at_ms < v.expires_at_ms,
   );
 export type AutonomousMark = z.infer<typeof autonomousMarkSchema>;
-export const autonomousSnapshotSchema = z
+const autonomousSnapshotObject = z
   .object({
     schema_version: z.literal(1),
     evidence_mode: z.literal("synthetic_fixture"),
@@ -213,10 +213,27 @@ export const autonomousSnapshotSchema = z
     data_cost_usdc_micros: amount,
   })
   .strict();
+export const autonomousSnapshotSchema = autonomousSnapshotObject.refine(
+  (v) =>
+    // A decision snapshot cannot use inputs that only become available
+    // after the decision: that is lookahead, not a stale-but-honest read.
+    // Expiry before the decision stays representable for downstream refusal.
+    v.event_at_ms <= v.available_at_ms &&
+    v.available_at_ms <= v.decision_at_ms &&
+    v.signal_observed_at_ms <= v.signal_available_at_ms &&
+    v.signal_available_at_ms <= v.decision_at_ms &&
+    (v.base_mark === null || v.base_mark.available_at_ms <= v.decision_at_ms) &&
+    (v.quote_mark === null ||
+      v.quote_mark.available_at_ms <= v.decision_at_ms) &&
+    (v.base_mark === null ||
+      v.quote_mark === null ||
+      v.base_mark.asset_id !== v.quote_mark.asset_id),
+  "Snapshot inputs must be available by decision time, with distinct mark assets",
+);
 export type AutonomousSnapshot = z.infer<typeof autonomousSnapshotSchema>;
 /** Execution observations contain no future sentiment, provider opinions or strategy signals. */
 export const autonomousExecutionObservationSchema =
-  autonomousSnapshotSchema.pick({
+  autonomousSnapshotObject.pick({
     schema_version: true,
     evidence_mode: true,
     event_id: true,
