@@ -737,6 +737,18 @@ test('rejects bidi controls, C1 controls and lone surrogates in display_name but
     'A\u200bgent',
     'A\u2060gent',
     'A\ufeffgent',
+    // Embedded invisible format characters / mathematical operators render
+    // as nothing inside a visible name, so each of these displays as
+    // "Agent" while naming a different connector — the same spoof
+    // mods/check.mjs and backrooms/check.mjs refuse in catalogue names.
+    // (Blank-only forms were already refused by the visible-text rule.)
+    'A\u00adgent',
+    'A\u034fgent',
+    'A\u180egent',
+    'A\u2061gent',
+    'A\u2062gent',
+    'A\u2063gent',
+    'A\u2064gent',
   ]) {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),

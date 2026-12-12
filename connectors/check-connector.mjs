@@ -64,12 +64,19 @@ function hasControlChars(s) {
     // render as a different name in the connector listing. The zero-width
     // format characters (U+200B, U+2060, U+FEFF) spoof it too: a name of
     // only U+200B passes the non-empty check yet displays blank, and
-    // "Claude\u200BCode" renders as a different, existing name. U+200C and
-    // U+200D stay allowed — real scripts and emoji sequences need them.
+    // "Claude\u200BCode" renders as a different, existing name. The other
+    // purely invisible format characters (U+00AD soft hyphen, U+034F
+    // combining grapheme joiner, U+180E Mongolian vowel separator) and the
+    // invisible mathematical operators (U+2061-U+2064) render as nothing
+    // inside visible text the same way — mods/check.mjs and
+    // backrooms/check.mjs already refuse them in catalogue names. U+200C
+    // and U+200D stay allowed — real scripts and emoji sequences need them.
     if (
       code < 0x20 || (code >= 0x7f && code <= 0x9f) ||
       (code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069) ||
-      code === 0x200b || code === 0x2060 || code === 0xfeff
+      (code >= 0x2061 && code <= 0x2064) ||
+      code === 0x200b || code === 0x2060 || code === 0xfeff ||
+      code === 0x00ad || code === 0x034f || code === 0x180e
     ) return true;
   }
   return false;
