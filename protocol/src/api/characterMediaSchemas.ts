@@ -494,6 +494,18 @@ export const characterRecipe = z
           "Recipe with zero max_references must not use a non-prompt reference mode",
       });
     }
+    if (
+      (value.reference_mode === "image" || value.reference_mode === "video") &&
+      value.reference_types !== undefined &&
+      !value.reference_types.includes(value.reference_mode)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["reference_types"],
+        message:
+          "Recipe reference_types must include its reference_mode when specified",
+      });
+    }
   });
 export const characterCapabilities = z
   .object({

@@ -94,4 +94,26 @@ describe("characterRecipe reference coherence", () => {
       );
     }
   });
+
+  it("rejects reference_types that exclude a non-prompt reference_mode", () => {
+    for (const candidate of [
+      { ...imageRecipe, reference_mode: "image" as const, reference_types: ["video" as const] },
+      { ...videoRecipe, reference_mode: "video" as const, reference_types: ["image" as const] },
+      { ...videoRecipe, reference_mode: "video" as const, reference_types: [] },
+    ]) {
+      const parsed = characterRecipe.safeParse(candidate);
+      expect(parsed.success).toBe(false);
+      if (!parsed.success) {
+        expect(parsed.error.issues).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              path: ["reference_types"],
+              message:
+                "Recipe reference_types must include its reference_mode when specified",
+            }),
+          ]),
+        );
+      }
+    }
+  });
 });
