@@ -11,6 +11,7 @@ From the repository root, use Node.js 24 or newer.
 ```sh
 cd protocol
 npm ci --ignore-scripts
+npm audit --omit=dev
 npm run check
 BULL_LIVE_QUOTES=1 npx vitest run spawn-backend/tests/bull-multichain.test.ts
 ```
