@@ -148,6 +148,18 @@ function checkIdentifierOperators(errors, where, value) {
   if (typeof value === "string")
     check(errors, where, !/[\u2061-\u2064]/u.test(value), "must not contain invisible mathematical operators");
 }
+// The same display-spoof applies to the other purely invisible format
+// characters with no shaping or bidi role in an identifier: U+00AD soft
+// hyphen, U+034F combining grapheme joiner and U+180E Mongolian vowel
+// separator render as nothing inside visible text, so "Neon\u00adRoom"
+// displays as the catalogue name "NeonRoom" while roomNameKey keeps it a
+// different key — two rooms would pass the uniqueness rule under one
+// rendered name. Same rule mods/check.mjs applies to mod names.
+// (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+function checkInvisibleFormatCharacters(errors, where, value) {
+  if (typeof value === "string")
+    check(errors, where, !/[\u00ad\u034f\u180e]/u.test(value), "must not contain invisible format characters");
+}
 function text(errors, where, value, max, { required = true, allowWordBreak = false } = {}) {
   if (!check(errors, where, typeof value === "string", "must be a string")) return;
   if (required) check(errors, where, value.trim().length > 0, "must not be empty");
@@ -217,6 +229,7 @@ function checkConfig(errors, where, kind, config) {
           // through text(); a shot id is checked inline, so it needs them
           // here.
           checkIdentifierOperators(errors, at + ".shot_id", shot.shot_id);
+          checkInvisibleFormatCharacters(errors, at + ".shot_id", shot.shot_id);
           check(errors, at + ".shot_id", hasVisibleText(shot.shot_id), "must contain visible text");
           check(errors, at + ".shot_id", !hasTextControl(shot.shot_id), "must not contain control characters");
           check(errors, at + ".shot_id", shot.shot_id.isWellFormed(), "must not contain lone surrogates");
@@ -257,6 +270,7 @@ export function checkTemplate(template, where, status) {
   check(errors, where + ".template_version", Number.isSafeInteger(template.template_version) && template.template_version >= 1, "must be a whole number, 1 or more");
   text(errors, where + ".name", template.name, 400);
   checkIdentifierOperators(errors, where + ".name", template.name);
+  checkInvisibleFormatCharacters(errors, where + ".name", template.name);
   check(errors, where + ".name", typeof template.name === "string" && Array.from(template.name).length <= 100, "must be at most 100 characters");
   text(errors, where + ".description", template.description, 2048, { allowWordBreak: true });
   check(errors, where + ".mapping_status", template.mapping_status === status, `must be "${status}"`);
@@ -431,6 +445,7 @@ async function main() {
       // catalogue id is checked inline in main(), like shot_id in
       // checkTemplate, so it needs them here.
       checkIdentifierOperators(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
+      checkInvisibleFormatCharacters(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       check(errors, `${catalogueWhere}.catalogue_id`, hasVisibleText(catalogue.catalogue_id), "must contain visible text");
       check(errors, `${catalogueWhere}.catalogue_id`, !hasTextControl(catalogue.catalogue_id), "must not contain control characters");
       check(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id.isWellFormed(), "must not contain lone surrogates");
