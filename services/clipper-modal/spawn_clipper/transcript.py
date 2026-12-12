@@ -16,6 +16,13 @@ MAX_SEGMENT_CHARACTERS = 4_000
 MAX_TEXT_BYTES = 256 * 1024
 
 
+def _forbidden_text_characters(text: str) -> bool:
+    return any((ord(char) < 0x20 and char not in "\t\n\r")
+               or 0x7F <= ord(char) <= 0x9F
+               or 0x202A <= ord(char) <= 0x202E
+               or 0x2066 <= ord(char) <= 0x2069 for char in text)
+
+
 def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict:
     if not isinstance(raw, dict) or not isinstance(raw.get("segments"), list):
         raise PolicyError("TRANSCRIPT_INVALID")
@@ -38,10 +45,7 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
         # override can make it display differently from the evidence, and
         # other controls corrupt it. Same set policy._caption_text_invalid
         # refuses; tab/newline/CR are ordinary transcript whitespace.
-        if any((ord(char) < 0x20 and char not in "\t\n\r")
-               or 0x7F <= ord(char) <= 0x9F
-               or 0x202A <= ord(char) <= 0x202E
-               or 0x2066 <= ord(char) <= 0x2069 for char in text):
+        if _forbidden_text_characters(text):
             raise PolicyError("TRANSCRIPT_TEXT_INVALID")
         start = _milliseconds(segment.get("start"))
         end = _milliseconds(segment.get("end"))
@@ -69,7 +73,11 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
             )
         )
         words = normalize_words(raw_words, start, end) if word_times_valid else []
-        if words and all(_text_units(word["text"]) <= MAX_CAPTION_WORD_TEXT for word in words):
+        # Word text is burned in as karaoke captions exactly like the
+        # segment text above, so the same control/bidi refusal applies;
+        # a word carrying one drops the word timings, not the segment.
+        if words and all(_text_units(word["text"]) <= MAX_CAPTION_WORD_TEXT
+                         and not _forbidden_text_characters(word["text"]) for word in words):
             normalized["words"] = words
         segments.append(normalized)
     segments.sort(key=lambda segment: (segment["start_ms"], segment["end_ms"]))
