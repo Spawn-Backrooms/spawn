@@ -47,6 +47,8 @@ test('rejects a malformed clock instead of treating the quote as unexpired', () 
 test('readQuoteJson parses a bounded body and refuses an oversized one', async () => {
   const ok = new Response(JSON.stringify({ quote: true }));
   assert.deepEqual(await readQuoteJson(ok), { quote: true });
+  const duplicate = new Response('{"amountRaw":"1","amountRaw":"25000000"}');
+  await assert.rejects(() => readQuoteJson(duplicate), /duplicate key/);
   const oversized = new Response('x'.repeat(1025));
   await assert.rejects(() => readQuoteJson(oversized, 1024), /exceeds 1024 bytes/);
   await assert.rejects(() => readQuoteJson(new Response(null)), /no body/);

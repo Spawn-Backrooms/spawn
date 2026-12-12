@@ -1,6 +1,7 @@
 import { isCliEntry } from './cli-entry.mjs';
 import { fixture } from './demo.mjs';
 import { planCommission } from './plan.mjs';
+import { parseManifestJson } from '../../connectors/check-catalog.mjs';
 
 // Bull publishes the program in /api/v1/trust. This probe only compares public
 // quote metadata for the example. It discards all returned transaction bytes.
@@ -70,7 +71,12 @@ export async function readQuoteJson(response, maxBytes = 256 * 1024) {
   } finally {
     await reader.cancel().catch(() => {});
   }
-  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks, size)));
+  // Reject duplicate object keys at any depth, like the sibling Bull
+  // readers (pilot package, engineering review): JSON.parse keeps only
+  // the last duplicate, so a quote carrying two amountRaw or termsHash
+  // values would be summarized as the second while a reader that keeps
+  // the first sees different quote terms.
+  return parseManifestJson(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks, size)));
 }
 
 if (isCliEntry(import.meta)) {
