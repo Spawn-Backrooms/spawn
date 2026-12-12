@@ -4,10 +4,21 @@ const str = z.string(),
   visibility = z.enum(["private", "public"]),
   nonneg = z.number().int().nonnegative(),
   decimal = str.regex(/^\d+(\.\d+)?$/);
+// A model route whose provider or model name renders as nothing (empty,
+// whitespace, zero-width, braille blank) names no callable model: both
+// must carry visible text, like route_id.
+const visibleModelText = (field: string) =>
+  str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu, "")
+        .trim().length > 0,
+    { message: `model.${field} must contain visible text` },
+  );
 export const model = z.object({
   route_id: id,
-  provider: str,
-  model: str,
+  provider: visibleModelText("provider"),
+  model: visibleModelText("model"),
   purpose: z.enum(["generation", "decision"]),
   enabled: z.boolean(),
   authorized: z.boolean().optional(),
