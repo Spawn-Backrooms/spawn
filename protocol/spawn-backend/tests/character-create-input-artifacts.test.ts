@@ -58,4 +58,36 @@ describe("characterCreate declared inputs", () => {
       );
     }
   });
+
+  it("rejects a video create whose keyframe artifact is not declared, once", () => {
+    const base = makeCreate(["art_1"]);
+    const parsed = characterCreate.safeParse({
+      ...base,
+      request: {
+        kind: "video" as const,
+        model: "bytedance/seedance-2.5",
+        duration: 5,
+        resolution: "720p",
+        aspect_ratio: "16:9",
+        generate_audio: false,
+        prompt: "Slow push-in on the portrait.",
+        frame_images: [
+          { frame_type: "first_frame" as const, artifact: pin },
+          { frame_type: "last_frame" as const, artifact: pin },
+        ],
+      },
+    });
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      // The same artifact pinned as both keyframes is one missing
+      // declaration, so it draws one issue, not two identical ones.
+      expect(
+        parsed.error.issues.filter(
+          (issue) =>
+            issue.message ===
+            "input_artifact_ids must include every reference artifact pinned in request",
+        ),
+      ).toHaveLength(1);
+    }
+  });
 });

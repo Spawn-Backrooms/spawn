@@ -714,16 +714,22 @@ export const characterCreate = z
         ? (value.request.frame_images ?? [])
         : []),
     ];
-    for (const pin of pins) {
-      if (!declared.has(pin.artifact.artifact_id)) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["input_artifact_ids"],
-          message:
-            "input_artifact_ids must include every reference artifact pinned in request",
-        });
-      }
-    }
+    // The same artifact may be pinned more than once (first and last
+    // frame, identity and style); one missing declaration is one issue,
+    // not one identical issue per pin.
+    const missing = new Set(
+      pins
+        .map((pin) => pin.artifact.artifact_id)
+        .filter((artifactId) => !declared.has(artifactId)),
+    );
+    missing.forEach(() => {
+      ctx.addIssue({
+        code: "custom",
+        path: ["input_artifact_ids"],
+        message:
+          "input_artifact_ids must include every reference artifact pinned in request",
+      });
+    });
   });
 export const characterStop = z
   .object({
