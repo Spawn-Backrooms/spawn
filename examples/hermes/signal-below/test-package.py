@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Offline packaging/consistency tests; generated native-shaped exports are test doubles."""
-import argparse, copy, hashlib, importlib.util, json, subprocess, tempfile, zipfile
+import argparse, copy, hashlib, importlib.util, json, os, subprocess, tempfile, zipfile
 from pathlib import Path
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output-dir',type=Path,help='Retain both generated test-only candidate ZIPs for cross-repository inspector tests.')
@@ -178,4 +178,19 @@ with tempfile.TemporaryDirectory() as tmp:
         assert b'@@ ' in diff and b'-<html>x</html>' in diff and b'+<html>x</html>' in diff
         if not before.endswith('\n') or not after.endswith('\n'):assert b'\\ No newline at end of file' in diff
         if '\r\n' in before:assert b'-<html>x</html>\r\n' in diff
+    # Bounded input reads: a FIFO stats as size 0, so a stat-then-read
+    # bound blocks forever on it; an oversized export must be refused
+    # from the bytes read, not loaded whole first.
+    if hasattr(os,'mkfifo'):
+        fifo=tmp/'input.fifo';os.mkfifo(fifo)
+        for load in (lambda:builder.load_json(fifo),
+                     lambda:builder.load_art(fifo),
+                     lambda:builder.post_qa_evidence(fifo,fix_path,source)):
+            try:load()
+            except ValueError:pass
+            else:raise AssertionError('FIFO input accepted or read')
+    oversized=tmp/'oversized.json';oversized.write_bytes(b'{' + b' '*(1024*1024) + b'}')
+    try:builder.load_json(oversized)
+    except ValueError:pass
+    else:raise AssertionError('oversized input export accepted')
 print('PASS exact final-source and explicit post-QA-fix packages, canonical ZIP, source hashes, retained two receipts, local final-byte tests and expanded provenance/argument rejection cases; no authenticity assertion')
