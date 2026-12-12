@@ -174,7 +174,11 @@ function checkConfig(errors, where, kind, config) {
     case "coding":
       if (!exactKeys(errors, where, config, ["kind", "language", "repository_label"])) return;
       nullableText(errors, where + ".language", config.language, 100);
+      // Labels are identifier-like (they already reject U+200B, unlike
+      // prose), so an invisible operator must not spoof one either.
+      checkIdentifierOperators(errors, where + ".language", config.language);
       nullableText(errors, where + ".repository_label", config.repository_label, 200);
+      checkIdentifierOperators(errors, where + ".repository_label", config.repository_label);
       break;
     case "research":
       if (!exactKeys(errors, where, config, ["kind", "questions", "citation_policy"])) return;
@@ -300,6 +304,9 @@ export function checkTemplate(template, where, status) {
     for (let i = 0; i < template.output_sections.length; i++) {
       const section = template.output_sections[i];
       text(errors, `${where}.output_sections[${i}]`, section, 200);
+      // A heading identifies its section, so an invisible operator must
+      // not let two headings render as one while their keys differ.
+      checkIdentifierOperators(errors, `${where}.output_sections[${i}]`, section);
       if (typeof section !== "string") continue;
       const sectionKey = section.trim().normalize("NFC");
       check(errors, `${where}.output_sections[${i}]`, !seenSections.has(sectionKey), "must not repeat a section heading");
@@ -445,6 +452,9 @@ async function main() {
     if (exactKeys(errors, `${catalogueWhere}.source`, catalogue.source,
       ["path", "commit", "sha256"])) {
       text(errors, `${catalogueWhere}.source.path`, catalogue.source.path, 512);
+      // The pin names a file, so an invisible operator must not let it
+      // render as a path it does not name.
+      checkIdentifierOperators(errors, `${catalogueWhere}.source.path`, catalogue.source.path);
       // The pin names a file in the source repository. An absolute path, a
       // ".." escape, a backslash spelling or a URL does not identify that
       // file, so the catalogue would claim a provenance nobody can check.
