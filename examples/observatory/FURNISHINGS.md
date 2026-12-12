@@ -1,3 +1,9 @@
+# F04 equipment review
+
+The [equipment register](FURNISHING-EQUIPMENT.csv) tracks the 141 earlier equipment entries awaiting review in 45 rooms at the start of F04. Open the route from the last column in the private viewer. Check the existing shell and equipment before placing a component. Record a pre-existing part separately so it does not become a duplicate. The [room register](FURNISHING-COVERAGE.csv) tracks all 111 sites.
+
+F03 left a further 104 supporting details to inspect and 31 records on hold for source evidence. Keep the registered shells and previous placements unchanged. Preserve unknown markings as unresolved. Use the approved room portrait for scale and location, and exclude people and source photographs from imported surfaces.
+
 # Observatory furnishings · F03
 
 December 12, 2026
