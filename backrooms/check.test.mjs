@@ -1233,6 +1233,29 @@ for (const operator of ["\u2061", "\u2062", "\u2063", "\u2064"]) {
   });
 }
 
+for (const operator of ["\u2061", "\u2062", "\u2063", "\u2064"]) {
+  const code = "U+" + operator.codePointAt(0).toString(16).toUpperCase();
+  test(code + " is rejected in section headings, coding labels and the source path", () => {
+    // Headings identify deliverable sections and the coding labels and
+    // source path are identifier-like (all three already reject U+200B,
+    // unlike prose), so an invisible operator must not let "Summary" and
+    // "Sum<operator>mary" pass the heading uniqueness rule as two
+    // sections under one rendered heading, or spoof a label/path.
+    const room = wordBreakCodingTemplate();
+    room.output_sections = ["Summary", "Sum" + operator + "mary"];
+    room.config.language = "Type" + operator + "Script";
+    room.config.repository_label = "owner/" + operator + "repo";
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [
+      "test.config.language: must not contain invisible mathematical operators",
+      "test.config.repository_label: must not contain invisible mathematical operators",
+      "test.output_sections[1]: must not contain invisible mathematical operators",
+    ]);
+    const result = runChecker((catalogue) => { catalogue.source.path = "src/" + operator + "demo.ts"; });
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /source\.path: must not contain invisible mathematical operators/);
+  });
+}
+
 test("visible mathematical prose can retain its invisible operators", () => {
   const room = researchTemplate(["Explain the notation."]);
   room.description = "Compare f\u2061(x), a\u2062b, x\u2063y and 2\u2064½.";
