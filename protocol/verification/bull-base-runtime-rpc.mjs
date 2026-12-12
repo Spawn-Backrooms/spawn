@@ -38,7 +38,11 @@ async function rpc(url, method, params, id, fetchImpl) {
         const {done,value} = await reader.read();
         if (done) break;
         size += value.byteLength;
-        check(size <= MAX_BODY, 'RPC_BODY_TOO_LARGE');
+        // The byte cap alone never trips on empty chunks, so a stream of
+        // them would grow chunks without bound until the timeout. More
+        // than MAX_BODY + 1 chunks cannot carry a body within the cap
+        // without empty-chunk padding.
+        check(size <= MAX_BODY && chunks.length <= MAX_BODY, 'RPC_BODY_TOO_LARGE');
         chunks.push(value);
       }
     } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
