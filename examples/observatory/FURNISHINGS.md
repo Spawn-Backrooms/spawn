@@ -1,24 +1,43 @@
-# F01 furnishing checkpoint
+# Observatory furnishings · F02
 
 December 12, 2026
 
-The private studio has furnishings in **35 of 111 rooms**. This covers **39 of the 50 production slots** and the three-object PARCEL pilot. All 111 close-view shell files match the original registry. The table reports first-pass placement only. It does not establish full room completion, interaction or final art approval.
+The private viewer has placements in **37 of 111 original rooms**. Six more rooms have **optional interior studies**. These modes cover **43 distinct rooms** and all **50 planned H and S items**. The PARCEL trial is tracked separately. All 111 registered shell files and their world placements are preserved.
 
-## Reviewing the studio
+| Mode | Rooms | H and S items | Prop placements |
+| --- | ---: | ---: | ---: |
+| Original rooms | 37 | 42 | 63 |
+| Optional studies | 6 | 8 | 14 |
+| Combined | 43 | 50 | 77 |
 
-Start the [private studio](CONSTELLATION.md#optional-studio-props) and select a room in the list. A direct link such as `/#room/PARCEL-90` goes to the same detail view. Inspect the main sight line and zoom in to check support contacts. Equipment loads on room focus. The public checkout contains no private models or reference artwork.
+The counts describe a first placement pass. A placement may contain several objects, and a source observation may cover several parts. The private inventory links 72 of 668 observations to placements. The remaining 596 still need review or placement. Some have earlier native models. Across the inventory, 31 records have an evidence hold. Another 68 rooms have no dedicated placement in either viewer mode.
 
-## Verification
+## Review the nine changes
 
-The private WebGL 2 viewer loaded all 60 placement instances from 59 assets. All 35 furnished rooms passed a comparison with the prop layer visible and hidden at the default camera and 1.5× zoom. This establishes that the layer contributed pixels in each room. It does not certify each component or its fidelity. Inspect the VARIANT loupe, SIGHTLINE optics and PINCH microphone at closer range before sign-off.
+The private F02 update reads the [F01 studio](CONSTELLATION.md#optional-studio-props) alongside the new files. Extract both packages side by side and run `node F02-Interiors/serve.mjs` from their parent directory. Open `http://127.0.0.1:3000/`. The public source tree carries viewer code and status only. The package owner distributes private assets separately.
 
-The native Blender collection reopened with 35 room groups and 60 placements. Every placement matrix matched its runtime counterpart within 0.000004 per component. The private review folder includes the mounted pilot gifts and mechanical studies.
+Start with `/#room/SCENESHOP-44`, `/#room/CUTDECK-46` and `/#room/DAYBREAK-58`. All three use the registered room. In the six rooms below, the registered front obscures the work area. Select **View interior study** from the room panel or use a link such as `/#study/SPLICE-01`. **Return to original** restores the registered view. Each study uses an archived room-specific interior at the same world transform. Keep the study separate until its facade and contents have been reviewed against the approved image.
 
-## Handoff
+| Study | Inspect |
+| --- | --- |
+| EARWORM-20 | Listening desk, cassette dock, empty chair and thirteen waveform plates |
+| FLIGHTCASE-63 | Clearance between the case, 27 tag positions and the oversize cradle |
+| RELIEF-04 | Contour table, loose inserts, guided clamp and rolls. Map graphics are illustrative. |
+| SPLICE-01 | Work lamp, drawer rack, film strip and paired monitors |
+| THUMBPRINT-81 | Overhead camera axis, sample plate, tray, monitor and archive |
+| TOUCHLINE-41 | Jersey rack, board, scales, ledger and rear passage |
 
-Preserve the signed-off shell and its transform. Attach each prop to its measured room in local coordinates. Keep moving elements and labels independently editable. If an opaque wall hides a station, record the obstruction for review before changing geometry. A hold can refer to a model staged separately.
+## Verification and handoff
 
-Each row describes the primary item or station. A station can require additional parts after its first visible component is placed. Repeated instances count once in this table.
+The F01 pass checked 35 rooms with 60 placements. F02 checked the nine changed rooms in Chromium WebGL 2 at default framing and 1.5× zoom. Hiding the furnishing layer changed visible pixels in each. Returning from all six studies restored the original views within the image comparison tolerance. These checks establish visibility. Final component fidelity and interaction still require review.
+
+The F02 Blender file reopened with nine room collections, 18 prop placements including the existing SCENESHOP portal, and packed textures. Each placement matrix matched its viewer counterpart within 0.000002 per component. The full viewer uses the original constellation layout.
+
+Keep all fittings local to their measured rooms. Leave uncertain marks blank, keep moving parts independently editable and check the front-to-back fit against the actual shell. Review the VARIANT loupe, SIGHTLINE optics and PINCH microphone at close range. Start the next pass from unbound observations with source evidence and reusable native collections.
+
+## Item register
+
+Each row describes the primary item or station. Additional props and repeated instances do not create extra slots.
 
 | Slot | Room | Station | State | Source or next step |
 | --- | --- | --- | --- | --- |
@@ -28,7 +47,7 @@ Each row describes the primary item or station. A station can require additional
 | H03 | WAYBILL-39 | Cinema projector and gated alcove | Installed | Generated |
 | H04 | CHIMERA-00 | Habitat core cassettes | Installed | Generated |
 | H05 | SCENESHOP-44 | Place-and-conflict portal inserts | Installed | Generated |
-| H06 | RELIEF-04 | Editable contour strata | Hold | RELIEF has a solid panel in front of the contour table. Keep the fitted model separate. |
+| H06 | RELIEF-04 | Editable contour strata | Interior study | Fitted contour layers and support legs |
 | H07 | FLYPOST-22 | Venue relief plate | Installed | Generated |
 | H08 | DRUMHOUR-55 | Inspectable roaster cutaway | Installed | Local or reused |
 | H09 | CATGPT-00 | Motif tile press | Installed | Generated |
@@ -40,18 +59,18 @@ Each row describes the primary item or station. A station can require additional
 | H15 | GUTTER-07 | Blind order hood | Installed | Generated |
 | H16 | HALFROLL-11 | Contact-strip scanner | Installed | Generated |
 | H17 | BEND-19 | Learner archive latch | Installed | Generated |
-| H18 | EARWORM-20 | Evidence pointer lens | Hold | The EARWORM workstation is behind the solid front. Resolve the opening before fitting the optic. |
+| H18 | EARWORM-20 | Evidence pointer lens | Interior study | Adjustable lens above the listening desk |
 | H19 | HOTMIC-15 | Timing flag spool | Installed | Local or reused |
 | H20 | FIELDNOTE-26 | Snapshot drum | Installed | Generated |
 | H21 | NIGHTWIRE-32 | Dual time register | Installed | Generated |
 | H22 | CONTRARY-33 | Objection yoke | Installed | Local or reused |
-| H23 | CUTDECK-46 | Public template stamp | Hold | The art shows a horizontal cylinder. Confirm the stamp face and die axis before fitting. |
+| H23 | CUTDECK-46 | Public template stamp | Installed | Transverse spindle and downward shoe. The hidden die face is blank. |
 | H24 | COINOP-40 | One-button player cabinet | Installed | Generated |
 | H25 | WAYBILL-39 | Branch replay gearbox | Installed | Local or reused |
-| H26 | DAYBREAK-58 | Deviation/reject diverter | Hold | A chute is visible where the spec calls for a bent fork. Resolve the hinge and branch. |
+| H26 | DAYBREAK-58 | Deviation/reject diverter | Installed | Two copper guides, pivot and wheeled bin |
 | H27 | LASTEGG-57 | Diet confirmation lock | Installed | Local or reused |
 | H28 | PINCH-52 | Gesture cue resonator | Installed | Generated |
-| H29 | FLIGHTCASE-63 | Case dimension cage | Hold | The touring case and its cage fit the alternate shell. The current facade is opaque. |
+| H29 | FLIGHTCASE-63 | Case dimension cage | Interior study | Touring case and inspection cage |
 | H30 | SIGHTLINE-73 | Seated-eye datum rig | Installed | Local or reused |
 | H31 | BREADBOARD-78 | Instrument-setting tower | Installed | Generated |
 | H32 | DYELOT-92 | Pack-rounding wheel | Installed | Local or reused |
@@ -59,17 +78,17 @@ Each row describes the primary item or station. A station can require additional
 | H34 | BACKLABEL-84 | Version leaf carousel | Installed | Generated |
 | H35 | BAROMETER-96 | Pre-outcome registration press | Installed | Generated |
 | H36 | NAMEPLATE-87 | Spelling plate wheel | Installed | Local or reused |
-| S01 | SCENESHOP-44 | Character role masks | Hold | The role mask depicts a face. Keep the human-free collection clear of it. |
+| S01 | SCENESHOP-44 | Character role masks | Installed | Three locally built hollow stage masks on wall pegs, without wearers |
 | S02 | CHILANGO-60 | Visitor backpack | Installed | Generated |
 | S03 | BEND-19 | Practice guitar and stool | Installed | Generated |
 | S04 | FOURTRACK-17 | Instrument and amplifier | Installed | Generated |
-| S05 | TOUCHLINE-41 | Reserve jerseys | Hold | The jersey rack fits the alternate shell. The current facade is opaque. |
-| S06 | EARWORM-20 | Listening chair and headset | Hold | The headset and stand are staged. The current front is opaque. |
+| S05 | TOUCHLINE-41 | Reserve jerseys | Interior study | Jersey rack with clearance to both portals |
+| S06 | EARWORM-20 | Listening chair and headset | Interior study | Headset and stand beside an empty chair |
 | S07 | PARCEL-90 | Trailing plant on shelf | Installed | Generated |
 | S08 | ROUNDBELL-75 | Recessed shelf and planter | Installed | Generated |
-| S09 | THUMBPRINT-81 | Overhead instrument camera | Hold | The central pane covers solid geometry. The overhead camera needs an actual interior bay. |
+| S09 | THUMBPRINT-81 | Overhead instrument camera | Interior study | Ceiling mount over the inspection plate |
 | S10 | VARIANT-89 | Examiner seating and loupe | Installed | Local or reused |
 | S11 | CHILANGO-60 | Small desk lamp and stationery | Installed | Generated |
 | S12 | FALSEWALL-66 | Lidded equipment case | Installed | Generated |
-| S13 | FLIGHTCASE-63 | Inspection lamp | Hold | The inspection lamp fits the alternate shell. The current facade is opaque. |
-| S14 | SPLICE-01 | Articulated work lamp | Hold | The original opaque facade blocked all 117 rays. Resolve SPLICE before installing a lamp. |
+| S13 | FLIGHTCASE-63 | Inspection lamp | Interior study | Inspection lamp at the case station |
+| S14 | SPLICE-01 | Articulated work lamp | Interior study | Articulated lamp on the drawer rack |
