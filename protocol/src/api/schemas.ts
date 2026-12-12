@@ -282,12 +282,39 @@ export const chat = z
     },
   );
 export const task = z.object({
-  task_id: id,
-  agent_id: id,
-  brief: str,
+  // A task identifier, brief, or title that renders as nothing (empty,
+  // whitespace, zero-width, braille blank, control-only) names no task
+  // and carries no instruction; an omitted title stays valid.
+  task_id: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "task.task_id must contain visible text" },
+  ),
+  agent_id: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "task.agent_id must contain visible text" },
+  ),
+  brief: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "task.brief must contain visible text" },
+  ),
   visibility,
   run,
-  title: str.optional(),
+  title: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "task.title must contain visible text" },
+  ).optional(),
   output: str.nullable().optional(),
 }).refine(
   (value) =>
