@@ -177,4 +177,40 @@ describe("inspectComfyGraph boundary guards", () => {
     ).toBe(true);
     expect(stringReport.structurally_valid).toBe(false);
   });
+
+  it("rejects blank-rendering-only node ids, class types, display ids, input names and link sources", () => {
+    // trim() removes none of these, so a graph whose identifiers render
+    // blank passed as structurally valid with a blank class in the report.
+    for (const blank of ["\u200B", "\u2060\uFEFF", "\u2800", "\u115F\u1160", "\u3164", "\u0085"]) {
+      const cases: Array<[unknown, string]> = [
+        [{ [blank]: { class_type: "SaveImage", inputs: {} } }, "INVALID_NODE"],
+        [{ a: { class_type: blank, inputs: {} } }, "INVALID_NODE"],
+        [
+          { a: { class_type: "SaveImage", inputs: {}, override_display_id: blank } },
+          "INVALID_NODE_METADATA",
+        ],
+        [
+          { a: { class_type: "SaveImage", inputs: { [blank]: 1 } } },
+          "INVALID_INPUT_NAME",
+        ],
+        [
+          { a: { class_type: "SaveImage", inputs: { images: [blank, 0] } } },
+          "INVALID_LINK",
+        ],
+      ];
+      for (const [graph, code] of cases) {
+        const report = inspectComfyGraph(JSON.stringify(graph));
+        expect(comfyGraphInspection.parse(report)).toEqual(report);
+        expect(report.structurally_valid).toBe(false);
+        expect(report.issues.some((item) => item.code === code)).toBe(true);
+      }
+    }
+    // Joiners inside visible text stay valid script shaping.
+    const visible = inspectComfyGraph(
+      JSON.stringify({
+        a: { class_type: "SaveImage", inputs: { text: "گزارش پژوهش\u200Cگران" } },
+      }),
+    );
+    expect(visible.structurally_valid).toBe(true);
+  });
 });
