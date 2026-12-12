@@ -158,6 +158,15 @@ export function checkManifest(m, at = "mod.json") {
   // names for the same reason; the description is prose and keeps them.
   if (typeof m.name === "string" && /[\u2061-\u2064]/u.test(m.name))
     errors.push(`${at}.name: no invisible mathematical operators`);
+  // The same display-spoof applies to the other purely invisible format
+  // characters with no shaping or bidi role in a name: U+00AD soft hyphen,
+  // U+034F combining grapheme joiner and U+180E Mongolian vowel separator
+  // render as nothing inside visible text, so "Neon\u00adKaraoke" displays
+  // as a different catalogue name than the one validated, and distinct
+  // manifests collide on the same rendered name. (U+200C/U+200D stay
+  // allowed above: real scripts and emoji sequences need them.)
+  if (typeof m.name === "string" && /[\u00ad\u034f\u180e]/u.test(m.name))
+    errors.push(`${at}.name: no invisible format characters`);
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.author !== "string" || !/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/.test(m.author)) errors.push(`${at}.author: your GitHub handle`);
   if (!LICENSES.includes(m.license)) errors.push(`${at}.license: one of ${LICENSES.join(", ")}`);
