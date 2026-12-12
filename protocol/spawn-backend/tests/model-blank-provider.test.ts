@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { model } from "../../src/api/schemas";
 
-const blanks = ["", "  ", "\u200b", "\u2800", "\u0085"];
+const blanks = ["", "  ", "\u200b", "\u2800", "\u0085", "\u0000", "\u0007"];
 
 function makeModel(overrides: Record<string, unknown> = {}) {
   return {
