@@ -9,6 +9,7 @@ A Backroom is a room with a character, a job it's good at, and a small crew of a
 | [`proposals`](proposals) | New Backroom designs, one file per room. This is where your pull request goes. |
 | [`examples/spool-21.json`](examples/spool-21.json) | A complete example proposal to copy from. |
 | [`check.mjs`](check.mjs) | Validates the catalogue and every proposal. No dependencies. |
+| [`check.test.mjs`](check.test.mjs) | The checker's own test suite, run by the `backrooms` CI job after the catalogue check. |
 
 ## Propose a Backroom
 
@@ -16,7 +17,7 @@ Start from the repository root.
 
 1. Copy `backrooms/examples/spool-21.json` to `backrooms/proposals/<your-seed-id>.json`.
 2. Set `seed_id` to match your file name without `.json` and give your room a unique name. Fill in the fields below and keep `"mapping_status": "proposed"`.
-3. Run `node backrooms/check.mjs` until it passes.
+3. Run `node backrooms/check.mjs` until it passes. If you changed the checker itself, also run `node --test backrooms/check.test.mjs` — CI runs both, in that order.
 4. Open a pull request. Say what the room is for, who would use it, and why its agents can actually do the work.
 
 A merged proposal is accepted as a design. A maintainer then adds it to a new catalogue version and provisions it. Catalogue versions are never changed in place: a new room means a new version, so existing rooms keep working.
