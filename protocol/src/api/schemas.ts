@@ -20,8 +20,22 @@ const sameDecimal = (a: string, b: string) => {
 };
 export const model = z.object({
   route_id: id,
-  provider: str,
-  model: str,
+  // A route whose provider/model renders as nothing (empty, whitespace,
+  // zero-width, braille blank) names no callable model.
+  provider: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "model.provider must contain visible text" },
+  ),
+  model: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "model.model must contain visible text" },
+  ),
   purpose: z.enum(["generation", "decision"]),
   enabled: z.boolean(),
   authorized: z.boolean().optional(),
