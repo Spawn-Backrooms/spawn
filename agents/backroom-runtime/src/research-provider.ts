@@ -3,7 +3,7 @@ import { createAssistantMessageEventStream, createProvider,
   type AssistantMessage, type Provider, type ProviderStreams } from '@earendil-works/pi-ai';
 import { NATIVE_RESEARCH_MODEL, NATIVE_RESEARCH_PROTOCOL, NATIVE_RESEARCH_PROVIDER,
   type NativeResearchAuthority } from './native-research-contract.ts';
-import { interruptible, requireCondition, sha256 } from './contracts.ts';
+import { interruptible, requireCondition, sha256, signalAborted } from './contracts.ts';
 import { nativeExecutionContext } from './execution-context.ts';
 import { parseResearchBinding, researchReplySchema } from './research-contracts.ts';
 import { selectResearchOriginal } from './research-wire.ts';
@@ -12,13 +12,7 @@ function abortable<T>(pending: Promise<T>, signal?: AbortSignal): Promise<T> {
   // The signal is caller-supplied: a broken stand-in whose aborted getter or
   // listener registration throws must fail closed as an abort, never throw
   // out of a promise callback and leave the turn unsettled.
-  let preAborted = false;
-  try {
-    preAborted = signal?.aborted === true;
-  } catch {
-    preAborted = true;
-  }
-  if (preAborted) {
+  if (signalAborted(signal)) {
     void pending.catch(() => {});
     return Promise.reject(new Error('NATIVE_RESEARCH_ABORTED'));
   }
@@ -96,15 +90,15 @@ export function nativeResearchProvider(authority: () => NativeResearchAuthority)
       );
       const instance = eventId ?? runtimeInstanceId;
       requireCondition(instance, 'NATIVE_RESEARCH_CONTEXT_REQUIRED');
-      requireCondition(!signal?.aborted, 'NATIVE_RESEARCH_ABORTED');
+      requireCondition(!signalAborted(signal), 'NATIVE_RESEARCH_ABORTED');
       const rawBinding = await abortable(Promise.resolve(native.resolveConversation(instance)), signal);
-      requireCondition(!signal?.aborted, 'NATIVE_RESEARCH_ABORTED');
+      requireCondition(!signalAborted(signal), 'NATIVE_RESEARCH_ABORTED');
       const binding = await parseResearchBinding(rawBinding);
       requireCondition(binding.conversation_id === instance, 'NATIVE_RESEARCH_CONTEXT_CHANGED');
-      requireCondition(!signal?.aborted, 'NATIVE_RESEARCH_ABORTED');
+      requireCondition(!signalAborted(signal), 'NATIVE_RESEARCH_ABORTED');
       requireCondition(Date.now() < binding.deadline_ms, 'NATIVE_RESEARCH_DEADLINE_EXCEEDED');
       const original = await selectResearchOriginal(binding, execution.callSite, model, context, options);
-      requireCondition(!signal?.aborted, 'NATIVE_RESEARCH_ABORTED');
+      requireCondition(!signalAborted(signal), 'NATIVE_RESEARCH_ABORTED');
       requireCondition(Date.now() < binding.deadline_ms, 'NATIVE_RESEARCH_DEADLINE_EXCEEDED');
       const result = v.parse(researchReplySchema, await interruptible(
         native.executeModel(original),
@@ -117,7 +111,7 @@ export function nativeResearchProvider(authority: () => NativeResearchAuthority)
         // The binding caps this single funded call; a reply reporting more
         // output tokens than the cap cannot describe the authorized call.
         result.output_tokens <= binding.max_output_tokens, 'NATIVE_RESEARCH_ORIGINAL_CHANGED');
-      requireCondition(!signal?.aborted, 'NATIVE_RESEARCH_ABORTED');
+      requireCondition(!signalAborted(signal), 'NATIVE_RESEARCH_ABORTED');
       requireCondition(Date.now() < binding.deadline_ms, 'NATIVE_RESEARCH_DEADLINE_EXCEEDED');
       const message: AssistantMessage = {
         role: 'assistant', content: [{ type: 'text', text: result.output }],

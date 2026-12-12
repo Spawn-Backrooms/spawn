@@ -5,7 +5,7 @@ import {
 } from '@earendil-works/pi-ai';
 import {
   MODEL_ID, PROVIDER_ID, SUMMARY_MODEL_ID, WIRE_PROTOCOL,
-  bindingIdentity, interruptible, modelResultSchema, parseBinding, requireCondition, sha256,
+  bindingIdentity, interruptible, modelResultSchema, parseBinding, requireCondition, sha256, signalAborted,
   type NativeAuthority,
 } from './contracts.ts';
 import { nativeExecutionContext } from './execution-context.ts';
@@ -17,13 +17,7 @@ function abortable<T>(pending: Promise<T>, signal?: AbortSignal): Promise<T> {
   // The signal is caller-supplied: a broken stand-in whose aborted getter or
   // listener registration throws must fail closed as an abort, never throw
   // out of a promise callback and leave the turn unsettled.
-  let preAborted = false;
-  try {
-    preAborted = signal?.aborted === true;
-  } catch {
-    preAborted = true;
-  }
-  if (preAborted) {
+  if (signalAborted(signal)) {
     void pending.catch(() => {});
     return Promise.reject(new Error('NATIVE_MODEL_ABORTED'));
   }
@@ -102,12 +96,12 @@ export function nativeFundedProvider(authority: () => NativeAuthority): Provider
       );
       const instanceId = eventId ?? runtimeInstanceId;
       requireCondition(instanceId, 'NATIVE_INSTANCE_CONTEXT_REQUIRED');
-      requireCondition(!signal?.aborted, 'NATIVE_MODEL_ABORTED');
+      requireCondition(!signalAborted(signal), 'NATIVE_MODEL_ABORTED');
       const binding = parseBinding(await abortable(Promise.resolve(native.resolveConversation(instanceId)), signal));
       const identity = await bindingIdentity(binding);
       requireCondition(identity.conversation_id === instanceId, 'NATIVE_CONVERSATION_MISMATCH');
       const request = await prepareModelRequest(binding, identity.binding_hash, execution.callSite, model, context, options);
-      requireCondition(!signal?.aborted, 'NATIVE_MODEL_ABORTED');
+      requireCondition(!signalAborted(signal), 'NATIVE_MODEL_ABORTED');
       requireCondition(Date.now() < binding.deadline_ms, 'NATIVE_MODEL_DEADLINE_EXCEEDED');
       const pin = binding.work_preference;
       if (pin) requireCondition(typeof native.executePreferenceModel === 'function', 'NATIVE_PREFERENCE_AUTHORITY_REQUIRED');
@@ -123,7 +117,7 @@ export function nativeFundedProvider(authority: () => NativeAuthority): Provider
       // present, and every completion, must match the recorded provider request.
       requireCondition(message.responseId === result.provider_request_id ||
         (message.stopReason === 'error' && message.responseId === undefined), 'NATIVE_PROVIDER_RECEIPT_MISMATCH');
-      requireCondition(!signal?.aborted, 'NATIVE_MODEL_ABORTED');
+      requireCondition(!signalAborted(signal), 'NATIVE_MODEL_ABORTED');
       requireCondition(Date.now() < binding.deadline_ms, 'NATIVE_MODEL_DEADLINE_EXCEEDED');
       message.usage.cost.total = Number(result.cost_micro_usd) / 1_000_000;
       if (message.stopReason === 'error') {

@@ -182,6 +182,19 @@ export function nativeConversationError(value: unknown, fallbackCode: string): E
   return new Error(fallbackCode);
 }
 
+/**
+ * Guarded abort preflight shared by every provider boundary: the signal is
+ * caller-supplied, so a throwing `aborted` getter counts as aborted instead
+ * of escaping as a raw error before the guarded helpers are reached.
+ */
+export function signalAborted(signal?: AbortSignal): boolean {
+  try {
+    return signal?.aborted === true;
+  } catch {
+    return true;
+  }
+}
+
 export function interruptible<T>(
   pending: Promise<T>,
   deadline: number,
@@ -194,13 +207,7 @@ export function interruptible<T>(
   // The signal is caller-supplied: a broken stand-in whose aborted getter or
   // listener registration throws must fail closed as an abort, never throw
   // out of a promise callback and leave the turn unsettled.
-  let preAborted = false;
-  try {
-    preAborted = signal?.aborted === true;
-  } catch {
-    preAborted = true;
-  }
-  if (preAborted) {
+  if (signalAborted(signal)) {
     void pending.catch(() => {});
     return Promise.reject(new Error(codes.aborted));
   }

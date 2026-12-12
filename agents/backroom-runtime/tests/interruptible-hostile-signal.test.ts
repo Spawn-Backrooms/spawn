@@ -4,6 +4,8 @@ import { normalizeContext } from '@earendil-works/pi-ai';
 import { MODEL_ID, bindingIdentity, interruptible, type NativeAuthority } from '../src/contracts.ts';
 import { nativeExecutionInstrumentation } from '../src/execution-context.ts';
 import { nativeFundedProvider } from '../src/provider.ts';
+import { nativeResearchConversation, type NativeResearchAuthority } from '../src/native-research-contract.ts';
+import { nativeResearchProvider } from '../src/research-provider.ts';
 import { fixtureBinding } from './native-fixture.ts';
 
 // A signal is caller-supplied (pi-ai forwards stream options), so a broken or
@@ -70,4 +72,56 @@ test('nativeFundedProvider fails closed instead of hanging on a signal that refu
     assert.equal(reply.stopReason, 'aborted');
     assert.equal(reply.errorMessage, 'NATIVE_MODEL_ABORTED');
   }
+});
+
+const throwingAborted = () => {
+  const signal = hostile({});
+  Object.defineProperty(signal, 'aborted', { get() { throw new Error('boom'); } });
+  return signal;
+};
+
+test('nativeFundedProvider entry preflight fails closed when reading aborted throws', async () => {
+  // The entry path reads signal.aborted before the guarded helpers; a
+  // throwing getter there must still surface as the abort outcome, not
+  // NATIVE_PROVIDER_FAILED, and must not reach the authority.
+  const binding = await fixtureBinding('hostile_signal_entry');
+  const identity = await bindingIdentity(binding);
+  let resolveCalls = 0;
+  const native = {
+    resolveConversation: async () => { resolveCalls += 1; return binding; },
+    executeModel: async () => ({}),
+  } as unknown as NativeAuthority;
+  const provider = nativeFundedProvider(() => native);
+  const model = provider.getModels().find(item => item.id === MODEL_ID)!;
+  const context = normalizeContext({
+    systemPrompt: 'Sealed task',
+    messages: [{ role: 'user', content: 'hello', timestamp: 100 }],
+  });
+  const reply = await nativeExecutionInstrumentation().interceptor!(
+    { type: 'model', turnId: 'hostile-signal-entry' } as never,
+    { instanceId: identity.conversation_id } as never,
+    async () => provider.streamSimple(model, context, { signal: throwingAborted() }).result(),
+  );
+  assert.equal(reply.stopReason, 'aborted');
+  assert.equal(reply.errorMessage, 'NATIVE_MODEL_ABORTED');
+  assert.equal(resolveCalls, 0);
+});
+
+test('nativeResearchProvider entry preflight fails closed when reading aborted throws', async () => {
+  const selector = { owner_id: 'hostile_owner', project_id: 'hostile_project', run_id: 'hostile_run' };
+  let resolveCalls = 0;
+  const native = {
+    resolveConversation: async () => { resolveCalls += 1; return {}; },
+    executeModel: async () => ({}),
+  } as unknown as NativeResearchAuthority;
+  const provider = nativeResearchProvider(() => native);
+  const model = provider.getModels()[0]!;
+  const reply = await nativeExecutionInstrumentation().interceptor!(
+    { type: 'model', turnId: 'hostile-research-entry' } as never,
+    { instanceId: nativeResearchConversation(selector) } as never,
+    async () => provider.streamSimple(model, normalizeContext({ messages: [] }), { signal: throwingAborted() }).result(),
+  );
+  assert.equal(reply.stopReason, 'aborted');
+  assert.equal(reply.errorMessage, 'NATIVE_RESEARCH_ABORTED');
+  assert.equal(resolveCalls, 0);
 });
