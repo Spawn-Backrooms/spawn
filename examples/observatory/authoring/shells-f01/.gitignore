@@ -1,0 +1,7 @@
+# Per-checkout Blender products
+/Observatory-Shells.blend
+/Observatory-Shells.blend[0-9]*
+/verification.json
+/.shell-staging-*.blend
+/.assembly-*/
+/__pycache__/

@@ -47,6 +47,11 @@ def main():
         path = HERE / "proxies" / (rid + ".blend")
         require(not path.is_symlink() and digest(path) == entry["library_sha256"], f"Unexpected library for {rid}")
         require(entry["triangles"] > 0 and entry["front_axis"] in ("+X", "-X", "+Y", "-Y"), f"Invalid geometry for {rid}")
+    readback = json.loads((HERE / "readback.json").read_text(encoding="utf-8"))
+    require(readback["passed"] and readback["registered_sites_verified"] == 111, "Invalid Blender readback")
+    require(digest(HERE / "Observatory-Review.blend") == readback["assembly_sha256"], "Review master changed")
+    require(digest(HERE / "placements.json") == readback["placements_sha256"], "Review placements changed")
+    require(set(readback["replacements"]) == included, "Readback selection differs")
     for row in roster:
         if row["Room"] not in installed:
             continue

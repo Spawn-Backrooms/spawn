@@ -1,12 +1,16 @@
 # Observatory F01 · Empty shells
 
-**29 of 111 shells placed in the working assembly** · 111 four-view sets ready · 41 models generated · 38 GLBs saved
+**34 of 111 shells placed in the working assembly** · 111 four-view sets ready · 47 models generated · 46 GLBs saved
 
-Checkpoint at 2026-12-12 05:56 UTC. [All 111 sites and depth measurements](rooms.csv) · [Original formation](../formation-f01/README.md) · [PR #802](https://github.com/Spawn-Backrooms/spawn/pull/802)
+Checkpoint at 2026-12-12 06:03 UTC. [All 111 sites and depth measurements](rooms.csv) · [Original formation](../formation-f01/README.md) · [PR #802](https://github.com/Spawn-Backrooms/spawn/pull/802)
 
-[Open the Blender handoff](BLENDER.md) for the 29 geometry libraries in this revision. The **Public shell geometry** column identifies the files included.
+[Check out all three folders](BLENDER.md) and open [Observatory-Review.blend](Observatory-Review.blend) for the 33 geometry libraries in this revision. The **Public shell geometry** column identifies the files included.
 
 Blender 4.3.2 reopened the working assembly and checked all 111 registered sites. Original rooms remain available for rollback. The shell pass covers empty architecture. Entrances, scale, art, equipment and gameplay still need review.
+
+![Six geometry-only shells viewed at the same scale](installed-shell-geometry.jpg)
+
+These Blender renders share a scale and camera angle. Dimensions include exterior fittings.
 
 ## Campus progress
 
@@ -14,24 +18,24 @@ Each column counts sites at that stage or beyond. Hold counts unresolved generat
 
 | Campus | Sites | Inputs | Submitted | Generated | GLBs | Placed | Geometry in Git | Hold |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Native Backrooms | 11 | 11 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Film & visual art | 14 | 14 | 3 | 0 | 0 | 0 | 0 | 0 |
+| Native Backrooms | 11 | 11 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Film & visual art | 14 | 14 | 3 | 3 | 3 | 0 | 0 | 1 |
 | Writing & music | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Research & public life | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Learning & reflection | 10 | 10 | 6 | 5 | 5 | 1 | 1 | 1 |
-| Games & worlds | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Learning & reflection | 10 | 10 | 6 | 6 | 6 | 4 | 4 | 0 |
+| Games & worlds | 10 | 10 | 1 | 0 | 0 | 0 | 0 | 0 |
 | Food & kitchens | 8 | 8 | 8 | 8 | 7 | 6 | 6 | 2 |
 | Travel & places | 9 | 9 | 9 | 9 | 9 | 7 | 7 | 2 |
 | Sport & clubs | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 0 |
-| Engineering & making | 11 | 11 | 11 | 11 | 10 | 9 | 9 | 1 |
-| Commerce & finance | 12 | 12 | 5 | 3 | 2 | 1 | 1 | 0 |
-| **Total** | 111 | 111 | 47 | 41 | 38 | 29 | 29 | 6 |
+| Engineering & making | 11 | 11 | 11 | 11 | 11 | 10 | 9 | 1 |
+| Commerce & finance | 12 | 12 | 10 | 5 | 5 | 2 | 2 | 0 |
+| **Total** | 111 | 111 | 55 | 47 | 46 | 34 | 33 | 6 |
 
 ## Original rooms retained for review
 
 | Site | Room | Stage | Reason |
 |---|---|---|---|
-| F01-05-09 | NIGHTJAR-48 | Held | Manual orientation check. No dominant recessed face. |
+| F01-02-06 | RELIEF-04 | Held | No room-sized hollow span verified in the Tripo mesh. |
 | F01-07-02 | EMBER-51 | Export blocked | Account concurrency limit. No automatic resubmission. |
 | F01-07-03 | COVERS-53 | Held | No room-sized hollow span verified in the Tripo mesh. |
 | F01-08-07 | FLIGHTCASE-63 | Held | No room-sized hollow span verified in the Tripo mesh. |

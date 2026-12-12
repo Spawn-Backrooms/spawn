@@ -14,6 +14,23 @@ cd examples/observatory/authoring/shells-f01
 python3 verify.py
 ```
 
+## Open the current review
+
+Open [Observatory-Review.blend](Observatory-Review.blend) in Blender 4.3.2 after checking out all three folders. Downloading only the master will leave its room libraries missing. Use Solid mode and the F01 inspection cameras. [Readback results](readback.json) record the exact file digest, active shells, original sites retained, relative links and placement errors measured on a fresh open.
+
+## Rebuild the constellation
+
+Use Python 3.11 or later and Blender 4.3.2. Run the following commands from `shells-f01`. Installing the optional `zstd` command reduces the size of the generated master.
+
+```sh
+python3 verify.py
+python3 build.py
+```
+
+If Blender is outside your shell’s search path, pass its executable to `python3 build.py --blender /path/to/blender`. The build loads the original formation, replaces the selected room instances and writes a separate `Observatory-Shells.blend`. A second Blender process opens it and checks the 111 sites, the linked libraries, the transforms and the mesh bounds. Inspect `verification.json` for the individual results. To repeat only the reopen check, run `python3 build.py --verify-only`.
+
+Keep the output beside `placements.json` so the linked paths resolve. Open the result in Solid mode. Use the F01 inspection cameras to compare campus silhouettes. For the original version, open `../formation-f01/assembly/Observatory-Formation.blend`. Save any local edits in a separately named copy before rebuilding.
+
 ## Inspect a single room
 
 Open [DRUMHOUR-55](proxies/DRUMHOUR-55.blend) or any file under [proxies](proxies/) in Blender 4.3.2. Select the room and use **View → Frame Selected** in Solid mode. The reusable collection is named `Shell | ROOM-ID`. These files contain mesh geometry with no material maps. The shell’s native orientation and size are local to its library.
