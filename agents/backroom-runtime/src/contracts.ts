@@ -182,6 +182,19 @@ export function nativeConversationError(value: unknown, fallbackCode: string): E
   return new Error(fallbackCode);
 }
 
+/**
+ * Guarded abort preflight shared by every provider boundary: the signal is
+ * caller-supplied, so a throwing `aborted` getter counts as aborted instead
+ * of escaping as a raw error before the guarded helpers are reached.
+ */
+export function signalAborted(signal?: AbortSignal): boolean {
+  try {
+    return signal?.aborted === true;
+  } catch {
+    return true;
+  }
+}
+
 export function interruptible<T>(
   pending: Promise<T>,
   deadline: number,
@@ -191,7 +204,10 @@ export function interruptible<T>(
     deadlineExceeded: 'NATIVE_MODEL_DEADLINE_EXCEEDED',
   },
 ): Promise<T> {
-  if (signal?.aborted) {
+  // The signal is caller-supplied: a broken stand-in whose aborted getter or
+  // listener registration throws must fail closed as an abort, never throw
+  // out of a promise callback and leave the turn unsettled.
+  if (signalAborted(signal)) {
     void pending.catch(() => {});
     return Promise.reject(new Error(codes.aborted));
   }
@@ -206,7 +222,11 @@ export function interruptible<T>(
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      signal?.removeEventListener('abort', abort);
+      try {
+        signal?.removeEventListener('abort', abort);
+      } catch {
+        // Listener cleanup must not prevent settlement.
+      }
       complete();
     };
     const abort = () => finish(() => reject(new Error(codes.aborted)));
@@ -221,13 +241,21 @@ export function interruptible<T>(
       timer = setTimeout(arm, Math.min(60_000, remaining));
     };
     arm();
-    signal?.addEventListener('abort', abort, { once: true });
+    try {
+      signal?.addEventListener('abort', abort, { once: true });
+    } catch {
+      finish(() => reject(new Error(codes.aborted)));
+    }
     // arm() can settle synchronously when the deadline passes between the
     // deadline pre-check and its own clock read; finish() then ran before this
     // listener existed, so its cleanup missed it. Remove it here instead.
     if (settled) {
       clearTimeout(timer);
-      signal?.removeEventListener('abort', abort);
+      try {
+        signal?.removeEventListener('abort', abort);
+      } catch {
+        // Listener cleanup must not prevent settlement.
+      }
     }
     pending.then(
       value => finish(() => resolve(value)),
