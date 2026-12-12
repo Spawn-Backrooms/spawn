@@ -343,6 +343,18 @@ test("fetch failures, non-JSON, oversize and HTTP errors are refused", async () 
   await rejects(throwing.resolveMetadataClient(HOSTED_ID), "invalid_client");
 });
 
+test("a metadata body of unbounded empty chunks is refused as too large", async () => {
+  const stream = new ReadableStream({
+    start(controller) {
+      for (let i = 0; i < 6000; i++) controller.enqueue(new Uint8Array());
+      controller.close();
+    },
+  });
+  const res = new Response(stream, { headers: { "content-type": "application/json" } });
+  const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: res }) });
+  await rejects(oauth.resolveMetadataClient(HOSTED_ID), "invalid_client");
+});
+
 test("the cache honours max-age within bounds and no-store", async () => {
   let clock = 0;
   const calls = [];
