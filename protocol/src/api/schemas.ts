@@ -65,7 +65,17 @@ export const run = z
         z.object({
           attempt_id: id,
           number: nonneg,
-          state: str,
+          // A state that renders as nothing names no attempt state.
+          state: str.refine(
+            (value) =>
+              value
+                .replace(
+                  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu,
+                  "",
+                )
+                .trim().length > 0,
+            { message: "run.attempts state must contain visible text" },
+          ),
           error_code: str.nullable(),
         }),
       )
@@ -88,7 +98,32 @@ export const run = z
     output: str.nullable().optional(),
     error: z.object({ code: str, message: str }).nullable().optional(),
     clarification: z
-      .object({ clarification_id: id, question: str })
+      .object({
+        // A clarification that renders as nothing asks nothing.
+        clarification_id: str.refine(
+          (value) =>
+            value
+              .replace(
+                /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu,
+                "",
+              )
+              .trim().length > 0,
+          {
+            message:
+              "run.clarification.clarification_id must contain visible text",
+          },
+        ),
+        question: str.refine(
+          (value) =>
+            value
+              .replace(
+                /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu,
+                "",
+              )
+              .trim().length > 0,
+          { message: "run.clarification.question must contain visible text" },
+        ),
+      })
       .nullable()
       .optional(),
     usage: z
