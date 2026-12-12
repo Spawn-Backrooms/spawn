@@ -67,13 +67,25 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
         return "RESEARCH_DUPLICATE_CONTROL_REFERENCE";
       return null;
     };
-    const codes = parsed.error.issues.map((issue) => referenceCode(issue.path));
+    // Endpoint comparisons are schema issues too, tagged with
+    // params.research_endpoint_comparison, and keep their own code. The
+    // domain checks reference lists first, so a reference code wins.
+    const endpointComparison = (issue: (typeof parsed.error.issues)[number]) =>
+      issue.code === "custom" &&
+      (issue as { params?: { research_endpoint_comparison?: unknown } }).params
+        ?.research_endpoint_comparison === true;
+    const issues = parsed.error.issues;
+    const codes = issues.map((issue) => referenceCode(issue.path));
     assert(
-      codes.length > 0 && codes.every((code) => code !== null),
+      issues.length > 0 &&
+        issues.every((issue, i) => codes[i] !== null || endpointComparison(issue)),
       "RESEARCH_PREREGISTRATION_INVALID",
       422,
     );
-    throw new DomainError(codes[0]!, 422);
+    throw new DomainError(
+      codes.find((code) => code !== null) ?? "RESEARCH_ENDPOINT_COMPARISON",
+      422,
+    );
   }
   const plan = parsed.data;
   bounded(plan);
