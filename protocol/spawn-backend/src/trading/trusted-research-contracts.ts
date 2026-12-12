@@ -141,6 +141,7 @@ export const researchDatasetSchema = z.object({
   // indexes them by partition name, while the kernel already requires this
   // exact order. A repeated partition would leave another absent yet still
   // resolve its records; the asset tuple is a pair, never one asset twice.
+  v.partitions.length === 3 &&
   v.partitions[0].partition === "train" &&
   v.partitions[1].partition === "calibration" &&
   v.partitions[2].partition === "final" &&

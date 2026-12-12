@@ -68,6 +68,15 @@ describe("research dataset partition and asset identity", () => {
     expect(researchDatasetSchema.safeParse(value).success).toBe(false);
   });
 
+  it("returns a validation failure, not a throw, for a short partition list", () => {
+    for (const partitions of [[], [partition("train")], [partition("train"), partition("calibration")]]) {
+      const value = { ...dataset(), partitions };
+      let result: ReturnType<typeof researchDatasetSchema.safeParse> | undefined;
+      expect(() => { result = researchDatasetSchema.safeParse(value); }).not.toThrow();
+      expect(result?.success).toBe(false);
+    }
+  });
+
   it("rejects the same asset in both tuple slots", () => {
     const value = dataset();
     value.assets = [asset("base"), asset("base")];
