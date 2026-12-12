@@ -252,16 +252,6 @@ export const artifact = z.object({
       message: `Artifact content does not match kind ${value.kind}`,
     });
   }
-  // A run is one execution of one task: a provenance run_id with no
-  // task_id attributes the artifact to a run of nothing, the same
-  // orphan shape agent_version without agent_id would be.
-  if (value.provenance.run_id !== null && value.provenance.task_id === null) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["provenance", "run_id"],
-      message: "Artifact provenance run_id requires task_id",
-    });
-  }
   const checkUniqueProvenanceIds = (
     items: readonly string[],
     field: string,
