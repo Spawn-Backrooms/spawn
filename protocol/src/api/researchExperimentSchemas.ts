@@ -138,7 +138,7 @@ export const researchPreregistration = z.object({
       items: readonly T[],
       keyOf: (item: T) => string,
       collection: string | readonly (string | number)[],
-      field: string,
+      field: string | null,
     ) => {
       const seen = new Set<string>();
       for (let i = 0; i < items.length; i++) {
@@ -146,12 +146,14 @@ export const researchPreregistration = z.object({
         if (seen.has(key)) {
           ctx.addIssue({
             code: "custom",
+            // A duplicate scalar array value ends at its array index;
+            // there is no extra field below it to point at.
             path: [
               ...(Array.isArray(collection) ? collection : [collection]),
               i,
-              field,
+              ...(field === null ? [] : [field]),
             ],
-            message: `Duplicate ${field} in ${
+            message: `Duplicate ${field ?? "value"} in ${
               Array.isArray(collection) ? collection.join(".") : collection
             }`,
           });
@@ -182,13 +184,13 @@ export const researchPreregistration = z.object({
         value.conditions[i]!.model_ids,
         (item) => item,
         ["conditions", i, "model_ids"],
-        "model_id",
+        null,
       );
       checkUnique(
         value.conditions[i]!.tool_ids,
         (item) => item,
         ["conditions", i, "tool_ids"],
-        "tool_id",
+        null,
       );
     }
     for (let i = 0; i < value.controls.length; i++) {
@@ -196,7 +198,7 @@ export const researchPreregistration = z.object({
         value.controls[i]!.condition_ids,
         (item) => item,
         ["controls", i, "condition_ids"],
-        "condition_id",
+        null,
       );
     }
   });

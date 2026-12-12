@@ -4,6 +4,7 @@ import {
   researchPreregistration,
   type ResearchExperimentRecord,
 } from "../../src/api/researchExperimentSchemas";
+import { validateResearchPreregistration } from "../src/core/research-experiment-record";
 
 function fixture(): ResearchExperimentRecord {
   return JSON.parse(
@@ -35,7 +36,7 @@ describe("researchPreregistration duplicate references (schema alone)", () => {
       expect(parsed.error.issues).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
-            path: ["conditions", 0, "model_ids", 1, "model_id"],
+            path: ["conditions", 0, "model_ids", 1],
           }),
         ]),
       );
@@ -50,6 +51,42 @@ describe("researchPreregistration duplicate references (schema alone)", () => {
     expect(
       researchPreregistration.safeParse(record.preregistration).success,
     ).toBe(false);
+  });
+
+  it("preserves the typed duplicate-reference codes in the production validator", () => {
+    const model = fixture();
+    model.preregistration.conditions[0]!.model_ids.push(
+      model.preregistration.conditions[0]!.model_ids[0]!,
+    );
+    expect(() => validateResearchPreregistration(model.preregistration)).toThrow(
+      "RESEARCH_DUPLICATE_MODEL_REFERENCE",
+    );
+    const tool = fixture();
+    tool.preregistration.conditions[0]!.tool_ids.push(
+      tool.preregistration.conditions[0]!.tool_ids[0]!,
+    );
+    expect(() => validateResearchPreregistration(tool.preregistration)).toThrow(
+      "RESEARCH_DUPLICATE_TOOL_REFERENCE",
+    );
+    const control = fixture();
+    const included = control.preregistration.controls.find(
+      (item) => item.condition_ids.length > 0,
+    )!;
+    included.condition_ids.push(included.condition_ids[0]!);
+    expect(() => validateResearchPreregistration(control.preregistration)).toThrow(
+      "RESEARCH_DUPLICATE_CONTROL_REFERENCE",
+    );
+    // A duplicate alongside any other failure keeps the generic code.
+    const mixed = fixture();
+    mixed.preregistration.conditions[0]!.model_ids.push(
+      mixed.preregistration.conditions[0]!.model_ids[0]!,
+    );
+    (mixed.preregistration as { phase: string }).phase = "bogus";
+    expect(() => validateResearchPreregistration(mixed.preregistration)).toThrow(
+      "RESEARCH_PREREGISTRATION_INVALID",
+    );
+    // The unmodified fixture still validates end to end.
+    expect(validateResearchPreregistration(fixture().preregistration)).toBeTruthy();
   });
 
   it("rejects a repeated condition reference in a control", () => {

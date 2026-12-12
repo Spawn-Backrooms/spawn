@@ -51,7 +51,30 @@ function snapshotBounded(value: unknown, invalidCode: string): unknown {
 export function validateResearchPreregistration(value: unknown): ResearchPreregistration {
   const snapshot = snapshotBounded(value, "RESEARCH_PREREGISTRATION_INVALID");
   const parsed = researchPreregistration.safeParse(snapshot);
-  assert(parsed.success, "RESEARCH_PREREGISTRATION_INVALID", 422);
+  if (!parsed.success) {
+    // Duplicate references are now also schema issues, but their public
+    // typed codes predate that: when they are the only failure, keep
+    // reporting RESEARCH_DUPLICATE_*_REFERENCE instead of the generic
+    // invalid code. Any other issue keeps the generic code.
+    const referenceCode = (path: readonly PropertyKey[]): string | null => {
+      if (path.length !== 4 || typeof path[1] !== "number" || typeof path[3] !== "number")
+        return null;
+      if (path[0] === "conditions" && path[2] === "model_ids")
+        return "RESEARCH_DUPLICATE_MODEL_REFERENCE";
+      if (path[0] === "conditions" && path[2] === "tool_ids")
+        return "RESEARCH_DUPLICATE_TOOL_REFERENCE";
+      if (path[0] === "controls" && path[2] === "condition_ids")
+        return "RESEARCH_DUPLICATE_CONTROL_REFERENCE";
+      return null;
+    };
+    const codes = parsed.error.issues.map((issue) => referenceCode(issue.path));
+    assert(
+      codes.length > 0 && codes.every((code) => code !== null),
+      "RESEARCH_PREREGISTRATION_INVALID",
+      422,
+    );
+    throw new DomainError(codes[0]!, 422);
+  }
   const plan = parsed.data;
   bounded(plan);
   for (const [kind, values] of [
