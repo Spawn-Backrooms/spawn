@@ -243,13 +243,21 @@ function jpeg(bytes: Uint8Array): Measurement {
   let width = 0;
   let height = 0;
   let markers = 0;
+  let jfif = false;
+  let iccCount = 0;
+  const iccChunks = new Set<number>();
   while (offset < bytes.length) {
     requireValue(++markers <= 4096 && bytes[offset++] === 0xff);
     while (offset < bytes.length && bytes[offset] === 0xff) offset++;
     requireValue(offset < bytes.length);
     const marker = bytes[offset++];
     if (marker === 0xd9) {
-      requireValue(frames === 1 && scans > 0 && offset === bytes.length);
+      requireValue(
+        frames === 1 &&
+          scans > 0 &&
+          offset === bytes.length &&
+          iccChunks.size === iccCount,
+      );
       return { mime_type: "image/jpeg", ...imageDimensions(width, height) };
     }
     requireValue(
@@ -377,6 +385,72 @@ function jpeg(bytes: Uint8Array): Measurement {
     if (marker === 0xdd) {
       // A DRI segment carries exactly one 2-byte restart interval.
       requireValue(length === 4);
+    }
+    if (marker === 0xe0 && length >= 7) {
+      // An APP0 segment that claims JFIF or its JFXX extension must
+      // carry the header that name defines (JFIF 1.02): a 1.x version,
+      // a density unit of 0, 1 or 2, nonzero densities, and exactly
+      // the 3-byte-per-pixel thumbnail its dimensions declare. A
+      // second JFIF header, or an extension with no header before
+      // it, leaves readers two densities and thumbnails to pick from.
+      const identifier = ascii(bytes, payload, 5);
+      if (identifier === "JFIF\0") {
+        requireValue(
+          !jfif &&
+            length >= 16 &&
+            bytes[payload + 5] === 1 &&
+            bytes[payload + 7] <= 2 &&
+            view.getUint16(payload + 8) > 0 &&
+            view.getUint16(payload + 10) > 0 &&
+            length ===
+              16 + 3 * bytes[payload + 12] * bytes[payload + 13],
+        );
+        jfif = true;
+      } else if (identifier === "JFXX\0") {
+        const extension = bytes[payload + 5];
+        requireValue(jfif && [0x10, 0x11, 0x13].includes(extension));
+        if (extension === 0x10)
+          // The extension thumbnail is a whole JPEG stream.
+          requireValue(
+            length >= 10 &&
+              bytes[payload + 6] === 0xff &&
+              bytes[payload + 7] === 0xd8 &&
+              bytes[offset + length - 2] === 0xff &&
+              bytes[offset + length - 1] === 0xd9,
+          );
+        else
+          requireValue(
+            length >= 10 &&
+              length ===
+                10 +
+                  (extension === 0x11 ? 768 : 0) +
+                  (extension === 0x11 ? 1 : 3) *
+                    bytes[payload + 6] *
+                    bytes[payload + 7],
+          );
+      }
+    }
+    if (
+      marker === 0xe2 &&
+      length >= 14 &&
+      ascii(bytes, payload, 12) === "ICC_PROFILE\0"
+    ) {
+      // An ICC profile too large for one APP2 segment is split into
+      // chunks numbered 1..count after the identifier; the profile
+      // only exists once every chunk has arrived exactly once, all
+      // agreeing on the count, each carrying profile bytes.
+      const sequence = bytes[payload + 12];
+      const count = bytes[payload + 13];
+      requireValue(
+        length > 16 &&
+          count > 0 &&
+          sequence >= 1 &&
+          sequence <= count &&
+          (iccCount === 0 || iccCount === count) &&
+          !iccChunks.has(sequence),
+      );
+      iccCount = count;
+      iccChunks.add(sequence);
     }
     offset += length;
     if (marker === 0xda) {
