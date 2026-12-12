@@ -279,7 +279,9 @@ export function validateResearchExperimentRecord(
       throw new DomainError(tagged[0]!.code as string, 422);
     }
     // A record whose only schema problem is a duplicate id (the schema
-    // tags those issues with params.researchDuplicateCode) must keep the
+    // tags those issues with params.researchDuplicateCode) or an
+    // estimate outside its uncertainty interval (tagged
+    // RESEARCH_UNCERTAINTY_INTERVAL) must keep the
     // domain's specific RESEARCH_DUPLICATE_* refusal below, in the
     // domain's own order, instead of the generic RESEARCH_RECORD_INVALID.
     // Every tagged duplicate is refused by a unique() check below before
@@ -287,7 +289,9 @@ export function validateResearchExperimentRecord(
     const duplicateOnly = parsed.error.issues.length > 0 &&
       parsed.error.issues.every((issue) =>
         issue.code === "custom" &&
-        typeof issue.params?.researchDuplicateCode === "string");
+        (typeof issue.params?.researchDuplicateCode === "string" ||
+          issue.params?.researchCode ===
+            "RESEARCH_UNCERTAINTY_INTERVAL"));
     assert(duplicateOnly, "RESEARCH_RECORD_INVALID", 422);
   }
   const record = parsed.success ? parsed.data : snapshot as ResearchExperimentRecord;
