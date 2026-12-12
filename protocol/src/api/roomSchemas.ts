@@ -193,7 +193,14 @@ export const content = z.discriminatedUnion("type", [
     type: z.literal("research_findings"),
     summary: s,
     findings: z.array(
-      z.object({ claim: s, citation_context_ids: z.array(id) }),
+      z.object({
+        claim: s,
+        citation_context_ids: z
+          .array(id)
+          .refine((ids) => new Set(ids).size === ids.length, {
+            message: "Duplicate context_id in citation_context_ids",
+          }),
+      }),
     ),
   }),
   z.object({
