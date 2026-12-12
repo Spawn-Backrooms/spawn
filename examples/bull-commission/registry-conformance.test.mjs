@@ -140,3 +140,13 @@ test('upstream outage rejects instead of returning partial qualification', async
 test('oversized responses are refused', async () => {
   await assert.rejects(auditLiveRegistry(async () => new Response('x'.repeat(256 * 1024 + 1))), /too large/);
 });
+
+test('a body of unbounded empty chunks is refused, not buffered forever', async () => {
+  const empty = () => new Response(new ReadableStream({
+    start(controller) {
+      for (let i = 0; i < 256 * 1024 + 1; i++) controller.enqueue(new Uint8Array());
+      controller.close();
+    },
+  }));
+  await assert.rejects(auditLiveRegistry(empty), /too large/);
+});
