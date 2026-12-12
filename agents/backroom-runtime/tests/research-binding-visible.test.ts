@@ -6,6 +6,8 @@ import {
 } from '../src/native-research-contract.ts';
 import { canonicalJson, sha256 } from '../src/contracts.ts';
 import { parseResearchBinding } from '../src/research-contracts.ts';
+import { NativeResearchBridge } from '../src/research-bridge.ts';
+import type { NativeResearchAuthority } from '../src/native-research-contract.ts';
 
 async function bindingWith(systemInstructions: string, message: string) {
   const selector = { owner_id: 'native_owner', project_id: 'native_project', run_id: 'native_run' };
@@ -33,6 +35,12 @@ test('parseResearchBinding refuses blank-rendering system instructions or messag
     ['Use only supplied source.', '​'],
     ['⁠﻿', 'Ledger A says 12 of 20.'],
     ['Use only supplied source.', '\n\t '],
+    ['\u200c\u200d', 'Ledger A says 12 of 20.'],
+    ['Use only supplied source.', '\u00ad'],
+    ['\u034f\u061c', 'Ledger A says 12 of 20.'],
+    ['Use only supplied source.', '\u202e\u2066'],
+    ['\u2800', 'Ledger A says 12 of 20.'],
+    ['Use only supplied source.', '\u0000'],
   ] as const) {
     await assert.rejects(parseResearchBinding(await bindingWith(system, message)));
   }
@@ -47,4 +55,33 @@ test('parseResearchBinding still accepts visible instructions and message', asyn
   const binding = await parseResearchBinding(
     await bindingWith('Use only supplied source.', 'Ledger A says 12 of 20.'));
   assert.equal(binding.message, 'Ledger A says 12 of 20.');
+});
+
+test('an old admitted blank-rendering research binding stays readable and abortable, fresh dispatch is refused', async () => {
+  const old = await bindingWith('\u200b', '\u2060\ufeff');
+  const receipt = { submissionId: 'sub', uid: 'original', acceptedAt: '2026-12-01T00:00:00.000Z' };
+  const calls = { prepare: 0, dispatch: 0, admitted: 0, stop: 0, abort: 0 };
+  const authority = {
+    resolve: async () => old,
+    prepare: async () => { calls.prepare++; },
+    admitted: async () => { calls.admitted++; },
+    admission: async () => receipt,
+    stop: async () => { calls.stop++; },
+  } as unknown as NativeResearchAuthority;
+  const bridge = new NativeResearchBridge(authority, () => ({
+    async dispatch() { calls.dispatch++; return receipt; },
+    async read() { return 'retained transcript'; },
+    async abort() { calls.abort++; },
+  }));
+  const selector = { owner_id: 'native_owner', project_id: 'native_project', run_id: 'native_run' };
+  await assert.rejects(bridge.send(selector));
+  assert.deepEqual(
+    { prepare: calls.prepare, dispatch: calls.dispatch, admitted: calls.admitted },
+    { prepare: 0, dispatch: 0, admitted: 0 });
+  assert.equal(await bridge.read(selector), 'retained transcript');
+  await bridge.abort(selector);
+  assert.equal(calls.stop, 1);
+  assert.equal(calls.abort, 1);
+  assert.equal(old.system_instructions, '\u200b');
+  assert.equal(old.message, '\u2060\ufeff');
 });

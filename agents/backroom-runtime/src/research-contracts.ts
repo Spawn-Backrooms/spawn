@@ -50,21 +50,31 @@ export const researchBindingSchema = v.strictObject({
   conversation_id: v.pipe(v.string(), v.minLength(1), v.maxLength(650)), delivery_key: identifier,
   protocol: v.literal(NATIVE_RESEARCH_PROTOCOL), runtime_owner: v.literal(NATIVE_RESEARCH_OWNER),
   normalization_version: v.literal(NATIVE_RESEARCH_NORMALIZATION), transport: v.literal('synthetic_native'),
-  // The instructions and message are the exact funded call: each must render
-  // as text and have a UTF-8 encoding. Zero-width format characters alone
-  // render blank, and a lone surrogate is not the hashed text once encoded.
+  // The instructions and message are the exact funded call: for new
+  // dispatch each must render as text and have a UTF-8 encoding.
+  // Blank-rendering means nothing remains once default-ignorable code
+  // points, white space, C0/C1 controls and U+2800 are removed; a lone
+  // surrogate is not the hashed text once encoded.
   system_instructions: v.pipe(v.string(), v.minLength(1), v.maxLength(32768),
     v.check(value => value.isWellFormed() &&
-      value.replace(/[\u200b\u2060\ufeff]/gu, '').trim().length > 0)),
+      value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800]/gu, '').length > 0)),
   message: v.pipe(v.string(), v.minLength(1), v.maxLength(131072),
     v.check(value => value.isWellFormed() &&
-      value.replace(/[\u200b\u2060\ufeff]/gu, '').trim().length > 0)),
+      value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800]/gu, '').length > 0)),
   date_label: v.pipe(v.string(), v.check(isValidCalendarDateLabel)),
   wire_sha256: digest, max_output_tokens: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(2048)),
   deadline_ms: nonNegativeSafeInteger,
 });
+// Retained (already-admitted) bindings were accepted under the previous
+// length-only text rule and legacy date label. Read/abort must keep
+// working for them after upgrade -- selector, receipt and binding-hash
+// checks intact, original bytes unchanged -- so the retained schema
+// restores that rule for the text fields. New dispatch and the model
+// provider always use researchBindingSchema above.
 export const retainedResearchBindingSchema = v.strictObject({
   ...researchBindingSchema.entries,
+  system_instructions: v.pipe(v.string(), v.minLength(1), v.maxLength(32768)),
+  message: v.pipe(v.string(), v.minLength(1), v.maxLength(131072)),
   date_label: v.pipe(v.string(), v.regex(LEGACY_DATE_LABEL_PATTERN)),
 });
 export const researchAdmissionSchema = v.strictObject({
