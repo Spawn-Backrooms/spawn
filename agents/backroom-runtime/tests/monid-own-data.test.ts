@@ -36,6 +36,23 @@ test('Monid parsers refuse inherited, getter and non-enumerable fields instead o
   });
   assert.throws(() => parseRoomCapabilityProfile(hostile), /MONID_PROFILE_INVALID/);
 
+  // The top-level plain-object check runs before snapshotting, so a
+  // throwing getPrototypeOf trap must still normalize to the contract code.
+  for (const [parse, code] of [
+    [parseRoomCapabilityProfile, /MONID_PROFILE_INVALID/],
+    [parseQualifiedRoute, /MONID_ROUTE_INVALID/],
+    [parseRoomRouteBinding, /MONID_BINDING_INVALID/],
+    [parseToolProposal, /MONID_PROPOSAL_INVALID/],
+    [parseToolOriginal, /MONID_ORIGINAL_INVALID/],
+    [parseToolResult, /MONID_RESULT_INVALID/],
+    [parseToolReceipt, /MONID_RECEIPT_INVALID/],
+  ] as const) {
+    const trap = new Proxy({}, {
+      getPrototypeOf() { throw new Error('trap'); },
+    });
+    assert.throws(() => parse(trap), code);
+  }
+
   const hidden = structuredClone(fixtures.valid.route);
   const routeId = hidden.routeId;
   delete hidden.routeId;
@@ -51,4 +68,11 @@ test('Monid parsers still accept every valid fixture as own data', () => {
   assert.ok(parseToolOriginal(structuredClone(fixtures.valid.original)));
   assert.ok(parseToolResult(structuredClone(fixtures.valid.result)));
   assert.ok(parseToolReceipt(structuredClone(fixtures.valid.receipt)));
+
+  // A Workers RPC disposer stamped on an array is skipped like on objects.
+  const stamped = structuredClone(fixtures.valid.profile);
+  Object.defineProperty(stamped.stageRequirements, Symbol.dispose, {
+    value: () => {}, enumerable: false,
+  });
+  assert.equal(parseRoomCapabilityProfile(stamped).roomId, 'room-native-01');
 });

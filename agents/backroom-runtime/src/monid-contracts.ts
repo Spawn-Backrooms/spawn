@@ -103,7 +103,16 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 function requirePlainObject(raw: unknown, code: string): asserts raw is Record<string, unknown> {
-  if (!isPlainObject(raw)) throw new Error(code);
+  // A hostile Proxy's getPrototypeOf trap must fail with the parser's
+  // contract code, not surface its own error: this check also runs at the
+  // top level, outside snapshotOwnData's guard.
+  let plain: boolean;
+  try {
+    plain = isPlainObject(raw);
+  } catch {
+    throw new Error(code);
+  }
+  if (!plain) throw new Error(code);
 }
 
 // valibot reads inherited fields and getters, so snapshot own enumerable
@@ -122,8 +131,17 @@ function snapshotOwnDataInner(raw: unknown, code: string, budget: { nodes: numbe
   }
   if (typeof raw !== 'object') throw new Error(code);
   if (Array.isArray(raw)) {
+    // Workers RPC may stamp the same non-enumerable Symbol.dispose on
+    // arrays as on objects; allow that one extra key, nothing else.
+    const keys = Reflect.ownKeys(raw);
+    const disposeDesc = keys.includes(Symbol.dispose)
+      ? Object.getOwnPropertyDescriptor(raw, Symbol.dispose)
+      : undefined;
     if (Object.getPrototypeOf(raw) !== Array.prototype ||
-        Reflect.ownKeys(raw).length !== raw.length + 1) throw new Error(code);
+        keys.length !== raw.length + 1 + (disposeDesc?.enumerable === false ? 1 : 0) ||
+        (keys.includes(Symbol.dispose) && disposeDesc?.enumerable !== false)) {
+      throw new Error(code);
+    }
     const items: unknown[] = new Array(raw.length);
     for (let i = 0; i < raw.length; i++) {
       const desc = Object.getOwnPropertyDescriptor(raw, i);
