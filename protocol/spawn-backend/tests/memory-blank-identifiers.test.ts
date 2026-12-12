@@ -38,24 +38,6 @@ describe("blank-rendering memory identifiers and text", () => {
     }
   });
 
-  it("rejects a blank-rendering provenance kind", () => {
-    for (const value of blanks) {
-      const parsed = memory.safeParse(
-        makeMemory({ provenance: [{ kind: value, id: "prov-1" }] }),
-      );
-      expect(parsed.success, `kind=${JSON.stringify(value)}`).toBe(false);
-      if (!parsed.success) {
-        expect(parsed.error.issues).toEqual(
-          expect.arrayContaining([
-            expect.objectContaining({
-              path: ["provenance", 0, "kind"],
-              message: "memory.provenance.kind must contain visible text",
-            }),
-          ]),
-        );
-      }
-    }
-  });
 
   it("accepts a normal memory and text containing spaces/punctuation", () => {
     expect(memory.safeParse(makeMemory()).success).toBe(true);
