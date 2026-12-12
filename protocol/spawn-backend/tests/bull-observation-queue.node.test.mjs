@@ -224,7 +224,7 @@ test("a corrupt gate next_at is rejected", () => fixture((open, dir) => {
   db.exec("UPDATE bull_obs_gate SET next_at='corrupt' WHERE id=1");
   db.close();
   assert.throws(() => queue.claim(0), /Corrupt Bull observation gate/);
-  assert.throws(() => queue.nextWakeAt(), /Corrupt Bull observation gate/);
+  assert.throws(() => queue.nextWakeAt(0), /Corrupt Bull observation gate/);
 }));
 test("a corrupt gate sequence is rejected", () => fixture((open, dir) => {
   const queue = open();
@@ -233,5 +233,5 @@ test("a corrupt gate sequence is rejected", () => fixture((open, dir) => {
   db.exec("UPDATE bull_obs_gate SET sequence='corrupt' WHERE id=1");
   db.close();
   assert.throws(() => queue.claim(0), /Corrupt Bull observation gate/);
-  assert.throws(() => queue.nextWakeAt(), /Corrupt Bull observation gate/);
+  assert.throws(() => queue.nextWakeAt(0), /Corrupt Bull observation gate/);
 }));
