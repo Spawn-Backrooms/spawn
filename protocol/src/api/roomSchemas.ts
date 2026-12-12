@@ -225,10 +225,10 @@ export const artifact = z.object({
       "model_generated",
       "workflow_derived",
     ]),
-    task_id: s.nullable(),
-    run_id: s.nullable(),
-    workflow_id: s.nullable(),
-    agent_id: s.nullable(),
+    task_id: id.nullable(),
+    run_id: id.nullable(),
+    workflow_id: id.nullable(),
+    agent_id: id.nullable(),
     agent_version: pos.nullable(),
     context_ids: z.array(id),
     input_artifact_ids: z.array(id),
@@ -250,6 +250,16 @@ export const artifact = z.object({
       code: "custom",
       path: ["content"],
       message: `Artifact content does not match kind ${value.kind}`,
+    });
+  }
+  // A run is one execution of one task: a provenance run_id with no
+  // task_id attributes the artifact to a run of nothing, the same
+  // orphan shape agent_version without agent_id would be.
+  if (value.provenance.run_id !== null && value.provenance.task_id === null) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["provenance", "run_id"],
+      message: "Artifact provenance run_id requires task_id",
     });
   }
   const checkUniqueProvenanceIds = (
