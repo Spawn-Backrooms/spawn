@@ -557,6 +557,7 @@ function png(bytes: Uint8Array): Measurement {
   let palette = false;
   let paletteEntries = 0;
   let transparency = false;
+  const singletons = new Set<string>();
   let imageData = 0;
   let dataStarted = false;
   let dataEnded = false;
@@ -605,11 +606,12 @@ function png(bytes: Uint8Array): Measurement {
     } else {
       requireValue(count > 1 && width > 0);
       if (type === "PLTE") {
-        // tRNS follows PLTE even when PLTE is only a suggested palette
-        // (truecolour); a tRNS already seen makes this PLTE misplaced.
+        // tRNS and bKGD follow PLTE even when PLTE is only a suggested palette
+        // (truecolour); one already seen makes this PLTE misplaced.
         requireValue(
           !palette &&
             !transparency &&
+            !singletons.has("bKGD") &&
             !dataStarted &&
             color !== 0 &&
             color !== 4 &&
@@ -639,6 +641,69 @@ function png(bytes: Uint8Array): Measurement {
                   length <= paletteEntries),
         );
         transparency = true;
+      } else if (
+        ["gAMA", "cHRM", "sRGB", "iCCP", "sBIT", "bKGD", "hIST", "pHYs", "tIME"].includes(type)
+      ) {
+        // Known singleton ancillary chunks (ISO/IEC 15948): each appears at
+        // most once, with a fixed length (or one the colour type fixes) and
+        // a fixed place relative to PLTE/IDAT. The colour chunks precede
+        // PLTE; bKGD/hIST follow it; all but tIME precede IDAT. Treating
+        // them as generic ancillary let duplicated, misplaced or truncated
+        // colour metadata measure as a valid PNG.
+        requireValue(!singletons.has(type));
+        singletons.add(type);
+        if (type === "tIME") {
+          requireValue(
+            length === 7 &&
+              bytes[start + 2] >= 1 && bytes[start + 2] <= 12 &&
+              bytes[start + 3] >= 1 && bytes[start + 3] <= 31 &&
+              bytes[start + 4] <= 23 &&
+              bytes[start + 5] <= 59 &&
+              bytes[start + 6] <= 60,
+          );
+        } else if (type === "bKGD" || type === "hIST") {
+          requireValue(!dataStarted && (color !== 3 || palette));
+          if (type === "hIST") {
+            requireValue(palette && length === paletteEntries * 2);
+          } else if (color === 3) {
+            requireValue(length === 1 && bytes[start] < paletteEntries);
+          } else {
+            requireValue(length === (color === 0 || color === 4 ? 2 : 6));
+          }
+        } else if (type === "pHYs") {
+          requireValue(
+            !dataStarted && length === 9 && bytes[start + 8] <= 1,
+          );
+        } else {
+          requireValue(!palette && !dataStarted);
+          if (type === "gAMA") requireValue(length === 4);
+          else if (type === "cHRM") requireValue(length === 32);
+          else if (type === "sRGB")
+            requireValue(length === 1 && bytes[start] <= 3);
+          else if (type === "iCCP") {
+            // Profile name (1-79 Latin-1 bytes, no leading/trailing space),
+            // a null separator, compression method 0, then the profile.
+            const separator = bytes.indexOf(0, start);
+            requireValue(
+              separator > start &&
+                separator - start <= 79 &&
+                separator + 2 < end &&
+                bytes[separator + 1] === 0,
+            );
+          } else {
+            // sBIT: one significant-bits byte per channel, 1..bit depth
+            // (palette entries are 8-bit, so type 3 allows 1..8).
+            const channels = color === 0 ? 1 : color === 4 ? 2 : color === 6 ? 4 : 3;
+            const limit = color === 3 ? 8 : depth;
+            requireValue(
+              length === channels &&
+                bytes
+                  .subarray(start, end)
+                  .every((value) => value >= 1 && value <= limit),
+            );
+          }
+        }
+        if (dataStarted) dataEnded = true;
       } else if (type === "IDAT") {
         requireValue(!dataEnded && (color !== 3 || palette));
         dataStarted = true;
