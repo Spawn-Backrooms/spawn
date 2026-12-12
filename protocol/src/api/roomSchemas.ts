@@ -30,6 +30,18 @@ export const role = z.object({
   agent_version: pos,
   assigned_at: s,
 });
+// A research question must render as something: text of only
+// blank-rendering characters (braille blank, Hangul fillers, zero-widths)
+// passes trim().min(1) but shows as nothing wherever the room's research
+// questions are listed. Same rule characterMediaSchemas applies to
+// character text, and backrooms/check.mjs already enforces it for
+// templates via hasVisibleText — this closes the same hole in the shared
+// room-read parser. Named distinctly from the open #1534/#1618 helpers so
+// this patch applies cleanly before or after either merges.
+const QUESTION_BLANK_RENDERING =
+    /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}]/gu;
+const hasVisibleQuestionText = (value: string) =>
+    value.replace(QUESTION_BLANK_RENDERING, "").trim().length > 0;
 export const config = z.discriminatedUnion("kind", [
   z
     .object({
@@ -107,7 +119,10 @@ export const config = z.discriminatedUnion("kind", [
           .max(2048)
           .refine((value) => new TextEncoder().encode(value).length <= 2048, {
             message: "Question must be at most 2048 bytes",
-          }),
+          })
+        .refine((value) => hasVisibleQuestionText(value), {
+          message: "Question must contain visible text",
+        }),
       )
       // No .min()/.max() here either: empty research drafts stay valid
       // and retained rooms with more than 16 questions must still decode
