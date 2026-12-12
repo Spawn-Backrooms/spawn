@@ -342,6 +342,15 @@ export const taskLink = z.object({
     }),
   created_at: s,
 });
+// Same blank-rendering rule characterMediaSchemas applies to unavailable
+// reasons: trim() alone lets U+2800 / Hangul fillers / zero-widths through,
+// so a reason made only of them reads as "a reason was given" while
+// displaying as nothing. Named distinctly from the tokenText helper in the
+// open PR #1534 so this patch applies whether or not that PR lands first.
+const REASON_BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}]/gu;
+const hasVisibleReasonText = (value: string) =>
+  value.replace(REASON_BLANK_RENDERING, "").trim().length > 0;
 export const capability = z.object({
   name: z.enum([
     "room.context",
@@ -365,9 +374,17 @@ export const capability = z.object({
 }).refine((value) => !value.available || value.reason === null, {
   path: ["reason"],
   message: "Available capability must not include a reason",
-}).refine((value) => value.available || !!value.reason?.trim(), {
-  path: ["reason"],
-  message: "Unavailable capability must include a reason",
+}).refine(
+  (value) =>
+    value.available ||
+    (value.reason !== null && hasVisibleReasonText(value.reason)),
+  {
+    path: ["reason"],
+    message: "Unavailable capability must include a reason",
+  },
+).refine((value) => !value.available || value.execution_mode !== "disabled", {
+  path: ["execution_mode"],
+  message: "Available capability must not have a disabled execution mode",
 });
 export const room = z
   .object({
@@ -635,6 +652,17 @@ export const workflow = z.object({
         });
       }
       runs.add(step.run_id);
+    }
+    if (
+      step.state === "failed" &&
+      (step.error_code === null ||
+        !/[^\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/u.test(step.error_code))
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["steps", i, "error_code"],
+        message: "failed workflow steps must include a visible error_code",
+      });
     }
   }
 });

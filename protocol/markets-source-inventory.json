@@ -24,7 +24,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/causal/domain.ts",
-      "git_blob_sha1": "fefe5ab755a54efb038265cad0b08adf86ea38e1"
+      "git_blob_sha1": "5f72e67cd992d62fe83d591aede7a2c82b936d80"
     },
     {
       "path": "protocol/spawn-backend/src/trading/contracts.ts",
@@ -44,7 +44,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/historical-evaluation-contracts.ts",
-      "git_blob_sha1": "8e2a1e84f2a9b30a3540a83b840edf7495d20fbf"
+      "git_blob_sha1": "29d8b33714f51217a1f4e38e70c13fbe5ec41c7f"
     },
     {
       "path": "protocol/spawn-backend/src/trading/historical-evaluation-kernel.ts",
@@ -80,7 +80,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/trusted-research-contracts.ts",
-      "git_blob_sha1": "f1b35bfec5335a04164330b3b5a42ac4dbbd5e03"
+      "git_blob_sha1": "ff84d380b9e1c3b5e8b5351dbb22e06aae213729"
     },
     {
       "path": "protocol/spawn-backend/src/trading/trusted-research-fixtures.ts",
