@@ -558,6 +558,7 @@ function png(bytes: Uint8Array): Measurement {
   let paletteEntries = 0;
   let transparency = false;
   const singletons = new Set<string>();
+  const suggestedPalettes = new Set<string>();
   let imageData = 0;
   let dataStarted = false;
   let dataEnded = false;
@@ -711,6 +712,75 @@ function png(bytes: Uint8Array): Measurement {
       } else if (type === "IEND") {
         requireValue(length === 0 && imageData > 0 && end + 4 === bytes.length);
         return { mime_type: "image/png", width, height };
+      } else if (["tEXt", "zTXt", "iTXt", "sPLT"].includes(type)) {
+        // Text chunks and sPLT (ISO/IEC 15948) open with a 1-79 byte
+        // printable Latin-1 keyword (the palette name for sPLT): no
+        // leading, trailing, or consecutive spaces, then a null separator.
+        // They were previously measured as generic ancillary chunks, so a
+        // missing separator, an over-long keyword, or a malformed body all
+        // passed as a valid image.
+        let separator = start;
+        while (separator < end && bytes[separator] !== 0) separator++;
+        const keyword = bytes.subarray(start, separator);
+        requireValue(
+          separator < end &&
+            keyword.length >= 1 &&
+            keyword.length <= 79 &&
+            keyword.every(
+              (byte) => (byte >= 32 && byte <= 126) || byte >= 161,
+            ) &&
+            keyword[0] !== 32 &&
+            keyword[keyword.length - 1] !== 32 &&
+            !keyword.some(
+              (byte, i) => byte === 32 && keyword[i + 1] === 32,
+            ),
+        );
+        const body = separator + 1;
+        if (type === "zTXt") {
+          // One compression-method byte (0 = deflate) and compressed text.
+          requireValue(body + 1 < end && bytes[body] === 0);
+        } else if (type === "iTXt") {
+          // Compression flag (0/1), compression method (0), a
+          // null-terminated language tag, a null-terminated UTF-8
+          // translated keyword, then UTF-8 text.
+          requireValue(
+            body + 1 < end &&
+              bytes[body] <= 1 &&
+              bytes[body + 1] === 0,
+          );
+          let cursor = body + 2;
+          while (cursor < end && bytes[cursor] !== 0) cursor++;
+          requireValue(cursor < end);
+          const translated = ++cursor;
+          while (cursor < end && bytes[cursor] !== 0) cursor++;
+          requireValue(cursor < end);
+          const utf8 = new TextDecoder("utf-8", { fatal: true });
+          try {
+            utf8.decode(bytes.subarray(translated, cursor));
+            // Compression flag 1: the text is DEFLATE data, not UTF-8;
+            // only uncompressed text can be UTF-8-validated directly.
+            if (bytes[body] === 0)
+              utf8.decode(bytes.subarray(cursor + 1, end));
+          } catch {
+            requireValue(false);
+          }
+        } else if (type === "sPLT") {
+          // A suggested palette precedes IDAT, its name is unique among
+          // sPLT chunks, and the entries after the 8/16 sample-depth byte
+          // are whole 6-byte (8-bit) or 10-byte (16-bit) RGBA+frequency
+          // records.
+          const name = ascii(bytes, start, keyword.length);
+          const entry = bytes[body] === 8 ? 6 : bytes[body] === 16 ? 10 : 0;
+          requireValue(
+            !dataStarted &&
+              !suggestedPalettes.has(name) &&
+              entry > 0 &&
+              end - body - 1 >= entry &&
+              (end - body - 1) % entry === 0,
+          );
+          suggestedPalettes.add(name);
+        }
+        if (dataStarted) dataEnded = true;
       } else {
         requireValue(type[0] === type[0].toLowerCase());
         if (dataStarted) dataEnded = true;
