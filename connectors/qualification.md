@@ -39,7 +39,7 @@ Run from the repository root, at the reviewed source revision:
 
 ```sh
 node connectors/check-catalog.mjs /private/path/observation.json
-node --test connectors/check-catalog.test.mjs
+node --test connectors/check-catalog.test.mjs connectors/check-catalog-boundaries.test.mjs
 ```
 
 The comparator checks the identity binding and complete bounded page chain, compares
