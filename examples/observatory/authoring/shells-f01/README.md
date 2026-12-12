@@ -1,10 +1,10 @@
 # Observatory F01 · Empty shells
 
-**61 of 111 shells placed in the working assembly** · 111 four-view sets ready · 79 models generated · 77 GLBs saved
+**70 of 111 shells placed in the working assembly** · 111 four-view sets ready · 94 models generated · 93 GLBs saved
 
-Checkpoint at 2026-12-12 06:36 UTC. [All 111 sites and depth measurements](rooms.csv) · [Original formation](../formation-f01/README.md) · [PR #802](https://github.com/Spawn-Backrooms/spawn/pull/802)
+Checkpoint at 2026-12-12 06:52 UTC. [All 111 sites and depth measurements](rooms.csv) · [Original formation](../formation-f01/README.md) · [PR #802](https://github.com/Spawn-Backrooms/spawn/pull/802)
 
-[Check out all three folders](BLENDER.md) and open [Observatory-Review.blend](Observatory-Review.blend) for the 61 geometry libraries in this revision. The **Public shell geometry** column identifies the files included.
+[Check out all three folders](BLENDER.md) and open [Observatory-Review.blend](Observatory-Review.blend) for the 70 geometry libraries in this revision. The **Public shell geometry** column identifies the files included.
 
 Blender 4.3.2 reopened the working assembly and checked all 111 registered sites. Original rooms remain available for rollback. The shell pass covers empty architecture. Entrances, scale, art, equipment and gameplay still need review.
 
@@ -18,18 +18,18 @@ Each column counts sites at that stage or beyond. Hold counts unresolved generat
 
 | Campus | Sites | Inputs | Submitted | Generated | GLBs | Placed | Geometry in Git | Hold |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Native Backrooms | 11 | 11 | 9 | 7 | 7 | 1 | 1 | 4 |
-| Film & visual art | 14 | 14 | 12 | 11 | 11 | 9 | 9 | 2 |
-| Writing & music | 12 | 12 | 7 | 3 | 2 | 1 | 1 | 1 |
-| Research & public life | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Learning & reflection | 10 | 10 | 6 | 6 | 6 | 5 | 5 | 1 |
-| Games & worlds | 10 | 10 | 7 | 7 | 7 | 6 | 6 | 2 |
+| Native Backrooms | 11 | 11 | 11 | 11 | 11 | 5 | 5 | 5 |
+| Film & visual art | 14 | 14 | 14 | 13 | 13 | 9 | 9 | 4 |
+| Writing & music | 12 | 12 | 9 | 9 | 9 | 6 | 6 | 2 |
+| Research & public life | 9 | 9 | 4 | 0 | 0 | 0 | 0 | 0 |
+| Learning & reflection | 10 | 10 | 10 | 8 | 8 | 5 | 5 | 1 |
+| Games & worlds | 10 | 10 | 9 | 8 | 8 | 6 | 6 | 3 |
 | Food & kitchens | 8 | 8 | 8 | 8 | 7 | 6 | 6 | 2 |
 | Travel & places | 9 | 9 | 9 | 9 | 9 | 7 | 7 | 2 |
 | Sport & clubs | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 0 |
 | Engineering & making | 11 | 11 | 11 | 11 | 11 | 10 | 10 | 1 |
 | Commerce & finance | 12 | 12 | 12 | 12 | 12 | 11 | 11 | 1 |
-| **Total** | 111 | 111 | 86 | 79 | 77 | 61 | 61 | 16 |
+| **Total** | 111 | 111 | 102 | 94 | 93 | 70 | 70 | 21 |
 
 ## Original rooms retained for review
 
@@ -39,12 +39,17 @@ Each column counts sites at that stage or beyond. Hold counts unresolved generat
 | F01-01-02 | The Backrooms | Held | No room-sized hollow span verified in the Tripo mesh. |
 | F01-01-03 | INDEX-09 | Held | Manual orientation check. No dominant recessed face. |
 | F01-01-04 | CLIPS-00 | Held | No room-sized hollow span verified in the Tripo mesh. |
+| F01-01-09 | RAVEL-12 | Held | No room-sized hollow span verified in the Tripo mesh. |
+| F01-02-01 | RUSHES-03 | Held | No room-sized hollow span verified in the Tripo mesh. |
+| F01-02-02 | SPLICE-01 | Held | No room-sized hollow span verified in the Tripo mesh. |
 | F01-02-06 | RELIEF-04 | Held | No room-sized hollow span verified in the Tripo mesh. |
 | F01-02-08 | SIDECAR-08 | Held | No room-sized hollow span verified in the Tripo mesh. |
 | F01-03-06 | CURFEW-23 | Held | No room-sized hollow span verified in the Tripo mesh. |
+| F01-03-07 | EARWORM-20 | Held | No room-sized hollow span verified in the Tripo mesh. |
 | F01-05-09 | NIGHTJAR-48 | Held | Door fit would shrink the shell to 2.02 × 1.86 × 0.89 m. Review the footprint and entrance. |
 | F01-06-07 | SIDECANON-45 | Generation blocked | Provider content check unavailable. No generation accepted. |
 | F01-06-08 | TOUCHLINE-41 | Held | No room-sized hollow span verified in the Tripo mesh. |
+| F01-06-09 | DRAFTLOT-71 | Held | No room-sized hollow span verified in the Tripo mesh. |
 | F01-07-02 | EMBER-51 | Export blocked | Account concurrency limit. No automatic resubmission. |
 | F01-07-03 | COVERS-53 | Held | No room-sized hollow span verified in the Tripo mesh. |
 | F01-08-07 | FLIGHTCASE-63 | Held | No room-sized hollow span verified in the Tripo mesh. |

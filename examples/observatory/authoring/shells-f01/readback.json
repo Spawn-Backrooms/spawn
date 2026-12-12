@@ -2,13 +2,13 @@
   "schema": "public-shell-reopen/1",
   "passed": true,
   "blender": "4.3.2",
-  "assembly_sha256": "dc97099989dc30842cba70fa0c0f34dab0485942e6b1da23948aac222af714a9",
-  "placements_sha256": "b01e4d2542ea693b8e36317210aa2465341f4f0f20b737b39020fcbbaf151f97",
+  "assembly_sha256": "67f13f90e06dd2ec522df72f8d7dd32edb3650553aa28a6afc98f246451fc46e",
+  "placements_sha256": "259ff4449d2b9a7f19a208d5d164921a54dfb78545ff5a3d60e0dc78d08f0e68",
   "registered_sites_verified": 111,
-  "original_sites_retained": 50,
-  "replaced_sites_verified": 61,
+  "original_sites_retained": 41,
+  "replaced_sites_verified": 70,
   "protected_GRAIN_components": 0,
-  "relative_libraries_verified": 171,
+  "relative_libraries_verified": 180,
   "replacements": {
     "CHAR-67": {
       "site": "F01-01-05",
@@ -19,6 +19,46 @@
       "evaluated_meshes": 1,
       "triangles": 71977,
       "bounds_error_m": 3.859400749206543e-06
+    },
+    "AL1C3-00": {
+      "site": "F01-01-06",
+      "sill_error_m": 1.3486991523486091e-06,
+      "front_vector_error": 6.664001874625056e-08,
+      "proxy_sha256": "5854569623040f1ead6738e2eb88806c70ca53c24b3ce55633b2be7fbdb7c48f",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71995,
+      "bounds_error_m": 2.5033950805664062e-06
+    },
+    "LATCH-03": {
+      "site": "F01-01-07",
+      "sill_error_m": 4.76837158203125e-06,
+      "front_vector_error": 6.143906154658885e-08,
+      "proxy_sha256": "03251758a02fd82e0df76f272c65c6bdf5688002c23e1f8e9d1a8f3c7b0c9215",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71868,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "ECHO-19": {
+      "site": "F01-01-08",
+      "sill_error_m": 4.3702847432669066e-06,
+      "front_vector_error": 6.143906154658885e-08,
+      "proxy_sha256": "6604862ba6766d5262c0004df31ce41c983959198c03eb66b757ce4960c3a62f",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71668,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "MOTH-07": {
+      "site": "F01-01-11",
+      "sill_error_m": 9.5367431640625e-07,
+      "front_vector_error": 1.6391277313232422e-07,
+      "proxy_sha256": "990e56a712f818c95b32f2b543e8913416ca7ba2a217517518eb230675df04a4",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71961,
+      "bounds_error_m": 1.1622905731201172e-06
     },
     "BEATMAP-21": {
       "site": "F01-02-03",
@@ -119,6 +159,56 @@
       "evaluated_meshes": 1,
       "triangles": 71991,
       "bounds_error_m": 6.198883056640625e-06
+    },
+    "FLYPOST-22": {
+      "site": "F01-03-03",
+      "sill_error_m": 7.688768146799611e-06,
+      "front_vector_error": 8.429369702178807e-08,
+      "proxy_sha256": "7318d2ca803df7f9ab31868da9d9c54497033835b14d249ed6230aed1923e14e",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71996,
+      "bounds_error_m": 7.458031177520752e-06
+    },
+    "HOTMIC-15": {
+      "site": "F01-03-04",
+      "sill_error_m": 4.264961199760036e-06,
+      "front_vector_error": 8.940696716308594e-08,
+      "proxy_sha256": "f81e6ae53b429f89be3e13a4160e34fcac91cade53bc0870d3f86ee3aee03aaa",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71986,
+      "bounds_error_m": 4.291534423828125e-06
+    },
+    "BEND-19": {
+      "site": "F01-03-05",
+      "sill_error_m": 0.0,
+      "front_vector_error": 5.960464477539063e-08,
+      "proxy_sha256": "db995bb20a4cb6d794963c539321de68f9a21b8f0421676a0110e5a0350100c4",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71960,
+      "bounds_error_m": 1.1920928955078125e-07
+    },
+    "SPLITSHEET-24": {
+      "site": "F01-03-08",
+      "sill_error_m": 7.864199877963372e-06,
+      "front_vector_error": 1.9082797281243946e-07,
+      "proxy_sha256": "ef0700ac48bec056048a90618583814429b90219c4801d46626dcf5f8b2d8deb",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71978,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "DOGEAR-13": {
+      "site": "F01-03-09",
+      "sill_error_m": 1.9073486328125e-06,
+      "front_vector_error": 0.0,
+      "proxy_sha256": "aeacb5fa1432be30d57c4c569560c008c200f421efc8a6c7686d1ddfc477445a",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71988,
+      "bounds_error_m": 1.043081283569336e-07
     },
     "CROSSING-49": {
       "site": "F01-05-05",
