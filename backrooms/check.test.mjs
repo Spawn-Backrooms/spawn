@@ -1233,6 +1233,32 @@ for (const operator of ["\u2061", "\u2062", "\u2063", "\u2064"]) {
   });
 }
 
+for (const invisible of ["\u00ad", "\u034f", "\u180e"]) {
+  const code = "U+" + invisible.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
+  test(code + " is rejected in room names, shot IDs and catalogue IDs", () => {
+    // These format characters render as nothing inside visible text, so
+    // "Neon<invisible>Room" displays as "NeonRoom" while roomNameKey keeps
+    // it a different key — the blank-only cases were already refused by
+    // the visible-text rule, but the embedded cases passed, defeating the
+    // catalogue name-uniqueness rule.
+    const room = videoTemplate([{ shot_id: "intro" + invisible + "scene", description: "A quiet setting.", duration_seconds: null }]);
+    room.name = "Neon" + invisible + "Room";
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [
+      "test.name: must not contain invisible format characters",
+      "test.config.shots[0].shot_id: must not contain invisible format characters",
+    ]);
+    const result = runChecker((catalogue) => { catalogue.catalogue_id = "spawn" + invisible + "-demo"; });
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /catalogue_id: must not contain invisible format characters/);
+  });
+}
+
+test("joiners inside a visible room name stay allowed", () => {
+  const room = researchTemplate(["Explain the notation."]);
+  room.name = "Family \u{1F468}\u200d\u{1F469} Room";
+  assert.deepEqual(checkTemplate(room, "test", "proposed"), []);
+});
+
 test("visible mathematical prose can retain its invisible operators", () => {
   const room = researchTemplate(["Explain the notation."]);
   room.description = "Compare f\u2061(x), a\u2062b, x\u2063y and 2\u2064½.";
