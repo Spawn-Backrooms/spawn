@@ -1,4 +1,36 @@
-# Observatory furnishings · F02
+# Observatory furnishings · F03
+
+December 12, 2026
+
+The [111-room register](FURNISHING-COVERAGE.csv) lists each room’s mode, covered observations, remaining records and route in the private viewer. A covered observation links a named physical object or assembly to a placed model. It may still need surface work, small parts or art review.
+
+| Mode | Rooms | Furniture placements | Observations linked |
+| --- | ---: | ---: | ---: |
+| Registered shell with equipment | 92 | 118 | 305 |
+| Optional interior study | 18 | 26 | 87 |
+| Preserved shell without added equipment | 1 | 0 | 0 |
+| All sites | 111 | 144 | 392 |
+
+F03 adds 67 room-specific assemblies from the native Blender files. Their placement records cover 320 additional observations. The original 77 placements remain in place. The 12 newly recovered interiors bring the optional set to 18. The 111 registered shell files and site transforms remain unchanged.
+
+The one exception is **NIGHTJAR-48**. Its reader already projects about 32 mm from the right jamb. The intake reference ends before the loose leads reach a receiver. Keep the original reader and service housings, and leave its five concealed functions on hold.
+
+## Open a room
+
+Extract the F01 base and F03 update as siblings. From the parent folder run `node F03-Interiors/serve.mjs` with Node.js 24, then open `http://127.0.0.1:3000/`. This update includes F02. The public checkout provides code and tracking data. Asset files stay within private distribution.
+
+- Inspect `/#room/GRAIN-02` for the optical workbench and drawer pedestals.
+- Inspect `/#room/DICEWELL-38` for the table, seating, lore kiosks and referee dais.
+- Inspect `/#room/PRESSBOX-74` for separately supported work on two original levels.
+- Compare `/#study/CLIPS-00` with `/#room/CLIPS-00` using **Return to original**.
+
+## Next review
+
+The private workbook tracks 276 unbound records, including 31 evidence holds. A record can describe a detail, a machine or an architectural service. These counts are separate from the earlier 50 high-priority production slots. Start with the fittings and displays that are visible from the inspection camera. Where the earlier Blender collection included a human figure or a source photograph, the new registration retains the physical housing and leaves the insert unprinted. Keep artwork, final finish, interactions and walking clearance as separate reviews.
+
+## Earlier checkpoint
+
+### F02
 
 December 12, 2026
 
@@ -12,7 +44,7 @@ The private viewer has placements in **37 of 111 original rooms**. Six more room
 
 The counts describe a first placement pass. A placement may contain several objects, and a source observation may cover several parts. The private inventory links 72 of 668 observations to placements. The remaining 596 still need review or placement. Some have earlier native models. Across the inventory, 31 records have an evidence hold. Another 68 rooms have no dedicated placement in either viewer mode.
 
-## Review the nine changes
+### Review the nine F02 changes
 
 The private F02 update reads the [F01 studio](CONSTELLATION.md#optional-studio-props) alongside the new files. Extract both packages side by side and run `node F02-Interiors/serve.mjs` from their parent directory. Open `http://127.0.0.1:3000/`. The public source tree carries viewer code and status only. The package owner distributes private assets separately.
 
@@ -27,7 +59,7 @@ Start with `/#room/SCENESHOP-44`, `/#room/CUTDECK-46` and `/#room/DAYBREAK-58`. 
 | THUMBPRINT-81 | Overhead camera axis, sample plate, tray, monitor and archive |
 | TOUCHLINE-41 | Jersey rack, board, scales, ledger and rear passage |
 
-## Verification and handoff
+### F02 verification and handoff
 
 The F01 pass checked 35 rooms with 60 placements. F02 checked the nine changed rooms in Chromium WebGL 2 at default framing and 1.5× zoom. Hiding the furnishing layer changed visible pixels in each. Returning from all six studies restored the original views within the image comparison tolerance. These checks establish visibility. Final component fidelity and interaction still require review.
 
@@ -35,7 +67,7 @@ The F02 Blender file reopened with nine room collections, 18 prop placements inc
 
 Keep all fittings local to their measured rooms. Leave uncertain marks blank, keep moving parts independently editable and check the front-to-back fit against the actual shell. Review the VARIANT loupe, SIGHTLINE optics and PINCH microphone at close range. Start the next pass from unbound observations with source evidence and reusable native collections.
 
-## Item register
+### F02 item register
 
 Each row describes the primary item or station. Additional props and repeated instances do not create extra slots.
 
