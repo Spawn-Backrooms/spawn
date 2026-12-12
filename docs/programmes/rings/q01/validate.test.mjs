@@ -79,6 +79,27 @@ test('projection text rejects lone surrogates and control characters', () => {
   rejects(bidi, /control characters/);
 });
 
+test('blank-rendering-only text cannot stand in for an owner, decision or evidence reference', () => {
+  // U+200B/U+2060/U+FEFF and the Hangul/Braille blank fillers survive
+  // trim(), so these passed minLength and the trim-based semantic checks
+  // while displaying as nothing.
+  for (const blank of ['\u200b', '\u2060\ufeff', '\u2800', '\u3164', ' \u200d ']) {
+    const owner = copy();
+    owner.units[0].accountable_owner = { state: 'assigned', identity: blank };
+    rejects(owner, /blank-rendering-only value/);
+    const decision = copy();
+    decision.historical_records[0].current_requirement = { state: 'accepted', decision_ref: blank };
+    rejects(decision, /blank-rendering-only value/);
+  }
+  const evidence = copy();
+  evidence.historical_records[0].residual_acceptance.evidence_refs = ['\u200b'];
+  rejects(evidence, /blank-rendering-only value/);
+  // A joiner inside visible text is legitimate shaping, not blankness.
+  const joined = copy();
+  joined.units[0].accountable_owner = { state: 'assigned', identity: 'owner\u200dteam' };
+  assert.deepEqual(validateProjection(joined).errors, []);
+});
+
 test('a declared owner must identify the actual accountable party', () => {
   const data = copy(); data.units[0].accountable_owner.state = 'assigned';
   rejects(data, /owner state and identity disagree/);

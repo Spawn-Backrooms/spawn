@@ -18,7 +18,19 @@ export function validate(data,schema,at=new Date().toISOString()){
   if(s.enum&&!s.enum.includes(v))fail(p,"invalid enum");
   const types=[].concat(s.type||[]);const matches=t=>t==="null"?v===null:t==="object"?v!==null&&typeof v==="object"&&!Array.isArray(v):t==="array"?Array.isArray(v):t==="integer"?Number.isSafeInteger(v):typeof v===t;
   if(types.length&&!types.some(matches)){fail(p,"wrong type");return;}
-  if(typeof v==="string"){if(s.minLength&&!v.trim())fail(p,"empty");if(s.pattern&&!new RegExp(s.pattern).test(v))fail(p,"invalid reference");}
+  if(typeof v==="string"){
+   // Same text guards validate.mjs applies to the projection: a lone
+   // surrogate is stored as U+FFFD (different text than validated), C0/C1
+   // and bidi controls corrupt or spoof the listing, and a minLength field
+   // made only of default-ignorable/blank-filler characters survives
+   // trim() yet displays blank -- an implementation owner, reviewer or
+   // role binding of U+200B would count as assigned. Joiners inside
+   // visible text keep working (validation copy only).
+   if(!v.isWellFormed())fail(p,"lone surrogate");
+   if(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(v))fail(p,"control characters");
+   if(s.minLength&&!v.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0]/gu,"").trim())fail(p,"blank-rendering-only value");
+   if(s.pattern&&!new RegExp(s.pattern).test(v))fail(p,"invalid reference");
+  }
   if(Array.isArray(v)){if(v.length<(s.minItems||0))fail(p,"missing records");if(s.items)v.forEach((x,i)=>shape(x,s.items,p+"["+i+"]"));}
   if(v&&typeof v==="object"&&!Array.isArray(v)&&s.properties){for(const k of s.required||[])if(!Object.hasOwn(v,k))fail(p+"."+k,"missing");for(const k of Object.keys(v)){if(Object.hasOwn(s.properties,k))shape(v[k],s.properties[k],p+"."+k);else fail(p+"."+k,"unknown field");}}
  }
