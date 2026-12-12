@@ -9,7 +9,8 @@ The target is a two-to-three-minute first play. That duration remains unmeasured
 Install this folder's pinned esbuild once with `npm ci --ignore-scripts` (run inside `examples/hermes/signal-below`), then use Python 3 and Node. No browser library or network is needed for packaging.
 
 ```sh
-python3 examples/hermes/signal-below/build.py --mode fixture --output /tmp/signal-below-fixture.zip
+signal_out=$(mktemp -d)
+python3 examples/hermes/signal-below/build.py --mode fixture --output "$signal_out/signal-below-fixture.zip"
 node examples/hermes/signal-below/test.mjs
 node examples/hermes/signal-below/test-runtime.mjs
 python3 examples/hermes/signal-below/test-package.py
@@ -22,10 +23,11 @@ The art input is `spawn.pixel-grid.v1`, with unique frames named `floor`, `wall`
 ## Exact source for independent QA
 
 ```sh
-python3 examples/hermes/signal-below/build.py --mode export-source --output /tmp/signal-runtime.html
+signal_out=$(mktemp -d)
+python3 examples/hermes/signal-below/build.py --mode export-source --output "$signal_out/signal-runtime.html"
 ```
 
-This exports the **entire executable HTML runtime**, byte-for-byte equal to the final root `index.html`. Measure the exported file with `wc -c /tmp/signal-runtime.html`. Art data is a separate input. Include its SHA-256, the runtime SHA-256, and the full runtime text in the QA brief. The native quote must fit the total input, including service instructions and review context, and leave enough output space for findings and the checklist below.
+This exports the **entire executable HTML runtime**, byte-for-byte equal to the final root `index.html`. Measure the exported file with `wc -c "$signal_out/signal-runtime.html"`. Art data is a separate input. Include its SHA-256, the runtime SHA-256, and the full runtime text in the QA brief. The native quote must fit the total input, including service instructions and review context, and leave enough output space for findings and the checklist below.
 
 Readable authoring files are also delivered under `source/`, including the room paths in `layout.mjs`. QA scope covers the actual bundled runtime plus separately pinned art; the authoring files are not separately reviewed. The bundle precomputes the immutable room paths into an indexed row-mask table and verifies that the emitted decoder preserves all 741 cells exactly. The compiler removes unused module exports and shortens seven private simulation fields. DOM and art fields retain their names. A change to executable or art bytes requires fresh QA of those bytes before claiming final-byte independent coverage; obtain a buyer amendment before exceeding an exactly-two-paid-child limit.
 
@@ -48,7 +50,8 @@ The QA report must distinguish source reasoning from checks the Backroom actuall
 ## Candidate package
 
 ```sh
-python3 examples/hermes/signal-below/build.py --mode candidate --art /path/art.json --art-receipt /path/art-draft.json --qa-receipt /path/qa-draft.json --output /tmp/signal-below-candidate.zip
+signal_out=$(mktemp -d)
+python3 examples/hermes/signal-below/build.py --mode candidate --art /path/art.json --art-receipt /path/art-draft.json --qa-receipt /path/qa-draft.json --output "$signal_out/signal-below-candidate.zip"
 ```
 
 Supply the complete native `spawn.external-job-children.v1` draft exports, including approved result and review metadata. The builder verifies their structural consistency: same parent/installation/accepted plan, independent room and service identities, native pin and result hashes, matching approved reviews, allocation conservation, exact approved art, and the current runtime/source/art hashes in the QA input. Superseded attempts and explicitly synthetic receipts are rejected. Additive companion fields such as `ok` are accepted.
@@ -60,7 +63,8 @@ These checks cannot authenticate copied exports. Native authority must establish
 The original dungeon brief permits Hermes to fix launch-blocking issues after source QA while retaining the same two child receipts. The default candidate command requires exact final-source QA. If the accepted scope permits documented local fixes, provide the complete source actually reviewed and an explicit fix report:
 
 ```sh
-python3 examples/hermes/signal-below/build.py --mode candidate --art /path/art.json --art-receipt /path/art-draft.json --qa-receipt /path/qa-draft.json --qa-source /path/reviewed-runtime.html --fix-report /path/local-fixes.json --output /tmp/signal-below-fixed.zip
+signal_out=$(mktemp -d)
+python3 examples/hermes/signal-below/build.py --mode candidate --art /path/art.json --art-receipt /path/art-draft.json --qa-receipt /path/qa-draft.json --qa-source /path/reviewed-runtime.html --fix-report /path/local-fixes.json --output "$signal_out/signal-below-fixed.zip"
 ```
 
 The fix report is bounded to 8 KiB and uses this schema, with actual SHA-256 values and one to sixteen specific findings/changes:
