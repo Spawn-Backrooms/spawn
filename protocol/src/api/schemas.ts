@@ -415,12 +415,27 @@ export const memory = z.object({
     "seed_lore",
   ]),
   provenance: z.array(
-    z.object({
-      kind: str,
-      id: str,
-      run_id: str.optional(),
-      attempt_id: str.optional(),
-    }),
+    z
+      .object({
+        kind: str,
+        id: str,
+        run_id: str.optional(),
+        attempt_id: str.optional(),
+      })
+      .refine((entry) => !blankRunId(entry.id), {
+        path: ["id"],
+        message: "memory.provenance.id must contain visible text",
+      })
+      .refine((entry) => !blankRunId(entry.run_id), {
+        path: ["run_id"],
+        message:
+          "memory.provenance.run_id must contain visible text when present",
+      })
+      .refine((entry) => !blankRunId(entry.attempt_id), {
+        path: ["attempt_id"],
+        message:
+          "memory.provenance.attempt_id must contain visible text when present",
+      }),
   ),
 });
 // All public objects are deliberately allowlisted; unknown/private fields are stripped.
