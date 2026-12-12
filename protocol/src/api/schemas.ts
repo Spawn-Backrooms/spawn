@@ -60,18 +60,42 @@ export const model = z.object({
     message: "Unavailable model must include an unavailable_reason",
   },
 );
+// An agent identifier that renders as nothing (empty, whitespace, zero-width,
+// braille blank) is not an identifier: required agent_id / project_id /
+// model_route_id are only length-checked by `id`, so " " or a zero-width
+// string parsed as a real agent, project, or route, and the optional
+// owner_id / verified_mint_address accepted even "". Absence is already
+// spelled by omission (or null for the mint address), so a present value
+// must carry visible text under the blank-rendering rule used elsewhere in
+// the protocol schemas. `name` deliberately stays plain `id`: this schema
+// also reads already-stored agents, and a stored blank-rendering name must
+// not make the whole agent list unreadable; name visibility belongs on the
+// write path.
+const BLANK_RENDERING_AGENT_ID =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
+const visibleAgentIdentifier = (field: string, optional = false) =>
+  (optional ? str : id).refine(
+    (value) => value.replace(BLANK_RENDERING_AGENT_ID, "").trim().length > 0,
+    {
+      message: optional
+        ? `agent.${field} must contain visible text when present`
+        : `agent.${field} must contain visible text`,
+    },
+  );
 export const agent = z.object({
-  agent_id: id,
-  project_id: id,
-  owner_id: str.optional(),
+  agent_id: visibleAgentIdentifier("agent_id"),
+  project_id: visibleAgentIdentifier("project_id"),
+  owner_id: visibleAgentIdentifier("owner_id", true).optional(),
   version: z.number().int().positive(),
   status: z.enum(["active", "disabled"]),
   name: id,
-  model_route_id: id,
+  model_route_id: visibleAgentIdentifier("model_route_id"),
   system_instructions: str,
   backstory: str,
   visibility,
-  verified_mint_address: str.nullable().optional(),
+  verified_mint_address: visibleAgentIdentifier("verified_mint_address", true)
+    .nullable()
+    .optional(),
 });
 // A run identifier that renders as nothing (empty, whitespace, zero-width,
 // braille blank) is not an identifier: agent_id / model_route_id / attempt_id
