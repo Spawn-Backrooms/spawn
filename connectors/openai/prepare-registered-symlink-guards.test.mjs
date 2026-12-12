@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, stat, symlink } from "node:fs/promises";
+import { cp, copyFile, mkdtemp, rm, stat, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { prepareRegistered } from "./prepare-registered.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -118,18 +118,26 @@ test("rejects a POSIX path segment containing a backslash that symlinks into the
   // resolved as one segment. Splitting on backslashes too made the guard
   // canonicalize a different path (a/b/pkg), pass the outside-template
   // check, and create the output directory inside the template.
+  // Run against a disposable copy of the template (the module resolves its
+  // template relative to itself) so cleanup only ever removes test-owned
+  // paths under the temp dir, never a fixed path in the repository tree.
   if (process.platform === "win32") return t.skip("backslash is a separator on Windows");
   const dir = await mkdtemp(join(tmpdir(), "spawn-prepare-backslash-"));
-  const inside = join(TEMPLATE, "pkg-backslash-probe");
   try {
-    await symlink(TEMPLATE, join(dir, "a\\b"));
+    const templateCopy = join(dir, "spawn");
+    await cp(TEMPLATE, templateCopy, { recursive: true });
+    await copyFile(join(HERE, "prepare-registered.mjs"), join(dir, "prepare-registered.mjs"));
+    const { prepareRegistered: prepareFromCopy } = await import(
+      pathToFileURL(join(dir, "prepare-registered.mjs")).href
+    );
+    const inside = join(templateCopy, "pkg-backslash-probe");
+    await symlink(templateCopy, join(dir, "a\\b"));
     await assert.rejects(
-      prepareRegistered(BARE, join(dir, "a\\b", "pkg-backslash-probe")),
+      prepareFromCopy(BARE, join(dir, "a\\b", "pkg-backslash-probe")),
       /Output must be outside the template/,
     );
     await assert.rejects(stat(inside), { code: "ENOENT" });
   } finally {
-    await rm(inside, { recursive: true, force: true });
     await rm(dir, { recursive: true, force: true });
   }
 });
