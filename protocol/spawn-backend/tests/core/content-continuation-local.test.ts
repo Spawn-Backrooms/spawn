@@ -150,8 +150,14 @@ describe("local Creator record and held-effect boundaries", () => {
     const original = creatorContinuations(local.sql, scope, now)[0];
     const legacy = stored(state, nodeState, now + 30000);
     legacy.run.revision = 2;
-    local.atomic(() => local.records.put("run", room, "run", legacy));
-    local.sql.exec("UPDATE creator_run_continuations SET attempts=1 WHERE run_id='run'");
+    // Retained pre-guard state: fresh write admission now refuses to
+    // schedule a settled run, so seed the legacy body directly, as it
+    // already existed in storage before the guard.
+    local.sql.exec(
+      "UPDATE creator_records SET body=?,body_hash=? WHERE kind='run' AND id='run'",
+      JSON.stringify(legacy), hash(legacy),
+    );
+    local.sql.exec("UPDATE creator_run_continuations SET due_at=?,attempts=1 WHERE run_id='run'", now + 30000);
     local = f.reopen();
     const [due] = creatorContinuations(local.sql, scope, now + 30000);
     expect(due).toEqual({ ...original, next_at: now + 30000, attempts: 1 });

@@ -409,22 +409,6 @@ export const creatorRun = z
   })
   .strict()
   .superRefine((value, ctx) => {
-    // A settled run never gets a next attempt (see
-    // creator-pipeline-continuation.ts): a terminal run still carrying
-    // next_attempt_at would be re-delivered as due work. The one
-    // exception is a pending cancellation, whose retry is outstanding
-    // work even though the run state is already terminal.
-    if (
-      value.state !== "running" &&
-      !value.cancellation_pending &&
-      value.automation.next_attempt_at !== null
-    )
-      ctx.addIssue({
-        code: "custom",
-        path: ["automation", "next_attempt_at"],
-        message:
-          "Terminal creator run must not carry automation.next_attempt_at",
-      });
     if (value.pipeline_id !== value.review.pipeline_id)
       ctx.addIssue({
         code: "custom",
@@ -511,6 +495,27 @@ export const creatorRunPage = z
   })
   .strict();
 export type CreatorRunPage = z.infer<typeof creatorRunPage>;
+// Fresh write admission, as opposed to the shared read schema above: a
+// settled run never gets a next attempt (see
+// creator-pipeline-continuation.ts), so a terminal run still carrying
+// next_attempt_at must not be newly scheduled. Retained legacy records
+// that already carry one stay readable through creatorRun/creatorRunPage
+// (the continuation repair removes their due row and preserves the body);
+// the one write exception is a pending cancellation, whose retry is
+// outstanding work even though the run state is already terminal.
+export const creatorRunWrite = creatorRun.superRefine((value, ctx) => {
+  if (
+    value.state !== "running" &&
+    !value.cancellation_pending &&
+    value.automation.next_attempt_at !== null
+  )
+    ctx.addIssue({
+      code: "custom",
+      path: ["automation", "next_attempt_at"],
+      message:
+        "Terminal creator run must not carry automation.next_attempt_at",
+    });
+});
 export const creatorProposal = z
   .object({
     proposal_id: externalId,
