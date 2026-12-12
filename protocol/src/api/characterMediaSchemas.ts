@@ -494,18 +494,6 @@ export const characterRecipe = z
           "Recipe with zero max_references must not use a non-prompt reference mode",
       });
     }
-    if (
-      (value.reference_mode === "image" || value.reference_mode === "video") &&
-      value.reference_types !== undefined &&
-      !value.reference_types.includes(value.reference_mode)
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["reference_types"],
-        message:
-          "Recipe reference_types must include its reference_mode when specified",
-      });
-    }
   });
 export const characterCapabilities = z
   .object({
@@ -675,6 +663,24 @@ export const characterCreate = z
     (value) =>
       new Set(value.input_artifact_ids).size ===
       value.input_artifact_ids.length,
+  )
+  // Input references and keyframes are disclosed to the generation
+  // provider to run the request, so a create that carries them needs
+  // the reference-disclosure consent it records. A prompt-only create
+  // (the existing fixture: disclosure false, no references) is fine,
+  // and retained reviews are not re-judged by this write rule.
+  .refine(
+    (value) =>
+      value.consent.allow_reference_disclosure ||
+      ((value.request.input_references?.length ?? 0) === 0 &&
+        (value.request.kind === "video"
+          ? (value.request.frame_images?.length ?? 0) === 0
+          : true)),
+    {
+      path: ["consent", "allow_reference_disclosure"],
+      message:
+        "Reference disclosure consent is required when the request carries references",
+    },
   );
 export const characterStop = z
   .object({
