@@ -31,13 +31,20 @@ function resolve(from, specifier) {
   const path = parts.join("/").replace(/\.js$/, ".ts");
   return /\.(?:ts|mjs)$/.test(path) ? path : path + ".ts";
 }
+// A comment is whitespace to the parser: `fetch/*c*/(url)` and a line comment
+// before the parenthesis are the same call as `fetch(url)`, so the gap
+// between a banned token and what follows it may hold comments too.
+const gap = String.raw`(?:\s|//[^\n]*\n|/\*[\s\S]*?\*/)*`;
+const activeAuthority = new RegExp(
+  String.raw`\b(?:import${gap}\(|require${gap}\(|eval${gap}\(|new${gap}Function${gap}\(|fetch${gap}\(|new${gap}(?:WebSocket|XMLHttpRequest)${gap}\(|process${gap}\.${gap}env\b|(?:signTransaction|signAllTransactions|sendTransaction|sendRawTransaction|broadcastTransaction|placeOrder|submitOrder)${gap}\()`);
+const importSpecifier = new RegExp(String.raw`\b(?:from${gap}|import${gap})(["'])([^"'\n]+)\1`, "g");
 export function checkMarketsBoundary(sources) {
   const edges = [];
   for (const path of marketFiles) {
     const source = sources[path];
     if (typeof source !== "string") throw new Error("MISSING_SOURCE:" + path);
-    if (/\b(?:import\s*\(|require\s*\(|eval\s*\(|new\s+Function\s*\(|fetch\s*\(|new\s+(?:WebSocket|XMLHttpRequest)\s*\(|process\s*\.\s*env\b|(?:signTransaction|signAllTransactions|sendTransaction|sendRawTransaction|broadcastTransaction|placeOrder|submitOrder)\s*\()/m.test(source)) throw new Error("ACTIVE_AUTHORITY:" + path);
-    for (const m of source.matchAll(/\b(?:from\s*|import\s*)(["'])([^"'\n]+)\1/g)) {
+    if (activeAuthority.test(source)) throw new Error("ACTIVE_AUTHORITY:" + path);
+    for (const m of source.matchAll(importSpecifier)) {
       const spec = m[2];
       const target = spec.startsWith(".") ? resolve(path,spec) : spec;
       if (spec.startsWith(".") ? !paths.has(target) : !external.has(spec)) throw new Error("FORBIDDEN_IMPORT:" + path + ":" + spec);

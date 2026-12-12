@@ -7,7 +7,12 @@ describe("offline markets authority boundary", () => {
     expect(checkMarketsBoundary(sources).length).toBeGreaterThan(0);
   });
   it("rejects live and network escape paths", () => {
-    for (const injected of ['import {sign} from "../wallet/signer";','import("node:net");','fetch("https://example.invalid");','process.env.LIVE_KEY;','sendTransaction({});']) {
+    for (const injected of ['import {sign} from "../wallet/signer";','import("node:net");','fetch("https://example.invalid");','process.env.LIVE_KEY;','sendTransaction({});',
+      // A comment between the token and its parenthesis (or the dot in
+      // process.env) is whitespace to the parser, not a different call.
+      'import/*c*/("node:net");','fetch/*c*/("https://example.invalid");','fetch//c\n("https://example.invalid");',
+      'process/*c*/./*c*/env.LIVE_KEY;','eval/*c*/("1");','new/*c*/Function/*c*/("return 1")();',
+      'sendTransaction/*c*/({});','import/*c*/"../wallet/signer";']) {
       expect(() => checkMarketsBoundary({...sources,"trading/paper.ts":sources["trading/paper.ts"]+"\n"+injected})).toThrow();
     }
   });
