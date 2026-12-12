@@ -16,6 +16,29 @@ MAX_SEGMENT_CHARACTERS = 4_000
 MAX_TEXT_BYTES = 256 * 1024
 
 
+def has_visible_text(text: str) -> bool:
+    """True when some character renders as more than blank space.
+
+    strip() removes none of the zero-width format characters (category Cf:
+    U+200B, U+2060, U+FEFF, joiners, tag characters, ...), the variation
+    selectors, or the blank fillers outside Cf (U+2800 Braille blank,
+    U+115F/U+1160/U+3164/U+FFA0 Hangul fillers, U+17B4/U+17B5, U+034F,
+    U+180B-U+180D/U+180F), so text made only of those passes a non-empty
+    check yet displays as nothing. They stay allowed inside visible text
+    (word-break hints, joiners in real scripts); only a value with no
+    visible character at all is refused. Same set the
+    transcript language guard applies to the evidence label.
+    """
+    return any(
+        not char.isspace()
+        and unicodedata.category(char) != "Cf"
+        and char not in "\u034f\u115f\u1160\u17b4\u17b5\u180b\u180c\u180d\u180f\u2800\u3164\uffa0"
+        and not 0xFE00 <= ord(char) <= 0xFE0F
+        and not 0xE0100 <= ord(char) <= 0xE01EF
+        for char in text
+    )
+
+
 def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict:
     if not isinstance(raw, dict) or not isinstance(raw.get("segments"), list):
         raise PolicyError("TRANSCRIPT_INVALID")
@@ -31,7 +54,18 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
         if not isinstance(segment, dict) or not isinstance(segment.get("text"), str):
             raise PolicyError("TRANSCRIPT_INVALID")
         text = segment["text"].strip()
-        if not text:
+        # Prohibited bidi/control characters are rejected even when the
+        # segment is otherwise blank-rendering-only: keep this rejection
+        # before blank-segment accounting below.
+        if any((ord(char) < 0x20 and char not in "\t\n\r")
+               or 0x7F <= ord(char) <= 0x9F
+               or 0x202A <= ord(char) <= 0x202E
+               or 0x2066 <= ord(char) <= 0x2069 for char in text):
+            raise PolicyError("TRANSCRIPT_TEXT_INVALID")
+        # A blank-rendering-only segment is empty speech, exactly like a
+        # whitespace-only one: retaining it would burn a blank caption and
+        # count it as retained evidence instead of an empty segment.
+        if not text or not has_visible_text(text):
             empty_segments += 1
             continue
         # Segment text is reviewed and later burned in as captions: a bidi
@@ -69,7 +103,8 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
             )
         )
         words = normalize_words(raw_words, start, end) if word_times_valid else []
-        if words and all(_text_units(word["text"]) <= MAX_CAPTION_WORD_TEXT for word in words):
+        if words and all(_text_units(word["text"]) <= MAX_CAPTION_WORD_TEXT
+                         and has_visible_text(word["text"]) for word in words):
             normalized["words"] = words
         segments.append(normalized)
     segments.sort(key=lambda segment: (segment["start_ms"], segment["end_ms"]))
