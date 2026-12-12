@@ -156,6 +156,28 @@ export function checkRegistry({ registry, catalogs, recipeIndex, project, trade,
   }
   sameSet(project?.blocks, projectBlocks, 'project-token block inventory');
   check(Array.isArray(project.tokens), 'registered token inventory');
+  // The count is the only token fact this checker reports, so junk or
+  // duplicated entries would inflate it: every entry must be a token object
+  // carrying a minimum identity (a non-empty symbol/address/mint/id), and
+  // the same entry listed twice is registry drift, not two tokens. An
+  // object with no identity field is not a registered token, however
+  // distinct it is from its neighbours.
+  const tokenEntries = new Set();
+  for (const token of project.tokens) {
+    check(token !== null && typeof token === 'object' && !Array.isArray(token),
+      'registered token entry');
+    check(['symbol', 'address', 'mint', 'id'].some(field =>
+      typeof token[field] === 'string' && token[field].trim().length > 0),
+      'registered token identity');
+    const canonical = value => Array.isArray(value)
+      ? '[' + value.map(canonical).join(',') + ']'
+      : value !== null && typeof value === 'object'
+        ? '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}'
+        : JSON.stringify(value);
+    const entry = canonical(token);
+    check(!tokenEntries.has(entry), 'registered token duplicate');
+    tokenEntries.add(entry);
+  }
   sameSet(trade?.kinds, ['purchase', 'sale'], 'cross-chain token trade kinds');
   // Upstream planner lists NEAR for connectivity; deal settlement still requires
   // an independently qualified deal rail, never a planner's chain name.

@@ -55,6 +55,16 @@ test('a new registered token is not an executable token-family payment', () => {
   assert.equal(checkRegistry(f).project_token_execution, 'not_qualified');
 });
 
+test('junk or duplicated registered-token entries do not inflate the count', () => {
+  for (const tokens of [[null], ['FIXTURE'], [[]], [{}], [{}, { note: 'x' }], [{ symbol: '' }], [{ symbol: '  ' }], [{ symbol: 'FIXTURE' }, { symbol: 'FIXTURE' }]]) {
+    const f = fixture(); f.project.tokens = tokens;
+    assert.throws(() => checkRegistry(f), /registered token/, JSON.stringify(tokens));
+  }
+  const f = fixture();
+  f.project.tokens = [{ symbol: 'A' }, { symbol: 'B' }];
+  assert.equal(checkRegistry(f).registered_project_tokens, 2);
+});
+
 for (const [label, mutate] of [
   ['changed agreement contract', f => { f.registry.supportedChains[0].contracts.agreement = '0x' + '11'.repeat(20); }],
   ['Arc pay/gas substitution', f => { f.registry.supportedChains.find(c => c.key === 'arc').stable = 'USDG'; }],
