@@ -215,6 +215,7 @@ const attempt = z.object({
       code: "custom",
       path: [attempt.started_at !== null ? "started_at" : "ended_at"],
       message: "A not-started attempt must not carry timestamps",
+      params: { researchCode: "RESEARCH_UNSTARTED_TIMESTAMPS" },
     });
   }
   if (
@@ -227,6 +228,7 @@ const attempt = z.object({
       code: "custom",
       path: [attempt.started_at === null ? "started_at" : "ended_at"],
       message: "A terminal attempt must carry started_at and ended_at",
+      params: { researchCode: "RESEARCH_TERMINAL_TIMESTAMPS" },
     });
   }
   if (attempt.ended_at !== null && attempt.started_at === null) {
@@ -234,6 +236,7 @@ const attempt = z.object({
       code: "custom",
       path: ["ended_at"],
       message: "ended_at requires started_at",
+      params: { researchCode: "RESEARCH_ATTEMPT_TIME_ORDER" },
     });
   } else if (
     attempt.started_at !== null &&
@@ -244,6 +247,7 @@ const attempt = z.object({
       code: "custom",
       path: ["ended_at"],
       message: "ended_at must not precede started_at",
+      params: { researchCode: "RESEARCH_ATTEMPT_TIME_ORDER" },
     });
   }
 });
