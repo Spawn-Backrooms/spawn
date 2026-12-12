@@ -4,6 +4,7 @@ const ACCOUNTING = "risk-accounting.v2";
 const VERSION = "spawn.paper-trading.v1";
 const MAX_NODES = 100000;
 const MAX_DEPTH = 32;
+const MAX_STRING = 4096;
 const own = (value, key) => {
   const descriptor = value && typeof value === "object" && Object.getOwnPropertyDescriptor(value, key);
   return descriptor && "value" in descriptor ? descriptor.value : undefined;
@@ -19,7 +20,8 @@ export function assertPaperData(value) {
   const ancestors = new Set();
   function visit(v, depth) {
     check(++count <= MAX_NODES && depth <= MAX_DEPTH, "DATA_LIMIT");
-    if (v === null || typeof v === "string" || typeof v === "boolean" ||
+    if (typeof v === "string") { check(v.length <= MAX_STRING, "DATA_LIMIT"); return; }
+    if (v === null || typeof v === "boolean" ||
         (typeof v === "number" && Number.isFinite(v))) return;
     check(v && typeof v === "object" && !ancestors.has(v), "DATA_ONLY");
     const array = Array.isArray(v), proto = Object.getPrototypeOf(v);
@@ -30,7 +32,7 @@ export function assertPaperData(value) {
     if (array) check(keys.length === v.length + 1 && v.length <= MAX_NODES, "DATA_ONLY");
     for (const key of keys) {
       if (array && key === "length") continue;
-      check(typeof key === "string" && !["__proto__", "constructor", "prototype"].includes(key), "DATA_ONLY");
+      check(typeof key === "string" && key.length <= MAX_STRING && !["__proto__", "constructor", "prototype"].includes(key), "DATA_ONLY");
       if (array) check(/^(0|[1-9][0-9]*)$/.test(key) && Number(key) < v.length, "DATA_ONLY");
       const descriptor = Object.getOwnPropertyDescriptor(v, key);
       check(descriptor && descriptor.enumerable && "value" in descriptor, "DATA_ONLY");
