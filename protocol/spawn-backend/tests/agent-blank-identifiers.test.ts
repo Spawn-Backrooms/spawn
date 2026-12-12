@@ -17,7 +17,7 @@ const blanks = ["", "  ", "\u200b", "\u2800", "\u0085"];
 
 describe("blank-rendering agent identifiers", () => {
   it("rejects required identifiers that render as nothing", () => {
-    for (const field of ["agent_id", "project_id", "name", "model_route_id"] as const) {
+    for (const field of ["agent_id", "project_id", "model_route_id"] as const) {
       for (const value of blanks) {
         const parsed = agent.safeParse({ ...baseAgent, [field]: value });
         expect(parsed.success, `${field}=${JSON.stringify(value)}`).toBe(false);
@@ -66,5 +66,10 @@ describe("blank-rendering agent identifiers", () => {
     expect(
       agent.safeParse({ ...baseAgent, verified_mint_address: null }).success,
     ).toBe(true);
+    // Stored agents stay readable: a blank-rendering name saved before any
+    // write-side rule must not hide the whole agent list.
+    for (const name of ["  ", "\u200b", "\u2800"]) {
+      expect(agent.safeParse({ ...baseAgent, name }).success).toBe(true);
+    }
   });
 });
