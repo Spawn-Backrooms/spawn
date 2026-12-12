@@ -381,10 +381,36 @@ describe("roomSchemas artifact-kind, uniqueness, and numeric guards", () => {
     expect(config.safeParse(researchConfig([""])).success).toBe(false);
     expect(config.safeParse(researchConfig(["   "])).success).toBe(false);
     expect(config.safeParse(researchConfig(["q1", ""])).success).toBe(false);
-
+    // A question of only blank-rendering characters passes trim().min(1)
+    // but renders as nothing — same hole as the unavailable-reason gates.
+    for (const blank of [
+      "\u2800",
+      "\u115F\u1160",
+      "\u3164",
+      "\uFFA0",
+      "\u200B",
+      "\u200C\u200D",
+      "\u2060",
+      "\u00AD",
+      "\u034F",
+      " \u2800 ",
+  ]) {
+      expect(
+        config.safeParse(researchConfig([blank])).success,
+        JSON.stringify(blank),
+    ).toBe(false);
+    }
+// Visible questions still parse, including blank-rendering characters
+    // inside visible words.
+    expect(
+      config.safeParse(researchConfig(["Launch \u2800flow?"])).success,
+      ).toBe(true);
+    expect(config.safeParse(researchConfig(["A\u200DB?"])).success).toBe(true);
     // Duplicates, including padded or canonically-equivalent spellings
     // (like shot ids), waste one of the 16 slots.
     expect(config.safeParse(researchConfig(["q1", "q1"])).success).toBe(false);
+    // A question of only blank-rendering characters passes trim().min(1)
+    
     expect(config.safeParse(researchConfig(["q1", " q1 "])).success).toBe(false);
     expect(
       config.safeParse(researchConfig(["Café?", "Café?"])).success,
