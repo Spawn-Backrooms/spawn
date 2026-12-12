@@ -506,6 +506,17 @@ export const characterRecipe = z
           "Recipe reference_types must include its reference_mode when specified",
       });
     }
+    if (
+      value.reference_mode === "prompt" &&
+      (value.max_references > 0 || (value.reference_types?.length ?? 0) > 0)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["reference_mode"],
+        message:
+          "Prompt-only recipe must not advertise references",
+      });
+    }
   });
 export const characterCapabilities = z
   .object({
