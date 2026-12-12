@@ -268,7 +268,7 @@ export function checkDispositionClaim(value:Disposition,requested:z.infer<typeof
 
 export function decodeBullX402Original(row:Row,n:string):Stored {
     try {
-      const offer = exactOffer(JSON.parse(row.offer));
+      const offer = exactOffer(JSON.parse(row.offer));if(JSON.stringify(offer)!==row.offer)throw Error();
       check(offer.requirements.extra.nonce === n && row.nonce === n &&
         offer.request_id === row.request_id && offerHash(offer) === row.offer_digest &&
         (row.seller_installation===null || row.seller_installation===offer.seller_installation));
