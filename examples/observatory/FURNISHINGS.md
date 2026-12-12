@@ -11,13 +11,33 @@ The [room register](FURNISHING-COVERAGE.csv) shows current totals and viewer rou
 - BLINDSTAIR-42 already contains a curved guard and stair flight. NIGHTJAR-48 retains its reader and recessed entrance. Sightline shielding and the concealed functions remain unverified.
 - SPLICE-01 keeps the cassettes and adds the selection reader only in the optional study.
 
-Use the F04 equipment update with the F03 interiors and F01 base for private review. The public checkout contains the register and viewer code. Keep original shells and placements unchanged. Exclude people and source photographs from equipment. The earlier counts below describe the F03 checkpoint.
+## Open work
 
-# Observatory furnishings · F03
+The [remaining work list](FURNISHING-OPEN.csv) covers 85 rooms. Filter by campus and room, then open the corresponding route in the private viewer. Check the existing shell and equipment before adding anything. For a supporting detail, review the item’s scale, attachment and visibility against the room portrait. For a source evidence hold, resolve the missing or ambiguous evidence before modeling. Keep all registered shells and previous placements unchanged. Exclude people and source photographs from equipment.
+
+Run `python3 scripts/check-furnishings.py` from `examples/observatory` to reconcile the three public registers with the room registry. This check covers counts, room identity, campus, viewing mode and duplicate rows. The private package separately checks file integrity.
+
+## Review F04
+
+Extract the private F01 base, F03 interiors and F04 equipment archives as siblings. From their parent directory, run the following commands with Node.js 24.
+
+```sh
+node F04-Equipment/serve.mjs --verify-only
+node F04-Equipment/serve.mjs
+```
+
+Open the [local studio](http://127.0.0.1:3000/) and try [DRUMHOUR](http://127.0.0.1:3000/#room/DRUMHOUR-55) or the [SPLICE study](http://127.0.0.1:3000/#study/SPLICE-01). Use **Return to original** to compare SPLICE with its registered shell. The public checkout contains the registers and viewer code. Private artwork, models and inventory remain separate.
+
+The SHA-256 digest of `SPAWN-F04-Equipment.zip` is `e0ff1c44ac51727ac9115e616c583cf55d7b96f32f173aedbb475c539c405919`. The package checks 376 viewer files across the three folders and 61 documents. For a local Blender rebuild, follow the private package’s `START-HERE.txt`.
+
+<details>
+<summary>F03 historical checkpoint and earlier reports</summary>
+
+## Observatory furnishings · F03
 
 December 12, 2026
 
-The [111-room register](FURNISHING-COVERAGE.csv) lists each room’s mode, covered observations, remaining records and route in the private viewer. A covered observation links a named physical object or assembly to a placed model. It may still need surface work, small parts or art review.
+The [111-room register](FURNISHING-COVERAGE.csv) tracks current progress. The table below records F03 at handoff. A covered observation links a named physical object or assembly to a placed model. It may still need surface work, small parts or art review.
 
 | Mode | Rooms | Furniture placements | Observations linked |
 | --- | ---: | ---: | ---: |
@@ -146,5 +166,7 @@ Each row describes the primary item or station. Additional props and repeated in
 | S12 | FALSEWALL-66 | Lidded equipment case | Installed | Generated |
 | S13 | FLIGHTCASE-63 | Inspection lamp | Interior study | Inspection lamp at the case station |
 | S14 | SPLICE-01 | Articulated work lamp | Interior study | Articulated lamp on the drawer rack |
+
+</details>
 
 </details>

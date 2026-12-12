@@ -74,7 +74,7 @@ The separate studio package keeps texture-bearing assets outside the repository.
 
 ## Optional studio props
 
-See the [F01 furnishing checkpoint](FURNISHINGS.md) for the room roster and unresolved mounting work.
+See the [furnishing checkpoint](FURNISHINGS.md) for current coverage, private viewer instructions and [remaining work by room](FURNISHING-OPEN.csv).
 
 A studio can add static equipment to a selected room by bundling its reviewed GLBs beside `assets/props/placements.json`. The public viewer ships without this bundle. A room-only view attaches its instances beneath the existing shell placement. Leaving that room releases the instances and their GPU resources. Campus, pair and engraving views keep their existing presentation.
 
