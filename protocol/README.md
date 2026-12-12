@@ -34,12 +34,23 @@ The conversation router and SQLite store expose Bull capability discovery, multi
 
 ## Run the checks
 
-Vitest runs the TypeScript unit suites (`**/*.test.ts`); Node's built-in test runner executes the separate local composition and held-content fixtures (`*.test.mjs`). The `check` script chains the typecheck, the Vitest suites, and the Bull ops/RPC, OpenVM guard, markets-boundary and stage-evidence guard suites; the knowledge suite is separate (`npm run test:knowledge`, run as its own CI step):
+Vitest runs the TypeScript unit suites (`**/*.test.ts`); Node's built-in test runner executes the separate local composition and held-content fixtures (`*.test.mjs`). The `check` script chains the typecheck, the Vitest suites, and the Bull ops/RPC, OpenVM guard, markets-boundary and stage-evidence guard suites; CI then also runs the audit, workbench typecheck, knowledge suite, Bull example tests, execution CLI tests, workbench checks and the host-exchange peer check:
 
 ```sh
 # 1. Locked install, then the full check chain
 npm ci --ignore-scripts
+npm audit --omit=dev
 npm run check        # check:types && test && test:bull-ops && test:bull-runtime-rpc && test:openvm-guards && test:markets-boundary && test:stage-evidence-guards
+npx tsc --noEmit --ignoreConfig --strict --module nodenext --moduleResolution nodenext --target es2022 workbench/typecheck.mts
+npm run test:knowledge
+node --test ../examples/bull-commission/*.test.mjs
+node --test verification/execution/cli-entry.test.mjs verification/execution/evaluate.test.mjs
+node workbench/check.mjs --all
+node --test spawn-backend/tests/workbench-bundle-guards.test.mjs
+node --test workbench/capacity-harness-manifest.test.mjs workbench/capacity-perf-cli.test.mjs workbench/check-cli.test.mjs workbench/demo-cli.test.mjs workbench/fixture-host-guards.test.mjs
+node --test verification/execution/byte-inputs.test.mjs verification/execution/delta/byte-inputs.test.mjs
+node spawn-backend/tests/fixtures/host-exchange/export-vectors.mjs > /tmp/exchange-vectors.json
+python3 spawn-backend/tests/fixtures/host-exchange/peer.py /tmp/exchange-vectors.json
 
 # 2. Local Creator -> held Publisher draft composition (requires ffmpeg/ffprobe and pinned social-publisher checkout)
 SPAWN_LOCAL_PUBLISHER_ROOT=/path/to/social-publisher \
