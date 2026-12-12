@@ -163,10 +163,17 @@ const visibleText = (max: number) =>
 // rule below, so a retained entry is not stranded by this write rule.
 const workflowTagKey = (tag: string): string =>
   tag
-    .trim()
     .normalize("NFC")
-    .replace(/[\p{Default_Ignorable_Code_Point}\u2800]/gu, "")
+    // Control characters render as nothing (or as a replacement glyph)
+    // inside a label, so they are stripped like the invisible format
+    // characters; trimming happens after stripping and collapsing, so
+    // "hero \u200b" and "\u200b hero" key the same as "hero".
+    .replace(
+      /[\p{Default_Ignorable_Code_Point}\u2800\u0000-\u001f\u007f-\u009f]/gu,
+      "",
+    )
     .replace(/\s+/gu, " ")
+    .trim()
     .normalize("NFC");
 const workflowTags = z
   .array(visibleText(32))

@@ -38,4 +38,22 @@ describe("content workflow tag uniqueness", () => {
         .success,
     ).toBe(false);
   });
+
+  it("rejects the same tag padded with an invisible character at either boundary", () => {
+    expect(
+      contentWorkflowSaveCommand.safeParse(makeSave(["hero", "hero \u200b"]))
+        .success,
+    ).toBe(false);
+    expect(
+      contentWorkflowSaveCommand.safeParse(makeSave(["hero", "\u200b hero"]))
+        .success,
+    ).toBe(false);
+  });
+
+  it("rejects the same tag carrying a control character", () => {
+    expect(
+      contentWorkflowSaveCommand.safeParse(makeSave(["hero", "hero\u0007"]))
+        .success,
+    ).toBe(false);
+  });
 });
