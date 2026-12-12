@@ -453,12 +453,39 @@ export const event = z
     kind: v.type,
     message: typeof v.data.message === "string" ? v.data.message : v.type,
   }));
+// A memory whose identifiers, scope, or text render as
+// nothing (empty, whitespace, zero-width, braille blank, control-only)
+// names no memory and carries no content.
 export const memory = z.object({
-  memory_id: id,
-  agent_id: id,
-  scope: str,
+  memory_id: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "memory.memory_id must contain visible text" },
+  ),
+  agent_id: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "memory.agent_id must contain visible text" },
+  ),
+  scope: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "memory.scope must contain visible text" },
+  ),
   visibility,
-  text: str,
+  text: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "memory.text must contain visible text" },
+  ),
   trust: z.enum([
     "user_asserted",
     "tool_observed",
