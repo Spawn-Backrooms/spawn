@@ -4,7 +4,7 @@
 
 This repository runs three workflows on pull requests, all defined in [`.github/workflows`](../.github/workflows):
 
-- `checks`: eleven jobs — Backroom catalogue and proposal validation, the workbench bundle-export verification, mod validation, the agent runtime's tests, typecheck, Workerd fixtures and build, the protocol package, the clipper's unit tests, the Signal Below example, the Rings Q01 programme validation, the token SDK's checks, the connector manifests and catalog tests, and the knowledge release preview tests. The jobs that install Node dependencies also run `npm audit --omit=dev` where the package has production dependencies.
+- `checks`: eleven jobs — Backroom catalogue and proposal validation, the workbench bundle-export verification, mod validation, the agent runtime (tests, typecheck, Workerd fixtures and build), the protocol package, the clipper's unit tests, the Signal Below example, the Rings Q01 programme validation, the token SDK's checks, the connector manifests and catalog tests, and the knowledge release preview tests. The jobs that install Node dependencies also run `npm audit --omit=dev` where the package has production dependencies.
 - `dco`: confirms every commit in the pull request has a `Signed-off-by` line.
 - `Bull isolated local qualification`: runs the opt-in Bull local EVM qualification replay (see [`bull-local-qualification.md`](bull-local-qualification.md)) only when a pull request touches the Bull funding modules it imports, and on manual dispatch.
 
