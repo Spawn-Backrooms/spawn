@@ -83,12 +83,15 @@ export const enrollmentChange = z.discriminatedUnion("enabled", [
     })
     .strict(),
 ]);
-type Enrollment = {
-  generation: number;
-  digest: string | null;
-  owner: string;
-  project: string;
-};
+const enrollmentRow = z
+  .object({
+    generation: z.number().int().positive().safe(),
+    digest: evidenceHash.nullable(),
+    owner: idSchema,
+    project: idSchema,
+  })
+  .strict();
+type Enrollment = z.infer<typeof enrollmentRow>;
 type Hire = Selection & {
   requirements: BullHireRequirements;
   hire_id: string;
@@ -126,12 +129,16 @@ export class BullServiceRegistry {
   }
 
   private enrollment(room: string, service: string) {
-    return rows<Enrollment>(
+    const row = rows<unknown>(
       this.sql,
       "SELECT generation,digest,owner,project FROM bull_service_enrollments WHERE room=? AND service=?",
       room,
       service,
     )[0];
+    if (!row) return undefined;
+    const parsed = enrollmentRow.safeParse(row);
+    assert(parsed.success, "BULL_ENROLLMENT_CORRUPT", 500);
+    return parsed.data;
   }
   private current(room: string, service: string) {
     const source = this.source(room, service);
