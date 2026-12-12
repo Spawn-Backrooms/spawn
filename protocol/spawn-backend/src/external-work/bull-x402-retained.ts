@@ -288,12 +288,12 @@ export function decodeBullX402Original(row:Row,n:string):Stored {
       const original:Bound={offer,offer_digest:row.offer_digest,candidate,
         reservation_id:row.reservation_id!,reserved_at_seconds:time};
       if(row.admission!==null){
-        const admission=parse(admissionSchema,JSON.parse(row.admission));
+        const admission=parse(admissionSchema,JSON.parse(row.admission));if(JSON.stringify(admission)!==row.admission)throw Error();
         checkConsumed(original,admission);
         original.admission=admission;
       }
       if(row.disposition!==null){
-        const disposition=parse(dispositionSchema,JSON.parse(row.disposition));
+        const disposition=parse(dispositionSchema,JSON.parse(row.disposition));if(JSON.stringify(disposition)!==row.disposition)throw Error();
         checkDisposition(original,disposition);
         original.disposition=disposition;
       }
