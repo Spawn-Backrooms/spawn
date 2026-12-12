@@ -1,5 +1,5 @@
 import {LaunchError,canonicalJson,cloneStructured,requireCondition,validateText} from '../metadata.js';
-import {amount,lamports,frozen,policyBlockReason,normalizeEconomyPolicy,onlyFields,publicKey} from './policy.js';
+import {amount,lamports,frozen,policyBlockReason,normalizeEconomyPolicy,onlyFields,publicKey,requireStoredAuditEntry,requireUniqueEligibleProposalIds,snapshotOwnEnumerableObject} from './policy.js';
 import type {EconomyBinding,EconomyPolicy,EconomyLedger,FinalizedFeeReceipt,EvaluatedEconomyProposal,EconomyTreasuryReport} from './types.js';
 const RECEIPT_FIELDS=['receipt_id','economy_id','network','genesis_hash','mint_address','transaction_signature','slot','event_index','status','source','fee_basis','eligible_received_lamports','platform_received_lamports','source_distributed_lamports','source_dust_lamports','policy_version'];
 const sourceCoordinate=(receipt:Pick<FinalizedFeeReceipt,'network'|'transaction_signature'|'event_index'>):string=>`${receipt.network}\n${receipt.transaction_signature}\n${receipt.event_index}`;
@@ -62,7 +62,7 @@ function requireLedger(ledger:unknown):ValidatedLedgerSnapshot{
  // (revocation, approval, basis) are not re-applied; reconcileEconomyFee matches a new receipt to its version.
  // Writers before #101 checked platform_recipient only when truthy and stored '' (or another falsy value)
  // for "no recipient". This read-only copy reads that as null; createEconomyPolicy still refuses it.
- const stored=cloneStructured(rawPolicy,'INVALID_ECONOMY_LEDGER') as EconomyPolicy;
+ const stored=snapshotOwnEnumerableObject(rawPolicy,'INVALID_ECONOMY_POLICY','INVALID_ECONOMY_LEDGER') as EconomyPolicy;
  const policy=normalizeEconomyPolicy(stored.platform_recipient!=null&&!stored.platform_recipient?{...stored,platform_recipient:null}:stored,{zeroWidth:'stored'});
  requireCondition(policy.economy_id===binding.economy_id&&policy.owner_id===binding.owner_id,'POLICY_IDENTITY_MISMATCH');
  // A reloaded ledger is counted or extended only when every stored receipt still
@@ -88,7 +88,7 @@ function requireLedger(ledger:unknown):ValidatedLedgerSnapshot{
 }
 export function createEconomyLedger(binding:EconomyBinding,policy:EconomyPolicy):Readonly<EconomyLedger>{
  const snapshotBinding=validateBinding(cloneStructured(binding,'INVALID_ECONOMY_BINDING'));
- const normalizedPolicy=normalizeEconomyPolicy(cloneStructured(policy,'INVALID_ECONOMY_POLICY'));
+ const normalizedPolicy=normalizeEconomyPolicy(policy);
  requireCondition(policyBlockReason(snapshotBinding,normalizedPolicy)===null,'INACTIVE_ECONOMY_POLICY');
  return frozen({binding:snapshotBinding,policy:cloneStructured(normalizedPolicy,'INVALID_ECONOMY_POLICY'),receipts:[]});
 }
@@ -119,6 +119,12 @@ export function economyTreasuryReport(ledger:EconomyLedger,audit:readonly Evalua
  // requireLedger has admitted every stored receipt, so these amounts are complete and consistent.
  for(const r of receipts){eligible+=lamports(r.eligible_received_lamports);received+=lamports(r.platform_received_lamports);sourceDust+=lamports(r.source_dust_lamports);}
  const scaled=eligible*BigInt(normalizedPolicy.platform_share_bps),entitlement=scaled/10000n,difference=entitlement-received;
- const proposals=auditSnapshot.filter(item=>item!==null&&typeof item==='object'&&item.proposal!==null&&typeof item.proposal==='object'&&item.proposal.economy_id===binding.economy_id);
+ // The counts below are read from the stored audit list, so it gets the same
+ // stored-entry validation evaluate/record apply: a duplicated eligible
+ // proposal_id would be counted twice, and a malformed entry (for example a
+ // blocked row claiming can_sign) would be counted as a real proposal.
+ // Legacy blocked entries stay readable exactly as they do there.
+ for(let i=0;i<auditSnapshot.length;i++){requireCondition(i in auditSnapshot,'INVALID_PROPOSAL_AUDIT');requireStoredAuditEntry(auditSnapshot[i],{binding,policy:normalizedPolicy});}requireUniqueEligibleProposalIds(auditSnapshot);
+ const proposals=auditSnapshot.filter(item=>item.proposal.economy_id===binding.economy_id);
  return frozen({economy_id:binding.economy_id,agent_id:binding.agent_id,owner_id:binding.owner_id,network:binding.network,mint_address:binding.mint_address,fee_basis:normalizedPolicy.fee_basis,platform_share_bps:2000,receipt_count:receipts.length,eligible_received_lamports:amount(eligible),platform_entitlement_lamports:amount(entitlement),platform_received_lamports:amount(received),platform_outstanding_lamports:amount(difference>0n?difference:0n),platform_overpaid_lamports:amount(difference<0n?-difference:0n),remaining_received_lamports:amount(eligible-received),fractional_entitlement_numerator:amount(scaled%10000n),fractional_entitlement_denominator:10000,source_dust_lamports:amount(sourceDust),remaining_allocation:'owner_policy_only',proposal_count:proposals.length,blocked_proposal_count:proposals.filter(item=>item.status==='blocked').length,execution_mode:'human_review_only'});
 }

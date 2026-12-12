@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   comfyGraphInspection,
   contentWorkflowEntry,
-    contentWorkflowEvaluateCommand,
+  contentWorkflowEvaluateCommand,
   contentWorkflowEvaluation,
   contentWorkflowSaveCommand,
+  storedContentWorkflowEntry,
+  storedContentWorkflowEvaluation,
 } from "../../../src/api/contentWorkflowSchemas";
 
 const digest = `sha256:${"a".repeat(64)}`;
@@ -261,22 +263,79 @@ describe("contentWorkflowSchemas entry, inspection, and reviewer guards", () => 
     ).toBe(false);
   });
 
-    it("rejects blank-rendering-only evaluation notes, but keeps stored notes readable", () => {
-          const blanks = ["\u2800", "\u115F\u1160", "\u3164", "\uFFA0", " \u2800 ", "\u2800\u115F", "\u200D"];
-          const baseCommand = {
-                  workflow_id: "wf_1",
-                  creator_run_id: "run_1",
-                  expected_run_revision: 1,
-                  expected_room_revision: 1,
-                  rubric_version: "content-quality-v1" as const,
-                  scores: baseEvaluation.scores,
-                  notes: "Matches brief",
-          };
-          for (const blank of blanks) {
-                  expect(contentWorkflowEvaluation.safeParse({ ...baseEvaluation, notes: blank }).success).toBe(false);
-                  expect(contentWorkflowEvaluateCommand.safeParse({ ...baseCommand, notes: blank }).success).toBe(false);
-          }
-          expect(contentWorkflowEvaluation.safeParse({ ...baseEvaluation, notes: "Matches \u2800brief" }).success).toBe(true);
-          expect(contentWorkflowEvaluation.safeParse({ ...baseEvaluation, notes: "\u11FF" }).success).toBe(true);
+  it("rejects blank-rendering-only workflow names and tags, but keeps stored entries readable", () => {
+    const blanks = ["\u2800", "\u115f\u1160", "\u3164", "\uffa0", "\u200d", "\u0085\u2800"];
+    const baseSave = {
+      source_run_id: "run_1",
+      expected_run_revision: 1,
+      expected_room_revision: 1,
+      name: "Launch flow",
+      summary: "Short promo flow",
+      tags: ["promo"],
+    };
+    for (const blank of blanks) {
+      expect(
+        contentWorkflowEntry.safeParse({ ...baseEntry, name: blank }).success,
+      ).toBe(false);
+      expect(
+        contentWorkflowEntry.safeParse({ ...baseEntry, tags: [blank] }).success,
+      ).toBe(false);
+      expect(
+        contentWorkflowSaveCommand.safeParse({ ...baseSave, name: blank })
+          .success,
+      ).toBe(false);
+      expect(
+        contentWorkflowSaveCommand.safeParse({ ...baseSave, tags: [blank] })
+          .success,
+      ).toBe(false);
+      const stored = storedContentWorkflowEntry.safeParse({
+        ...baseEntry,
+        name: blank,
+        tags: [blank],
+      });
+      expect(stored.success).toBe(true);
+      if (stored.success) {
+        expect(stored.data.name).toBe(blank);
+        expect(stored.data.tags).toEqual([blank]);
+      }
+    }
+    expect(
+      contentWorkflowEntry.safeParse({ ...baseEntry, name: "\u11ff" }).success,
+    ).toBe(true);
+    const mixed = contentWorkflowEntry.safeParse({
+      ...baseEntry,
+      name: "Launch \u2800flow",
+      tags: ["pro\u200dmo"],
     });
+    expect(mixed.success).toBe(true);
+    if (mixed.success) {
+      expect(mixed.data.name).toBe("Launch \u2800flow");
+      expect(mixed.data.tags).toEqual(["pro\u200dmo"]);
+    }
+    const padded = storedContentWorkflowEntry.safeParse({ ...baseEntry, name: " \u2800 " });
+    expect(padded.success).toBe(true);
+    if (padded.success) expect(padded.data.name).toBe(" \u2800 ");
+    expect(contentWorkflowEntry.safeParse({ ...baseEntry, name: " \u2800 " }).success).toBe(false);
+  });
+
+  it("rejects blank-rendering-only evaluation notes, but keeps stored notes readable", () => {
+    const blanks = ["\u2800", "\u115F\u1160", "\u3164", "\uFFA0", " \u2800 ", "\u2800\u115F", "\u200D"];
+    const baseCommand = {
+      workflow_id: "wf_1",
+      creator_run_id: "run_1",
+      expected_run_revision: 1,
+      expected_room_revision: 1,
+      rubric_version: "content-quality-v1" as const,
+      scores: baseEvaluation.scores,
+      notes: "Matches brief",
+    };
+    for (const blank of blanks) {
+      const evaluation = { ...baseEvaluation, notes: blank };
+      expect(contentWorkflowEvaluation.safeParse(evaluation).success).toBe(false);
+      expect(contentWorkflowEvaluateCommand.safeParse({ ...baseCommand, notes: blank }).success).toBe(false);
+      expect(storedContentWorkflowEvaluation.parse(evaluation).notes).toBe(blank);
+    }
+    expect(contentWorkflowEvaluation.safeParse({ ...baseEvaluation, notes: "Matches \u2800brief" }).success).toBe(true);
+    expect(contentWorkflowEvaluation.safeParse({ ...baseEvaluation, notes: "\u11FF" }).success).toBe(true);
+  });
 });

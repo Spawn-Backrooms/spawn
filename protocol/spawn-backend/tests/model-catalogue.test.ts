@@ -99,6 +99,56 @@ describe("modelCatalogue executionRoute and outputPriceSummary", () => {
     expect(options.models).toEqual(models);
   });
 
+    it("checks the price label through the catalogue reader", () => {
+      const model = makeModel();
+      const snapshot = {
+        schema_version: "spawn.model-catalogue.v1",
+        fetched_at: "2026-12-01T00:00:00Z",
+        source_catalogue_sha256: "a".repeat(64),
+        total_count: 1,
+        complete: true,
+        links: { next: null },
+        models: [model],
+      };
+      for (const dimension of ["_", "__"]) {
+        const row = {
+          dimension,
+          unit: null as string | null,
+          usd_per_unit: "0.01",
+          status: "unit_unavailable" as const,
+        };
+        model.display.additional_price_dimensions = [row.dimension];
+        model.display.additional_prices = [{ ...row }];
+        const [detail] = priceDetails(catalogueSchema.parse(snapshot).models[0]);
+        expect(detail.key).toBe(dimension);
+        expect(detail.label).toBe("Price dimension unavailable");
+        expect(detail).toEqual({
+          key: dimension,
+          label: "Price dimension unavailable",
+          price: "Unit unverified",
+          unit: null,
+        });
+      }
+      const row = {
+        dimension: "_",
+        unit: null as string | null,
+        usd_per_unit: "0.01",
+        status: "unit_unavailable" as const,
+      };
+      model.display.additional_price_dimensions = ["image_output"];
+      for (const unit of ["\u2800", "image", null]) {
+        model.display.additional_prices = [
+          { ...row, dimension: "image_output", status: "known" as const, unit },
+      ];
+        const result = catalogueSchema.safeParse(snapshot);
+        expect(result.success).toBe(false);
+        if (!result.success)
+          expect(result.error.issues[0].message).toBe(
+            "Inconsistent additional price unit",
+        );
+      }
+    });
+  
   it("keeps both provider rows readable when one name needs a display fallback", () => {
     // One provider's display name is only U+200C, which renders as nothing.
     // The catalogue must still read — both models — and the blank name must
@@ -450,6 +500,52 @@ describe("modelCatalogue authorization, deduplication, and options guards", () =
         },
       }).success,
     ).toBe(false);
+  });
+
+  it("rejects NEL-only route identifiers and falls back on a NEL-only reason", async () => {
+    const { modelOptionsSchema } = await import(
+      "../../src/features/models/modelCatalogue"
+    );
+    const baseDisplay = makeModel().display;
+    const parseOptions = (model: Record<string, unknown>) =>
+      modelOptionsSchema.safeParse({
+        schema_version: "spawn.model-options.v1",
+        snapshot_sha256: "a".repeat(64),
+        observed_at: "2026-12-01T00:00:00Z",
+        models: [model],
+      });
+    // U+0085 (NEXT LINE) is Unicode White_Space, but JavaScript trim()
+    // does not remove it, so a route id / pricing version of only U+0085
+    // (or U+2800 + U+0085) otherwise survives the blank-rendering guard.
+    for (const blankOnly of ["\u0085", "\u2800\u0085"]) {
+      expect(
+        parseOptions({
+          ...baseDisplay,
+          available: true,
+          unavailable_reason: null,
+          generation_routes: [{ route_id: blankOnly, pricing_version: "v1" }],
+        }).success,
+      ).toBe(false);
+      expect(
+        parseOptions({
+          ...baseDisplay,
+          available: true,
+          unavailable_reason: null,
+          generation_routes: [{ route_id: "r1", pricing_version: blankOnly }],
+        }).success,
+      ).toBe(false);
+    }
+    const parsed = parseOptions({
+      ...baseDisplay,
+      available: false,
+      unavailable_reason: "\u2800\u0085",
+      generation_routes: [],
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success)
+      expect(parsed.data.models[0].unavailable_reason).toBe(
+        "Reason unavailable",
+      );
   });
 
   it("rejects an unavailable model or coordinator with no reason, and accepts one with a reason", async () => {

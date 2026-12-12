@@ -34,6 +34,21 @@ function readOptionalOwnData(obj: object, key: string, code: string): unknown {
   return desc.value;
 }
 
+// The model is caller-supplied: pi-ai forwards whatever the caller passes to
+// stream, so a revoked Proxy or a throwing getter must fail the
+// qualification gate with NATIVE_MODEL_NOT_QUALIFIED, not surface a raw
+// TypeError that the provider would reclassify as NATIVE_PROVIDER_FAILED.
+// Each field is read once, and the snapshot is reused below, so an unstable
+// getter cannot change the model between the gate and the wire text.
+function safeModelField(model: unknown, key: 'provider' | 'api' | 'id' | 'contextWindow'): unknown {
+  try {
+    if (model === null || typeof model !== 'object') return undefined;
+    return (model as { provider?: unknown; api?: unknown; id?: unknown; contextWindow?: unknown })[key];
+  } catch {
+    return undefined;
+  }
+}
+
 function readDenseParts(content: unknown, code: string): unknown[] {
   try {
     requireCondition(Array.isArray(content), code);
@@ -97,30 +112,52 @@ function readSystemSections(rawSections: unknown, code: string): Record<string, 
 export async function prepareModelRequest(binding: NativeWorkBinding, bindingHash: string,
   callSite: string, model: Model<Api>, context: TranscriptContext,
   options?: SimpleStreamOptions): Promise<NativeModelRequest> {
-  requireCondition(
-    model !== null && typeof model === 'object' && !Array.isArray(model) &&
-    model.provider === PROVIDER_ID && model.api === WIRE_PROTOCOL &&
-    [MODEL_ID, SUMMARY_MODEL_ID].includes(model.id as typeof MODEL_ID),
-    'NATIVE_MODEL_NOT_QUALIFIED',
-  );
-  requireCondition(options === undefined || (options !== null && typeof options === 'object' && !Array.isArray(options)),
-    'NATIVE_PROVIDER_OVERRIDE_NOT_QUALIFIED');
-  const opts = options as (SimpleStreamOptions & {
-    onProviderStreamEvent?: unknown;
-    metadata?: unknown;
-    thinkingBudgets?: unknown;
-  }) | undefined;
-  requireCondition(opts?.apiKey === undefined && opts?.fetch === undefined && opts?.env === undefined &&
-    opts?.headers === undefined && opts?.onPayload === undefined && opts?.onResponse === undefined &&
-    opts?.onProviderStreamEvent === undefined && opts?.samplingParams === undefined &&
-    opts?.reasoning === undefined && opts?.deferred === undefined && opts?.metadata === undefined &&
-    opts?.thinkingBudgets === undefined, 'NATIVE_PROVIDER_OVERRIDE_NOT_QUALIFIED');
-  requireCondition(opts?.maxTokens === undefined ||
-    (Number.isSafeInteger(opts.maxTokens) && opts.maxTokens > 0), 'NATIVE_TOKEN_LIMIT_INVALID');
-  requireCondition(opts?.temperature === undefined ||
-    (Number.isFinite(opts.temperature) && opts.temperature >= 0 && opts.temperature <= 2),
+  const modelProvider = safeModelField(model, 'provider');
+  const modelApi = safeModelField(model, 'api');
+  const modelId = safeModelField(model, 'id');
+  // Array.isArray on a revoked Proxy throws, so the whole shape check runs
+  // inside the guard: any hostile read fails as not-qualified.
+  let modelQualified = false;
+  try {
+    modelQualified = model !== null && typeof model === 'object' && !Array.isArray(model) &&
+      modelProvider === PROVIDER_ID && modelApi === WIRE_PROTOCOL &&
+      (modelId === MODEL_ID || modelId === SUMMARY_MODEL_ID);
+  } catch {
+    modelQualified = false;
+  }
+  requireCondition(modelQualified, 'NATIVE_MODEL_NOT_QUALIFIED');
+  // Options are caller-supplied like the model: read each wire field once, so
+  // an unstable getter cannot pass the checks below and then put a different
+  // value on the wire, and a revoked Proxy or throwing getter fails as
+  // not-qualified instead of a raw TypeError.
+  let maxTokens: unknown;
+  let temperature: unknown;
+  let toolChoice: unknown;
+  try {
+    requireCondition(options === undefined || (options !== null && typeof options === 'object' && !Array.isArray(options)),
+      'NATIVE_PROVIDER_OVERRIDE_NOT_QUALIFIED');
+    const opts = options as (SimpleStreamOptions & {
+      onProviderStreamEvent?: unknown;
+      metadata?: unknown;
+      thinkingBudgets?: unknown;
+    }) | undefined;
+    requireCondition(opts?.apiKey === undefined && opts?.fetch === undefined && opts?.env === undefined &&
+      opts?.headers === undefined && opts?.onPayload === undefined && opts?.onResponse === undefined &&
+      opts?.onProviderStreamEvent === undefined && opts?.samplingParams === undefined &&
+      opts?.reasoning === undefined && opts?.deferred === undefined && opts?.metadata === undefined &&
+      opts?.thinkingBudgets === undefined, 'NATIVE_PROVIDER_OVERRIDE_NOT_QUALIFIED');
+    maxTokens = opts?.maxTokens;
+    temperature = opts?.temperature;
+    toolChoice = opts?.toolChoice;
+  } catch {
+    throw new Error('NATIVE_PROVIDER_OVERRIDE_NOT_QUALIFIED');
+  }
+  requireCondition(maxTokens === undefined ||
+    (Number.isSafeInteger(maxTokens) && (maxTokens as number) > 0), 'NATIVE_TOKEN_LIMIT_INVALID');
+  requireCondition(temperature === undefined ||
+    (Number.isFinite(temperature) && (temperature as number) >= 0 && (temperature as number) <= 2),
   'NATIVE_TEMPERATURE_INVALID');
-  requireCondition(opts?.toolChoice === undefined || opts.toolChoice === 'auto' || opts.toolChoice === 'none',
+  requireCondition(toolChoice === undefined || toolChoice === 'auto' || toolChoice === 'none',
     'NATIVE_TOOL_CHOICE_INVALID');
   requireCondition(context !== null && typeof context === 'object' && !Array.isArray(context),
     'NATIVE_MESSAGE_ROLE_NOT_QUALIFIED');
@@ -177,7 +214,9 @@ export async function prepareModelRequest(binding: NativeWorkBinding, bindingHas
     throw new Error('NATIVE_TEXT_CONTENT_REQUIRED');
   }
   const messages: unknown[] = system ? [{ role: 'system', content: system }] : [];
-  const declaredCallIds = new Set<string>();
+  // Declared tool calls awaiting a result, by id, with the tool name each
+  // call declared so a result can be checked against it.
+  const declaredCalls = new Map<string, string>();
   for (let i = 0; i < snapshotMessages.length; i++) {
     const role = roles[i];
     const message = snapshotMessages[i];
@@ -196,10 +235,15 @@ export async function prepareModelRequest(binding: NativeWorkBinding, bindingHas
       const toolCallId = readOwnData(message, 'toolCallId', 'NATIVE_TOOL_CALL_ID_INVALID');
       requireCondition(typeof toolCallId === 'string' && TOOL_CALL_ID_PATTERN.test(toolCallId),
         'NATIVE_TOOL_CALL_ID_INVALID');
-      if (!declaredCallIds.has(toolCallId)) continue;
+      if (!declaredCalls.has(toolCallId)) continue;
+      // The result must name the tool the declared call invoked; a result
+      // for a different tool must not be replayed as this call's result.
+      const toolName = readOwnData(message, 'toolName', 'NATIVE_TOOL_NAME_INVALID');
+      requireCondition(typeof toolName === 'string' && toolName === declaredCalls.get(toolCallId),
+        'NATIVE_TOOL_NAME_INVALID');
       // One declared call takes one result; a duplicate result for the same
       // id is an orphan, and the id may be declared again by a later turn.
-      declaredCallIds.delete(toolCallId);
+      declaredCalls.delete(toolCallId);
       let toolText: string;
       try {
         const rawContent = readOwnData(message, 'content', 'NATIVE_TEXT_CONTENT_REQUIRED');
@@ -242,7 +286,7 @@ export async function prepareModelRequest(binding: NativeWorkBinding, bindingHas
           const argsVal = readOwnData(part, 'arguments', 'NATIVE_REASONING_REPLAY_NOT_QUALIFIED');
           requireCondition(typeof idVal === 'string' && typeof nameVal === 'string',
             'NATIVE_REASONING_REPLAY_NOT_QUALIFIED');
-          requireCondition(TOOL_CALL_ID_PATTERN.test(idVal) && !callIds.has(idVal) && !declaredCallIds.has(idVal),
+          requireCondition(TOOL_CALL_ID_PATTERN.test(idVal) && !callIds.has(idVal) && !declaredCalls.has(idVal),
             'NATIVE_TOOL_CALL_ID_INVALID');
           callIds.add(idVal);
           requireCondition(TOOL_NAME_PATTERN.test(nameVal), 'NATIVE_TOOL_NAME_INVALID');
@@ -272,13 +316,19 @@ export async function prepareModelRequest(binding: NativeWorkBinding, bindingHas
       // The chat-completions wire refuses an assistant message that has neither
       // content nor tool calls, so a turn with nothing to replay is left out.
       if (!text && !calls.length) continue;
-      for (const id of callIds) declaredCallIds.add(id);
+      for (const call of calls) declaredCalls.set(call.id, call.function.name);
       messages.push({ role: 'assistant', content: text || null,
         ...(calls.length ? { tool_calls: calls } : {}) });
     } else {
       throw new Error('NATIVE_MESSAGE_ROLE_NOT_QUALIFIED');
     }
   }
+  // Every funded call prompts with a non-system turn (the dispatched command,
+  // a tool result, or the summary/compaction text). A system-only or empty
+  // context has nothing for the model to answer and must not be dispatched
+  // against the binding.
+  requireCondition(messages.some(message =>
+    (message as { role?: unknown }).role !== 'system'), 'NATIVE_MESSAGE_ROLE_NOT_QUALIFIED');
   const tools = rawTools.map(tool => {
     requireCondition(tool !== null && typeof tool === 'object' && !Array.isArray(tool), 'NATIVE_TOOL_PARAMETERS_INVALID');
     requireCondition(typeof tool.name === 'string' && TOOL_NAME_PATTERN.test(tool.name),
@@ -290,17 +340,17 @@ export async function prepareModelRequest(binding: NativeWorkBinding, bindingHas
       name: tool.name, description: tool.description, parameters: tool.parameters,
     } };
   });
-  const wireText = canonicalJson({ model: model.id, messages,
-    max_tokens: Math.min(binding.max_output_tokens, options?.maxTokens ?? binding.max_output_tokens),
-    ...(options?.temperature === undefined ? {} : { temperature: options.temperature }),
-    ...(options?.toolChoice === undefined ? {} : { tool_choice: options.toolChoice }),
+  const wireText = canonicalJson({ model: modelId, messages,
+    max_tokens: Math.min(binding.max_output_tokens, (maxTokens as number | undefined) ?? binding.max_output_tokens),
+    ...(temperature === undefined ? {} : { temperature }),
+    ...(toolChoice === undefined ? {} : { tool_choice: toolChoice }),
     stream: false, ...(tools.length ? { tools } : {}),
     provider: { allow_fallbacks: false },
   });
   const wireBytes = new TextEncoder().encode(wireText).byteLength;
   requireCondition(wireBytes <= MAX_WIRE_BYTES, 'NATIVE_REQUEST_TOO_LARGE');
   const wireHash = await sha256(wireText);
-  const purpose = model.id === SUMMARY_MODEL_ID ? 'compaction' : 'agent';
+  const purpose = modelId === SUMMARY_MODEL_ID ? 'compaction' : 'agent';
   const semanticSite = `${callSite}/${purpose}`;
   return {
     protocol: WIRE_PROTOCOL, binding_ref: binding.binding_ref, binding_hash: bindingHash,
@@ -314,19 +364,28 @@ export async function prepareModelRequest(binding: NativeWorkBinding, bindingHas
 export function assistantFromResponse(rawText: string, model: Model<Api>, httpStatus = 200): AssistantMessage {
   requireCondition(typeof rawText === 'string', 'NATIVE_RESPONSE_INVALID');
   requireCondition(new TextEncoder().encode(rawText).byteLength <= MAX_RESPONSE_BYTES, 'NATIVE_RESPONSE_TOO_LARGE');
+  const modelId = safeModelField(model, 'id');
+  const modelContextWindow = safeModelField(model, 'contextWindow');
+  requireCondition(typeof modelId === 'string' && modelId.length > 0, 'NATIVE_RESPONSE_INVALID');
   const raw = parseWireJson(rawText, 'NATIVE_RESPONSE_INVALID');
-  if (httpStatus === 400 && raw?.error?.code === 'context_length_exceeded') {
+  // OpenAI-compatible bodies name the overflow in a string `error.code`. OpenRouter,
+  // the gateway this wire targets, puts the HTTP status in a numeric `error.code` and
+  // the typed reason in `error.metadata.error_type`. Both are the same overflow.
+  const overflow = raw?.error?.code === 'context_length_exceeded' ||
+    (raw?.error?.code === 400 && raw.error.metadata?.error_type === 'context_length_exceeded');
+  if (httpStatus === 400 && overflow) {
     const responseId = typeof raw.id === 'string' && raw.id.length > 0 ? raw.id : undefined;
-    return { role: 'assistant', content: [], api: WIRE_PROTOCOL, provider: PROVIDER_ID, model: model.id,
+    requireCondition(Number.isSafeInteger(modelContextWindow), 'NATIVE_RESPONSE_INVALID');
+    return { role: 'assistant', content: [], api: WIRE_PROTOCOL, provider: PROVIDER_ID, model: modelId,
       responseId, stopReason: 'error',
-      errorMessage: `NATIVE_CONTEXT_LENGTH_EXCEEDED: maximum context length is ${model.contextWindow} tokens`,
+      errorMessage: `NATIVE_CONTEXT_LENGTH_EXCEEDED: maximum context length is ${modelContextWindow} tokens`,
       usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0,
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } }, timestamp: 0 };
   }
   requireCondition(Number.isInteger(httpStatus) && httpStatus >= 200 && httpStatus < 300, 'NATIVE_PROVIDER_REJECTED');
   requireCondition(raw && typeof raw === 'object' && !Array.isArray(raw) &&
     typeof raw.id === 'string' && raw.id.length > 0 &&
-    raw.model === model.id && Array.isArray(raw.choices) && raw.choices.length === 1,
+    raw.model === modelId && Array.isArray(raw.choices) && raw.choices.length === 1,
     'NATIVE_RESPONSE_INVALID');
   const choice = raw.choices[0];
   requireCondition(choice && typeof choice === 'object' && !Array.isArray(choice), 'NATIVE_RESPONSE_INVALID');
@@ -356,9 +415,15 @@ export function assistantFromResponse(rawText: string, model: Model<Api>, httpSt
   requireCondition(raw.usage && typeof raw.usage === 'object' && !Array.isArray(raw.usage) &&
     ['prompt_tokens', 'completion_tokens'].every(key =>
       Number.isSafeInteger(raw.usage[key]) && raw.usage[key] >= 0) &&
-    Number.isSafeInteger(raw.usage.prompt_tokens + raw.usage.completion_tokens), 'NATIVE_USAGE_REQUIRED');
+    Number.isSafeInteger(raw.usage.prompt_tokens + raw.usage.completion_tokens) &&
+    // The recorded usage is accounting evidence: a total the provider states
+    // must be the sum it claims to total, not a second, disagreeing figure
+    // silently dropped in favour of the computed one.
+    (raw.usage.total_tokens === undefined ||
+      raw.usage.total_tokens === raw.usage.prompt_tokens + raw.usage.completion_tokens),
+  'NATIVE_USAGE_REQUIRED');
   return {
-    role: 'assistant', content, api: WIRE_PROTOCOL, provider: PROVIDER_ID, model: model.id,
+    role: 'assistant', content, api: WIRE_PROTOCOL, provider: PROVIDER_ID, model: modelId,
     responseId: raw.id, stopReason: choice.finish_reason === 'tool_calls' ? 'toolUse' : choice.finish_reason,
     usage: { input: raw.usage.prompt_tokens, output: raw.usage.completion_tokens,
       cacheRead: 0, cacheWrite: 0, totalTokens: raw.usage.prompt_tokens + raw.usage.completion_tokens,
