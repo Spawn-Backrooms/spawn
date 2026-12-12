@@ -243,6 +243,7 @@ function jpeg(bytes: Uint8Array): Measurement {
   let width = 0;
   let height = 0;
   let markers = 0;
+  let restartInterval = 0;
   while (offset < bytes.length) {
     requireValue(++markers <= 4096 && bytes[offset++] === 0xff);
     while (offset < bytes.length && bytes[offset] === 0xff) offset++;
@@ -377,6 +378,7 @@ function jpeg(bytes: Uint8Array): Measurement {
     if (marker === 0xdd) {
       // A DRI segment carries exactly one 2-byte restart interval.
       requireValue(length === 4);
+      restartInterval = view.getUint16(payload);
     }
     offset += length;
     if (marker === 0xda) {
@@ -440,6 +442,7 @@ function jpeg(bytes: Uint8Array): Measurement {
       }
       scans++;
       let entropy = 0;
+      let expectedRestart = 0;
       // Stuffed bytes and restart markers belong to the scan. Every other marker
       // resumes the bounded segment parser, including later progressive scans.
       while (offset < bytes.length) {
@@ -451,7 +454,18 @@ function jpeg(bytes: Uint8Array): Measurement {
         let next = offset + 1;
         while (next < bytes.length && bytes[next] === 0xff) next++;
         requireValue(next < bytes.length);
-        if (bytes[next] === 0 || (bytes[next] >= 0xd0 && bytes[next] <= 0xd7)) {
+        if (bytes[next] === 0) {
+          entropy++;
+          offset = next + 1;
+        } else if (bytes[next] >= 0xd0 && bytes[next] <= 0xd7) {
+          // Restart markers exist only under a DRI restart interval, and
+          // cycle RST0 to RST7 within each scan (ITU-T T.81 Annex B.2.1):
+          // a marker with no interval, or out of sequence, is not a scan
+          // a decoder can resynchronise from the way the interval promises.
+          requireValue(
+            restartInterval > 0 && bytes[next] === 0xd0 + expectedRestart,
+          );
+          expectedRestart = (expectedRestart + 1) % 8;
           entropy++;
           offset = next + 1;
         } else break;
