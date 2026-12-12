@@ -12,7 +12,7 @@ import { fixtureBinding } from './native-fixture.ts';
 // lowered by any caller maxTokens). A recorded response reporting more
 // completion tokens than that cap cannot describe the authorized call, yet
 // its usage was recorded as the accounting evidence for the spend.
-async function replyFor(completionTokens: number) {
+async function replyFor(completionTokens: number, callerMaxTokens?: number) {
   const binding = await fixtureBinding('completion_cap', { max_output_tokens: 512 });
   const identity = await bindingIdentity(binding);
   const responseText = JSON.stringify({
@@ -39,7 +39,8 @@ async function replyFor(completionTokens: number) {
   return nativeExecutionInstrumentation().interceptor!(
     { type: 'model', turnId: 'completion-cap' } as never,
     { instanceId: identity.conversation_id } as never,
-    async () => provider.streamSimple(model, context, {}).result(),
+    async () => provider.streamSimple(model, context,
+      callerMaxTokens === undefined ? {} : { maxTokens: callerMaxTokens }).result(),
   );
 }
 
@@ -53,4 +54,13 @@ test('a recorded response at the binding cap still completes', async () => {
   const reply = await replyFor(512);
   assert.equal(reply.stopReason, 'stop');
   assert.equal(reply.usage.output, 512);
+});
+
+test('a recorded response above a lower caller limit is refused, at that limit it completes', async () => {
+  const over = await replyFor(129, 128);
+  assert.equal(over.stopReason, 'error');
+  assert.equal(over.errorMessage, 'NATIVE_USAGE_REQUIRED');
+  const at = await replyFor(128, 128);
+  assert.equal(at.stopReason, 'stop');
+  assert.equal(at.usage.output, 128);
 });
