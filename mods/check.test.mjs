@@ -60,6 +60,38 @@ for (const author of ["abc-", "a--b"]) {
 }
 
 test("rejects control characters in name and description", () => {
+
+{
+  const dir = mkdtempSync(join(tmpdir(), "spawn-mod-webp-header-"));
+  try {
+    const animated = Buffer.concat([Buffer.from("524946464a00000057454250565038580a000000020000000000000000414e494d060000000000000000", "hex"), Buffer.from("414e4d461e000000000000000000000000000000640000005650384c050000002f0000000000", "hex")]);
+    const reservedFlags = Buffer.from(animated);
+    reservedFlags[67] = 0x04;
+    const trailing = Buffer.concat([animated, Buffer.from("JUNK\x00\x00\x00\x00", "binary")]);
+    trailing.writeUInt32LE(trailing.length - 8, 4);
+    trailing.writeUInt32LE(animated.readUInt32LE(48) + 8, 48);
+    const alpha = Buffer.from("ALPH\x02\x00\x00\x00\xc0\x00", "binary");
+    const badAlpha = Buffer.concat([animated.subarray(0, 68), alpha, animated.subarray(68)]);
+    badAlpha.writeUInt32LE(badAlpha.length - 8, 4);
+    badAlpha.writeUInt32LE(animated.readUInt32LE(48) + alpha.length, 48);
+    const goodAlpha = Buffer.from(badAlpha);
+    goodAlpha[76] = 0x00;
+    const vp8 = Buffer.from("524946461600000057454250565038200a0000003000009d012a01000100", "hex");
+    const hiddenFrame = Buffer.from(vp8);
+    hiddenFrame[20] = 0x20;
+    const oversizedPartition = Buffer.from(vp8);
+    oversizedPartition[21] = 0xff;
+    const cases = [[animated, 0], [goodAlpha, 0], [reservedFlags, 1], [trailing, 1], [badAlpha, 1], [hiddenFrame, 1], [oversizedPartition, 1]];
+    for (const [bytes, status] of cases) {
+      writeFileSync(join(dir, "mod.json"), JSON.stringify({ ...validStyle, preview: "preview.webp" }));
+      writeFileSync(join(dir, "preview.webp"), bytes);
+      const result = spawnSync(process.execPath, [join(here, "check.mjs"), join(dir, "mod.json")], { encoding: "utf8" });
+      assert.equal(result.status, status, result.stdout + result.stderr);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
   for (const [field, value] of [["name", "Neon\u0007Karaoke"], ["description", "Line one\nLine two"], ["name", "Bad\u0000Name"]]) {
     const m = structuredClone(validStyle);
     m[field] = value;
