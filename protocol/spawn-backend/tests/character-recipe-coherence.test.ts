@@ -143,7 +143,38 @@ describe("characterRecipe coherence", () => {
       ).toBe(false);
       expect(
       characterRecipe.safeParse({ ...runwayRecipe, max_frame_images: 2 })
-          .success,
-      ).toBe(false);
-    });
+        .success,
+    ).toBe(false);
+    // The one reference Gen-4.5 takes is a first-frame image: a video
+    // reference mode/type advertises a motion-video input its request
+    // rejects, while the image and prompt-only shapes stay valid.
+    expect(
+      characterRecipe.safeParse({
+        ...runwayRecipe,
+        reference_mode: "image" as const,
+        reference_types: ["image" as const],
+      }).success,
+    ).toBe(true);
+    expect(
+      characterRecipe.safeParse({
+        ...runwayRecipe,
+        max_references: 0,
+        max_frame_images: 0,
+        reference_mode: "prompt" as const,
+      }).success,
+    ).toBe(true);
+    expect(
+      characterRecipe.safeParse({
+        ...runwayRecipe,
+        reference_mode: "video" as const,
+        reference_types: ["video" as const],
+      }).success,
+    ).toBe(false);
+    expect(
+      characterRecipe.safeParse({
+        ...runwayRecipe,
+        reference_types: ["image" as const, "video" as const],
+      }).success,
+    ).toBe(false);
+  });
 });
