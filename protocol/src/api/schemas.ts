@@ -288,7 +288,23 @@ export const task = z.object({
   visibility,
   run,
   title: str.optional(),
-  output: str.nullable().optional(),
+  // Null/absent output means no output yet; a present output that
+  // renders as nothing (empty, whitespace, zero-width, braille blank,
+  // control-only, interlinear annotation or Egyptian format controls)
+  // is not a result, even when a blank run output mirrors it.
+  output: str
+    .refine(
+      (value) =>
+        value
+          .replace(
+            /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+            "",
+          )
+          .trim().length > 0,
+      { message: "task.output must contain visible text when present" },
+    )
+    .nullable()
+    .optional(),
 }).refine(
   (value) =>
     value.run.agent_id === undefined || value.run.agent_id === value.agent_id,
