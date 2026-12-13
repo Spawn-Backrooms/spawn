@@ -12,6 +12,12 @@ const groups = {
   children: ['spawn_find_backrooms', 'spawn_draft_child_commissions', 'spawn_get_child_commissions'],
 };
 const MAX_PAGES = 8, MAX_TOOLS = 256, MAX_BYTES = 8 * 1024 * 1024, MAX_DEPTH = 64;
+// Canonical-form work budget per value: a shared-object DAG referenced twice
+// per level is acyclic yet doubles its expansion each level, so the depth cap
+// alone lets a depth-30 schema expand to billions of nodes. Real contract
+// schemas are a few hundred nodes and a few KiB, so this budget leaves
+// orders of magnitude of headroom while stopping the expansion early.
+const MAX_CANONICAL_WORK = 262_144;
 const IDENTITY_FIELDS = new Set([
   'owner_id', 'project_id', 'bot_id', 'installation_id', 'grant_id',
   'grant_epoch', 'room_access', 'room_policy_revision',
@@ -22,6 +28,24 @@ const object = v => v !== null && typeof v === 'object' && !Array.isArray(v) &&
   (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 const plainArray = v => Array.isArray(v) && Object.getPrototypeOf(v) === Array.prototype;
 const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
+// Identity and set entries name an owner, room, scope or capability, so a
+// value made only of whitespace or blank-rendering characters (zero-width
+// format characters, Braille blank, Hangul fillers) names nothing: the same
+// blank owner_id before and after would otherwise pass the binding check
+// and qualify a capture whose authority was never identified. Strip those
+// characters from a validation copy only, as mods/check.mjs does for
+// display text, so joiners inside a visible identifier keep working.
+// Interlinear annotation anchors (U+FFF9-U+FFFB) and Egyptian hieroglyph
+// format controls (U+13430-U+1343F) render as nothing yet are not
+// Default_Ignorable_Code_Point, so the strip below never removes them: an
+// owner_id made only of them binds a capture whose authority was never
+// identified, and one embedded in visible text binds as a distinct owner
+// that renders identically. Refuse them outright and strip them from the
+// visible-text copy, as backrooms/check.mjs and mods/check.mjs do for
+// catalogue names. U+200C/U+200D joiners stay allowed (see blank test).
+const visibleString = v => string(v) &&
+    !/[\ufff9-\ufffb\u{13430}-\u{1343f}]/u.test(v) &&
+  v.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0;
 const uint = v => Number.isSafeInteger(v) && v >= 0;
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 function requireCondition(ok, reason) { if (!ok) throw new Error(reason); }
@@ -59,6 +83,15 @@ export function parseManifestJson(text) {
   return value;
 }
 
+// qualification.md constructs the capture from exactly these fields and says
+// to strip everything else; identity already refuses extra fields, so the
+// envelope, pages and tools hold the same line instead of silently carrying
+// a pasted token or an uncompared annotations block.
+function requireOnlyKeys(obj, allowed, reason) {
+  const keys = Reflect.ownKeys(obj);
+  requireCondition(keys.every(k => typeof k === 'string' && allowed.includes(k)), reason);
+}
+
 function readOwnData(obj, key, reason) {
   const desc = Object.getOwnPropertyDescriptor(obj, key);
   if (!desc) return undefined;
@@ -79,11 +112,12 @@ function readDenseArray(v, reason) {
   return items;
 }
 
-function readStrings(v, reason) {
+function readStrings(v, reason, limit = Infinity) {
+  requireCondition(plainArray(v) && v.length <= limit, reason);
   const items = readDenseArray(v, reason);
   const seen = new Set();
   for (const item of items) {
-    requireCondition(string(item) && !seen.has(item), reason);
+    requireCondition(visibleString(item) && !seen.has(item), reason);
     seen.add(item);
   }
   return items;
@@ -92,8 +126,10 @@ function readStrings(v, reason) {
 // Preserve the existing schema_value_invalid refusal contract and outer descriptor checks.
 // Schema comparison intentionally distinguishes -0 from 0; do not serialize via JSON.stringify
 // after canonicalization, since that would erase the distinction.
-function canonical(v, depth = 0, seen = new Set()) {
+function canonical(v, depth = 0, seen = new Set(), budget = { remaining: MAX_CANONICAL_WORK }) {
   requireCondition(depth <= MAX_DEPTH, 'depth_exceeded');
+  budget.remaining -= 1 + (typeof v === 'string' ? v.length : 0);
+  requireCondition(budget.remaining >= 0, 'schema_value_invalid');
   if (v === null || typeof v === 'boolean' || typeof v === 'string') return JSON.stringify(v);
   if (typeof v === 'number') {
     requireCondition(Number.isFinite(v), 'schema_value_invalid');
@@ -104,14 +140,16 @@ function canonical(v, depth = 0, seen = new Set()) {
   try {
     if (Array.isArray(v)) {
       const items = readDenseArray(v, 'schema_value_invalid');
-      return '[' + items.map(item => canonical(item, depth + 1, seen)).join(',') + ']';
+      return '[' + items.map(item => canonical(item, depth + 1, seen, budget)).join(',') + ']';
     }
     const keys = Reflect.ownKeys(v);
     requireCondition(keys.every(k => typeof k === 'string'), 'schema_value_invalid');
     return '{' + keys.sort().map(k => {
       const desc = Object.getOwnPropertyDescriptor(v, k);
       requireCondition(desc !== undefined && 'value' in desc && desc.enumerable, 'schema_value_invalid');
-      return JSON.stringify(k) + ':' + canonical(desc.value, depth + 1, seen);
+      budget.remaining -= k.length;
+      requireCondition(budget.remaining >= 0, 'schema_value_invalid');
+      return JSON.stringify(k) + ':' + canonical(desc.value, depth + 1, seen, budget);
     }).join(',') + '}';
   } finally { seen.delete(v); }
 }
@@ -125,7 +163,7 @@ function binding(identity) {
   const fieldValues = {};
   for (const k of fields) {
     const value = readOwnData(identity, k, 'identity_binding_missing');
-    requireCondition(string(value), 'identity_binding_missing');
+    requireCondition(visibleString(value), 'identity_binding_missing');
     fieldValues[k] = value;
   }
   const grantEpoch = readOwnData(identity, 'grant_epoch', 'identity_revision_missing');
@@ -134,18 +172,18 @@ function binding(identity) {
   const roomCreationAllowed = readOwnData(identity, 'room_creation_allowed', 'room_policy_missing');
   const homeRoomId = readOwnData(identity, 'home_room_id', 'room_policy_missing');
   requireCondition(typeof roomCreationAllowed === 'boolean' &&
-    (homeRoomId === null || string(homeRoomId)), 'room_policy_missing');
+    (homeRoomId === null || visibleString(homeRoomId)), 'room_policy_missing');
   const ids = ['scopes', 'room_ids', 'job_ids'];
   const idValues = {};
   for (const k of ids) {
     const value = readOwnData(identity, k, 'identity_sets_invalid');
-    idValues[k] = readStrings(value, 'identity_sets_invalid').sort();
+    idValues[k] = readStrings(value, 'identity_sets_invalid', k === 'scopes' ? 32 : Infinity).sort();
   }
   const clientId = readOwnData(identity, 'client_id', 'client_id_invalid');
-  requireCondition(clientId === undefined || string(clientId), 'client_id_invalid');
+  requireCondition(clientId === undefined || visibleString(clientId), 'client_id_invalid');
   const hostCapabilities = readOwnData(identity, 'host_capabilities', 'host_capabilities_invalid');
   return {
-    host_capabilities: hostCapabilities === undefined ? [] : readStrings(hostCapabilities, 'host_capabilities_invalid').sort(),
+    host_capabilities: hostCapabilities === undefined ? [] : readStrings(hostCapabilities, 'host_capabilities_invalid', 32).sort(),
     ...fieldValues,
     // Identity counters are numeric, not schema literals; preserve their prior zero equivalence.
     grant_epoch: grantEpoch === 0 ? 0 : grantEpoch,
@@ -164,22 +202,24 @@ function collect(pages) {
   for (let i = 0; i < densePages.length; i++) {
     const page = densePages[i];
     requireCondition(object(page), 'page_chain_invalid');
+    requireOnlyKeys(page, ['cursor', 'tools', 'nextCursor'], 'page_extra_fields');
     const pageCursor = readOwnData(page, 'cursor', 'page_chain_invalid');
     const rawPageTools = readOwnData(page, 'tools', 'page_chain_invalid');
     requireCondition(pageCursor === cursor && plainArray(rawPageTools), 'page_chain_invalid');
     const pageTools = readDenseArray(rawPageTools, 'tool_invalid');
     for (const tool of pageTools) {
       requireCondition(object(tool), 'tool_invalid');
+      requireOnlyKeys(tool, ['name', 'inputSchema'], 'tool_extra_fields');
       const name = readOwnData(tool, 'name', 'tool_invalid');
       const inputSchema = readOwnData(tool, 'inputSchema', 'tool_invalid');
-      requireCondition(string(name) && object(inputSchema), 'tool_invalid');
+      requireCondition(visibleString(name) && object(inputSchema), 'tool_invalid');
       requireCondition(!tools.has(name), 'duplicate_tool');
       tools.set(name, canonical(inputSchema));
       requireCondition(tools.size <= MAX_TOOLS, 'tool_bound');
     }
     const nextCursor = readOwnData(page, 'nextCursor', 'cursor_invalid');
     cursor = nextCursor ?? null;
-    if (cursor !== null) requireCondition(string(cursor), 'cursor_invalid');
+    if (cursor !== null) requireCondition(visibleString(cursor), 'cursor_invalid');
     if (i === densePages.length - 1) requireCondition(cursor === null, 'incomplete_catalog');
     else {
       requireCondition(cursor !== null && !cursors.has(cursor), 'cursor_invalid');
@@ -192,9 +232,14 @@ function collect(pages) {
 export function checkCatalog(capture, contract) {
   // Inputs are self-reported observations, not trusted evidence of authorization.
   requireCondition(object(capture) && readOwnData(capture, 'schema_version', 'capture_version') === 'spawn.host-catalog-observation.v1', 'capture_version');
+  requireOnlyKeys(capture, ['schema_version', 'before', 'after', 'pages'], 'capture_extra_fields');
   requireCondition(object(contract) && readOwnData(contract, 'schema_version', 'contract_version') === 'spawn.mcp-contract.v1', 'contract_version');
   const rawContractTools = readOwnData(contract, 'tools', 'contract_version');
   requireCondition(plainArray(rawContractTools), 'contract_version');
+  // The capture side caps tools at MAX_TOOLS; a contract past that bound can
+  // never match a capture and only makes the comparison scan/canonicalize
+  // unbounded schemas. The published contract lists far fewer.
+  requireCondition(rawContractTools.length <= MAX_TOOLS, 'contract_invalid');
   const contractTools = readDenseArray(rawContractTools, 'contract_invalid');
   const before = binding(readOwnData(capture, 'before', 'identity_missing'));
   const after = binding(readOwnData(capture, 'after', 'identity_missing'));
@@ -205,11 +250,11 @@ export function checkCatalog(capture, contract) {
     const name = readOwnData(tool, 'name', 'contract_invalid');
     const rawRequiredScopes = readOwnData(tool, 'required_scopes', 'contract_invalid');
     const inputSchema = readOwnData(tool, 'inputSchema', 'contract_invalid');
-    requireCondition(string(name) && object(inputSchema), 'contract_invalid');
-    const requiredScopes = readStrings(rawRequiredScopes, 'contract_invalid');
+    requireCondition(visibleString(name) && object(inputSchema), 'contract_invalid');
+    const requiredScopes = readStrings(rawRequiredScopes, 'contract_invalid', 32);
     requireCondition(!expected.has(name), 'contract_duplicate_tool');
     const capability = readOwnData(tool, 'required_host_capability', 'contract_invalid');
-    requireCondition(capability === undefined || string(capability), 'contract_invalid');
+    requireCondition(capability === undefined || visibleString(capability), 'contract_invalid');
     expected.set(name, { name, required_scopes: requiredScopes, capability, inputSchema: canonical(inputSchema) });
   }
   // The public contract is a snapshot, not a complete live feature inventory.
@@ -258,6 +303,15 @@ export function checkCatalog(capture, contract) {
 }
 
 export async function readRegularFileBounded(filePath, maxBytes) {
+  return (await readRegularFileBoundedWithIdentity(filePath, maxBytes)).bytes;
+}
+
+/** Bounded no-follow read that also returns the file's device+inode
+ * identity, taken from the open handle the bytes were read through.
+ * Statting the path separately would let the identity describe a
+ * different file than the bytes if the path changed between the two
+ * operations, so callers deduplicating on identity must use this. */
+export async function readRegularFileBoundedWithIdentity(filePath, maxBytes) {
   const info = await lstat(filePath);
   requireCondition(info.isFile(), 'file_not_regular');
   requireCondition(info.size <= maxBytes, 'capture_too_large');
@@ -275,7 +329,7 @@ export async function readRegularFileBounded(filePath, maxBytes) {
       offset += bytesRead;
     }
     requireCondition(offset <= maxBytes, 'capture_too_large');
-    return buf.subarray(0, offset);
+    return { bytes: buf.subarray(0, offset), identity: fdInfo.dev + ':' + fdInfo.ino };
   } finally {
     await handle.close();
   }

@@ -51,6 +51,18 @@ export class BullObservationQueue {
   private one<T>(query: string, ...args: unknown[]): T | undefined {
     return Array.from(this.sql.exec<T>(query, ...args))[0];
   }
+  private gate(): Gate {
+    const gate = this.one<Gate>("SELECT next_at,sequence FROM bull_obs_gate WHERE id=1");
+    if (
+      !gate ||
+      !Number.isSafeInteger(gate.next_at) ||
+      gate.next_at < 0 ||
+      !Number.isSafeInteger(gate.sequence) ||
+      gate.sequence < 0
+    )
+      throw new Error("Corrupt Bull observation gate");
+    return gate;
+  }
   private globalPriority() {
     return this.one<Priority>("SELECT order_id,room_id FROM bull_obs_global_priority WHERE id=1");
   }
@@ -205,7 +217,7 @@ export class BullObservationQueue {
   claim(now: number): BullObservationLease | null {
     time(now);
     return this.tx(() => {
-      const gate = this.one<Gate>("SELECT next_at,sequence FROM bull_obs_gate WHERE id=1")!;
+      const gate = this.gate();
       if (gate.next_at > now || this.one("SELECT order_id FROM bull_obs_queue WHERE expires_at>? LIMIT 1", now)) return null;
       // A worker may die without finishing, or return after its lease expired.
       // Recover its wake before selecting another attempt so it cannot repeatedly
@@ -255,7 +267,7 @@ export class BullObservationQueue {
   nextWakeAt(now: number): number | null {
     time(now);
     return this.tx(() => {
-      const gate = this.one<Gate>("SELECT next_at,sequence FROM bull_obs_gate WHERE id=1")!;
+      const gate = this.gate();
       const pending = this.one<{ ready_at: number | null; lease_until: number | null }>(
         "SELECT min(max(due_at,expires_at)) ready_at,max(expires_at) lease_until FROM bull_obs_queue"
       )!;

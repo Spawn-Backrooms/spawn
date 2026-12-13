@@ -261,12 +261,21 @@ function features(registration: HistoricalRegistration, dataset: ResearchDataset
   requireFact(projected >= -10000n && projected <= 10000n, "HISTORICAL_RESIDUAL_UNAVAILABLE");
   const flows = current.resolution.records.filter(record => record.payload.kind === "flow" && record.payload.asset_id === registration.assets[0].asset_id);
   requireFact(flows.length === 1 && flows[0].payload.kind === "flow", "HISTORICAL_FLOW_UNAVAILABLE");
-  requireFact([flows[0], ...current.resolution.records.filter(record => record.payload.kind === "mark")].every(record =>
+  // The trailing baseline is a feature input too: a mark selected at a trailing cut must not predate the split.
+  requireFact([flows[0], ...[current, ...past].flatMap(pair => pair.resolution.records.filter(record => record.payload.kind === "mark"))].every(record =>
     record.clocks.event_at_ms >= split.start_ms && record.clocks.available_at_ms! >= split.start_ms), "HISTORICAL_FEATURE_OUTSIDE_PARTITION");
   let semanticValue = { sentiment_bps: 0, independent_sources: 0, cluster_ids: [] as string[], input_hash: hash([]) }, donor: number | null = null;
   const currentSemantic = current.resolution.records.filter(record => record.payload.kind === "semantic" && record.payload.asset_id === registration.assets[0].asset_id);
-  const grouping = new Set(currentSemantic.map(record => record.payload.kind === "semantic" ? record.payload.cluster_id : ""));
-  if (cell.arm === "sentiment-flow") semanticValue = semantic(current.resolution.records, registration.assets[0].asset_id);
+  // Cluster grouping stays partition-local for every arm: pre-split semantic records contribute no cluster id.
+  const grouping = new Set(currentSemantic.filter(record =>
+    record.clocks.event_at_ms >= split.start_ms && record.clocks.available_at_ms! >= split.start_ms)
+    .map(record => record.payload.kind === "semantic" ? record.payload.cluster_id : ""));
+  if (cell.arm === "sentiment-flow") {
+    // Semantic evidence drives this arm's sentiment, so a selected pre-split record refuses like a pre-split mark.
+    requireFact(currentSemantic.every(record =>
+      record.clocks.event_at_ms >= split.start_ms && record.clocks.available_at_ms! >= split.start_ms), "HISTORICAL_FEATURE_OUTSIDE_PARTITION");
+    semanticValue = semantic(current.resolution.records, registration.assets[0].asset_id);
+  }
   if (cell.arm === "earlier-semantic-donor") {
     const donors = [...new Set(records.filter(record => record.payload.kind === "semantic" &&
       record.clocks.event_at_ms >= split.start_ms && record.clocks.available_at_ms !== null &&
@@ -280,6 +289,9 @@ function features(registration: HistoricalRegistration, dataset: ResearchDataset
     donor = donors[0];
     const resolved = resolve(donor);
     requireFact(resolved.status === "resolved", resolved.reason ?? "HISTORICAL_DONOR_UNAVAILABLE");
+    // The donor cut is in-split, but its resolved evidence set can still select a pre-split semantic record.
+    requireFact(resolved.records.filter(record => record.payload.kind === "semantic" && record.payload.asset_id === registration.assets[0].asset_id).every(record =>
+      record.clocks.event_at_ms >= split.start_ms && record.clocks.available_at_ms! >= split.start_ms), "HISTORICAL_FEATURE_OUTSIDE_PARTITION");
     semanticValue = semantic(resolved.records, registration.assets[0].asset_id);
   }
   const inputHash = hash({ current: current.input_hash, past: past.map(pair => pair.input_hash),
@@ -480,7 +492,9 @@ export function advanceCell(registration: HistoricalRegistration, dataset: Resea
       dayOpening = openingValue;
       dayOpeningHash = openingInputHash(registration, at, cell.balances, before.input_hash, openingValue);
     }
-    const currentClusters = new Set(before.resolution.records.filter(record => record.payload.kind === "semantic")
+    // Attempt clusters stay partition-local: pre-split semantic records never contribute a cluster id.
+    const currentClusters = new Set(before.resolution.records.filter(record => record.payload.kind === "semantic" &&
+      record.clocks.event_at_ms >= split.start_ms && record.clocks.available_at_ms! >= split.start_ms)
       .map(record => record.payload.kind === "semantic" ? record.payload.cluster_id : ""));
     requireFact(currentClusters.size <= LIMITS.samples, "HISTORICAL_SEMANTIC_CLUSTER_LIMIT");
     clusters = [...currentClusters].sort();
@@ -805,8 +819,16 @@ export function summarize(registration: HistoricalRegistration, cells: readonly 
   const fit = assertFit(registration, fitInput)!, inference = historicalInferenceSchema.parse(inferenceInput);
   assert(["complete", "unavailable"].includes(inference.state) && inference.registration_hash === hash(registration) &&
     inference.cells_hash === cellSetHash(cells) && inference.results.length === HISTORICAL_FAMILY.length, "HISTORICAL_INFERENCE_NOT_TERMINAL", 409);
-  const summaries = precomputedSummaries ? precomputedSummaries.map(value => historicalCellSummarySchema.parse(value)) :
-    cells.map(cell => summarizeCell(registration, cell, fit).summary);
+  const summaries = cells.map(cell => summarizeCell(registration, cell, fit).summary);
+  if (precomputedSummaries) {
+    // A supplied summary is serialized state, not evidence: its coverage and
+    // outcome counts feed family_complete/mechanical_success below, so it
+    // must match the summary recomputed from the cell attempts exactly.
+    const supplied = precomputedSummaries.map(value => historicalCellSummarySchema.parse(value));
+    assert(supplied.length === summaries.length && supplied.every(value =>
+      summaries.some(summary => summary.id === value.id && hash(summary) === hash(value))),
+      "HISTORICAL_SUMMARY_MISMATCH", 500);
+  }
   assert(summaries.length === cells.length && new Set(summaries.map(value => value.id)).size === cells.length &&
     cells.every(cell => summaries.some(value => value.id === cell.id && value.attempts_hash === hash(cell.attempts) &&
       value.partition_input_hash === cell.partition_input_hash && value.state === cell.state)), "HISTORICAL_SUMMARY_MISMATCH", 500);

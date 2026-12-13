@@ -6,6 +6,25 @@ import {
 import { inspectComfyGraph } from "../../src/core/comfy-graph-inspection";
 
 describe("inspectComfyGraph boundary guards", () => {
+  it("emits compatibility-spelled classes as distinct registry keys that validate", () => {
+    // The inspector groups by the exact class_type key, so KSampler and
+    // its fullwidth spelling are two classes; the report validator must
+    // accept the inspector's own output instead of folding them as one
+    // display label.
+    const report = inspectComfyGraph(
+      JSON.stringify({
+        a: { class_type: "KSampler", inputs: {} },
+        b: { class_type: "\uFF2BSampler", inputs: {} },
+        save: { class_type: "SaveImage", inputs: {} },
+      }),
+    );
+    expect(report.classes.map((entry) => entry.class_type)).toEqual(
+      expect.arrayContaining(["KSampler", "\uFF2BSampler", "SaveImage"]),
+    );
+    expect(report.classes).toHaveLength(3);
+    expect(comfyGraphInspection.parse(report)).toEqual(report);
+  });
+
   it("reports INVALID_JSON instead of GRAPH_BYTES_LIMIT for non-string inputs", () => {
     for (const bad of [null, undefined, 42, {}, []]) {
       const report = inspectComfyGraph(bad as unknown as string);
@@ -176,5 +195,41 @@ describe("inspectComfyGraph boundary guards", () => {
       stringReport.issues.some((item) => item.code === "STRING_LIMIT"),
     ).toBe(true);
     expect(stringReport.structurally_valid).toBe(false);
+  });
+
+  it("rejects blank-rendering-only node ids, class types, display ids, input names and link sources", () => {
+    // trim() removes none of these, so a graph whose identifiers render
+    // blank passed as structurally valid with a blank class in the report.
+    for (const blank of ["\u200B", "\u2060\uFEFF", "\u2800", "\u115F\u1160", "\u3164", "\u0085"]) {
+      const cases: Array<[unknown, string]> = [
+        [{ [blank]: { class_type: "SaveImage", inputs: {} } }, "INVALID_NODE"],
+        [{ a: { class_type: blank, inputs: {} } }, "INVALID_NODE"],
+        [
+          { a: { class_type: "SaveImage", inputs: {}, override_display_id: blank } },
+          "INVALID_NODE_METADATA",
+        ],
+        [
+          { a: { class_type: "SaveImage", inputs: { [blank]: 1 } } },
+          "INVALID_INPUT_NAME",
+        ],
+        [
+          { a: { class_type: "SaveImage", inputs: { images: [blank, 0] } } },
+          "INVALID_LINK",
+        ],
+      ];
+      for (const [graph, code] of cases) {
+        const report = inspectComfyGraph(JSON.stringify(graph));
+        expect(comfyGraphInspection.parse(report)).toEqual(report);
+        expect(report.structurally_valid).toBe(false);
+        expect(report.issues.some((item) => item.code === code)).toBe(true);
+      }
+    }
+    // Joiners inside visible text stay valid script shaping.
+    const visible = inspectComfyGraph(
+      JSON.stringify({
+        a: { class_type: "SaveImage", inputs: { text: "گزارش پژوهش\u200Cگران" } },
+      }),
+    );
+    expect(visible.structurally_valid).toBe(true);
   });
 });

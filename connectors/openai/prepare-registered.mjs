@@ -4,6 +4,12 @@ import { dirname, join, parse, resolve, relative, isAbsolute, sep } from "node:p
 import { fileURLToPath } from "node:url";
 
 const template = resolve(dirname(fileURLToPath(import.meta.url)), "spawn");
+// Only the platform separator splits a path into segments. On POSIX a
+// backslash is an ordinary filename character, so splitting on it would
+// invent `..` segments the OS never sees: `<template>/sub\..\..\evil` is a
+// single directory inside the template, not a path escaping it, and must
+// not canonicalize to somewhere outside.
+const SEGMENT_SEPARATOR = sep === "\\" ? /[\\/]+/ : /\/+/;
 export function registeredAppMapping(appId) {
   // OpenAI displays the registered app's technical ID with a `plugin_` prefix
   // (the browser URL shows `plugin_asdk_app_...`); the canonical ID stored in
@@ -33,7 +39,7 @@ async function canonicalPath(inputPath) {
   const parsedRoot = parse(raw).root;
   const queue = raw
     .slice(parsedRoot.length)
-    .split(/[\\/]+/)
+    .split(SEGMENT_SEPARATOR)
     .filter((segment) => segment.length > 0 && segment !== ".");
   let current = parsedRoot;
   let hops = 0;
@@ -62,7 +68,7 @@ async function canonicalPath(inputPath) {
       const targetRoot = parse(linkTarget).root;
       const targetSegments = linkTarget
         .slice(targetRoot.length)
-        .split(/[\\/]+/)
+        .split(SEGMENT_SEPARATOR)
         .filter((part) => part.length > 0 && part !== ".");
       if (targetRoot) {
         current = targetRoot;
@@ -80,7 +86,16 @@ export function isOutsideTemplate(
   outputDir,
   pathOps = { relative, isAbsolute, sep },
 ) {
-  const relation = pathOps.relative(templateDir, outputDir);
+  // APFS and NTFS are case-insensitive, and APFS is also
+  // normalization-insensitive, while canonicalPath retains the typed casing
+  // of existing components. A case- or normalization-variant spelling of
+  // the template directory is therefore the same directory there, and a
+  // lexical relative() would read an output inside it as outside, letting
+  // the template be copied into itself. Fold both sides before comparing;
+  // on a case-sensitive filesystem this only refuses an output that differs
+  // from a template ancestor by casing or normalization alone.
+  const fold = (path) => path.normalize("NFC").toLowerCase();
+  const relation = pathOps.relative(fold(templateDir), fold(outputDir));
   return Boolean(
     relation &&
       (relation === ".." ||
@@ -121,10 +136,19 @@ export async function prepareRegistered(appId, outputDirectory) {
   };
 }
 
-function isCliEntry() {
-  if (!process.argv[1]) return false;
+function isCliEntry(entryArg = process.argv[1]) {
+  // Only a true main short-circuits: a preloaded module keeps main === false when Node then
+  // runs it as the entry point, so false must fall through to the realpath comparison.
+  // An inline (-e) caller naming this file must not trigger the CLI body.
+  if (typeof import.meta.main === "boolean" && import.meta.main) return true;
+  if (!entryArg || process.execArgv.some((arg) => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
+  // A --entry-url entry arrives as a file: URL, not a filesystem path.
+  let entryPath = entryArg;
+  if (entryPath.startsWith("file:")) {
+    try { entryPath = fileURLToPath(entryPath); } catch { return false; }
+  }
   const self = fileURLToPath(import.meta.url);
-  const entry = resolve(process.argv[1]);
+  const entry = resolve(entryPath);
   try {
     return realpathSync(self) === realpathSync(entry);
   } catch {

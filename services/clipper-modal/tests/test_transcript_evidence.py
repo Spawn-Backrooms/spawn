@@ -20,6 +20,14 @@ class TranscriptEvidenceTest(unittest.TestCase):
                 normalized({"language": language, "segments": []})
         self.assertEqual(normalized({"language": "en", "segments": []})["language"], "en")
 
+    def test_segment_text_rejects_control_and_bidi_characters(self):
+        for text in ("hello\u202eevil", "hello\x00world", "hello\x7f", "hello\u2066world"):
+            with self.subTest(text=text), self.assertRaisesRegex(PolicyError, "TRANSCRIPT_TEXT_INVALID"):
+                normalized({"segments": [{"start": 0, "end": 1, "text": text}]})
+        # Tab/newline are ordinary transcript whitespace and stay allowed.
+        value = normalized({"segments": [{"start": 0, "end": 1, "text": "line\nbreak\ttab"}]})
+        self.assertEqual(value["segments"][0]["text"], "line\nbreak\ttab")
+
     def test_retains_beginning_middle_and_end_without_a_prefix_limit(self):
         segments = [{"start": i, "end": i + .75, "text": f"Sentence {i}."} for i in range(1800)]
         raw = {"language": "en", "segments": segments}
@@ -31,6 +39,12 @@ class TranscriptEvidenceTest(unittest.TestCase):
         self.assertEqual(evidence["evidence"]["input_segments"], 1800)
         self.assertEqual(evidence["evidence"]["retained_segments"], 1800)
         self.assertEqual(evidence["evidence"]["scope"], "returned_transcript")
+
+    def test_blank_segments_do_not_consume_the_retained_segment_cap(self):
+        segments = [{"start": i, "end": i + .5, "text": "  "} for i in range(512)]
+        segments.append({"start": 600, "end": 601, "text": "Real speech."})
+        value = _transcript({"language": "en", "segments": segments}, 1_800_000)
+        self.assertEqual([s["text"] for s in value["segments"]], ["Real speech."])
 
     def test_preserves_complete_long_text_and_multibyte_accounting(self):
         text = "This complete thought must survive. " * 40 + "終了。"
@@ -46,6 +60,50 @@ class TranscriptEvidenceTest(unittest.TestCase):
         self.assertEqual(value["evidence"]["source_duration_ms"], 1_800_000)
         self.assertEqual(value["evidence"]["empty_segments"], 1)
         self.assertEqual(normalized({"segments": []})["segments"], [])
+
+    def test_bidi_only_segment_is_rejected_not_counted_empty(self):
+        # Prohibited bidi controls keep their TRANSCRIPT_TEXT_INVALID
+        # rejection even though they are also blank-rendering-only.
+        for text in ("\u202e", "\u2066\u200b"):
+            with self.subTest(text=text):
+                with self.assertRaises(PolicyError) as caught:
+                    normalized({"segments": [{"start": 0, "end": 1, "text": text}]})
+                self.assertEqual(caught.exception.code, "TRANSCRIPT_TEXT_INVALID")
+
+    def test_runner_visibility_uses_retained_500_characters(self):
+        # Visible text past the 500-character cut cannot rescue a caption
+        # whose retained text is entirely Braille blanks.
+        value = _transcript({"segments": [
+            {"start": 0, "end": 1, "text": "\u2800" * 500 + "Scene"},
+        ]}, 2000)
+        self.assertEqual(value["segments"], [])
+
+    def test_blank_rendering_only_segments_and_words_are_empty(self):
+        # strip() removes none of these, so a segment of only zero-width /
+        # filler characters was retained as a caption that displays blank,
+        # and evidence counted it as retained speech instead of empty.
+        for text in ("\u200b", "\u2800", "\ufeff", "\u200d", "\u2060", " \u3164 ", "\u115f\u1160"):
+            with self.subTest(text=text):
+                value = normalized({"segments": [
+                    {"start": 0, "end": 1, "text": text},
+                    {"start": 1, "end": 2, "text": "Done."},
+                ]})
+                self.assertEqual([s["text"] for s in value["segments"]], ["Done."])
+                self.assertEqual(value["evidence"]["empty_segments"], 1)
+                self.assertEqual(_transcript({"segments": [
+                    {"start": 0, "end": 1, "text": text},
+                ]}, 2000)["segments"], [])
+        # A blank-only word drops the word timings, not the sentence, on
+        # both the evidence path and the legacy word normalizer.
+        raw = {"segments": [{"start": 0, "end": 2, "text": "Hello world", "words": [
+            {"start": .1, "end": .4, "word": "\u200b"},
+        ]}]}
+        self.assertNotIn("words", normalized(raw)["segments"][0])
+        self.assertEqual(_transcript_words(raw["segments"][0]["words"], 0, 2000), [])
+        # Zero-width characters inside visible text stay allowed (word-break
+        # hints and joiners in real scripts).
+        value = normalized({"segments": [{"start": 0, "end": 1, "text": "hello\u200bworld"}]})
+        self.assertEqual(value["segments"][0]["text"], "hello\u200bworld")
 
     def test_keeps_overlapping_speech_in_source_order(self):
         value = normalized({"segments": [
@@ -71,6 +129,26 @@ class TranscriptEvidenceTest(unittest.TestCase):
         self.assertNotIn("words", normalized(changed)["segments"][0])
         changed["segments"][0]["words"][1]["start"] = 10 ** 500
         self.assertNotIn("words", normalized(changed)["segments"][0])
+
+    def test_word_timing_at_exact_half_millisecond_matches_segment_rounding(self):
+        # 0.0625s is exactly 62.5ms in binary. Segment boundaries round
+        # half-up to 63ms (transcript._milliseconds); word boundaries must
+        # use the same rule, or the word starts before its segment and
+        # every word timing is dropped.
+        raw = {"segments": [{"start": .0625, "end": 1, "text": "Hello", "words": [
+            {"start": .0625, "end": .5, "word": "Hello"},
+        ]}]}
+        value = normalized(raw)
+        self.assertEqual(value["segments"][0]["start_ms"], 63)
+        self.assertEqual(value["segments"][0]["words"], [
+            {"start_ms": 63, "end_ms": 500, "text": "Hello"},
+        ])
+        self.assertEqual(value["evidence"]["word_timed_segments"], 1)
+        legacy = _transcript(raw, 2000)
+        self.assertEqual(legacy["segments"][0]["start_ms"], 63)
+        self.assertEqual(legacy["segments"][0]["words"], [
+            {"start_ms": 63, "end_ms": 500, "text": "Hello"},
+        ])
 
     def test_invalid_or_excessive_evidence_refuses_instead_of_slicing(self):
         for segment in (

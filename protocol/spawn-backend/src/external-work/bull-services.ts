@@ -83,12 +83,15 @@ export const enrollmentChange = z.discriminatedUnion("enabled", [
     })
     .strict(),
 ]);
-type Enrollment = {
-  generation: number;
-  digest: string | null;
-  owner: string;
-  project: string;
-};
+const enrollmentRow = z
+  .object({
+    generation: z.number().int().positive().safe(),
+    digest: evidenceHash.nullable(),
+    owner: idSchema,
+    project: idSchema,
+  })
+  .strict();
+type Enrollment = z.infer<typeof enrollmentRow>;
 type Hire = Selection & {
   requirements: BullHireRequirements;
   hire_id: string;
@@ -126,12 +129,16 @@ export class BullServiceRegistry {
   }
 
   private enrollment(room: string, service: string) {
-    return rows<Enrollment>(
+    const row = rows<unknown>(
       this.sql,
       "SELECT generation,digest,owner,project FROM bull_service_enrollments WHERE room=? AND service=?",
       room,
       service,
     )[0];
+    if (!row) return undefined;
+    const parsed = enrollmentRow.safeParse(row);
+    assert(parsed.success, "BULL_ENROLLMENT_CORRUPT", 500);
+    return parsed.data;
   }
   private current(room: string, service: string) {
     const source = this.source(room, service);
@@ -249,18 +256,23 @@ export class BullServiceRegistry {
     };
   }
   list(room: string, after = "") {
-    const found = rows<{ service: string }>(
-      this.sql,
-      "SELECT service FROM bull_service_enrollments WHERE room=? AND service>? AND digest IS NOT NULL ORDER BY service LIMIT 11",
-      room,
-      after,
-    );
-    const offers = found.slice(0, 10).flatMap(({ service }) => {
-      const offer = this.resolve(room, service);
-      if (!offer || !offer.available_slots) return [];
-      const { p } = offer;
-      return [
-        {
+    const offers = [];
+    let cursor = after;
+    while (offers.length < 10) {
+      const found = rows<{ service: string }>(
+        this.sql,
+        "SELECT service FROM bull_service_enrollments WHERE room=? AND service>? AND digest IS NOT NULL ORDER BY service LIMIT 11",
+        room,
+        cursor,
+      );
+      if (!found.length) break;
+      const exhausted = found.length < 11;
+      for (const { service } of found) {
+        cursor = service;
+        const offer = this.resolve(room, service);
+        if (!offer || !offer.available_slots) continue;
+        const { p } = offer;
+        offers.push({
           card: p.card,
           service_revision: offer.service_revision,
           price_micro_usdc: p.price_micro_usdc,
@@ -270,10 +282,19 @@ export class BullServiceRegistry {
           reviewer_id: p.reviewer_id,
           qualification_evidence_hash: p.qualification_evidence_hash,
           available_slots: offer.available_slots,
-        },
-      ];
-    });
-    return { offers, next_cursor: found.length > 10 ? found[9].service : null };
+        });
+        if (offers.length === 10)
+          return {
+            offers,
+            next_cursor:
+              exhausted && service === found[found.length - 1].service
+                ? null
+                : service,
+          };
+      }
+      if (exhausted) break;
+    }
+    return { offers, next_cursor: null };
   }
   private available(selection: Selection) {
     const offer = this.resolve(selection.room_id, selection.service_id);

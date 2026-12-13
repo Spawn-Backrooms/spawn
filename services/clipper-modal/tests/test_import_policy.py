@@ -81,6 +81,15 @@ class ImportPolicyTest(unittest.TestCase):
             "https://intranet/a.mp4",
             "https://foo.localhost/a.mp4",
             "https://-bad.example.com/a.mp4",
+            # Special-use TLDs can never name a public import host:
+            # .example/.invalid/.test are reserved (RFC 2606/6761),
+            # .onion is Tor-only (RFC 7686) and .alt is for alternative
+            # name systems (RFC 9476). example.com stays a public name.
+            "https://foo.example/a.mp4",
+            "https://foo.invalid/a.mp4",
+            "https://foo.test/a.mp4",
+            "https://foo.onion/a.mp4",
+            "https://foo.alt/a.mp4",
         ]
         for url in private:
             self.assertEqual(self.code(classify_import_url, url), "IMPORT_URL_PRIVATE", url)
@@ -102,10 +111,38 @@ class ImportPolicyTest(unittest.TestCase):
             ["100.64.0.1"],
             ["0.0.0.0"],
             ["224.0.0.1"],
+            # Documentation 3fff::/20 (RFC 9637): ipaddress reports these
+            # as global and neither private nor reserved, like fec0::/10
+            # above, so only an explicit check refuses them.
+            ["3fff::1"],
+            ["93.184.216.34", "3fff:0fff::1"],
+            # Deprecated 6to4 relay anycast 192.88.99.0/24 (RFC 7526):
+            # ipaddress reports these as global and neither private nor
+            # reserved, like 3fff::/20 above, so only an explicit check
+            # refuses them, including the IPv4-mapped spelling.
+            ["192.88.99.1"],
+            ["93.184.216.34", "192.88.99.255"],
+            ["::ffff:192.88.99.1"],
+            # ISATAP interface identifier (0000:5efe:a.b.c.d, RFC 5214)
+            # embeds an IPv4 address under any unicast prefix: ipaddress
+            # reports the whole address as global, so only judging the
+            # embedded address refuses loopback/metadata/private embeds.
+            ["2001:4860::5efe:7f00:1"],
+            ["2001:4860::200:5efe:7f00:1"],
+            ["93.184.216.34", "2001:4860::5efe:a9fe:a9fe"],
+            ["2001:4860::5efe:c0a8:101"],
             ["not-an-ip"],
         ):
             self.assertEqual(self.code(assert_public_addresses, addresses), "IMPORT_URL_PRIVATE", addresses)
         self.assertEqual(self.code(assert_public_addresses, []), "IMPORT_FETCH_FAILED")
+        # Just outside the /20 the prefix is not documentation space.
+        assert_public_addresses(["3fff:1000::1"])
+        # Just outside the /24 the addresses are ordinary public space.
+        assert_public_addresses(["192.88.98.1", "192.88.100.1"])
+        # An ISATAP identifier embedding a public IPv4 address stays
+        # accepted, like the IPv4-mapped form of a public address.
+        assert_public_addresses(["2001:4860::5efe:808:808"])
+        assert_public_addresses(["2001:4860::200:5efe:808:808"])
 
     def test_import_request_is_exact_and_bounded(self):
         self.assertEqual(parse_import_request(_import())["job_id"], "srcimport_abc")
@@ -287,6 +324,21 @@ class ImporterHelpersTest(unittest.TestCase):
             _duration_ms({"format": {"duration": "0.0004"}})
         self.assertEqual(caught.exception.code, "IMPORT_FORMAT_UNSUPPORTED")
 
+    def test_probe_duration_never_rounds_down_past_the_cap(self):
+        from spawn_clipper.importer import _duration_ms
+
+        # _fit and run_import compare _duration_ms against max_duration_ms.
+        # Rounding to nearest reported a 60.0004s output as 60000ms, so it
+        # passed a 60s cap the exact platform check would have refused.
+        self.assertEqual(_duration_ms({"format": {"duration": "60.0004"}}), 60_001)
+        self.assertEqual(_duration_ms({"format": {"duration": "60.0000"}}), 60_000)
+        self.assertEqual(_duration_ms({"format": {"duration": "59.9996"}}), 60_000)
+        # Exactly on the cap stays on the cap: the ceiling is taken from
+        # the decimal ffprobe reported, not the binary float, whose
+        # 2.007000 * 1000 lands a hair above 2007 and would ceil to 2008,
+        # refusing a file a 2007ms cap allows.
+        self.assertEqual(_duration_ms({"format": {"duration": "2.007000"}}), 2_007)
+
     def test_huge_probe_and_platform_durations_are_policy_errors(self):
         from spawn_clipper.importer import _duration_ms, check_platform_info
 
@@ -357,6 +409,32 @@ class ImporterHelpersTest(unittest.TestCase):
                 importer._fetch_direct("https://cdn.example.com/talk.mp4", Path(tmpdir) / "out.mp4")
             self.assertEqual(caught.exception.code, "IMPORT_URL_INVALID")
             redirect_response.close.assert_called_once()
+
+    def test_fetch_direct_refuses_redirect_to_platform_host(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        import httpx
+
+        from spawn_clipper import importer
+
+        redirect_response = mock.MagicMock(
+            status_code=302, headers={"location": "https://www.youtube.com/watch?v=x"}
+        )
+        ok_response = mock.MagicMock(status_code=200, headers={})
+        ok_response.iter_bytes.return_value = [b"<html>watch page</html>"]
+        with (
+            tempfile.TemporaryDirectory() as tmpdir,
+            mock.patch.object(importer, "resolve_public", return_value=["93.184.216.34"]),
+            mock.patch.object(
+                httpx.Client, "send", side_effect=[redirect_response, ok_response]
+            ) as send,
+        ):
+            with self.assertRaises(PolicyError) as caught:
+                importer._fetch_direct("https://cdn.example.com/talk.mp4", Path(tmpdir) / "out.mp4")
+            self.assertEqual(caught.exception.code, "IMPORT_URL_UNSUPPORTED")
+            send.assert_called_once()
 
     def test_fetch_direct_ignores_non_ascii_content_length_digits(self):
         import tempfile

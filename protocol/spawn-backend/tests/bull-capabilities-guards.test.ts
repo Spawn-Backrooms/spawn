@@ -69,9 +69,11 @@ function makeFixture(overrides: Record<string, unknown> = {}) {
   const read: typeof fetch = async (input) => {
     const url = new URL(String(input));
     const path = url.pathname + url.search;
-    return path in responses
-      ? Response.json(responses[path])
-      : new Response(null, { status: 404 });
+    if (!(path in responses)) return new Response(null, { status: 404 });
+    const body = responses[path];
+    return typeof body === "string"
+      ? new Response(body, { headers: { "content-type": "application/json" } })
+      : Response.json(body);
   };
   return { registry, catalog, read };
 }
@@ -274,3 +276,57 @@ function makeTwoChainRegistry(
     },
   };
 }
+
+
+describe("bull registry duplicate JSON keys", () => {
+  it("refuses a registry response carrying two supportedChains values", async () => {
+    const { registry } = makeFixture();
+    // JSON.parse keeps only the last duplicate, so the empty first
+    // supportedChains would be silently discarded and the registry
+    // qualified as the second value; a reader that keeps the first sees
+    // a different registry. The sibling Bull hiring-evidence reader
+    // already refuses duplicate keys via parseCommissioningJson.
+    const raw =
+      '{"supportedChains":[],' + JSON.stringify(registry).slice(1);
+    const fixture = makeFixture({ "/api/v1": raw });
+    await expect(readBullCapabilities(fixture.read)).rejects.toMatchObject({
+      code: "BULL_CAPABILITIES_UNAVAILABLE",
+      status: 502,
+    });
+  });
+});
+
+describe("bull x402 kind bounds", () => {
+  const kind = (x402Version: number, assetDecimals: number) => ({
+    kinds: [
+      {
+        x402Version,
+        scheme: "bull-agreement",
+        network: "eip155:8453",
+        extra: {
+          assetSymbol: "USDC",
+          asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          assetDecimals,
+          maxWindowSeconds: 604800,
+        },
+      },
+    ],
+  });
+
+  it.each([
+    [0, 6],
+    [-3, 6],
+    [2, 256],
+  ])("rejects version %s with %s decimals", async (version, decimals) => {
+    const fixture = makeFixture({ "/api/x402/supported": kind(version, decimals) });
+    await expect(readBullCapabilities(fixture.read)).rejects.toMatchObject({
+      code: "BULL_CAPABILITIES_UNAVAILABLE",
+      status: 502,
+    });
+  });
+
+  it("accepts a valid kind", async () => {
+    const fixture = makeFixture({ "/api/x402/supported": kind(2, 6) });
+    await expect(readBullCapabilities(fixture.read)).resolves.toBeDefined();
+  });
+});

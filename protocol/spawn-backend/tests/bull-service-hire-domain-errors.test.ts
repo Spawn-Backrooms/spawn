@@ -116,4 +116,37 @@ describe("BullServiceRegistry DomainError normalization", () => {
     expect((caught as DomainError).code).toBe("BULL_HIRE_ORIGIN_DENIED");
     expect((caught as DomainError).status).toBe(403);
   });
+
+  it("rejects a corrupt enrolment row in ownerView with DomainError 500 BULL_ENROLLMENT_CORRUPT", () => {
+    const sql = new TestSql();
+    const tx = <T>(fn: () => T) => sql.transaction(fn);
+    const registry = new BullServiceRegistry(
+      sql,
+      tx,
+      () => validSource(),
+      () => ({
+        deliverable_digest: "sha256:" + "0".repeat(64),
+        criteria_digest: "sha256:" + "1".repeat(64),
+      }),
+      () => now,
+    );
+    sql.exec(
+      "INSERT INTO bull_service_enrollments VALUES(?,?,?,?,?,?)",
+      "engineering",
+      "service.review",
+      "corrupt",
+      null,
+      "seller-owner",
+      "seller-project",
+    );
+    let caught: unknown;
+    try {
+      registry.ownerView(sellerOwner, "engineering", "service.review");
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught).toBeInstanceOf(DomainError);
+    expect((caught as DomainError).code).toBe("BULL_ENROLLMENT_CORRUPT");
+    expect((caught as DomainError).status).toBe(500);
+  });
 });

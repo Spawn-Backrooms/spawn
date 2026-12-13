@@ -19,6 +19,7 @@ import json
 import math
 import os
 import re
+import unicodedata
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -95,8 +96,21 @@ def _unique_object(pairs: list[tuple[str, object]]) -> dict:
 
 def assert_core_checkout(root: str | os.PathLike[str]) -> None:
     path = Path(root)
-    if (path / "cloud").exists() or (path / "requirements-billing.txt").exists():
-        raise PolicyError("OPENSHORTS_CLOUD_PRESENT")
+    # A missing or non-directory root has neither marker, so it used to pass
+    # and the caller then imported `main` from whatever else was on sys.path.
+    # Dangling symlinks named cloud/requirements-billing.txt also report
+    # exists() == False, so probe with lexists semantics via is_symlink().
+    if not path.is_dir():
+        raise PolicyError("OPENSHORTS_CORE_MISSING")
+    for marker in ("cloud", "requirements-billing.txt"):
+        candidate = path / marker
+        if candidate.exists() or candidate.is_symlink():
+            raise PolicyError("OPENSHORTS_CLOUD_PRESENT")
+    # An empty (or wrong) directory is not a checkout: both callers import
+    # the pinned core module `main` from this root, so require it before
+    # either path proceeds instead of resolving some other `main`.
+    if not (path / "main.py").is_file():
+        raise PolicyError("OPENSHORTS_CORE_MISSING")
 
 
 def canonical_message(timestamp: str, method: str, path: str, body: bytes) -> bytes:
@@ -219,7 +233,13 @@ for _host in ("tiktok.com", "www.tiktok.com", "m.tiktok.com"):
     _IMPORT_PLATFORMS[_host] = ("tiktok", ("tiktok",))
 _IMPORT_PLATFORMS["vm.tiktok.com"] = ("tiktok", ("vm.tiktok", "tiktok"))
 _IMPORT_PLATFORMS["vt.tiktok.com"] = ("tiktok", ("vm.tiktok", "tiktok"))
-_BLOCKED_SUFFIXES = (".localhost", ".local", ".internal", ".lan", ".home", ".corp", ".intranet", ".arpa")
+# .example/.invalid/.test (RFC 2606/6761), .onion (RFC 7686) and .alt
+# (RFC 9476) are special-use names that can never name a public host, the
+# same refusal connectors/check-connector.mjs applies to https hosts.
+_BLOCKED_SUFFIXES = (
+    ".localhost", ".local", ".internal", ".lan", ".home", ".corp",
+    ".intranet", ".arpa", ".example", ".invalid", ".test", ".onion", ".alt",
+)
 _HOST_LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
 
 
@@ -259,6 +279,29 @@ def assert_public_addresses(addresses: list[str]) -> None:
         mapped = getattr(address, "ipv4_mapped", None)
         if mapped is not None:
             address = mapped
+        # An ISATAP interface identifier (0000:5efe:a.b.c.d or 0200:5efe:a.b.c.d (u=1), RFC 5214)
+        # embeds an IPv4 address in the low 32 bits under any unicast
+        # prefix, so ipaddress reports e.g. 2001:4860::5efe:7f00:1 as
+        # global even though it names 127.0.0.1 through an ISATAP router.
+        # Judge the embedded address with the same public ranges as a
+        # plain IPv4 answer; an embedded public address stays accepted.
+        # (The prefix forms -- mapped above, NAT64, translated,
+        # compatible, 6to4, Teredo -- are already private or reserved
+        # to ipaddress, so they need no unwrapping here.)
+        if isinstance(address, ipaddress.IPv6Address) and (
+            int(address) >> 32
+        ) & 0xFDFF_FFFF == 0x0000_5EFE:
+            embedded = ipaddress.IPv4Address(int(address) & 0xFFFF_FFFF)
+            if (
+                not embedded.is_global
+                or embedded.is_multicast
+                or embedded.is_reserved
+                or embedded.is_loopback
+                or embedded.is_link_local
+                or embedded.is_private
+                or embedded.is_unspecified
+            ):
+                raise PolicyError("IMPORT_URL_PRIVATE")
         if (
             not address.is_global
             or address.is_multicast
@@ -269,6 +312,22 @@ def assert_public_addresses(addresses: list[str]) -> None:
             # link-local to ipaddress (it even reports is_global), yet it
             # names a local site, never a public import host.
             or getattr(address, "is_site_local", False)
+            # Documentation 3fff::/20 (RFC 9637) likewise reports
+            # is_global and neither private nor reserved in ipaddress.
+            or (
+                isinstance(address, ipaddress.IPv6Address)
+                and int(address) >> 108 == 0x3FFF0
+            )
+            # Deprecated 6to4 relay anycast 192.88.99.0/24 (RFC 7526)
+            # likewise reports is_global and neither private nor reserved
+            # in ipaddress, yet the prefix must not be reassigned and
+            # never names a public import host. The mapped form reaches
+            # here already unwrapped above, so ::ffff:192.88.99.1 is
+            # refused by the same check.
+            or (
+                isinstance(address, ipaddress.IPv4Address)
+                and int(address) >> 8 == 0xC05863
+            )
             or address.is_private
             or address.is_unspecified
         ):
@@ -302,13 +361,62 @@ def classify_import_url(url: str) -> tuple[str, str, tuple[str, ...]]:
     return "direct", "direct", ()
 
 
+_UNRESERVED = frozenset(
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+)
+_PERCENT_ESCAPE = re.compile(r"%([0-9A-Fa-f]{2})")
+
+
+def _object_url_key(url: str) -> tuple[str, str, int | None, str]:
+    """The object a signed URL names, ignoring how it was signed.
+
+    A presigned GET and a presigned PUT for one object never share a
+    string: the signature covers the method, so the query differs even
+    when both name the same object. Whole-URL comparison therefore let a
+    PUT land on the source object (or on another clip) whenever it was
+    signed separately, which is how signed URLs always arrive. Host case,
+    a trailing root dot, the default port, percent-encoded unreserved
+    characters and dot segments are likewise spellings of one object, so
+    the key folds them; the query and fragment, which carry the
+    authorization rather than the object identity, are dropped.
+    """
+    parsed = _parse_url(url, "REQUEST_INVALID")
+    host = (parsed.hostname or "").lower().removesuffix(".")
+    try:
+        port = parsed.port
+    except ValueError:
+        port = None
+    if port == 443:
+        port = None
+
+    def unescape(match: re.Match) -> str:
+        char = chr(int(match.group(1), 16))
+        return char if char in _UNRESERVED else "%" + match.group(1).upper()
+
+    segments: list[str] = []
+    for segment in _PERCENT_ESCAPE.sub(unescape, parsed.path or "/").split("/"):
+        if segment == ".":
+            continue
+        if segment == "..":
+            if segments:
+                segments.pop()
+            continue
+        segments.append(segment)
+    path = "/".join(segments)
+    if parsed.path.endswith(("/.", "/..")) and not path.endswith("/"):
+        path += "/"
+    if not path.startswith("/"):
+        path = "/" + path
+    return (parsed.scheme.lower(), host, port, path)
+
+
 def parse_import_request(raw: bytes) -> dict:
     """An import names one public link and one signed upload URL. Nothing is published."""
     if len(raw) > MAX_REQUEST_BYTES:
         raise PolicyError("REQUEST_TOO_LARGE")
     try:
         payload = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
-    except (UnicodeError, json.JSONDecodeError, RecursionError) as error:
+    except (UnicodeError, ValueError, RecursionError) as error:
         raise PolicyError("REQUEST_INVALID") from error
     if not isinstance(payload, dict) or set(payload) != {
         "job_id",
@@ -326,6 +434,10 @@ def parse_import_request(raw: bytes) -> dict:
         raise PolicyError("REQUEST_INVALID")
     assert_direct_source_url(put)
     classify_import_url(payload.get("source_url"))
+    # A PUT back onto the direct source URL overwrites the object being
+    # imported; duplicate write targets are refused within a job below.
+    if _object_url_key(put) == _object_url_key(payload.get("source_url")):
+        raise PolicyError("REQUEST_INVALID")
     size = payload.get("max_bytes")
     duration = payload.get("max_duration_ms")
     if (
@@ -345,7 +457,7 @@ def parse_job_request(raw: bytes) -> dict:
         raise PolicyError("REQUEST_TOO_LARGE")
     try:
         payload = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
-    except (UnicodeError, json.JSONDecodeError, RecursionError) as error:
+    except (UnicodeError, ValueError, RecursionError) as error:
         raise PolicyError("REQUEST_INVALID") from error
     if not isinstance(payload, dict):
         raise PolicyError("REQUEST_INVALID")
@@ -393,7 +505,12 @@ def parse_job_request(raw: bytes) -> dict:
         raise PolicyError("ANALYSIS_PROTOCOL_UNSUPPORTED")
     if payload.get("analysis_protocol") and render:
         raise PolicyError("ANALYSIS_RENDER_UNSUPPORTED")
-    if len(set(urls)) != len(urls):
+    # Every signed URL in the job names a different object: a suggestion or
+    # clip PUT reusing the source GET URL (or each other's) overwrites the
+    # object another role is still reading or writing.
+    role_urls = [_object_url_key(url) for url in
+                 (payload["source_get_url"], payload["suggestion_put_url"], *urls)]
+    if len(set(role_urls)) != len(role_urls):
         raise PolicyError("REQUEST_INVALID")
     return payload
 
@@ -463,10 +580,19 @@ def windows_from_transcript(
     start = None
     last_end = None
     texts: list[str] = []
+    # Transcript segments can overlap (a segment may start before the
+    # previous one ends), so a segment can straddle a flush boundary:
+    # its start lies inside the clip just suggested while its speech
+    # runs past it. Track how far suggested clips already cover so the
+    # next window starts there instead of re-suggesting covered speech
+    # in an overlapping clip.
+    covered_until = 0
     def append_usable(window_start: int, speech_end: int) -> None:
+        nonlocal covered_until
         clip = _window(window_start, speech_end, texts, duration_ms)
         if clip["out_ms"] - clip["in_ms"] >= 1000:
             clips.append(clip)
+            covered_until = clip["out_ms"]
 
     for segment in _split_long_segments(segments, duration_ms):
         # A transcript can carry a null/string entry among valid segments.
@@ -483,14 +609,18 @@ def windows_from_transcript(
         text = str(segment.get("text") or "").strip()
         if seg_end <= seg_start or seg_start < 0 or seg_end > duration_ms or not text:
             continue
+        if seg_end <= covered_until:
+            # The segment's speech lies entirely inside a clip already
+            # suggested; suggesting it again would only duplicate it.
+            continue
         if start is None:
-            start = seg_start
+            start = max(seg_start, covered_until)
         if seg_end - start > 45_000 and last_end is not None:
             # End at the last speech, not at the next segment's start:
             # the gap between bursts is silence, not a moment worth clipping.
             append_usable(start, last_end)
             texts = []
-            start = seg_start
+            start = max(seg_start, covered_until)
             last_end = None
             if len(clips) >= max_clips:
                 break
@@ -508,9 +638,29 @@ def windows_from_transcript(
     return clips[:max_clips]
 
 
+def truncate_caption_text(text: str, limit: int = MAX_CAPTION_TEXT) -> str:
+    """Truncate caption text to ``limit`` UTF-16 code units.
+
+    Render admission (validate_captions and the edit manifest) caps caption
+    text at MAX_CAPTION_TEXT UTF-16 units, matching the shared schema's
+    string length. Slicing by code points instead let astral characters
+    (two units each) overflow that cap, and suggestion captions built from
+    a full transcript segment were not capped at all, so a suggestion could
+    carry caption text its own render request would reject. Stop before
+    the character that would cross the limit, so a surrogate pair is
+    never split.
+    """
+    units = 0
+    for index, char in enumerate(text):
+        units += 2 if ord(char) > 0xFFFF else 1
+        if units > limit:
+            return text[:index]
+    return text
+
+
 def _window(start: int, end: int, texts: list[str], duration_ms: int) -> dict:
     end = min(end, duration_ms, start + MAX_CLIP_MS)
-    caption = " ".join(texts).strip()[:240]
+    caption = truncate_caption_text(" ".join(texts).strip())
     return {
         "in_ms": start,
         "out_ms": end,
@@ -568,9 +718,26 @@ def moment_picker(env: dict[str, str] | None = None) -> tuple[str, bool]:
         return "gemini", True
     base = current.get("LLM_BASE_URL", "")
     if base:
+        # urlparse silently strips raw tab/CR/LF and accepts a raw space
+        # in the host, but a raw space is never valid unencoded in a URL
+        # and the HTTP client rejects the original value, so it cannot be
+        # the picker.
+        if any(char in base for char in " \t\r\n"):
+            return "transcript_windows_no_llm", False
         try:
-            host = (urlparse(base).hostname or "").lower()
+            parsed = urlparse(base)
+            host = (parsed.hostname or "").lower()
+            # Reading .port validates it: urlparse accepts an out-of-range
+            # or non-numeric port until the attribute is touched.
+            parsed.port
         except ValueError:
+            return "transcript_windows_no_llm", False
+        # The moment picker talks to an OpenAI-compatible server, which
+        # needs an http(s) base URL with a host. A scheme-less, non-http
+        # or host-less value cannot be that picker, so fall back like an
+        # unparseable base instead of recording local_llm (and an
+        # audio_left_infra verdict) for it.
+        if parsed.scheme not in ("http", "https") or not host:
             return "transcript_windows_no_llm", False
         # Loopback has more spellings than 127.0.0.1 and ::1: the whole
         # 127.0.0.0/8 range, IPv4-mapped IPv6, unspecified addresses,
@@ -588,7 +755,7 @@ def parse_render_request(raw: bytes) -> dict:
         raise PolicyError("REQUEST_TOO_LARGE")
     try:
         payload = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
-    except (UnicodeError, json.JSONDecodeError, RecursionError) as error:
+    except (UnicodeError, ValueError, RecursionError) as error:
         raise PolicyError("REQUEST_INVALID") from error
     if not isinstance(payload, dict):
         raise PolicyError("REQUEST_INVALID")
@@ -615,7 +782,8 @@ def parse_render_request(raw: bytes) -> dict:
     clips = payload.get("clips")
     if not isinstance(clips, list) or not 1 <= len(clips) <= MAX_CLIPS:
         raise PolicyError("REQUEST_INVALID")
-    put_urls = set()
+    # A clip PUT reusing the source GET URL overwrites the source object.
+    put_urls = {_object_url_key(source)}
     for clip in clips:
         if not isinstance(clip, dict):
             raise PolicyError("REQUEST_INVALID")
@@ -623,9 +791,9 @@ def parse_render_request(raw: bytes) -> dict:
         if not isinstance(put, str):
             raise PolicyError("REQUEST_INVALID")
         assert_direct_source_url(put)
-        if put in put_urls:
+        if _object_url_key(put) in put_urls:
             raise PolicyError("REQUEST_INVALID")
-        put_urls.add(put)
+        put_urls.add(_object_url_key(put))
         start = clip.get("in_ms")
         end = clip.get("out_ms")
         if (
@@ -687,6 +855,28 @@ def _utf8_text(text: str) -> bool:
     return True
 
 
+def has_visible_text(text: str) -> bool:
+    """True when some character renders as more than blank space.
+
+    strip() removes none of the zero-width format characters (category Cf:
+    U+200B, U+2060, U+FEFF, joiners, tag characters, ...), the variation
+    selectors, or the blank fillers outside Cf (U+2800 Braille blank,
+    U+115F/U+1160/U+3164/U+FFA0 Hangul fillers, U+17B4/U+17B5, U+034F,
+    U+180B-U+180D/U+180F), so text made only of those passes a non-empty
+    check yet displays as nothing. They stay allowed inside visible text
+    (word-break hints, joiners in real scripts); only a value with no
+    visible character at all is refused.
+    """
+    return any(
+        not char.isspace()
+        and unicodedata.category(char) != "Cf"
+        and char not in "\u034f\u115f\u1160\u17b4\u17b5\u180b\u180c\u180d\u180f\u2800\u3164\uffa0"
+        and not 0xFE00 <= ord(char) <= 0xFE0F
+        and not 0xE0100 <= ord(char) <= 0xE01EF
+        for char in text
+    )
+
+
 def _caption_text_invalid(text: str) -> bool:
     # Caption text is burned into the render; a bidi override can make the
     # displayed caption read differently from the reviewed request. The ASS
@@ -708,7 +898,7 @@ def validate_captions(captions: object, duration_ms: int) -> None:
         # The ASS generator truncates sentence text to 240 UTF-16 units
         # (as do the Creator schema and the edit manifest), so admitting
         # longer text silently dropped its tail instead of rejecting it.
-        if not isinstance(text, str) or not _utf8_text(text) or _caption_text_invalid(text) or not text.strip() or len(text.encode("utf-16-le")) // 2 > MAX_CAPTION_TEXT:
+        if not isinstance(text, str) or not _utf8_text(text) or _caption_text_invalid(text) or not has_visible_text(text) or len(text.encode("utf-16-le")) // 2 > MAX_CAPTION_TEXT:
             raise PolicyError("REQUEST_INVALID")
         start = caption["from_ms"]
         end = caption["to_ms"]
@@ -777,7 +967,7 @@ def validate_caption_words(words: object, duration_ms: int) -> None:
             or not isinstance(text, str)
             or not _utf8_text(text)
             or _caption_text_invalid(text)
-            or not text.strip()
+            or not has_visible_text(text)
             or caption_word_text_units(text) > MAX_CAPTION_WORD_TEXT
         ):
             raise PolicyError("REQUEST_INVALID")

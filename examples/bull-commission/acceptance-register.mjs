@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkRegistry, templates, projectBlocks, chainPins, recipes, bridgePins } from './registry-conformance.mjs';
+import { parseManifestJson } from '../../connectors/check-catalog.mjs';
 
 // Evidence register only. Never mount as admission, wallet policy, or an
 // execution permission. This is a closed observed profile; upstream changes
@@ -111,6 +113,10 @@ function contextsFromAtlas(o,atlas){
  check(atlas?.version===1&&Array.isArray(atlas.rooms)&&Array.isArray(atlas.native_targets),'atlas schema');
  const ids=atlas.rooms.map(r=>r.id),targets=atlas.native_targets.map(r=>r.id);
  check(ids.length===o.atlas.rooms&&targets.length===o.atlas.native_targets&&new Set([...ids,...targets]).size===ids.length+targets.length,'atlas room/target identities');
+ // Two native targets naming one native room claim the same installed room
+ // twice; the coverage schema requires room ids unique, so refuse it here too.
+ const nativeRoomIds=atlas.native_targets.map(t=>t.room_id);
+ check(nativeRoomIds.every(id=>typeof id==='string'&&id.length>0)&&new Set(nativeRoomIds).size===nativeRoomIds.length,'native target room identities');
  const validId=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v);
  check([...ids,...targets].every(validId),'room id');
  const known=new Set([...ids,...targets]),contexts=[];
@@ -126,8 +132,13 @@ function contextsFromAtlas(o,atlas){
    contexts.push({key:'stage:'+room.id+':'+stage.id,kind:'stage',room:room.id,
     definition_hash:room.definition_hash,stage:stage.id,contributor:stage.contributor,evidence_kind:stage.evidence});
   }
+  const exchangeTargets=new Set();
   for(const [i,exchange] of room.exchanges.entries()){
-   check(known.has(exchange.target)&&typeof exchange.request==='string'&&exchange.request.length>0,'peer target '+room.id);
+   // One peer named twice is one direction, not two: the coverage schema
+   // requires exchange targets unique per room, and counting the repeat
+   // would inflate this room's peer-direction contexts.
+   check(known.has(exchange.target)&&!exchangeTargets.has(exchange.target)&&typeof exchange.request==='string'&&exchange.request.length>0,'peer direction '+room.id);
+   exchangeTargets.add(exchange.target);
    directions++;contexts.push({key:'direction:'+room.id+':'+i+':'+exchange.target,kind:'peer_direction',room:room.id,
     definition_hash:room.definition_hash,target:exchange.target,target_kind:targets.includes(exchange.target)?'native_target':'blueprint',direction_index:i});
   }
@@ -244,7 +255,11 @@ export function buildAcceptanceRegister(observation,atlasBytes){
  const raw=Buffer.from(atlasBytes);
  const gitBlob=createHash('sha1').update('blob '+raw.length+'\0').update(raw).digest('hex');
  check(gitBlob===observation.atlas.blob,'atlas exact Git blob changed; refresh observation');
- const atlas=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw));
+ // Reject duplicate object keys at any depth, like the sibling Bull
+ // readers: JSON.parse keeps only the last duplicate, so an atlas naming
+ // rooms twice would build contexts from the second array while a reader
+ // that keeps the first sees a different atlas than the one pinned here.
+ const atlas=parseManifestJson(new TextDecoder('utf-8',{fatal:true}).decode(raw));
  const contexts=contextsFromAtlas(observation,atlas);
  const capabilities=[];
  const templateByKey=new Map(catalog.template_rows.map(r=>[r.chain+':'+r.operation,r]));
@@ -304,6 +319,19 @@ export function* enumerateAcceptanceRows(register,filters={}){
   check(known.has(k)&&typeof v==='string'&&v.length>0,'filter '+k);
   if(k==='network'||k==='destination')check(networks.includes(v),'filter '+k);
  }
+ // A mistyped kind/capability/role/room/asset_path otherwise enumerates zero
+ // rows and the CLI exits 0 printing nothing, which reads as "no such rows in
+ // the register" instead of "no such filter value". Network and destination
+ // already fail closed above; hold the other filters to the register itself.
+ const knownValues={
+  kind:new Set(register.capabilities.map(c=>c.kind)),
+  capability:new Set(register.capabilities.map(c=>c.capability)),
+  role:new Set(register.capabilities.flatMap(c=>c.roles)),
+  room:new Set(register.contexts.map(c=>c.room)),
+  asset_path:new Set(register.capabilities.map(c=>c.asset_path).filter(Boolean)),
+ };
+ for(const [k,values] of Object.entries(knownValues))
+  if(filters[k]!==undefined)check(values.has(filters[k]),'filter '+k);
  for(const c of register.capabilities){
   if(['network','capability','kind','destination','asset_path'].some(k=>filters[k]!==undefined&&filters[k]!==c[k]))continue;
   for(const context of register.contexts){
@@ -322,16 +350,35 @@ export function* enumerateAcceptanceRows(register,filters={}){
  }
 }
 export function loadAcceptanceRegister(){
- const o=JSON.parse(readFileSync(new URL('./acceptance-observation.v1.json',import.meta.url),'utf8'));
+ const o=parseManifestJson(readFileSync(new URL('./acceptance-observation.v1.json',import.meta.url),'utf8'));
  const raw=readFileSync(new URL('../../backrooms/catalogue/bull-atlas.v1.json',import.meta.url));
  return buildAcceptanceRegister(o,raw);
 }
-if(process.argv[1]&&realpathSync(process.argv[1])===fileURLToPath(import.meta.url)){
+function isCliEntry(entryArg){
+ if(import.meta.main===true)return true;
+ if(!entryArg||process.execArgv.some(arg=>/^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg)))return false;
+ // Node drops empty URL delimiters when resolving module identity.
+ const moduleUrl=new URL(import.meta.url);
+ let entryPath=entryArg,entrySuffix='';
+ if(entryArg.startsWith('file:')){
+  try{
+   const url=new URL(entryArg);
+   entrySuffix=url.search+url.hash;
+   entryPath=fileURLToPath(url);
+  }catch{return false;}
+ }
+ if(moduleUrl.search+moduleUrl.hash!==entrySuffix)return false;
+ const self=fileURLToPath(moduleUrl),entry=resolve(entryPath);
+ try{return realpathSync(self)===realpathSync(entry);}catch{return self===entry;}
+}
+if(isCliEntry(process.argv[1])){
  const register=loadAcceptanceRegister();
  const args=process.argv.slice(2);
  if(args.length===0)console.log(JSON.stringify({schema:register.schema,scope:register.scope,summary:register.summary,atlas:register.atlas,authorized_to_spend:false},null,2));
  else if(args[0]==='--rows'){
-  const filters=Object.fromEntries(args.slice(1).map(arg=>{const i=arg.indexOf('=');check(i>0,'filter syntax');return [arg.slice(0,i),arg.slice(i+1)];}));
+  const filterArgs=args.slice(1).map(arg=>{const i=arg.indexOf('=');check(i>0,'filter syntax');return [arg.slice(0,i),arg.slice(i+1)];});
+check(new Set(filterArgs.map(([k])=>k)).size===filterArgs.length,'duplicate filter');
+const filters=Object.fromEntries(filterArgs);
   for(const r of enumerateAcceptanceRows(register,filters))console.log(JSON.stringify(r));
  }else throw new Error('Usage: node acceptance-register.mjs [--rows network=base room=BACKLABEL-84 capability=arbiter_escrow]');
 }

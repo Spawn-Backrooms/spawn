@@ -73,6 +73,21 @@ describe("work decision", () => {
     const stop = { ...assessment, unmet_requirements: ["Needs web browsing"], requires_additional_authority: true };
     expect(coordinatorWorkDecisionOutput(JSON.stringify({ assessment: stop, plan: null }), contract()).plan).toBeNull();
   });
+  it("rejects a plan beside a foreign-capability assessment", () => {
+    const assessment = { required_capabilities: ["art.image_generate"], unmet_requirements: [], requires_additional_authority: false, rationale: "Needs an image." };
+    expect(() =>
+      coordinatorWorkDecisionOutput(JSON.stringify({ assessment, plan }), contract()),
+    ).toThrow(/COORDINATOR_WORK_DECISION_INVALID/);
+    const mixed = { ...assessment, required_capabilities: ["research.cited_findings", "video.render"] };
+    expect(() =>
+      coordinatorWorkDecisionOutput(JSON.stringify({ assessment: mixed, plan }), contract()),
+    ).toThrow(/COORDINATOR_WORK_DECISION_INVALID/);
+  // The same foreign-capability assessment with plan null still parses
+  // (honest stop), and a repeated local capability beside a plan parses.
+    expect(coordinatorWorkDecisionOutput(JSON.stringify({ assessment, plan: null }), contract()).plan).toBeNull();
+    const repeated = { ...assessment, required_capabilities: ["research.cited_findings", "research.cited_findings"] };
+    expect(coordinatorWorkDecisionOutput(JSON.stringify({ assessment: repeated, plan }), contract()).plan).toEqual(plan);
+  });
   it("accepts a repeated capability, because the strict response schema never asks for unique items", () => {
     // response_format is {type:"array", maxItems:4, items:{enum}} with no
     // uniqueItems, and the prompt says nothing about uniqueness. A repeated
@@ -198,6 +213,16 @@ describe("plan structural references", () => {
   it("rejects duplicate depends_on entries", () => {
     const dupDeps = { ...validThreeStep, steps: validThreeStep.steps.map((step) => step.step_id === "write" ? { ...step, depends_on: ["find", "find"] } : step) };
     expect(() => coordinatorPlanOutput(JSON.stringify(dupDeps), threeStep())).toThrow();
+  });
+  it("rejects a synthesis that does not directly depend on every research step", () => {
+    const subset = { ...validThreeStep, steps: validThreeStep.steps.map((step) => step.step_id === "write" ? { ...step, depends_on: ["find2"] } : step) };
+    expect(() => coordinatorPlanOutput(JSON.stringify(subset), threeStep())).toThrow(/INVALID_MODEL_OUTPUT/);
+    const detached = { ...validThreeStep, steps: validThreeStep.steps.map((step) => step.step_id === "write" ? { ...step, depends_on: [] } : step) };
+    expect(() => coordinatorPlanOutput(JSON.stringify(detached), threeStep())).toThrow(/INVALID_MODEL_OUTPUT/);
+    const twice = { ...validThreeStep, steps: [validThreeStep.steps[0], validThreeStep.steps[2], { step_id: "write2", brief: "Synthesize again.", specialist_key: "s", depends_on: ["find"] }] };
+    expect(() => coordinatorPlanOutput(JSON.stringify(twice), threeStep())).toThrow(/INVALID_MODEL_OUTPUT/);
+    const noResearch = { summary: "Synthesize without research.", specialists: [validThreeStep.specialists[1]], steps: [{ step_id: "write", brief: "Synthesize.", specialist_key: "s", depends_on: [] }] };
+    expect(() => coordinatorPlanOutput(JSON.stringify(noResearch), threeStep())).toThrow(/INVALID_MODEL_OUTPUT/);
   });
   it("rejects the same malformed plan through the work-decision path", () => {
     const contract = coordinatorWorkDecisionContract("research", "700", "100");

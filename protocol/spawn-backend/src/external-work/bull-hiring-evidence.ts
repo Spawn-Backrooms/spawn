@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { assert, DomainError } from "../common";
+import { parseCommissioningJson } from "../commissioning/raw-json";
 import { workerOutboundInit } from "../worker-fetch";
 import { BullProviderRateLimited } from "./bull-provider-rate";
 import {
@@ -113,7 +114,7 @@ export async function readBullHireObservation(
       throw new Error("Failed provider lookup");
     }
     const bytes = await boundedBytes(new Response(response.body), 128 * 1024);
-    raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    raw = parseCommissioningJson(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   } catch (error) {
     if (error instanceof BullProviderRateLimited)
       throw new DomainError("BULL_PROVIDER_RATE_LIMITED", 429, true, "Bull provider rate limited", {

@@ -8,6 +8,20 @@ export const TRUSTED_RESEARCH_LIMITS = Object.freeze({
 });
 export const researchId = z.string().regex(/^[A-Za-z0-9_.:-]{1,160}$/);
 export const researchHash = z.string().regex(/^sha256:[a-f0-9]{64}$/);
+// Semantic text and source gaps/exclusions must contain visible
+// characters: a value of only blank rendering (zero-width, Braille
+// blank, NEL, control or format controls) names no observation, gap or
+// exclusion while rendering as an empty entry.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const visibleText = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .refine(
+      (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+      "Must contain visible text",
+    );
 export const researchClock = z.number().int().nonnegative().max(8_640_000_000_000_000);
 export const researchPartition = z.enum(["train", "calibration", "final"]);
 export type ResearchPartition = z.infer<typeof researchPartition>;
@@ -23,7 +37,7 @@ const scope = z.object({ owner_id: researchId, project_id: researchId, room_id: 
 export const researchIntervalSchema = z.object({ start_ms: researchClock, end_ms: researchClock }).strict()
   .refine(v => v.start_ms < v.end_ms);
 export const researchRatioSchema = z.object({
-  numerator: z.string().regex(/^-?(0|[1-9][0-9]{0,29})$/),
+  numerator: z.string().regex(/^(0|-?[1-9][0-9]{0,29})$/),
   denominator: z.string().regex(/^[1-9][0-9]{0,29}$/),
 }).strict();
 export const researchClocksSchema = z.object({
@@ -73,7 +87,7 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("flow"), asset_id: researchId, flow_bps: z.number().int().min(-10000).max(10000),
     liquidity_bps: z.number().int().min(0).max(10000) }).strict(),
   z.object({ kind: z.literal("semantic"), asset_id: researchId, direction: z.union([z.literal(-1), z.literal(0), z.literal(1)]),
-    cluster_id: researchId, origin_id: researchId, independence_group: researchId, text: z.string().max(2048) }).strict(),
+    cluster_id: researchId, origin_id: researchId, independence_group: researchId, text: visibleText(2048) }).strict(),
   z.object({ kind: z.literal("execution"), decision_at_ms: researchClock, fill_at_ms: researchClock,
     price_basis: z.literal("currency_per_scaled_unit"), currency: researchId,
     base_price: researchRatioSchema, quote_price: researchRatioSchema,
@@ -96,12 +110,46 @@ export const researchWireRecordSchema = z.object({
     historical_first_available_at_ms: researchClock.nullable(), available_at_ms: researchClock.nullable(),
     effective_from_ms: researchClock, expires_at_ms: researchClock,
   }).strict(), payload: researchPayloadSchema,
-}).strict();
+}).strict().refine(v => {
+  // The wire clocks are the researchClocksSchema fields without its
+  // causal refine: a record available before it was first available, or
+  // asserted seen before its event, is lookahead in serialized form.
+  // A first revision has no parent; every later revision names one.
+  const c = v.clocks;
+  return c.event_at_ms < c.expires_at_ms && c.effective_from_ms < c.expires_at_ms &&
+    (c.historical_first_available_at_ms === null ||
+      c.historical_first_available_at_ms >= c.event_at_ms) &&
+    (c.available_at_ms === null ||
+      (c.historical_first_available_at_ms !== null &&
+        c.available_at_ms >= c.historical_first_available_at_ms)) &&
+    (c.asserted_first_seen_at_ms === null ||
+      c.asserted_first_seen_at_ms >= c.event_at_ms) &&
+    (v.revision === 1) === (v.parent_id === null) &&
+    v.parent_id !== v.id;
+});
 export const researchCorpusPartSchema = z.object({
   version: z.literal("spawn.research-fixture-corpus.v1"), fixture_id: z.literal("paired-revision-v1"),
   corpus_id: z.literal("authored-paired-corpus-v1"), partition: researchPartition,
   records: z.array(researchWireRecordSchema).min(1).max(128),
-}).strict();
+}).strict().refine(part => {
+  // One corpus part is one partition's revision chains: a repeated id or
+  // lineage revision, or a parent naming no record in the part (or a
+  // record of another lineage, or not the immediately prior revision),
+  // breaks the chain the resolver later walks revision by revision.
+  const byId = new Map(part.records.map(record => [record.id, record]));
+  return byId.size === part.records.length &&
+    new Set(part.records.map(record => `${record.lineage}:${record.revision}`))
+      .size === part.records.length &&
+    part.records.every(record =>
+      // A null parent spells the first revision: a later revision with
+      // no parent has no link back to revision 1, however unique its
+      // lineage revision is.
+      (record.revision === 1) === (record.parent_id === null) &&
+      (record.parent_id === null ||
+        (byId.has(record.parent_id) &&
+          byId.get(record.parent_id)!.lineage === record.lineage &&
+          byId.get(record.parent_id)!.revision === record.revision - 1)));
+});
 export type ResearchCorpusPart = z.infer<typeof researchCorpusPartSchema>;
 export const researchSourceSchema = z.object({
   provider_id: z.literal("authored_observation_fixture"), account_ref: z.literal("fixture_account"),
@@ -109,8 +157,8 @@ export const researchSourceSchema = z.object({
   operation_id: z.literal("read_authored_observation_v1"), producer_policy_hash: researchHash,
   request_hash: researchHash, receipt_id: researchId.nullable(), rights_hash: researchHash,
   rights_version: z.number().int().positive(), source_universe: z.array(researchId).max(16),
-  source_universe_hash: researchHash, gaps: z.array(z.string().max(256)).max(16),
-  exclusions: z.array(z.string().max(256)).max(16),
+  source_universe_hash: researchHash, gaps: z.array(visibleText(256)).max(16),
+  exclusions: z.array(visibleText(256)).max(16),
 }).strict();
 export const trustedResearchRecordSchema = z.object({
   version: z.literal("spawn.trusted-research-record.v1"), scope, dataset_id: researchId,
@@ -136,7 +184,26 @@ export const researchDatasetSchema = z.object({
   intervals: z.tuple([researchIntervalSchema, researchIntervalSchema, researchIntervalSchema]),
   source_event_ids: z.array(researchId).max(384),
   untouched_scope: z.literal("native_sql_owner_only"), live_execution_available: z.literal(false),
-}).strict();
+}).strict().refine(v =>
+  // Intervals are positional (train, calibration, final) and the resolver
+  // indexes them by partition name, while the kernel already requires this
+  // exact order. A repeated partition would leave another absent yet still
+  // resolve its records; the asset tuple is a pair, never one asset twice.
+  v.partitions.length === 3 &&
+  v.partitions[0].partition === "train" &&
+  v.partitions[1].partition === "calibration" &&
+  v.partitions[2].partition === "final" &&
+  v.assets[0].asset_id !== v.assets[1].asset_id &&
+  // A sealed dataset is the one the resolver and kernel will read: it
+  // must carry the seal time and manifest hash sealing produced, its
+  // positional intervals must not overlap the next partition's, and a
+  // source event listed twice is one event.
+  (v.state !== "sealed" ||
+    (v.seal_at_ms !== null && v.manifest_hash !== null)) &&
+  v.intervals[1].start_ms >= v.intervals[0].end_ms &&
+  v.intervals[2].start_ms >= v.intervals[1].end_ms &&
+  new Set(v.source_event_ids).size === v.source_event_ids.length,
+  "Dataset partitions must be train, calibration, final with distinct assets");
 export type ResearchDataset = z.infer<typeof researchDatasetSchema>;
 export type ResearchDatasetSelector = Pick<ResearchDataset, "id" | "state" | "manifest_hash" | "qualification" | "reason">;
 
@@ -146,7 +213,20 @@ export const researchAccessSchema = z.object({
   registration_hash: researchHash, allocation_id: researchHash,
   phase: z.enum(["registered", "training", "fit_frozen", "calibration", "final_claimed", "complete", "failed", "stale"]),
   fit_hash: researchHash.nullable(), final_claim_hash: researchHash.nullable(),
-}).strict();
+}).strict().refine(access => {
+  // The phase is a progression: a fit hash exists exactly once the fit is
+  // frozen, and a final claim only after that. A registered/training row
+  // carrying a final claim, or a final_claimed/complete row with no claim
+  // (or no fit), asserts a stage the job never reached. Failed/stale rows
+  // may stop at any point, but a claim still implies a frozen fit.
+  const fitted = ["fit_frozen", "calibration", "final_claimed", "complete"]
+    .includes(access.phase);
+  const claimed = ["final_claimed", "complete"].includes(access.phase);
+  if (access.phase === "failed" || access.phase === "stale")
+    return access.final_claim_hash === null || access.fit_hash !== null;
+  return (access.fit_hash !== null) === fitted &&
+    (access.final_claim_hash !== null) === claimed;
+});
 export type ResearchAccess = z.infer<typeof researchAccessSchema>;
 export const researchFinalClaimSchema = z.object({
   job_id: researchId, dataset_id: researchId, dataset_hash: researchHash,

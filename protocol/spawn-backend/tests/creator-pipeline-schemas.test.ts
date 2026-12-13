@@ -147,6 +147,36 @@ describe("creatorPipelineSchemas guards", () => {
     expect(creatorRun.safeParse(dupRun).success).toBe(false);
   });
 
+  it("rejects a creatorReview generation quoting a different role than its definition node", () => {
+    const definition: CreatorDefinition = {
+      ...baseDefinition,
+      nodes: [{ ...baseGenerationNode, role_id: "role_1" }],
+    };
+    const mismatched = {
+      ...baseReview,
+      definition,
+      generations: [{ ...baseReview.generations[0], role_id: "role_2" }],
+    };
+    const result = creatorReview.safeParse(mismatched);
+    expect(result.success).toBe(false);
+    if (!result.success)
+      expect(
+        result.error.issues.some(
+          (issue) =>
+            issue.path.join(".") === "generations.0.role_id",
+        ),
+      ).toBe(true);
+    // The named role itself, and a planner-assigned role for a null
+    // definition role (baseReview), both still parse.
+    expect(
+      creatorReview.safeParse({
+        ...mismatched,
+        generations: [{ ...baseReview.generations[0], role_id: "role_1" }],
+      }).success,
+    ).toBe(true);
+    expect(creatorReview.safeParse(baseReview).success).toBe(true);
+  });
+
   it("creatorDefinitionRequiresV2 treats explicit input_mode: undefined as non-v2", () => {
     const withUndefined: CreatorDefinition = {
       ...baseDefinition,

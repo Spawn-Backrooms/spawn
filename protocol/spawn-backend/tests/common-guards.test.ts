@@ -12,6 +12,18 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
+    // Basic credentials are base64 user:password; the Bearer alternative
+    // refused that header shape while the same header with Basic passed.
+    expect(noSecrets("Authorization: Basic Zm9vYmFyOmJhenF1eA==")).toBe(false);
+    expect(noSecrets("authorization: basic Zm9vYmFyOmJhenF1eA==")).toBe(false);
+    expect(noSecrets('"authorization": "Basic Zm9vYmFyOmJhenF1eA=="')).toBe(false);
+    // Ordinary prose about the scheme and redacted markers still pass.
+    expect(noSecrets("basic authentication is required for this endpoint")).toBe(true);
+    expect(noSecrets("Authorization: Basic redacted")).toBe(true);
+    expect(noSecrets("Authorization: Basic placeholder")).toBe(true);
+  });
+
   it("noSecrets rejects unlabeled Stripe, GitHub and AWS credential shapes the mods/backrooms checkers refuse", () => {
     expect(noSecrets(`use sk_live_${"a1".repeat(12)} here`)).toBe(false);
     expect(noSecrets(`use sk_test_${"b2".repeat(12)} here`)).toBe(false);
@@ -35,6 +47,101 @@ describe("common.ts guards", () => {
     expect(noSecrets("Source: https://asianamericanstudies.cornell.edu/about-us")).toBe(true);
     expect(noSecrets("akiaexamplelowercase and asiaexamplelowercase")).toBe(true);
     expect(noSecrets(`key ASIA${"E5".repeat(8)}`)).toBe(false);
+  });
+
+  it("noSecrets rejects generic values under the other canonical secret labels", () => {
+    // A generic value has no recognizable credential shape, so the label is
+    // the only thing that can refuse it. client_secret / auth_token /
+    // refresh_token / private_key / a bare secret are the same pasted-config
+    // leak as api_key and must not pass just because the label differs.
+    expect(noSecrets("client_secret=a1b2c3d4e5f6a7b8")).toBe(false);
+    expect(noSecrets("secret: a1b2c3d4e5f6a7b8")).toBe(false);
+    expect(noSecrets("auth_token=a1b2c3d4e5f6a7b8")).toBe(false);
+    expect(noSecrets("refresh_token: a1b2c3d4e5f6a7b8")).toBe(false);
+    expect(noSecrets("private_key=a1b2c3d4e5f6a7b8")).toBe(false);
+    // Short values and prose mentioning the label still pass.
+    expect(noSecrets("secret: short")).toBe(true);
+    expect(noSecrets("the secret ingredient is love and patience")).toBe(true);
+    expect(noSecrets("client_secret is required in the config")).toBe(true);
+    // Pasted JSON/YAML quotes the label, so the closing quote sits between
+    // the label and the colon; *_secret labels (webhook_secret, app_secret)
+    // and secret_key are the same leak, and \bsecret alone cannot match
+    // after an underscore.
+    expect(noSecrets('"client_secret": "a1b2c3d4e5f6"')).toBe(false);
+    expect(noSecrets("'webhook_secret': 'a1b2c3d4e5f6a7b8'")).toBe(false);
+    expect(noSecrets("webhook_secret=a1b2c3d4e5f6a7b8")).toBe(false);
+    expect(noSecrets("app_secret=a1b2c3d4e5f6a7b8")).toBe(false);
+    expect(noSecrets("secret_key=a1b2c3d4e5f6a7b8")).toBe(false);
+    // Short quoted values, redacted/placeholder markers and prose still pass.
+    expect(noSecrets('"client_secret": "short"')).toBe(true);
+    expect(noSecrets('"client_secret": "redacted"')).toBe(true);
+    expect(noSecrets("webhook_secret=redacted")).toBe(true);
+    expect(noSecrets('"secret": "placeholder"')).toBe(true);
+    expect(noSecrets("webhook_secret is required in the config")).toBe(true);
+    // The closing quote must match the opening one: a value containing the
+    // other quote character is still one quoted value, not a short prefix.
+    expect(noSecrets("\"password\": \"o'brien12345\"")).toBe(false);
+    expect(noSecrets("'password': 'say\"hi123456'")).toBe(false);
+  });
+
+  it("noSecrets refuses a quoted multi-word passphrase under a secret label", () => {
+    // A quoted value is one pasted config value, so the whole quoted
+    // string — spaces included — is measured against the 8-character
+    // threshold, not just its first whitespace-free run.
+    expect(noSecrets('"password": "correct horse battery staple"')).toBe(false);
+    expect(noSecrets("'client_secret': 'my secret phrase here'")).toBe(false);
+    expect(noSecrets('"password": "ab cd ef"')).toBe(false);
+    expect(noSecrets('"password": "abcdefgh"')).toBe(false);
+    expect(noSecrets("\"password\": \"o'brien has a horse\"")).toBe(false);
+    expect(noSecrets("'password': 'say \"hi\" to me now'")).toBe(false);
+    // Below the threshold in total, an exact placeholder marker, and a
+    // short quoted value next to a long quoted string still pass.
+    expect(noSecrets('"password": "ab cd"')).toBe(true);
+    expect(noSecrets('"password": "placeholder"')).toBe(true);
+    expect(noSecrets('"password": "short", "note": "some long prose here"')).toBe(true);
+    // An unterminated quoted value (a truncated paste) is still refused
+    // once it reaches the threshold — the closing quote is optional, not
+    // the measurement — while an unterminated exact placeholder still passes.
+    expect(noSecrets('"password": "abcdefgh')).toBe(false);
+    expect(noSecrets("'password': 'abcdefgh")).toBe(false);
+    expect(noSecrets('"password": "correct horse battery')).toBe(false);
+    expect(noSecrets('"password": "placeholder')).toBe(true);
+  });
+
+  it("noSecrets refuses a quoted value split by an escaped quote under a secret label", () => {
+    // An escaped quote inside the value is one escaped character, not the
+    // end of the value: the whole value is still measured against the
+    // 8-character threshold, in both quote styles.
+    expect(noSecrets("\"password\": \"abcd\\\"efghij\"")).toBe(false);
+    expect(noSecrets("'password': 'abcd\\'efghij'")).toBe(false);
+    // A first segment under 8 characters is still refused once the escaped
+    // remainder pushes the whole value past the threshold.
+    expect(noSecrets("\"password\": \"abc\\\"defghij\"")).toBe(false);
+    // Below the threshold in total, a value with an escaped quote still passes.
+    expect(noSecrets("\"password\": \"ab\\\"cd\"")).toBe(true);
+    expect(noSecrets("'password': 'ab\\'cd'")).toBe(true);
+  });
+
+  it("noSecrets refuses a password carried in URL userinfo, which has no secret label", () => {
+    expect(noSecrets("connect with postgres://app:s3cret-pass@db.example.com/app")).toBe(false);
+    expect(noSecrets("https://deploy:hunter2hunter2@example.com/hook")).toBe(false);
+    expect(noSecrets("redis://default:p%40ssw0rd-value@cache.example.com:6379/0")).toBe(false);
+    expect(noSecrets("amqp://guest:guest-password@mq.example.com/vhost")).toBe(false);
+    expect(noSecrets("redis://:only-password@cache.example.com:6379/0")).toBe(false);
+    expect(noSecrets("postgres://app:placeholder1@db.example.com/app")).toBe(false);
+    expect(noSecrets("https://user@example.com/account")).toBe(true);
+    expect(noSecrets("ssh://git@github.com/Spawn-Backrooms/spawn.git")).toBe(true);
+    expect(noSecrets("https://example.com:8080/path")).toBe(true);
+    expect(noSecrets("postgres://app:short@db.example.com/app")).toBe(true);
+    expect(noSecrets("postgres://app:redacted@db.example.com/app")).toBe(true);
+    expect(noSecrets("postgres://app:placeholder@db.example.com/app")).toBe(true);
+    expect(noSecrets("postgres://app:changeme@db.example.com/app")).toBe(true);
+    expect(noSecrets("see https://example.com/docs?next=/a:b@c for details")).toBe(true);
+    expect(noSecrets("postgres://app:p@ssw0rd-long@db.example.com/app")).toBe(false);
+    expect(noSecrets("//app:s3cret-pass@db.example.com/app")).toBe(false);
+    const user = encodeURIComponent("user@corp");
+    const pass = encodeURIComponent("p@ss/w#rd?long");
+    expect(noSecrets(`postgres://${user}:${pass}@db.example.com/app`)).toBe(false);
   });
 
   it("remoteDomainError enforces non-retryable BETA_TOKEN_REQUIRED without details and trims padded codes", () => {

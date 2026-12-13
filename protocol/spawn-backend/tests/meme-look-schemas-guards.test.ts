@@ -41,6 +41,9 @@ describe("memeLook name and sample alt blank-rendering guards", () => {
       // creative guard).
       "\u2800\u0085",
       "\u0085",
+      "\u0007",
+      "\uFFF9",
+      "\u{13430}",
     ];
     for (const bad of blankOnly) {
       expect(
@@ -121,6 +124,107 @@ describe("memeLook name and sample alt blank-rendering guards", () => {
         schema: "spawn.meme-looks.v1",
         looks: [{ ...baseLook(), prompt: "\u2800" }],
         default_look_ids: ["classic"],
+      }).success,
+    ).toBe(false);
+  });
+  it("rejects duplicate look names, case- and NFC-folded", () => {
+    const catalogue = (secondName: string) => ({
+      schema: "spawn.meme-looks.v1",
+      looks: [
+        { ...baseLook(), name: "Reaction meme" },
+        { ...baseLook(), look_id: "classic_two", name: secondName },
+      ],
+      default_look_ids: ["classic"],
+    });
+    for (const bad of ["Reaction meme", "REACTION MEME"])
+      expect(memeLookCatalogue.safeParse(catalogue(bad)).success).toBe(false);
+    const composed = {
+      ...catalogue("Deep-fried"),
+      looks: [
+        { ...baseLook(), name: "Caf\u00e9" },
+        { ...baseLook(), look_id: "classic_two", name: "Cafe\u0301" },
+      ],
+    };
+    expect(memeLookCatalogue.safeParse(composed).success).toBe(false);
+    // Control: distinct names parse.
+    expect(memeLookCatalogue.safeParse(catalogue("Deep-fried")).success).toBe(true);
+  });
+  it("rejects duplicate look names that only render differently", () => {
+    const catalogue = (firstName: string, secondName: string) => ({
+      schema: "spawn.meme-looks.v1",
+      looks: [
+        { ...baseLook(), name: firstName },
+        { ...baseLook(), look_id: "classic_two", name: secondName },
+      ],
+      default_look_ids: ["classic"],
+    });
+    // A whitespace run renders as one space in a listing, and
+    // toLowerCase does not fold ß to ss or the ﬃ ligature to ffi, so
+    // each pair below is one display name written two ways.
+    for (const [first, second] of [
+      ["Deepfried", "Deep\u200bfried"],
+      ["Deep fried", "Deep\u00ad fried"],
+      ["Deep fried", "Deep fried\uFFF9"],
+      ["Deep fried", "\uFFFBDeep fried"],
+      ["Deep fried", "Deep fried\u{13430}"],
+      ["Deep fried", "Deep\u{1343F} fried"],
+      ["Deep fried", "Deep  fried"],
+      ["Deep fried", "Deep\tfried"],
+      ["STRASSE", "straße"],
+      ["FFI look", "ﬃ look"],
+      ["Deep fried", "\uFF24\uFF45\uFF45\uFF50 fried"],
+      ["Look 1", "Look \u2460"],
+      // NFKC expands ½ to 1 + U+2044 + 2 and leaves the keycap
+      // enclosing mark U+20E3 behind; both still read as the plain name.
+      ["Look 1/2", "Look \u00bd"],
+      ["Look 1", "Look 1\ufe0f\u20e3"],
+    ])
+      expect(
+        memeLookCatalogue.safeParse(catalogue(first, second)).success,
+        `${JSON.stringify(first)} vs ${JSON.stringify(second)}`,
+      ).toBe(false);
+    // Control: a hyphen is visible, so these stay two names.
+    expect(
+      memeLookCatalogue.safeParse(catalogue("Deep fried", "Deep-fried"))
+        .success,
+    ).toBe(true);
+  });
+  it("keeps retained catalogues with duplicate or legacy blank names readable", () => {
+    const duplicate = {
+      schema: "spawn.meme-looks.v1",
+      looks: [
+        { ...baseLook(), name: "Reaction meme" },
+        { ...baseLook(), look_id: "classic_two", name: "REACTION MEME" },
+      ],
+      default_look_ids: ["classic"],
+    };
+    expect(memeLookCatalogue.safeParse(duplicate).success).toBe(false);
+    expect(retainedMemeLookCatalogue.safeParse(duplicate).success).toBe(true);
+    const legacyBlank = {
+      schema: "spawn.meme-looks.v1",
+      looks: [
+        { ...baseLook(), name: "\u2800" },
+        { ...baseLook(), look_id: "classic_two", name: "\u115F" },
+      ],
+      default_look_ids: ["classic"],
+    };
+    const parsed = retainedMemeLookCatalogue.parse(legacyBlank);
+    expect(parsed.looks.map((look) => look.name)).toEqual([
+      "Untitled look",
+      "Untitled look",
+    ]);
+    expect(memeLookCatalogue.safeParse(legacyBlank).success).toBe(false);
+    expect(memeLookCatalogue.safeParse(parsed).success).toBe(false);
+    expect(
+      retainedMemeLookCatalogue.safeParse({
+        ...duplicate,
+        looks: [baseLook(), { ...baseLook(), name: "Other" }],
+      }).success,
+    ).toBe(false);
+    expect(
+      retainedMemeLookCatalogue.safeParse({
+        ...duplicate,
+        default_look_ids: ["missing_look"],
       }).success,
     ).toBe(false);
   });

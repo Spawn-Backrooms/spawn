@@ -119,5 +119,20 @@ describe("Bull agreement observation", () => {
         )
       ).observation,
     ).toBe("insufficient_evidence");
+    });
+
+  it("rejects duplicate keys in provider agreement state", async () => {
+    const duplicate = JSON.stringify(matches).replace(
+      '"amount":"1.9"',
+      '"amount":"9.9","amount":"1.9"',
+    );
+    const read = vi.fn(
+      async () =>
+        new Response(duplicate, { headers: { "content-type": "application/json" } }),
+    );
+    await expect(readBullHireObservation(plan, "5", read)).rejects.toMatchObject({
+      code: "BULL_HIRE_OBSERVATION_UNAVAILABLE",
+      status: 502,
+    });
   });
 });

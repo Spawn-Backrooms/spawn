@@ -132,8 +132,13 @@ function frozenOffer(offer: Offer): Readonly<Offer> {
   return Object.freeze(copy);
 }
 export function authorized(auth: Authority, offer: Offer, candidate: Candidate | null) {
-  check(auth.allows(frozenOffer(offer), candidate && Object.freeze({...candidate})) === true,
-    "BULL_X402_HOST_AUTHORITY_REQUIRED");
+  check(
+    auth !== null &&
+      typeof auth === "object" &&
+      typeof auth.allows === "function" &&
+      auth.allows(frozenOffer(offer), candidate && Object.freeze({ ...candidate })) === true,
+    "BULL_X402_HOST_AUTHORITY_REQUIRED",
+  );
 }
 export function originalJobId(original:Bound) {
   return "bull_x402_"+hash({schema:"spawn.bull-x402-job.v1",offer_digest:original.offer_digest,
@@ -268,7 +273,7 @@ export function checkDispositionClaim(value:Disposition,requested:z.infer<typeof
 
 export function decodeBullX402Original(row:Row,n:string):Stored {
     try {
-      const offer = exactOffer(JSON.parse(row.offer));
+      const offer = exactOffer(JSON.parse(row.offer));if(JSON.stringify(offer)!==row.offer)throw Error();
       check(offer.requirements.extra.nonce === n && row.nonce === n &&
         offer.request_id === row.request_id && offerHash(offer) === row.offer_digest &&
         (row.seller_installation===null || row.seller_installation===offer.seller_installation));
@@ -288,12 +293,12 @@ export function decodeBullX402Original(row:Row,n:string):Stored {
       const original:Bound={offer,offer_digest:row.offer_digest,candidate,
         reservation_id:row.reservation_id!,reserved_at_seconds:time};
       if(row.admission!==null){
-        const admission=parse(admissionSchema,JSON.parse(row.admission));
+        const admission=parse(admissionSchema,JSON.parse(row.admission));if(JSON.stringify(admission)!==row.admission)throw Error();
         checkConsumed(original,admission);
         original.admission=admission;
       }
       if(row.disposition!==null){
-        const disposition=parse(dispositionSchema,JSON.parse(row.disposition));
+        const disposition=parse(dispositionSchema,JSON.parse(row.disposition));if(JSON.stringify(disposition)!==row.disposition)throw Error();
         checkDisposition(original,disposition);
         original.disposition=disposition;
       }

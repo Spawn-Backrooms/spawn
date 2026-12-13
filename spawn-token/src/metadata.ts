@@ -25,10 +25,60 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     zeroWidth === 'stored' ? true
       : zeroWidth === 'visible' ? value.replace(/[\u200b\u2060\ufeff]/gu, '').trim().length > 0
       : !/[\u200b\u2060\ufeff]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // U+2028/U+2029 are line/paragraph separators (Zl/Zp), not controls or
+  // format characters, so the regex below let them through: a new token
+  // name like "Neon\u2028Karaoke" rendered on two lines on the token page
+  // and in wallets, the single-line display spoof mods/check.mjs refuses
+  // for mod names. New single-line text only ('refuse' mode): 'stored'
+  // re-reads and 'visible' free text keep the old rule.
+  const lineSeparatorOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+}
+// U+200C/U+200D and the other default-ignorable format characters render as
+// nothing on their own, as do the blank fillers outside that property
+// (U+2800 Braille blank, U+115F/U+3164/U+FFA0 Hangul fillers): a token name
+// or symbol made only of them passes validateText yet displays blank on the
+// token page and in wallets. Strip them from a validation copy only, so
+// joiners inside visible text (emoji sequences, Persian and Arabic shaping)
+// keep working. Same rule as mods/check.mjs (#1314). New writes only:
+// validatePreparedLaunch re-reads stored launches and keeps the old rule.
+// U+FFF9-U+FFFB (interlinear annotation anchors) and U+13430-U+1343F
+// (Egyptian hieroglyph format controls) are Cf but NOT Default_Ignorable,
+// so they survived this strip set: a description made only of them passed
+// requireVisibleText yet displays blank. Same gap mods/check.mjs and
+// backrooms/check.mjs closed for their visible-text rules.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu;
+export function requireVisibleText(value: string, code: string): void {
+  requireCondition(value.replace(BLANK_RENDERING, '').trim().length > 0, code);
 }
 /** Syntactic public URL gate. Storage must separately verify public DNS, content type, immutability and fetchability. */
 export function validatePublicHttps(value: unknown, maxBytes = 2048): asserts value is string {
+  const host = validatedLaunchHost(value, maxBytes, true);
+  // RFC 2606 reserves the .example TLD. Second-level names such as example.com remain valid.
+  requireCondition(!host.endsWith('.example'), 'INVALID_PUBLIC_URL');
+}
+
+// Only for reconstructing a previously prepared creation during receipt verification.
+// Before the .example rule, these launches still had to pass all other host checks.
+export function validateStoredLaunchUri(value: unknown): void {
+  validatedLaunchHost(value, 200);
+}
+
+function validatedLaunchHost(value: unknown, maxBytes: number, refusePercentAuthority = false): string {
+  const host = validatedHttpsHost(value, maxBytes, refusePercentAuthority);
+  // Special-use .onion (RFC 7686) and .alt (RFC 9476) names are never public DNS names.
+  requireCondition(!host.endsWith('.onion') && !host.endsWith('.alt'), 'INVALID_PUBLIC_URL');
+  return host;
+}
+
+// The pre-#1496 writer could record these suffixes. This check is for comparing
+// an existing finalized receipt only. It never authorizes a new link or fetch.
+export function validateStoredReceiptUri(value: unknown): void {
+  validatedHttpsHost(value, 200);
+}
+
+function validatedHttpsHost(value: unknown, maxBytes: number, refusePercentAuthority = false): string {
   validateText(value, maxBytes, 'INVALID_URL');
   let url: URL;
   try { url = new URL(value); } catch { throw new LaunchError('INVALID_URL'); }
@@ -38,7 +88,15 @@ export function validatePublicHttps(value: unknown, maxBytes = 2048): asserts va
   // otherwise `https://localhost./x` slips past the reserved-name list.
   const rawHost = url.hostname.toLowerCase();
   const host = rawHost.endsWith('.') ? rawHost.slice(0, -1) : rawHost;
+  // WHATWG percent-decodes the host before the checks below (`%65xample.com`
+  // and `assets%2eexample.org` both parse to a plain dotted name, and `%2e`
+  // can even supply a label separator), so a new stored URI would not be the
+  // host that was checked, and a fetcher that does not decode the authority
+  // cannot resolve it. Refuse a percent in the authority for new writes
+  // only; stored launch/receipt reconstruction keeps the old rule, and
+  // percent-escapes in the path stay allowed.
   requireCondition(url.protocol === 'https:' && /^https:\/\/[^/\\]/i.test(value) && !value.includes('\\') && !url.username && !url.password && !authority.includes('@')
+    && (!refusePercentAuthority || !authority.includes('%'))
     && !url.hash && !url.search && !value.includes('?') && !value.includes('#')
     // WHATWG parsing percent-encodes space/<> and non-ASCII, and keeps malformed percent escapes,
     // so the stored string would not be the checked URL. Require the raw form well-formed.
@@ -49,6 +107,7 @@ export function validatePublicHttps(value: unknown, maxBytes = 2048): asserts va
     // Same private-network suffixes the clipper import policy refuses (_BLOCKED_SUFFIXES), plus the RFC 6761 test names.
     && !['localhost','local','internal','lan','home','corp','intranet','arpa','test','invalid'].some(s => host === s || host.endsWith(`.${s}`))
     && (!url.port || url.port === '443'), 'INVALID_PUBLIC_URL');
+  return host;
 }
 export function validatePublicMetadata(value: unknown): PublicMetadata {
   let isObj: boolean;
@@ -81,7 +140,11 @@ export function validatePublicMetadata(value: unknown): PublicMetadata {
   }
   const { name, symbol, description, image, showName, createdOn, website } = snapshot;
   validateText(name,32,'INVALID_NAME'); validateText(symbol,13,'INVALID_SYMBOL');
-  requireCondition(typeof description === 'string' && !LONE_SURROGATE.test(description) && new TextEncoder().encode(description).length <= 2048 && !/\u0000/.test(description), 'INVALID_DESCRIPTION');
+  requireVisibleText(name,'INVALID_NAME'); requireVisibleText(symbol,'INVALID_SYMBOL');
+  // Descriptions may contain tabs and newlines for ordinary multiline prose.
+  requireCondition(typeof description === 'string' && !LONE_SURROGATE.test(description) && new TextEncoder().encode(description).length <= 2048
+    && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(description), 'INVALID_DESCRIPTION');
+  requireVisibleText(description,'INVALID_DESCRIPTION');
   validatePublicHttps(image); validatePublicHttps(createdOn);
   if (website !== undefined) validatePublicHttps(website);
   requireCondition(typeof showName === 'boolean', 'INVALID_METADATA');
@@ -92,7 +155,23 @@ export function validatePublicMetadata(value: unknown): PublicMetadata {
   };
   return Object.freeze(normalized) as unknown as PublicMetadata;
 }
-function serializeCanonical(value: unknown, seen: Set<object>): string {
+// A shared-object DAG re-expands at every reference (seen only fences
+// cycles), so a few dozen doubling levels would build a hundreds-of-
+// megabytes string before any hash comparison can refuse the input.
+// Bound the total values visited, as the disclosure snapshot does; every
+// launch/economy value hashed here is orders of magnitude smaller. Node
+// count alone does not bound the output either: an array repeating one
+// long string visits few nodes but expands to the string length times
+// the repeat count, so charge string and key characters against a
+// second budget before materializing the expansion.
+const CANONICAL_NODE_BUDGET = 200_000;
+const CANONICAL_CHAR_BUDGET = 1_000_000;
+function serializeCanonical(value: unknown, seen: Set<object>, budget: { nodes: number; chars: number }): string {
+  requireCondition(--budget.nodes >= 0, 'NON_CANONICAL_VALUE');
+  if (typeof value === 'string') {
+    budget.chars -= value.length;
+    requireCondition(budget.chars >= 0, 'NON_CANONICAL_VALUE');
+  }
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value);
   if (typeof value === 'number') {
     requireCondition(Number.isSafeInteger(value) && !Object.is(value, -0), 'NON_CANONICAL_NUMBER');
@@ -126,7 +205,7 @@ function serializeCanonical(value: unknown, seen: Set<object>): string {
           throw new LaunchError('NON_CANONICAL_VALUE');
         }
         requireCondition(descriptor !== undefined && descriptor.enumerable === true && 'value' in descriptor, 'NON_CANONICAL_VALUE');
-        items.push(serializeCanonical(descriptor.value, seen));
+        items.push(serializeCanonical(descriptor.value, seen, budget));
       }
       return `[${items.join(',')}]`;
     }
@@ -142,6 +221,8 @@ function serializeCanonical(value: unknown, seen: Set<object>): string {
     const entries: [string, unknown][] = [];
     for (const key of ownKeys) {
       requireCondition(typeof key === 'string', 'NON_CANONICAL_VALUE');
+      budget.chars -= key.length;
+      requireCondition(budget.chars >= 0, 'NON_CANONICAL_VALUE');
       let descriptor: PropertyDescriptor | undefined;
       try {
         descriptor = Object.getOwnPropertyDescriptor(value, key);
@@ -152,31 +233,35 @@ function serializeCanonical(value: unknown, seen: Set<object>): string {
       entries.push([key, descriptor.value]);
     }
     entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return `{${entries.map(([key, entryValue]) => `${JSON.stringify(key)}:${serializeCanonical(entryValue, seen)}`).join(',')}}`;
+    return `{${entries.map(([key, entryValue]) => `${JSON.stringify(key)}:${serializeCanonical(entryValue, seen, budget)}`).join(',')}}`;
   } finally {
     seen.delete(value);
   }
 }
 export function canonicalJson(value: unknown): string {
-  return serializeCanonical(value, new Set<object>());
+  return serializeCanonical(value, new Set<object>(), { nodes: CANONICAL_NODE_BUDGET, chars: CANONICAL_CHAR_BUDGET });
 }
+const typedArrayProto = Object.getPrototypeOf(Uint8Array.prototype) as Uint8Array;
 const typedArrayToStringTag = Object.getOwnPropertyDescriptor(
-  Object.getPrototypeOf(Uint8Array.prototype),
+  typedArrayProto,
   Symbol.toStringTag,
-)?.get;
-
-function isUint8Array(value: unknown): value is Uint8Array {
-  return typedArrayToStringTag?.call(value) === 'Uint8Array';
-}
+)!.get!;
+const typedArrayLength = Object.getOwnPropertyDescriptor(
+  typedArrayProto,
+  'length',
+)!.get!;
+const typedArraySet = typedArrayProto.set;
 
 export async function sha256(value: string | Uint8Array): Promise<string> {
   let bytes: Uint8Array<ArrayBuffer>;
   if (typeof value === 'string') {
     bytes = new TextEncoder().encode(value);
   } else {
-    requireCondition(isUint8Array(value), 'INVALID_HASH_INPUT');
     try {
-      bytes = Uint8Array.from(value);
+      if (typedArrayToStringTag.call(value) !== 'Uint8Array') throw new TypeError();
+      const length = typedArrayLength.call(value) as number;
+      bytes = new Uint8Array(new ArrayBuffer(length));
+      typedArraySet.call(bytes, value);
     } catch {
       throw new LaunchError('INVALID_HASH_INPUT');
     }

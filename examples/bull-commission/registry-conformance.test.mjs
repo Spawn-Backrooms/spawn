@@ -7,8 +7,11 @@ const deals = Object.keys(chainPins).filter(c => chainPins[c].deals);
 function fixture() {
   return {
     registry: {
-      chains: [...Object.keys(chainPins).map(name => ({ name, status: 'live' })),
-        { name: 'Ethereum', status: 'planned' }, { name: 'Arbitrum', status: 'planned' }],
+      chains: [{ name: 'Robinhood Chain', id: 4663, status: 'live' },
+        { name: 'Base', id: 8453, status: 'live' }, { name: 'Arc', id: 5042, status: 'live' },
+        { name: 'Elysium', id: 99901, status: 'live' }, { name: 'Solana', id: null, status: 'live' },
+        { name: 'NEAR', id: null, status: 'live' },
+        { name: 'Arbitrum', id: 42161, status: 'planned' }, { name: 'Ethereum', id: 1, status: 'planned' }],
       supportedChains: Object.entries(chainPins).map(([key, c]) => ({
         key, id: c.id, status: 'live', stable: c.stable, asset: c.stable.toLowerCase(), gas: c.gas, deals: c.deals,
         contracts: { agreement: c.agreement, escrow: auxiliaryContracts[key][0], stream: auxiliaryContracts[key][1] }, unsupportedTemplates: [...c.excluded],
@@ -52,12 +55,27 @@ test('a new registered token is not an executable token-family payment', () => {
   assert.equal(checkRegistry(f).project_token_execution, 'not_qualified');
 });
 
+test('junk or duplicated registered-token entries do not inflate the count', () => {
+  for (const tokens of [[null], ['FIXTURE'], [[]], [{}], [{}, { note: 'x' }], [{ symbol: '' }], [{ symbol: '  ' }], [{ symbol: 'FIXTURE' }, { symbol: 'FIXTURE' }]]) {
+    const f = fixture(); f.project.tokens = tokens;
+    assert.throws(() => checkRegistry(f), /registered token/, JSON.stringify(tokens));
+  }
+  const f = fixture();
+  f.project.tokens = [{ symbol: 'A' }, { symbol: 'B' }];
+  assert.equal(checkRegistry(f).registered_project_tokens, 2);
+});
+
 for (const [label, mutate] of [
   ['changed agreement contract', f => { f.registry.supportedChains[0].contracts.agreement = '0x' + '11'.repeat(20); }],
   ['Arc pay/gas substitution', f => { f.registry.supportedChains.find(c => c.key === 'arc').stable = 'USDG'; }],
   ['NEAR incorrectly enabled', f => { f.registry.connectivity.chains.find(c => c.key === 'near').agreements = true; }],
   ['duplicate chain', f => { f.registry.supportedChains.push(f.registry.supportedChains[0]); }],
   ['duplicate live network name', f => { f.registry.chains[1].name = f.registry.chains[0].name; }],
+  ['live network renamed to a planned network', f => { f.registry.chains.find(c => c.name === 'Base').name = 'Ethereum'; }],
+  ['live network id drift', f => { f.registry.chains.find(c => c.name === 'Base').id = 1; }],
+  ['planned network id drift', f => { f.registry.chains.find(c => c.name === 'Ethereum').id = 999; }],
+  // Missing id must not serialize as the explicitly-null Solana row.
+  ['missing Solana id field', f => { delete f.registry.chains.find(c => c.name === 'Solana').id; }],
   ['new deal chain', f => { f.registry.supportedChains.push({ key: 'ethereum', status: 'live' }); }],
   ['Solana case-sensitive program change', f => { f.registry.supportedChains.find(c => c.key === 'solana').contracts.agreement = chainPins.solana.agreement.toLowerCase(); }],
   ['missing template', f => { f.catalogs.base.templates.pop(); }],
@@ -121,4 +139,24 @@ test('upstream outage rejects instead of returning partial qualification', async
 
 test('oversized responses are refused', async () => {
   await assert.rejects(auditLiveRegistry(async () => new Response('x'.repeat(256 * 1024 + 1))), /too large/);
+});
+
+test('a body of unbounded empty chunks is refused, not buffered forever', async () => {
+  const empty = () => new Response(new ReadableStream({
+    start(controller) {
+      for (let i = 0; i < 256 * 1024 + 1; i++) controller.enqueue(new Uint8Array());
+      controller.close();
+    },
+  }));
+  await assert.rejects(auditLiveRegistry(empty), /too large/);
+});
+
+test('a registry response with duplicate object keys is refused', async () => {
+  // JSON.parse keeps only the last duplicate, so a registry body naming a
+  // field twice would be audited as the second value while a reader that
+  // keeps the first sees a different registry than the one qualified here.
+  await assert.rejects(
+    auditLiveRegistry(async () => new Response('{"chains":[],"chains":[]}')),
+    /duplicate key "chains"/,
+  );
 });

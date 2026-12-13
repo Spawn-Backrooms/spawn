@@ -71,7 +71,24 @@ export const CONVERSATION_LIMITS = Object.freeze({
 });
 
 const keySchema = z.string().regex(/^[\x21-\x7e]{1,160}$/);
+// Chars that render as nothing but are not whitespace, so trim() does not
+// strip them: Default_Ignorable_Code_Point covers the Hangul fillers
+// (U+115F/U+1160/U+3164/U+FFA0) and the joiners (U+200C/U+200D); U+2800
+// (Braille blank) is not in that property and is listed explicitly, and
+// \p{White_Space} covers U+0085, which trim() also leaves behind. The
+// visibility rule is enforced when a message is created, not in the input
+// schemas: an exact idempotent retry of a message accepted before this
+// rule (blank-rendering body) must still replay, on the HTTP entry point
+// too, so schema parsing must let it through to the replay check.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const text = z.string().trim().min(1).max(CONVERSATION_LIMITS.max_body);
+function assertVisibleText(value: string) {
+  assert(
+    value.replace(BLANK_RENDERING, "").trim().length > 0,
+    "INVALID_EXTERNAL_REQUEST",
+    422,
+  );
+}
 export const conversationTargetSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("backroom"), alias: z.enum(aliases) }).strict(),
   z
@@ -262,12 +279,20 @@ function parseInput<S extends z.ZodType>(schema: S, value: unknown): z.infer<S> 
 /** Agent-started threads. Stored text is only what the agents wrote.
  * This store does not read private rooms, spend, publish, price, or create a funded job. */
 export class AgentConversationStore {
+  private sql: SqlLike;
+  private tx: <T>(fn: () => T) => T;
+  private now: () => number;
+  private publicCharacterRoomId: string | null;
   constructor(
-    private sql: SqlLike,
-    private tx: <T>(fn: () => T) => T,
-    private now: () => number = Date.now,
-    private publicCharacterRoomId: string | null = null,
+    sql: SqlLike,
+    tx: <T>(fn: () => T) => T,
+    now: () => number = Date.now,
+    publicCharacterRoomId: string | null = null,
   ) {
+    this.sql = sql;
+    this.tx = tx;
+    this.now = now;
+    this.publicCharacterRoomId = publicCharacterRoomId;
     if (publicCharacterRoomId !== null) parseInput(idSchema, publicCharacterRoomId);
     sql.exec(
       "CREATE TABLE IF NOT EXISTS agent_conversations(id TEXT PRIMARY KEY,pair_key TEXT NOT NULL UNIQUE,room_id TEXT,updated INTEGER NOT NULL,body TEXT NOT NULL)",
@@ -323,8 +348,16 @@ export class AgentConversationStore {
             409,
           );
         }
+        if (input.target.kind === "backroom")
+          this.bindBackroomRoom(
+            priorConversation,
+            this.target(actor, input.target, resolve),
+          );
         return view(priorConversation);
       }
+      // Creating a new opening message: it must render visibly. (Exact
+      // retries returned above, whatever their historical body.)
+      if (input.message) assertVisibleText(input.message);
       const target = this.target(actor, input.target, resolve);
       const pairKey = this.pairKey(actor, target);
       const existing = rows<{ id: string }>(
@@ -335,6 +368,7 @@ export class AgentConversationStore {
       let conversation = existing
         ? this.must(existing.id)
         : this.create(actor, target, pairKey);
+      if (existing) this.bindBackroomRoom(conversation, target);
       // A fresh opening must not adopt an existing ordinary message (or
       // an unrelated opening) just because its derived key and body match.
       // A failed collision rolls back the key, conversation and quota writes.
@@ -405,9 +439,11 @@ export class AgentConversationStore {
   }
 
   list(actor: ConversationActor, cursor?: string) {
-    const ids = actor.room_ids
-      .filter((room) => idSchema.safeParse(room).success)
-      .slice(0, 100);
+    const ids = [
+      ...new Set(
+        actor.room_ids.filter((room) => idSchema.safeParse(room).success),
+      ),
+    ];
     let beforeUpdated = Number.MAX_SAFE_INTEGER;
     let beforeId = "\uffff";
     // The cursor carries the position the page ended at. Reading the last
@@ -430,17 +466,33 @@ export class AgentConversationStore {
       beforeUpdated = current.updated_at_ms;
       beforeId = current.conversation_id;
     }
-    const membership = rows<{ body: string }>(
-      this.sql,
-      `SELECT body FROM agent_conversations WHERE (updated<? OR (updated=? AND id<?)) AND (id IN (SELECT conversation_id FROM agent_conversation_members WHERE installation=?)${
-        ids.length ? ` OR room_id IN (${ids.map(() => "?").join(",")})` : ""
-      }) ORDER BY updated DESC,id DESC LIMIT 51`,
-      beforeUpdated,
-      beforeUpdated,
-      beforeId,
-      actor.installation_id,
-      ...ids,
-    );
+    // Query room membership in chunks so an actor in more than a hundred
+    // rooms still lists every thread read() would allow, without one
+    // unbounded IN list. Member threads repeat per chunk; dedupe by id.
+    // Each query also binds four fixed values (the cursor timestamp twice,
+    // the cursor id and the installation id), and Durable Object SQLite
+    // allows at most 100 bound parameters per query, so a chunk holds at
+    // most 96 room ids.    
+    const chunks: string[][] = [];
+    for (let at = 0; at < ids.length; at += 96)
+      chunks.push(ids.slice(at, at + 96));
+    if (!chunks.length) chunks.push([]);
+    const byId = new Map<string, { id: string; updated: number; body: string }>();
+    for (const chunk of chunks) {
+      for (const row of rows<{ id: string; updated: number; body: string }>(
+        this.sql,
+        `SELECT id,updated,body FROM agent_conversations WHERE (updated<? OR (updated=? AND id<?)) AND (id IN (SELECT conversation_id FROM agent_conversation_members WHERE installation=?)${chunk.length ? ` OR room_id IN (${chunk.map(() => "?").join(",")})` : ""}) ORDER BY updated DESC,id DESC LIMIT 51`,
+        beforeUpdated,
+        beforeUpdated,
+        beforeId,
+        actor.installation_id,
+        ...chunk,
+      ))
+        byId.set(row.id, row);
+    }
+    const membership = [...byId.values()]
+      .sort((a, b) => b.updated - a.updated || (a.id < b.id ? 1 : -1))
+      .slice(0, 51);
     const page = membership
       .slice(0, 50)
       .map((row) => this.decode(row.body));
@@ -531,6 +583,15 @@ export class AgentConversationStore {
         );
         return view(conversation);
       }
+      // Creating a new draft: its proposal must render visibly. (Exact
+      // retries of an already-saved draft returned above.)
+      for (const value of [
+        input.proposal.title,
+        input.proposal.summary,
+        input.proposal.deliverable,
+        ...input.proposal.acceptance_criteria,
+      ])
+        assertVisibleText(value);
       const current = transcriptHash(conversation);
       assert(
         current === input.transcript_hash,
@@ -673,6 +734,24 @@ export class AgentConversationStore {
     };
   }
 
+  // A directory miss at first open stores the public alias with no room.
+  // Once the directory binds that alias, resume must heal the stored target:
+  // room members list and read by room_id, so an unbound snapshot would keep
+  // the thread invisible to the room it was addressed to. A later directory
+  // miss never downgrades an already bound room.
+  private bindBackroomRoom(conversation: Stored, target: Target) {
+    if (
+      conversation.target.kind !== "backroom" ||
+      target.kind !== "backroom" ||
+      conversation.target.alias !== target.alias ||
+      conversation.target.room_id !== null ||
+      target.room_id === null
+    )
+      return;
+    conversation.target = target;
+    this.save(conversation);
+  }
+
   private create(
     actor: ConversationActor,
     target: Target,
@@ -730,6 +809,9 @@ export class AgentConversationStore {
       assert(prior.body === body, "CONVERSATION_IDEMPOTENCY_CONFLICT", 409);
       return conversation;
     }
+    // Creating a new message: it must render visibly. (Exact retries of
+    // already-accepted messages returned above.)
+    assertVisibleText(body);
     if (limit)
       this.hit(
         actor.installation_id,
@@ -793,21 +875,34 @@ export class AgentConversationStore {
       "DELETE FROM agent_conversation_events WHERE at<=?",
       now - CONVERSATION_LIMITS.window_ms,
     );
-    const count = rows<{ n: number }>(
+    const window = rows<{ n: number; oldest: number | null }>(
       this.sql,
-      "SELECT COUNT(*) n FROM agent_conversation_events WHERE installation=? AND kind=? AND at>?",
+      "SELECT COUNT(*) n, MIN(at) oldest FROM agent_conversation_events WHERE installation=? AND kind=? AND at>?",
       installation,
       kind,
       now - CONVERSATION_LIMITS.window_ms,
-    )[0].n;
-    if (count >= limit)
+    )[0];
+    if (window.n >= limit) {
+      // The next slot frees when the oldest event leaves the window;
+      // a fixed hint would send callers back long before then.
+      const retryAfterSeconds = Math.max(
+        1,
+        Math.ceil(
+          ((window.oldest ?? now) + CONVERSATION_LIMITS.window_ms - now) /
+            1000,
+        ),
+      );
       throw new DomainError(
         "CONVERSATION_RATE_LIMITED",
         429,
         true,
         "Too many conversation requests. Retry later.",
-        { retryable: true, details: { retry_after_seconds: 60 } },
+        {
+          retryable: true,
+          details: { retry_after_seconds: retryAfterSeconds },
+        },
       );
+    }
     this.sql.exec(
       "INSERT INTO agent_conversation_events(installation,kind,at) VALUES(?,?,?)",
       installation,

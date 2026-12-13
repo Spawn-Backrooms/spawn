@@ -40,6 +40,13 @@ const previewSchema = z.object({
   message: z.string().min(1).max(32768), terms: termsSchema,
   deliverable: z.string().min(1).max(32768), acceptance_criteria: z.array(z.string().min(1).max(32768)).min(1).max(100),
 }).strict();
+// min(1) alone accepts a preview that renders as nothing (zero-width,
+// braille blank, interlinear annotation, Egyptian format controls): the
+// human would sign a blank message for a blank deliverable. Enforced only
+// when a new pin is claimed in create(), so an exact replay of a pin stored
+// before this rule still returns its original summary instead of stranding.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const hasVisibleText = (value: string) => value.replace(BLANK_RENDERING, "").trim().length > 0;
 const nativeSchema = z.object({
   ownerId: idSchema, projectId: idSchema, epoch: z.number().int().nonnegative().safe(), approval: previewSchema,
 }).strict();
@@ -89,6 +96,16 @@ type Row = z.infer<typeof rowSchema>;
 type Saved = { row: Row; pin: Pin; receipt: CircleBullNativeReceipt | null };
 const prefix = "BULL_CIRCLE_ORDER_CONSENT_";
 function check(ok: unknown, code = "ORIGINAL_REQUIRED"): asserts ok { assert(ok, prefix + code, 409); }
+function parseInput(raw: unknown): CircleBullQuotedApprovalInput {
+  const parsed = inputSchema.safeParse(raw);
+  check(parsed.success);
+  return parsed.data;
+}
+function parseEnrollment(raw: unknown): Enrollment {
+  const parsed = enrollmentSchema.safeParse(raw);
+  check(parsed.success, "NATIVE_BINDING_MISMATCH");
+  return parsed.data;
+}
 function operationKey(ownerId: string, projectId: string, input: CircleBullQuotedApprovalInput) {
   return hash({ schema: "spawn.bull-circle-order-consent-key.v1", ownerId, projectId, input });
 }
@@ -192,15 +209,15 @@ export class CircleHumanBullOrderConsent<Subject> {
     bound.assertCurrent();
     const current = await this.challenge(subject, input);
     bound.assertCurrent();
-    binding(current, input, enrollmentSchema.parse(bound.enrollment));
+    binding(current, input, parseEnrollment(bound.enrollment));
     check(hash(current) === hash(expected), "NATIVE_BINDING_MISMATCH");
   }
   private async live<T>(subject: Subject, raw: CircleBullQuotedApprovalInput,
     fn: (input: CircleBullQuotedApprovalInput, initial: CircleBullNativeChallenge, bound: Bound<Subject>) => Promise<T>) {
-    const input = inputSchema.parse(raw);
+    const input = parseInput(raw);
     const initial = await this.challenge(subject, input);
     return this.wallets.withVerifiedBoundSession(subject, async bound => {
-      binding(initial, input, enrollmentSchema.parse(bound.enrollment));
+      binding(initial, input, parseEnrollment(bound.enrollment));
       await this.current(subject, input, initial, bound);
       const result = await fn(input, initial, bound);
       await this.current(subject, input, initial, bound);
@@ -209,9 +226,9 @@ export class CircleHumanBullOrderConsent<Subject> {
   }
   private async historical<T>(subject: Subject, raw: CircleBullQuotedApprovalInput,
     fn: (saved: Saved | null, bound: Bound<Subject>) => Promise<T>) {
-    const input = inputSchema.parse(raw);
+    const input = parseInput(raw);
     return this.wallets.withVerifiedBoundSession(subject, async bound => {
-      const e = enrollmentSchema.parse(bound.enrollment);
+      const e = parseEnrollment(bound.enrollment);
       const saved = this.read(operationKey(e.ownerId, e.projectId, input));
       if (saved) this.match(saved, bound);
       const result = await fn(saved, bound);
@@ -239,11 +256,16 @@ export class CircleHumanBullOrderConsent<Subject> {
    * held: Circle's current REST schema does not establish a safe retry key. */
   create(subject: Subject, raw: CircleBullQuotedApprovalInput) {
     return this.live(subject, raw, async (input, initial, bound) => {
-      const e = enrollmentSchema.parse(bound.enrollment), key = operationKey(e.ownerId, e.projectId, input);
+      const e = parseEnrollment(bound.enrollment), key = operationKey(e.ownerId, e.projectId, input);
       const claimed = this.atomic(() => {
         bound.assertCurrent(); this.unexpired(initial);
         let saved = this.read(key);
         if (!saved) {
+          check(
+            [initial.approval.message, initial.approval.deliverable, ...initial.approval.acceptance_criteria]
+              .every(hasVisibleText),
+            "NATIVE_BINDING_MISMATCH",
+          );
           const pin: Pin = { ...initial, schema: "spawn.bull-circle-order-consent.v1", input, enrollment: e, traceId: crypto.randomUUID() };
           this.sql.exec("INSERT INTO bull_circle_order_consents_v1(operation_key,request_id,pin,state) VALUES(?,?,?,'reserved')",
             key, hash(pin), JSON.stringify(pin));

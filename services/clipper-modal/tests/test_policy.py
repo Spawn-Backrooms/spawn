@@ -97,6 +97,7 @@ class PolicyTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "LICENSE").write_text("MIT License\n", encoding="utf-8")
+            (root / "main.py").write_text("", encoding="utf-8")
             assert_core_checkout(root)
             (root / "cloud").mkdir()
             with self.assertRaises(PolicyError) as caught:
@@ -113,6 +114,30 @@ class PolicyTest(unittest.TestCase):
             moment_picker({"LLM_BASE_URL": "https://[llm.example.com/v1"}),
             ("transcript_windows_no_llm", False),
         )
+        # An OpenAI-compatible client needs an http(s) base URL with a host
+        # and a usable port. Anything else cannot be the local picker, so it
+        # falls back like an unparseable base instead of recording
+        # local_llm (and an audio_left_infra verdict) for it.
+        for base in (
+            "localhost:11434/v1",
+            "//llm.example.com/v1",
+            "ftp://localhost:11434/v1",
+            "http:///v1",
+            "http://localhost:99999/v1",
+            "http://localhost:notaport/v1",
+            # urlparse silently strips raw tab/CR/LF and accepts a raw
+            # space in the host, but the HTTP client rejects the original
+            # value, so these cannot be the picker.
+            "http://llm example.com/v1",
+            "https://llm.example.com/v1\n",
+            "https://llm.example.com/v1\r\n",
+            "https://llm.exam\tple.com/v1",
+        ):
+            self.assertEqual(
+                moment_picker({"LLM_BASE_URL": base}),
+                ("transcript_windows_no_llm", False),
+                base,
+            )
         self.assertEqual(
             moment_picker({"LLM_BASE_URL": "http://[::1]:8000/v1"}),
             ("local_llm", False),
@@ -306,6 +331,32 @@ class PolicyTest(unittest.TestCase):
                     [(c["in_ms"], c["out_ms"]) for c in clips], expected
                 )
 
+    def test_transcript_windows_never_overlap_across_a_flush(self):
+        # Overlapping segments can straddle a flush boundary: the next
+        # segment starts inside the clip just suggested while its speech
+        # runs past it. The next window must start where the suggested
+        # clip ends, not re-suggest the covered speech in an overlapping
+        # clip. Both flush paths (15s of speech, 45s window) are covered,
+        # plus a segment lying entirely inside a suggested clip.
+        cases = (
+            ([{"start_ms": 0, "end_ms": 16_000, "text": "A"},
+              {"start_ms": 15_000, "end_ms": 30_000, "text": "B"}],
+             [(0, 16_000), (16_000, 30_000)]),
+            ([{"start_ms": 0, "end_ms": 14_000, "text": "A"},
+              {"start_ms": 13_000, "end_ms": 50_000, "text": "B"}],
+             [(0, 14_000), (14_000, 50_000)]),
+            ([{"start_ms": 0, "end_ms": 16_000, "text": "A"},
+              {"start_ms": 15_000, "end_ms": 30_000, "text": "B"},
+              {"start_ms": 15_500, "end_ms": 15_800, "text": "C"}],
+             [(0, 16_000), (16_000, 30_000)]),
+        )
+        for segments, expected in cases:
+            with self.subTest(segments=segments):
+                clips = windows_from_transcript(segments, 120_000, 4)
+                self.assertEqual(
+                    [(c["in_ms"], c["out_ms"]) for c in clips], expected
+                )
+
     def test_transcript_windows_only_spend_budget_on_usable_clips(self):
         for first_end, expected in (
             (500, [(50_000, 58_000)]),
@@ -398,6 +449,100 @@ class PolicyTest(unittest.TestCase):
         }).encode()
         with self.assertRaises(PolicyError):
             parse_render_request(body)
+
+    def test_a_put_url_may_not_reuse_the_source_or_suggestion_url(self):
+        # Duplicate clip put URLs are refused because two writes to one
+        # signed URL overwrite each other; the same collision across roles
+        # (a clip or suggestion PUT landing on the source object, or an
+        # import PUT landing on its own direct source) destroys the input
+        # the job is still reading.
+        source = "https://account.r2.cloudflarestorage.com/bucket/source?X-Amz-Signature=abc"
+        with self.assertRaises(PolicyError):
+            parse_job_request(_job(suggestion_put_url=source))
+        with self.assertRaises(PolicyError):
+            parse_job_request(
+                _job(render_clips=True, clip_put_urls=[source], max_clips=1)
+            )
+        suggestion = "https://account.r2.cloudflarestorage.com/bucket/suggestion?X-Amz-Signature=def"
+        with self.assertRaises(PolicyError):
+            parse_job_request(
+                _job(render_clips=True, clip_put_urls=[suggestion], max_clips=1)
+            )
+        render = json.dumps({
+            "job_id": "render_clipjob_collision",
+            "source_get_url": source,
+            "source_sha256": "ab" * 32,
+            "source_bytes": 2048,
+            "duration_ms": 30_000,
+            "openshorts_commit": OPENSHORTS_COMMIT,
+            "clips": [{
+                "in_ms": 0, "out_ms": 8_000, "aspect": "9:16", "put_url": source,
+            }],
+        }).encode()
+        with self.assertRaises(PolicyError):
+            parse_render_request(render)
+        with self.assertRaises(PolicyError):
+            parse_import_request(json.dumps({
+                "job_id": "srcimport_collision",
+                "source_url": source,
+                "put_url": source,
+                "max_bytes": 2048,
+                "max_duration_ms": 30_000,
+            }).encode())
+
+    def test_a_put_url_may_not_name_the_same_object_with_a_different_signature(self):
+        # A presigned GET and a presigned PUT for one object never share a
+        # string: the signature covers the method, so the query differs even
+        # when host and path name the same object. Comparing whole URLs let
+        # a PUT land on the source (or on another clip) as long as it was
+        # signed separately, which is how signed URLs always arrive.
+        source = "https://account.r2.cloudflarestorage.com/bucket/source?X-Amz-Signature=get"
+        same_object = (
+            "https://account.r2.cloudflarestorage.com/bucket/source?X-Amz-Signature=put",
+            "https://ACCOUNT.r2.cloudflarestorage.com.:443/bucket/%73ource?X-Amz-Signature=put",
+            "https://account.r2.cloudflarestorage.com/bucket/other/../source?X-Amz-Signature=put",
+        )
+        for put in same_object:
+            with self.subTest(put=put):
+                with self.assertRaises(PolicyError):
+                    parse_job_request(_job(source_get_url=source, suggestion_put_url=put))
+                with self.assertRaises(PolicyError):
+                    parse_job_request(_job(
+                        source_get_url=source, render_clips=True,
+                        clip_put_urls=[put], max_clips=1,
+                    ))
+                render = json.dumps({
+                    "job_id": "render_clipjob_signed_collision",
+                    "source_get_url": source,
+                    "source_sha256": "ab" * 32,
+                    "source_bytes": 2048,
+                    "duration_ms": 30_000,
+                    "openshorts_commit": OPENSHORTS_COMMIT,
+                    "clips": [{
+                        "in_ms": 0, "out_ms": 8_000, "aspect": "9:16", "put_url": put,
+                    }],
+                }).encode()
+                with self.assertRaises(PolicyError):
+                    parse_render_request(render)
+                with self.assertRaises(PolicyError):
+                    parse_import_request(json.dumps({
+                        "job_id": "srcimport_signed_collision",
+                        "source_url": source,
+                        "put_url": put,
+                        "max_bytes": 2048,
+                        "max_duration_ms": 30_000,
+                    }).encode())
+        # Two clips signed separately for one object overwrite each other too.
+        with self.assertRaises(PolicyError):
+            parse_job_request(_job(
+                render_clips=True, max_clips=2,
+                clip_put_urls=[
+                    "https://account.r2.cloudflarestorage.com/bucket/clip?X-Amz-Signature=one",
+                    "https://account.r2.cloudflarestorage.com/bucket/clip?X-Amz-Signature=two",
+                ],
+            ))
+        # A different path under a different signature stays a different object.
+        parse_job_request(_job(source_get_url=source))
 
     def test_direct_source_url_rejects_private_hosts_non_443_ports_and_platform_subdomains(self):
         for url in (

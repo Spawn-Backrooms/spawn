@@ -77,6 +77,96 @@ describe("characterMediaSchemas validation guards", () => {
     expect(characterRequest.safeParse(validRequest).success).toBe(true);
   });
 
+  it("rejects blank-rendering-only prompts and public work titles", () => {
+    // U+200B/U+2060/U+FEFF and the Hangul/Braille blank fillers survive
+    // trim(), so these passed the trim-based blank checks while
+    // displaying as nothing.
+    for (const blank of ["\u200b", "\u2060\ufeff", "\u2800", "\u3164", " \u200d "]) {
+      expect(
+        characterRequest.safeParse({ ...validRequest, prompt: blank }).success,
+        JSON.stringify(blank),
+      ).toBe(false);
+      expect(
+        characterConsent.safeParse({ ...validConsent, public_work_title: blank })
+          .success,
+        JSON.stringify(blank),
+      ).toBe(false);
+    }
+    expect(
+      characterRequest.safeParse({
+        ...validRequest,
+        prompt: "portrait\u200dteam",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("reads retained reviews accepted under the trim-only rule while creation stays strict", () => {
+    const retainedReview = {
+      workflow: {
+        workflow_id: "wf_1",
+        room_id: "room_1",
+        revision: 1,
+        kind: "image" as const,
+        state: "running" as const,
+        execution_mode: "live" as const,
+        job_id: null,
+        stopped: false,
+        result_access_allowed: true,
+        created_at: "2026-12-01T00:00:00Z",
+        updated_at: "2026-12-01T00:00:00Z",
+      },
+      request: validRequest,
+      consent: validConsent,
+      room_revision: 1,
+      role_snapshot: {
+        role_id: "role_1",
+        role: "artist" as const,
+        agent_id: "agent_1",
+        agent_version: 1,
+        assigned_at: "2026-12-01T00:00:00Z",
+      },
+      context_snapshot: [],
+      input_artifact_ids: ["art_1"],
+    };
+    // U+2800 passed the previous trim-only checks, so a stored review
+    // carrying it in either field must stay readable...
+    expect(
+      characterReview.safeParse({
+        ...retainedReview,
+        request: { ...validRequest, prompt: "\u2800" },
+      }).success,
+    ).toBe(true);
+    expect(
+      characterReview.safeParse({
+        ...retainedReview,
+        consent: { ...validConsent, public_work_title: "\u2800" },
+      }).success,
+    ).toBe(true);
+    // ...while creating the same values is refused.
+    const create = {
+      expected_room_revision: 1,
+      role_id: "role_1",
+      client_key: "client_1",
+      request: validRequest,
+      consent: validConsent,
+      context_ids: [],
+      input_artifact_ids: ["art_1"],
+    };
+    expect(characterCreate.safeParse(create).success).toBe(true);
+    expect(
+      characterCreate.safeParse({
+        ...create,
+        request: { ...validRequest, prompt: "\u2800" },
+      }).success,
+    ).toBe(false);
+    expect(
+      characterCreate.safeParse({
+        ...create,
+        consent: { ...validConsent, public_work_title: "\u2800" },
+      }).success,
+    ).toBe(false);
+  });
+
   it("rejects characterConsent when max_generation_micro_usd exceeds max_budget_micro_usd", () => {
     expect(characterConsent.safeParse(validConsent).success).toBe(true);
     expect(
@@ -91,6 +181,69 @@ describe("characterMediaSchemas validation guards", () => {
         ...validConsent,
         max_budget_micro_usd: "100000",
         max_generation_micro_usd: "100001",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("refuses a create carrying references without reference-disclosure consent", () => {
+    const pin = {
+      artifact_id: "art_1",
+      owner_id: "owner_1",
+      project_id: "proj_1",
+      sha256: validSha,
+      mime_type: "image/png" as const,
+    };
+    const create = {
+      expected_room_revision: 1,
+      role_id: "role_1",
+      client_key: "key_1",
+      request: validRequest,
+      consent: validConsent,
+      context_ids: [],
+      input_artifact_ids: ["art_1"],
+    };
+    // Prompt-only with disclosure refused stays valid, as before.
+    expect(characterCreate.safeParse(create).success).toBe(true);
+    const withReference = {
+      ...create,
+      request: {
+        ...validRequest,
+        input_references: [
+          { type: "image" as const, role: "identity" as const, artifact: pin },
+        ],
+      },
+    };
+    const refused = characterCreate.safeParse(withReference);
+    expect(refused.success).toBe(false);
+    if (!refused.success) {
+      expect(refused.error.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            path: ["consent", "allow_reference_disclosure"],
+          }),
+        ]),
+      );
+    }
+    expect(
+      characterCreate.safeParse({
+        ...withReference,
+        consent: { ...validConsent, allow_reference_disclosure: true },
+      }).success,
+    ).toBe(true);
+    // Keyframes are disclosed the same way.
+    expect(
+      characterCreate.safeParse({
+        ...create,
+        request: {
+          kind: "video" as const,
+          model: "bytedance/seedance-2.5",
+          duration: 4,
+          resolution: "720p",
+          aspect_ratio: "16:9",
+          generate_audio: false,
+          prompt: "Slow push-in on the portrait.",
+          frame_images: [{ frame_type: "first_frame" as const, artifact: pin }],
+        },
       }).success,
     ).toBe(false);
   });
@@ -151,7 +304,7 @@ describe("characterMediaSchemas validation guards", () => {
       recipe_id: "recipe_1",
       request: { kind: "image" as const, model: "openai/gpt-image-2.5-sunburst", aspect_ratio: "1:1", quality: "auto" as const },
       max_references: 2,
-      reference_types: ["image" as const, "video" as const],
+      reference_types: ["image" as const],
       max_frame_images: 0,
       upper_bound_micro_usd: "10000",
       available: true,
@@ -251,5 +404,102 @@ describe("characterMediaSchemas validation guards", () => {
     };
     expect(characterJob.safeParse(validJob).success).toBe(true);
     expect(characterJob.safeParse({ ...validJob, artifact_ids: ["art_1", "art_1"] }).success).toBe(false);
+  });
+});
+
+describe("unavailable reason must contain visible text", () => {
+  const blanks = [
+    "\u2800",
+    "\u115F\u1160",
+    "\u3164",
+    "\uFFA0",
+    "\u200B",
+    "\u200D",
+    " \u2800 ",
+  ];
+
+  it("rejects blank-rendering-only reasons in characterCapabilities", () => {
+        const validSha = "a".repeat(64);
+    const baseCapabilities = {
+      version: "character-room-capabilities-v1" as const,
+      available: true,
+      reason: null,
+      reference_transport: "private_inline_images" as const,
+      live_avatar_available: false as const,
+      recipes: [],
+      model_recommendations: {
+                image: { recommended_model_id: "openai/gpt-image-2.5-sunburst", alternative_model_ids: [] },
+      },
+      references: [
+        {
+          artifact_id: "art_1",
+          title: "Headshot",
+          pin: {
+            artifact_id: "art_1",
+            owner_id: "owner_1",
+            project_id: "proj_1",
+            sha256: validSha,
+            mime_type: "image/png" as const,
+          },
+        },
+      ],
+    };
+    expect(characterCapabilities.safeParse(baseCapabilities).success).toBe(true);
+    for (const blank of blanks) {
+      expect(
+        characterCapabilities.safeParse({
+          ...baseCapabilities,
+          available: false,
+          reason: blank,
+        }).success,
+      ).toBe(false);
+    }
+    // Visible text still passes; a missing reason is still rejected.
+    expect(
+      characterCapabilities.safeParse({
+        ...baseCapabilities,
+        available: false,
+        reason: "Character generation is disabled for this room",
+      }).success,
+    ).toBe(true);
+    expect(
+      characterCapabilities.safeParse({
+        ...baseCapabilities,
+        available: false,
+        reason: null,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects blank-rendering-only reasons in characterRecipe", () => {
+    const validRecipe = {
+      recipe_id: "recipe_1",
+      request: { kind: "image" as const, model: "openai/gpt-image-2.5-sunburst", aspect_ratio: "1:1", quality: "auto" as const },
+      max_references: 2,
+      reference_types: ["image" as const],
+      max_frame_images: 0,
+      upper_bound_micro_usd: "10000",
+            available: true,
+      reason: null,
+    };
+    expect(characterRecipe.safeParse(validRecipe).success).toBe(true);
+    for (const blank of blanks) {
+      expect(
+        characterRecipe.safeParse({
+          ...validRecipe,
+          available: false,
+          upper_bound_micro_usd: null,
+          reason: blank,
+        }).success,
+      ).toBe(false);
+    }
+    expect(
+      characterRecipe.safeParse({
+        ...validRecipe,
+        available: false,
+        upper_bound_micro_usd: null,
+        reason: "No GPU capacity",
+      }).success,
+    ).toBe(true);
   });
 });

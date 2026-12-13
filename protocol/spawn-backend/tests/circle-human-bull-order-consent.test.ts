@@ -337,9 +337,57 @@ describe("Circle original native Bull order consent", () => {
     await expect(f.flow.apply("session", f.input)).rejects.toThrow();
     expect(f.approvals).toBe(0);
   });
+  it.each(["message", "deliverable", "acceptance_criteria"] as const)(
+    "refuses a blank-rendering %s in a new consent preview before any sign POST",
+    async (field) => {
+      const f = await fixture();
+      if (field === "acceptance_criteria") f.preview.approval.acceptance_criteria = ["Visible", "\u2800"];
+      else f.preview.approval[field] = "\u200b\uFFF9";
+      await expect(f.flow.create("session", f.input)).rejects.toThrow(
+        "BULL_CIRCLE_ORDER_CONSENT_NATIVE_BINDING_MISMATCH",
+      );
+      expect(f.signPosts()).toHaveLength(0);
+    },
+  );
   it("does not use a testnet enrollment for native mainnet commercial consent", async () => {
     const f = await fixture("buyer", "EVM-TESTNET");
     await expect(f.flow.create("session", f.input)).rejects.toThrow("CIRCLE_HUMAN_WALLET_MAINNET_REQUIRED");
     expect(f.signPosts()).toHaveLength(0);
+  });
+  it("maps malformed input and malformed bound enrollment to DomainError instead of raw ZodError", async () => {
+    const f = await fixture();
+    const badInput = { ...f.input, role: "arbiter" } as unknown as typeof f.input;
+    await expect(f.flow.create("session", badInput)).rejects.toMatchObject({
+      code: "BULL_CIRCLE_ORDER_CONSENT_ORIGINAL_REQUIRED",
+      status: 409,
+    });
+    await expect(f.flow.status("session", badInput)).rejects.toMatchObject({
+      code: "BULL_CIRCLE_ORDER_CONSENT_ORIGINAL_REQUIRED",
+      status: 409,
+    });
+    const badWallets = {
+      withVerifiedBoundSession: async (_subject: string, fn: (bound: any) => Promise<unknown>) =>
+        fn({
+          enrollment: { ownerId: "owner-1", projectId: "project-1", walletAddress: "not-an-address" },
+          credentials: { userToken: "tok", encryptionKey: "key" },
+          assertCurrent: () => undefined,
+          refresh: async () => undefined,
+        }),
+    } as any;
+    const flowWithBadEnrollment = new CircleHumanBullOrderConsent(
+      f.sql,
+      fn => f.sql.transaction(fn),
+      badWallets,
+      f.native,
+      () => 1_000,
+    );
+    await expect(flowWithBadEnrollment.create("session", f.input)).rejects.toMatchObject({
+      code: "BULL_CIRCLE_ORDER_CONSENT_NATIVE_BINDING_MISMATCH",
+      status: 409,
+    });
+    await expect(flowWithBadEnrollment.status("session", f.input)).rejects.toMatchObject({
+      code: "BULL_CIRCLE_ORDER_CONSENT_NATIVE_BINDING_MISMATCH",
+      status: 409,
+    });
   });
 });

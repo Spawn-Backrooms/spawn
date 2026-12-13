@@ -15,6 +15,25 @@ type WaitReason = "cooldown" | "wait_turn" | "queue_full";
 type Wait = { retryAtMs: number; reason?: WaitReason };
 const hourMs = 3_600_000;
 
+// SQLite type affinity can retain text, reals, or out-of-range values in INTEGER
+// columns. Stored rows are authority for spacing and queue order, so validate
+// them before use and fail closed rather than comparing corrupt values.
+function corruptRow(): never {
+  throw new Error("Corrupt Bull provider rate row");
+}
+function storedInteger(value: unknown, minimum: number): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < minimum) corruptRow();
+  return value;
+}
+function validateDemand(row: PlannerDemand): PlannerDemand {
+  storedInteger(row.ticket, 1);
+  if (typeof row.room_id !== "string" || !/^[A-Za-z0-9:_-]{1,256}$/.test(row.room_id)) corruptRow();
+  storedInteger(row.joined_at, 0);
+  storedInteger(row.seen_at, 0);
+  if (row.claim_until !== null) storedInteger(row.claim_until, 0);
+  return row;
+}
+
 function clock(value: number) {
   if (!Number.isSafeInteger(value) || value < 0 || value >= Number.MAX_SAFE_INTEGER)
     throw new RangeError("Invalid Bull provider clock");
@@ -78,16 +97,32 @@ export class BullProviderRateGate {
     return Array.from(this.sql.exec<T>(query, ...params))[0];
   }
   private plannerPolicy() {
-    return this.one<PlannerPolicyRow>("SELECT max_rooms,demand_ttl,claim_window FROM bull_planner_policy WHERE id=1");
+    const row = this.one<PlannerPolicyRow>("SELECT max_rooms,demand_ttl,claim_window FROM bull_planner_policy WHERE id=1");
+    if (!row) return row;
+    storedInteger(row.max_rooms, 1);
+    storedInteger(row.demand_ttl, 1);
+    storedInteger(row.claim_window, 1);
+    if (row.claim_window > row.demand_ttl) corruptRow();
+    return row;
+  }
+    private demands() {
+    return Array.from(this.sql.exec<PlannerDemand>("SELECT ticket,room_id,joined_at,seen_at,claim_until FROM bull_planner_demand ORDER BY ticket")).map(validateDemand);
+  }
+  private nextAt(bucket: Bucket) {
+    const row = this.one<{ next_at: number }>("SELECT next_at FROM bull_provider_rate WHERE bucket=?", bucket);
+    if (!row) throw new Error("Unknown Bull provider bucket");
+    return storedInteger(row.next_at, 0);
   }
   private head() {
-    return this.one<PlannerDemand>("SELECT * FROM bull_planner_demand ORDER BY ticket LIMIT 1");
+    const row = this.one<PlannerDemand>("SELECT * FROM bull_planner_demand ORDER BY ticket LIMIT 1");
+    return row ? validateDemand(row) : row;
   }
   /** Called only inside the shared rate transaction. A denied fresh caller
    * persists demand, not a quote payload, authorization, or autonomous job. */
   private plannerWait(roomKey: string | undefined, now: number, nextAt: number): Wait | null {
     const policy = this.plannerPolicy();
     if (!policy) {
+      if (this.demands().length) corruptRow();
       if (roomKey !== undefined) throw new Error("Bull fair planner policy required");
       return nextAt > now ? { retryAtMs: nextAt } : null;
     }
@@ -95,6 +130,7 @@ export class BullProviderRateGate {
     // observes the persisted opt-in and must supply the trusted canonical key.
     if (!roomKey || !/^[A-Za-z0-9:_-]{1,256}$/.test(roomKey))
       throw new Error("Bull planner requires canonical room");
+    this.demands();
     this.sql.exec("DELETE FROM bull_planner_demand WHERE seen_at<=?", now - policy.demand_ttl);
     if (nextAt > now) {
       this.sql.exec("UPDATE bull_planner_demand SET claim_until=NULL WHERE claim_until IS NOT NULL");
@@ -105,12 +141,13 @@ export class BullProviderRateGate {
       if (first && first.room_id !== roomKey && first.claim_until !== null && first.claim_until <= now)
         this.sql.exec("DELETE FROM bull_planner_demand WHERE ticket=?", first.ticket);
     }
-    const prior = this.one<PlannerDemand>("SELECT * FROM bull_planner_demand WHERE room_id=?", roomKey);
+    const priorRow = this.one<PlannerDemand>("SELECT * FROM bull_planner_demand WHERE room_id=?", roomKey);
+    const prior = priorRow ? validateDemand(priorRow) : priorRow;
     let full = false;
     if (prior) {
       this.sql.exec("UPDATE bull_planner_demand SET seen_at=max(seen_at,?) WHERE room_id=?", now, roomKey);
     } else {
-      const count = this.one<{ n: number }>("SELECT count(*) n FROM bull_planner_demand")!.n;
+      const count = storedInteger(this.one<{ n: number }>("SELECT count(*) n FROM bull_planner_demand")!.n, 0);
       full = count >= policy.max_rooms;
       if (!full) this.sql.exec("INSERT INTO bull_planner_demand(room_id,joined_at,seen_at) VALUES(?,?,?)", roomKey, now, now);
     }
@@ -131,7 +168,8 @@ export class BullProviderRateGate {
     const wait = this.tx((): Wait | null => {
       const row = this.one<{ next_at: number }>("SELECT next_at FROM bull_provider_rate WHERE bucket=?", bucket);
       if (!row) throw new Error("Unknown Bull provider bucket");
-      const blocked = bucket === "planner" ? this.plannerWait(roomKey, now, row.next_at) : row.next_at > now ? { retryAtMs: row.next_at } : null;
+      const nextAt = storedInteger(row.next_at, 0);
+      const blocked = bucket === "planner" ? this.plannerWait(roomKey, now, nextAt) : nextAt > now ? { retryAtMs: nextAt } : null;
       if (blocked) return blocked;
       this.sql.exec("UPDATE bull_provider_rate SET next_at=? WHERE bucket=?", add(now, spacingMs[bucket]), bucket);
       return null;
@@ -143,18 +181,27 @@ export class BullProviderRateGate {
   plannerStats(now: number) {
     clock(now);
     const policy = this.plannerPolicy();
-    if (!policy) return { enabled: false, waitingRooms: 0, oldestDemandAgeMs: 0 };
+    if (!policy) {
+      if (this.demands().length) corruptRow();
+      return { enabled: false, waitingRooms: 0, oldestDemandAgeMs: 0 };
+    }
+    this.demands();
     const row = this.one<{ n: number; first_at: number | null }>("SELECT count(*) n,min(joined_at) first_at FROM bull_planner_demand WHERE seen_at>?", now - policy.demand_ttl)!;
+    storedInteger(row.n, 0);
+    if (row.first_at !== null) storedInteger(row.first_at, 0);
+    if ((row.n === 0) !== (row.first_at === null)) corruptRow();
     return { enabled: true, waitingRooms: row.n, oldestDemandAgeMs: row.first_at === null ? 0 : Math.max(0, now - row.first_at) };
   }
   throttle(bucket: Bucket, now: number, header: string | null): never {
     const until = bullRetryAt(header, now);
     const next = this.tx(() => {
+      this.nextAt(bucket);
+      if (bucket === "planner") { this.plannerPolicy(); this.demands(); }
       this.sql.exec("UPDATE bull_provider_rate SET next_at=max(next_at,?) WHERE bucket=?", until, bucket);
       if (bucket === "planner") this.sql.exec("UPDATE bull_planner_demand SET claim_until=NULL WHERE claim_until IS NOT NULL");
       const row = Array.from(this.sql.exec<{ next_at: number }>("SELECT next_at FROM bull_provider_rate WHERE bucket=?", bucket))[0];
       if (!row) throw new Error("Unknown Bull provider bucket");
-      return row.next_at;
+      return storedInteger(row.next_at, 0);
     });
     throw new BullProviderRateLimited(next);
   }

@@ -58,6 +58,13 @@ function makeRoute(overrides: Partial<ModelRoute> = {}): ModelRoute {
 }
 
 describe("modelCatalogue executionRoute and outputPriceSummary", () => {
+  it("keeps a text-only route when the catalogue repeats the text modality", () => {
+    const model = makeModel({
+      architecture: { input_modalities: ["text"], output_modalities: ["Text", " text "] },
+    });
+    const route = makeRoute();
+    expect(executionRoute(model, [route])).toBe(route);
+  });
   it.each(["\u200C", "\u2800"])("keeps mixed catalogue and options rows with a retained price dimension: %s", dimension => {
     const good = makeModel();
     const other = makeModel({
@@ -239,6 +246,73 @@ describe("modelCatalogue executionRoute and outputPriceSummary", () => {
     expect(modelAvailability(model, [route])).toBe("Configured in SPAWN");
   });
 
+  it("ignores empty or blank-rendering output modalities in executionRoute", () => {
+    // Retained snapshots may carry empty output entries (see the schema
+    // comment): outputPriceSummary drops them, so a text model whose only
+    // other entries render as nothing is still text-only. Counting them as
+    // a second modality reports a configured route as Not enabled.
+    const parsed = catalogueSchema.parse({
+      schema_version: "spawn.model-catalogue.v1",
+      fetched_at: "2026-12-01T00:00:00Z",
+      source_catalogue_sha256: "a".repeat(64),
+      total_count: 1,
+      complete: true,
+      links: { next: null },
+      models: [
+        makeModel({
+          architecture: {
+            input_modalities: ["text"],
+            output_modalities: ["", " \u200b", "text"],
+          },
+          display: {
+            ...makeModel().display,
+            output_modalities: ["", " \u200b", "text"],
+          },
+        }),
+      ],
+    });
+    const route = makeRoute();
+    expect(outputPriceSummary(parsed.models[0])).toEqual([
+      { label: "Token output base / 1M", price: "$10.00", unit: null },
+    ]);
+    expect(executionRoute(parsed.models[0], [route])).toBe(route);
+    expect(modelAvailability(parsed.models[0], [route])).toBe(
+      "Configured in SPAWN",
+    );
+    // A real second modality still refuses the text-only route.
+    const imageModel = makeModel({
+      architecture: {
+        input_modalities: ["text"],
+        output_modalities: ["", "image", "text"],
+      },
+      display: {
+        ...makeModel().display,
+        output_modalities: ["", "image", "text"],
+      },
+    });
+    expect(executionRoute(imageModel, [route])).toBeNull();
+  });
+
+  it("strips blank-rendering characters attached to a real modality name", () => {
+    const route = makeRoute();
+    const outputModel = makeModel({
+      architecture: { input_modalities: ["text"], output_modalities: ["text\u200b"] },
+      display: { ...makeModel().display, output_modalities: ["text\u200b"] },
+    });
+    expect(executionRoute(outputModel, [route])).toBe(route);
+    expect(modelAvailability(outputModel, [route])).toBe("Configured in SPAWN");
+    const inputModel = makeModel({
+      architecture: { input_modalities: ["text\u200b"], output_modalities: ["text"] },
+    });
+    expect(executionRoute(inputModel, [route])).toBe(route);
+    expect(modelAvailability(inputModel, [route])).toBe("Configured in SPAWN");
+    const bothModel = makeModel({
+      architecture: { input_modalities: ["text", "text\u200b"], output_modalities: ["text", "text\u200b"] },
+      display: { ...makeModel().display, output_modalities: ["text", "text\u200b"] },
+    });
+    expect(executionRoute(bothModel, [route])).toBe(route);
+  });
+
   it("does not match routes when both sides format to Variable or Unavailable sentinels", () => {
     const variableModel = makeModel({
       display: {
@@ -309,6 +383,12 @@ describe("modelCatalogue authorization, deduplication, and options guards", () =
 
     const blankPricing = makeRoute({ pricing_version: "   " });
     expect(executionRoute(model, [blankPricing])).toBeNull();
+
+    // Blank-rendering-only versions survive trim() but name no pricing
+    // version a reader can see, matching generation_routes' nonBlankVisible.
+    for (const pricing_version of ["\u2800", "\u200B", "\u115F", "\u0085"]) {
+      expect(executionRoute(model, [makeRoute({ pricing_version })])).toBeNull();
+    }
   });
 
   it("deduplicates trimmed media output modalities and handles trimmed text in outputPriceSummary", () => {

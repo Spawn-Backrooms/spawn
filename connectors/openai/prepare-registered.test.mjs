@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, win32 } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   isOutsideTemplate,
   prepareRegistered,
@@ -86,6 +86,29 @@ test("isOutsideTemplate honors both POSIX and Windows path separators", () => {
   assert.equal(isOutsideTemplate("/repo/spawn", "/repo/spawn", posix), false);
   assert.equal(isOutsideTemplate("/repo/spawn", "/repo/spawn/nested", posix), false);
   assert.equal(isOutsideTemplate("/repo/spawn", "/repo/spawn/..nested", posix), false);
+
+  // APFS and NTFS are case-insensitive (APFS also normalization-insensitive),
+  // and canonicalPath retains the typed casing of existing components, so a
+  // case- or normalization-variant spelling of the template directory is
+  // the same directory there. It must not read as outside the template.
+  assert.equal(isOutsideTemplate("/repo/spawn", "/REPO/SPAWN/nested", posix), false);
+  assert.equal(isOutsideTemplate("/repo/spawn", "/Repo/Spawn", posix), false);
+  assert.equal(isOutsideTemplate("C:\\repo\\spawn", "c:\\REPO\\SPAWN\\nested", win32), false);
+  assert.equal(
+    isOutsideTemplate("/repo/caf\u00e9/spawn", "/repo/cafe\u0301/spawn/nested", posix),
+    false,
+  );
+  // A genuinely different sibling still counts as outside.
+  assert.equal(isOutsideTemplate("/repo/spawn", "/REPO/spawn2/pkg", posix), true);
+});
+
+test("rejects an output inside the template spelled with different casing", async () => {
+  // On a case-insensitive filesystem HERE/SPAWN is the template directory
+  // itself, so this output would be created inside the template and the
+  // template copied into itself.
+  const out = join(HERE, "SPAWN", "pkg");
+  await assert.rejects(prepareRegistered(BARE, out), /Output must be outside the template/);
+  await assert.rejects(readFile(join(out, ".app.json"), "utf8"));
 });
 
 test("rejects missing, non-string, or blank outputDirectory before touching the filesystem", async () => {
@@ -140,4 +163,34 @@ test("CLI still reports its usage when it is reached through a symlinked directo
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("CLI does not run when imported by an inline caller, but still runs preloaded as the entry point", () => {
+  const script = join(HERE, "prepare-registered.mjs");
+
+  // An inline (-e) caller naming this file as argv[1] must not trigger the CLI body.
+  const inline = spawnSync(
+    process.execPath,
+    ["--input-type=module", "-e", "import { pathToFileURL } from 'node:url'; await import(pathToFileURL(process.argv[1]).href);", script],
+    { encoding: "utf8" },
+  );
+  assert.equal(inline.status, 0, inline.stderr);
+  assert.equal(inline.stdout, "");
+  assert.equal(inline.stderr, "");
+
+  // A preloaded run as the entry point still reports usage like a direct run.
+  const preloaded = spawnSync(process.execPath, ["--import", script, script], { encoding: "utf8" });
+  assert.equal(preloaded.status, 1);
+  assert.match(preloaded.stderr, /^Usage: node connectors\/openai\/prepare-registered\.mjs /);
+
+  // A --entry-url entry arrives as a file: URL; preloaded that way the CLI
+  // must still report its usage error, not exit 0 silently.
+  const entryUrl = spawnSync(
+    process.execPath,
+    ["--import", script, "--entry-url", pathToFileURL(script).href],
+    { encoding: "utf8" },
+  );
+  assert.equal(entryUrl.status, 1);
+  // --entry-url prints an ExperimentalWarning to stderr before the usage.
+  assert.match(entryUrl.stderr, /(^|\n)Usage: node connectors\/openai\/prepare-registered\.mjs /);
 });

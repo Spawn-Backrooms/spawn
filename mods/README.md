@@ -2,7 +2,7 @@
 
 Mods change how a Backroom looks or works. Anyone can make one; a room's owner installs it from **Mods** in the room's tools. Installed mods are pinned to an exact version, so a room never changes underneath its owner.
 
-Version 1 mods contain a `mod.json` file and an optional preview image. The local checker validates the manifest. The hosted renderer applies its own validation. Caption colors must be strings such as `"#FFFFFF"`. [Caption validation fix](https://github.com/Spawn-Backrooms/spawn/pull/6)
+Version 1 mods contain a `mod.json` file and at most one optional preview image, named exactly `preview.png` or `preview.webp` (the checker checks that the header matches the filename, and rejects any other files in the mod folder). The local checker validates the manifest. The hosted renderer applies its own validation. Caption colors must be strings such as `"#FFFFFF"`. [Caption validation finding](https://github.com/Spawn-Backrooms/spawn/issues/5)
 
 ## Kinds
 
@@ -30,7 +30,7 @@ A maintainer reviews taste, licensing and honesty, then adds it to SPAWN's mod c
 | --- | --- |
 | `schema_version` | `"spawn.mod.v1"` |
 | `id` | Lowercase letters, digits and single hyphens, at most 64 characters. Must match the folder name. |
-| `version` | A whole number, 1 or more |
+| `version` | A whole number from 1 to 10000 |
 | `kind` | `"caption-style"` or `"clip-recipe"` |
 | `name` | Up to 60 characters, no markup |
 | `description` | Up to 200 characters, no markup |

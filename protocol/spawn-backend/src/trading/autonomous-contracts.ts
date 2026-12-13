@@ -16,6 +16,19 @@ export const autonomousTime = z
   .nonnegative()
   .max(Number.MAX_SAFE_INTEGER);
 export const autonomousRaw = stockRawAmountSchema;
+// An asset symbol or name of only blank rendering identifies nothing in
+// a listing, and trim() alone lets it through.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const visibleText = (max: number) =>
+  z
+    .string()
+    .min(1)
+    .max(max)
+    .refine(
+      (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+      "Must contain visible text",
+    );
 const amount = z.string().regex(/^(0|[1-9][0-9]{0,77})$/);
 const signed = z.string().regex(/^(0|-?[1-9][0-9]{0,77})$/);
 const positiveRaw = autonomousRaw.refine((v) => v !== "0");
@@ -26,8 +39,8 @@ export const autonomousAssetSchema = z
     mint: stockPublicKeySchema,
     token_program: stockPublicKeySchema,
     decimals: z.number().int().min(0).max(18),
-    symbol: z.string().min(1).max(16),
-    name: z.string().min(1).max(100),
+    symbol: visibleText(16),
+    name: visibleText(100),
     kind: z.enum(["token", "stock_backed"]),
     issuer: z
       .object({ issuer_id: autonomousId, instrument_id: autonomousId })
@@ -177,7 +190,7 @@ export const autonomousMarkSchema = z
       v.available_at_ms < v.expires_at_ms,
   );
 export type AutonomousMark = z.infer<typeof autonomousMarkSchema>;
-export const autonomousSnapshotSchema = z
+const autonomousSnapshotObject = z
   .object({
     schema_version: z.literal(1),
     evidence_mode: z.literal("synthetic_fixture"),
@@ -213,10 +226,27 @@ export const autonomousSnapshotSchema = z
     data_cost_usdc_micros: amount,
   })
   .strict();
+export const autonomousSnapshotSchema = autonomousSnapshotObject.refine(
+  (v) =>
+    // A decision snapshot cannot use inputs that only become available
+    // after the decision: that is lookahead, not a stale-but-honest read.
+    // Expiry before the decision stays representable for downstream refusal.
+    v.event_at_ms <= v.available_at_ms &&
+    v.available_at_ms <= v.decision_at_ms &&
+    v.signal_observed_at_ms <= v.signal_available_at_ms &&
+    v.signal_available_at_ms <= v.decision_at_ms &&
+    (v.base_mark === null || v.base_mark.available_at_ms <= v.decision_at_ms) &&
+    (v.quote_mark === null ||
+      v.quote_mark.available_at_ms <= v.decision_at_ms) &&
+    (v.base_mark === null ||
+      v.quote_mark === null ||
+      v.base_mark.asset_id !== v.quote_mark.asset_id),
+  "Snapshot inputs must be available by decision time, with distinct mark assets",
+);
 export type AutonomousSnapshot = z.infer<typeof autonomousSnapshotSchema>;
 /** Execution observations contain no future sentiment, provider opinions or strategy signals. */
 export const autonomousExecutionObservationSchema =
-  autonomousSnapshotSchema.pick({
+  autonomousSnapshotObject.pick({
     schema_version: true,
     evidence_mode: true,
     event_id: true,
@@ -238,7 +268,20 @@ export const autonomousExecutionObservationSchema =
     execution_fee_quote_raw: true,
     stock_session_available: true,
     stock_evidence_expires_at_ms: true,
-  });
+  })
+  .refine(
+    (v) =>
+      // The pick() dropped the snapshot's causal refine: an execution
+      // observation is a projection of a decision snapshot, so it cannot
+      // become available before its event, its two marks cannot name one
+      // asset, and its quote cannot expire before it was observed.
+      v.event_at_ms <= v.available_at_ms &&
+      (v.base_mark === null ||
+        v.quote_mark === null ||
+        v.base_mark.asset_id !== v.quote_mark.asset_id) &&
+      v.quote_observed_at_ms < v.quote_expires_at_ms,
+    "Execution observation must be causal, with distinct mark assets and a live quote window",
+  );
 export type AutonomousMarketObservation = z.infer<
   typeof autonomousExecutionObservationSchema
 >;
@@ -288,7 +331,32 @@ export const autonomousAdmissionSchema = z
     admitted_at_ms: autonomousTime,
     expires_at_ms: autonomousTime,
   })
-  .strict();
+  .strict()
+  .refine((v) => v.expires_at_ms >= v.admitted_at_ms, {
+    path: ["expires_at_ms"],
+    message: "expires_at_ms must not precede admitted_at_ms",
+  })
+  .refine(
+    (v) => {
+      // The two deltas are the pinned market's two legs: naming one asset
+      // twice (or a foreign asset) would leave the other leg's debit/credit
+      // unconstrained by the admission that supposedly bounds it.
+      const legs = new Set([
+        v.market_pin.base_asset.asset_id,
+        v.market_pin.quote_asset.asset_id,
+      ]);
+      const deltaIds = v.asset_deltas.map((delta) => delta.asset_id);
+      const feeIds = v.fee_reserves.map((reserve) => reserve.asset_id);
+      return (
+        deltaIds.length === legs.size &&
+        deltaIds.every((id) => legs.has(id)) &&
+        feeIds.every((id) => legs.has(id)) &&
+        new Set(deltaIds).size === deltaIds.length &&
+        new Set(feeIds).size === feeIds.length
+      );
+    },
+    "Admission deltas must name each pinned market leg once, with one fee reserve per asset",
+  );
 export type AutonomousAdmission = z.infer<typeof autonomousAdmissionSchema>;
 
 export interface AutonomousBalance {
@@ -480,3 +548,4 @@ export type AutonomousSchedule = (wake: AutonomousNextWake) => Promise<void>;
 export type AutonomousMoney = ExactRatio;
 // Retained for consumers that need strict signed metric parsing without floating point.
 export const autonomousSignedAmountSchema = signed;
+

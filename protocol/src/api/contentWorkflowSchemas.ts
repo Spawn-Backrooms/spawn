@@ -1,6 +1,26 @@
 import { z } from "zod";
 import { creatorDefinition } from "./creatorPipelineSchemas";
 
+// A summary may be omitted (empty after trimming stays allowed), but a
+// non-empty summary made only of blank-rendering fillers (zero-width,
+// Braille blank, NEL, control, interlinear-annotation or Egyptian-format
+// characters) renders as no summary at all while storing a value
+// distinct from the empty one.
+const summaryHasVisibleCharacters = (value: string): boolean =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, "").trim().length > 0;
+const refuseBlankSummary = (
+  summary: string,
+  ctx: { addIssue: (issue: { code: "custom"; path: string[]; message: string }) => void },
+): void => {
+  if (summary.length > 0 && !summaryHasVisibleCharacters(summary)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["summary"],
+      message: "Text must contain visible characters",
+    });
+  }
+};
+
 export const CONTENT_WORKFLOW_LIMITS = {
   workflowsPerRoom: 100,
   evaluationsPerRoom: 500,
@@ -112,17 +132,97 @@ export const contentWorkflowSource = z
         {
           message: "Duplicate node_id in workflow source outputs",
         },
+      )
+      // A generated artifact has exactly one producing node (the same
+      // invariant creatorRun enforces for completed nodes): the per-output
+      // refine only rejects a repeat inside one output, so the same
+      // artifact could still be claimed by two different nodes and leave
+      // its producer ambiguous. A shared browser-reported digest stays
+      // allowed — identical bytes are not a shared identity.
+      .refine(
+        (outputs) => {
+          const claimed = new Set<string>();
+          for (const output of outputs) {
+            if (output.kind !== "generated_artifacts") continue;
+            for (const artifactId of output.artifact_ids) {
+              if (claimed.has(artifactId)) return false;
+              claimed.add(artifactId);
+            }
+          }
+          return true;
+        },
+        {
+          message:
+            "Generated artifact claimed by more than one workflow source output",
+        },
       ),
   })
   .strict();
 export type ContentWorkflowSource = z.infer<typeof contentWorkflowSource>;
 
+// trim().min(1) alone accepts text made only of blank-rendering fillers
+// (e.g. U+2800 BRAILLE PATTERN BLANK, Hangul fillers, zero-width joiner,
+// control characters, or U+FFF9..U+FFFB / U+13430..U+1343F): they survive
+// trimming yet render as nothing, so a name or tag would look empty.
+// visibleText validates a stripped copy only; the stored value is unchanged,
+// so text mixing fillers with visible characters keeps them.
+// Scope: new saves (contentWorkflowEntry, contentWorkflowSaveCommand),
+// evaluation text (contentWorkflowEvaluateCommand, contentWorkflowEvaluation),
+// Comfy inspection output (comfyGraphInspection), and planner/catalog labels
+// (contentWorkflowCatalog) use visibleText; stored workflow and evaluation
+// readers stay separate on storedWorkflowTags/storedWorkflowName/
+// storedEvaluationNotes, and display-tag equality (workflowTagKey) stays
+// separate from opaque-ID equality.
+// U+11FF is deliberately not stripped, so it counts as visible.
+const visibleText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .refine((value) => value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, "").trim().length > 0, {
+      message: "Text must contain visible characters",
+    });
+// Tags are display labels, so two spellings that render as one tag are
+// one tag: composed/decomposed Unicode, a compatibility spelling
+// (fullwidth letters, a circled or keycap digit, a vulgar fraction —
+// hence NFKC, with the fraction slash U+2044 folded back to "/" and
+// the keycap mark U+20E3 stripped), a whitespace run, and embedded
+// invisible format characters must not let the same tag sit twice in
+// one list (the shot-id and question rules in roomSchemas compare
+// after NFC for the same reason). Stored entries keep the previous
+// rule below, so a retained entry is not stranded by this write rule.
+const workflowTagKey = (tag: string): string =>
+  tag
+    .normalize("NFKC")
+    // Whitespace controls separate words, so they become a space before
+    // the strip below: stripping them first would key "deep\tfried" as
+    // "deepfried" instead of "deep fried".
+    .replace(/[\t\n\v\f\r\u0085]/gu, " ")
+    // Remaining control characters render as nothing (or as a replacement glyph)
+    // inside a label, so they are stripped like the invisible format
+    // characters, including the interlinear annotation anchors and Egyptian
+    // format controls visibleText already treats as invisible (they are not
+    // Default_Ignorable, so the property alone misses them); trimming
+    // happens after stripping and collapsing, so
+    // "hero \u200b" and "\u200b hero" key the same as "hero".
+    .replace(
+      /[\p{Default_Ignorable_Code_Point}\u2800\u0000-\u001f\u007f-\u009f\uFFF9-\uFFFB\u{13430}-\u{1343F}\u20E3]/gu,
+      "",
+    )
+    .replace(/\s+/gu, " ")
+    .trim()
+    .normalize("NFKC")
+    .replaceAll("\u2044", "/");
 const workflowTags = z
-  .array(z.string().trim().min(1).max(32))
+  .array(visibleText(32))
   .max(8)
-  .refine((tags) => new Set(tags).size === tags.length, {
-    message: "Duplicate tag",
-  });
+  .refine(
+    (tags) => new Set(tags.map(workflowTagKey)).size === tags.length,
+    {
+      message: "Duplicate tag",
+    },
+  );
 // The tag rule before #773, as a check only: a stored tag is returned as it
 // was stored, so the returned entry keeps its hash and replays.
 const storedWorkflowTags = z
@@ -134,12 +234,18 @@ const storedWorkflowTags = z
   )
   .max(8);
 
-const workflowEntry = (tags: typeof workflowTags | typeof storedWorkflowTags) => z
+const storedWorkflowName = z
+  .string()
+  .refine((value) => {
+    const trimmed = value.trim().length;
+    return trimmed >= 1 && trimmed <= 100;
+  }, { message: "Stored name must trim to 1-100 characters" });
+const workflowEntry = (tags: typeof workflowTags | typeof storedWorkflowTags, name: z.ZodType<string>) => z
   .object({
     record_version: z.literal(1),
     workflow_id: id,
     room_id: id,
-    name: z.string().trim().min(1).max(100),
+    name,
     summary: z.string().trim().max(2_000),
     tags,
     definition: creatorDefinition,
@@ -149,6 +255,9 @@ const workflowEntry = (tags: typeof workflowTags | typeof storedWorkflowTags) =>
   })
   .strict()
   .superRefine((entry, ctx) => {
+    // Fresh entries refuse a blank-rendering summary; the stored reader
+    // (storedWorkflowTags) keeps the trim-only rule so it still replays.
+    if (tags === workflowTags) refuseBlankSummary(entry.summary, ctx);
     const nodeKinds = new Map(
       entry.definition.nodes.map((node) => [node.node_id, node.kind] as const),
     );
@@ -174,22 +283,24 @@ const workflowEntry = (tags: typeof workflowTags | typeof storedWorkflowTags) =>
       }
     }
   });
-export const contentWorkflowEntry = workflowEntry(workflowTags);
+export const contentWorkflowEntry = workflowEntry(workflowTags, visibleText(100));
 /** Reads an entry that is already stored. Entries saved before the
- * repeated-tag rule may repeat a tag; a new entry must not. Stored tags are
+ * repeated-tag and visible-text rules may repeat a tag or have a
+ * blank-rendering name; a new entry must not. Stored tags and names are
  * returned byte for byte. */
-export const storedContentWorkflowEntry = workflowEntry(storedWorkflowTags);
+export const storedContentWorkflowEntry = workflowEntry(storedWorkflowTags, storedWorkflowName);
 export type ContentWorkflowEntry = z.infer<typeof contentWorkflowEntry>;
 export const contentWorkflowSaveCommand = z
   .object({
     source_run_id: id,
     expected_run_revision: revision,
     expected_room_revision: revision,
-    name: z.string().trim().min(1).max(100),
+    name: visibleText(100),
     summary: z.string().trim().max(2_000),
     tags: workflowTags,
   })
-  .strict();
+  .strict()
+  .superRefine((command, ctx) => refuseBlankSummary(command.summary, ctx));
 export const contentWorkflowEvaluateCommand = z
   .object({
     workflow_id: id,
@@ -198,7 +309,7 @@ export const contentWorkflowEvaluateCommand = z
     expected_room_revision: revision,
     rubric_version: z.literal("content-quality-v1"),
     scores: contentWorkflowScores,
-    notes: z.string().trim().min(1).max(2_000),
+    notes: visibleText(2_000),
   })
   .strict();
 // The notes rule as a check only: a stored note is returned as it was
@@ -207,8 +318,29 @@ const storedEvaluationNotes = z.string().refine((value) => {
   const length = value.trim().length;
   return length >= 1 && length <= 2_000;
 });
+// A fresh evaluation's reviewer must name someone: an owner_id made only of
+// blank-rendering fillers (Default_Ignorable / U+2800 / White_Space / Cc /
+// U+FFF9-U+FFFB / U+13430-U+1343F, which trim() does not strip) identifies
+// no reviewer. Stored evaluations pass the previous plain rule explicitly
+// below, so a historically stored blank-rendering owner_id is still read back.
+const visibleOwnerId = z
+  .string()
+  .trim()
+  .min(1)
+  .max(200)
+  .refine(
+    (value) =>
+      value
+        .replace(
+          /[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+          "",
+        )
+        .trim().length > 0,
+    { message: "Text must contain visible characters" },
+  );
 const contentWorkflowEvaluationBase = (
   notes: z.ZodType<string>,
+  ownerId: z.ZodType<string> = visibleOwnerId,
 ) =>
   z
   .object({
@@ -225,7 +357,7 @@ const contentWorkflowEvaluationBase = (
     reviewer: z
       .object({
         kind: z.literal("owner"),
-        owner_id: z.string().trim().min(1).max(200),
+        owner_id: ownerId,
       })
       .strict(),
     evidence_class: z.literal("server_recorded_run_with_manual_review"),
@@ -244,9 +376,9 @@ const contentWorkflowEvaluationBase = (
       });
   });
 /** A new evaluation meets the current rubric rule: manual_pass needs every
- * dimension to score at least 3. */
+ * dimension to score at least 3, and notes must contain visible text. */
 export const contentWorkflowEvaluation =
-  contentWorkflowEvaluationBase(z.string().trim().min(1).max(2_000)).superRefine((evaluation, issue) => {
+  contentWorkflowEvaluationBase(visibleText(2_000)).superRefine((evaluation, issue) => {
     if (
       evaluation.result === "manual_pass" &&
       Object.values(evaluation.scores).some((score) => score < 3)
@@ -261,6 +393,7 @@ export const contentWorkflowEvaluation =
  * must not. Stored evaluations are returned byte for byte. */
 export const storedContentWorkflowEvaluation = contentWorkflowEvaluationBase(
   storedEvaluationNotes,
+  z.string().trim().min(1).max(200),
 );
 export type ContentWorkflowEvaluation = z.infer<
   typeof contentWorkflowEvaluation
@@ -292,14 +425,31 @@ export const comfyGraphInspection = z
     format: z.literal("comfy-api"),
     structurally_valid: z.boolean(),
     execution_status: z.literal("not_admitted"),
-    node_count: z.number().int().nonnegative(),
-    link_count: z.number().int().nonnegative(),
+    node_count: z
+      .number()
+      .int()
+      .nonnegative()
+      .max(CONTENT_WORKFLOW_LIMITS.graphNodes),
+    link_count: z
+      .number()
+      .int()
+      .nonnegative()
+      .max(CONTENT_WORKFLOW_LIMITS.graphLinks),
     signature_snapshot: z.string().max(200),
     classes: z
       .array(
         z
           .object({
-            class_type: z.string().max(160),
+            // Validation only, no trim: the stored class_type is the
+            // inspector's own spelling, but a blank-rendering one
+            // (annotation/Egyptian format included) names no class.
+            class_type: z
+              .string()
+              .max(160)
+              .refine(
+                (value) => value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, "").length > 0,
+                "Text must contain visible characters",
+              ),
             node_count: z.number().int().positive(),
             dependency_status: z.literal("unverified"),
             output_count: z.number().int().nonnegative().nullable(),
@@ -312,16 +462,16 @@ export const comfyGraphInspection = z
         z
           .object({
             severity: z.enum(["error", "warning"]),
-            code: z.string().trim().min(1).max(80),
+            code: visibleText(80),
             node_id: z.string().max(160).optional(),
             input: z.string().max(160).optional(),
-            message: z.string().trim().min(1).max(500),
+            message: visibleText(500),
           })
           .strict(),
       )
       .max(CONTENT_WORKFLOW_LIMITS.graphIssues),
     limitations: z
-      .array(z.string().trim().min(1).max(500))
+      .array(visibleText(500))
       .min(1)
       .max(10)
       .refine((items) => new Set(items).size === items.length, {
@@ -340,18 +490,48 @@ export const comfyGraphInspection = z
         message: "structurally_valid cannot be true when error issues are present",
       });
     }
+    if (
+      !inspection.structurally_valid &&
+      !inspection.issues.some((entry) => entry.severity === "error")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["structurally_valid"],
+        message:
+          "structurally_valid cannot be false without an error issue",
+      });
+    }
     const seenClasses = new Set<string>();
+    // A class_type is a Comfy registry identifier, not a display label:
+    // the inspector groups nodes by the exact class key it emits, so a
+    // compatibility spelling (fullwidth letters, a circled digit) names
+    // a different class and must stay round-trippable through this
+    // validator — unlike workflow tags, it is not NFKC-folded. Only a
+    // spelling carrying an invisible format character (annotation/
+    // Egyptian format included) renders as the same class, so that
+    // pre-existing fold stays.
+    const classKey = (value: string): string =>
+      value
+        .normalize("NFC")
+        .replace(/[\t\n\v\f\r\u0085]/gu, " ")
+        .replace(
+          /[\p{Default_Ignorable_Code_Point}\u2800\u0000-\u001f\u007f-\u009f\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+          "",
+        )
+        .replace(/\s+/gu, " ")
+        .trim()
+        .normalize("NFC");
     let classNodeTotal = 0;
     for (let i = 0; i < inspection.classes.length; i++) {
       const entry = inspection.classes[i]!;
-      if (seenClasses.has(entry.class_type)) {
+      if (seenClasses.has(classKey(entry.class_type))) {
         ctx.addIssue({
           code: "custom",
           path: ["classes", i, "class_type"],
           message: "Duplicate class_type in inspection classes",
         });
       }
-      seenClasses.add(entry.class_type);
+      seenClasses.add(classKey(entry.class_type));
       classNodeTotal += entry.node_count;
     }
     if (classNodeTotal > inspection.node_count) {
@@ -361,32 +541,63 @@ export const comfyGraphInspection = z
         message: "Sum of class node counts cannot exceed node_count",
       });
     }
+    // The inspector only counts a link while walking the inputs of a
+    // node that passed validation, and every such node is accounted in
+    // classes. A report whose classes account for no node (an empty
+    // graph, or one whose nodes were all invalid) therefore cannot
+    // carry links, however many invalid nodes node_count names.
+    if (inspection.link_count > 0 && classNodeTotal === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["link_count"],
+        message: "link_count requires at least one valid node in classes",
+      });
+    }
+    // Invalid nodes are counted in node_count but omitted from classes,
+    // so a shortfall is legitimate only alongside the error that caused
+    // it. A structurally valid report has no invalid nodes: its classes
+    // must account for every node, and the graph it inspected was
+    // non-empty (the inspector refuses an empty graph as an error).
+    if (
+      inspection.structurally_valid &&
+      (inspection.node_count < 1 || classNodeTotal !== inspection.node_count)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["classes"],
+        message:
+          "Structurally valid inspection classes must account for every node",
+      });
+    }
   });
 export type ComfyGraphInspection = z.infer<typeof comfyGraphInspection>;
 
 export const contentWorkflowCatalog = z
   .object({
     catalog_version: z.literal("content-workflows-v1"),
-    checked_at: z.string(),
-    native_presets: z.array(z.string().trim().min(1).max(80)).max(6),
+    // The shipped catalog carries an ISO date; fixtures also use a full
+    // ISO datetime. Anything else (blank, free text, an impossible
+    // calendar date) is not a freshness stamp a reader can trust.
+    checked_at: z.union([z.iso.date(), z.iso.datetime()]),
+    native_presets: z.array(visibleText(80)).max(6),
     providers: z
       .array(
         z
           .object({
-            id: z.string().trim().min(1).max(80),
-            name: z.string().trim().min(1).max(100),
+            id: visibleText(80),
+            name: visibleText(100),
             delivery: z.enum(["open_source", "hosted", "hybrid", "utility"]),
             status: z.enum([
               "learning_only",
               "inspect_only",
               "creator_capability_required",
             ]),
-            summary: z.string().trim().min(1).max(1_000),
+            summary: visibleText(1_000),
             sources: z
               .array(
                 z
                   .object({
-                    label: z.string().trim().min(1).max(100),
+                    label: visibleText(100),
                     url: z
                       .url({ protocol: /^https$/ })
                       .max(500)
@@ -414,9 +625,41 @@ export const contentWorkflowCatalog = z
               .min(1)
               .max(5)
               .refine(
-                (sources) =>
-                  new Set(sources.map((source) => source.url)).size ===
-                  sources.length,
+                (sources) => {
+                  const canonical = (url: string) => {
+                    try {
+                      const parsed = new URL(url);
+                      // A fragment names a place inside the source, not
+                      // a different source, and a trailing dot is the
+                      // same host spelled as an absolute DNS name.
+                      parsed.hash = "";
+                      if (parsed.hostname.endsWith(".")) {
+                        parsed.hostname = parsed.hostname.slice(0, -1);
+                      }
+                      // Percent-encoding an unreserved character
+                      // (RFC 3986) names the same URL as the character
+                      // itself; other escapes keep an uppercase hex
+                      // spelling so %2f and %2F also agree.
+                      return parsed.href.replace(
+                        /%([0-9A-Fa-f]{2})/g,
+                        (_escape, hex: string) => {
+                          const char = String.fromCharCode(
+                            parseInt(hex, 16),
+                          );
+                          return /[A-Za-z0-9\-._~]/.test(char)
+                            ? char
+                            : `%${hex.toUpperCase()}`;
+                        },
+                      );
+                    } catch {
+                      return url;
+                    }
+                  };
+                  return (
+                    new Set(sources.map((source) => canonical(source.url)))
+                      .size === sources.length
+                  );
+                },
                 { message: "Duplicate source URL in provider sources" },
               ),
           })
@@ -427,10 +670,10 @@ export const contentWorkflowCatalog = z
       .array(
         z
           .object({
-            id: z.string().trim().min(1).max(40),
-            title: z.string().trim().min(1).max(100),
-            deliverable: z.string().trim().min(1).max(1_000),
-            acceptance: z.string().trim().min(1).max(1_000),
+            id: visibleText(40),
+            title: visibleText(100),
+            deliverable: visibleText(1_000),
+            acceptance: visibleText(1_000),
             status: z.literal("not_evaluated"),
           })
           .strict(),
@@ -439,14 +682,37 @@ export const contentWorkflowCatalog = z
   })
   .strict()
   .superRefine((catalog, issue) => {
-    if (new Set(catalog.native_presets).size !== catalog.native_presets.length)
+    // Catalogue ids and presets are authored entries in the shipped
+    // catalog (native_presets are copied from CREATOR_PRESETS; no
+    // producer emits arbitrary provider/module ids for a consumer to
+    // round-trip, unlike Comfy class types above), so two spellings
+    // that render as one (composed/decomposed Unicode, a compatibility
+    // spelling such as fullwidth letters or a circled digit — hence
+    // NFKC — a whitespace run, an embedded invisible format character)
+    // are one entry, not two.
+    const catalogueKey = (value: string): string =>
+      value
+        .normalize("NFKC")
+        .replace(/[\t\n\v\f\r\u0085]/gu, " ")
+        .replace(
+          /[\p{Default_Ignorable_Code_Point}\u2800\u0000-\u001f\u007f-\u009f\uFFF9-\uFFFB\u{13430}-\u{1343F}\u20E3]/gu,
+          "",
+        )
+        .replace(/\s+/gu, " ")
+        .trim()
+        .normalize("NFKC")
+        .replaceAll("\u2044", "/");
+    if (
+      new Set(catalog.native_presets.map(catalogueKey)).size !==
+      catalog.native_presets.length
+    )
       issue.addIssue({
         code: "custom",
         path: ["native_presets"],
         message: "Duplicate native_presets entry",
       });
     if (
-      new Set(catalog.providers.map((provider) => provider.id)).size !==
+      new Set(catalog.providers.map((provider) => catalogueKey(provider.id))).size !==
       catalog.providers.length
     )
       issue.addIssue({
@@ -455,7 +721,7 @@ export const contentWorkflowCatalog = z
         message: "Duplicate provider id",
       });
     if (
-      new Set(catalog.modules.map((module) => module.id)).size !==
+      new Set(catalog.modules.map((module) => catalogueKey(module.id))).size !==
       catalog.modules.length
     )
       issue.addIssue({

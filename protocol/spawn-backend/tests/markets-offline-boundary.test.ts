@@ -7,8 +7,37 @@ describe("offline markets authority boundary", () => {
     expect(checkMarketsBoundary(sources).length).toBeGreaterThan(0);
   });
   it("rejects live and network escape paths", () => {
-    for (const injected of ['import {sign} from "../wallet/signer";','import("node:net");','fetch("https://example.invalid");','process.env.LIVE_KEY;','sendTransaction({});']) {
+    for (const injected of ['import {sign} from "../wallet/signer";','import("node:net");','fetch("https://example.invalid");','process.env.LIVE_KEY;','sendTransaction({});',
+      // A comment between the token and its parenthesis (or the dot in
+      // process.env) is whitespace to the parser, not a different call.
+      'import/*c*/("node:net");','fetch/*c*/("https://example.invalid");','fetch//c\n("https://example.invalid");',
+      'process/*c*/./*c*/env.LIVE_KEY;','eval/*c*/("1");','new/*c*/Function/*c*/("return 1")();',
+      'sendTransaction/*c*/({});','import/*c*/"../wallet/signer";','fetch//c\r("https://example.invalid");','fetch//c\u2028("https://example.invalid");','fetch//c\u2029("https://example.invalid");','eval//c\r("1");',
+      // An optional chain reaches the same authority as the plain call,
+      // and bare Function(code) compiles code like new Function(code).
+      'fetch?.("https://example.invalid");','fetch ?. ("https://example.invalid");','eval?.("1");',
+      'require?.("node:net");','process?.env.LIVE_KEY;','sendTransaction?.({});',
+      'Function("return 1")();','Function?.("return 1")();',
+      // A unicode escape in an identifier is the same identifier, and
+      // bracket access reaches the same authority as the dotted spelling.
+      'f\\u0065tch("https://example.invalid");','\\u0066etch("https://example.invalid");',
+      'f\\u{65}tch("https://example.invalid");','ev\\u0061l("1");',
+      'proc\\u0065ss.e\\u006ev.LIVE_KEY;','sendTrans\\u0061ction({});',
+      'new F\\u0075nction("return 1")();','globalThis["fetch"]("https://example.invalid");',
+      "globalThis['eval']('1');",'globalThis[`fetch`]("https://example.invalid");',
+      'globalThis["f\\u0065tch"]("https://example.invalid");','process["env"].LIVE_KEY;',
+      'process?.["env"].LIVE_KEY;',
+      '(0,eval)("1");','(fetch)("https://example.invalid");',
+      'fetch.call(null,"https://example.invalid");','eval.apply(null,["1"]);',
+      'sendTransaction.call(null,{});',"process['env'].LIVE_KEY;",
+      'Function.call(null,"return 1")();','require.call(null,"node:net");']) {
       expect(() => checkMarketsBoundary({...sources,"trading/paper.ts":sources["trading/paper.ts"]+"\n"+injected})).toThrow();
+    }
+  });
+  it("allows longer identifiers that merely contain a banned name", () => {
+    for (const injected of ['myfetch("x");','fetch2("x");','fetch\\u0032("x");',
+      'obj["fetchCount"]();','process.environment.LIVE_KEY;','const x = ["fetch"];']) {
+      expect(() => checkMarketsBoundary({...sources,"trading/paper.ts":sources["trading/paper.ts"]+"\n"+injected})).not.toThrow();
     }
   });
 });

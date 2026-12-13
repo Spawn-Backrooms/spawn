@@ -57,6 +57,12 @@ test("data traversal and quote lists bounded",()=>{
   fails(()=>assertPaperData(Array(100001).fill(null)),"DATA_LIMIT");
   const v=input();v.quote_observations=Array.from({length:17},(_,i)=>quote(String(i)));fails(()=>assertPaperReplayBoundary(v),"REPLAY");
 });
+test("a single oversized string or key cannot defeat the data limit",()=>{
+  assertPaperData({note:"x".repeat(4096)});
+  fails(()=>assertPaperData({note:"x".repeat(4097)}),"DATA_LIMIT");
+  fails(()=>assertPaperData("x".repeat(4097)),"DATA_LIMIT");
+  fails(()=>assertPaperData({["k".repeat(4097)]:1}),"DATA_ONLY");
+});
 test("pre-decision quote ignores future observation and wrong scope",()=>{
   const v=input();v.quote_observations.push(quote("future",101),quote("late-observed",100,101),{...quote("wrong-size"),stock_raw_units:"6"});
   assert.equal(selectPaperAdmissionQuote(v,decision).quote_id,"a");

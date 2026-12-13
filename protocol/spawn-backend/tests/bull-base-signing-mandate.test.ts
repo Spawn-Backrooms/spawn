@@ -182,4 +182,78 @@ describe("durable exact Base sign-only mandates", () => {
     restart(); expect(mandates.signOnlyAuthority(subject,scope.grantId).allows(request)).toBe(false);
     expect(() => mandates.revoke(subject,scope.grantId)).toThrow("BULL_WALLET_MANDATE_CORRUPT");
   });
+
+  it("rejects accessor-backed and prototype-inherited requests without invoking getters or authority.resolve", () => {
+    const resolveSpy = vi.fn(() => scope);
+    const registry = new BaseBullSigningMandates(authoritySql, fn => authoritySql.transaction(fn), orders, {
+      resolve: resolveSpy,
+      canRevoke: () => true,
+    }, () => now, sql);
+
+    let getterCalls = 0;
+    const accessorRequest = { ...request } as BullBuyerWalletRequest;
+    Object.defineProperty(accessorRequest, "request_id", {
+      enumerable: true,
+      get() {
+        getterCalls++;
+        return request.request_id;
+      },
+    });
+    expect(() => registry.retain(subject, scope.grantId, accessorRequest)).toThrow(
+      expect.objectContaining({ code: "BULL_WALLET_SIGN_ONLY_MANDATE_REQUIRED", status: 409 }),
+    );
+    expect(getterCalls).toBe(0);
+    expect(resolveSpy).not.toHaveBeenCalled();
+
+    const { order_id, ...ownFields } = request;
+    const inheritedRequest = Object.assign(Object.create({ order_id }), ownFields) as BullBuyerWalletRequest;
+    expect(() => registry.retain(subject, scope.grantId, inheritedRequest)).toThrow(
+      expect.objectContaining({ code: "BULL_WALLET_SIGN_ONLY_MANDATE_REQUIRED", status: 409 }),
+    );
+    expect(resolveSpy).not.toHaveBeenCalled();
+
+    registry.retain(subject, scope.grantId, request);
+    resolveSpy.mockClear();
+    expect(registry.signOnlyAuthority(subject, scope.grantId).allows(accessorRequest)).toBe(false);
+    expect(getterCalls).toBe(0);
+    expect(resolveSpy).not.toHaveBeenCalled();
+  });
+
+  it("maps throwing canRevoke and invalid clock timestamps in revoke() without corrupting the stored mandate", () => {
+    let clock = now;
+    let throwOnRevoke = true;
+    const registry = new BaseBullSigningMandates(authoritySql, fn => authoritySql.transaction(fn), orders, {
+      resolve: () => scope,
+      canRevoke: () => {
+        if (throwOnRevoke) throw new Error("authority store unavailable");
+        return true;
+      },
+    }, () => clock, sql);
+
+    registry.retain(subject, scope.grantId, request);
+
+    expect(() => registry.revoke(subject, scope.grantId)).toThrow(
+      expect.objectContaining({ code: "BULL_WALLET_SIGN_ONLY_MANDATE_REQUIRED", status: 409 }),
+    );
+    expect(registry.signOnlyAuthority(subject, scope.grantId).allows(request)).toBe(true);
+
+    throwOnRevoke = false;
+    clock = 0;
+    expect(() => registry.revoke(subject, scope.grantId)).toThrow(
+      expect.objectContaining({ code: "BULL_WALLET_SIGN_ONLY_MANDATE_REQUIRED", status: 409 }),
+    );
+    clock = Number.NaN;
+    expect(() => registry.revoke(subject, scope.grantId)).toThrow(
+      expect.objectContaining({ code: "BULL_WALLET_SIGN_ONLY_MANDATE_REQUIRED", status: 409 }),
+    );
+
+    clock = now;
+    expect(registry.signOnlyAuthority(subject, scope.grantId).allows(request)).toBe(true);
+    expect(registry.revoke(subject, scope.grantId)).toEqual({
+      grantId: scope.grantId,
+      requestId: request.request_id,
+      state: "revoked",
+    });
+    expect(registry.signOnlyAuthority(subject, scope.grantId).allows(request)).toBe(false);
+  });
 });

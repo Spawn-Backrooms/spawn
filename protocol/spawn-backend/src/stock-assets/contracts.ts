@@ -3,7 +3,20 @@ import bs58 from "bs58";
 import { z } from "zod";
 
 const id = z.string().regex(/^[A-Za-z0-9_.:-]{1,160}$/);
-const reference = z.string().min(1).max(256);
+// An evidence ref, symbol or name of only blank rendering identifies
+// nothing, and trim() alone lets it through (same set as trading contracts).
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const visibleText = (max: number) =>
+  z
+    .string()
+    .min(1)
+    .max(max)
+    .refine(
+      (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+      "Must contain visible text",
+    );
+const reference = visibleText(256);
 const timestamp = z.number().int().nonnegative().max(8_640_000_000_000_000);
 const slot = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const canonicalKeyPattern = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -204,8 +217,8 @@ const chainObservation = {
 export const stockCandidateSchema = z
   .object({
     identity: stockInstrumentIdentitySchema,
-    symbol: z.string().min(1).max(16),
-    name: z.string().min(1).max(128),
+    symbol: visibleText(16),
+    name: visibleText(128),
     admission: z.literal("disabled"),
     reason: z.literal("CURRENT_EVIDENCE_REQUIRED"),
   })
@@ -337,8 +350,8 @@ const verifiedIdentityFields = {
   schema_version: z.literal(1),
   registry_version: id,
   identity: stockInstrumentIdentitySchema,
-  symbol: z.string().min(1).max(16),
-  name: z.string().min(1).max(128),
+  symbol: visibleText(16),
+  name: visibleText(128),
   token_program: stockPublicKeySchema,
   decimals: stockDecimalsSchema,
   control_profile: stockMintControlProfileSchema,
@@ -372,7 +385,7 @@ export type StockInstrumentSnapshot = z.infer<
   typeof stockInstrumentSnapshotSchema
 >;
 
-export const instrumentEligibilityScopeSchema = z
+const instrumentEligibilityScopeBase = z
   .object({
     identity: stockInstrumentIdentitySchema,
     principal_id: id,
@@ -389,10 +402,18 @@ export const instrumentEligibilityScopeSchema = z
     evidence_kind: z.enum(["provider_verified", "synthetic_fixture"]),
   })
   .strict();
+export const instrumentEligibilityScopeSchema =
+  instrumentEligibilityScopeBase.refine(
+    (value) => value.action !== "fee_recipient" || value.beneficiary !== null,
+    {
+      path: ["beneficiary"],
+      message: "Fee-recipient eligibility requires the exact beneficiary",
+    },
+  );
 export type InstrumentEligibilityScope = z.infer<
   typeof instrumentEligibilityScopeSchema
 >;
-export const instrumentEligibilitySchema = instrumentEligibilityScopeSchema
+export const instrumentEligibilitySchema = instrumentEligibilityScopeBase
   .extend({
     schema_version: z.literal(1),
     decision: z.enum(["allowed", "denied", "unavailable"]),
@@ -454,7 +475,13 @@ export const stockUnderlyingReferencePriceSchema = z
     kind: z.literal("underlying_reference"),
     identity: stockInstrumentIdentitySchema,
     currency: z.literal("USD"),
-    price: decimalAmountSchema,
+    // A reference price of exactly zero is not a price: the executable
+    // quote below already requires a positive ratio, and a zero
+    // underlying price would price every scaled unit at nothing.
+    price: decimalAmountSchema.refine(
+      (value) => value.coefficient !== "0",
+      "Reference price must be positive",
+    ),
     ...timing,
     evidence_ref: reference,
   })
@@ -475,7 +502,14 @@ export const stockExecutableTokenPriceSchema = z
     evidence_ref: reference,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    (value) => value.quote_asset_mint !== value.identity.mint,
+    {
+      path: ["quote_asset_mint"],
+      message: "quote_asset_mint must differ from identity.mint",
+    },
+  );
 export type UnderlyingReferencePrice = z.infer<
   typeof stockUnderlyingReferencePriceSchema
 >;

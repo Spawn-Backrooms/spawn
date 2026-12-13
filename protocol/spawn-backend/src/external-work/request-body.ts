@@ -51,21 +51,30 @@ function splitMediaTypeParams(header: string): string[] | null {
 /** RFC 9110 section 8.3.1: the type and subtype are case-insensitive, and
  * optional whitespace may surround the ";" that introduces a parameter.
  * Callers decode strictly as UTF-8, so reject non-UTF-8 or malformed charset params. */
+// RFC 9110 section 5.6.2: a parameter is name "=" (token / quoted-string),
+// and parameter names are case-insensitive. A malformed or repeated parameter
+// is ambiguous — another parser in the path may read a different charset than
+// this one — so it fails closed instead of being silently skipped.
+const PARAM_TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
+const PARAM_QUOTED = /^"(?:[\t !#-\[\]-~\u0080-\u00ff]|\\[\t !-~\u0080-\u00ff])*"$/;
+
 export function isJsonMediaType(header: string | null): boolean {
   if (typeof header !== "string" || !header) return false;
   const split = splitMediaTypeParams(header);
   if (!split) return false;
   const [mediaType, ...params] = split;
   if (mediaType?.trim().toLowerCase() !== "application/json") return false;
+  const seenParams = new Set<string>();
   for (const param of params) {
     const trimmed = param.trim();
-    if (!trimmed) continue;
+    if (!trimmed) return false;
     const eq = trimmed.indexOf("=");
-    if (eq === -1) {
-      if (trimmed.toLowerCase() === "charset") return false;
-      continue;
-    }
+    if (eq === -1) return false;
     const key = trimmed.slice(0, eq).trim().toLowerCase();
+    const rawValue = trimmed.slice(eq + 1).trim();
+    if (!PARAM_TOKEN.test(key) || seenParams.has(key)) return false;
+    seenParams.add(key);
+    if (!PARAM_TOKEN.test(rawValue) && !PARAM_QUOTED.test(rawValue)) return false;
     if (key !== "charset") continue;
     let value = trimmed.slice(eq + 1).trim();
     if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
@@ -113,6 +122,13 @@ export async function boundedBytes(
         throw new DomainError("INVALID_EXTERNAL_BODY", 422);
       }
       if (item.done) break;
+      // The byte cap alone never trips on empty chunks, so a stream of
+      // them would be read without bound. More than max + 1 chunks cannot
+      // carry a body within the cap without empty-chunk padding.
+      if (chunks.length > max) {
+        cancelReader(reader);
+        throw new DomainError("INVALID_EXTERNAL_BODY", 422);
+      }
       const value = item.value;
       if (!isUint8Array(value)) {
         cancelReader(reader);

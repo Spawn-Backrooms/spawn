@@ -1,6 +1,11 @@
 import { Connection,Message,PublicKey,VersionedTransaction } from '@solana/web3.js';
 import { LaunchError,requireCondition } from './metadata.js';
 import type { LaunchRpc,ReceiptRpc,Lamports,SimulationQuote } from './types.js';
+// instanceof Uint8Array fails for bytes from another JavaScript realm
+// (node:vm, a worker, an iframe); the intrinsic @@toStringTag getter does
+// not. Buffer still passes.
+const typedArrayTag=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Array.prototype),Symbol.toStringTag)?.get;
+function isUint8Array(value:unknown):value is Uint8Array{return typedArrayTag?.call(value)==='Uint8Array';}
 function numberLamports(value:number):Lamports{requireCondition(Number.isSafeInteger(value)&&value>=0,'UNSAFE_RPC_LAMPORT_AMOUNT');return String(value) as Lamports;}
 function safeSlot(value:unknown,code:string):number{requireCondition(typeof value==='number'&&Number.isSafeInteger(value)&&value>=0,code);return value;}
 function denseStrings(value:unknown,code:string):string[]{
@@ -8,6 +13,9 @@ function denseStrings(value:unknown,code:string):string[]{
   const out:string[]=[];
   for(let i=0;i<value.length;i++){
     requireCondition(i in value&&typeof value[i]==='string'&&value[i].length>0,code);
+    // A Solana transaction carries each signer's signature once; a repeated
+    // entry is not a signature list any real transaction could have.
+    requireCondition(!out.includes(value[i] as string),code);
     out.push(value[i] as string);
   }
   return out;
@@ -37,8 +45,10 @@ export function createSolanaRpcAdapters(connection:Connection):{launch:LaunchRpc
     getBlockHeight:()=>connection.getBlockHeight('confirmed'),
     getFeeForMessage:async bytes=>{
       requireCondition(typeof bytes==='string'&&bytes.length>0&&BASE64_PATTERN.test(bytes),'INVALID_MESSAGE_BASE64');
+      const rawBytes=Buffer.from(bytes,'base64');
+      requireCondition(rawBytes.toString('base64')===bytes,'INVALID_MESSAGE_BASE64');
       let message:Message;
-      try{message=Message.from(Buffer.from(bytes,'base64'));}catch{throw new LaunchError('INVALID_MESSAGE_BASE64');}
+      try{message=Message.from(rawBytes);}catch{throw new LaunchError('INVALID_MESSAGE_BASE64');}
       const result=await connection.getFeeForMessage(message,'confirmed');
       requireCondition(result!=null&&typeof result==='object'&&!Array.isArray(result)&&Object.hasOwn(result,'value'),'INVALID_FEE_RESPONSE');
       const value=result.value;
@@ -86,6 +96,7 @@ export function createSolanaRpcAdapters(connection:Connection):{launch:LaunchRpc
         const rawB64=currentData[0];const encoding=currentData[1];
         if(typeof rawB64!=='string'||encoding!=='base64'||!BASE64_PATTERN.test(rawB64))return base;
         const data=Buffer.from(rawB64,'base64');
+        if(data.toString('base64')!==rawB64)return base;
         const expectedRent=await connection.getMinimumBalanceForRentExemption(data.length,'confirmed');
         // Anything besides runtime account allocation rent is an unexplained debit and blocks preparation.
         if(numberLamports(current.lamports)!==numberLamports(expectedRent))return base;
@@ -110,7 +121,8 @@ export function createSolanaRpcAdapters(connection:Connection):{launch:LaunchRpc
       const values=result.value;
       requireCondition(Array.isArray(values),'INVALID_SIGNATURE_STATUS');
       if(values.length===0)return null;
-      requireCondition(0 in values,'INVALID_SIGNATURE_STATUS');
+      // One signature was asked for; extra statuses are not evidence about it.
+      requireCondition(values.length===1&&0 in values,'INVALID_SIGNATURE_STATUS');
       const value=values[0];
       if(value===null||value===undefined)return null;
       requireCondition(typeof value==='object'&&!Array.isArray(value)&&Object.hasOwn(value,'err'),'INVALID_SIGNATURE_STATUS');
@@ -137,11 +149,20 @@ export function createSolanaRpcAdapters(connection:Connection):{launch:LaunchRpc
       requireCondition(message!=null&&typeof message==='object'&&typeof message.serialize==='function','MALFORMED_TRANSACTION_MESSAGE');
       let serialized:unknown;
       try{serialized=message.serialize();}catch{throw new LaunchError('MALFORMED_TRANSACTION_MESSAGE');}
-      const typedArrayTag=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Array.prototype),Symbol.toStringTag)?.get;
-      requireCondition(typedArrayTag?.call(serialized)==='Uint8Array','MALFORMED_TRANSACTION_MESSAGE');
-      let message_base64:string;
-      try{message_base64=Buffer.from(Uint8Array.from(serialized as Uint8Array)).toString('base64');}
-      catch{throw new LaunchError('MALFORMED_TRANSACTION_MESSAGE');}
+      const typedArrayProto=Object.getPrototypeOf(Uint8Array.prototype) as Uint8Array;
+      const typedArrayTag=Object.getOwnPropertyDescriptor(typedArrayProto,Symbol.toStringTag)!.get!;
+      const typedArrayLength=Object.getOwnPropertyDescriptor(typedArrayProto,'length')!.get!;
+      const typedArraySet=typedArrayProto.set;
+      let serializedBytes:Uint8Array;
+      try{
+        if(typedArrayTag.call(serialized)!=='Uint8Array')throw new TypeError();
+        const length=typedArrayLength.call(serialized) as number;
+        serializedBytes=new Uint8Array(new ArrayBuffer(length));
+        typedArraySet.call(serializedBytes,serialized as Uint8Array);
+      }catch{
+        throw new LaunchError('MALFORMED_TRANSACTION_MESSAGE');
+      }
+      const message_base64=Buffer.from(serializedBytes).toString('base64');
       return {message_base64,signatures,meta_err:metaErr,slot};
     },
     async getAccount(address,minimum_slot){
@@ -152,7 +173,16 @@ export function createSolanaRpcAdapters(connection:Connection):{launch:LaunchRpc
       requireCondition(context!=null&&typeof context==='object'&&!Array.isArray(context),'STALE_ACCOUNT_CONTEXT');
       const slot=context.slot;
       requireCondition(Number.isSafeInteger(slot)&&slot>=minimum_slot,'STALE_ACCOUNT_CONTEXT');
-      return result.value??null;
+      const value=result.value;
+      if(value===null||value===undefined)return null;
+      // The declared return is AccountInfo<Buffer> | null; an incoherent RPC
+      // value must not reach the receipt verifier dressed as chain evidence.
+      requireCondition(typeof value==='object'&&!Array.isArray(value)
+        &&typeof value.executable==='boolean'
+        &&Number.isSafeInteger(value.lamports)&&value.lamports>=0
+        &&value.owner!==null&&typeof value.owner==='object'&&typeof value.owner.toBase58==='function'
+        &&isUint8Array(value.data),'INVALID_ACCOUNT_INFO');
+      return value;
     }
   };
   return {launch,receipt};

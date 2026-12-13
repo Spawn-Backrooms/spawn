@@ -64,10 +64,12 @@ const libraryDigest = (x: unknown): x is string => typeof x === "string" && /^sh
 // and Arabic writing, not direction overrides. The C0 range is whole
 // (\x00-\x1f): a label is a single-line display string, so tab,
 // newline and CR have no legitimate use in it and could fake an
-// extra line in the recipient's review display.
+// extra line in the recipient's review display. U+2028/U+2029 are
+// neither Cf nor Cc, but they are line/paragraph separators with the
+// same single-line display effect, so they are refused too.
 const LONE_SURROGATE =
   /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u;
-const FORBIDDEN_TEXT_CHARS = /(?![\u200C\u200D])[\p{Cf}\x00-\x1f\x7f-\x9f]/u;
+const FORBIDDEN_TEXT_CHARS = /(?![\u200C\u200D])[\p{Cf}\x00-\x1f\x7f-\x9f\u2028\u2029]/u;
 const label = (x: unknown): x is string => typeof x === "string" &&
   // Nonblank means visible content: strip the blank-rendering characters
   // from the validation copy only — the allowed joiners U+200C/U+200D (via
@@ -164,6 +166,19 @@ export function readReleaseCatalog(raw: unknown, expected: ReleaseSource, now: n
 }
 export function makeReleasePreviewRequest(catalog: ReleaseCatalog, offerId: string, selected: string[], now: number): ReleasePreviewRequest {
   if (!instant(now) || typeof offerId !== "string") return fail();
+  // An offer carries at most 128 items and a preview request at most 128
+  // selections, so a longer list can never succeed; refuse it by length
+  // before cloning or scanning caller-controlled elements.
+  let overlong: boolean;
+  try {
+    overlong = Array.isArray(selected) && selected.length > 128;
+  } catch {
+    // Array.isArray itself throws on a revoked proxy, and a hostile proxy
+    // can throw from its length trap; both must surface as the stable
+    // release-preview failure, not a native TypeError.
+    return fail();
+  }
+  if (overlong) return fail();
   const c = safeClone(catalog);
   const sel = safeClone(selected);
   if (!record(c,["source","catalogId","expiresAt","offers"]) || !source(c.source) || !id(c.catalogId) ||

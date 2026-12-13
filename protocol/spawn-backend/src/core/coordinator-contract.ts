@@ -32,6 +32,16 @@ export const maxSpecialists = Math.min(2, LIMITS.helpers);
  * specialist and one step, so the single step must do both jobs. */
 const oneStepResearchInstruction =
   "Use one researcher only. Cite supplied source IDs, flag missing evidence, never claim browsing. That single step must research the supplied sources and synthesize the final cited findings in one deliverable; no separate synthesis step fits this budget.";
+// A goal with no visible content must not reach the model: trim() does not
+// strip blank-rendering characters, so a goal of only U+2800, zero-width,
+// Hangul filler, soft hyphen, grapheme joiner or word joiner characters
+// passes a trim() gate while rendering as nothing. Same set as the
+// BLANK_RENDERING rule used across the backend: Default_Ignorable code
+// points, U+2800 (not in that property), white space, control and format
+// characters, interlinear annotation anchors and Egyptian format controls.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\p{Cf}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const hasVisibleText = (value: string): boolean =>
+  value.replace(BLANK_RENDERING, "").trim().length > 0;
 const identifier = z
   .string()
   .regex(/^[A-Za-z0-9_-]{1,80}$/)
@@ -40,7 +50,7 @@ const text = (limit: number) =>
   z.string().refine((value) => bytes(value) <= limit && noSecrets(value));
 export const planSchema = z
   .object({
-    summary: text(2048).trim().min(1),
+    summary: text(2048).trim().min(1).refine(hasVisibleText),
     specialists: z
       .array(
         z
@@ -49,8 +59,9 @@ export const planSchema = z
             name: text(400)
               .refine((value) => value === value.trim())
               .refine((value) => Array.from(value).length <= 100)
-              .min(1),
-            instructions: text(8192).refine((value) => value.trim().length > 0),
+              .min(1)
+              .refine(hasVisibleText),
+            instructions: text(8192).refine(hasVisibleText),
             role: z.enum([
               "builder",
               "reviewer",
@@ -71,7 +82,7 @@ export const planSchema = z
         z
           .object({
             step_id: identifier,
-            brief: text(8192).refine((value) => value.trim().length > 0),
+            brief: text(8192).refine(hasVisibleText),
             specialist_key: identifier,
             depends_on: z.array(identifier).max(maxSteps - 1),
           })
@@ -151,7 +162,7 @@ export const coordinatorReviewSchema = z
   .object({
     decision: z.enum(["approve", "request_changes"]),
     candidate_hash: z.string().regex(/^sha256:[a-f0-9]{64}$/),
-    evidence: text(4096).refine((value) => value.trim().length > 0),
+    evidence: text(4096).refine(hasVisibleText),
   })
   .strict();
 
@@ -277,6 +288,32 @@ export function coordinatorWorkDecisionOutput(
       action_schema_issues: projectActionIssues(parsed.error.issues),
     });
   assert(parsed.success, "COORDINATOR_WORK_DECISION_INVALID", 502);
+  // The prompt's decision contract: an indispensable unmet need (or added
+  // authority, or no named capability) means plan:null and a stop for a
+  // new owner-reviewed quote; a plan is only the "otherwise" branch, with
+  // unmet_requirements:[] and requires_additional_authority:false. A plan
+  // paired with either flag declares the work both locally executable and
+  // not, and must not reach execution on the plan half alone. The same
+// holds for a required capability this room does not implement: the
+// prompt says an indispensable need beyond the room is named in
+// unmet_requirements with plan:null, so it cannot ride beside a plan.
+  const { assessment } = parsed.data;
+  const localCapability =
+    checked.room_kind === "coding"
+      ? "coding.diff_review"
+    : "research.cited_findings";
+  if (
+    parsed.data.plan &&
+    (assessment.unmet_requirements.length > 0 ||
+      assessment.requires_additional_authority ||
+      assessment.required_capabilities.length === 0 ||
+      assessment.required_capabilities.some(
+        (capability) => capability !== localCapability,
+      ))
+  ) {
+    diagnostic?.({ structured_output_rejection: "contract" });
+    assert(false, "COORDINATOR_WORK_DECISION_INVALID", 502);
+  }
   if (parsed.data.plan)
     coordinatorPlanOutput(
       JSON.stringify(parsed.data.plan),
@@ -308,7 +345,7 @@ export function coordinatorWorkDecisionPrompt(
   );
   const contract = coordinatorWorkDecisionContract(kind, cap, perCall);
   assert(
-    typeof goal === "string" && goal.trim().length > 0 && bytes(goal) <= 16384,
+    typeof goal === "string" && hasVisibleText(goal) && bytes(goal) <= 16384,
     "COORDINATOR_GOAL_INVALID",
     422,
   );
@@ -506,6 +543,31 @@ function planReferencesValid(plan: z.infer<typeof planSchema>): boolean {
   return plan.steps.every((step) => visit(step.step_id));
 }
 
+function researchSynthesisValid(
+  plan: z.infer<typeof planSchema>,
+  contract: CoordinatorPlanOutputContract,
+): boolean {
+  if (contract.room_kind !== "research") return true;
+  const roleByKey = new Map(
+    plan.specialists.map((entry) => [entry.key, entry.role]),
+  );
+  const researchSteps = plan.steps.filter(
+    (step) => roleByKey.get(step.specialist_key) === "researcher",
+  );
+  const synthesisSteps = plan.steps.filter(
+    (step) => roleByKey.get(step.specialist_key) === "synthesizer",
+  );
+  if (synthesisSteps.length === 0) return true;
+  const [synthesis] = synthesisSteps;
+  return (
+    synthesisSteps.length === 1 &&
+    researchSteps.length > 0 &&
+    synthesis !== undefined &&
+    synthesis.depends_on.length === researchSteps.length &&
+    researchSteps.every((step) => synthesis.depends_on.includes(step.step_id))
+  );
+}
+
 /** Validate the entire original plan before a lossless internal action projection. */
 export function coordinatorPlanOutput(
   source: string,
@@ -526,7 +588,8 @@ export function coordinatorPlanOutput(
     parsed.data.steps.every(
       (step) => step.depends_on.length < contract.max_steps,
     ) &&
-    planReferencesValid(parsed.data);
+    planReferencesValid(parsed.data) &&
+    researchSynthesisValid(parsed.data, contract);
   if (!parsed.success)
     diagnostic?.({
       structured_output_rejection: "schema",
@@ -615,7 +678,7 @@ export function coordinatorPlanningPrompt(
     affordable < BigInt(maxSteps) ? affordable : BigInt(maxSteps),
   );
   assert(
-    typeof goal === "string" && goal.trim().length > 0 && bytes(goal) <= 16384,
+    typeof goal === "string" && hasVisibleText(goal) && bytes(goal) <= 16384,
     "COORDINATOR_GOAL_INVALID",
     422,
   );

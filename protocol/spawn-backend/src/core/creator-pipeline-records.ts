@@ -9,6 +9,14 @@ export const CREATOR_RETENTION = {
   historyPageMax: 50,
 } as const;
 
+// Same blank-rendering set as providerDisplaySchema's hasVisibleContent:
+// trim() removes none of U+2800/U+200B/U+115F/U+0085, so a pipeline_id of
+// only those characters names no pipeline a reader can see.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const hasVisibleContent = (value: string): boolean =>
+  value.replace(BLANK_RENDERING, "").trim().length > 0;
+
 type Scope = { owner_id: string; project_id: string };
 type RecordRow = { body: string; body_hash: string };
 
@@ -66,7 +74,9 @@ function validateRunRecord(
   const run = candidate as {
     run_id?: unknown;
     pipeline_id?: unknown;
-    automation?: { next_attempt_at?: unknown };
+    state?: unknown;
+    cancellation_pending?: unknown;
+    automation?: { state?: unknown; next_attempt_at?: unknown };
   };
   assert(
     run.run_id === undefined || run.run_id === id,
@@ -74,7 +84,7 @@ function validateRunRecord(
     422,
   );
   assert(
-    typeof run.pipeline_id === "string" && run.pipeline_id.trim().length > 0,
+    typeof run.pipeline_id === "string" && hasVisibleContent(run.pipeline_id),
     "CREATOR_RECORD_INVALID",
     422,
   );
@@ -84,6 +94,39 @@ function validateRunRecord(
       next === null ||
       // The schema requires a positive integer (.positive()): 0 is not a valid next attempt.
       (typeof next === "number" && Number.isSafeInteger(next) && next > 0),
+    "CREATOR_RECORD_INVALID",
+    422,
+  );
+  // Fresh write admission: a settled run must not be newly scheduled.
+  // Retained legacy bodies already carrying a timestamp are not rewritten
+  // here -- read() and the continuation repair preserve them while
+  // removing the due row. A pending cancellation's retry stays schedulable.
+  assert(
+    !(
+      (run.state === "completed" ||
+        run.state === "failed" ||
+        run.state === "cancelled") &&
+      run.cancellation_pending !== true &&
+      typeof next === "number"
+    ),
+    "CREATOR_RECORD_INVALID",
+    422,
+  );
+// Fresh write admission: only "ready" automation carries a next
+  // attempt. The continuation writer stores blocked_authority,
+  // blocked_review and outcome_unknown with next_attempt_at null and
+  // deletes the schedule row, and "finished" is the settled default;
+  // put() below schedules purely from the timestamp, so admitting one
+  // of those states with a timestamp would resurrect due work the
+  // automation state says must not run. Retained bodies stay readable.
+  assert(
+    !(
+      typeof next === "number" &&
+      (run.automation?.state === "blocked_authority" ||
+        run.automation?.state === "blocked_review" ||
+        run.automation?.state === "outcome_unknown" ||
+        run.automation?.state === "finished")
+    ),
     "CREATOR_RECORD_INVALID",
     422,
   );

@@ -1,11 +1,24 @@
 import { z } from "zod";
-import { DomainError } from "../common";
+import { DomainError, parseCommissioningJson } from "../common";
 import { workerOutboundInit } from "../worker-fetch";
 import { boundedBytes } from "./request-body";
 
 const origin = "https://www.bull.family";
 const key = z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/);
 const label = z.string().regex(/^[A-Za-z0-9 ._-]{1,64}$/);
+// A cross-chain assets description of only blank rendering names no
+// asset a bridge pair carries, and trim() alone lets it through.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const visibleText = (max: number) =>
+  z
+    .string()
+    .min(1)
+    .max(max)
+    .refine(
+      (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+      "Must contain visible text",
+    );
 const registrySchema = z.object({
   chains: z.array(z.object({ name: label, status: key })).max(64),
   supportedChains: z
@@ -38,7 +51,7 @@ const registrySchema = z.object({
         a: key,
         b: key,
         status: key,
-        assets: z.string().min(1).max(256),
+        assets: visibleText(256),
       }),
     ),
   }),
@@ -60,11 +73,11 @@ const x402Schema = z.object({
     z.object({
       scheme: key,
       network: z.string().regex(/^[a-z0-9-]+:[A-Za-z0-9_-]+$/),
-      x402Version: z.number().int(),
+      x402Version: z.number().int().positive(),
       extra: z.object({
         assetSymbol: label,
         asset: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
-        assetDecimals: z.number().int().nonnegative(),
+        assetDecimals: z.number().int().min(0).max(255),
         maxWindowSeconds: z.number().int().nonnegative(),
       }),
     }),
@@ -86,7 +99,14 @@ async function loadCatalog(read: typeof fetch) {
       throw new Error("Bull registry unavailable");
     }
     const bytes = await boundedBytes(new Response(response.body), 128 * 1024);
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    // Duplicate keys must refuse, not collapse last-wins: a registry
+    // carrying two supportedChains (or agreement contracts) would be
+    // qualified as the second while a reader that keeps the first sees
+    // a different registry. Same guard the Bull hiring-evidence reader
+    // already applies to its provider response.
+    return parseCommissioningJson(
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+    );
   }
 
   const [registry, project, x402, tokenTrade] = await Promise.all([
@@ -263,3 +283,4 @@ export async function readBullCapabilities(
     throw new DomainError("BULL_CAPABILITIES_UNAVAILABLE", 502, true);
   }
 }
+

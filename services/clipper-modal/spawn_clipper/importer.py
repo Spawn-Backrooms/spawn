@@ -18,6 +18,7 @@ import socket
 import subprocess
 import tempfile
 import threading
+from decimal import ROUND_CEILING, Decimal, InvalidOperation, localcontext
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
@@ -155,7 +156,13 @@ def _fetch_direct(url: str, dest: Path) -> Path:
     """Download a direct file. Every hop is re-checked and pinned to the address that was checked."""
     current = url
     for _hop in range(MAX_REDIRECTS + 1):
-        classify_import_url(current)
+        kind, _platform, _extractors = classify_import_url(current)
+        if kind != "direct":
+            # A redirect onto a platform host must not smuggle that page
+            # through the direct path: platform links are only fetched via
+            # _fetch_platform, with its extractor allowlist and live/duration
+            # checks. Direct CDN redirects still classify as "direct".
+            raise PolicyError("IMPORT_URL_UNSUPPORTED")
         target, host = pinned_target(current)
         with httpx.Client(follow_redirects=False, timeout=httpx.Timeout(30.0, read=120.0), trust_env=False) as client:
             request = client.build_request(
@@ -267,12 +274,25 @@ def _validate_platform_media_url(media: object) -> str:
     return host
 
 
-def _validate_platform_format_urls(chosen: dict) -> None:
-    resolve_public(_validate_platform_media_url(chosen.get("url")))
+def _validate_platform_format_urls(chosen: dict, resolved_hosts: set[str] | None = None) -> None:
+    # A fragmented format names one media host in its URL, manifest, base
+    # and every fragment (thousands for a long HLS/DASH rendition). Resolve
+    # each distinct host once per fetch instead of once per URL: the answer
+    # is a public/private verdict on the host, and the connect-time DNS
+    # guard still re-checks every actual resolution yt-dlp makes.
+    seen = resolved_hosts if resolved_hosts is not None else set()
+
+    def resolve_once(media: object) -> None:
+        host = _validate_platform_media_url(media)
+        if host not in seen:
+            resolve_public(host)
+            seen.add(host)
+
+    resolve_once(chosen.get("url"))
     for field in ("manifest_url", "fragment_base_url"):
         value = chosen.get(field)
         if value is not None:
-            resolve_public(_validate_platform_media_url(value))
+            resolve_once(value)
     fragments = chosen.get("fragments")
     if fragments is None:
         return
@@ -283,7 +303,7 @@ def _validate_platform_format_urls(chosen: dict) -> None:
         if not isinstance(fragment, dict):
             raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
         if fragment.get("url") is not None:
-            resolve_public(_validate_platform_media_url(fragment.get("url")))
+            resolve_once(fragment.get("url"))
         path = fragment.get("path")
         if path is not None:
             if not isinstance(path, str):
@@ -293,9 +313,9 @@ def _validate_platform_format_urls(chosen: dict) -> None:
                     joined = urljoin(base, path)
                 except ValueError as error:
                     raise PolicyError("IMPORT_FORMAT_UNSUPPORTED") from error
-                resolve_public(_validate_platform_media_url(joined))
+                resolve_once(joined)
             else:
-                resolve_public(_validate_platform_media_url(path))
+                resolve_once(path)
 
 
 def _fetch_platform(url: str, extractors: tuple[str, ...], root: Path, max_duration_ms: int) -> Path:
@@ -351,10 +371,11 @@ def _fetch_platform(url: str, extractors: tuple[str, ...], root: Path, max_durat
             raw_formats = info.get("requested_formats")
             if raw_formats is not None and not isinstance(raw_formats, list):
                 raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
+            resolved_hosts: set[str] = set()
             for chosen in raw_formats or [info]:
                 if not isinstance(chosen, dict):
                     raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
-                _validate_platform_format_urls(chosen)
+                _validate_platform_format_urls(chosen, resolved_hosts)
             ydl.process_info(info)
     except PolicyError:
         raise
@@ -398,15 +419,29 @@ def _duration_ms(probe: dict) -> int:
         raise PolicyError("IMPORT_FORMAT_UNSUPPORTED") from error
     if not math.isfinite(seconds) or seconds <= 0:
         raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
-    scaled = seconds * 1000
-    if not math.isfinite(scaled):
+    if not math.isfinite(seconds * 1000):
         raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
-    milliseconds = int(round(scaled))
-    # A nonzero sub-millisecond duration rounds to 0, which would reach
-    # video_bitrate_kbps and divide by zero before run_import's own check.
-    if milliseconds < 1:
+    # Ceil, never round down: callers compare this value against
+    # max_duration_ms, and rounding let a 60.0004s output pass a 60s cap
+    # as 60000ms (check_platform_info already compares the exact duration).
+    # Take the ceiling of the decimal ffprobe reported, not of the binary
+    # float: float("2.007000") * 1000 is 2007.0000000000002, whose ceiling
+    # refuses a file sitting exactly on a 2007ms cap. The float parse
+    # above still bounds the value (non-finite and absurd durations are
+    # refused there); the localcontext keeps the scaling exact however
+    # many digits the probe string carries.
+    # A duration under half a millisecond is still refused, as before: it
+    # rounded to 0 and would reach video_bitrate_kbps' division by it.
+    try:
+        decimal_seconds = Decimal(str(raw))
+    except InvalidOperation as error:
+        raise PolicyError("IMPORT_FORMAT_UNSUPPORTED") from error
+    with localcontext() as context:
+        context.prec = max(28, len(decimal_seconds.as_tuple().digits) + 4)
+        scaled = decimal_seconds * 1000
+    if scaled < Decimal("0.5"):
         raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
-    return milliseconds
+    return int(scaled.to_integral_value(rounding=ROUND_CEILING))
 
 
 def _streams(probe: dict) -> tuple[dict | None, dict | None]:
@@ -447,13 +482,25 @@ def _ffmpeg(args: list[str]) -> None:
     at = guarded.index("-i") if "-i" in guarded else 0
     guarded[at:at] = ["-protocol_whitelist", "file,pipe"]
     try:
-        subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", *guarded], check=True, capture_output=True, timeout=35 * 60)
+        # The captured output was discarded; a crafted source can make
+        # ffmpeg emit errors for the whole encode, and capture_output
+        # would buffer all of it in memory. Discard it instead.
+        subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", *guarded], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=35 * 60)
     except subprocess.SubprocessError as error:
         raise PolicyError("IMPORT_FORMAT_UNSUPPORTED") from error
 
 
 def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path:
     """Remux when the streams already fit; otherwise re-encode to a bitrate that fits the cap."""
+    # ffprobe reports the container headers' duration, but ffmpeg copies
+    # and encodes every sample: headers claiming one second on a file
+    # whose samples run far past the cap would otherwise drive a
+    # full-length encode at a short clip's bitrate before run_import's
+    # final probe refused it. Cap every ffmpeg pass at one second past
+    # the limit (a source at the limit is never truncated) and probe
+    # each output, whose headers ffmpeg writes from the samples it
+    # actually processed, so an over-cap source is refused here.
+    limit = f"{(max_duration_ms + 1000) / 1000:.3f}"
     probe = _probe(source)
     fmt = probe.get("format") if isinstance(probe, dict) else None
     if isinstance(fmt, dict) and fmt.get("duration") is None:
@@ -461,7 +508,7 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
         # has no Duration element and no index, so ffprobe reports none. A
         # stream copy into a seekable Matroska file writes both; probe that.
         indexed = root / "indexed.mkv"
-        _ffmpeg(["-i", str(source), "-map", "0:V", "-map", "0:a?", "-c", "copy", "-f", "matroska", str(indexed)])
+        _ffmpeg(["-i", str(source), "-t", limit, "-map", "0:V", "-map", "0:a?", "-c", "copy", "-f", "matroska", str(indexed)])
         source = indexed
         probe = _probe(source)
     duration_ms = _duration_ms(probe)
@@ -486,7 +533,9 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
         and (not audio or audio.get("codec_name") == "aac")
         and source.stat().st_size <= max_bytes
     ):
-        _ffmpeg(["-i", str(source), *maps, "-c", "copy", *common, str(copied)])
+        _ffmpeg(["-i", str(source), "-t", limit, *maps, "-c", "copy", *common, str(copied)])
+        if _duration_ms(_probe(copied)) > max_duration_ms:
+            raise PolicyError("IMPORT_TOO_LONG")
         if copied.stat().st_size <= max_bytes:
             return copied
     rate = video_bitrate_kbps(max_bytes, duration_ms, bool(audio))
@@ -497,7 +546,7 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
             break
         _ffmpeg(
             [
-                "-i", str(source), *maps,
+                "-i", str(source), "-t", limit, *maps,
                 # The tier caps the short side, so a portrait recording keeps 720x1280
                 # rather than 406x720. libx264 with yuv420p needs even sides: round an
                 # odd one down one row, and derive the other with -2. A one-pixel side
@@ -513,6 +562,8 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
                 *common, str(encoded),
             ]
         )
+        if _duration_ms(_probe(encoded)) > max_duration_ms:
+            raise PolicyError("IMPORT_TOO_LONG")
         if encoded.stat().st_size <= max_bytes:
             return encoded
     raise PolicyError("IMPORT_TOO_LARGE")

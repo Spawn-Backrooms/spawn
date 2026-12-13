@@ -67,6 +67,19 @@ export type SessionRevocationAck = z.infer<typeof revocationAckSchema>;
 /** Copy bounded plain JSON data without invoking getters, toJSON or iterators.
  * This is structural validation only, never an authority check. */
 export function sessionData(value: unknown, depth = 0): unknown {
+  // Depth (8) and keys-per-object (16) alone do not bound the copy: a
+  // shared-object DAG inside both caps expands to 16^7 leaves before the
+  // schema ever runs. Charge every visited node against one budget far
+  // above any legitimate binding/intent (a dozen nodes) and fail closed.
+  return copySessionData(value, depth, { remaining: 128 });
+}
+function copySessionData(
+  value: unknown,
+  depth: number,
+  budget: { remaining: number },
+): unknown {
+  budget.remaining -= 1;
+  assert(budget.remaining >= 0, "INVALID_SESSION_INPUT", 422);
   assert(depth <= 8, "INVALID_SESSION_INPUT", 422);
   if (value === null || typeof value === "boolean") return value;
   if (typeof value === "string") {
@@ -100,7 +113,7 @@ export function sessionData(value: unknown, depth = 0): unknown {
       422,
     );
     Object.defineProperty(copy, key, {
-      value: sessionData(descriptor.value, depth + 1),
+      value: copySessionData(descriptor.value, depth + 1, budget),
       enumerable: true,
     });
   }
@@ -290,8 +303,7 @@ export class WorkspaceSessionFence {
       ack,
     );
     const prior = this.read(intent.binding.session_ref);
-    if (prior) {
-      assert(prior.state === "active", "SESSION_REVOKED", 401);
+    if (prior?.state === "active") {
       assert(
         hash(prior.binding) === hash(intent.binding) &&
           prior.activation_id === intent.activation_id,
@@ -299,6 +311,26 @@ export class WorkspaceSessionFence {
         409,
       );
       assert(replay, "SESSION_FENCE_CORRUPT", 500);
+    } else if (prior) {
+      // A revoked fence records the successor epoch for the next session
+      // generation under this ref. Only that exact epoch, in the revoked
+      // binding's scope, may enroll; the revoked epoch itself and any
+      // other epoch stay refused.
+      assert(
+        !replay &&
+          intent.binding.session_epoch === prior.epoch &&
+          hash(intent.binding.scope) === hash(prior.binding.scope),
+        "SESSION_REVOKED",
+        401,
+      );
+      this.write({
+        binding: intent.binding,
+        activation_id: intent.activation_id,
+        state: "active",
+        epoch: intent.binding.session_epoch,
+        revocation: null,
+      });
+      this.recordAction("enrollment", intent.activation_id, intent, ack);
     } else {
       assert(!replay, "SESSION_FENCE_CORRUPT", 500);
       this.write({

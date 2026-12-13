@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { checkCatalog } from './check-catalog.mjs';
+import { checkCatalog, readRegularFileBoundedWithIdentity } from './check-catalog.mjs';
 
 const CLI_PATH = fileURLToPath(new URL('./check-catalog.mjs', import.meta.url));
 const CONTRACT_PATH = fileURLToPath(new URL('../agents/mcp-contract/spawn-mcp-tools.v1.json', import.meta.url));
@@ -137,6 +137,29 @@ test('rejects changes to each authority field, extra identity fields, and revoke
   assert.throws(() => run(extraAfter), /identity_extra_fields/);
 });
 
+test('rejects extra fields in the capture envelope, pages and tools', () => {
+  // qualification.md constructs the capture from exactly schema_version,
+  // before, after and pages, with pages carrying cursor/tools/nextCursor and
+  // tools only name and inputSchema, and says to strip everything else.
+  // Identity extra fields are already refused; an extra envelope, page or
+  // tool field (a pasted token, a drifted annotations block) must not pass
+  // silently either.
+  const envelope = fixture();
+  envelope.capture.access_token = 'secret_token';
+  assert.throws(() => run(envelope), /capture_extra_fields/);
+
+  const page = fixture();
+  page.capture.pages[0].extra = 'x';
+  assert.throws(() => run(page), /page_extra_fields/);
+
+  const tool = fixture();
+  tool.capture.pages[0].tools[0].annotations = { readOnlyHint: false };
+  assert.throws(() => run(tool), /tool_extra_fields/);
+
+  // The unmodified fixture still compares clean.
+  assert.equal(run(fixture()).overallMatch, true);
+});
+
 test('rejects incomplete, duplicated, reordered, cyclic, mismatched, and excessive pagination', () => {
   const cases = [
     [p => p.pop(), /incomplete_catalog/],
@@ -238,6 +261,24 @@ test('schema equality is key-order insensitive for JSON values', () => {
   const r = run(f);
   assert.equal(r.all_in_scope.matches, true);
   assert.equal(r.overallMatch, true);
+});
+
+test('bounds canonical expansion of shared-object schemas instead of expanding exponentially', () => {
+  // A shared-object DAG is not a cycle: the same sub-object referenced twice
+  // per level doubles the canonical form each level, so depth 30 (inside the
+  // depth cap) would expand to billions of nodes and hang the comparison.
+  let dag = { type: 'string' };
+  for (let i = 0; i < 30; i++) dag = { a: dag, b: dag };
+  const f = fixture();
+  f.capture.pages[0].tools[0].inputSchema = dag;
+  assert.throws(() => run(f), /schema_value_invalid/);
+
+  // Modest sharing is still a legitimate schema and compares by value.
+  const shared = { type: 'string' };
+  const g = fixture();
+  g.contract.tools[0].inputSchema = { type: 'object', properties: { a: { type: 'string' }, b: { type: 'string' } } };
+  g.capture.pages[0].tools[0].inputSchema = { type: 'object', properties: { a: shared, b: shared } };
+  assert.equal(run(g).all_in_scope.matches, true);
 });
 
 test('rejects non-JSON schema values instead of treating them as equal', () => {
@@ -731,4 +772,120 @@ test('rejects sparse arrays, non-plain/inherited objects, accessor properties, a
   infSchema.contract.tools[0].inputSchema = { type: 'object', default: null };
   infSchema.capture.pages[0].tools[0].inputSchema = { type: 'object', default: Number.POSITIVE_INFINITY };
   assert.throws(() => run(infSchema), /schema_value_invalid/);
+});
+
+test('contract tool and scope lists are bounded like the capture side', () => {
+  const { contract, capture } = fixture();
+  const manyTools = {
+    ...contract,
+    tools: Array.from({ length: 257 }, (_, i) => ({
+      name: 'tool_' + i, required_scopes: [], inputSchema: { type: 'object' },
+    })),
+  };
+  assert.throws(() => checkCatalog(capture, manyTools), /contract_invalid/);
+  const manyScopes = structuredClone(contract);
+  manyScopes.tools[0].required_scopes = Array.from({ length: 33 }, (_, i) => 'scope_' + i);
+  assert.throws(() => checkCatalog(capture, manyScopes), /contract_invalid/);
+  const wideIdentity = structuredClone(capture);
+  wideIdentity.before.scopes = Array.from({ length: 33 }, (_, i) => 'scope_' + i);
+  wideIdentity.after = structuredClone(wideIdentity.before);
+  assert.throws(() => checkCatalog(wideIdentity, contract), /identity_sets_invalid/);
+});
+
+test('a blank-rendering identity or set entry does not bind a capture', () => {
+  const { contract, capture } = fixture();
+  for (const blank of [' ', '\u200b', '\u2800', '\u3164']) {
+    const blankOwner = structuredClone(capture);
+    blankOwner.before.owner_id = blank;
+    blankOwner.after = structuredClone(blankOwner.before);
+    assert.throws(() => checkCatalog(blankOwner, contract), /identity_binding_missing/);
+    const blankRoom = structuredClone(capture);
+    blankRoom.before.room_ids = [blank];
+    blankRoom.after = structuredClone(blankRoom.before);
+    assert.throws(() => checkCatalog(blankRoom, contract), /identity_sets_invalid/);
+  }
+  const blankHome = structuredClone(capture);
+  blankHome.before.home_room_id = '\u200b';
+  blankHome.after = structuredClone(blankHome.before);
+  assert.throws(() => checkCatalog(blankHome, contract), /room_policy_missing/);
+  const blankClient = structuredClone(capture);
+  blankClient.before.client_id = ' ';
+  blankClient.after = structuredClone(blankClient.before);
+  assert.throws(() => checkCatalog(blankClient, contract), /client_id_invalid/);
+  // Tool names, page cursors and a required capability name things too:
+  // a blank-rendering one names nothing, like a blank identity entry.
+  const blankTool = structuredClone(capture);
+  blankTool.pages[0].tools[0].name = '\u200b';
+  assert.throws(() => checkCatalog(blankTool, contract), /tool_invalid/);
+  const blankCursor = structuredClone(capture);
+  blankCursor.pages[0].nextCursor = '\u2800';
+  blankCursor.pages[1].cursor = '\u2800';
+  assert.throws(() => checkCatalog(blankCursor, contract), /cursor_invalid/);
+  const blankContractTool = structuredClone(contract);
+  blankContractTool.tools[0].name = ' ';
+  assert.throws(() => checkCatalog(capture, blankContractTool), /contract_invalid/);
+  const blankCapability = structuredClone(contract);
+  blankCapability.tools[0].required_host_capability = '\u3164';
+  assert.throws(() => checkCatalog(capture, blankCapability), /contract_invalid/);
+  // A joiner inside a visible identifier still binds.
+  const joined = structuredClone(capture);
+  joined.before.owner_id = 'fixture\u200downer';
+  joined.after = structuredClone(joined.before);
+  assert.equal(checkCatalog(joined, contract).overallMatch, true);
+});
+
+test('bounded read returns the identity of the same handle it read', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'check-catalog-identity-'));
+  try {
+    const file = join(dir, 'evidence.json');
+    writeFileSync(file, '{"ok":true}\n');
+    const { bytes, identity } = await readRegularFileBoundedWithIdentity(file, 1024);
+    assert.equal(bytes.toString('utf8'), '{"ok":true}\n');
+    const info = statSync(file);
+    assert.equal(identity, info.dev + ':' + info.ino);
+    const alias = join(dir, 'alias.json');
+    linkSync(file, alias);
+    assert.equal((await readRegularFileBoundedWithIdentity(alias, 1024)).identity, identity);
+    const copy = join(dir, 'copy.json');
+    writeFileSync(copy, '{"ok":true}\n');
+    assert.notEqual((await readRegularFileBoundedWithIdentity(copy, 1024)).identity, identity);
+    const link = join(dir, 'link.json');
+    symlinkSync(file, link);
+    await assert.rejects(readRegularFileBoundedWithIdentity(link, 1024), /file_not_regular/);
+    await assert.rejects(readRegularFileBoundedWithIdentity(file, 4), /capture_too_large/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('interlinear annotation and Egyptian format controls do not bind an identity', () => {
+  // U+FFF9-U+FFFB and U+13430-U+1343F render as nothing yet are not
+     // Default_Ignorable_Code_Point, so the visible-text strip never removes
+     // them: a blank-only owner_id binds a capture whose authority was never
+     // identified, and "fixture<U+13430>owner" binds as a distinct owner that
+     // renders as "fixtureowner". backrooms/check.mjs and mods/check.mjs
+     // refuse the same set in catalogue names; open PR #1753 refuses a
+     // different invisible/control set in this same function but does not
+     // cover either range.
+     const { contract, capture } = fixture();
+  for (const blank of ['\uFFF9', '\uFFFA', '\uFFFB', '\u{13430}', '\u{1343F}']) {
+    const blankOwner = structuredClone(capture);
+    blankOwner.before.owner_id = blank;
+    blankOwner.after = structuredClone(blankOwner.before);
+    assert.throws(() => checkCatalog(blankOwner, contract), /identity_binding_missing/, JSON.stringify(blank));
+    const blankRoom = structuredClone(capture);
+    blankRoom.before.room_ids = [blank];
+    blankRoom.after = structuredClone(blankRoom.before);
+    assert.throws(() => checkCatalog(blankRoom, contract), /identity_sets_invalid/, JSON.stringify(blank));
+  }
+  for (const spoof of ['\uFFF9', '\u{13430}', '\u{13435}', '\u{1343F}']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${spoof}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(spoof));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`r${spoof}1`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(spoof));
+  }
 });

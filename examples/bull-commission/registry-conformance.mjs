@@ -2,6 +2,7 @@
 // Reviewed against Bull /api/v1, /api/v1/recipes, /api/v1/templates and /llms.txt
 // on 2026-12-04, including filtered catalogs, token registry and x402.
 // Raw-response digests still require this command on a network-enabled host.
+import { parseManifestJson } from '../../connectors/check-catalog.mjs';
 import { createHash } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -92,12 +93,20 @@ export function checkRegistry({ registry, catalogs, recipeIndex, project, trade,
   const keys = Object.keys(chainPins);
   const listed = byKey(registry?.supportedChains, 'key', keys, 'network inventory');
   const connectivity = byKey(registry?.connectivity?.chains, 'key', keys, 'connectivity inventory');
-  sameSet(registry?.chains?.filter(c => c.status === 'planned').map(c => c.name),
-    ['Arbitrum', 'Ethereum'], 'planned networks');
-  const liveNames = registry.chains.filter(c => c.status === 'live').map(c => c.name);
-  check(liveNames.length === keys.length &&
-    liveNames.every(name => typeof name === 'string' && name.length > 0) &&
-    new Set(liveNames).size === liveNames.length, 'live network inventory');
+  // Pin the whole chains inventory (name, id, status), not just the planned
+  // names and a live count: a live row renamed to a planned network, or a
+  // drifted chain id, is registry drift this checker exists to refuse.
+  // A missing id field reads as undefined and JSON.stringify would turn
+  // it into null, identical to the explicitly-null Solana/NEAR rows, so
+  // require the field to exist before serializing the tuple.
+  check(Array.isArray(registry?.chains) &&
+    registry.chains.every(c => c && Object.hasOwn(c, 'name') &&
+      Object.hasOwn(c, 'id') && Object.hasOwn(c, 'status')), 'network inventory');
+  sameSet(registry?.chains?.map(c => JSON.stringify([c?.name, c?.id, c?.status])),
+    [['Robinhood Chain', 4663, 'live'], ['Base', 8453, 'live'], ['Arc', 5042, 'live'],
+     ['Elysium', 99901, 'live'], ['Solana', null, 'live'], ['NEAR', null, 'live'],
+     ['Arbitrum', 42161, 'planned'], ['Ethereum', 1, 'planned']].map(row => JSON.stringify(row)),
+    'network inventory');
   const rows = [];
   for (const key of keys) {
     const expected = chainPins[key];
@@ -148,6 +157,28 @@ export function checkRegistry({ registry, catalogs, recipeIndex, project, trade,
   }
   sameSet(project?.blocks, projectBlocks, 'project-token block inventory');
   check(Array.isArray(project.tokens), 'registered token inventory');
+  // The count is the only token fact this checker reports, so junk or
+  // duplicated entries would inflate it: every entry must be a token object
+  // carrying a minimum identity (a non-empty symbol/address/mint/id), and
+  // the same entry listed twice is registry drift, not two tokens. An
+  // object with no identity field is not a registered token, however
+  // distinct it is from its neighbours.
+  const tokenEntries = new Set();
+  for (const token of project.tokens) {
+    check(token !== null && typeof token === 'object' && !Array.isArray(token),
+      'registered token entry');
+    check(['symbol', 'address', 'mint', 'id'].some(field =>
+      typeof token[field] === 'string' && token[field].trim().length > 0),
+      'registered token identity');
+    const canonical = value => Array.isArray(value)
+      ? '[' + value.map(canonical).join(',') + ']'
+      : value !== null && typeof value === 'object'
+        ? '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}'
+        : JSON.stringify(value);
+    const entry = canonical(token);
+    check(!tokenEntries.has(entry), 'registered token duplicate');
+    tokenEntries.add(entry);
+  }
   sameSet(trade?.kinds, ['purchase', 'sale'], 'cross-chain token trade kinds');
   // Upstream planner lists NEAR for connectivity; deal settlement still requires
   // an independently qualified deal rail, never a planner's chain name.
@@ -190,18 +221,27 @@ async function readJson(path, read) {
   if (!response.ok || !response.body) throw new Error(`Bull registry unavailable: ${path}`);
   const reader = response.body.getReader();
   const chunks = [];
+  let emptyChunks = 0;
   let size = 0;
   try {
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 256 * 1024) throw new Error(`Bull registry too large: ${path}`);
-      chunks.push(Buffer.from(value));
+      // Empty chunks add no bytes, so bound their count too: otherwise a
+      // body of endless empty chunks spins without reaching the byte cap.
+      // Only empty chunks count (and they are not buffered), so a body
+      // within the cap is never refused for how it was chunked.
+      if (size > 256 * 1024 || (value.byteLength === 0 && ++emptyChunks > 256 * 1024)) throw new Error(`Bull registry too large: ${path}`);
+      if (value.byteLength > 0) chunks.push(Buffer.from(value));
     }
   } finally { await reader.cancel(); }
   const bytes = Buffer.concat(chunks);
-  return { value: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)),
+  // Reject duplicate object keys at any depth, like the sibling Bull
+  // readers: JSON.parse keeps only the last duplicate, so a registry body
+  // naming a field twice would be audited as the second value while a
+  // reader that keeps the first sees a different registry.
+  return { value: parseManifestJson(new TextDecoder('utf-8', { fatal: true }).decode(bytes)),
     sha256: createHash('sha256').update(bytes).digest('hex') };
 }
 

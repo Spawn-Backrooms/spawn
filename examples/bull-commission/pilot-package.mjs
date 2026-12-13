@@ -2,7 +2,7 @@ import { isCliEntry } from './cli-entry.mjs';
 import { createHash } from 'node:crypto';
 import { lstat, realpath } from 'node:fs/promises';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
-import { readRegularFileBounded } from '../../connectors/check-catalog.mjs';
+import { parseManifestJson, readRegularFileBounded, readRegularFileBoundedWithIdentity } from '../../connectors/check-catalog.mjs';
 
 const MANIFEST_BYTES = 256 * 1024;
 const FILE_BYTES = 8 * 1024 * 1024;
@@ -14,7 +14,12 @@ const KINDS = ['build', 'listing', 'verifier', 'service_qualification', 'terms',
 const EVENTS = ['inquiry', 'quote', 'funded', 'reviewed_delivery', 'released', 'refunded',
   'referral_attribution', 'referral_paid'];
 const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(value);
-const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value && !/[\x00-\x1f\x7f]/.test(value);
+// Opaque refs are identities compared across records and shown to reviewers:
+// bidi/zero-width format characters spoof them, C1 controls corrupt them, and
+// a lone surrogate is not a Unicode scalar value another reader can reproduce.
+const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
+  value.isWellFormed() && /[^\s\u200c\u200d\u2800\u3164\uffa0\u115f\u1160]/u.test(value) &&
+  !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 const uint = value => Number.isSafeInteger(value) && value >= 0;
 const nullable = (value, predicate) => value === null || predicate(value);
@@ -39,7 +44,7 @@ function array(value, limit, predicate, code = 'invalid_manifest') {
 
 function json(bytes) {
   try {
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    return parseManifestJson(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   } catch {
     throw new Error('invalid_json');
   }
@@ -82,9 +87,14 @@ function validateManifest(manifest) {
     'invalid_manifest');
   requireCondition(manifest.evidence !== null && typeof manifest.evidence === 'object' && !Array.isArray(manifest.evidence) &&
     Object.keys(manifest.evidence).length <= 128, 'invalid_evidence_index');
+  const evidencePaths = new Set();
   for (const [key, entry] of Object.entries(manifest.evidence)) {
     object(entry, ['path', 'sha256', 'kind'], 'invalid_evidence_index');
     requireCondition(id(key) && opaque(entry.path) && hash(entry.sha256) && KINDS.includes(entry.kind), 'invalid_evidence_index');
+    // One file indexed under two refs (say terms and selected input) lets a
+    // single artifact satisfy two distinct evidence roles in the scope.
+    requireCondition(!evidencePaths.has(entry.path), 'duplicate_evidence_path');
+    evidencePaths.add(entry.path);
   }
   const disclosure = manifest.disclosure;
   object(disclosure, ['selected_evidence', 'proposed_publication_target', 'proposed_claims_evidence', 'partner', 'consent_evidence']);
@@ -106,7 +116,13 @@ async function readEvidence(root, path) {
   }
   const file = join(root, ...parts);
   requireCondition(await realpath(dirname(file)) === dirname(file), 'evidence_parent_not_directory');
-  return readRegularFileBounded(file, FILE_BYTES);
+  // A hard link names the same file with a different path string, so the
+  // duplicate-path check in validateManifest cannot see it: carry the
+  // device+inode identity back so one artifact cannot be indexed twice.
+  // The identity comes from the same open handle the bytes are read
+  // through, so it cannot describe a different file than the bytes the
+  // digest check authenticates if the path changes in between.
+  return readRegularFileBoundedWithIdentity(file, FILE_BYTES);
 }
 
 function consentRecord(value) {
@@ -155,9 +171,12 @@ export async function inspectPilotPackage(manifestPath, { now = Date.now() } = {
   validateManifest(manifest);
   const root = await realpath(dirname(resolve(manifestPath)));
   const index = new Map();
+  const evidenceFiles = new Set();
   let bytesRead = 0;
   for (const [ref, entry] of Object.entries(manifest.evidence)) {
-    const bytes = await readEvidence(root, entry.path);
+    const { bytes, identity } = await readEvidence(root, entry.path);
+    requireCondition(!evidenceFiles.has(identity), 'duplicate_evidence_path');
+    evidenceFiles.add(identity);
     bytesRead += bytes.length;
     requireCondition(bytesRead <= TOTAL_BYTES, 'evidence_total_too_large');
     requireCondition(sha256(bytes) === entry.sha256, 'evidence_digest_mismatch');

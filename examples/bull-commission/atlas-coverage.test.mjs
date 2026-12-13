@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const command = fileURLToPath(new URL('./atlas-coverage.mjs', import.meta.url));
 const snapshot = JSON.parse(readFileSync(new URL('../../backrooms/catalogue/bull-atlas.v1.json', import.meta.url), 'utf8'));
-const run = (entry, ...args) => spawnSync(process.execPath, ['--experimental-transform-types', entry, ...args], { encoding: 'utf8' });
+const run = (entry, ...args) => spawnSync(process.execPath, [entry, ...args], { encoding: 'utf8' });
 
 test('the coverage register prints when the CLI is reached through a symlinked file or directory', t => {
   // Node resolves symlinks for import.meta.url but keeps process.argv[1] as typed, as for a
@@ -66,4 +66,71 @@ test('importing the module for its projection does not run the CLI', t => {
   const imported = run(importer);
   assert.equal(imported.status, 0, imported.stderr);
   assert.equal(imported.stdout, 'function');
+});
+
+test('projection rejects duplicate room, stage and native-target ids and unknown exchange targets', t => {
+  const home = mkdtempSync(join(tmpdir(), 'bull-atlas-ids-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const importer = join(home, 'importer.mjs');
+  const room = (overrides = {}) => ({
+    id: 'room-1', residents: [{ id: 'resident-1', kind: 'agent' }],
+    brief: 'brief', output: 'output', acceptance: 'acceptance',
+    workflow: [{ id: 'stage-1', roleId: 'resident-1' }], exchanges: [],
+    ...overrides,
+  });
+  const cases = [
+    [[room(), room()], [], /Duplicate room room-1/],
+    [[room({ workflow: [{ id: 'stage-1', roleId: 'resident-1' }, { id: 'stage-1', roleId: 'resident-1' }] })], [], /Duplicate stage stage-1/],
+    [[room()], [['target-1', 'room-1'], ['target-1', 'room-1']], /Duplicate native target target-1/],
+    [[room()], [['room-1', 'room-1']], /Duplicate native target room-1/],
+    [[room({ exchanges: [{ target: 'nowhere', description: 'hi' }] })], [], /Unknown exchange target nowhere/],
+  ];
+  for (const [rooms, targets, pattern] of cases) {
+    writeFileSync(importer,
+      `const { projectBullCatalogue } = await import(${JSON.stringify(new URL('./atlas-coverage.mjs', import.meta.url).href)});\n` +
+      `projectBullCatalogue(${JSON.stringify(rooms)}, ${JSON.stringify(targets)});\n`);
+    const result = run(importer);
+    assert.equal(result.status, 1, pattern.source);
+    assert.match(result.stderr, pattern);
+  }
+});
+
+test('projection keeps native targets from a one-shot iterable', t => {
+  const home = mkdtempSync(join(tmpdir(), 'bull-atlas-oneshot-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const importer = join(home, 'importer.mjs');
+  const room = {
+    id: 'room-1', residents: [{ id: 'resident-1', kind: 'agent' }],
+    brief: 'brief', output: 'output', acceptance: 'acceptance',
+    workflow: [{ id: 'stage-1', roleId: 'resident-1' }],
+    exchanges: [{ target: 'target-1', description: 'hi' }],
+  };
+  writeFileSync(importer,
+    `const { projectBullCatalogue } = await import(${JSON.stringify(new URL('./atlas-coverage.mjs', import.meta.url).href)});\n` +
+    `function* targets() { yield ['target-1', 'room-1']; yield ['target-2', 'room-1']; }\n` +
+    `process.stdout.write(JSON.stringify(projectBullCatalogue([${JSON.stringify(room)}], targets()).native_targets));\n`);
+  const result = run(importer);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), [
+    { id: 'target-1', room_id: 'room-1' },
+    { id: 'target-2', room_id: 'room-1' },
+  ]);
+});
+
+test('export refuses to overwrite its input catalogue', t => {
+  const home = mkdtempSync(join(tmpdir(), 'bull-atlas-overwrite-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const input = join(home, 'catalog.ts');
+  const source = 'export const discoveryRooms = [];\nexport const nativeExchangeTargets = [];\n';
+  writeFileSync(input, source);
+  const alias = join(home, 'alias.ts');
+  symlinkSync(input, alias);
+  const hardLink = join(home, 'hard-link.ts');
+  linkSync(input, hardLink);
+  for (const output of [input, alias, hardLink]) {
+    const result = run(command, '--export', input, output);
+    assert.equal(result.status, 1, output);
+    assert.match(result.stderr, /must not overwrite the input catalogue/);
+    assert.equal(readFileSync(input, 'utf8'), source);
+  }
 });

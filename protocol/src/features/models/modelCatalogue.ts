@@ -2,21 +2,36 @@ import { z } from "zod";
 import type { ModelRoute } from "../../api/types";
 import { hasVisibleContent, providerDisplaySchema } from "./providerDisplaySchema";
 
+// Catalogue identity and architecture strings must contain visible
+// characters: a blank-rendering canonical slug, tokenizer, input modality
+// or supported parameter names nothing while rendering as an empty entry,
+// and distinct blank values are indistinguishable in the snapshot.
+// (Output modalities stay plain: retained snapshots may carry empty
+// entries that the price summary already drops.)
+const CATALOGUE_BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const visibleCatalogueString = z
+  .string()
+  .refine(
+    (value) =>
+      value.replace(CATALOGUE_BLANK_RENDERING, "").trim().length > 0,
+    "Must contain visible text",
+  );
 const modelSchema = z
   .object({
     display: providerDisplaySchema,
     id: z.string().min(1),
     name: z.string().min(1),
-    canonical_slug: z.string().optional(),
+    canonical_slug: visibleCatalogueString.optional(),
     context_length: z.number().int().nonnegative().nullable(),
-    expiration_date: z.string().nullable().optional(),
+    expiration_date: z.union([z.iso.date(), z.iso.datetime()]).nullable().optional(),
     architecture: z.object({
-      input_modalities: z.array(z.string()),
+      input_modalities: z.array(visibleCatalogueString),
       output_modalities: z.array(z.string()),
-      tokenizer: z.string().optional(),
+      tokenizer: visibleCatalogueString.optional(),
     }),
     pricing: z.record(z.string(), z.unknown()),
-    supported_parameters: z.array(z.string()),
+    supported_parameters: z.array(visibleCatalogueString),
   })
   .superRefine((model, context) => {
     if (
@@ -52,17 +67,26 @@ export const catalogueSchema = z
       });
   });
 export type ModelCatalogue = z.infer<typeof catalogueSchema>;
-const nonBlankString = z.string().trim().min(1);
-// Route identifiers need visible content while retaining script shaping.
+// Route and recommendation identifiers need visible content while
+// retaining script shaping: a recommended/alternative model id (or a
+// recommendations key) of only blank rendering names no model, and
+// trim() alone lets it through.
 // \p{White_Space} covers U+0085 (NEXT LINE), which trim() does not remove.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const nonBlankVisible = z
   .string()
   .trim()
   .refine((value) => value.replace(BLANK_RENDERING, "").trim().length > 0, {
     message: "Must not be empty or whitespace-only",
   });
+// Record keys are validated without transforming them: trimming a key
+// would silently collapse two distinct keys (e.g. "default" and
+// " default ") into one entry, dropping a recommendation.
+const nonBlankVisibleKey = z.string().refine(
+  (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+  { message: "Must not be empty or whitespace-only" },
+);
 // Retained reasons keep the reader's previous shape; blank-rendering text
 // gets a display fallback without rejecting healthy rows in the snapshot.
 const nonBlankReason = z
@@ -75,8 +99,8 @@ const nonBlankReason = z
     : "Reason unavailable");
 export const modelRecommendationSchema = z
   .object({
-    recommended_model_id: nonBlankString.nullable(),
-    alternative_model_ids: z.array(nonBlankString).max(4),
+    recommended_model_id: nonBlankVisible.nullable(),
+    alternative_model_ids: z.array(nonBlankVisible).max(4),
   })
   .superRefine((value, context) => {
     if (
@@ -127,7 +151,7 @@ export const modelOptionsSchema = z
           ),
       }),
     ),
-    recommendations: z.record(z.string(), modelRecommendationSchema).optional(),
+    recommendations: z.record(nonBlankVisibleKey, modelRecommendationSchema).optional(),
   })
   .superRefine((value, context) => {
     const modelIds = new Set(value.models.map((model) => model.model_selection_id));
@@ -138,8 +162,20 @@ export const modelOptionsSchema = z
         message: "Duplicate model_selection_id in model options",
       });
     }
+    const seenRouteIds = new Set<string>();
     for (let i = 0; i < value.models.length; i++) {
       const model = value.models[i];
+      for (let j = 0; j < model.generation_routes.length; j++) {
+        const routeId = model.generation_routes[j].route_id;
+        if (seenRouteIds.has(routeId)) {
+          context.addIssue({
+            code: "custom",
+            path: ["models", i, "generation_routes", j, "route_id"],
+            message: "Duplicate generation_routes route_id across model options",
+          });
+        }
+        seenRouteIds.add(routeId);
+      }
       if (model.available && model.unavailable_reason !== null) {
         context.addIssue({
           code: "custom",
@@ -154,6 +190,14 @@ export const modelOptionsSchema = z
           message: "Unavailable model must have an unavailable_reason",
         });
       }
+      if (!model.available && model.coordinator_available === true) {
+        context.addIssue({
+          code: "custom",
+          path: ["models", i, "coordinator_available"],
+          message:
+            "Unavailable model cannot have coordinator_available set to true",
+        });
+      }
       if (
         model.coordinator_available &&
         model.coordinator_unavailable_reason != null
@@ -163,6 +207,17 @@ export const modelOptionsSchema = z
           path: ["models", i, "coordinator_unavailable_reason"],
           message:
             "Coordinator-available model cannot have a coordinator_unavailable_reason",
+        });
+      }
+      if (
+        model.coordinator_available === undefined &&
+        model.coordinator_unavailable_reason != null
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["models", i, "coordinator_unavailable_reason"],
+          message:
+            "coordinator_unavailable_reason requires coordinator_available",
         });
       }
       if (
@@ -258,12 +313,21 @@ export function executionRoute(
   );
   // Modality spellings vary by source ("Text", "IMAGE"); compare
   // case-insensitively, mirroring outputPriceSummary's normalization.
-  const inputModalities = model.architecture.input_modalities.map((value) =>
-    value.trim().toLowerCase(),
-  );
-  const outputModalities = model.architecture.output_modalities.map((value) =>
-    value.trim().toLowerCase(),
-  );
+  // Strip blank-rendering characters (e.g. a zero-width space attached to "text")
+  // before trimming/lowercasing, so such names still match the route modality.
+  const normalizeModality = (value: string) =>
+    value.replace(BLANK_RENDERING, "").trim().toLowerCase();
+  const inputModalities = model.architecture.input_modalities.map(normalizeModality);
+  const outputModalities = [
+    ...new Set(
+      model.architecture.output_modalities
+        .map(normalizeModality)
+        // Retained snapshots may carry empty output entries, and a
+        // blank-rendering entry names no modality; outputPriceSummary
+        // drops both, so they must not count as a second modality here.
+        .filter((value) => hasVisibleContent(value)),
+    ),
+  ];
   if (
     model.display.token_price_status !== "known" ||
     modelInputPrice === null ||
@@ -282,7 +346,8 @@ export function executionRoute(
         route.authorized !== false &&
         route.configured === true &&
         route.available === true &&
-        !!route.pricing_version?.trim() &&
+        route.pricing_version !== null &&
+        hasVisibleContent(route.pricing_version) &&
         route.input_micro_usd_per_token !== null &&
         route.output_micro_usd_per_token !== null &&
         knownBasePrice(route.input_micro_usd_per_token) === modelInputPrice &&
@@ -337,7 +402,10 @@ function projectedOfficialName(raw: string): string {
 export function outputPriceSummary(model: CatalogueModel) {
   const normalized = model.architecture.output_modalities
     .map((value) => value.trim().toLowerCase())
-    .filter((value) => value.length > 0);
+    // A modality of only zero-width/blank-rendering characters survives the
+    // length filter and would be labelled " output"; it names no media
+    // output, so drop it like the empty entries.
+    .filter((value) => hasVisibleContent(value));
   const media = [...new Set(normalized.filter((value) => value !== "text"))];
   return [
     ...media.map((value) => {

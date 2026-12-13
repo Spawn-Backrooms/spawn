@@ -6,6 +6,7 @@ import type { BullBaseRpc } from "./bull-base-funding";
 import type { BullBaseGas } from "./bull-base-signed";
 import {
   prepareBaseBullSettlementRequest,
+  snapshotBaseBullSettlementGas,
   verifyBaseBullSettlementSignature,
   type BullBaseSettlementRequest,
 } from "./bull-base-settlement-signed";
@@ -90,14 +91,44 @@ export class BullBaseSettlementWalletJournal {
     const row = this.entry(id);
     return row ? { request: decoded(row), transaction_hash: row.tx_hash } : null;
   }
+  private nowSeconds(): number {
+    let ms: unknown;
+    try {
+      ms = this.now();
+    } catch (error) {
+      if (error instanceof DomainError) throw error;
+      throw new DomainError("BULL_WALLET_CLOCK_INVALID", 500);
+    }
+    assert(typeof ms === "number" && Number.isFinite(ms) && ms > 0, "BULL_WALLET_CLOCK_INVALID", 500);
+    return Math.floor(ms / 1000);
+  }
   private allowed(mandate: BullBaseSettlementMandate, request: BullBaseSettlementRequest) {
-    check(
-      mandate !== null &&
+    let ok = false;
+    try {
+      ok =
+        mandate !== null &&
         typeof mandate === "object" &&
         typeof mandate.allows === "function" &&
-        mandate.allows(Object.freeze({ ...request })) === true,
-      "BULL_WALLET_MANDATE_REQUIRED",
-    );
+        mandate.allows(Object.freeze({ ...request })) === true;
+    } catch (error) {
+      if (error instanceof DomainError) throw error;
+      throw new DomainError("BULL_WALLET_MANDATE_REQUIRED", 409);
+    }
+    check(ok, "BULL_WALLET_MANDATE_REQUIRED");
+  }
+  private mandateMethod<K extends "signOnly" | "submitWithinFeeBound">(
+    mandate: BullBaseSettlementMandate,
+    key: K,
+  ): BullBaseSettlementMandate[K] {
+    let fn: unknown;
+    try {
+      fn = mandate !== null && typeof mandate === "object" ? mandate[key] : undefined;
+    } catch (error) {
+      if (error instanceof DomainError) throw error;
+      throw new DomainError("BULL_WALLET_MANDATE_REQUIRED", 409);
+    }
+    check(typeof fn === "function", "BULL_WALLET_MANDATE_REQUIRED");
+    return fn as BullBaseSettlementMandate[K];
   }
   /** Reconstruct from the current order without erasing the durable intent.
    * Only the already pinned exact hash may use this verification projection.
@@ -122,27 +153,28 @@ export class BullBaseSettlementWalletJournal {
       nonce: unsigned.nonce, gas_limit: unsigned.gasLimit.toString(),
       max_fee_per_gas_wei: unsigned.maxFeePerGas?.toString() ?? "",
       max_priority_fee_per_gas_wei: unsigned.maxPriorityFeePerGas?.toString() ?? "",
-    }, request.additional_fee_bound_wei, this.buyer, Math.floor(this.now() / 1000));
+    }, request.additional_fee_bound_wei, this.buyer, this.nowSeconds());
     check(hash(request) === hash(expected), "BULL_SETTLEMENT_WALLET_REQUEST_STALE");
     return projected;
   }
   prepare(id: string, kind: BullSettlementKind, gas: BullBaseGas, additionalFeeBoundWei: string,
     mandate: BullBaseSettlementMandate) {
     return this.tx(() => {
+      const safeGas = snapshotBaseBullSettlementGas(gas);
       const order = this.orders.read(id);
       check(order, "BULL_ORDER_NOT_FOUND");
       const old = this.entry(id);
       const projected = old ? this.prePinOrder(order, old, decoded(old)) : order;
-      const request = prepareBaseBullSettlementRequest(projected, kind, gas, additionalFeeBoundWei,
-        this.buyer, Math.floor(this.now() / 1000));
+      const request = prepareBaseBullSettlementRequest(projected, kind, safeGas, additionalFeeBoundWei,
+        this.buyer, this.nowSeconds());
       this.allowed(mandate, request);
       if (old) {
         check(decoded(old).request_id === request.request_id, "BULL_ORIGINAL_SETTLEMENT_REQUIRED");
         return request;
       }
-      requireUnusedBullWalletNonce(this.sql, request.sender, gas.nonce);
+      requireUnusedBullWalletNonce(this.sql, request.sender, safeGas.nonce);
       this.sql.exec("INSERT INTO bull_settlement_wallet_requests(order_id,sender,nonce,body) VALUES(?,?,?,?)",
-        id, request.sender, gas.nonce, JSON.stringify(request));
+        id, request.sender, safeGas.nonce, JSON.stringify(request));
       return request;
     });
   }
@@ -155,7 +187,7 @@ export class BullBaseSettlementWalletJournal {
         return row.tx_hash;
       }
       const projected = this.revalidate(order, row, request);
-      const txHash = verifyBaseBullSettlementSignature(projected, request, raw, this.buyer, Math.floor(this.now() / 1000));
+      const txHash = verifyBaseBullSettlementSignature(projected, request, raw, this.buyer, this.nowSeconds());
       this.orders.planSettlement(id, request.kind, txHash);
       this.sql.exec("UPDATE bull_settlement_wallet_requests SET signed=?,tx_hash=? WHERE order_id=?", raw.toLowerCase(), txHash, id);
       return txHash;
@@ -166,8 +198,8 @@ export class BullBaseSettlementWalletJournal {
     this.allowed(mandate, request);
     if (row.tx_hash) return row.tx_hash;
     this.revalidate(order, row, request);
-    check(typeof mandate.signOnly === "function", "BULL_WALLET_MANDATE_REQUIRED");
-    const raw = await mandate.signOnly(Object.freeze({ ...request }));
+    const signOnly = this.mandateMethod(mandate, "signOnly");
+    const raw = await signOnly.call(mandate, Object.freeze({ ...request }));
     return this.acceptSignature(id, raw, mandate);
   }
   /** Read-only recovery even when permission or the release window has expired.
@@ -206,8 +238,8 @@ export class BullBaseSettlementWalletJournal {
       current.request.request_id === original.request.request_id,
       "BULL_ORIGINAL_SETTLEMENT_REQUIRED");
     this.allowed(mandate, current.request);
-    check(typeof mandate.submitWithinFeeBound === "function", "BULL_WALLET_MANDATE_REQUIRED");
-    const submitted = await mandate.submitWithinFeeBound(Object.freeze({ ...current.request }), original.row.signed);
+    const submitWithinFeeBound = this.mandateMethod(mandate, "submitWithinFeeBound");
+    const submitted = await submitWithinFeeBound.call(mandate, Object.freeze({ ...current.request }), original.row.signed);
     check(typeof submitted === "string" && submitted.toLowerCase() === original.row.tx_hash,
       "BULL_ORIGINAL_BROADCAST_HASH_REQUIRED");
     return original.row.tx_hash;

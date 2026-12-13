@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { stockPumpEvidenceSchema } from "../src/stock-assets/contracts";
+import {
+  stockCandidateSchema,
+  stockPumpEvidenceSchema,
+  stockUnderlyingReferencePriceSchema,
+} from "../src/stock-assets/contracts";
 
 const KEY = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 const OTHER_KEY = "11111111111111111111111111111112";
@@ -77,5 +81,61 @@ describe("stock pump evidence contract", () => {
     expect(
       stockPumpEvidenceSchema.safeParse(pumpEvidence()).success,
     ).toBe(true);
+  });
+});
+
+describe("stock underlying reference price contract", () => {
+  const referencePrice = (coefficient: string) => ({
+    kind: "underlying_reference",
+    identity: {
+      chain: "solana:mainnet-beta",
+      mint: KEY,
+      issuer_id: "issuer-1",
+      instrument_id: "instrument-1",
+    },
+    currency: "USD",
+    price: { coefficient, scale: 2 },
+    observed_at_ms: 1000,
+    expires_at_ms: 2000,
+    evidence_ref: "fixture-1",
+  });
+
+  it("rejects a zero reference price and accepts a positive one", () => {
+    expect(
+      stockUnderlyingReferencePriceSchema.safeParse(referencePrice("0"))
+        .success,
+    ).toBe(false);
+    expect(
+      stockUnderlyingReferencePriceSchema.safeParse(referencePrice("1"))
+        .success,
+    ).toBe(true);
+  });
+});
+
+describe("stock visible text contract", () => {
+  const candidate = (overrides: Record<string, unknown> = {}) => ({
+    identity: {
+      chain: "solana:mainnet-beta",
+      mint: KEY,
+      issuer_id: "issuer-1",
+      instrument_id: "instrument-1",
+    },
+    symbol: "ACME",
+    name: "Acme Corp",
+    admission: "disabled",
+    reason: "CURRENT_EVIDENCE_REQUIRED",
+    ...overrides,
+  });
+
+  it("rejects blank-rendering evidence refs, symbols and names", () => {
+    for (const blank of ["   ", "\u2800", "\u200b", "\u00a0"]) {
+      expect(
+        stockPumpEvidenceSchema.safeParse(pumpEvidence({ evidence_ref: blank }))
+          .success,
+      ).toBe(false);
+      expect(stockCandidateSchema.safeParse(candidate({ symbol: blank })).success).toBe(false);
+      expect(stockCandidateSchema.safeParse(candidate({ name: blank })).success).toBe(false);
+    }
+    expect(stockCandidateSchema.safeParse(candidate()).success).toBe(true);
   });
 });

@@ -9,7 +9,18 @@ export const FIXTURE_SOURCE = "fixture:spyx-v1" as const;
 export const USDC_DECIMALS = 6;
 const raw = z.string().regex(/^(0|[1-9][0-9]{0,77})$/);
 const positiveRaw = raw.refine((v) => /^[1-9][0-9]{0,77}$/.test(v));
-const identifier = z.string().min(1).max(160);
+// A mint, issuer, instrument, snapshot or quote identifier of only
+// blank rendering names nothing, and trim() alone lets it through.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const identifier = z
+  .string()
+  .min(1)
+  .max(160)
+  .refine(
+    (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+    "Must contain visible text",
+  );
 const timestamp = z.number().int().nonnegative().max(8_640_000_000_000_000);
 const bps = z.number().int().min(0).max(10000);
 const ratio = z
@@ -127,31 +138,43 @@ export const paperMark = z
   .strict()
   .refine((m) => m.valid_until_ms >= m.observed_at_ms);
 export type PaperMark = z.infer<typeof paperMark>;
-export const paperSnapshot = z
+const paperSessionBase = z
   .object({
-    snapshot_id: identifier,
-    evidence_mode: z.literal("fixture"),
-    source_id: z.literal(FIXTURE_SOURCE),
-    endpoint: z.literal("local/replay"),
-    instrument: paperInstrument,
-    observed_at_ms: timestamp,
-    data_cost_usdc_micros: raw,
-    retry_count: z.number().int().nonnegative().max(3),
-    issuer_status: z.enum(["eligible", "halted", "unavailable"]),
-    issuer_evidence_expires_at_ms: timestamp,
-    session: z
-      .object({
-        status: z.enum(["regular", "closed", "halted", "unavailable"]),
-        calendar: z.literal("America/New_York"),
-        verified: z.boolean(),
-        opens_at_ms: timestamp,
-        closes_at_ms: timestamp,
-      })
-      .strict(),
-    mark: paperMark.nullable(),
-    unavailable_reason: z.string().max(240).nullable(),
+    status: z.enum(["regular", "closed", "halted", "unavailable"]),
+    calendar: z.literal("America/New_York"),
+    verified: z.boolean(),
+    opens_at_ms: timestamp,
+    closes_at_ms: timestamp,
   })
   .strict();
+
+function makePaperSnapshotSchema<T extends z.ZodTypeAny>(sessionSchema: T) {
+  return z
+    .object({
+      snapshot_id: identifier,
+      evidence_mode: z.literal("fixture"),
+      source_id: z.literal(FIXTURE_SOURCE),
+      endpoint: z.literal("local/replay"),
+      instrument: paperInstrument,
+      observed_at_ms: timestamp,
+      data_cost_usdc_micros: raw,
+      retry_count: z.number().int().nonnegative().max(3),
+      issuer_status: z.enum(["eligible", "halted", "unavailable"]),
+      issuer_evidence_expires_at_ms: timestamp,
+      session: sessionSchema,
+      mark: paperMark.nullable(),
+      unavailable_reason: z.string().max(240).nullable(),
+    })
+    .strict();
+}
+
+export const paperSnapshot = makePaperSnapshotSchema(
+  paperSessionBase.refine((s) => s.closes_at_ms >= s.opens_at_ms, {
+    path: ["closes_at_ms"],
+    message: "session closes_at_ms must not precede opens_at_ms",
+  }),
+);
+const historicalPaperSnapshot = makePaperSnapshotSchema(paperSessionBase);
 export type PaperSnapshot = z.infer<typeof paperSnapshot>;
 export const paperQuoteObservation = z
   .object({
@@ -183,6 +206,30 @@ export const paperReplayCommand = z
     expected_strategy_version: z.number().int().positive(),
     decision_at_ms: timestamp,
     snapshot: paperSnapshot,
+    quote_observations: z.array(paperQuoteObservation).max(16),
+  })
+  .strict()
+  .refine(
+    (v) =>
+      new Set(v.quote_observations.map((q) => q.quote_id)).size ===
+      v.quote_observations.length,
+  )
+  .refine(
+    (v) =>
+      v.quote_observations.every(
+        (q) => q.snapshot_id === v.snapshot.snapshot_id,
+      ),
+    {
+      path: ["quote_observations"],
+      message:
+        "quote_observations snapshot_id must match snapshot.snapshot_id",
+    },
+  );
+export const historicalPaperReplayCommand = z
+  .object({
+    expected_strategy_version: z.number().int().positive(),
+    decision_at_ms: timestamp,
+    snapshot: historicalPaperSnapshot,
     quote_observations: z.array(paperQuoteObservation).max(16),
   })
   .strict()
@@ -334,3 +381,4 @@ export interface PaperLedgerEvent {
 // These are event-time quantities. No multiplier is looked up again when replaying a fill.
 export type EventTimeAmountContext = StockAmountContext;
 export type UsdcMicrosPerScaledUnit = ExactRatio;
+

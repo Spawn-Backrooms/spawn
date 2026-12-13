@@ -3,7 +3,7 @@ import {
   NATIVE_RESEARCH_OWNER, NATIVE_RESEARCH_PROTOCOL, NATIVE_RESEARCH_NORMALIZATION,
   nativeResearchConversation, type NativeResearchBinding,
 } from './native-research-contract.ts';
-import { canonicalJson, requireCondition, sha256 } from './contracts.ts';
+import { canonicalJson, isReadableTimestamp, requireCondition, sha256 } from './contracts.ts';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
@@ -50,18 +50,37 @@ export const researchBindingSchema = v.strictObject({
   conversation_id: v.pipe(v.string(), v.minLength(1), v.maxLength(650)), delivery_key: identifier,
   protocol: v.literal(NATIVE_RESEARCH_PROTOCOL), runtime_owner: v.literal(NATIVE_RESEARCH_OWNER),
   normalization_version: v.literal(NATIVE_RESEARCH_NORMALIZATION), transport: v.literal('synthetic_native'),
-  system_instructions: v.pipe(v.string(), v.minLength(1), v.maxLength(32768)),
-  message: v.pipe(v.string(), v.minLength(1), v.maxLength(131072)),
+  // The instructions and message are the exact funded call: for new
+  // dispatch each must render as text and have a UTF-8 encoding.
+  // Blank-rendering means nothing remains once default-ignorable code
+  // points, white space, C0/C1 controls, U+2800, and the invisible format
+  // controls outside Default_Ignorable (interlinear annotation anchors
+  // U+FFF9-U+FFFB, Egyptian format controls U+13430-U+1343F) are removed;
+  // a lone surrogate is not the hashed text once encoded.
+  system_instructions: v.pipe(v.string(), v.minLength(1), v.maxLength(32768),
+    v.check(value => value.isWellFormed() &&
+      value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, '').length > 0)),
+  message: v.pipe(v.string(), v.minLength(1), v.maxLength(131072),
+    v.check(value => value.isWellFormed() &&
+      value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, '').length > 0)),
   date_label: v.pipe(v.string(), v.check(isValidCalendarDateLabel)),
   wire_sha256: digest, max_output_tokens: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(2048)),
   deadline_ms: nonNegativeSafeInteger,
 });
+// Retained (already-admitted) bindings were accepted under the previous
+// length-only text rule and legacy date label. Read/abort must keep
+// working for them after upgrade -- selector, receipt and binding-hash
+// checks intact, original bytes unchanged -- so the retained schema
+// restores that rule for the text fields. New dispatch and the model
+// provider always use researchBindingSchema above.
 export const retainedResearchBindingSchema = v.strictObject({
   ...researchBindingSchema.entries,
+  system_instructions: v.pipe(v.string(), v.minLength(1), v.maxLength(32768)),
+  message: v.pipe(v.string(), v.minLength(1), v.maxLength(131072)),
   date_label: v.pipe(v.string(), v.regex(LEGACY_DATE_LABEL_PATTERN)),
 });
 export const researchAdmissionSchema = v.strictObject({
-  submissionId: identifier, acceptedAt: v.pipe(v.string(), v.isoTimestamp(), v.check(isValidIsoCalendarDate)), uid: identifier,
+  submissionId: identifier, acceptedAt: v.pipe(v.string(), v.isoTimestamp(), v.check(isValidIsoCalendarDate), v.check(isReadableTimestamp)), uid: identifier,
   deduplicated: v.optional(v.boolean()),
 });
 export const researchReplySchema = v.pipe(
@@ -82,10 +101,29 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 function snapshotOwnDataObject(value: unknown): Record<string, unknown> {
-  requireCondition(isPlainObject(value), 'NATIVE_RESEARCH_BINDING_CHANGED');
+  // A revoked Proxy or a throwing trap must fail closed with the typed code,
+  // as parseBinding does in contracts.ts, not leak a raw TypeError or an
+  // arbitrary trap error to bridge and provider callers.
+  let ownKeys: Array<string | symbol>;
+  try {
+    requireCondition(isPlainObject(value), 'NATIVE_RESEARCH_BINDING_CHANGED');
+    ownKeys = Reflect.ownKeys(value);
+  } catch {
+    // Normalize unconditionally, as the descriptor catch below does: the
+    // caught value comes from the failing code, so inspecting it
+    // (instanceof, .message) can itself throw and escape untyped. Every
+    // failure in this try is a binding-changed condition, including
+    // requireCondition's own.
+    throw new Error('NATIVE_RESEARCH_BINDING_CHANGED');
+  }
   const copy: Record<string, unknown> = Object.create(null);
-  for (const key of Reflect.ownKeys(value)) {
-    const desc = Object.getOwnPropertyDescriptor(value, key);
+  for (const key of ownKeys) {
+    let desc: PropertyDescriptor | undefined;
+    try {
+      desc = Object.getOwnPropertyDescriptor(value, key);
+    } catch {
+      throw new Error('NATIVE_RESEARCH_BINDING_CHANGED');
+    }
     // Workers RPC adds a non-enumerable disposer to every object it returns.
     if (key === Symbol.dispose && desc?.enumerable === false) continue;
     requireCondition(typeof key === 'string', 'NATIVE_RESEARCH_BINDING_CHANGED');

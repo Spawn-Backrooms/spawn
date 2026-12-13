@@ -51,8 +51,103 @@ function snapshotBounded(value: unknown, invalidCode: string): unknown {
 export function validateResearchPreregistration(value: unknown): ResearchPreregistration {
   const snapshot = snapshotBounded(value, "RESEARCH_PREREGISTRATION_INVALID");
   const parsed = researchPreregistration.safeParse(snapshot);
-  assert(parsed.success, "RESEARCH_PREREGISTRATION_INVALID", 422);
-  const plan = parsed.data;
+  if (!parsed.success) {
+    // Duplicate references are now also schema issues, but their public
+    // typed codes predate that: when they are the only failure, keep
+    // reporting RESEARCH_DUPLICATE_*_REFERENCE instead of the generic
+    // invalid code. Any other issue keeps the generic code.
+    const referenceCode = (path: readonly PropertyKey[]): string | null => {
+      if (path.length !== 4 || typeof path[1] !== "number" || typeof path[3] !== "number")
+        return null;
+      if (path[0] === "conditions" && path[2] === "model_ids")
+        return "RESEARCH_DUPLICATE_MODEL_REFERENCE";
+      if (path[0] === "conditions" && path[2] === "tool_ids")
+        return "RESEARCH_DUPLICATE_TOOL_REFERENCE";
+      if (path[0] === "controls" && path[2] === "condition_ids")
+        return "RESEARCH_DUPLICATE_CONTROL_REFERENCE";
+      return null;
+    };
+    // Endpoint comparisons are schema issues too, tagged with
+    // params.research_endpoint_comparison, and keep their own code. The
+    // domain checks reference lists first, so a reference code wins.
+    const endpointComparison = (issue: (typeof parsed.error.issues)[number]) =>
+      issue.code === "custom" &&
+      (issue as { params?: { research_endpoint_comparison?: unknown } }).params
+        ?.research_endpoint_comparison === true;
+    const issues = parsed.error.issues;
+    const codes = issues.map((issue) => referenceCode(issue.path));
+    // The tagged schema refusals added by this change must not jump
+    // the domain queue: when they are the only schema problems (with
+    // any duplicate-reference / endpoint issues), fall through to the
+    // domain checks below on the snapshot, which refuse in their exact
+    // original order -- duplicate ids, control/matching coverage,
+    // per-condition and per-control references, matched components,
+    // holdout overlap, endpoint comparisons last -- exactly as the
+    // base validator did for mixed-defect preregistrations. Every
+    // tagged code is refused by a check below before this can return.
+    const taggedCodes = [
+      "RESEARCH_COMPONENT_REFERENCE",
+      "RESEARCH_CONTROL_REFERENCE",
+      "RESEARCH_CONTROL_DISPOSITION",
+      "RESEARCH_MATCHED_COMPONENTS_DIFFER",
+      "RESEARCH_HOLDOUT_OVERLAP",
+      "RESEARCH_CONTROL_COVERAGE",
+      "RESEARCH_MATCHING_COVERAGE",
+      "RESEARCH_ANALYSIS_UNIT_MISMATCH",
+      "RESEARCH_SHARING_REQUIRES_CLUSTER",
+      "RESEARCH_PHASE_SAMPLING_MISMATCH",
+      "RESEARCH_SAMPLE_SIZE_NOT_FROZEN",
+      "RESEARCH_HOLDOUT_REQUIRED",
+    ];
+    const taggedOnly =
+      issues.length > 0 &&
+      issues.every((issue, i) => {
+        const code = (issue as { params?: { researchCode?: unknown } })
+          .params?.researchCode;
+        return (
+          codes[i] !== null ||
+          endpointComparison(issue) ||
+          (typeof code === "string" && taggedCodes.includes(code))
+        );
+      });
+    const isTagged = (issue: (typeof issues)[number]) => {
+      const code = (issue as { params?: { researchCode?: unknown } })
+        .params?.researchCode;
+      return typeof code === "string" && taggedCodes.includes(code);
+    };
+    const hasTagged = issues.some(isTagged);
+    // A pre-existing duplicate-reference / endpoint issue competing
+    // with a tagged one keeps the old parse-stage refusal: on the
+    // base validator that issue threw before any domain coverage
+    // check, so falling through would change the reported code.
+    const existingCode = issues
+      .map((issue, i) => (isTagged(issue) ? null : codes[i]))
+      .find((code) => code !== null);
+    const hasExisting =
+      existingCode !== undefined ||
+      issues.some((issue) => !isTagged(issue) && endpointComparison(issue));
+    if (taggedOnly && hasTagged && hasExisting) {
+      throw new DomainError(
+        existingCode ?? "RESEARCH_ENDPOINT_COMPARISON",
+        422,
+      );
+    }
+    if (!taggedOnly || !hasTagged) {
+      assert(
+        issues.length > 0 &&
+          issues.every((issue, i) => codes[i] !== null || endpointComparison(issue)),
+        "RESEARCH_PREREGISTRATION_INVALID",
+        422,
+      );
+      throw new DomainError(
+        codes.find((code) => code !== null) ?? "RESEARCH_ENDPOINT_COMPARISON",
+        422,
+      );
+    }
+  }
+  const plan = parsed.success
+    ? parsed.data
+    : (snapshot as ResearchPreregistration);
   bounded(plan);
   for (const [kind, values] of [
     ["MODEL", plan.models.map((item) => item.id)],
@@ -210,8 +305,87 @@ export function validateResearchExperimentRecord(
   const resolvedOptions = readValidationOptions(options);
   const snapshot = snapshotBounded(value, "RESEARCH_RECORD_INVALID");
   const parsed = researchExperimentRecord.safeParse(snapshot);
-  assert(parsed.success, "RESEARCH_RECORD_INVALID", 422);
-  const record = parsed.data;
+  if (!parsed.success) {
+    // Schema-alone refusals tagged with params.researchCode preserve the
+    // domain validator's typed refusal instead of collapsing to
+    // RESEARCH_RECORD_INVALID: a record whose only schema problems are
+    // tagged refusals (or duplicate ids, tagged researchDuplicateCode)
+    // falls through to the domain checks below, which refuse it in the
+    // domain's own order -- preregistration hash and assignment manifest
+    // first -- exactly as the base validator did for mixed-defect
+    // records. Every tagged code below is refused by a check below
+    // before this function can return. Preserve the owned snapshot.
+    const order: Record<string, readonly [number, number]> = {
+      RESEARCH_RECORD_BEFORE_REGISTRATION: [0, 0],
+      RESEARCH_COMPONENT_REFERENCE: [0, 1],
+      RESEARCH_CONTROL_REFERENCE: [0, 1],
+      RESEARCH_CONTROL_DISPOSITION: [0, 1],
+      RESEARCH_MATCHED_COMPONENTS_DIFFER: [0, 1],
+      RESEARCH_HOLDOUT_OVERLAP: [0, 1],
+      RESEARCH_CONTROL_COVERAGE: [0, 1],
+      RESEARCH_MATCHING_COVERAGE: [0, 1],
+      RESEARCH_ANALYSIS_UNIT_MISMATCH: [0, 1],
+      RESEARCH_SHARING_REQUIRES_CLUSTER: [0, 1],
+      RESEARCH_PHASE_SAMPLING_MISMATCH: [0, 1],
+      RESEARCH_SAMPLE_SIZE_NOT_FROZEN: [0, 1],
+      RESEARCH_HOLDOUT_REQUIRED: [0, 1],
+      RESEARCH_ATTEMPT_LEDGER_INCOMPLETE: [1, 0],
+      RESEARCH_ASSIGNMENT_CONDITION: [2, 0],
+      RESEARCH_ATTEMPT_ASSIGNMENT: [3, 0],
+      RESEARCH_ATTEMPT_TASK: [3, 1],
+      RESEARCH_MEASUREMENT_COVERAGE: [3, 2],
+      RESEARCH_EVIDENCE_MODE_MISMATCH: [3, 3],
+      RESEARCH_UNSTARTED_TIMESTAMPS: [3, 4],
+      RESEARCH_UNKNOWN_IS_NOT_OBSERVED: [3, 5],
+      RESEARCH_TERMINAL_TIMESTAMPS: [3, 6],
+      RESEARCH_TERMINAL_EVIDENCE_MISSING: [3, 7],
+      RESEARCH_CLOSED_WITH_PLANNED_ATTEMPTS: [3, 8],
+      RESEARCH_ATTEMPT_OUTSIDE_REGISTRATION: [3, 9],
+      RESEARCH_ATTEMPT_TIME_ORDER: [3, 10],
+      RESEARCH_RESOURCE_ATTEMPT: [4, 0],
+      RESEARCH_INHERITED_COST_BINDING: [4, 1],
+      RESEARCH_TRANSFER_DUPLICATES_USAGE: [4, 2],
+      RESEARCH_HUMAN_EFFORT_MISSING: [4, 3],
+      RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
+      RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
+      RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
+      RESEARCH_ANALYSIS_COVERAGE: [7, 0],
+      RESEARCH_ANALYSIS_ENDPOINT: [8, 0],
+      RESEARCH_ANALYSIS_DROPPED_ATTEMPT: [8, 1],
+      RESEARCH_INELIGIBLE_ANALYSIS: [8, 2],
+      RESEARCH_ANALYSIS_WRONG_COMPARISON: [8, 3],
+      RESEARCH_MISSING_MEASUREMENT_INCLUDED: [8, 4],
+      RESEARCH_CONFIRMATORY_HOLDOUT_INVALID: [8, 5],
+      RESEARCH_COMPARISON_INCOMPLETE: [8, 6],
+      RESEARCH_CONFIRMATORY_SAMPLE_INCOMPLETE: [8, 7],
+    };
+    const tagged = parsed.error.issues.map((issue) => {
+      const params = (
+        issue as {
+          params?: {
+            researchCode?: unknown;
+            researchDuplicateCode?: unknown;
+            researchDomainCode?: unknown;
+          };
+        }
+      ).params;
+      return {
+        code: params?.researchCode,
+        duplicate: params?.researchDuplicateCode,
+        domain: params?.researchDomainCode,
+      };
+    });
+    const taggedOnly =
+      tagged.length > 0 &&
+      tagged.every(
+        (item) =>
+          (typeof item.code === "string" && item.code in order) ||
+          typeof item.duplicate === "string" ||
+          typeof item.domain === "string",
+      );
+    assert(taggedOnly, "RESEARCH_RECORD_INVALID", 422);
+  }
+  const record = parsed.success ? parsed.data : snapshot as ResearchExperimentRecord;
   bounded(record);
   const plan = validateResearchPreregistration(record.preregistration);
   assert(record.preregistration_sha256 === hash(plan), "RESEARCH_PREREGISTRATION_CHANGED", 422);

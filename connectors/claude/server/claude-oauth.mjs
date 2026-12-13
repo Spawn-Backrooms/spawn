@@ -77,6 +77,128 @@ export class OAuthError extends Error {
   }
 }
 
+// RFC 6749 §3.1: request parameters MUST NOT be included more than once.
+// URLSearchParams.get() is first-wins, so a duplicated parameter would let
+// this module validate one value while a host re-parsing the same request
+// last-wins acts on another (e.g. grant_type=refresh_token first skips the
+// code_verifier check here, then grant_type=authorization_code is what the
+// host redeems; or client_id=claude first returns null for the host's
+// pre-registered path while the host sees the CIMD client_id second).
+// Reject duplicates before looking at any value, so neither ordering slips
+// through and the error is never redirectable to an untrusted redirect_uri.
+function rejectDuplicateParams(params) {
+  const seen = new Set();
+  for (const key of params.keys()) {
+    if (seen.has(key)) {
+      throw new OAuthError("invalid_request", `duplicate parameter: ${key}`);
+    }
+    seen.add(key);
+  }
+}
+
+// JSON.parse keeps only the last duplicate object key, so a metadata
+// document carrying two client_id (or redirect_uris, grant_types, scope)
+// values would be validated as the second while a reader that keeps the
+// first sees a different client — the same parser differential
+// rejectDuplicateParams above refuses for request parameters. Reject
+// duplicate keys at any depth before trusting the document. The body is
+// already bounded to MAX_CIMD_BYTES, so this scan is bounded too. Same
+// guard connectors/check-catalog.mjs applies to catalog captures; it is
+// spelled out here because this module must stay framework-free (no
+// Node imports) for Cloudflare Workers and Deno hosts.
+function parseMetadataJson(text) {
+  const value = JSON.parse(text);
+  const stack = [];
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      let end = i + 1;
+      while (text[end] !== '"') end += text[end] === "\\" ? 2 : 1;
+      const top = stack[stack.length - 1];
+      if (top?.object && top.expectingKey) {
+        const key = JSON.parse(text.slice(i, end + 1));
+        if (top.keys.has(key)) throw new Error(`duplicate key "${key}"`);
+        top.keys.add(key);
+        top.expectingKey = false;
+      }
+      i = end;
+    } else if (ch === "{") stack.push({ object: true, keys: new Set(), expectingKey: true });
+    else if (ch === "[") stack.push({ object: false });
+    else if (ch === "}" || ch === "]") stack.pop();
+    else if (ch === ",") {
+      const top = stack[stack.length - 1];
+      if (top?.object) top.expectingKey = true;
+    }
+  }
+  return value;
+}
+
+// The metadata body is decoded as UTF-8 below whatever its label claims,
+// so the label must actually say JSON in UTF-8: application/json or a
+// +json structured suffix, with no non-UTF-8 charset. A prefix match that
+// stops at a word boundary lets application/json-foo through, and never
+// looking at parameters lets charset=utf-16 (or a malformed/repeated
+// parameter another parser reads differently) through — the same parser
+// differential the external-work and commissioning JSON readers refuse
+// (isJsonMediaType / isUtf8JsonContentType). RFC 9110 section 5.6.2: a
+// parameter is name "=" (token / quoted-string), names case-insensitive;
+// malformed or repeated parameters fail closed instead of being skipped.
+// Spelled out here because this module must stay framework-free.
+const PARAM_TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
+const PARAM_QUOTED = /^"(?:[\t !#-\[\]-~\u0080-\u00ff]|\\[\t !-~\u0080-\u00ff])*"$/;
+
+function isJsonMetadataContentType(header) {
+  if (!header) return false;
+  const parts = [];
+  let current = "";
+  let inQuotes = false;
+  for (let index = 0; index < header.length; index++) {
+    const character = header[index];
+    if (inQuotes && character === "\\") {
+      if (index + 1 >= header.length) return false;
+      current += character + header[++index];
+      continue;
+    }
+    if (character === '"') inQuotes = !inQuotes;
+    if (character === ";" && !inQuotes) {
+      parts.push(current);
+      current = "";
+      continue;
+    }
+    current += character;
+  }
+  if (inQuotes) return false;
+  parts.push(current);
+  const [mediaType, ...params] = parts;
+  if (!/^application\/([a-z0-9][\w.-]*\+)?json$/.test(mediaType.trim().toLowerCase())) return false;
+  const seenParams = new Set();
+  for (const param of params) {
+    const trimmed = param.trim();
+    if (!trimmed) continue;
+    const eq = trimmed.indexOf("=");
+    if (eq === -1) return false;
+    const key = trimmed.slice(0, eq).trim().toLowerCase();
+    const rawValue = trimmed.slice(eq + 1).trim();
+    if (!PARAM_TOKEN.test(key) || seenParams.has(key)) return false;
+    seenParams.add(key);
+    if (!PARAM_TOKEN.test(rawValue) && !PARAM_QUOTED.test(rawValue)) return false;
+    if (key !== "charset") continue;
+    let value = rawValue;
+    if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
+      value = value.slice(1, -1).replace(/\\(.)/g, "$1");
+    }
+    if (!value) return false;
+    let encoding;
+    try {
+      encoding = new TextDecoder(value).encoding;
+    } catch {
+      return false;
+    }
+    if (encoding !== "utf-8") return false;
+  }
+  return true;
+}
+
 function trimTrailingSlash(value) {
   return value.length > 1 && value.endsWith("/") ? value.slice(0, -1) : value;
 }
@@ -95,7 +217,14 @@ function jsonResponse(body, status = 200, extraHeaders = {}) {
 
 function parseScope(scope) {
   if (scope == null || scope === "") return [];
-  return String(scope).split(/\s+/).filter(Boolean);
+  // RFC 6749 section 3.3 (and RFC 7591 section 2 for the client
+  // document): scope is scope-token *(SP scope-token) -- the delimiter is
+  // the space character only. Splitting on any whitespace (tab, newline,
+  // NBSP, BOM) would grant scopes a host re-parsing the same value with
+  // the standard space delimiter never sees, the same parser differential
+  // rejectDuplicateParams above exists to prevent. A token carrying other
+  // whitespace simply matches no available scope and is refused below.
+  return String(scope).split(" ").filter(Boolean);
 }
 
 /**
@@ -103,7 +232,6 @@ function parseScope(scope) {
  * because Claude Code declares it. Everything else must match exactly.
  */
 export function redirectUriMatches(registered, requested) {
-  if (registered === requested) return true;
   let a;
   let b;
   try {
@@ -112,6 +240,13 @@ export function redirectUriMatches(registered, requested) {
   } catch {
     return false;
   }
+  // No fragment or credentials in a redirect_uri (RFC 6749 §3.1.2), even
+  // when the requested value repeats the registered one exactly — the
+  // exact-match shortcut must not bypass the checks below.
+  if (registered.includes("#") || requested.includes("#") || a.username !== "" || b.username !== "" || a.password !== "" || b.password !== "") {
+    return false;
+  }
+  if (registered === requested) return true;
   if (a.protocol !== "http:" || b.protocol !== "http:") return false;
   if (!LOOPBACK_HOSTS.has(a.hostname) || a.hostname !== b.hostname) return false;
   return (
@@ -129,7 +264,13 @@ export function redirectUriMatches(registered, requested) {
 function isLoopbackRedirect(uri) {
   try {
     const u = new URL(uri);
-    return u.protocol === "http:" && LOOPBACK_HOSTS.has(u.hostname);
+    return (
+      u.protocol === "http:" &&
+      LOOPBACK_HOSTS.has(u.hostname) &&
+      !uri.includes("#") &&
+      u.username === "" &&
+      u.password === ""
+    );
   } catch {
     return false;
   }
@@ -137,9 +278,56 @@ function isLoopbackRedirect(uri) {
 
 function parseMaxAge(cacheControl) {
   if (!cacheControl) return null;
-  if (/\bno-store\b/i.test(cacheControl)) return 0;
-  const match = /\bmax-age=(\d+)/i.exec(cacheControl);
-  return match ? Number(match[1]) * 1000 : null;
+  // Split the directive list on commas outside quoted-strings: a quoted
+  // value may itself contain commas and directive-looking text
+  // (private="Set-Cookie, max-age=86400"), which is that directive's
+  // value, not a cache directive. An unterminated quote makes the list
+  // ambiguous, so nothing is cached.
+  const directives = [];
+  let current = "";
+  let inQuotes = false;
+  for (let index = 0; index < cacheControl.length; index++) {
+    const character = cacheControl[index];
+    if (inQuotes && character === "\\" && index + 1 < cacheControl.length) {
+      current += character + cacheControl[++index];
+      continue;
+    }
+    if (character === '"') inQuotes = !inQuotes;
+    if (character === "," && !inQuotes) {
+      directives.push(current);
+      current = "";
+      continue;
+    }
+    current += character;
+  }
+  if (inQuotes) return 0;
+  directives.push(current);
+  let maxAge = null;
+  for (const directive of directives) {
+    const trimmed = directive.trim();
+    if (!trimmed) continue;
+    const eq = trimmed.indexOf("=");
+    const name = (eq === -1 ? trimmed : trimmed.slice(0, eq)).trim().toLowerCase();
+    // no-cache (RFC 9111 §5.2.2.4) forbids reusing the stored response
+    // without successful validation; this cache keeps no validator, so
+    // the only compliant reuse is none — refetch, like no-store, even
+    // when a max-age rides along. The name must be the whole directive:
+    // s-maxage is the shared-cache lifetime, not this client's max-age,
+    // so "s-maxage=86400, max-age=120" is two minutes, not a day.
+    if (name === "no-store" || name === "no-cache") return 0;
+    if (name !== "max-age") continue;
+    const value = eq === -1 ? "" : trimmed.slice(eq + 1).trim();
+    // max-age is delta-seconds, bare digits: reading the digit prefix
+    // of "86400junk" or "86400.5" would cache for a day the origin
+    // never granted, so a malformed value caches nothing.
+    if (!/^\d+$/.test(value)) return 0;
+    // Combined Cache-Control fields can repeat the directive; the
+    // shortest stated lifetime wins, so a later max-age=0 is not
+    // overridden by an earlier day.
+    const seconds = Number(value);
+    maxAge = maxAge === null ? seconds : Math.min(maxAge, seconds);
+  }
+  return maxAge === null ? null : maxAge * 1000;
 }
 
 /**
@@ -168,6 +356,8 @@ export function createClaudeOAuth(config = {}) {
   const prmUrl = `${issuer}${WELL_KNOWN_PRM}${mcpPath}`;
   /** @type {Map<string, {client: object, expires: number}>} */
   const cache = new Map();
+  /** @type {Map<string, Promise<object>>} */
+  const inFlight = new Map();
 
   function protectedResourceMetadata() {
     return {
@@ -279,7 +469,11 @@ export function createClaudeOAuth(config = {}) {
       const claims = await verifyToken(token);
       if (!claims) return unauthorizedResponse({ description: "The SPAWN sign-in has expired" });
       const audiences = [claims.resource, claims.aud].flat().filter((v) => typeof v === "string");
-      if (audiences.length > 0 && !audiences.some((v) => isAcceptedResource(v))) {
+      // Fail closed when the token names no audience at all: a missing,
+      // empty or non-string aud/resource claim is not evidence the token
+      // was issued for this MCP server, so it gets the same 401 as a
+      // foreign audience instead of reaching the handler unchecked.
+      if (!audiences.some((v) => isAcceptedResource(v))) {
         return unauthorizedResponse({ description: "The token was issued for another resource" });
       }
       return handler(request);
@@ -357,10 +551,18 @@ export function createClaudeOAuth(config = {}) {
     if (!Array.isArray(responseTypes) || !responseTypes.includes("code") || responseTypes.some((t) => t !== "code")) {
       throw new OAuthError("invalid_client", "Client must use response_type code");
     }
-    if (doc.scope != null && typeof doc.scope !== "string") {
+    if ("scope" in doc && typeof doc.scope !== "string") {
       throw new OAuthError("invalid_client", "Client scope must be a string");
     }
     const declaredScopes = parseScope(doc.scope);
+    // An absent scope takes the ceiling default, but a declared scope that
+    // parses to no token ("", blanks) declares no usable scope at all --
+    // the same empty-declaration refusal grant_types: [] and
+    // response_types: [] already get. Reading it as absent would widen a
+    // client that declared nothing to the full ceiling.
+    if (doc.scope != null && declaredScopes.length === 0) {
+      throw new OAuthError("invalid_client", "Client scope declares no scopes");
+    }
     const clientScopes = declaredScopes.length > 0 ? declaredScopes.filter((s) => scopeSet.has(s)) : [...scopeCeiling];
     if (clientScopes.length === 0) {
       throw new OAuthError("invalid_client", "None of the client's scopes are available for SPAWN");
@@ -392,8 +594,7 @@ export function createClaudeOAuth(config = {}) {
       throw new OAuthError("invalid_client", "Could not fetch client metadata");
     }
     if (!response.ok) throw new OAuthError("invalid_client", `Client metadata returned HTTP ${response.status}`);
-    const type = response.headers.get("content-type") ?? "";
-    if (!/^application\/([\w.+-]+\+)?json\b/i.test(type)) {
+    if (!isJsonMetadataContentType(response.headers.get("content-type"))) {
       throw new OAuthError("invalid_client", "Client metadata is not JSON");
     }
     const declared = Number(response.headers.get("content-length"));
@@ -404,6 +605,7 @@ export function createClaudeOAuth(config = {}) {
     if (!reader) throw new OAuthError("invalid_client", "Client metadata has no body");
     const bytes = new Uint8Array(MAX_CIMD_BYTES);
     let length = 0;
+    let emptyChunks = 0;
     let complete = false;
     try {
       for (;;) {
@@ -412,7 +614,13 @@ export function createClaudeOAuth(config = {}) {
           complete = true;
           break;
         }
-        if (value.byteLength > MAX_CIMD_BYTES - length) {
+        // Empty chunks add no bytes, so bound their count too: otherwise
+        // a metadata endpoint streaming empty chunks keeps this loop spinning
+        // without ever reaching the byte bound. Only empty chunks count, so
+        // a document within the byte bound is never refused for how its
+        // delivery was chunked.
+        if ((value.byteLength === 0 && ++emptyChunks > MAX_CIMD_BYTES) ||
+            value.byteLength > MAX_CIMD_BYTES - length) {
           throw new OAuthError("invalid_client", "Client metadata is too large");
         }
         bytes.set(value, length);
@@ -425,10 +633,20 @@ export function createClaudeOAuth(config = {}) {
       if (!complete) void reader.cancel().catch(() => {});
       reader.releaseLock();
     }
-    const text = new TextDecoder().decode(bytes.subarray(0, length));
+    // Fatal decoding: the default TextDecoder rewrites invalid bytes to
+    // U+FFFD, so a body that is not UTF-8 at all would resolve as a
+    // mutated document (a replacement character inside a string keeps
+    // the JSON parseable) instead of being refused. Every other
+    // external JSON reader in the tree decodes with fatal: true.
+    let text;
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, length));
+    } catch {
+      throw new OAuthError("invalid_client", "Client metadata is not valid UTF-8");
+    }
     let doc;
     try {
-      doc = JSON.parse(text);
+      doc = parseMetadataJson(text);
     } catch {
       throw new OAuthError("invalid_client", "Client metadata is not valid JSON");
     }
@@ -446,11 +664,28 @@ export function createClaudeOAuth(config = {}) {
     const url = checkClientIdUrl(clientId);
     const cached = cache.get(clientId);
     if (cached && cached.expires > now()) return cached.client;
-    const { doc, ttl } = await fetchMetadataDocument(url);
-    const client = checkMetadataDocument(clientId, doc);
-    if (ttl > 0) cache.set(clientId, { client, expires: now() + ttl });
-    else cache.delete(clientId);
-    return client;
+    // Single-flight: the authorize/token endpoints are reachable without a
+    // session, so a burst arriving on a cold cache (or under a no-store
+    // document, where every resolution fetches) must share one outbound
+    // fetch instead of amplifying into one fetch per request, each held
+    // for the metadata timeout. The entry is dropped when the fetch
+    // settles, so a failure is never cached and no-store still refetches
+    // on the next resolution after the burst.
+    const pending = inFlight.get(clientId);
+    if (pending) return pending;
+    const resolution = (async () => {
+      try {
+        const { doc, ttl } = await fetchMetadataDocument(url);
+        const client = checkMetadataDocument(clientId, doc);
+        if (ttl > 0) cache.set(clientId, { client, expires: now() + ttl });
+        else cache.delete(clientId);
+        return client;
+      } finally {
+        inFlight.delete(clientId);
+      }
+    })();
+    inFlight.set(clientId, resolution);
+    return resolution;
   }
 
   /**
@@ -460,6 +695,7 @@ export function createClaudeOAuth(config = {}) {
    */
   async function validateAuthorizeRequest(input) {
     const params = input instanceof URLSearchParams ? input : new URLSearchParams(input);
+    rejectDuplicateParams(params);
     const clientId = params.get("client_id") ?? "";
     if (!isMetadataClientId(clientId)) return null;
     const client = await resolveMetadataClient(clientId);
@@ -475,6 +711,24 @@ export function createClaudeOAuth(config = {}) {
     if (!params.get("code_challenge")) throw fail("invalid_request", "code_challenge is required");
     if (params.get("code_challenge_method") !== "S256") {
       throw fail("invalid_request", "code_challenge_method must be S256");
+    }
+    // S256 is BASE64URL(SHA256(verifier)) (RFC 7636): exactly 43 unpadded
+    // base64url characters. A challenge of any other shape can never match
+    // a verifier at the token endpoint, so refuse it here, while the error
+    // can still be redirected to the client, instead of letting the host
+    // mint an authorization code that is dead on arrival. The shape alone is
+    // not enough: 32 bytes leave 2 unused padding bits in the final
+    // character, so the encoding must also be canonical — those bits must
+    // be zero (e.g. a final M mutated to N differs only in them and can
+    // never be a digest). That is exactly the final characters whose
+    // base64url index is a multiple of 4. Checking the character directly
+    // keeps this module free of Node's Buffer global, which a Cloudflare
+    // Worker without nodejs_compat (and Deno without Node globals) lacks:
+    // decoding via Buffer threw a ReferenceError on every authorize
+    // request there instead of validating the challenge.
+    const codeChallenge = params.get("code_challenge");
+    if (!/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(codeChallenge)) {
+      throw fail("invalid_request", "code_challenge must be a base64url SHA-256 digest");
     }
     const resource = params.get("resource");
     if (resource != null && !isAcceptedResource(resource)) {
@@ -504,6 +758,7 @@ export function createClaudeOAuth(config = {}) {
    */
   async function validateTokenClient(input, headers) {
     const params = input instanceof URLSearchParams ? input : new URLSearchParams(input);
+    rejectDuplicateParams(params);
     const clientId = params.get("client_id") ?? "";
     if (!isMetadataClientId(clientId)) return null;
     if (params.has("client_secret") || /^Basic\s/i.test(headers?.get("authorization") ?? "")) {
@@ -514,8 +769,21 @@ export function createClaudeOAuth(config = {}) {
     if (!client.grantTypes.includes(grantType ?? "")) {
       throw new OAuthError("unauthorized_client", "Grant type not allowed for this client");
     }
-    if (grantType === "authorization_code" && !params.get("code_verifier")) {
-      throw new OAuthError("invalid_grant", "code_verifier is required");
+    if (grantType === "authorization_code") {
+      // RFC 7636 section 4.1: the verifier is 43-128 unreserved
+      // characters. Presence alone is not enough: a guessable verifier
+      // still hashes to a canonical S256 challenge, so the authorize
+      // step cannot tell it apart, and a host comparing only the digest
+      // would redeem the code for whoever guesses it. This is the one
+      // step that sees the verifier itself, so refuse a non-conforming
+      // shape here, like the challenge shape at authorize.
+      const verifier = params.get("code_verifier");
+      if (!verifier) {
+        throw new OAuthError("invalid_grant", "code_verifier is required");
+      }
+      if (!/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) {
+        throw new OAuthError("invalid_grant", "code_verifier must be 43-128 unreserved characters");
+      }
     }
     const resource = params.get("resource");
     if (resource != null && !isAcceptedResource(resource)) {

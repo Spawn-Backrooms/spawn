@@ -83,24 +83,26 @@ function parseStrictJson(source:string):unknown {
  if(offset!==source.length)invalid();
  return JSON.parse(source);
 }
-const typedArrayProto=Object.getPrototypeOf(Uint8Array.prototype);
-const typedArrayTag=Object.getOwnPropertyDescriptor(typedArrayProto,Symbol.toStringTag)?.get;
-const typedArrayByteLength=Object.getOwnPropertyDescriptor(typedArrayProto,'byteLength')?.get;
-function isUint8Array(value:unknown):value is Uint8Array{return typedArrayTag?.call(value)==='Uint8Array';}
+const typedArrayProto=Object.getPrototypeOf(Uint8Array.prototype) as Uint8Array;
+const typedArrayTag=Object.getOwnPropertyDescriptor(typedArrayProto,Symbol.toStringTag)!.get!;
+const typedArrayByteLength=Object.getOwnPropertyDescriptor(typedArrayProto,'byteLength')!.get!;
+const typedArraySet=typedArrayProto.set;
 async function body(request:Request):Promise<Record<string,unknown>> {
  const reader=request.body?.getReader();requireCondition(reader,'INVALID_ECONOMY_READ_REQUEST');
  const chunks:Uint8Array[]=[];let length=0;
  try {
   while(true) {
-   const item=await reader.read();if(item.done)break;
-   const value=item.value;
-   if(!isUint8Array(value)){void reader.cancel().catch(()=>{});throw new Error('INVALID_ECONOMY_READ_REQUEST');}
-   const chunkLength=typedArrayByteLength?.call(value);
-   if(typeof chunkLength!=='number'||!Number.isSafeInteger(chunkLength)||chunkLength<0||length+chunkLength>8192){void reader.cancel().catch(()=>{});throw new Error('INVALID_ECONOMY_READ_REQUEST');}
+   const item=await reader.read();
    let chunk:Uint8Array;
+   let chunkLength:number;
    try {
-    chunk=new Uint8Array(chunkLength);
-    chunk.set(value);
+    if(item.done)break;
+    const value=item.value;
+    if(typedArrayTag.call(value)!=='Uint8Array')throw new TypeError();
+    chunkLength=typedArrayByteLength.call(value) as number;
+    if(typeof chunkLength!=='number'||!Number.isSafeInteger(chunkLength)||chunkLength===0||length+chunkLength>8192)throw new RangeError();
+    chunk=new Uint8Array(new ArrayBuffer(chunkLength));
+    typedArraySet.call(chunk,value as Uint8Array);
    } catch {
     void reader.cancel().catch(()=>{});throw new Error('INVALID_ECONOMY_READ_REQUEST');
    }
@@ -111,6 +113,63 @@ async function body(request:Request):Promise<Record<string,unknown>> {
  return parseStrictJson(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks))) as Record<string,unknown>;
 }
 
+// The body is decoded as plain UTF-8 JSON, never decompressed or transcoded,
+// so a label claiming otherwise must refuse rather than be silently ignored
+// (the same refusal the commissioning and external-work body readers make):
+// otherwise a plain body labelled gzip or a non-UTF-8 charset is accepted as
+// if unencoded, and a genuinely encoded one fails later as malformed JSON.
+// An absent label stays accepted: existing internal callers may construct
+// the request without headers, and only a contradicting label is refused.
+// RFC 9110 section 5.6.2: a parameter is name "=" (token / quoted-string),
+// and parameter names are case-insensitive. A malformed or repeated
+// parameter is ambiguous — another parser in the path may read a different
+// charset than this one — so it fails closed instead of being silently
+// skipped, as in the commissioning and external-work copies of this check.
+const PARAM_TOKEN=/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
+const PARAM_QUOTED=/^"(?:[\t !#-\[\]-~\u0080-\u00ff]|\\[\t !-~\u0080-\u00ff])*"$/;
+function splitMediaTypeParams(header:string):string[]|null {
+ const parts:string[]=[];let current='',inQuotes=false;
+ for(let index=0;index<header.length;index++){
+  const character=header[index]!;
+  if(inQuotes&&character==='\\'){
+   if(index+1>=header.length)return null;
+   current+=character+header[++index];continue;
+  }
+  if(character==='"')inQuotes=!inQuotes;
+  if(character===';'&&!inQuotes){parts.push(current);current='';continue;}
+  current+=character;
+ }
+ if(inQuotes)return null;
+ parts.push(current);return parts;
+}
+function requestLabelsPlainJson(request:Request):boolean {
+ let contentType:unknown,contentEncoding:unknown;
+ try{contentType=request.headers?.get('content-type');contentEncoding=request.headers?.get('content-encoding');}catch{return false;}
+ if(contentEncoding)return false;
+ if(contentType===null||contentType===undefined)return true;
+ if(typeof contentType!=='string'||!contentType)return false;
+ const split=splitMediaTypeParams(contentType);
+ if(!split)return false;
+ const [mediaType,...params]=split;
+ if(mediaType!.trim().toLowerCase()!=='application/json')return false;
+ const seenParams=new Set<string>();
+ for(const param of params){
+  const trimmed=param.trim();if(!trimmed)continue;
+  const eq=trimmed.indexOf('=');
+  if(eq===-1)return false;
+  const key=trimmed.slice(0,eq).trim().toLowerCase();
+  const rawValue=trimmed.slice(eq+1).trim();
+  if(!PARAM_TOKEN.test(key)||seenParams.has(key))return false;
+  seenParams.add(key);
+  if(!PARAM_TOKEN.test(rawValue)&&!PARAM_QUOTED.test(rawValue))return false;
+  if(key!=='charset')continue;
+  let value=rawValue;
+  if(value.length>=2&&value.startsWith('"')&&value.endsWith('"'))value=value.slice(1,-1).replace(/\\(.)/g,'$1');
+  if(!value)return false;
+  try{if(new TextDecoder(value).encoding!=='utf-8')return false;}catch{return false;}
+ }
+ return true;
+}
 /**
  * Internal host adapter only: place behind the existing authenticated economy routes and pass
  * stored bindings/plans from their ledger. This service does not authenticate a browser caller.
@@ -127,6 +186,7 @@ export function createEconomyReadOnlyService(connection:EconomyReadOnlyConnectio
    const path=parsedUrl.pathname;
    if(request.method!=='POST'||!paths.has(path))return failure(404,'NOT_FOUND');
    if(parsedUrl.search!==''||request.url.includes('?'))return failure(422,'INVALID_ECONOMY_READ_REQUEST');
+   if(!requestLabelsPlainJson(request))return failure(422,'INVALID_ECONOMY_READ_REQUEST');
    let inputSignature:string|undefined,inputBinding:EconomyBinding|undefined;
    try {
     const input=await body(request);

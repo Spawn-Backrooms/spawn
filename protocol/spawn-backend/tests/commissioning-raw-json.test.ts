@@ -52,6 +52,7 @@ describe("commissioning raw-json guards", () => {
       'application/json; charset="UTF-8"',
       "application/json; version=1; charset=utf-8",
       'application/json; note="a;charset=iso-8859-1"; charset=utf-8',
+      'application/json; note="a b"; charset=utf-8',
     ]) {
       const req = new Request("https://fixture.invalid/commission", {
         method: "POST",
@@ -72,6 +73,23 @@ describe("commissioning raw-json guards", () => {
       'application/json; charset="utf-8',
       'application/json; note="a; charset=iso-8859-1',
       'application/json; note="a\\',
+      // A malformed or repeated parameter is ambiguous: another parser
+      // may read a different charset than this one, so it fails closed
+      // instead of being silently skipped (the external-work copy of
+      // this check, isJsonMediaType, refuses the same shapes in #1977).
+      "application/json; charset=utf-8; charset=utf-8",
+      "application/json; charset=utf-8; CHARSET=iso-8859-1",
+      "application/json; foo bar=iso-8859-1",
+      "application/json; =iso-8859-1",
+      "application/json; boundary",
+      "application/json; charset=utf-8 junk",
+      // An empty parameter is not a parameter at all (RFC 9110 section
+      // 8.3.1); skipping one lets a malformed label through that stricter
+      // parsers in the path refuse.
+      "application/json;; charset=utf-8",
+      "application/json; charset=utf-8;",
+      "application/json;",
+      "application/json; ; charset=utf-8",
     ]) {
       const req = new Request("https://fixture.invalid/commission", {
         method: "POST",
@@ -79,6 +97,24 @@ describe("commissioning raw-json guards", () => {
         body: '{"ok":true}',
       });
       await expectAsyncDomainError(() => commissioningJsonBody(req), "JSON_REQUIRED", 415);
+    }
+  });
+
+  it("rejects a Content-Encoding header instead of decoding the body as plain JSON", async () => {
+    // boundedBytes (external-work) refuses any Content-Encoding; this
+    // reader duplicated its media-type check but not that one, so a body
+    // labelled gzip yet sent as plain JSON was accepted as if unencoded.
+    for (const encoding of ["gzip", "br", "identity"]) {
+      const req = new Request("https://fixture.invalid/commission", {
+        method: "POST",
+        headers: { "content-type": "application/json", "content-encoding": encoding },
+        body: '{"ok":true}',
+      });
+      await expectAsyncDomainError(
+        () => commissioningJsonBody(req),
+        "ENCODED_BODY_REJECTED",
+        415,
+      );
     }
   });
 

@@ -417,6 +417,94 @@ describe("pure historical accounting over explicit synthetic records", () => {
     expect(() => advanceCell(fixture.registration, fixture.dataset, records, cell, null)).toThrow("HISTORICAL_RECORD_MISMATCH");
     expect(() => advanceCell(fixture.registration, fixture.dataset, fixture.records.get("final")!, cell, null)).toThrow("HISTORICAL_RECORD_MISMATCH");
   });
+
+  it("refuses a trailing baseline mark from before the partition start", () => {
+    // Both legs publish their second final mark 2.5 s late, so the trailing cuts of decision 1 still select the first marks.
+    const base = pureFixture(part => {
+      if (part.partition !== "final") return;
+      for (const record of part.records) if (record.id.endsWith("-mark-1")) {
+        const late = record.clocks.event_at_ms + 2500;
+        record.clocks = { ...record.clocks, historical_first_available_at_ms: late, available_at_ms: late };
+      } else if (record.payload.kind === "execution") {
+        // Keep one execution fact per decision of the shifted split below.
+        record.payload.decision_at_ms += 3000; record.payload.fill_at_ms += 3000;
+        moveSourceClock(record, record.clocks.event_at_ms + 3000);
+      }
+    });
+    // The final split opens 3 s after those first marks, so they predate it.
+    const { manifest_hash: _manifest, ...body } = clone(base.dataset);
+    body.intervals[2] = { ...body.intervals[2], start_ms: body.intervals[2].start_ms + 3000 };
+    const dataset = researchDatasetSchema.parse({ ...body, manifest_hash: hash(body) });
+    const fixture = { ...base, dataset, registration: validateRegistration(fixtureHistoricalRegistration(dataset), dataset) };
+    const split = fixture.registration.splits[2], records = fixture.records.get("final")!;
+    const trailing = split.decisions[1] - Math.max(...fixture.registration.trailing_offsets_ms);
+    const firstMarks = records.filter(record => record.id.endsWith("-mark-0"));
+    expect(firstMarks).toHaveLength(2);
+    for (const mark of firstMarks) expect(mark.clocks.event_at_ms).toBeLessThan(split.start_ms);
+    for (const mark of records.filter(record => record.id.endsWith("-mark-1"))) {
+      expect(mark.clocks.event_at_ms).toBeGreaterThanOrEqual(split.start_ms);
+      expect(mark.clocks.available_at_ms).toBeGreaterThan(trailing);
+      expect(mark.clocks.available_at_ms).toBeLessThanOrEqual(split.decisions[1]);
+    }
+    const cells = createCells(fixture.registration, fixture.dataset);
+    for (const arm of ["price-flow-only", "quote-residual"]) {
+      const cell = runCell(fixture, cells.find(value => value.partition === "final" && value.stress_id === "fee1-min-delay500" && value.arm === arm)!);
+      // Decision 0 already refuses its own current marks; decision 1 averaged the pre-partition marks into its baseline.
+      for (const index of [0, 1]) {
+        expect(cell.attempts[index].reason).toBe("HISTORICAL_FEATURE_OUTSIDE_PARTITION");
+        expect(cell.attempts[index].feature_hash).toBeNull();
+      }
+      // Later decisions keep a baseline that lies inside the split.
+      expect(cell.attempts[2].feature_hash).not.toBeNull();
+    }
+  });
+
+  it("refuses semantic evidence from before the partition start", () => {
+    // The first final marks and flow move inside the shifted split; semantic-0 stays before it.
+    const base = pureFixture(part => {
+      if (part.partition !== "final") return;
+      const start = Math.min(...part.records.map(record => record.clocks.event_at_ms));
+      for (const record of part.records) {
+        if (record.id.endsWith("-mark-0") || record.id === "final-flow-0") moveSourceClock(record, start + 3000);
+        else if (record.id === "final-semantic-correction") {
+          moveSourceClock(record, start + 15000);
+          if (record.payload.kind === "semantic") record.payload.direction = 1;
+        } else if (record.payload.kind === "execution") {
+          record.payload.decision_at_ms += 3000; record.payload.fill_at_ms += 3000;
+          moveSourceClock(record, record.clocks.event_at_ms + 3000);
+        }
+      }
+    });
+    // The final split opens 3 s after semantic-0, so that record predates it.
+    const { manifest_hash: _manifest, ...body } = clone(base.dataset);
+    body.intervals[2] = { ...body.intervals[2], start_ms: body.intervals[2].start_ms + 3000 };
+    const dataset = researchDatasetSchema.parse({ ...body, manifest_hash: hash(body) });
+    const fixture = { ...base, dataset, registration: validateRegistration(fixtureHistoricalRegistration(dataset), dataset) };
+    const split = fixture.registration.splits[2], records = fixture.records.get("final")!;
+    const stale = records.find(record => record.id === "final-semantic-0")!;
+    expect(stale.clocks.event_at_ms).toBeLessThan(split.start_ms);
+    expect(stale.clocks.available_at_ms).toBeLessThan(split.start_ms);
+    const correction = records.find(record => record.id === "final-semantic-correction")!;
+    expect(correction.clocks.event_at_ms).toBeGreaterThanOrEqual(split.start_ms);
+    const cells = createCells(fixture.registration, fixture.dataset);
+    const sentiment = runCell(fixture, cells.find(value => value.partition === "final" && value.stress_id === "fee1-min-delay500" && value.arm === "sentiment-flow")!);
+    // Decision 1 still selects pre-partition semantic-0; its cluster must not reach the attempt either.
+    expect(sentiment.attempts[1].reason).toBe("HISTORICAL_FEATURE_OUTSIDE_PARTITION");
+    expect(sentiment.attempts[1].feature_hash).toBeNull();
+    expect(sentiment.attempts[1].cluster_ids).not.toContain("final-cluster-0");
+    expect(sentiment.attempts[0].cluster_ids).not.toContain("final-cluster-0");
+    // Decision 2 selects the in-split correction instead, so features compute again.
+    expect(sentiment.attempts[2].feature_hash).not.toBeNull();
+    expect(sentiment.attempts[2].cluster_ids).toContain("final-cluster-0");
+    const donor = runCell(fixture, cells.find(value => value.partition === "final" && value.stress_id === "fee1-min-delay500" && value.arm === "earlier-semantic-donor")!);
+    expect(donor.attempts[1].reason).toBe("HISTORICAL_FEATURE_OUTSIDE_PARTITION");
+    expect(donor.attempts[1].feature_hash).toBeNull();
+    // Arms that never consume sentiment still compute, but the pre-split cluster stays out of their grouping.
+    const priceFlow = runCell(fixture, cells.find(value => value.partition === "final" && value.stress_id === "fee1-min-delay500" && value.arm === "price-flow-only")!);
+    expect(priceFlow.attempts[1].feature_hash).not.toBeNull();
+    expect(priceFlow.attempts[1].cluster_ids).not.toContain("final-cluster-0");
+    expect(priceFlow.attempts[1].cluster_ids).toContain("final-cluster-1");
+  });
 });
 
 function serializedInferenceFixture(dependence: "declared-fixture-stationary-blocks-exchangeable-clusters" | "unavailable" =
@@ -513,6 +601,9 @@ describe("synthetic resampling mechanics without inference or economic qualifica
     expect(report.cells).toHaveLength(36);
     expect(report.qualification).toEqual(RESEARCH_FIXTURE_QUALIFICATION);
     expect(() => summarize(registration, cells, fit, inference, summaries.slice(1))).toThrow("HISTORICAL_SUMMARY_MISMATCH");
+    const forged = summaries.map((summary, index) => index ? summary :
+      { ...summary, coverage_bps: summary.coverage_bps === 10000 ? 0 : 10000 });
+    expect(() => summarize(registration, cells, fit, inference, forged)).toThrow("HISTORICAL_SUMMARY_MISMATCH");
   }, 120_000);
 
   it("makes undeclared dependence unavailable and keeps the registered family unchanged", () => {
@@ -521,6 +612,23 @@ describe("synthetic resampling mechanics without inference or economic qualifica
     expect(next.state.results[0]).toMatchObject({ status: "unavailable", reason: "HISTORICAL_DEPENDENCE_UNAVAILABLE",
       conservative_p: null, inference_qualification: "unavailable", economic_claim: "unavailable" });
     expect(registration.inference.family).toEqual(HISTORICAL_FAMILY);
+  });
+});
+
+describe("superseded revision availability", () => {
+  it("resolves when a selected revision supersedes one with unknown first availability", () => {
+    const fixture = pureFixture(part => {
+      for (const record of part.records) {
+        if (record.id.endsWith("ordinary-base-mark-0"))
+          record.clocks = { ...record.clocks, historical_first_available_at_ms: null, available_at_ms: null };
+      }
+    });
+    // At +10s the second mark revision is available and selected; the first
+    // revision's unknown availability must not refuse the whole cut.
+    const result = resolveResearchRecords(fixture.dataset, fixture.records.get("train")!,
+      TRUSTED_RESEARCH_FIXTURE_TIME + 10_000);
+    expect(result.status).toBe("resolved");
+    expect(result.reason).toBeNull();
   });
 });
 

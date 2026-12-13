@@ -32,6 +32,10 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // Same AWS key-ID and api-key assignment shapes mods/check.mjs and
+  // backrooms/check.mjs refuse in public text.
+  /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
+  /api[-_]?key=[A-Za-z0-9-]{16,}/i,
   /client_secret/i,
 ];
 
@@ -52,20 +56,40 @@ function readOwn(obj, key, reason) {
 }
 
 function hasControlChars(s) {
-  for (let i = 0; i < s.length; i += 1) {
-    const code = s.charCodeAt(i);
+  // Iterate code points, not UTF-16 units: the tag characters below are
+  // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
+  // sees their surrogate halves. A lone surrogate iterates as itself and
+  // is still refused by the isWellFormed check in assertBoundedString.
+  for (const ch of s) {
+    const code = ch.codePointAt(0);
     // C0/C1 controls plus the bidi embedding, override and isolate controls
     // (U+202A-U+202E, U+2066-U+2069): the same spoof backrooms/check.mjs
     // rejects in template text — a display name like "Pay\u202Eyal" would
     // render as a different name in the connector listing. The zero-width
     // format characters (U+200B, U+2060, U+FEFF) spoof it too: a name of
     // only U+200B passes the non-empty check yet displays blank, and
-    // "Claude\u200BCode" renders as a different, existing name. U+200C and
-    // U+200D stay allowed — real scripts and emoji sequences need them.
+    // "Claude\u200BCode" renders as a different, existing name. The other
+    // purely invisible format characters (U+00AD soft hyphen, U+034F
+    // combining grapheme joiner, U+180E Mongolian vowel separator) and the
+    // invisible mathematical operators (U+2061-U+2064) render as nothing
+    // inside visible text the same way — mods/check.mjs and
+    // backrooms/check.mjs already refuse them in catalogue names. U+200C
+    // and U+200D stay allowed — real scripts and emoji sequences need them.
+    // The rest of that class is the deprecated format controls
+    // U+206A-U+206F (the remainder of the U+2060-U+206F block refused
+    // above), the interlinear annotation anchors U+FFF9-U+FFFB, and the
+    // tag characters U+E0001 and U+E0020-U+E007F: all default-ignorable
+    // with no rendering role in a listing name. mods/check.mjs refuses
+    // the same set in mod names.
     if (
       code < 0x20 || (code >= 0x7f && code <= 0x9f) ||
       (code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069) ||
-      code === 0x200b || code === 0x2060 || code === 0xfeff
+      (code >= 0x2061 && code <= 0x2064) ||
+      (code >= 0x206a && code <= 0x206f) ||
+      (code >= 0xfff9 && code <= 0xfffb) ||
+      code === 0xe0001 || (code >= 0xe0020 && code <= 0xe007f) ||
+      code === 0x200b || code === 0x2060 || code === 0xfeff ||
+      code === 0x00ad || code === 0x034f || code === 0x180e
     ) return true;
   }
   return false;
@@ -79,6 +103,16 @@ function assertBoundedString(v, minLen, maxLen, reason) {
   const trimmed = v.trim();
   if (trimmed.length < minLen || v.length > maxLen) throw new Error(reason);
   return v;
+}
+
+function assertVisibleString(value, minLen, maxLen, reason) {
+  const text = assertBoundedString(value, minLen, maxLen, reason);
+  // Ignore invisible characters only for this check. Joiners in visible
+  // text must remain intact for emoji sequences and shaped scripts.
+  if (!text.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0]/gu, '').trim()) {
+    throw new Error(reason);
+  }
+  return text;
 }
 
 function assertNoSecrets(value, reason) {
@@ -142,14 +176,16 @@ function isMappedLoopbackOrUnspecified(host) {
 }
 
 // Private, link-local and CGNAT IPv4 ranges, plus IPv6 unique-local and
-// link-local literals, are not public hosts either.
+// link-local literals, multicast 224.0.0.0/4, reserved 240.0.0.0/4 (including
+// broadcast), and IPv6 multicast ff00::/8 are not public hosts either.
 function isPrivateIpv4(first, second) {
   return (
     first === 10 ||
     (first === 172 && second >= 16 && second <= 31) ||
     (first === 192 && second === 168) ||
     (first === 169 && second === 254) ||
-    (first === 100 && second >= 64 && second <= 127)
+    (first === 100 && second >= 64 && second <= 127) ||
+    first >= 224
   );
 }
 function isPrivateIpv4Host(host) {
@@ -162,18 +198,32 @@ function isMappedPrivateIpv4(host) {
   const high = Number.parseInt(match[1], 16);
   return isPrivateIpv4(high >> 8, high & 0xff);
 }
+// IPv4-compatible IPv6 forms ([::7f00:1] for ::127.0.0.1, [::c0a8:101]
+// for ::192.168.1.1) embed the same IPv4 host without the ffff marker, so
+// the mapped patterns above never see them. Refuse the loopback, 0.0.0.0/8,
+// private and multicast/reserved embeddings; a public embedding stays valid.
+function isCompatibleNonPublicIpv4(host) {
+  const match = /^\[::(?:([0-9a-f]{1,4}):)?([0-9a-f]{1,4})\]$/.exec(host);
+  if (!match) return false;
+  const high = match[1] ? Number.parseInt(match[1], 16) : 0;
+  const first = high >> 8;
+  return first === 0 || first === 127 || first >= 224 || isPrivateIpv4(first, high & 0xff);
+}
 function isPrivateIpv6Host(host) {
   const match = /^\[([0-9a-f]{1,4}):/.exec(host);
   if (!match) return false;
   const first = Number.parseInt(match[1], 16);
-  return (first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80;
+  return (first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80 || (first & 0xff00) === 0xff00;
 }
 
 // Documentation, IETF-assignment and benchmarking IPv4 ranges can never
 // name a public https host: IETF protocol assignments 192.0.0.0/24
 // (RFC 6890), TEST-NET-1 192.0.2.0/24, TEST-NET-2 198.51.100.0/24 and
 // TEST-NET-3 203.0.113.0/24 (RFC 5737), and benchmarking 198.18.0.0/15
-// (RFC 2544). The ::ffff: mapped and :: compatible forms name the same
+// (RFC 2544). The deprecated 6to4 relay anycast prefix 192.88.99.0/24
+// (RFC 7526) must not be reassigned except by IETF Standards Action, and
+// the 6a44-relay anycast address inside it is not globally reachable.
+// The ::ffff: mapped and :: compatible forms name the same
 // hosts, so they are refused too. Inside 192.0.0.0/24 only two
 // assignments are globally reachable per the IANA registry and stay
 // public: 192.0.0.9 (PCP anycast, RFC 7723) and 192.0.0.10 (TURN
@@ -189,6 +239,7 @@ function isSpecialUseIpv4(first, second, third, fourth) {
     (first === 192 && second === 0 && third === 0 &&
       fourth !== 9 && fourth !== 10) ||
     (first === 192 && second === 0 && third === 2) ||
+    (first === 192 && second === 88 && third === 99) ||
     (first === 198 && second === 51 && third === 100) ||
     (first === 203 && second === 0 && third === 113) ||
     (first === 198 && second >= 18 && second <= 19)
@@ -212,33 +263,138 @@ function isSpecialUseIpv4Host(host) {
   return isSpecialUseIpv4(high >> 8, high & 0xff, low >> 8, low & 0xff);
 }
 
+// The NAT64 well-known prefix 64:ff9b::/96 embeds an IPv4 address in its
+// last 32 bits, and that prefix must not represent a non-global IPv4
+// address: [64:ff9b::7f00:1] is 127.0.0.1 through a translator, not a
+// public host, exactly like the ::ffff: mapped form above. The embedded
+// address gets the same non-public ranges as a plain IPv4 host
+// (loopback/unspecified, private/link-local/CGNAT/multicast/reserved via
+// isPrivateIpv4, and the documentation/IETF/benchmarking ranges via
+// isSpecialUseIpv4); an embedded public address (64:ff9b::808:808, i.e.
+// 8.8.8.8) stays valid.
+function isNat64EmbeddedNonPublicIpv4(host) {
+  const match = /^\[64:ff9b::([0-9a-f:]*)\]$/.exec(host);
+  if (!match) return false;
+  // The URL parser compresses a zero high hextet away, so an embedded
+  // 0.0.0.0 arrives as [64:ff9b::] and 0.0.1.0 as [64:ff9b::100].
+  const tail = match[1] === '' ? [] : match[1].split(':');
+  if (tail.length > 2) return false;
+  const [high, low] = tail.length === 2
+    ? tail.map((h) => Number.parseInt(h, 16))
+    : [0, tail.length === 1 ? Number.parseInt(tail[0], 16) : 0];
+  const first = high >> 8, second = high & 0xff;
+  return first === 0 || first === 127 || isPrivateIpv4(first, second) ||
+    isSpecialUseIpv4(first, second, low >> 8, low & 0xff);
+}
+
+// The IPv4-translated prefix ::ffff:0:0:0/96 (RFC 2765 SIIT) also embeds
+// its IPv4 address in the last 32 bits, one zero hextet further right than
+// the mapped form: [::ffff:0:7f00:1] is 127.0.0.1 through a translator,
+// not a public host. The mapped patterns above anchor on exactly two
+// hextets after ffff, so they never see the three-hextet translated
+// serialisation. The embedded address gets the same non-public ranges as
+// the NAT64 form; an embedded public address stays valid, like the
+// mapped, compatible and NAT64 forms.
+function isTranslatedNonPublicIpv4(host) {
+  const match = /^\[::ffff:0:([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/.exec(host);
+  if (!match) return false;
+  const high = Number.parseInt(match[1], 16);
+  const low = Number.parseInt(match[2], 16);
+  const first = high >> 8, second = high & 0xff;
+  return first === 0 || first === 127 || isPrivateIpv4(first, second) ||
+    isSpecialUseIpv4(first, second, low >> 8, low & 0xff);
+}
+
+// An ISATAP interface identifier (0000:5efe:a.b.c.d, RFC 5214) embeds its
+// IPv4 address in the last 32 bits under any unicast prefix, so a global
+// prefix does not make the address public when the embedded address is
+// not: [2001:4860::5efe:7f00:1] names 127.0.0.1 through an ISATAP router,
+// not a public host. The prefix-anchored embedding patterns above never
+// see it, because the marker sits in the interface identifier, not the
+// prefix. The embedded address gets the same non-public ranges as the
+// NAT64 and translated forms; an embedded public address stays valid,
+// like the mapped, compatible, NAT64 and translated forms. Expand the
+// compressed form first, as isSpecialUseIpv6Host does, so the marker is
+// compared at its fixed hextet positions.
+function isIsatapEmbeddedNonPublicIpv4(host) {
+  const match = /^\[([0-9a-f:]+)\]$/.exec(host);
+  if (!match) return false;
+  const [head, tail] = match[1].split('::');
+  const headParts = head === '' ? [] : head.split(':');
+  let parts;
+  if (tail === undefined) {
+    if (headParts.length !== 8) return false;
+    parts = headParts;
+  } else {
+    const tailParts = tail === '' ? [] : tail.split(':');
+    const missing = 8 - headParts.length - tailParts.length;
+    if (missing < 1) return false;
+    parts = [...headParts, ...Array(missing).fill('0'), ...tailParts];
+  }
+  const n = parts.map((h) => Number.parseInt(h, 16));
+  if (n[4] !== 0 || n[5] !== 0x5efe) return false;
+  const first = n[6] >> 8, second = n[6] & 0xff;
+  return first === 0 || first === 127 || isPrivateIpv4(first, second) ||
+    isSpecialUseIpv4(first, second, n[7] >> 8, n[7] & 0xff);
+}
+
 // Registry source: https://www.iana.org/assignments/iana-ipv6-special-registry/
 // Use the more-specific assignment when a globally reachable entry lies
 // within a non-global block.
 // Expand the compressed form first: the URL parser serialises
 // [2001:db8::1] and [2001:0db8:0:0:0:0:0:1] the same way, so compare
 // full hextets, not string prefixes.
-function isSpecialUseIpv6Host(host) {
+function expandIpv6Hextets(host) {
   const match = /^\[([0-9a-f:]+)\]$/.exec(host);
-  if (!match) return false;
+  if (!match) return null;
   const [head, tail] = match[1].split('::');
   const headParts = head === '' ? [] : head.split(':');
   // No '::' means the address is written out in full (8 hextets).
   if (tail === undefined) {
-    if (headParts.length !== 8) return false;
-    return isSpecialUseHextets(headParts);
+    return headParts.length === 8 ? headParts.map((h) => Number.parseInt(h, 16)) : null;
   }
   const tailParts = tail === '' ? [] : tail.split(':');
   const missing = 8 - headParts.length - tailParts.length;
-  if (missing < 1) return false;
-  return isSpecialUseHextets([
+  if (missing < 1) return null;
+  return [
     ...headParts,
     ...Array(missing).fill('0'),
     ...tailParts,
-  ]);
+  ].map((h) => Number.parseInt(h, 16));
 }
-function isSpecialUseHextets(parts) {
-  const n = parts.map((h) => Number.parseInt(h, 16));
+function isSpecialUseIpv6Host(host) {
+  const hextets = expandIpv6Hextets(host);
+  return hextets !== null && isSpecialUseHextets(hextets);
+}
+// IANA assigns global unicast only from 2000::/3; every other block is
+// reserved by the IETF except the special-purpose assignments judged
+// above. A literal in the reserved space ([4000::1], [1000::1],
+// [e000::1], ...) can never be a public host or carry a publicly
+// trusted certificate, yet no special-use entry covers those blocks,
+// so it passed as a public https host. The assignments outside
+// 2000::/3 that stay public keep their existing verdicts: the NAT64
+// well-known prefix 64:ff9b::/96 and the IPv4-embedding forms
+// (mapped ::ffff:0:0/96, compatible ::/96, translated
+// ::ffff:0:0:0/96) are judged by their embedded address above, so
+// only their exact prefixes are exempt here — 64:ff9b:2::1, the /48
+// next to local-use 64:ff9b:1::/48, is reserved space, not NAT64.
+// Unique-local, link-local, site-local and multicast literals are
+// refused by their own checks; refusing them here too changes
+// nothing. The clipper import policy refuses the same space through
+// ipaddress is_reserved (assert_public_addresses).
+function isReservedIpv6Host(host) {
+  const n = expandIpv6Hextets(host);
+  if (n === null) return false;
+  if ((n[0] & 0xe000) === 0x2000) return false; // 2000::/3 global unicast
+  const zero = (from, to) => n.slice(from, to).every((h) => h === 0);
+  return !(
+    (n[0] === 0x0064 && n[1] === 0xff9b && zero(2, 6)) || // NAT64 64:ff9b::/96
+    (zero(0, 5) && n[5] === 0xffff) || // IPv4-mapped ::ffff:0:0/96
+    zero(0, 6) || // IPv4-compatible ::/96 (incl. :: and ::1, refused above)
+    (zero(0, 4) && n[4] === 0xffff && n[5] === 0) // translated ::ffff:0:0:0/96
+  );
+}
+function isSpecialUseHextets(n) {
   if (n[0] === 0x2001 && n[1] < 0x0200) {
     // IETF protocol assignments (2001::/23) default to non-global. These
     // three /128 anycasts, AMT /32, AS112 /48, and two /28s are global.
@@ -261,6 +417,11 @@ function isSpecialUseHextets(parts) {
     // 6to4 2002::/16 and SRv6 SIDs 5f00::/16.
     n[0] === 0x2002 ||
     n[0] === 0x5f00 ||
+    // Deprecated site-local fec0::/10 (RFC 3879). It is not in the
+    // special-purpose registry and sits just above link-local fe80::/10,
+    // but it still names a local site, never a public host (the clipper
+    // import DNS guard refuses it for the same reason).
+    (n[0] & 0xffc0) === 0xfec0 ||
     // Local-use NAT64 64:ff9b:1::/48 (third hextet 1; the well-known
     // prefix 64:ff9b::/96 has third hextet 0 and stays public).
     (n[0] === 0x0064 && n[1] === 0xff9b && n[2] === 0x0001)
@@ -273,8 +434,25 @@ function isSpecialUseHextets(parts) {
 // and docs_url share this list.
 function isReservedHttpsHost(hostname) {
   const host = hostname.endsWith('.') ? hostname.slice(0, -1) : hostname;
+  // A DNS name that cannot exist cannot be a public https host either:
+  // underscore or empty labels, hyphen-edged labels and labels over 63
+  // octets (or a name over 253) never carry a publicly trusted
+  // certificate. IP literals are judged by the range checks below.
+  // The final label gets the same treatment: delegated TLDs are letters
+  // only (ccTLD/gTLD) or xn-- punycode for IDN TLDs, so a one-character
+  // final label, or one carrying a digit or a hyphen outside the xn--
+  // prefix (example.x, example.c0m, example.co-m), names a TLD that
+  // cannot exist either. Digit-bearing subdomains stay valid.
+  const labels = host.split('.');
+  const invalidDnsName =
+    !host.startsWith('[') &&
+    !/^\d+\.\d+\.\d+\.\d+$/.test(host) &&
+    (host.length > 253 ||
+      labels.some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) ||
+      !/^(?:[a-z]{2,}|xn--[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)$/.test(labels.at(-1)));
   return (
     !host ||
+    invalidDnsName ||
     host === 'localhost' ||
     host.endsWith('.localhost') ||
     /^127\.\d+\.\d+\.\d+$/.test(host) ||
@@ -283,8 +461,13 @@ function isReservedHttpsHost(hostname) {
     isPrivateIpv4Host(host) ||
     isSpecialUseIpv4Host(host) ||
     isMappedPrivateIpv4(host) ||
+    isCompatibleNonPublicIpv4(host) ||
+    isNat64EmbeddedNonPublicIpv4(host) ||
+    isTranslatedNonPublicIpv4(host) ||
+    isIsatapEmbeddedNonPublicIpv4(host) ||
     isPrivateIpv6Host(host) ||
     isSpecialUseIpv6Host(host) ||
+    isReservedIpv6Host(host) ||
     host === '[::1]' ||
     host === '[::]' ||
     host === 'invalid' || host.endsWith('.invalid') ||
@@ -299,7 +482,42 @@ function isReservedHttpsHost(hostname) {
     host === 'internal' ||
     host.endsWith('.internal') ||
     host === 'home.arpa' ||
-    host.endsWith('.home.arpa')
+    host.endsWith('.home.arpa') ||
+    // The private-network suffixes the clipper import policy
+    // (_BLOCKED_SUFFIXES) and spawn-token's public-URL gate already refuse:
+    // .lan/.home/.corp/.intranet name a local network, never a public host,
+    // so https://printer.lan/callback cannot carry a publicly trusted
+    // certificate either. (Second-level names under a public TLD, e.g.
+    // lan.example.com, stay accepted.)
+    host === 'lan' ||
+    host.endsWith('.lan') ||
+    host === 'home' ||
+    host.endsWith('.home') ||
+    host === 'corp' ||
+    host.endsWith('.corp') ||
+    host === 'intranet' ||
+    host.endsWith('.intranet') ||
+    // The rest of the special-use registry, same rationale: .example is
+    // reserved for documentation (RFC 2606 — the TLD only; example.com is a
+    // second-level name and is not refused here), .onion names Tor onion
+    // services rather than public DNS hosts (RFC 7686), .alt is reserved
+    // for alternative naming systems (RFC 9476), and .arpa is DNS
+    // infrastructure (in-addr.arpa, ip6.arpa, home.arpa above), never a
+    // public https host.
+    host === 'example' ||
+    host.endsWith('.example') ||
+    host === 'onion' ||
+    host.endsWith('.onion') ||
+    host === 'alt' ||
+    host.endsWith('.alt') ||
+    host === 'arpa' ||
+    host.endsWith('.arpa') ||
+    // A single-label host (https://intranet/…) is a local/search-domain
+    // name, not a public FQDN, so it cannot carry a publicly trusted
+    // certificate either. Bracketed IPv6 literals are exempt: they contain
+    // no dot when written without an embedded IPv4 part, and the private /
+    // special-use IPv6 checks above already judge them.
+    (!host.includes('.') && !host.startsWith('['))
   );
 }
 
@@ -325,7 +543,7 @@ export function validateConnectorManifest(manifest, allowedScopes) {
   }
   assertNoSecrets(hostId, 'host_id_contains_secret');
 
-  const displayName = assertBoundedString(
+  const displayName = assertVisibleString(
     readOwn(manifest, 'display_name', 'display_name_invalid'),
     1,
     80,
@@ -413,7 +631,7 @@ export function validateConnectorManifest(manifest, allowedScopes) {
 
   let verifiedHostVersion;
   if (Object.prototype.hasOwnProperty.call(manifest, 'verified_host_version')) {
-    verifiedHostVersion = assertBoundedString(
+    verifiedHostVersion = assertVisibleString(
       readOwn(manifest, 'verified_host_version', 'verified_host_version_invalid'),
       1,
       120,
@@ -424,16 +642,124 @@ export function validateConnectorManifest(manifest, allowedScopes) {
   if (status === 'verified') {
     if (clientId === null) throw new Error('verified_requires_client_id');
     if (!verifiedHostVersion) throw new Error('verified_requires_host_version');
+  } else if (verifiedHostVersion) {
+    // The field asserts a host build was verified; a proposed/documented
+    // manifest carrying it claims verification its status denies.
+    throw new Error('verified_host_version_requires_verified_status');
   }
 
   if (Object.prototype.hasOwnProperty.call(manifest, 'setup_command')) {
-    const setupCommand = assertBoundedString(
+    const setupCommand = assertVisibleString(
       readOwn(manifest, 'setup_command', 'setup_command_invalid'),
       1,
       512,
       'setup_command_invalid',
     );
     assertNoSecrets(setupCommand, 'setup_command_contains_secret');
+    // It is one setup command, not a shell script: an unquoted operator
+    // would let a manifest append a second, undeclared command after a
+    // conforming mcp-add (`... spawn <endpoint>; <anything>`), substitute
+    // one into an argument (`$(...)`, backticks, `${...}`), or redirect
+    // its output, and the endpoint/client/port scans below would still
+    // pass because they only inspect the declared parts. Every shipped
+    // setup_command is a single plain command, so refuse shell chaining,
+    // substitution and redirection instead of trying to parse shell.
+    // Operators inside single quotes are inert, and inside double quotes
+    // only substitution still runs, so a quoted argument such as
+    // --label "a;b" stays valid.
+    let quote = null;
+    for (let i = 0; i < setupCommand.length; i += 1) {
+      const ch = setupCommand[i];
+      if (quote === "'") {
+        if (ch === "'") quote = null;
+        continue;
+      }
+      if (ch === '\\' && quote !== "'") {
+        i += 1;
+        continue;
+      }
+      if (quote === '"') {
+        if (ch === '"') quote = null;
+        else if (ch === '`' || ch === '$') {
+          throw new Error('setup_command_shell_operator_forbidden');
+        }
+        continue;
+      }
+      if (ch === "'" || ch === '"') quote = ch;
+      else if (';|&<>()`$'.includes(ch)) {
+        throw new Error('setup_command_shell_operator_forbidden');
+      }
+    }
+    if (quote !== null) throw new Error('setup_command_shell_operator_forbidden');
+    // The endpoint/client/port scans below must see the words the shell
+    // will pass, not the raw spelling: a backslash escape or quote
+    // concatenation hides the joined word from a raw scan, so
+    // `https\://evil.example.com/mcp`, `--client\-id attacker` and
+    // `"https"://evil.example.com/mcp` all reach the host as the drifted
+    // value while no scan matches. Build the unquoted form the way the
+    // shell does: outside quotes a backslash quotes the next character,
+    // inside double quotes it only escapes $ ` " \ and newline, and
+    // inside single quotes it is literal. Quote characters themselves
+    // join their neighbours and drop out.
+    let scanCommand = '';
+    quote = null;
+    for (let i = 0; i < setupCommand.length; i += 1) {
+      const ch = setupCommand[i];
+      if (quote === "'") {
+        if (ch === "'") quote = null;
+        else scanCommand += ch;
+        continue;
+      }
+      if (ch === '\\' && i + 1 < setupCommand.length) {
+        const next = setupCommand[i + 1];
+        if (quote === '"' && !'$`"\\'.includes(next)) scanCommand += ch;
+        else { scanCommand += next; i += 1; }
+        continue;
+      }
+      if (ch === "'" || ch === '"') {
+        if (quote === ch) quote = null;
+        else if (quote === null) quote = ch;
+        else scanCommand += ch;
+        continue;
+      }
+      scanCommand += ch;
+    }
+    // setup_command is the copy-paste path users actually run, and the host
+    // never reads connector.json: a command naming another endpoint, client
+    // id, or callback port than the manifest registers would connect the
+    // user somewhere the manifest never declared. Every URL in the command
+    // must be the declared MCP endpoint, and the client-id / callback-port
+    // flags (either spelling) must match the manifest values.
+    // Schemes and hosts are case-insensitive (RFC 3986), so the scan must
+    // recognise an uppercase spelling too: HTTPS://evil.example.com/mcp
+    // connects the user to the same evil host as the lowercase spelling.
+    // Lowercase only the scheme and authority before comparing, so the
+    // declared endpoint in uppercase spelling stays accepted while the
+    // case-sensitive path must still match exactly.
+    for (const url of scanCommand.match(/https?:\/\/[^\s'"]+/gi) ?? []) {
+      const candidate = url
+        .replace(/[),.;]+$/, '')
+        .replace(/^https?:\/\/[^/?#]*/i, (authority) => authority.toLowerCase());
+      if (candidate !== SPAWN_MCP_ENDPOINT) {
+        throw new Error('setup_command_endpoint_mismatch');
+      }
+    }
+    for (const match of scanCommand.matchAll(/--(?:oauth-)?client-id(?:=|\s+)(\S+)/g)) {
+      if (match[1].replace(/^['"]|['"]$/g, '') !== clientId) {
+        throw new Error('setup_command_client_id_mismatch');
+      }
+    }
+    for (const match of scanCommand.matchAll(
+      /--callback-port(?:=|\s+)("[^"]*"|'[^']*'|\S+)/g,
+    )) {
+      // The shell strips quotes, so a quoted port is still the port the
+      // host will use; require the whole value to be that port, not a
+      // digit prefix of some other argument.
+      const port = match[1].replace(/^['"]|['"]$/g, '');
+      if (!/^\d+$/.test(port) || !loopbackPorts.has(Number(port))) {
+        throw new Error('setup_command_callback_port_mismatch');
+      }
+    }
   }
 
   const docsUrlRaw = assertBoundedString(
@@ -545,10 +871,22 @@ async function discoverConnectorFiles(connectorsDir) {
     // link, or a non-file target (device, FIFO, ...) fails the scan.
     if (entry.isSymbolicLink()) {
       const target = await statPath(join(connectorsDir, entry.name)).catch(() => undefined);
-      if (target?.isFile()) continue;
+      if (target?.isFile()) {
+        // A manifest JSON belongs in a host folder; a stray one at the
+        // connectors/ root would otherwise be skipped unchecked by --all.
+        if (entry.name.toLowerCase().endsWith('.json')) {
+          throw new Error(`connector_manifest_misplaced:${entry.name}`);
+        }
+        continue;
+      }
       throw new Error(`connector_entry_symlink:${entry.name}`);
     }
-    if (!entry.isDirectory()) continue;
+    if (!entry.isDirectory()) {
+      if (entry.isFile() && entry.name.toLowerCase().endsWith('.json')) {
+        throw new Error(`connector_manifest_misplaced:${entry.name}`);
+      }
+      continue;
+    }
     const candidate =
       entry.name === 'template'
         ? join(connectorsDir, entry.name, 'connector.example.json')

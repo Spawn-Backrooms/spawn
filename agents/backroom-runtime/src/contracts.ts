@@ -28,6 +28,14 @@ function isRealCalendarTimestamp(value: string): boolean {
   );
 }
 
+// valibot's isoTimestamp also admits offsets such as `+00` or ` +00:00` that
+// Date.parse cannot read (NaN), so an acceptedAt in that form would pass the
+// schema yet be unusable by any consumer comparing it as an instant (the
+// monid contracts already refuse the same forms). Require a finite parse.
+export function isReadableTimestamp(value: string): boolean {
+  return Number.isFinite(Date.parse(value));
+}
+
 const preferenceHash = v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/));
 export const workPreferenceSchema = v.strictObject({
   version: v.literal('spawn.accepted-work-preference.v1'), selectionId: identifier, releaseId: identifier, operationId: identifier,
@@ -57,10 +65,27 @@ export const bindingSchema = v.strictObject({
   model_id: v.literal(MODEL_ID),
   max_output_tokens: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(2048)),
   deadline_ms: time,
-  message: v.pipe(v.string(), v.minLength(1), v.maxLength(32_768)),
+  // The message is the dispatched work command: for new dispatch it must
+  // render as a task and have a UTF-8 encoding. Blank-rendering means
+  // nothing remains once default-ignorable code points, white space, C0/C1
+  // controls, the braille blank U+2800, and the invisible format controls
+  // outside Default_Ignorable (interlinear annotation anchors
+  // U+FFF9-U+FFFB, Egyptian format controls U+13430-U+1343F) are removed.
+  message: v.pipe(v.string(), v.minLength(1), v.maxLength(32_768),
+    v.check(value => value.isWellFormed() &&
+      value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, '').length > 0)),
   work_preference: v.optional(workPreferenceSchema),
 });
 export type NativeWorkBinding = v.InferOutput<typeof bindingSchema>;
+// Retained (already-admitted) bindings were accepted under the previous
+// length-only text rule. Read/abort must keep working for them after
+// upgrade -- with identity/receipt checks intact and the stored command
+// and its hash unchanged -- so the retained schema restores that rule for
+// the message only. New dispatch always uses bindingSchema above.
+export const retainedBindingSchema = v.strictObject({
+  ...bindingSchema.entries,
+  message: v.pipe(v.string(), v.minLength(1), v.maxLength(32_768)),
+});
 
 export interface NativeDispatchIntent {
   binding_ref: string;
@@ -71,7 +96,8 @@ export interface NativeDispatchIntent {
 }
 export const receiptSchema = v.strictObject({
   submissionId: identifier,
-  acceptedAt: v.pipe(v.string(), v.isoTimestamp(), v.check(isRealCalendarTimestamp, 'INVALID_RECEIPT_TIMESTAMP')),
+  acceptedAt: v.pipe(v.string(), v.isoTimestamp(), v.check(isRealCalendarTimestamp, 'INVALID_RECEIPT_TIMESTAMP'),
+    v.check(isReadableTimestamp, 'INVALID_RECEIPT_TIMESTAMP')),
   uid: identifier,
   deduplicated: v.optional(v.boolean()),
 });
@@ -173,6 +199,19 @@ export function nativeConversationError(value: unknown, fallbackCode: string): E
   return new Error(fallbackCode);
 }
 
+/**
+ * Guarded abort preflight shared by every provider boundary: the signal is
+ * caller-supplied, so a throwing `aborted` getter counts as aborted instead
+ * of escaping as a raw error before the guarded helpers are reached.
+ */
+export function signalAborted(signal?: AbortSignal): boolean {
+  try {
+    return signal?.aborted === true;
+  } catch {
+    return true;
+  }
+}
+
 export function interruptible<T>(
   pending: Promise<T>,
   deadline: number,
@@ -182,7 +221,10 @@ export function interruptible<T>(
     deadlineExceeded: 'NATIVE_MODEL_DEADLINE_EXCEEDED',
   },
 ): Promise<T> {
-  if (signal?.aborted) {
+  // The signal is caller-supplied: a broken stand-in whose aborted getter or
+  // listener registration throws must fail closed as an abort, never throw
+  // out of a promise callback and leave the turn unsettled.
+  if (signalAborted(signal)) {
     void pending.catch(() => {});
     return Promise.reject(new Error(codes.aborted));
   }
@@ -197,7 +239,11 @@ export function interruptible<T>(
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      signal?.removeEventListener('abort', abort);
+      try {
+        signal?.removeEventListener('abort', abort);
+      } catch {
+        // Listener cleanup must not prevent settlement.
+      }
       complete();
     };
     const abort = () => finish(() => reject(new Error(codes.aborted)));
@@ -212,13 +258,21 @@ export function interruptible<T>(
       timer = setTimeout(arm, Math.min(60_000, remaining));
     };
     arm();
-    signal?.addEventListener('abort', abort, { once: true });
+    try {
+      signal?.addEventListener('abort', abort, { once: true });
+    } catch {
+      finish(() => reject(new Error(codes.aborted)));
+    }
     // arm() can settle synchronously when the deadline passes between the
     // deadline pre-check and its own clock read; finish() then ran before this
     // listener existed, so its cleanup missed it. Remove it here instead.
     if (settled) {
       clearTimeout(timer);
-      signal?.removeEventListener('abort', abort);
+      try {
+        signal?.removeEventListener('abort', abort);
+      } catch {
+        // Listener cleanup must not prevent settlement.
+      }
     }
     pending.then(
       value => finish(() => resolve(value)),
@@ -227,9 +281,46 @@ export function interruptible<T>(
   });
 }
 
+// The budget bounds the encoded output, so charge a string at its JSON
+// escaped length, not its raw length: a control character encodes as six
+// characters (\u0000), so charging raw length let an escaped payload
+// materialize roughly six times the budget. Count without materializing
+// the escaped form first.
+function jsonStringLength(value: string): number {
+  let length = 2; // the surrounding quotes
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code === 0x22 || code === 0x5c || code === 0x08 || code === 0x09 ||
+        code === 0x0a || code === 0x0c || code === 0x0d) length += 2;
+    else if (code < 0x20) length += 6;
+    else if (code >= 0xd800 && code <= 0xdbff) {
+      const next = value.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) { length += 2; i++; }
+      else length += 6; // a lone surrogate encodes as \udXXX
+    } else if (code >= 0xdc00 && code <= 0xdfff) length += 6;
+    else length += 1;
+  }
+  return length;
+}
+
 export function canonicalJson(input: unknown): string {
+  // Depth alone does not bound expansion: a shared-object DAG (the same child
+  // referenced from both keys, ~20 levels deep) or an array repeating one long
+  // string expands to tens/hundreds of millions of output characters from a
+  // tiny in-memory graph, and callers only size-check the finished string
+  // (wire bytes, selector, tool arguments). Charge every visited node plus
+  // every string/key character against one budget well above the largest
+  // legitimate input (a research binding basis is ~164k characters) and fail
+  // closed before materializing the expansion.
+  let budget = 1_000_000;
+  const charge = (units: number) => {
+    budget -= units;
+    requireCondition(budget >= 0, 'NATIVE_JSON_TOO_LARGE');
+  };
   const encode = (value: unknown, depth: number): string => {
     requireCondition(depth <= 32, 'NATIVE_JSON_DEPTH');
+    charge(1);
+    if (typeof value === 'string') charge(jsonStringLength(value));
     if (value === null || typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value);
     if (typeof value === 'number') {
       requireCondition(Number.isFinite(value), 'NATIVE_JSON_NUMBER');
@@ -255,7 +346,7 @@ export function canonicalJson(input: unknown): string {
     return `{${entries
       .filter(([, descriptor]) => descriptor.value !== undefined)
       .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
-      .map(([key, descriptor]) => `${JSON.stringify(key)}:${encode(descriptor.value, depth + 1)}`)
+      .map(([key, descriptor]) => { charge(jsonStringLength(key) + 1); return `${JSON.stringify(key)}:${encode(descriptor.value, depth + 1)}`; })
       .join(',')}}`;
   };
   return encode(input, 0);
@@ -317,6 +408,18 @@ function snapshotOwnDataObject(value: unknown): Record<string, unknown> {
 }
 
 export function parseBinding(raw: unknown, bindingRef?: string): NativeWorkBinding {
+  return parseBindingWithSchema(raw, bindingRef, bindingSchema);
+}
+
+/** Parse an already-admitted binding for retained read/abort (see retainedBindingSchema). */
+export function parseRetainedBinding(raw: unknown, bindingRef?: string): NativeWorkBinding {
+  return parseBindingWithSchema(raw, bindingRef, retainedBindingSchema);
+}
+
+function parseBindingWithSchema(
+  raw: unknown, bindingRef: string | undefined,
+  schema: typeof bindingSchema | typeof retainedBindingSchema,
+): NativeWorkBinding {
   // valibot reads inherited fields and getters, so snapshot own enumerable data descriptors
   // into null-prototype objects before schema validation, matching parseResearchBinding.
   const ownBinding = snapshotOwnDataObject(raw);
@@ -328,7 +431,7 @@ export function parseBinding(raw: unknown, bindingRef?: string): NativeWorkBindi
     ownPref.recipient = snapshotOwnDataObject(ownPref.recipient);
     ownBinding.work_preference = ownPref;
   }
-  const binding = v.parse(bindingSchema, ownBinding);
+  const binding = v.parse(schema, ownBinding);
   requireCondition(bindingRef === undefined || binding.binding_ref === bindingRef, 'NATIVE_BINDING_MISMATCH');
   return binding;
 }

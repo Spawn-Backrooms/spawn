@@ -3,7 +3,23 @@ const str = z.string(),
   id = str.min(1),
   visibility = z.enum(["private", "public"]),
   nonneg = z.number().int().nonnegative(),
-  decimal = str.regex(/^\d+(\.\d+)?$/);
+  decimal = str.regex(/^\d+(\.\d+)?$/),
+  // Lamports are the indivisible Solana unit: a quote field naming them
+  // cannot carry a fraction (or a non-canonical leading zero), unlike the
+  // micro-USD decimals above. Same integer-string form runDiagnostics uses.
+  lamports = str.regex(/^(0|[1-9][0-9]*)$/);
+// Decimal strings name the same amount when their normalized spellings
+// match ("100" and "100.0"); compare textually so long amounts keep
+// full precision.
+const sameDecimal = (a: string, b: string) => {
+  const normalize = (value: string) => {
+    const [whole, fraction = ""] = value.split(".");
+    return `${whole.replace(/^0+(?=\d)/, "")}.${fraction.replace(/0+$/, "")}`;
+  };
+  return normalize(a) === normalize(b);
+};
+const BLANK_RENDERING_MODEL_REASON =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 export const model = z.object({
   route_id: id,
   provider: str,
@@ -29,6 +45,23 @@ export const model = z.object({
     path: ["unavailable_reason"],
     message: "Available model must not include an unavailable_reason",
   },
+).refine(
+  (value) =>
+    value.available !== undefined ||
+    value.unavailable_reason === undefined ||
+    value.unavailable_reason === null,
+  {
+    path: ["unavailable_reason"],
+    message: "unavailable_reason requires available to be specified",
+  },
+).refine(
+  (value) =>
+    value.available !== false ||
+    !!value.unavailable_reason?.replace(BLANK_RENDERING_MODEL_REASON, "").trim(),
+  {
+    path: ["unavailable_reason"],
+    message: "Unavailable model must include an unavailable_reason",
+  },
 );
 export const agent = z.object({
   agent_id: id,
@@ -43,9 +76,33 @@ export const agent = z.object({
   visibility,
   verified_mint_address: str.nullable().optional(),
 });
+// A run identifier that renders as nothing (empty, whitespace, zero-width,
+// braille blank) is not an identifier: agent_id / model_route_id / attempt_id
+// must be absent or carry visible text; required run_id and nested
+// attempts[].attempt_id (which the transform copies to the outer field
+// when it is omitted) must carry visible text too. A blank
+// attempt_id otherwise survives the transform below when no complete attempt
+// history is present to contradict it.
+const BLANK_RENDERING_RUN_ID =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const requiredRunIdentifier = (
+  field: string,
+  message = `run.${field} must contain visible text`,
+) =>
+  str.refine(
+    (value) => value.replace(BLANK_RENDERING_RUN_ID, "").trim().length > 0,
+    { message },
+  );
+// Separate helpers keep the required fields typed as string, not
+// string | undefined.
+const visibleRunIdentifier = (field: string) =>
+  requiredRunIdentifier(
+    field,
+    `run.${field} must contain visible text when present`,
+  ).optional();
 export const run = z
   .object({
-    run_id: id,
+    run_id: requiredRunIdentifier("run_id"),
     revision: nonneg,
     state: z.enum([
       "queued",
@@ -55,19 +112,35 @@ export const run = z
       "failed",
       "cancelled",
     ]),
-    agent_id: str.optional(),
+    agent_id: visibleRunIdentifier("agent_id"),
     agent_version: nonneg.optional(),
-    model_route_id: str.optional(),
-    attempt_id: str.optional(),
+    model_route_id: visibleRunIdentifier("model_route_id"),
+    attempt_id: visibleRunIdentifier("attempt_id"),
     attempt_count: nonneg.optional(),
     attempts: z
       .array(
         z.object({
-          attempt_id: id,
+          attempt_id: requiredRunIdentifier("attempt_id"),
           number: nonneg,
           state: str,
-          error_code: str.nullable(),
-        }),
+          // A non-null error_code names the failure; a blank-rendering
+          // one would be derived into a blank top-level error below.
+          error_code: requiredRunIdentifier(
+            "error_code",
+            "run.attempts error_code must contain visible text when present",
+          ).nullable(),
+        }).refine(
+          // A succeeded attempt names no failure: the run-level rule
+          // (succeeded run, no error) and the workflow-step rule both
+          // reject success beside an error_code, and every fixture
+          // succeeded attempt carries null.
+          (attempt) =>
+            attempt.state !== "succeeded" || attempt.error_code === null,
+          {
+            path: ["error_code"],
+            message: "A succeeded attempt must not carry an error_code",
+          },
+        ),
       )
       .refine(
         (items) =>
@@ -85,8 +158,30 @@ export const run = z
     helpers_used: nonneg.optional(),
     spent_micro_usd: decimal.optional(),
     held_micro_usd: decimal.optional(),
-    output: str.nullable().optional(),
-    error: z.object({ code: str, message: str }).nullable().optional(),
+    // Null/absent output means no result yet; a present output that
+    // renders as nothing is not a result (same rule task.output follows).
+    output: requiredRunIdentifier(
+      "output",
+      "run.output must contain visible text when present",
+    )
+      .nullable()
+      .optional(),
+    error: z
+      .object({
+        // An error whose code renders as nothing names no failure.
+        code: requiredRunIdentifier(
+          "error.code",
+          "run.error.code must contain visible text",
+        ),
+        // A message that renders as nothing explains no failure, even
+        // though its code must already carry visible text.
+        message: requiredRunIdentifier(
+          "error.message",
+          "run.error.message must contain visible text",
+        ),
+      })
+      .nullable()
+      .optional(),
     clarification: z
       .object({ clarification_id: id, question: str })
       .nullable()
@@ -108,24 +203,89 @@ export const run = z
       message: "run.attempt_count must be at least run.attempts.length",
     },
   )
-  .transform((value) => {
-    const attempt = value.attempts?.length
-      ? value.attempts.reduce((latest, item) =>
+  // usage mirrors the top-level amounts (the transform below fills each
+  // from the other), so a payload carrying both spellings of one amount
+  // must not disagree about what was spent or held.
+  .superRefine((value, ctx) => {
+    for (const field of ["spent_micro_usd", "held_micro_usd"] as const) {
+      const mirrored = value.usage?.[field];
+      const topLevel = value[field];
+      if (
+        mirrored !== undefined &&
+        topLevel !== undefined &&
+        !sameDecimal(mirrored, topLevel)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["usage", field],
+          message: `run.usage.${field} must match run.${field}`,
+        });
+      }
+    }
+  })
+  .transform((value, ctx) => {
+    const attempts = value.attempts;
+    const completeAttempts = attempts !== undefined &&
+      (value.attempt_count === undefined || value.attempt_count === attempts.length);
+    const attempt = completeAttempts && attempts.length
+      ? attempts.reduce((latest, item) =>
           item.number >= latest.number ? item : latest,
         )
       : undefined;
+
+    // A truncated history may omit the actual latest attempt.
+    if (completeAttempts) {
+      if (value.attempt_id !== undefined && value.attempt_id !== attempt?.attempt_id) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["attempt_id"],
+          message: "run.attempt_id must match the latest attempt",
+        });
+      }
+      if (value.error && value.error.code !== attempt?.error_code) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["error", "code"],
+          message: "run.error.code must match the latest attempt error_code",
+        });
+      }
+      if (
+        attempt &&
+        (value.state === "succeeded" ||
+          value.state === "failed" ||
+          value.state === "cancelled") &&
+        (attempt.state === "succeeded" ||
+          attempt.state === "failed" ||
+          attempt.state === "cancelled") &&
+        attempt.state !== value.state
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["state"],
+          message: "run.state must match the latest attempt state",
+        });
+      }
+    }
+    const error =
+      value.error ??
+      (attempt?.error_code
+        ? {
+            code: attempt.error_code,
+            message: attempt.error_code.replaceAll("_", " ").toLowerCase(),
+          }
+        : null);
+    if (value.state === "succeeded" && error !== null) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["error"],
+        message: "run.error must be null when run.state is succeeded",
+      });
+    }
     return {
       ...value,
       attempt_id: value.attempt_id ?? attempt?.attempt_id,
       attempt_count: value.attempt_count ?? value.attempts?.length,
-      error:
-        value.error ??
-        (attempt?.error_code
-          ? {
-              code: attempt.error_code,
-              message: attempt.error_code.replaceAll("_", " ").toLowerCase(),
-            }
-          : null),
+      error,
       usage: {
         spent_micro_usd: value.usage?.spent_micro_usd ?? value.spent_micro_usd,
         held_micro_usd: value.usage?.held_micro_usd ?? value.held_micro_usd,
@@ -145,8 +305,8 @@ export const runDiagnostics = z.object({
           "outcome_unknown",
           "released",
         ]),
-        held_micro_usd: str.regex(/^(0|[1-9][0-9]*)$/),
-        spent_micro_usd: str.regex(/^(0|[1-9][0-9]*)$/).nullable(),
+        held_micro_usd: str.regex(/^(0|[1-9][0-9]*)$/).max(30),
+        spent_micro_usd: str.regex(/^(0|[1-9][0-9]*)$/).max(30).nullable(),
         diagnostic: z.object({
           version: z.literal(1),
           evidence_complete: z.boolean(),
@@ -221,11 +381,52 @@ export const runDiagnostics = z.object({
           settlement: z
             .object({
               output_tokens: nonneg.max(Number.MAX_SAFE_INTEGER),
-              settled_micro_usd: str.regex(/^(0|[1-9][0-9]*)$/),
+              settled_micro_usd: str.regex(/^(0|[1-9][0-9]*)$/).max(30),
             })
             .optional(),
         }),
-      }),
+      }).refine(
+        (call) =>
+          call.spent_micro_usd === null ||
+          call.diagnostic.settlement === undefined ||
+          call.diagnostic.settlement.settled_micro_usd === call.spent_micro_usd,
+        {
+          path: ["diagnostic", "settlement", "settled_micro_usd"],
+          message:
+            "runDiagnostics call diagnostic.settlement.settled_micro_usd must match spent_micro_usd",
+        },
+      )
+      // Settlement is the act of charging an amount against the hold:
+      // a call that already reads settled while neither spent_micro_usd
+      // nor the settlement projection names an amount states that funds
+      // moved without naming how much (the same rule characterJob
+      // applies to a settled reservation). Either spelling may carry
+      // the amount, as before; an unsettled call may not know it yet.
+      .refine(
+        (call) =>
+          call.state !== "settled" ||
+          call.spent_micro_usd !== null ||
+          call.diagnostic.settlement !== undefined,
+        {
+          path: ["spent_micro_usd"],
+          message:
+            "Settled runDiagnostics call must carry spent_micro_usd or a settlement",
+        },
+      )
+      // The settlement projection is written after both settlement
+      // commits, so it cannot ride beside a call that has not settled:
+      // a reserved, dispatched, outcome-unknown or released call
+      // carrying one reports a settlement that never happened.
+      .refine(
+        (call) =>
+          call.state === "settled" ||
+          call.diagnostic.settlement === undefined,
+        {
+          path: ["diagnostic", "settlement"],
+          message:
+            "Only a settled runDiagnostics call may carry a settlement",
+        },
+      ),
     )
     .max(8)
     .refine(
@@ -234,6 +435,14 @@ export const runDiagnostics = z.object({
     ),
 });
 export type RunDiagnostics = z.infer<typeof runDiagnostics>;
+// A run identifier that renders as nothing (empty, whitespace, zero-width,
+// braille blank) is not an identifier: message.run_id / chat.active_run_id
+// must be absent, null, or carry visible text, like every other id here.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const blankRunId = (value: string | null | undefined) =>
+  value !== undefined &&
+  value !== null &&
+  value.replace(BLANK_RENDERING, "").trim().length === 0;
 export const message = z.object({
   message_id: id,
   role: z.enum(["user", "assistant"]),
@@ -241,6 +450,9 @@ export const message = z.object({
   created_at: str.optional(),
   run_id: str.nullable().optional(),
   agent_version: nonneg.optional(),
+}).refine((value) => !blankRunId(value.run_id), {
+  path: ["run_id"],
+  message: "message.run_id must contain visible text when present",
 });
 export const chat = z
   .object({
@@ -280,7 +492,11 @@ export const chat = z
       path: ["active_run", "agent_id"],
       message: "chat.active_run.agent_id must match chat.agent_id",
     },
-  );
+  )
+  .refine((value) => !blankRunId(value.active_run_id), {
+    path: ["active_run_id"],
+    message: "chat.active_run_id must contain visible text when present",
+  });
 export const task = z.object({
   task_id: id,
   agent_id: id,
@@ -296,7 +512,31 @@ export const task = z.object({
     path: ["run", "agent_id"],
     message: "task.run.agent_id must match task.agent_id",
   },
+).refine(
+  // task.output mirrors the embedded run's output (the same one-result
+  // rule run.usage follows against the top-level amounts): a payload
+  // carrying both spellings must not publish two different results for
+  // one task depending on which field a reader renders. A null or
+  // omitted side is a not-yet-copied placeholder, not a second result,
+  // so only two stated non-null outputs can disagree.
+  (value) =>
+    value.output == null ||
+    value.run.output == null ||
+    value.output === value.run.output,
+  {
+    path: ["output"],
+    message: "task.output must match task.run.output",
+  },
 );
+// An event identifier that renders as nothing (empty, whitespace, zero-width,
+// braille blank) is not an identifier: actor_agent_id / run_id / attempt_id
+// must be absent, null (actor only), or carry visible text, like event_id.
+const BLANK_RENDERING_EVENT_ID =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const blankEventId = (value: string | null | undefined) =>
+  value !== undefined &&
+  value !== null &&
+  value.replace(BLANK_RENDERING_EVENT_ID, "").trim().length === 0;
 export const event = z
   .object({
     event_id: id,
@@ -307,6 +547,17 @@ export const event = z
     created_at: str.optional(),
     run_id: str.optional(),
     attempt_id: str.optional(),
+  })
+  .superRefine((value, ctx) => {
+    for (const field of ["actor_agent_id", "run_id", "attempt_id"] as const) {
+      if (blankEventId(value[field])) {
+        ctx.addIssue({
+          code: "custom",
+          path: [field],
+          message: `event.${field} must contain visible text when present`,
+        });
+      }
+    }
   })
   .transform((v) => ({
     ...v,
@@ -326,36 +577,110 @@ export const memory = z.object({
     "seed_lore",
   ]),
   provenance: z.array(
-    z.object({
-      kind: str,
-      id: str,
-      run_id: str.optional(),
-      attempt_id: str.optional(),
-    }),
+    z
+      .object({
+        kind: str,
+        id: str,
+        run_id: str.optional(),
+        attempt_id: str.optional(),
+      })
+      .refine((entry) => !blankRunId(entry.id), {
+        path: ["id"],
+        message: "memory.provenance.id must contain visible text",
+      })
+      .refine((entry) => !blankRunId(entry.run_id), {
+        path: ["run_id"],
+        message:
+          "memory.provenance.run_id must contain visible text when present",
+      })
+      .refine((entry) => !blankRunId(entry.attempt_id), {
+        path: ["attempt_id"],
+        message:
+          "memory.provenance.attempt_id must contain visible text when present",
+      }),
+  ).refine(
+    (entries) =>
+      new Set(
+        entries.map((entry) =>
+          JSON.stringify(
+            [entry.kind, entry.id, entry.run_id, entry.attempt_id].map(
+              (part) =>
+                part === undefined
+                  ? null
+                  : part
+                      // Padding alias only at the edges: interior
+                      // characters (a tab, a ZWNJ in a Persian id)
+                      // are part of the opaque identifier and stay.
+                      .replace(
+                        /^[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]+|[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]+$/gu,
+                        "",
+                      ),
+            ),
+          ),
+        ),
+      ).size === entries.length,
+    { message: "Duplicate provenance entry in memory.provenance" },
   ),
 });
 // All public objects are deliberately allowlisted; unknown/private fields are stripped.
+// A published agent whose id or name renders as nothing (empty, whitespace,
+// zero-width, braille blank, control-only) identifies and names no one.
+const BLANK_RENDERING_PUBLIC_AGENT =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const visiblePublicAgentName = str.refine(
+  (value) =>
+    value.replace(BLANK_RENDERING_PUBLIC_AGENT, "").trim().length > 0,
+  { message: "publicAgent.name must contain visible text" },
+);
 export const publicTask = z.object({
   task_id: id,
   title: str,
   output: str,
   agent_id: id,
 });
-export const publicAgent = z.object({
+const publicAgentBase = z.object({
   agent_id: id,
-  name: str,
+  name: visiblePublicAgentName,
   backstory: str,
   version: nonneg.optional(),
   verified_mint_address: str.nullable().optional(),
   published_at: str.optional(),
   public_tasks: z.array(publicTask).optional(),
 });
+export const publicAgent = publicAgentBase.superRefine((value, ctx) => {
+  const publicTasks = value.public_tasks ?? [];
+  const taskIds = new Set<string>();
+  for (let i = 0; i < publicTasks.length; i++) {
+    const entry = publicTasks[i]!;
+    if (taskIds.has(entry.task_id)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["public_tasks", i, "task_id"],
+        message: "Duplicate task_id in publicAgent public_tasks",
+      });
+    }
+    taskIds.add(entry.task_id);
+    if (entry.agent_id !== value.agent_id) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["public_tasks", i, "agent_id"],
+        message:
+          "publicAgent public_tasks.agent_id must match agent_id",
+      });
+    }
+  }
+});
 export const publicRoom = z
   .object({
     room_id: id,
     name: str,
-    description: str,
-    agents: z.array(publicAgent),
+    // A published room whose description renders as nothing describes
+    // the room with nothing (same rule public output/backstory follow).
+    description: requiredRunIdentifier(
+      "description",
+      "publicRoom.description must contain visible text",
+    ),
+    agents: z.array(publicAgentBase),
     tasks: z.array(publicTask),
   })
   .superRefine((value, ctx) => {
@@ -382,16 +707,31 @@ export const publicRoom = z
         });
       }
       taskIds.add(taskId);
+      // A room-level task is published as that agent's work, so its
+      // agent_id must name an agent listed in the room — otherwise the
+      // projection attributes the task to an agent the room does not
+      // contain (the same identity rule public_tasks entries already
+      // follow against their containing agent).
+      if (!agentIds.has(value.tasks[i]!.agent_id)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["tasks", i, "agent_id"],
+          message:
+            "publicRoom tasks.agent_id must reference an agent in the room",
+        });
+      }
     }
     // A published task id is room-global, so the same id must not appear
     // twice across agents' public_tasks either — whether listed twice by
     // one agent or once by two different agents. (A public_tasks entry
     // that mirrors a room-level task is the same task, not a duplicate.)
     const publicTaskIds = new Set<string>();
+    const roomTasks = new Map(value.tasks.map((task) => [task.task_id, task]));
     for (let i = 0; i < value.agents.length; i++) {
       const publicTasks = value.agents[i]!.public_tasks ?? [];
       for (let j = 0; j < publicTasks.length; j++) {
-        const taskId = publicTasks[j]!.task_id;
+        const publicTask = publicTasks[j]!;
+        const taskId = publicTask.task_id;
         if (publicTaskIds.has(taskId)) {
           ctx.addIssue({
             code: "custom",
@@ -400,6 +740,35 @@ export const publicRoom = z
           });
         }
         publicTaskIds.add(taskId);
+        // A public_tasks entry is published under its containing agent, so
+        // its own agent_id must name that agent — otherwise the projection
+        // attributes one agent's task to another agent's listing.
+        if (publicTask.agent_id !== value.agents[i]!.agent_id) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["agents", i, "public_tasks", j, "agent_id"],
+            message:
+              "publicRoom public_tasks.agent_id must match the containing agent.agent_id",
+          });
+        }
+        // A public_tasks entry that mirrors a room-level task is the same
+        // task (see above), so it must carry the same title, output and
+        // agent — otherwise one task_id publishes two different tasks
+        // depending on which listing a reader renders.
+        const roomTask = roomTasks.get(taskId);
+        if (
+          roomTask &&
+          (roomTask.title !== publicTask.title ||
+            roomTask.output !== publicTask.output ||
+            roomTask.agent_id !== publicTask.agent_id)
+        ) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["agents", i, "public_tasks", j, "task_id"],
+            message:
+              "publicRoom public_tasks entry must match the room task it mirrors",
+          });
+        }
       }
     }
   });
@@ -451,13 +820,18 @@ export const launch = z.object({
     .optional(),
   quote: z
     .object({
-      max_user_spend_lamports: decimal,
-      estimated_fees_lamports: decimal,
-      account_rent_lamports: decimal.optional(),
-      platform_fee_lamports: decimal.optional(),
-      estimated_total_lamports: decimal.optional(),
-      wallet_balance_lamports: decimal.optional(),
-      quoted_at: str.optional(),
+      max_user_spend_lamports: lamports,
+      estimated_fees_lamports: lamports,
+      account_rent_lamports: lamports.optional(),
+      platform_fee_lamports: lamports.optional(),
+      estimated_total_lamports: lamports.optional(),
+      wallet_balance_lamports: lamports.optional(),
+      // Omission spells "no quote time"; a present quoted_at that
+      // renders as nothing names no moment the quote was priced.
+      quoted_at: requiredRunIdentifier(
+        "quote.quoted_at",
+        "launch.quote.quoted_at must contain visible text when present",
+      ).optional(),
     })
     .nullable()
     .optional(),
@@ -542,6 +916,66 @@ export const launch = z.object({
       path: ["signing", "required_signer_public_keys"],
       message:
         "launch.signing.required_signer_public_keys must include launch.expected_wallet_public_key",
+    });
+  }
+  if (
+    value.mint_public_key !== undefined &&
+    value.parameters?.mint_public_key !== undefined &&
+    value.parameters.mint_public_key !== value.mint_public_key
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["parameters", "mint_public_key"],
+      message:
+        "launch.parameters.mint_public_key must match launch.mint_public_key",
+    });
+  }
+  if (
+    value.verified_mint_address !== null &&
+    value.mint_public_key !== undefined &&
+    value.mint_public_key !== value.verified_mint_address
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["mint_public_key"],
+      message:
+        "launch.mint_public_key must match launch.verified_mint_address",
+    });
+  }
+  if (
+    value.verified_mint_address !== null &&
+    value.parameters?.mint_public_key !== undefined &&
+    value.parameters.mint_public_key !== value.verified_mint_address
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["parameters", "mint_public_key"],
+      message:
+        "launch.parameters.mint_public_key must match launch.verified_mint_address",
+    });
+  }
+  if (
+    value.verified_receipt &&
+    value.mint_public_key !== undefined &&
+    value.verified_receipt.mint_address !== value.mint_public_key
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["verified_receipt", "mint_address"],
+      message:
+        "launch.verified_receipt.mint_address must match launch.mint_public_key",
+    });
+  }
+  if (
+    value.verified_receipt &&
+    value.parameters?.mint_public_key !== undefined &&
+    value.verified_receipt.mint_address !== value.parameters.mint_public_key
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["verified_receipt", "mint_address"],
+      message:
+        "launch.verified_receipt.mint_address must match launch.parameters.mint_public_key",
     });
   }
   if (

@@ -55,8 +55,51 @@ export interface KnowledgeForkPort {
 const opaque = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value);
 const hex = (value: unknown): value is string => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 const record = (value: unknown): boolean => !!value && typeof value === "object" && !Array.isArray(value);
+function snapshotDataFields<K extends string>(value: unknown, keys: readonly K[]): Record<K, unknown> | null {
+  try {
+    if (!value || typeof value !== "object" || Array.isArray(value) || Reflect.ownKeys(value).length !== keys.length) {
+      return null;
+    }
+    const out = Object.create(null) as Record<K, unknown>;
+    for (const key of keys) {
+      const desc = Object.getOwnPropertyDescriptor(value, key);
+      if (!desc?.enumerable || !("value" in desc)) return null;
+      out[key] = desc.value;
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+function snapshotForkScope(value: unknown): ForkScope | null {
+  const fields = snapshotDataFields(value, ["ownerId", "projectId"]);
+  if (!fields || !opaque(fields.ownerId) || !opaque(fields.projectId)) return null;
+  return Object.freeze({ ownerId: fields.ownerId, projectId: fields.projectId });
+}
+function snapshotForkRequest(value: unknown): ForkRequest | null {
+  const fields = snapshotDataFields(value, ["releaseId", "manifestSha256"]);
+  if (!fields || !opaque(fields.releaseId) || !hex(fields.manifestSha256)) return null;
+  return Object.freeze({ releaseId: fields.releaseId, manifestSha256: fields.manifestSha256 });
+}
 export const MAX_FORK_OBJECT_BYTES = 16 * 1024 * 1024;
 export const MAX_FORK_TOTAL_BYTES = 64 * 1024 * 1024;
+
+const typedArrayPrototype = Object.getPrototypeOf(Uint8Array.prototype);
+const typedArrayTag = Object.getOwnPropertyDescriptor(typedArrayPrototype, Symbol.toStringTag)!.get!;
+const typedArrayLength = Object.getOwnPropertyDescriptor(typedArrayPrototype, "length")!.get!;
+const typedArraySet = typedArrayPrototype.set as (this: Uint8Array, array: ArrayLike<number>) => void;
+function snapshotBytes(value: unknown, min: number, max: number): Uint8Array<ArrayBuffer> | null {
+  try {
+    if (typedArrayTag.call(value) !== "Uint8Array") return null;
+    const length = typedArrayLength.call(value) as number;
+    if (length < min || length > max) return null;
+    const out = new Uint8Array(new ArrayBuffer(length));
+    typedArraySet.call(out, value as Uint8Array);
+    return out;
+  } catch {
+    return null;
+  }
+}
 
 function validObjects(objects: readonly ForkObject[]): boolean {
   if (!Array.isArray(objects) || objects.length < 1 || objects.length > 128) return false;
@@ -111,11 +154,9 @@ function checkedReply(reply: ForkReply, reservation: ForkReservation): ForkReply
 export async function coordinateKnowledgeFork(
   port: KnowledgeForkPort, scope: ForkScope, request: ForkRequest,
 ): Promise<ForkReply> {
-  if (!record(scope) || !record(request)) return refused("invalid_selection");
-  const recipient = Object.freeze({ ownerId: scope.ownerId, projectId: scope.projectId });
-  const original = Object.freeze({ releaseId: request.releaseId, manifestSha256: request.manifestSha256 });
-  if (!opaque(recipient.ownerId) || !opaque(recipient.projectId) ||
-      !opaque(original.releaseId) || !hex(original.manifestSha256)) return refused("invalid_selection");
+  const recipient = snapshotForkScope(scope);
+  const original = snapshotForkRequest(request);
+  if (!recipient || !original) return refused("invalid_selection");
   const result = await port.reserveOrRead(recipient, original);
   if (!record(result)) return { state: "pending" };
   if (result.state === "refused") return hostRefusal(result.reason);
@@ -142,11 +183,10 @@ export async function coordinateKnowledgeFork(
       if (!loaded || typeof loaded !== "object") return pending(r);
       if (loaded.state === "refused") return refused("not_authorized");
       if (loaded.state !== "available") return pending(r);
-      if (!(loaded.bytes instanceof Uint8Array) || loaded.bytes.byteLength !== selected.bytes)
-        return checkedReply(await port.refuseInvalid(r), r);
       // Snapshot before async hashing so a mutable object cannot change the
       // verified bytes between verification and stage.
-      const copy = new Uint8Array(loaded.bytes);
+      const copy = snapshotBytes(loaded.bytes, selected.bytes, selected.bytes);
+      if (!copy) return checkedReply(await port.refuseInvalid(r), r);
       if (await sha256(copy) !== selected.sha256) return checkedReply(await port.refuseInvalid(r), r);
       const stage = await port.stageSelected(r, selected, copy);
       if (stage === "refused") return refused("not_authorized");
@@ -234,10 +274,9 @@ function sameObjects(a: readonly ForkObject[], b: readonly ForkObject[]): boolea
 export function verifiedKnowledgeForkPort(codec: QualifiedReleaseCodec, host: VerifiedForkHost): KnowledgeForkPort {
   return {
     async reserveOrRead(scope, request) {
-      if (!record(scope) || !record(request)) return invalid;
-      const recipient = Object.freeze({ ownerId: scope.ownerId, projectId: scope.projectId });
-      const original = Object.freeze({ releaseId: request.releaseId, manifestSha256: request.manifestSha256 });
-      if (!opaque(recipient.ownerId) || !opaque(recipient.projectId) || !opaque(original.releaseId) || !hex(original.manifestSha256)) return invalid;
+      const recipient = snapshotForkScope(scope);
+      const original = snapshotForkRequest(request);
+      if (!recipient || !original) return invalid;
       // The host must authenticate retained disclosure before replay; an expired
       // release can have an authorized historical receipt without a new admission.
       const old = await host.readOriginal(recipient, original);
@@ -285,8 +324,9 @@ export function verifiedKnowledgeForkPort(codec: QualifiedReleaseCodec, host: Ve
           case 'refused': return denied;
           default: return admissionPending;
         }
-        if (!(object.bytes instanceof Uint8Array) || object.bytes.byteLength > MAX_FORK_OBJECT_BYTES || total + object.bytes.byteLength > MAX_FORK_TOTAL_BYTES) return invalid;
-        const bytes = new Uint8Array(object.bytes);
+        const maxAllowed = Math.min(MAX_FORK_OBJECT_BYTES, MAX_FORK_TOTAL_BYTES - total);
+        const bytes = snapshotBytes(object.bytes, 0, maxAllowed);
+        if (!bytes) return invalid;
         const size = bytes.length;
         const now = host.now();
         if (!inWindow(release, now)) return denied;
@@ -295,7 +335,8 @@ export function verifiedKnowledgeForkPort(codec: QualifiedReleaseCodec, host: Ve
           // retain a mutable decoder object across asynchronous host operations.
           const verified = await codec.verifyReleasedObjectBytes(codec.decodeCanonicalKnowledgeReleaseSelection(canonical), selectionId, object.openings, bytes, now);
           const verifiedHash = verified.sha256;
-          if (verified.selectionId !== selectionId || verified.sizeBytes !== size || !hex(verifiedHash) || !(verified.bytes instanceof Uint8Array) || verified.bytes.length !== size || await sha256(new Uint8Array(verified.bytes)) !== verifiedHash || await sha256(bytes) !== verifiedHash) return invalid;
+          const verifiedBytes = snapshotBytes(verified.bytes, size, size);
+          if (verified.selectionId !== selectionId || verified.sizeBytes !== size || !hex(verifiedHash) || !verifiedBytes || await sha256(verifiedBytes) !== verifiedHash || await sha256(bytes) !== verifiedHash) return invalid;
           objects.push(Object.freeze({ selectionId, sha256: verifiedHash, bytes: size }));
           total += size;
         } catch { return invalid; }

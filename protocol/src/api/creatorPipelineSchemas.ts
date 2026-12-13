@@ -22,10 +22,44 @@ const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/);
 const revision = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const AMOUNT_PATTERN = /^(0|[1-9][0-9]{0,17})$/;
 const amount = z.string().regex(AMOUNT_PATTERN);
+// Chars that render as nothing but are not whitespace, so trim() does not
+// strip them: Default_Ignorable_Code_Point covers the Hangul fillers
+// (U+115F/U+1160/U+3164/U+FFA0) and the joiners (U+200C/U+200D); U+2800
+// (Braille blank) is not in that property and is listed explicitly.
+// \p{White_Space} is also stripped in this validation-only check because
+// JavaScript trim() does not remove U+0085 (NEXT LINE). U+11FF is NOT
+// stripped: it renders visibly in isolation. Same rule the affiliate
+// creative and meme-look guards apply; the stored value is unchanged, so
+// joiners inside visible text keep working.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const visibleText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .refine(
+      (v) => v.replace(BLANK_RENDERING, "").trim().length > 0,
+      "Must contain visible text",
+    );
 export const creatorLocalSource = z
   .object({
     source_id: id,
-    name: z.string().max(240),
+    // A local source whose name renders as nothing is unidentifiable in
+    // the source list, even though it satisfies the plain string type.
+    name: z
+      .string()
+      .max(240)
+      .refine(
+        (value) =>
+          value
+            .replace(
+              /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+              "",
+            )
+            .trim().length > 0,
+        { message: "creatorLocalSource.name must contain visible text" },
+      ),
     fingerprint: z
       .string()
       .regex(/^[a-f0-9]{64}$/)
@@ -76,10 +110,12 @@ export const creatorClipNode = z
     captions: z
       .array(
         z
-          .object({
+                    .object({
             from_ms: z.number().int().min(0),
             to_ms: z.number().int().positive(),
-            text: z.string().trim().min(1).max(240),
+            // A caption is burned into the clip: blank-rendering text
+            // would occupy its caption-track slot and show nothing.
+            text: visibleText(240),
           })
           .strict()
           .refine((caption) => caption.to_ms > caption.from_ms, {
@@ -107,12 +143,43 @@ export const creatorClipNode = z
       path: ["captions"],
       message: "Caption exceeds clip bounds",
     },
-  );
+  )
+  // Captions are one burned-in track: two captions covering the same
+  // moment cannot both render, so an overlap leaves which text shows
+  // to the renderer. Adjacent captions (one ending where the next
+  // starts) and out-of-order listings stay allowed.
+  .superRefine((node, ctx) => {
+    for (let i = 0; i < node.captions.length; i++) {
+      const caption = node.captions[i]!;
+      const overlaps = node.captions
+        .slice(0, i)
+        .some(
+          (other) =>
+            caption.from_ms < other.to_ms && other.from_ms < caption.to_ms,
+        );
+      if (overlaps)
+        ctx.addIssue({
+          code: "custom",
+          path: ["captions", i, "from_ms"],
+          message: "Captions must not overlap",
+        });
+    }
+  });
 export const creatorGenerationNode = z
   .object({
     node_id: id,
     kind: z.literal("generate_video"),
-    prompt: z.string().max(4000),
+    // A generation with no visible prompt cannot be quoted faithfully:
+    // the review request prompt must contain visible text, so a blank
+    // definition prompt would be replaced, not reviewed. The stored
+    // value is unchanged (no trim), so definition hashes are stable.
+    prompt: z
+      .string()
+      .max(4000)
+      .refine(
+        (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+        "Generation prompt must contain visible text",
+      ),
     recipe_id: externalId.nullable(),
     role_id: externalId.nullable(),
     reference_artifact_id: externalId.nullable(),
@@ -130,7 +197,9 @@ export function creatorGenerationInputMode(node: CreatorGenerationNode) {
 export const creatorDefinition = z
   .object({
     version: z.literal(1),
-    name: z.string().trim().min(1).max(100),
+    // The definition name is the pipeline's display name in listings;
+    // a blank-rendering one is unidentifiable there.
+    name: visibleText(100),
     preset_id: id.nullable(),
     sources: z.array(creatorLocalSource).max(4),
     nodes: z
@@ -226,6 +295,20 @@ export function creatorDefinitionRequiresV2(definition: CreatorDefinition) {
 }
 export type CreatorClipNode = z.infer<typeof creatorClipNode>;
 export type CreatorLocalSource = z.infer<typeof creatorLocalSource>;
+// A timestamp or cursor that renders as nothing names no moment and no
+// next page; null already spells "none" where the field is nullable.
+// Validation only: the stored value is unchanged (no trim).
+const visibleField = (message: string) =>
+  z.string().refine(
+    (v) =>
+      v
+        .replace(
+          /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+          "",
+        )
+        .trim().length > 0,
+    message,
+  );
 export const creatorDraft = z
   .object({
     affiliate: affiliateCreatorContext.optional(),
@@ -234,8 +317,8 @@ export const creatorDraft = z
     revision,
     definition_hash: digest,
     definition: creatorDefinition,
-    created_at: z.string(),
-    updated_at: z.string(),
+    created_at: visibleField("creatorDraft.created_at must contain visible text"),
+    updated_at: visibleField("creatorDraft.updated_at must contain visible text"),
   })
   .strict();
 export type CreatorDraft = z.infer<typeof creatorDraft>;
@@ -279,20 +362,31 @@ export const creatorReview = z
   })
   .strict()
   .superRefine((value, ctx) => {
-    const generationIds = new Set(
+    const generationNodes = new Map(
       value.definition.nodes
         .filter((node) => node.kind === "generate_video")
-        .map((node) => node.node_id),
+        .map((node) => [node.node_id, node] as const),
     );
     let sum = 0n;
     let allAmountsValid = AMOUNT_PATTERN.test(value.total_micro_usd);
     for (let i = 0; i < value.generations.length; i++) {
       const generation = value.generations[i];
-      if (!generationIds.has(generation.node_id))
+      const node = generationNodes.get(generation.node_id);
+      if (!node)
         ctx.addIssue({
           code: "custom",
           path: ["generations", i, "node_id"],
           message: "Generation references unknown generate_video node",
+        });
+      // A definition node that names its role is quoted for that role; a
+      // review generation naming another role would price and run a
+      // different role than the definition the reviewer approved. A null
+      // definition role is assigned by the planner, as before.
+      else if (node.role_id !== null && generation.role_id !== node.role_id)
+        ctx.addIssue({
+          code: "custom",
+          path: ["generations", i, "role_id"],
+          message: "Generation role_id must match the definition node role_id",
         });
       if (generation.request.kind !== "video")
         ctx.addIssue({
@@ -300,13 +394,39 @@ export const creatorReview = z
           path: ["generations", i, "request", "kind"],
           message: "Generation request must be a video request",
         });
+      // input_artifact_ids is the generation's declared input list, so
+      // it must name every artifact the quote actually consumes: the
+      // reference the definition node names and every artifact the
+      // request pins as a reference or keyframe. A consumed artifact
+      // missing from the list would be disclosed without being
+      // declared. Extra declared inputs stay allowed, as before.
+      const declaredInputs = new Set(generation.input_artifact_ids);
+      const consumedInputs = new Set<string>();
+      if (node?.reference_artifact_id)
+        consumedInputs.add(node.reference_artifact_id);
+      for (const pin of [
+        ...(generation.request.input_references ?? []),
+        ...(generation.request.kind === "video"
+          ? (generation.request.frame_images ?? [])
+          : []),
+      ])
+        consumedInputs.add(pin.artifact.artifact_id);
+      for (const artifactId of consumedInputs) {
+        if (!declaredInputs.has(artifactId))
+          ctx.addIssue({
+            code: "custom",
+            path: ["generations", i, "input_artifact_ids"],
+            message:
+              "Generation input_artifact_ids must include every reference artifact it consumes",
+          });
+      }
       if (AMOUNT_PATTERN.test(generation.upper_bound_micro_usd)) {
         sum += BigInt(generation.upper_bound_micro_usd);
       } else {
         allAmountsValid = false;
       }
     }
-    if (value.generations.length !== generationIds.size)
+    if (value.generations.length !== generationNodes.size)
       ctx.addIssue({
         code: "custom",
         path: ["generations"],
@@ -320,6 +440,24 @@ export const creatorReview = z
       });
   });
 export type CreatorReview = z.infer<typeof creatorReview>;
+// A proposal field that renders as nothing names no phase, route,
+// pricing revision or error, even though it satisfies the plain string
+// type; null is already the absent form for pricing_revision/error.
+// Same blank-rendering rule as the local source name guard; the stored
+// value is unchanged, so padding around visible text keeps working.
+const visibleProposalField = (field: string) =>
+  z
+    .string()
+    .refine(
+      (value) =>
+        value
+          .replace(
+            /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+            "",
+          )
+          .trim().length > 0,
+      { message: `creatorProposal.${field} must contain visible text` },
+    );
 export const creatorLocalOutput = z
   .object({
     provenance: z.literal("browser_reported_local"),
@@ -352,6 +490,7 @@ export const creatorNodeState = z.discriminatedUnion("state", [
       workflow_id: externalId,
       artifact_ids: z
         .array(externalId)
+        .min(1)
         .refine(
           (items) => new Set(items).size === items.length,
           "Duplicate completed artifact ID",
@@ -396,7 +535,11 @@ export const creatorRun = z
       })
       .strict()
       .default({ state: "finished", next_attempt_at: null }),
-    archived_at: z.string().nullable().default(null),
+    archived_at: visibleField(
+      "creatorRun.archived_at must contain visible text when present",
+    )
+      .nullable()
+      .default(null),
     nodes: z
       .array(creatorNodeState)
       .max(8)
@@ -404,8 +547,8 @@ export const creatorRun = z
         (items) => new Set(items.map((item) => item.node_id)).size === items.length,
         "Duplicate run node ID",
       ),
-    created_at: z.string(),
-    updated_at: z.string(),
+    created_at: visibleField("creatorRun.created_at must contain visible text"),
+    updated_at: visibleField("creatorRun.updated_at must contain visible text"),
   })
   .strict()
   .superRefine((value, ctx) => {
@@ -491,21 +634,69 @@ export const creatorRunPage = z
         (items) => new Set(items.map((item) => item.run_id)).size === items.length,
         "Duplicate run ID",
       ),
-    next_cursor: z.string().max(80).nullable(),
+    next_cursor: visibleField(
+      "creatorRunPage.next_cursor must contain visible text when present",
+    )
+      .max(80)
+      .nullable(),
   })
   .strict();
 export type CreatorRunPage = z.infer<typeof creatorRunPage>;
+// Fresh write admission, as opposed to the shared read schema above: a
+// settled run never gets a next attempt (see
+// creator-pipeline-continuation.ts), so a terminal run still carrying
+// next_attempt_at must not be newly scheduled. Retained legacy records
+// that already carry one stay readable through creatorRun/creatorRunPage
+// (the continuation repair removes their due row and preserves the body);
+// the one write exception is a pending cancellation, whose retry is
+// outstanding work even though the run state is already terminal.
+export const creatorRunWrite = creatorRun.superRefine((value, ctx) => {
+  if (
+    value.state !== "running" &&
+    !value.cancellation_pending &&
+    value.automation.next_attempt_at !== null
+  )
+    ctx.addIssue({
+      code: "custom",
+      path: ["automation", "next_attempt_at"],
+      message:
+        "Terminal creator run must not carry automation.next_attempt_at",
+    });
+  // The continuation writer only pairs a next attempt with "ready":
+  // blocked_authority, blocked_review and outcome_unknown are written
+  // with next_attempt_at null and their schedule row deleted (see
+  // creator-pipeline-continuation.ts), and "finished" is the settled
+  // default with no next attempt. A fresh write combining one of those
+  // states with a timestamp would be scheduled as due work by the
+  // record store even though automation says it must not run.
+  if (
+    value.automation.next_attempt_at !== null &&
+    (value.automation.state === "blocked_authority" ||
+      value.automation.state === "blocked_review" ||
+      value.automation.state === "outcome_unknown" ||
+      value.automation.state === "finished")
+  )
+    ctx.addIssue({
+      code: "custom",
+      path: ["automation", "next_attempt_at"],
+      message:
+        "Blocked, outcome-unknown or finished automation must not carry automation.next_attempt_at",
+    });
+});
 export const creatorProposal = z
   .object({
     proposal_id: externalId,
-    instruction: z.string().trim().min(1).max(4000),
+    // The instruction is what the coordinator is asked to do; a
+    // blank-rendering one asks for nothing visible, like the blank
+    // phase/model_route_id/error fields refused below.
+    instruction: visibleText(4000),
     pipeline_id: externalId,
     room_id: externalId,
     source_revision: revision,
     source_hash: digest,
     capability_hash: digest,
     coordinator_revision: revision,
-    phase: z.string(),
+    phase: visibleProposalField("phase"),
     renewal_allowed: z.boolean().default(false),
     quote_hash: digest,
     quote: z
@@ -513,8 +704,8 @@ export const creatorProposal = z
         max_budget_micro_usd: amount,
         per_call_maximum_micro_usd: amount,
         expires_at: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
-        model_route_id: z.string(),
-        pricing_revision: z.string().nullable(),
+        model_route_id: visibleProposalField("quote.model_route_id"),
+        pricing_revision: visibleProposalField("quote.pricing_revision").nullable(),
       })
       .strict()
       .superRefine((quote, ctx) => {
@@ -532,7 +723,7 @@ export const creatorProposal = z
         }
       }),
     definition: creatorDefinition.nullable(),
-    error: z.string().nullable(),
+    error: visibleProposalField("error").nullable(),
   })
   .strict();
 export type CreatorProposal = z.infer<typeof creatorProposal>;
@@ -577,7 +768,7 @@ export const creatorProgressionCommand = z
 export const creatorPlanCommand = z
   .object({
     expected_revision: revision,
-    prompt: z.string().trim().min(1).max(4000),
+    prompt: visibleText(4000),
   })
   .strict();
 export const creatorPlanStartCommand = z

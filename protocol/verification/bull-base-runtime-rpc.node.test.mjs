@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { observeRuntime } from './bull-base-runtime-rpc.mjs';
 
 const endpoints = ['https://a.example/rpc', 'https://b.example/rpc'];
@@ -171,8 +171,80 @@ test('error response, wrong response id and oversized body are rejected without 
     await assert.rejects(run(fixture(({side,req})=>side==='a'&&req.method==='eth_chainId'?response:undefined)), err=>/RPC_/.test(err.message)&&!err.message.includes('secret'));
   }
 });
+test('an occasional empty chunk is accepted, an empty-chunk flood is refused', async () => {
+  const streamed = chunks => new Response(new ReadableStream({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(chunk);
+      controller.close();
+    },
+  }));
+  const ok = fixture(({side, req}) => side === 'a' && req.method === 'eth_chainId'
+    ? streamed([new Uint8Array(0), new TextEncoder().encode(JSON.stringify({jsonrpc:'2.0', id:req.id, result:'0x2105'}))])
+    : undefined);
+  assert.equal((await run(ok)).disposition, 'runtime_match_observed');
+  let reads = 0;
+  const flood = new Response(new ReadableStream({
+    pull(controller) {
+      reads += 1;
+      if (reads <= 131073) controller.enqueue(new Uint8Array(0));
+      else {
+        controller.enqueue(new TextEncoder().encode(JSON.stringify({jsonrpc:'2.0', id:1, result:'0x2105'})));
+        controller.close();
+      }
+    },
+  }));
+  await assert.rejects(
+    run(fixture(({side, req}) => side === 'a' && req.method === 'eth_chainId' ? flood : undefined)),
+    /RPC_OBSERVATION_FAILED/,
+  );
+  // At most MAX_BODY + 1 chunks can carry a body within the byte cap;
+  // the reader must stop there rather than draining every empty chunk.
+  assert.ok(reads <= 131075, `reader drained ${reads} chunks`);
+});
 test('same host and unsafe URL fail before dispatch', async () => {
   for (const bad of [['https://a.example/1','https://a.example/2'],['https://a.example','https://a.example.'],['http://a.example','https://b.example'],['https://user:secret@a.example','https://b.example']]) {
     await assert.rejects(observeRuntime({endpoints:bad,expectedRuntime:code,fetchImpl:()=>assert.fail('unexpected network')}),/ENDPOINT/);
   }
+});
+
+test('importing the module from an inline caller does not run the runtime observation', () => {
+  const script = fileURLToPath(new URL('./bull-base-runtime-rpc.mjs', import.meta.url));
+  const imported = spawnSync(process.execPath, ['--input-type=module', '-e',
+    "import { pathToFileURL } from 'node:url'; const m = await import(pathToFileURL(process.argv[1]).href); console.log(typeof m.observeRuntime);",
+    script], { encoding:'utf8', env:{...process.env, BULL_BASE_RPC_A:'', BULL_BASE_RPC_B:''} });
+  assert.equal(imported.status, 0, imported.stderr);
+  assert.equal(imported.stdout, 'function\n');
+  assert.equal(imported.stderr, '');
+});
+
+test('preloading the module itself does not suppress the intended CLI invocation', () => {
+  const script = fileURLToPath(new URL('./bull-base-runtime-rpc.mjs', import.meta.url));
+  const env = { ...process.env, BULL_BASE_RPC_A:'', BULL_BASE_RPC_B:'' };
+  const direct = spawnSync(process.execPath, [script], { encoding:'utf8', env });
+  const preloaded = spawnSync(process.execPath, ['--import', script, script], { encoding:'utf8', env });
+  assert.equal(direct.status, 1);
+  assert.equal(direct.stderr, 'BULL_BASE_RUNTIME_OBSERVATION_HELD\n');
+  assert.equal(preloaded.status, direct.status);
+  assert.equal(preloaded.stdout, direct.stdout);
+  assert.equal(preloaded.stderr, direct.stderr);
+  // A suffixed --entry-url is a distinct module identity from a plain preload:
+  // matching and differing query/fragment suffixes must each report exactly once.
+  const url = pathToFileURL(script).href;
+  for (const [preload, entry] of [
+    [script, url + '?v=2'], [script, url + '#v2'], [url + '?v=1', url + '?v=2'],
+    [url + '?v=2', url + '?v=2'], [url + '#v2', url + '#v2'], [url + '#v1', url + '#v2'],
+    [url + '?v=2#old', url + '?v=2#new'],
+    [url, url + '?'], [url, url + '#'], [url + '?', url + '?'], [url + '#', url + '#'],
+    [url + '?', url + '#'], [url + '#', url + '?'], [url + '?', url + '?v=2'], [url + '#v2', url + '#'],
+    [url + '?v=2', url + '?v=2#'], [url + '#v2', url + '?#v2'],
+  ]) {
+    const result = spawnSync(process.execPath, ['--import', preload, '--entry-url', entry], { encoding:'utf8', env });
+    assert.equal(result.status, direct.status, entry + ': ' + result.stderr);
+    assert.equal(result.stdout, direct.stdout, entry);
+    assert.equal(result.stderr.split(direct.stderr).length - 1, 1, entry + ': ' + result.stderr);
+  }
+  const plain = spawnSync(process.execPath, ['--import', url + '?v=2', script], { encoding:'utf8', env });
+  assert.equal(plain.status, direct.status, plain.stderr);
+  assert.equal(plain.stdout, direct.stdout);
+  assert.equal(plain.stderr.split(direct.stderr).length - 1, 1, plain.stderr);
 });

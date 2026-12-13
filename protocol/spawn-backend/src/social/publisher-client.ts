@@ -1,3 +1,5 @@
+import { parseCommissioningJson } from "../commissioning/raw-json";
+
 /** Only the existing Go publisher owns OAuth grants, dispatch, throttling and retries. */
 export interface SocialScope {
   owner_id: string;
@@ -61,6 +63,14 @@ export class PublisherFailure extends Error {
     super(message);
   }
 }
+// A structured error field that renders as nothing (whitespace, zero-width,
+// braille blank, control, interlinear-annotation or Egyptian-format
+// characters) names no failure: trim() alone lets the blank-rendering
+// spellings through as an invisible code/message instead of the fallback.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const hasVisibleText = (value: string) =>
+  value.replace(BLANK_RENDERING, "").trim().length > 0;
 export interface PublisherClientOptions {
   binding: {
     fetch(request: Request): Promise<Response>;
@@ -88,6 +98,7 @@ function uncertainRequest() {
     "Request outcome is uncertain. Keep this review and retry its unchanged submission.",
   );
 }
+const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 export async function boundedJSON(
   response: Response,
   signal?: AbortSignal,
@@ -117,7 +128,10 @@ export async function boundedJSON(
       if (signal?.aborted) throw uncertainRequest();
       if (item.done) break;
       size += item.value.byteLength;
-      if (size > 2 * 1024 * 1024) {
+      // The byte cap alone never trips on empty chunks, so a stream of
+      // them would be read without bound. Bound chunk count as the
+      // peer-artifact reader does (65,536 chunks).
+      if (size > MAX_RESPONSE_BYTES || parts.length >= 65_536) {
         cancel();
         throw new PublisherFailure("PUBLISHER_RESPONSE_TOO_LARGE", 502);
       }
@@ -138,7 +152,14 @@ export async function boundedJSON(
   }
   try {
     // Fatal: a lossy decode would hand U+FFFD-substituted ids and URLs to callers as valid data.
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    // JSON.parse alone discards duplicate members (last value wins) and
+    // turns 1e999 into Infinity; parse with the strict raw-JSON reader the
+    // other external boundaries use, at this reader's own 2 MiB cap, so a
+    // publisher reply cannot carry two values for one field.
+    return parseCommissioningJson(
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+      MAX_RESPONSE_BYTES,
+    );
   } catch {
     throw new PublisherFailure("PUBLISHER_INVALID_RESPONSE", 502);
   }
@@ -233,7 +254,13 @@ export class PublisherClient {
       !path.startsWith("/v1/") ||
       path.includes("#") ||
       path.includes("\\") ||
-      path.includes("..")
+      path.includes("..") ||
+      // An empty segment is not a route the publisher defines: routers that
+      // merge slashes (or strip the empty segment) would dispatch
+      // /v1//posts or /v1/posts//abc to a different handler than the path
+      // that was signed for, the same reason the lifecycle route guard
+      // refuses "//" in its pathname. The query string is untouched.
+      path.split("?", 1)[0].includes("//")
     )
       throw new PublisherFailure("SOCIAL_ROUTE_INVALID", 400);
     // Downstream routers may percent-decode the path before routing, so an
@@ -331,12 +358,12 @@ export class PublisherClient {
                 failureCategory = "admission_unavailable";
             }
             const errorCode =
-              typeof structured?.code === "string" && structured.code.trim().length > 0
+              typeof structured?.code === "string" && hasVisibleText(structured.code)
                 ? structured.code
                 : "PUBLISHER_UNAVAILABLE";
             const errorMessage =
               typeof structured?.message === "string" &&
-              structured.message.trim().length > 0
+              hasVisibleText(structured.message)
                 ? structured.message
                 : "Publisher unavailable.";
             throw new PublisherFailure(

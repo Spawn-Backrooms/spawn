@@ -4,6 +4,7 @@ import {
   contentWorkflowEntry,
   contentWorkflowEvaluation,
   contentWorkflowSaveCommand,
+  storedContentWorkflowEntry,
 } from "../../../src/api/contentWorkflowSchemas";
 
 const digest = `sha256:${"a".repeat(64)}`;
@@ -71,7 +72,7 @@ const baseInspection = {
   format: "comfy-api" as const,
   structurally_valid: true,
   execution_status: "not_admitted" as const,
-  node_count: 2,
+  node_count: 1,
   link_count: 1,
   signature_snapshot: "ComfyUI@test",
   classes: [
@@ -181,6 +182,41 @@ describe("contentWorkflowSchemas entry, inspection, and reviewer guards", () => 
       ]);
     }
 
+    const invalidNoError = comfyGraphInspection.safeParse({
+      ...baseInspection,
+      structurally_valid: false,
+      issues: [],
+    });
+    expect(invalidNoError.success).toBe(false);
+    if (!invalidNoError.success) {
+      expect(invalidNoError.error.issues[0]?.path).toEqual([
+        "structurally_valid",
+      ]);
+    }
+    const invalidWarningOnly = comfyGraphInspection.safeParse({
+      ...baseInspection,
+      structurally_valid: false,
+      issues: [
+        {
+          severity: "warning",
+          code: "GRAPH_CYCLE",
+          message: "Cycle detected",
+        },
+      ],
+    });
+    expect(invalidWarningOnly.success).toBe(false);
+    const invalidWithError = comfyGraphInspection.safeParse({
+      ...baseInspection,
+      structurally_valid: false,
+      issues: [
+        {
+          severity: "error",
+          code: "GRAPH_CYCLE",
+          message: "Cycle detected",
+        },
+      ],
+    });
+    expect(invalidWithError.success).toBe(true);
     const dupClass = comfyGraphInspection.safeParse({
       ...baseInspection,
       classes: [baseInspection.classes[0], baseInspection.classes[0]],
@@ -258,5 +294,74 @@ describe("contentWorkflowSchemas entry, inspection, and reviewer guards", () => 
         tags: ["promo", " promo "],
       }).success,
     ).toBe(false);
+    // Compatibility spellings read as the same tag: fullwidth letters
+    // and a keycap digit must not let one tag sit twice in the list.
+    expect(
+      contentWorkflowEntry.safeParse({
+        ...baseEntry,
+        tags: ["promo", "\uFF50\uFF52\uFF4F\uFF4D\uFF4F"],
+      }).success,
+    ).toBe(false);
+    expect(
+      contentWorkflowSaveCommand.safeParse({
+        ...baseSave,
+        tags: ["promo1", "promo1\uFE0F\u20E3"],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects blank-rendering-only workflow names and tags, but keeps stored entries readable", () => {
+    const blanks = ["\u2800", "\u115f\u1160", "\u3164", "\uffa0", "\u200d", "\u0085\u2800"];
+    const baseSave = {
+      source_run_id: "run_1",
+      expected_run_revision: 1,
+      expected_room_revision: 1,
+      name: "Launch flow",
+      summary: "Short promo flow",
+      tags: ["promo"],
+    };
+    for (const blank of blanks) {
+      expect(
+        contentWorkflowEntry.safeParse({ ...baseEntry, name: blank }).success,
+      ).toBe(false);
+      expect(
+        contentWorkflowEntry.safeParse({ ...baseEntry, tags: [blank] }).success,
+      ).toBe(false);
+      expect(
+        contentWorkflowSaveCommand.safeParse({ ...baseSave, name: blank })
+          .success,
+      ).toBe(false);
+      expect(
+        contentWorkflowSaveCommand.safeParse({ ...baseSave, tags: [blank] })
+          .success,
+      ).toBe(false);
+      const stored = storedContentWorkflowEntry.safeParse({
+        ...baseEntry,
+        name: blank,
+        tags: [blank],
+      });
+      expect(stored.success).toBe(true);
+      if (stored.success) {
+        expect(stored.data.name).toBe(blank);
+        expect(stored.data.tags).toEqual([blank]);
+      }
+    }
+    expect(
+      contentWorkflowEntry.safeParse({ ...baseEntry, name: "\u11ff" }).success,
+    ).toBe(true);
+    const mixed = contentWorkflowEntry.safeParse({
+      ...baseEntry,
+      name: "Launch \u2800flow",
+      tags: ["pro\u200dmo"],
+    });
+    expect(mixed.success).toBe(true);
+    if (mixed.success) {
+      expect(mixed.data.name).toBe("Launch \u2800flow");
+      expect(mixed.data.tags).toEqual(["pro\u200dmo"]);
+    }
+    const padded = storedContentWorkflowEntry.safeParse({ ...baseEntry, name: " \u2800 " });
+    expect(padded.success).toBe(true);
+    if (padded.success) expect(padded.data.name).toBe(" \u2800 ");
+    expect(contentWorkflowEntry.safeParse({ ...baseEntry, name: " \u2800 " }).success).toBe(false);
   });
 });

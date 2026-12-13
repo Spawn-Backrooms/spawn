@@ -9,6 +9,7 @@ from spawn_clipper.policy import OPENSHORTS_COMMIT, PolicyError, parse_render_re
 from spawn_clipper.runner import _ass
 
 PUT = "https://account.r2.cloudflarestorage.com/bucket/clip?X-Amz-Signature=abc"
+SOURCE_GET = "https://account.r2.cloudflarestorage.com/bucket/source?X-Amz-Signature=abc"
 
 
 def render(**clip_overrides):
@@ -16,7 +17,7 @@ def render(**clip_overrides):
     clip.update(clip_overrides)
     return json.dumps({
         "job_id": "render_utf8",
-        "source_get_url": PUT,
+        "source_get_url": SOURCE_GET,
         "source_sha256": "ab" * 32,
         "source_bytes": 2048,
         "duration_ms": 30_000,

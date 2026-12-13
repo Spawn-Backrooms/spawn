@@ -160,6 +160,15 @@ describe("human Circle original user and wallet provisioning",()=>{
     try{await expect(store.verifyBoundEnrollment(subject)).rejects.toThrow("CIRCLE_HUMAN_WALLET_AUTHORITY_REQUIRED");}
     finally{host.fetch=saved;}
   });
+  it("refuses a blank-rendering session reference in the resolved scope",async()=>{
+    for(const blank of ["","   ","\u200b","\u2800","\u0085","\u0007","\uFFF9","\u{13430}"]){
+      sessionRef=blank;
+      await expect(store.start(subject)).rejects.toThrow("CIRCLE_HUMAN_WALLET_AUTHORITY_REQUIRED");
+    }
+    expect(calls).toHaveLength(0);
+    sessionRef="session-1";
+    expect(store.status(subject)).toBeNull();
+  });
   it("requires current owner, same provider namespace, and explicit setup approval",async()=>{
     approved=false;await expect(store.start(subject)).rejects.toThrow("CIRCLE_HUMAN_WALLET_AUTHORITY_REQUIRED");
     expect(calls).toHaveLength(0);approved=true;
@@ -186,6 +195,28 @@ describe("human Circle original user and wallet provisioning",()=>{
     await expect(store.reconcile(subject)).rejects.toThrow("CIRCLE_HUMAN_WALLET_ORIGINAL_REQUIRED");
     expect(store.status(subject)?.address).toBe(address);
   });
+  it("maps malformed or zero wallet addresses and throwing host callbacks to DomainError(409)",async()=>{
+    await store.start(subject);complete=true;
+    for(const badAddress of ["not-an-address","0x"+"00".repeat(20)]){
+      mutateWallet={address:badAddress};
+      await expect(store.reconcile(subject)).rejects.toThrow(
+        expect.objectContaining({code:"CIRCLE_HUMAN_WALLET_INVENTORY_MISMATCH",status:409}),
+      );
+      expect(store.status(subject)?.address).toBeNull();
+    }
+    const throwingResolve=new CircleHumanWalletProvisioning(sql,fn=>sql.transaction(fn),{
+      ...host,resolve:()=>{throw new Error("resolve-boom");},
+    },profile);
+    expect(()=>throwingResolve.status(subject)).toThrow(
+      expect.objectContaining({code:"CIRCLE_HUMAN_WALLET_AUTHORITY_REQUIRED",status:409}),
+    );
+    const throwingApiKey=new CircleHumanWalletProvisioning(sql,fn=>sql.transaction(fn),{
+      ...host,apiKey:()=>{throw new Error("apikey-boom");},
+    },profile);
+    await expect(throwingApiKey.reconcile(subject)).rejects.toThrow(
+      expect.objectContaining({code:"CIRCLE_HUMAN_WALLET_PROVIDER_REQUIRED",status:409}),
+    );
+  });
   it("does not disclose SDK credentials after session switch or completed challenge",async()=>{
     await store.start(subject);
     challengePending=false;await expect(store.presentation(subject)).rejects.toThrow("CIRCLE_HUMAN_WALLET_CHALLENGE_NOT_PENDING");
@@ -205,7 +236,7 @@ describe("human Circle original user and wallet provisioning",()=>{
     expect(store.status(subject)?.address).toBeNull();
   });
 
-  describe("composed human enrollment, exact mandate and Circle buyer",()=>{
+  it("rejects duplicate JSON keys in the retained pin",async()=>{await store.start(subject);sql.db.prepare("UPDATE circle_human_wallets_v1 SET pin=replace(pin,'\"ownerId\":\"owner-1\"','\"ownerId\":\"owner-1\",\"ownerId\":\"owner-1\"')").run();expect(()=>store.status(subject)).toThrow("CIRCLE_HUMAN_WALLET_JOURNAL_CORRUPT");});describe("composed human enrollment, exact mandate and Circle buyer",()=>{
     const payer=new Wallet("0x"+"42".repeat(32));
     const signChallenge="c4d1da72-111e-4d52-bdbf-2e74a2d803d9";
     const gas={nonce:9007199254740000,gas_limit:"400000",max_fee_per_gas_wei:"1",max_priority_fee_per_gas_wei:"0"};

@@ -121,6 +121,130 @@ describe("workflow step budget caps are numeric micro-USD", () => {
   });
 });
 
+describe("failed workflow steps carry an error_code", () => {
+  it("rejects a failed step with a missing or blank-rendering error_code", () => {
+    for (const error_code of [null, "", " ", "\u200b", "\u2800", "\uFFF9", "\u{13430}", "\u0000"]) {
+      const parsed = workflow.safeParse(
+        makeWorkflow({
+          state: "failed",
+          steps: [{ ...step("step-1", "role-1"), state: "failed" as const, error_code }],
+        }),
+      );
+      expect(parsed.success).toBe(false);
+      if (!parsed.success) {
+        expect(parsed.error.issues).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              path: ["steps", 0, "error_code"],
+              message: "failed workflow steps must include a visible error_code",
+            }),
+          ]),
+        );
+      }
+    }
+  });
+
+  it("accepts a failed step with a visible error_code and a pending step without one", () => {
+    expect(
+      workflow.safeParse(
+        makeWorkflow({
+          state: "failed",
+          steps: [
+            {
+              ...step("step-1", "role-1"),
+              state: "failed" as const,
+              error_code: "provider_timeout",
+            },
+          ],
+        }),
+      ).success,
+    ).toBe(true);
+    expect(workflow.safeParse(makeWorkflow()).success).toBe(true);
+  });
+
+  it("rejects a succeeded step carrying a non-null error_code", () => {
+    for (const error_code of ["provider_timeout", "", " "]) {
+      const parsed = workflow.safeParse(
+        makeWorkflow({
+          state: "succeeded",
+          steps: [{ ...step("step-1", "role-1"), state: "succeeded" as const, error_code }],
+        }),
+      );
+      expect(parsed.success).toBe(false);
+      if (!parsed.success) {
+        expect(parsed.error.issues).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              path: ["steps", 0, "error_code"],
+              message: "succeeded workflow steps must not carry an error_code",
+            }),
+          ]),
+        );
+      }
+    }
+    expect(
+      workflow.safeParse(
+        makeWorkflow({
+          state: "succeeded",
+          steps: [{ ...step("step-1", "role-1"), state: "succeeded" as const, error_code: null }],
+        }),
+      ).success,
+    ).toBe(true);
+  });
+});
+
+describe("terminal workflow steps are not still active", () => {
+  it("rejects a terminal workflow with a running or awaiting-input step", () => {
+    for (const state of ["succeeded", "failed", "cancelled"] as const) {
+      for (const stepState of ["running", "awaiting_input"] as const) {
+        const parsed = workflow.safeParse(
+          makeWorkflow({
+            state,
+            steps: [{ ...step("step-1", "role-1"), state: stepState }],
+          }),
+        );
+        expect(parsed.success).toBe(false);
+        if (!parsed.success) {
+          expect(parsed.error.issues).toEqual(
+            expect.arrayContaining([
+              expect.objectContaining({
+                path: ["steps", 0, "state"],
+                message:
+                  "terminal workflow steps must not still be running or awaiting input",
+              }),
+            ]),
+          );
+        }
+      }
+    }
+  });
+
+  it("accepts terminal workflows with settled or never-started steps", () => {
+    for (const [state, stepState] of [
+      ["succeeded", "succeeded"],
+      ["failed", "failed"],
+      ["failed", "pending"],
+      ["cancelled", "queued"],
+      ["running", "running"],
+    ] as const) {
+      expect(
+        workflow.safeParse(
+          makeWorkflow({
+            state,
+            steps: [
+              {
+                ...step("step-1", "role-1"),
+                state: stepState,
+                error_code: stepState === "failed" ? "provider_timeout" : null,
+              },
+            ],
+          }),
+        ).success,
+      ).toBe(true);
+    }
+  });
+});
+
 describe("metaTemplateProvenance matches export_snapshot source_identity", () => {
   const hash = `sha256:${"a".repeat(64)}`;
   const makeProvenance = (source_identity: { name: string; symbol: string }) => ({

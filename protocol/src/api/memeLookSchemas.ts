@@ -20,7 +20,7 @@ export type MemeProduct = z.infer<typeof memeProduct>;
 // U+11FF is NOT stripped: it is HANGUL JONGSEONG SSANGNIEUN, a real
 // trailing consonant that renders visibly in isolation (see the dd12m54
 // review on #1153).
-const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const visibleText = (max: number) =>
   z
     .string()
@@ -60,14 +60,74 @@ export const memeLook = z
   .strict();
 export type MemeLook = z.infer<typeof memeLook>;
 
-export const memeLookCatalogue = z
+const memeLookCatalogueObject = z
   .object({
     schema: z.literal("spawn.meme-looks.v1"),
     looks: z.array(memeLook).min(1).max(12),
     default_look_ids: z.array(lookId).min(1).max(3),
   })
-  .strict()
-  .superRefine((catalogue, context) => {
+  .strict();
+
+// Look names are display names, so two names that render the same are one
+// name. Mirror the room-name key in backrooms/check.mjs: toLowerCase is
+// not Unicode full case folding ("STRASSE" and "straße" lower to
+// different strings, a word-final sigma lowers to ς while Σ lowers to
+// σ, and the Latin ligatures and long s do not lower at all), and a
+// whitespace run renders as one space in a listing. Compatibility
+// spellings read as the same name too, so the key normalizes with NFKC:
+// a fullwidth "Ｄｅｅｐ fried" and a circled "①" are "Deep fried" and
+// "1". Fold exactly those equivalences so "Deep  fried", "Deep\tfried"
+// and "Deep fried" cannot sit in one catalogue as three looks.
+const lookNameKey = (name: string): string =>
+  name
+    .normalize("NFKC")
+    .toLowerCase()
+    // Whitespace controls separate words, so they become a space before
+    // the strip below: stripping them first would key "Deep\tfried" as
+    // "deepfried" instead of "deep fried".
+    .replace(/[\t\n\v\f\r\u0085]/gu, " ")
+    // Remaining control characters render as nothing (or as a
+    // replacement glyph) inside a label, so they are stripped like the
+    // invisible format characters. The interlinear annotation anchors
+    // U+FFF9-U+FFFB and the Egyptian format controls U+13430-U+1343F are
+    // not Default_Ignorable, so they are listed explicitly, matching the
+    // ranges BLANK_RENDERING above strips; the trim at the end (after stripping
+    // and collapsing) folds boundary padding such as "Deep fried \u200b"
+    // and "\u200b Deep fried" onto "deep fried".
+    .replace(
+      /[\p{Default_Ignorable_Code_Point}\u2800\u0000-\u001f\u007f-\u009f\uFFF9-\uFFFB\u{13430}-\u{1343F}\u20e3]/gu,
+      "",
+    )
+    .replaceAll("ß", "ss")
+    .replaceAll("ς", "σ")
+    .replaceAll("ſ", "s")
+    .replaceAll("ﬀ", "ff")
+    .replaceAll("ﬁ", "fi")
+    .replaceAll("ﬂ", "fl")
+    .replaceAll("ﬃ", "ffi")
+    .replaceAll("ﬄ", "ffl")
+    .replaceAll("ﬅ", "st")
+    .replaceAll("ﬆ", "st")
+    .normalize("NFKC")
+    // NFKC expands a vulgar fraction such as ½ to 1 + U+2044 + 2; the
+    // fraction slash reads as the plain slash in "1/2".
+    .replaceAll("\u2044", "/")
+    .replace(/\s+/gu, " ")
+    .trim();
+
+// Creation refuses duplicate display names; the retained read variant
+// below keeps only the id/default checks, so a stored room whose looks
+// share a name (or whose legacy blank names both normalize to the same
+// fallback) stays readable instead of being stranded by a write rule.
+const refineMemeLookCatalogue =
+  (uniqueNames: boolean) =>
+  (
+    catalogue: {
+      looks: { look_id: string; name: string }[];
+      default_look_ids: string[];
+    },
+    context: z.RefinementCtx,
+  ) => {
     const ids = new Set(catalogue.looks.map((look) => look.look_id));
     if (ids.size !== catalogue.looks.length) {
       context.addIssue({
@@ -75,6 +135,16 @@ export const memeLookCatalogue = z
         path: ["looks"],
         message: "Look IDs must be unique.",
       });
+    }
+    if (uniqueNames) {
+      const names = new Set(catalogue.looks.map((look) => lookNameKey(look.name)));
+      if (names.size !== catalogue.looks.length) {
+        context.addIssue({
+          code: "custom",
+          path: ["looks"],
+          message: "Look names must be unique.",
+        });
+      }
     }
     if (
       new Set(catalogue.default_look_ids).size !==
@@ -87,7 +157,11 @@ export const memeLookCatalogue = z
         message: "Choose one to three distinct catalogue looks.",
       });
     }
-  });
+  };
+
+export const memeLookCatalogue = memeLookCatalogueObject.superRefine(
+  refineMemeLookCatalogue(true),
+);
 export type MemeLookCatalogue = z.infer<typeof memeLookCatalogue>;
 
 const LEGACY_BLANK_LABEL = "Untitled look";
@@ -130,14 +204,17 @@ const normalizeLegacyCatalogueLabels = (catalogue: unknown): unknown => {
 // rooms keep decoding, with legacy blank-only labels normalized to a
 // visible fallback. Prompts retain the previous grammar because their text
 // is generation and catalogue-hash input. Writes keep the strict schema.
+// Name uniqueness is not enforced on read.
 export const retainedMemeLookCatalogue = z.preprocess(
   normalizeLegacyCatalogueLabels,
-  memeLookCatalogue.safeExtend({
-    looks: z
-      .array(memeLook.extend({ prompt: z.string().trim().min(1).max(600) }))
-    .min(1)
-    .max(12),
-  }),
+  memeLookCatalogueObject
+    .safeExtend({
+      looks: z
+        .array(memeLook.extend({ prompt: z.string().trim().min(1).max(600) }))
+        .min(1)
+        .max(12),
+    })
+    .superRefine(refineMemeLookCatalogue(false)),
 );
 
 const defaults: MemeLookCatalogue = {

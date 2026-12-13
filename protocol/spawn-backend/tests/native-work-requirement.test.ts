@@ -82,4 +82,47 @@ describe("Monid external-tool port (M01)", () => {
     expect(isExternalToolPort({ version: "spawn.monid-external-tool-port.v2" })).toBe(false);
     expect(isExternalToolPort(null)).toBe(false);
   });
+
+  it("rejects duplicate supported_versions and blank or whitespace-padded version strings", () => {
+    expect(
+      externalToolPort.safeParse(
+        port({
+          supported_versions: [
+            monidExternalToolPortVersion,
+            monidExternalToolPortVersion,
+          ],
+        }),
+      ).success,
+    ).toBe(false);
+    expect(
+      externalToolPort.safeParse(port({ requested_version: "   " })).success,
+    ).toBe(false);
+    expect(
+      externalToolPort.safeParse(
+        port({ requested_version: ` ${monidExternalToolPortVersion}` }),
+      ).success,
+    ).toBe(false);
+    expect(
+      externalToolPort.safeParse(port({ supported_versions: ["   "] })).success,
+    ).toBe(false);
+    expect(
+      externalToolPort.safeParse(
+        port({ requested_version: `\u200d${monidExternalToolPortVersion}` }),
+      ).success,
+    ).toBe(false);
+    expect(
+      externalToolPort.safeParse(port({ supported_versions: ["\u200d"] }))
+        .success,
+    ).toBe(false);
+    expect(
+      externalToolPort.safeParse(
+        port({
+          supported_versions: [
+            monidExternalToolPortVersion,
+            `\u200d${monidExternalToolPortVersion}`,
+          ],
+        }),
+      ).success,
+    ).toBe(false);
+  });
 });

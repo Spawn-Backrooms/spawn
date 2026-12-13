@@ -78,6 +78,27 @@ describe("model diagnostics projection", () => {
     expect(Object.is(projected[0].path[1], 0)).toBe(true);
   });
 
+  it("refuses a gateway response observed without invoking the gateway", () => {
+    const initial = initialDiagnostic();
+    expect(initial.gateway_invoked).toBe(false);
+    expect(
+      diagnosticSchema.safeParse({ ...initial, gateway_response_observed: true }).success,
+    ).toBe(false);
+    expect(
+      diagnosticSchema.safeParse({
+        ...initial, gateway_invoked: true, gateway_response_observed: true,
+      }).success,
+    ).toBe(true);
+    expect(diagnosticSchema.safeParse(initialDiagnostic(true)).success).toBe(true);
+    // The legacy spelling of the same contradiction: invoked unknown (null)
+    // yet a gateway response was observed.
+    expect(
+      diagnosticSchema.safeParse({
+        ...initialDiagnostic(true), gateway_response_observed: true,
+      }).success,
+    ).toBe(false);
+  });
+
   it("rejects whitespace-only provider_model and pricing_version in modelSettlementSchema", () => {
     const valid = {
       provider_model: "openai/gpt-5",
@@ -107,5 +128,34 @@ describe("model diagnostics projection", () => {
         pricing_version: "2026-12-01 ",
       }).success,
     ).toBe(false);
+  });
+
+  it("rejects blank-rendering-only provider_model and pricing_version in modelSettlementSchema", () => {
+    const valid = {
+      provider_model: "openai/gpt-5",
+      input_tokens: 120,
+      output_tokens: 40,
+      settled_micro_usd: "500",
+      pricing_version: "2026-12-01",
+    };
+    // None of these is whitespace trim() removes, so each survived the
+    // whitespace-only guard while rendering as an empty identity.
+    for (const blank of ["\u200d", "\u200c", "\u2800\u0085", "\u115f", "\u3164", "\u00ad"]) {
+      expect(
+        modelSettlementSchema.safeParse({ ...valid, provider_model: blank })
+          .success,
+      ).toBe(false);
+      expect(
+        modelSettlementSchema.safeParse({ ...valid, pricing_version: blank })
+          .success,
+      ).toBe(false);
+    }
+    // Visible script shaping inside a name is not blank.
+    expect(
+      modelSettlementSchema.safeParse({
+        ...valid,
+        provider_model: "model\u200cname",
+      }).success,
+    ).toBe(true);
   });
 });

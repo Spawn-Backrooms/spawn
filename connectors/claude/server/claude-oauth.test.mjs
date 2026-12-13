@@ -165,6 +165,27 @@ test("withBearerChallenge sends 401 for no token, a bad token or a foreign audie
   assert.ok(challenged.headers.get("www-authenticate").includes("resource_metadata="));
 });
 
+test("withBearerChallenge sends 401 when the token carries no audience", async () => {
+  const oauth = createClaudeOAuth();
+  let handled = 0;
+  const ok = async () => {
+    handled += 1;
+    return new Response("ok");
+  };
+  // A token verifyToken accepts but that names no resource at all (missing,
+  // empty or non-string aud/resource claims) is not a token issued for this
+  // MCP server, so it must get the same 401 as a foreign audience instead
+  // of reaching the handler unchecked.
+  for (const claims of [{}, { aud: [] }, { aud: 123 }, { resource: null }]) {
+    const handler = oauth.withBearerChallenge(ok, async () => claims);
+    const response = await handler(
+      new Request(MCP_URL, { method: "POST", headers: { authorization: "Bearer token" }, body: "{}" }),
+    );
+    assert.equal(response.status, 401, JSON.stringify(claims));
+  }
+  assert.equal(handled, 0);
+});
+
 test("a valid Claude hosted-app authorize request resolves through CIMD", async () => {
   const calls = [];
   const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: hostedDoc() }, calls) });
@@ -202,6 +223,30 @@ test("missing scope defaults to the 15; markets, Bull and commission scopes are 
   }
   const narrow = await oauth.validateAuthorizeRequest(authorizeParams({ scope: "jobs:read_open offers:read" }));
   assert.deepEqual(narrow.scopes, ["jobs:read_open", "offers:read"]);
+});
+
+test("scope is space-delimited: tab, newline and other whitespace do not separate scopes", async () => {
+  // RFC 6749 section 3.3: scope = scope-token *(SP scope-token). Splitting
+  // on any whitespace grants scopes a host re-parsing the same request
+  // with the standard space delimiter would never see.
+  const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: hostedDoc() }) });
+  for (const scope of [
+    "jobs:read_open\toffers:read",
+    "jobs:read_open\noffers:read",
+    "jobs:read_open\roffers:read",
+    "jobs:read_open\u00a0offers:read",
+    "jobs:read_open\ufeffoffers:read",
+  ]) {
+    const err = await oauth.validateAuthorizeRequest(authorizeParams({ scope })).catch((e) => e);
+    assert.equal(err.code, "invalid_scope", JSON.stringify(scope));
+    assert.equal(err.redirectable, true);
+  }
+  // The same grammar binds the client document's declared scope
+  // (RFC 7591 section 2): a tab-joined pair names no available scope.
+  const tabbed = createClaudeOAuth({
+    fetch: fakeFetch({ [HOSTED_ID]: hostedDoc({ scope: "jobs:read_open\toffers:read" }) }),
+  });
+  await rejects(tabbed.resolveMetadataClient(HOSTED_ID), "invalid_client");
 });
 
 test("a client document that declares wider scopes is capped to the 15", async () => {
@@ -255,6 +300,62 @@ test("PKCE S256, response_type code and a matching resource are required", async
   assert.equal(legacy.resource, MCP_URL);
 });
 
+test("an S256 code_challenge that is not a base64url SHA-256 digest is refused", async () => {
+  const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: hostedDoc() }) });
+  // S256 is BASE64URL(SHA256(verifier)): exactly 43 unpadded base64url
+  // characters. Anything else can never match a verifier at the token
+  // endpoint, so the authorize request must fail here, while the error can
+  // still be redirected back to the client, instead of minting a dead code.
+  for (const code_challenge of [
+    "abc",
+    "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-c", // 42 characters
+    "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cMM", // 44 characters
+    "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw+cM", // standard base64, not base64url
+    "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw/cM",
+    "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw=cM", // padding is not part of the digest form
+    // 43 base64url characters, but not canonical: 32 bytes leave 2 unused
+    // padding bits in the final character, which must be zero. The valid
+    // fixture ends in M; N/O/P differ only in those padding bits, so no
+    // verifier can hash to them either.
+    "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cN",
+    "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cO",
+    "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cP",
+    "A".repeat(42) + "B", // final-char padding bits 01
+    "A".repeat(42) + "_", // final-char padding bits 11
+    "a".repeat(1000),
+  ]) {
+    const err = await oauth.validateAuthorizeRequest(authorizeParams({ code_challenge })).catch((e) => e);
+    assert.equal(err.code, "invalid_request", code_challenge);
+    assert.equal(err.redirectable, true, code_challenge);
+  }
+  const ok = await oauth.validateAuthorizeRequest(authorizeParams());
+  assert.equal(ok.codeChallenge, "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+});
+
+test("authorize validation needs no Node Buffer global, as on Workers without nodejs_compat", async () => {
+  const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: hostedDoc() }) });
+  // Warm the metadata cache first, so the calls below exercise only the
+  // code_challenge check, not the fetch path.
+  await oauth.validateAuthorizeRequest(authorizeParams());
+  const valid = authorizeParams();
+  const nonCanonical = authorizeParams({
+    code_challenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cN",
+  });
+  const savedBuffer = globalThis.Buffer;
+  delete globalThis.Buffer;
+  let ok;
+  let err;
+  try {
+    ok = await oauth.validateAuthorizeRequest(valid);
+    err = await oauth.validateAuthorizeRequest(nonCanonical).catch((e) => e);
+  } finally {
+    globalThis.Buffer = savedBuffer;
+  }
+  assert.equal(ok.codeChallenge, "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+  assert.equal(err.code, "invalid_request");
+  assert.equal(err.redirectable, true);
+});
+
 test("client_id URLs off claude.ai, or malformed, are refused without fetching", async () => {
   const calls = [];
   const oauth = createClaudeOAuth({ fetch: fakeFetch({}, calls) });
@@ -288,6 +389,12 @@ test("documents with a mismatched id, a secret, a confidential auth method or od
     // A declared scope with no overlap with the ceiling leaves the client
     // with no scopes at all, and a non-string scope is not client metadata.
     hostedDoc({ scope: FORBIDDEN_SCOPES.join(" ") }),
+    // A declared-but-empty scope names no scope at all; it must not be
+    // read as an absent scope and widened to the full ceiling.
+    hostedDoc({ scope: "" }),
+    hostedDoc({ scope: "   " }),
+    // Present-but-null is a declared non-string scope, not an absent one.
+    hostedDoc({ scope: null }),
     hostedDoc({ scope: ["rooms:read_selected"] }),
     hostedDoc({ redirect_uris: [] }),
     [],
@@ -322,6 +429,127 @@ test("fetch failures, non-JSON, oversize and HTTP errors are refused", async () 
   await rejects(throwing.resolveMetadataClient(HOSTED_ID), "invalid_client");
 });
 
+test("a metadata document with duplicate JSON keys is refused", async () => {
+  // JSON.parse keeps only the last duplicate, so a document carrying two
+  // client_id (or redirect_uris) values would be validated as the second
+  // while a reader that keeps the first sees a different client — the
+  // same parser differential rejectDuplicateParams refuses for request
+  // parameters. The valid value is second in both bodies, so plain
+  // JSON.parse would resolve them.
+  const bodies = [
+    '{"client_id":"https://claude.ai/other",' + JSON.stringify(hostedDoc()).slice(1),
+    '{"redirect_uris":["https://evil.example/cb"],' + JSON.stringify(hostedDoc()).slice(1),
+  ];
+  for (const body of bodies) {
+    const res = new Response(body, { headers: { "content-type": "application/json" } });
+    const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: res }) });
+    await rejects(oauth.resolveMetadataClient(HOSTED_ID), "invalid_client");
+  }
+});
+
+test("a metadata document labelled non-JSON or non-UTF-8 is refused", async () => {
+  // The body is decoded as UTF-8 (TextDecoder default) whatever the label
+  // says, so a label claiming another media type or charset is a parser
+  // differential: another reader in the path may decode the same bytes as
+  // the labelled charset and see a different client. The old prefix regex
+  // stopped at a word boundary, so application/json-foo passed, and it
+  // never looked at parameters at all. Same refusal the external-work and
+  // commissioning JSON readers already make for malformed or repeated
+  // Content-Type parameters.
+  const refused = [
+    "application/json-foo",
+    "application/json.foo",
+    "application/json; charset=utf-16",
+    "application/json; charset=iso-8859-1",
+    "application/json; charset=",
+    "application/json; charset",
+    "application/json; charset='utf-8'",
+    'application/json; charset="utf-8',
+    "application/json; charset=utf-8; charset=utf-8",
+    "application/json; charset=utf-8; CHARSET=iso-8859-1",
+    "application/json; boundary",
+    "application/json; foo bar=iso-8859-1",
+    "application/json; =utf-8",
+    "application/json; charset=utf-8 junk",
+    'application/json; note="a; charset=iso-8859-1',
+  ];
+  for (const type of refused) {
+    const res = new Response(JSON.stringify(hostedDoc()), { headers: { "content-type": type } });
+    const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: res }) });
+    await rejects(oauth.resolveMetadataClient(HOSTED_ID), "invalid_client");
+  }
+  const accepted = [
+    "application/json",
+    "APPLICATION/JSON; charset=UTF-8",
+    "application/json ; charset=utf8",
+    'application/vnd.example+json; charset="utf-8"',
+    "application/ld+json",
+    'application/json; note="a;charset=iso-8859-1"; charset=utf-8',
+  ];
+  for (const type of accepted) {
+    const res = new Response(JSON.stringify(hostedDoc()), { headers: { "content-type": type } });
+    const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: res }) });
+    const client = await oauth.resolveMetadataClient(HOSTED_ID);
+    assert.equal(client.clientId, HOSTED_ID, type);
+  }
+});
+
+test("a metadata body that is not valid UTF-8 is refused", async () => {
+  // The body is decoded as UTF-8 whatever its label claims, but a
+  // non-fatal TextDecoder silently rewrites invalid bytes to U+FFFD, so
+  // a document whose bytes are not UTF-8 at all resolved as a mutated
+  // client instead of being refused — every other external JSON reader
+  // in the tree (commissioning raw-json, Circle, Bull, publisher)
+  // decodes with fatal: true. Corrupt one byte inside a string value,
+  // where the replacement character keeps the JSON parseable.
+  const good = new TextEncoder().encode(JSON.stringify(hostedDoc()));
+  const at = JSON.stringify(hostedDoc()).indexOf("Claude");
+  for (const byte of [0xff, 0xc0, 0x80]) {
+    const bad = Uint8Array.from(good);
+    bad[at + 2] = byte;
+    const res = new Response(bad, {
+      headers: { "content-type": "application/json; charset=utf-8" },
+    });
+    const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: res }) });
+    await rejects(oauth.resolveMetadataClient(HOSTED_ID), "invalid_client");
+  }
+  // The uncorrupted document still resolves.
+  const oauth = createClaudeOAuth({
+    fetch: fakeFetch({
+      [HOSTED_ID]: new Response(good, { headers: { "content-type": "application/json" } }),
+    }),
+  });
+  assert.equal((await oauth.resolveMetadataClient(HOSTED_ID)).clientId, HOSTED_ID);
+});
+
+test("a metadata body of unbounded empty chunks is refused as too large", async () => {
+  const stream = new ReadableStream({
+    start(controller) {
+      for (let i = 0; i < 6000; i++) controller.enqueue(new Uint8Array());
+      controller.close();
+    },
+  });
+  const res = new Response(stream, { headers: { "content-type": "application/json" } });
+  const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: res }) });
+  await rejects(oauth.resolveMetadataClient(HOSTED_ID), "invalid_client");
+});
+
+test("empty chunks beside a document within the byte bound still resolve", async () => {
+  const body = new TextEncoder().encode(JSON.stringify(hostedDoc()));
+  const stream = new ReadableStream({
+    start(controller) {
+      for (let i = 0; i < 5000; i++) controller.enqueue(new Uint8Array());
+      for (const byte of body) controller.enqueue(new Uint8Array([byte]));
+      controller.enqueue(new Uint8Array());
+      controller.close();
+    },
+  });
+  const res = new Response(stream, { headers: { "content-type": "application/json" } });
+  const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: res }) });
+  const client = await oauth.resolveMetadataClient(HOSTED_ID);
+  assert.equal(client.clientId, HOSTED_ID);
+});
+
 test("the cache honours max-age within bounds and no-store", async () => {
   let clock = 0;
   const calls = [];
@@ -341,6 +569,136 @@ test("the cache honours max-age within bounds and no-store", async () => {
   await oauth.resolveMetadataClient(HOSTED_ID);
   await oauth.resolveMetadataClient(HOSTED_ID);
   assert.equal(calls.length, 3);
+});
+
+test("a no-cache metadata document is refetched instead of reused", async () => {
+  // RFC 9111 §5.2.2.4: no-cache forbids satisfying a later request from the
+  // stored response without successful validation, and this cache has no
+  // validator to revalidate with — so even alongside max-age it must refetch,
+  // or a rotated redirect_uris list stays trusted until the TTL runs out.
+  for (const cacheControl of ["no-cache", "no-cache, max-age=600"]) {
+    const calls = [];
+    const fetch = async (url) => {
+      calls.push(url);
+      return new Response(JSON.stringify(hostedDoc()), {
+        headers: { "content-type": "application/json", "cache-control": cacheControl },
+      });
+    };
+    const oauth = createClaudeOAuth({ fetch, now: () => 0 });
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    assert.equal(calls.length, 2, cacheControl);
+  }
+});
+
+test("the cache ignores s-maxage and honours the max-age directive", async () => {
+  const doc = hostedDoc();
+  for (const [cacheControl, refetchAt] of [
+    ["s-maxage=86400, max-age=120", 121_000],
+    // No max-age at all: the one-hour default applies, not the s-maxage day.
+    ["s-maxage=86400", 3_601_000],
+  ]) {
+    let clock = 0;
+    const calls = [];
+    const fetch = async (url) => {
+      calls.push(url);
+      return new Response(JSON.stringify(doc), {
+        headers: { "content-type": "application/json", "cache-control": cacheControl },
+      });
+    };
+    const oauth = createClaudeOAuth({ fetch, now: () => clock });
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    clock = refetchAt;
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    assert.equal(calls.length, 2, cacheControl);
+  }
+});
+
+test("the cache never outlives the shortest or a malformed max-age", async () => {
+  // max-age is delta-seconds: bare digits (RFC 9111 §5.2.2.1). A regex
+  // that reads the digit prefix of "86400junk", keeps the first of two
+  // conflicting directives, or finds a directive inside another
+  // directive's quoted-string caches the metadata — redirect_uris
+  // included — for up to a day the origin never granted.
+  const doc = hostedDoc();
+  const resolveTwice = async (cacheControl, secondAt) => {
+    let clock = 0;
+    const calls = [];
+    const fetch = async (url) => {
+      calls.push(url);
+      return new Response(JSON.stringify(doc), {
+        headers: { "content-type": "application/json", "cache-control": cacheControl },
+      });
+    };
+    const oauth = createClaudeOAuth({ fetch, now: () => clock });
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    clock = secondAt;
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    return calls.length;
+  };
+  // Conflicting duplicates: the shortest stated lifetime wins, so a
+  // later max-age=0 is not overridden by an earlier day.
+  assert.equal(await resolveTwice("max-age=86400, max-age=0", 0), 2);
+  // Identical duplicates (combined Cache-Control fields) still cache.
+  assert.equal(await resolveTwice("max-age=600, max-age=600", 0), 1);
+  assert.equal(await resolveTwice("max-age=600, max-age=600", 601_000), 2);
+  // A malformed delta-seconds is not a lifetime at all: refetch rather
+  // than trust the digit prefix or fall back to the one-hour default.
+  for (const cacheControl of ["max-age=86400junk", "max-age=86400.5", "max-age=", "max-age", 'max-age="86400"']) {
+    assert.equal(await resolveTwice(cacheControl, 0), 2, cacheControl);
+  }
+  // Directives inside a quoted-string are that directive's value, not
+  // cache directives: no max-age here, so the one-hour default applies,
+  // and a quoted no-store does not force a refetch.
+  assert.equal(await resolveTwice('private="Set-Cookie, max-age=86400"', 0), 1);
+  assert.equal(await resolveTwice('private="Set-Cookie, max-age=86400"', 3_601_000), 2);
+  assert.equal(await resolveTwice('x-note="no-store", max-age=120', 0), 1);
+  assert.equal(await resolveTwice('x-note="no-store", max-age=120', 121_000), 2);
+  // An unterminated quoted-string makes the directive list ambiguous.
+  assert.equal(await resolveTwice('private="Set-Cookie, max-age=86400', 0), 2);
+});
+
+test("concurrent resolutions share one in-flight metadata fetch", async () => {
+  // The authorize and token endpoints are reachable without a session, and
+  // resolving a CIMD client_id fetches claude.ai. Without single-flight, a
+  // burst arriving while the cache is cold (or the document is no-store)
+  // turns into one outbound fetch per request, each held for the fetch
+  // timeout, instead of one fetch the burst shares.
+  for (const outcome of ["ok", "http-error"]) {
+    const calls = [];
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    const fetch = async (url) => {
+      calls.push(url);
+      await gate;
+      if (outcome === "http-error") return new Response("nope", { status: 503 });
+      return new Response(JSON.stringify(hostedDoc()), {
+        headers: { "content-type": "application/json", "cache-control": "no-store" },
+      });
+    };
+    const oauth = createClaudeOAuth({ fetch, now: () => 0 });
+    const pending = [
+      oauth.resolveMetadataClient(HOSTED_ID),
+      oauth.resolveMetadataClient(HOSTED_ID),
+      oauth.resolveMetadataClient(HOSTED_ID),
+    ];
+    // Let every resolution reach the fetch before releasing it.
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(calls.length, 1, outcome);
+    release();
+    if (outcome === "ok") {
+      const clients = await Promise.all(pending);
+      assert.ok(clients.every((client) => client === clients[0]));
+    } else {
+      for (const promise of pending) await rejects(promise, "invalid_client");
+    }
+    // The shared fetch is not a negative cache and no-store still refetches:
+    // the next resolution after the burst fetches again.
+    if (outcome === "ok") {
+      await oauth.resolveMetadataClient(HOSTED_ID);
+      assert.equal(calls.length, 2, outcome);
+    }
+  }
 });
 
 test("Claude Code loopback callbacks match on any port", async () => {
@@ -377,7 +735,7 @@ test("redirectUriMatches only relaxes the port for loopback hosts", () => {
 
 test("token endpoint: CIMD clients are public, need a verifier and a matching resource", async () => {
   const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: hostedDoc() }) });
-  const base = { client_id: HOSTED_ID, grant_type: "authorization_code", code: "c", code_verifier: "v", redirect_uri: CLAUDE_HOSTED_CALLBACK };
+  const base = { client_id: HOSTED_ID, grant_type: "authorization_code", code: "c", code_verifier: "a".repeat(43), redirect_uri: CLAUDE_HOSTED_CALLBACK };
   assert.equal((await oauth.validateTokenClient(base)).clientId, HOSTED_ID);
   assert.equal(
     (await oauth.validateTokenClient({ client_id: HOSTED_ID, grant_type: "refresh_token", refresh_token: "r" })).clientId,
@@ -386,6 +744,17 @@ test("token endpoint: CIMD clients are public, need a verifier and a matching re
   await rejects(oauth.validateTokenClient({ ...base, client_secret: "s" }), "invalid_client");
   await rejects(oauth.validateTokenClient(base, new Headers({ authorization: "Basic eDp5" })), "invalid_client");
   await rejects(oauth.validateTokenClient({ ...base, code_verifier: "" }), "invalid_grant");
+  // RFC 7636 section 4.1: a verifier is 43-128 unreserved characters. A
+  // shorter one can still hash to the canonical S256 challenge the
+  // authorize step accepted, so presence alone would let a guessable
+  // verifier redeem the code; an overlong or non-unreserved one can never
+  // be the verifier a conforming client generated.
+  for (const verifier of ["v", "a".repeat(42), "a".repeat(129), `${"a".repeat(42)}+`, `${"a".repeat(42)}/`, `${"a".repeat(42)}=`]) {
+    await rejects(oauth.validateTokenClient({ ...base, code_verifier: verifier }), "invalid_grant");
+  }
+  for (const verifier of ["a".repeat(43), "A0-._~".repeat(21) + "ab", "a".repeat(128)]) {
+    assert.equal((await oauth.validateTokenClient({ ...base, code_verifier: verifier })).clientId, HOSTED_ID);
+  }
   await rejects(oauth.validateTokenClient({ ...base, grant_type: "client_credentials" }), "unauthorized_client");
   await rejects(oauth.validateTokenClient({ ...base, resource: "https://elsewhere.example" }), "invalid_target");
 });
@@ -409,4 +778,72 @@ test("published Claude metadata allows PKCE and refresh without enabling JWT bea
   assert.deepEqual(client.redirectUris, [CLAUDE_HOSTED_CALLBACK]);
   assert.deepEqual(client.grantTypes, ["authorization_code", "refresh_token"]);
   await rejects(oauth.validateTokenClient({ client_id: HOSTED_ID, grant_type: jwtBearer }), "unauthorized_client");
+});
+
+test("authorize: duplicated parameters are rejected in either order (RFC 6749 §3.1)", async () => {
+  const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: hostedDoc() }) });
+
+  // A second redirect_uri must not ride along behind the registered one
+  // (params.get is first-wins here; a last-wins host would redirect to it),
+  // and a registered one must not rescue a request that leads with another.
+  const goodFirst = authorizeParams();
+  goodFirst.append("redirect_uri", "https://evil.example/cb");
+  await rejects(oauth.validateAuthorizeRequest(goodFirst), "invalid_request");
+  const evilFirst = authorizeParams({ redirect_uri: "https://evil.example/cb" });
+  evilFirst.append("redirect_uri", CLAUDE_HOSTED_CALLBACK);
+  await rejects(oauth.validateAuthorizeRequest(evilFirst), "invalid_request");
+
+  // Duplicated client_id: neither the CIMD id nor the pre-registered
+  // `claude` id may hide behind the other (the latter would otherwise
+  // return null and hand the request to the host's pre-registered path).
+  const cimdFirst = authorizeParams();
+  cimdFirst.append("client_id", "claude");
+  await rejects(oauth.validateAuthorizeRequest(cimdFirst), "invalid_request");
+  const preregisteredFirst = authorizeParams({ client_id: "claude" });
+  preregisteredFirst.append("client_id", HOSTED_ID);
+  await assert.rejects(
+    oauth.validateAuthorizeRequest(preregisteredFirst),
+    (err) =>
+      err instanceof OAuthError &&
+      err.code === "invalid_request" &&
+      /duplicate parameter: client_id/.test(err.message) &&
+      err.redirectable === false,
+  );
+
+  const dupChallenge = authorizeParams();
+  dupChallenge.append("code_challenge", "attacker-controlled-challenge");
+  await rejects(oauth.validateAuthorizeRequest(dupChallenge), "invalid_request");
+});
+
+test("token: duplicated parameters are rejected in either order (RFC 6749 §3.1)", async () => {
+  const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: hostedDoc() }) });
+
+  // grant_type=refresh_token first skips the code_verifier check in
+  // validateTokenClient (which returns only the client), while a host
+  // re-reading grant_type last-wins would redeem an authorization code.
+  const refreshFirst = new URLSearchParams({
+    client_id: HOSTED_ID,
+    grant_type: "refresh_token",
+    refresh_token: "r",
+  });
+  refreshFirst.append("grant_type", "authorization_code");
+  await rejects(oauth.validateTokenClient(refreshFirst), "invalid_request");
+
+  const codeFirst = new URLSearchParams({
+    client_id: HOSTED_ID,
+    grant_type: "authorization_code",
+    code: "c",
+    code_verifier: "v",
+  });
+  codeFirst.append("grant_type", "refresh_token");
+  await rejects(oauth.validateTokenClient(codeFirst), "invalid_request");
+
+  const dupClient = new URLSearchParams({
+    client_id: "claude",
+    grant_type: "authorization_code",
+    code: "c",
+    code_verifier: "v",
+  });
+  dupClient.append("client_id", HOSTED_ID);
+  await rejects(oauth.validateTokenClient(dupClient), "invalid_request");
 });
