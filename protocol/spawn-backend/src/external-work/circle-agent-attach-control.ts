@@ -18,8 +18,17 @@ export type AttachChallenge = { nonce: string; expires: number };
 export function attachMessage(row: WalletEnrollment, challenge: AttachChallenge) {
   check(
     typeof challenge?.nonce === "string" &&
-      challenge.nonce.length > 0 &&
-      !/[\x00-\x1f\x7f\u0085\u2028\u2029]/.test(challenge.nonce) &&
+      !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(challenge.nonce) &&
+      // The nonce is rendered in the message a wallet signs, so it must
+      // contain visible text and carry no character that can make the
+      // displayed challenge differ from the signed bytes: controls and
+      // line/paragraph separators (line injection), format characters
+      // (bidi embeddings/overrides/isolates and marks, zero-width and
+      // annotation/Egyptian format controls) and other default-ignorable
+      // or blank-filler characters. A nonce is an identifier, not prose,
+      // so none of these has a legitimate use in it.
+      /[^\p{White_Space}\u2800\u115f\u3164\uffa0]/u.test(challenge.nonce) &&
+      !/[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0\u2028\u2029]/u.test(challenge.nonce) &&
       Number.isSafeInteger(challenge.expires) &&
       challenge.expires > 0 &&
       challenge.expires <= 8.64e15,
