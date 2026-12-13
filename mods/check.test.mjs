@@ -357,7 +357,7 @@ test("CLI refuses duplicated, misplaced or truncated PNG colour chunks", () => {
     const chrm = chunk("cHRM", chrmData);
     const srgb = (intent) => chunk("sRGB", Buffer.from([intent]));
     const plte = chunk("PLTE", Buffer.from([0, 0, 0]));
-    const head = validPng.subarray(0, 33);
+    const head = Buffer.from(validPng.subarray(0, 33)); head[25] = 2; // truecolor, so PLTE is a legal suggested palette
     const rest = validPng.subarray(33);
     const idat = rest.subarray(0, rest.length - 12);
     const iend = rest.subarray(rest.length - 12);
@@ -378,7 +378,7 @@ test("CLI refuses duplicated, misplaced or truncated PNG colour chunks", () => {
       ["truncated cHRM", beforeIdat(chunk("cHRM", Buffer.alloc(31)))],
       ["truncated sRGB", beforeIdat(chunk("sRGB", Buffer.alloc(0)))],
       ["sRGB intent 4", beforeIdat(srgb(4))],
-      ["sRGB intent 255", beforeIdat(srgb(255))],
+      ["sRGB intent 255", beforeIdat(srgb(255))], ["over-long gAMA after IDAT", Buffer.concat([head, gama, idat, Buffer.from([0, 0, 0, 100]), Buffer.from("gAMA", "ascii"), Buffer.alloc(4), iend])], ["duplicate gAMA after an early IEND", Buffer.concat([head, gama, idat, iend, gama, iend])],
     ];
     const accepted = [
       [
