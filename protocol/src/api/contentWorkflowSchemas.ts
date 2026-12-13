@@ -463,5 +463,36 @@ export const contentWorkflowCatalog = z
         path: ["modules"],
         message: "Duplicate module id",
       });
+    // A provider's source labels are the link text a reader picks by:
+    // source URLs are already unique per provider, but two sources
+    // whose labels render as one (a compatibility spelling, a
+    // whitespace run, an embedded invisible format character) would
+    // list the same link twice pointing at different destinations.
+    // The same label under different providers stays allowed, since
+    // each provider's list is read on its own.
+    const sourceLabelKey = (value: string): string =>
+      value
+        .normalize("NFKC")
+        .replace(/[\t\n\v\f\r\u0085]/gu, " ")
+        .replace(
+          /[\p{Default_Ignorable_Code_Point}\u2800\u0000-\u001f\u007f-\u009f\uFFF9-\uFFFB\u{13430}-\u{1343F}\u20E3]/gu,
+          "",
+        )
+        .replace(/\s+/gu, " ")
+        .trim()
+        .normalize("NFKC")
+        .replaceAll("\u2044", "/");
+    for (let i = 0; i < catalog.providers.length; i++) {
+      const sources = catalog.providers[i]!.sources;
+      if (
+        new Set(sources.map((source) => sourceLabelKey(source.label))).size !==
+        sources.length
+      )
+        issue.addIssue({
+          code: "custom",
+          path: ["providers", i, "sources"],
+          message: "Duplicate source label in provider sources",
+        });
+    }
   });
 export type ContentWorkflowCatalog = z.infer<typeof contentWorkflowCatalog>;
