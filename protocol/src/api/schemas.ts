@@ -313,12 +313,24 @@ export const event = z
     kind: v.type,
     message: typeof v.data.message === "string" ? v.data.message : v.type,
   }));
+// A memory whose scope or text renders as nothing (empty, whitespace,
+// zero-width, braille blank, control-only, interlinear annotation or
+// Egyptian format controls) names no scope and remembers nothing, even
+// though its provenance identifiers must already carry visible text.
+const BLANK_RENDERING_MEMORY_TEXT =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const visibleMemoryText = (field: string) =>
+  str.refine(
+    (value) =>
+      value.replace(BLANK_RENDERING_MEMORY_TEXT, "").trim().length > 0,
+    { message: `memory.${field} must contain visible text` },
+  );
 export const memory = z.object({
   memory_id: id,
   agent_id: id,
-  scope: str,
+  scope: visibleMemoryText("scope"),
   visibility,
-  text: str,
+  text: visibleMemoryText("text"),
   trust: z.enum([
     "user_asserted",
     "tool_observed",
