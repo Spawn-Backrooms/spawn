@@ -237,7 +237,19 @@ export type RunDiagnostics = z.infer<typeof runDiagnostics>;
 export const message = z.object({
   message_id: id,
   role: z.enum(["user", "assistant"]),
-  text: str,
+  // A message whose text renders as nothing (empty, whitespace, zero-width,
+  // braille blank, control-only) says nothing: like the identifiers around
+  // it, the text itself must carry visible characters.
+  text: str.refine(
+    (value) =>
+      value
+        .replace(
+          /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+          "",
+        )
+        .trim().length > 0,
+    { message: "message.text must contain visible text" },
+  ),
   created_at: str.optional(),
   run_id: str.nullable().optional(),
   agent_version: nonneg.optional(),
