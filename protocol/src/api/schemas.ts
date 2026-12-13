@@ -338,13 +338,28 @@ export const memory = z.object({
 export const publicTask = z.object({
   task_id: id,
   title: str,
-  output: str,
+  // A published output/backstory that renders as nothing
+  // (empty, whitespace, zero-width, braille blank, control-only)
+  // publishes no result or agent story.
+  output: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "publicTask.output must contain visible text" },
+  ),
   agent_id: id,
 });
 export const publicAgent = z.object({
   agent_id: id,
   name: str,
-  backstory: str,
+  backstory: str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    { message: "publicAgent.backstory must contain visible text" },
+  ),
   version: nonneg.optional(),
   verified_mint_address: str.nullable().optional(),
   published_at: str.optional(),
