@@ -53,6 +53,7 @@ describe("PNG singleton ancillary chunks", () => {
       png(3, 8, [gama(), palette(2), chunk("bKGD", [1]), chunk("hIST", [0, 1, 0, 2])]),
       png(2, 8, [palette(1), chunk("bKGD", [0, 1, 0, 2, 0, 3])]),
       png(0, 8, [chunk("bKGD", [0, 7]), chunk("tIME", [0x07, 0xe8, 12, 12, 12, 0, 0])]),
+      png(0, 8, [chunk("tIME", [0x07, 0xe8, 2, 29, 0, 0, 0])]),
       png(6, 8, [chunk("iCCP", [0x69, 0x63, 0x63, 0, 0, 0x78, 0x9c])]),
     ])
       expect(inspectGeneratedMediaBytes(bytes)).toMatchObject({
@@ -90,6 +91,11 @@ describe("PNG singleton ancillary chunks", () => {
       // tIME fields are a real calendar time (second 60 is a leap second).
       png(0, 8, [chunk("tIME", [0x07, 0xe8, 13, 1, 0, 0, 0])]),
       png(0, 8, [chunk("tIME", [0x07, 0xe8, 1, 1, 24, 0, 0])]),
+      // The day must exist in that month of that year: February 31,
+      // February 29 in a non-leap year and April 31 are not dates.
+      png(0, 8, [chunk("tIME", [0x07, 0xe9, 2, 31, 0, 0, 0])]),
+      png(0, 8, [chunk("tIME", [0x07, 0xe9, 2, 29, 0, 0, 0])]),
+      png(0, 8, [chunk("tIME", [0x07, 0xe9, 4, 31, 0, 0, 0])]),
       // bKGD length follows the colour type; a palette index must exist.
       png(3, 8, [palette(2), chunk("bKGD", [2])]),
       png(2, 8, [chunk("bKGD", [0, 1])]),
