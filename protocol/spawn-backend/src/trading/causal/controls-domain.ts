@@ -19,6 +19,12 @@ import {
   type Record,
 } from "./domain";
 export const CONTROLS_VERSION = "causal-controls.v2";
+// Same visible-text rule as the causal domain(domain.ts): a value of only
+// blank rendering names nothing, and trim() alone lets it through.
+const BLANK_RENDERING =
+    /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const hasVisibleText = (value: string) =>
+    value.replace(BLANK_RENDERING, "").trim().length > 0;
 export const controlsRegistrationSchema = registrationSchema
   .omit({ implementation_version: true, arms: true, fitting: true })
   .extend({
@@ -78,7 +84,13 @@ export function a5Registration(r: ControlsRegistration): Registration {
 }
 export function validateControls(d: Dataset, r: ControlsRegistration) {
   validate(d, a5Registration(r));
-  if (!d.permissions.trim()) fail("DECLARED_PERMISSION_REQUIRED");
+  // A declared permission is the human-readable attestation that this
+  // dataset may be used for these controls: one made only of
+  // blank-rendering characters (zero-width, Braille blank, NEL, control
+  // or format controls) passes trim() while declaring nothing, and it is
+  // then carried verbatim into the training-fit input. Same visible-text
+  // rule the causal domain applies to identifiers and evidence text.
+  if (!hasVisibleText(d.permissions)) fail("DECLARED_PERMISSION_REQUIRED");
   if (
     d.records.some(
       (v) =>
