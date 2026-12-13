@@ -3,7 +3,26 @@ import bs58 from "bs58";
 import { z } from "zod";
 
 const id = z.string().regex(/^[A-Za-z0-9_.:-]{1,160}$/);
-const reference = z.string().min(1).max(256);
+// Display names, symbols and evidence references must contain visible
+// text: a value of only whitespace, blank-rendering format/filler
+// characters (U+2800, Hangul fillers, joiners), control characters or
+// lone surrogates passes min(1) yet names nothing a reviewer can read,
+// and distinct blank values render as the same empty label. The check
+// runs on a validation copy only, so visible script shaping inside a
+// real name is retained verbatim. U+11FF is not stripped: it is a real
+// trailing consonant that renders visibly in isolation.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\u1160\u3164\uFFA0\p{White_Space}\u0000-\u001F\u007F-\u009F\uD800-\uDFFF]/gu;
+const visibleText = (max: number) =>
+  z
+    .string()
+    .min(1)
+    .max(max)
+    .refine(
+      (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+      "Must contain visible text",
+    );
+const reference = visibleText(256);
 const timestamp = z.number().int().nonnegative().max(8_640_000_000_000_000);
 const slot = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const canonicalKeyPattern = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -204,8 +223,8 @@ const chainObservation = {
 export const stockCandidateSchema = z
   .object({
     identity: stockInstrumentIdentitySchema,
-    symbol: z.string().min(1).max(16),
-    name: z.string().min(1).max(128),
+    symbol: visibleText(16),
+    name: visibleText(128),
     admission: z.literal("disabled"),
     reason: z.literal("CURRENT_EVIDENCE_REQUIRED"),
   })
@@ -337,8 +356,8 @@ const verifiedIdentityFields = {
   schema_version: z.literal(1),
   registry_version: id,
   identity: stockInstrumentIdentitySchema,
-  symbol: z.string().min(1).max(16),
-  name: z.string().min(1).max(128),
+  symbol: visibleText(16),
+  name: visibleText(128),
   token_program: stockPublicKeySchema,
   decimals: stockDecimalsSchema,
   control_profile: stockMintControlProfileSchema,
