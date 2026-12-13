@@ -58,7 +58,7 @@ function boundedText(value: unknown,max: number,allowEmpty: boolean): value is s
 }
 export function readPortableAgentDefinition(value: unknown): PortableAgentDefinition {
   requireImport(fields(value,['schemaVersion','name','systemInstructions','backstory']) && value.schemaVersion === AGENT_DEFINITION_VERSION);
-  requireImport(boundedText(value.name,400,false) && value.name === value.name.trim() && Array.from(value.name).length <= 100 && boundedText(value.systemInstructions,8192,false) && boundedText(value.backstory,8192,true));
+  requireImport(boundedText(value.name,400,false) && value.name === value.name.trim() && Array.from(value.name).length <= 100 && boundedText(value.systemInstructions,8192,false) && boundedText(value.backstory,8192,true) && hasVisibleText(value.name) && hasVisibleText(value.systemInstructions));
   return { schemaVersion: AGENT_DEFINITION_VERSION,name:value.name,systemInstructions:value.systemInstructions,backstory:value.backstory };
 }
 function cleanText(value: unknown, check: (text:string)=>boolean): boolean {
@@ -66,6 +66,16 @@ function cleanText(value: unknown, check: (text:string)=>boolean): boolean {
   if (Array.isArray(value)) return value.every(v=>cleanText(v,check));
   if (value && typeof value === 'object') return Object.entries(value).every(([k,v])=>check(k) && cleanText(v,check));
   return true;
+}
+// Mn/Me combining marks with no base character render as nothing of
+// their own, are not Default_Ignorable and survive trim(), so a name or
+// systemInstructions made only of lone marks passed the required-text
+// check while naming nothing and instructing nothing. Strip
+// blank-rendering characters and lone marks from the validation copy --
+// the same lone-mark rule sibling visible-text checks apply. Marks on a
+// visible base still parse, and the stored value is unchanged.
+function hasVisibleText(text: string): boolean {
+  return text.replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{Mn}\p{Me}\p{White_Space}\p{Cc}\p{Cf}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, '').length > 0;
 }
 function checkWorkflow(definition: TransferableCreator): void {
   // Same restricted Creator subset as native import: never rewrite donor refs.
