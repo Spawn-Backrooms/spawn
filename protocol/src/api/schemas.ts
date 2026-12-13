@@ -403,13 +403,27 @@ export const publicRoom = z
       }
     }
   });
+// Launch parameters that render as nothing (empty, whitespace, zero-width,
+// braille blank, control-only) name no token: name/symbol/description/
+// metadata_uri must carry visible text, and mint_public_key must too when
+// present.
+const visibleLaunchParameter = (field: string, whenPresent = false) =>
+  str.refine(
+    (value) =>
+      value
+        .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+        .trim().length > 0,
+    {
+      message: `launch.parameters.${field} must contain visible text${whenPresent ? " when present" : ""}`,
+    },
+  );
 export const launchParameters = z.object({
-  name: str,
-  symbol: str,
-  description: str,
-  metadata_uri: str,
+  name: visibleLaunchParameter("name"),
+  symbol: visibleLaunchParameter("symbol"),
+  description: visibleLaunchParameter("description"),
+  metadata_uri: visibleLaunchParameter("metadata_uri"),
   mode: z.literal("creation_only"),
-  mint_public_key: str.optional(),
+  mint_public_key: visibleLaunchParameter("mint_public_key", true).optional(),
 });
 export const launch = z.object({
   // A malformed quote-aware response must never fall back to the legacy DTO.
