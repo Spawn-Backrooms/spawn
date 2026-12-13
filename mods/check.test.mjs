@@ -1269,6 +1269,13 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
       ["two tIME chunks", pngWithChunks(timeChunk(), timeChunk())],
       ["two late tIME chunks", pngWithLateChunks(timeChunk(), timeChunk())],
       ["6-byte tIME", pngWithChunks(pngChunk("tIME", [0x07, 0xe9, 12, 14, 0, 44]))],
+      // A real calendar date: February 31, February 29 in a non-leap
+      // year (2025, and 1900 as a non-leap century) and April 31 do
+      // not exist, however in-range each field is on its own.
+      ["tIME February 31", pngWithChunks(timeChunk([0x07, 0xe9, 2, 31, 0, 0, 0]))],
+      ["tIME February 29 in a non-leap year", pngWithChunks(timeChunk([0x07, 0xe9, 2, 29, 0, 0, 0]))],
+      ["tIME February 29 in 1900", pngWithChunks(timeChunk([0x07, 0x6c, 2, 29, 0, 0, 0]))],
+      ["tIME April 31", pngWithChunks(timeChunk([0x07, 0xe9, 4, 31, 0, 0, 0]))],
       ...[[2, 0], [2, 13], [3, 0], [3, 32], [4, 24], [5, 60], [6, 61]].map(
         ([index, value]) => {
           const fields = [0x07, 0xe9, 12, 14, 0, 44, 37];
@@ -1290,6 +1297,9 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
       ["tIME before IDAT", pngWithChunks(timeChunk())],
       ["tIME after IDAT", pngWithLateChunks(timeChunk())],
       ["tIME leap second", pngWithChunks(timeChunk([0x07, 0xe9, 12, 31, 23, 59, 60]))],
+      ["tIME February 29 in a leap year", pngWithChunks(timeChunk([0x07, 0xe8, 2, 29, 0, 0, 0]))],
+      ["tIME February 29 in 2000", pngWithChunks(timeChunk([0x07, 0xd0, 2, 29, 0, 0, 0]))],
+      ["tIME April 30", pngWithChunks(timeChunk([0x07, 0xe9, 4, 30, 0, 0, 0]))],
       ["pHYs and tIME together", pngWithChunks(physChunk(), timeChunk())],
     ]) {
       writeFileSync(join(modDir, "preview.png"), png);
