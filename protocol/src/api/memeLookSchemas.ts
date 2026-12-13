@@ -28,7 +28,18 @@ const visibleText = (max: number) =>
     .min(1)
     .max(max)
     .refine(
-      (v) => v.replace(BLANK_RENDERING, "").trim().length > 0,
+      // Nonspacing/enclosing combining marks (Mn/Me) with no base
+      // character render as nothing of their own, are not
+      // Default_Ignorable, and survive trim(), so a name, prompt or alt
+      // of only lone marks (e.g. U+0301, U+20D0) passed the
+      // blank-rendering guard alone. Strip them from the validation copy
+      // only: marks on a visible base (cafe\u0301) still parse and are
+      // stored unchanged, and spacing marks (Mc) are not stripped.
+      (v) =>
+        v
+          .replace(BLANK_RENDERING, "")
+          .replace(/[\p{Mn}\p{Me}]/gu, "")
+          .trim().length > 0,
       "Must contain visible text",
     );
 
@@ -94,7 +105,10 @@ const LEGACY_BLANK_LABEL = "Untitled look";
 
 const rendersBlank = (value: unknown): boolean =>
   typeof value === "string" &&
-  value.replace(BLANK_RENDERING, "").trim().length === 0;
+  value
+    .replace(BLANK_RENDERING, "")
+    .replace(/[\p{Mn}\p{Me}]/gu, "")
+    .trim().length === 0;
 
 // A room saved before the visible-text guard (#1154) could carry a look
 // whose name or sample alt renders as nothing: the base schema only
