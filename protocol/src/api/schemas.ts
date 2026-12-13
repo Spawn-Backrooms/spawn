@@ -238,7 +238,17 @@ export const message = z.object({
   message_id: id,
   role: z.enum(["user", "assistant"]),
   text: str,
-  created_at: str.optional(),
+  // A present timestamp that renders as nothing (empty, whitespace,
+  // zero-width, braille blank, control-only) timestamps nothing.
+  created_at: str
+    .refine(
+      (value) =>
+        value
+          .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+          .trim().length > 0,
+      { message: "message.created_at must contain visible text when present" },
+    )
+    .optional(),
   run_id: str.nullable().optional(),
   agent_version: nonneg.optional(),
 });
@@ -249,7 +259,15 @@ export const chat = z
     messages: z.array(message),
     active_run: run.nullable().optional(),
     active_run_id: str.nullable().optional(),
-    created_at: str.optional(),
+    created_at: str
+      .refine(
+        (value) =>
+          value
+            .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+            .trim().length > 0,
+        { message: "chat.created_at must contain visible text when present" },
+      )
+      .optional(),
   })
   .refine(
     (value) =>
@@ -304,7 +322,15 @@ export const event = z
     type: str,
     actor_agent_id: str.nullable().optional(),
     data: z.record(str, z.unknown()),
-    created_at: str.optional(),
+    created_at: str
+      .refine(
+        (value) =>
+          value
+            .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+            .trim().length > 0,
+        { message: "event.created_at must contain visible text when present" },
+      )
+      .optional(),
     run_id: str.optional(),
     attempt_id: str.optional(),
   })
