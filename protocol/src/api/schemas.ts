@@ -467,10 +467,63 @@ export const launch = z.object({
   verified_receipt: z
     .object({
       slot: nonneg,
-      network: str,
-      creator_public_key: str,
-      mint_address: str,
-      wallet_public_key: str,
+      // A finalized receipt naming a network, creator, mint or wallet
+      // that renders as nothing verifies nothing: the equality checks
+      // below only compare against sibling fields (and skip a null
+      // verified_mint_address / omitted mint_public_key), so a blank
+      // mint_address otherwise parses.
+      network: str.refine(
+        (value) =>
+          value
+            .replace(
+              /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+              "",
+            )
+            .trim().length > 0,
+        {
+          message:
+            "launch.verified_receipt.network must contain visible text",
+        },
+      ),
+      creator_public_key: str.refine(
+        (value) =>
+          value
+            .replace(
+              /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+              "",
+            )
+            .trim().length > 0,
+        {
+          message:
+            "launch.verified_receipt.creator_public_key must contain visible text",
+        },
+      ),
+      mint_address: str.refine(
+        (value) =>
+          value
+            .replace(
+              /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+              "",
+            )
+            .trim().length > 0,
+        {
+          message:
+            "launch.verified_receipt.mint_address must contain visible text",
+        },
+      ),
+      wallet_public_key: str.refine(
+        (value) =>
+          value
+            .replace(
+              /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+              "",
+            )
+            .trim().length > 0,
+        {
+          message:
+            "launch.verified_receipt.wallet_public_key must contain visible text",
+        },
+      ),
       status: z.literal("finalized"),
     })
     .nullable()
