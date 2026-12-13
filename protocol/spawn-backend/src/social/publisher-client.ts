@@ -284,13 +284,17 @@ export class PublisherClient {
     }
     if (target.pathname !== path.split("?", 1)[0])
       throw new PublisherFailure("SOCIAL_ROUTE_INVALID", 400);
+    // Run the guard before minting the token: the guard rechecks authority
+    // before dispatch and is not time-bounded here, while the token lives
+    // only 120 seconds, so a slow guard would otherwise dispatch an
+    // already-expired token.
+    if (input.guard) await input.guard();
     const headers = new Headers({
       Authorization: "Bearer " + (await this.token(scope)),
     });
     if (input.body !== undefined)
       headers.set("Content-Type", "application/json");
     if (input.key) headers.set("Idempotency-Key", input.key);
-    if (input.guard) await input.guard();
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const deadline = new Promise<never>((_, reject) => {
