@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  stockCandidateSchema,
   stockPumpEvidenceSchema,
+  stockRegistryEntrySchema,
   stockUnderlyingReferencePriceSchema,
 } from "../src/stock-assets/contracts";
 
@@ -108,5 +110,56 @@ describe("stock underlying reference price contract", () => {
       stockUnderlyingReferencePriceSchema.safeParse(referencePrice("1"))
         .success,
     ).toBe(true);
+  });
+});
+
+describe("stock display and evidence text must contain visible text", () => {
+  const candidate = (overrides: Record<string, unknown> = {}) => ({
+    identity: {
+      chain: "solana:mainnet-beta",
+      mint: KEY,
+      issuer_id: "issuer-1",
+      instrument_id: "instrument-1",
+    },
+    symbol: "ACME",
+    name: "Acme Corp",
+    admission: "disabled",
+    reason: "CURRENT_EVIDENCE_REQUIRED",
+    ...overrides,
+  });
+
+  it("rejects blank-rendering-only symbol and name, keeps visible text", () => {
+    // Whitespace, Braille blank, Hangul fillers, joiners, a control
+    // character and a lone surrogate all render as nothing (or as a
+    // replacement) in a listing, yet each passed min(1) before.
+    for (const blank of ["   ", "\u2800", "\u115F", "\u3164", "\u200C\u200D", "\u0007", "\uD800"]) {
+      expect(stockCandidateSchema.safeParse(candidate({ symbol: blank })).success).toBe(false);
+      expect(stockCandidateSchema.safeParse(candidate({ name: blank })).success).toBe(false);
+    }
+    expect(stockCandidateSchema.safeParse(candidate()).success).toBe(true);
+    // ZWNJ inside visible Persian text is script shaping, not blankness,
+    // and U+11FF renders visibly in isolation.
+    expect(
+      stockCandidateSchema.safeParse(candidate({ name: "گزارش پژوهش‌گران" })).success,
+    ).toBe(true);
+    expect(
+      stockCandidateSchema.safeParse(candidate({ symbol: "\u11FF" })).success,
+    ).toBe(true);
+  });
+
+  it("rejects blank-rendering-only evidence references and disabled reasons", () => {
+    for (const blank of ["   ", "\u2800", "\u200C\u200D"]) {
+      expect(
+        stockPumpEvidenceSchema.safeParse(pumpEvidence({ evidence_ref: blank })).success,
+      ).toBe(false);
+      expect(
+        stockRegistryEntrySchema.safeParse({
+          status: "disabled",
+          identity: candidate().identity,
+          reason: blank,
+        }).success,
+      ).toBe(false);
+    }
+    expect(stockPumpEvidenceSchema.safeParse(pumpEvidence()).success).toBe(true);
   });
 });
