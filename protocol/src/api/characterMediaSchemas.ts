@@ -567,6 +567,31 @@ export const characterRecipe = z
                 message: "Prompt-only model recipe must not advertise references",
               });
             }
+    // That one Gen-4.5 reference is a first-frame image, so a video
+    // reference mode/type would advertise a motion-video input the
+    // request rejects even when both counts stay within budget.
+    if (
+      value.request.model === "runway/gen-4.5" &&
+      value.reference_mode === "video"
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["reference_mode"],
+        message:
+          "Runway Gen-4.5 recipe must not use a video reference mode",
+      });
+    }
+    if (
+      value.request.model === "runway/gen-4.5" &&
+      value.reference_types?.includes("video")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["reference_types"],
+        message:
+          "Runway Gen-4.5 recipe must not advertise video references",
+      });
+    }
             if (
               value.request.model === "runway/gen-4.5" &&
               (value.max_references > 1 || value.max_frame_images > 1)
