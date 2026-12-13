@@ -4,29 +4,39 @@ import type { BullServiceRegistry } from "./bull-services";
 
 const name = z.string().min(1);
 const digest = z.string().regex(/^sha256:[0-9a-f]{64}$/);
+// Mn/Me combining marks with no base character render as nothing of
+// their own, are not Default_Ignorable and survive trim(), so catalogue
+// text made only of lone marks passed as visible. Strip them (and white
+// space) from the validation copy -- the same lone-mark rule sibling
+// visible-text checks apply. Marks on a visible base still parse, and
+// the stored value is unchanged.
+const visibleName = name.refine(
+  (value) => value.replace(/[\p{Mn}\p{Me}\p{White_Space}]/gu, "").length > 0,
+  "Must contain visible text",
+);
 const stage = z
   .object({
-    id: name,
+    id: visibleName,
     contributor: z.enum(["agent", "human"]),
     evidence: z.enum(["text", "record", "image", "video"]),
   })
   .strict();
 const room = z
   .object({
-    id: name,
+    id: visibleName,
     definition_hash: digest,
-    input: name,
-    deliverable: name,
-    acceptance: name,
+    input: visibleName,
+    deliverable: visibleName,
+    acceptance: visibleName,
     stages: z.array(stage).min(1),
-    exchanges: z.array(z.object({ target: name, request: name }).strict()),
+    exchanges: z.array(z.object({ target: visibleName, request: visibleName }).strict()),
   })
   .strict();
 export const bullCoverageCatalogue = z
   .object({
     version: z.literal(1),
     rooms: z.array(room).min(1),
-    native_targets: z.array(z.object({ id: name, room_id: name }).strict()),
+    native_targets: z.array(z.object({ id: visibleName, room_id: visibleName }).strict()),
   })
   .strict()
   .superRefine((value, ctx) => {
@@ -125,7 +135,7 @@ export const bullServiceQualification = z
     schema: z.literal("bull_service_qualification.v1"),
     definition_hash: digest,
     service_card_hash: digest,
-    reviewer_id: name,
+    reviewer_id: visibleName,
     input_hash: digest,
     artifact_hash: digest,
     review_hash: digest,
