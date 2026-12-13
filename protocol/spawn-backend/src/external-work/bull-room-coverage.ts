@@ -51,6 +51,15 @@ export const bullCoverageCatalogue = z
           code: "custom",
           message: "Unknown exchange target in " + item.id,
         });
+      // An exchange direction is a peer direction (the report marks it
+      // requires_peer_receipt): a room naming itself is not a peer, and
+      // counting it inflates the room's peer coverage with a direction
+      // no peer can ever receipt.
+      if (item.exchanges.some((edge) => edge.target === item.id))
+        ctx.addIssue({
+          code: "custom",
+          message: "Exchange target is the room itself in " + item.id,
+        });
     }
   });
 type Room = z.infer<typeof room>;

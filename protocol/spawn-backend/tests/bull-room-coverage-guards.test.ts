@@ -131,3 +131,35 @@ it("rejects a corrupt availability instead of silently skipping the offer", asyn
     ).rejects.toThrow("Invalid Bull discovery response");
   }
 });
+
+it("refuses a catalogue room exchanging with itself instead of a peer", async () => {
+  // Exchange directions are peer directions: the coverage report marks
+  // each one requires_peer_receipt, so a room naming itself inflates its
+  // peer coverage with a direction no peer can ever receipt.
+  const selfExchange = {
+    ...validCatalogue,
+    rooms: [
+      {
+        ...validCatalogue.rooms[0],
+        exchanges: [{ target: "room-alpha", request: "Ask itself" }],
+      },
+    ],
+  };
+  await expect(assessBullRoomCoverage(selfExchange)).rejects.toSatisfy(
+    (err: unknown) =>
+      err instanceof DomainError && err.code === "BULL_COVERAGE_CATALOGUE_INVALID",
+  );
+  const peerExchange = {
+    ...validCatalogue,
+    rooms: [
+      {
+        ...validCatalogue.rooms[0],
+        exchanges: [{ target: "room-beta", request: "Ask a peer" }],
+      },
+      { ...validCatalogue.rooms[0], id: "room-beta" },
+    ],
+  };
+  const report = await assessBullRoomCoverage(peerExchange);
+  expect(report.directions).toHaveLength(1);
+  expect(report.directions[0]).toMatchObject({ from: "room-alpha", to: "room-beta" });
+});
