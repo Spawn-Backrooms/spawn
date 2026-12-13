@@ -19,7 +19,7 @@ import {
   type Record,
 } from "./domain";
 export const CONTROLS_VERSION = "causal-controls.v2";
-// Same visible-text rule as the causal domain(domain.ts): a value of only
+// Same visible-text rule as the causal domain (domain.ts): a value of only
 // blank rendering names nothing, and trim() alone lets it through.
 const BLANK_RENDERING =
     /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
