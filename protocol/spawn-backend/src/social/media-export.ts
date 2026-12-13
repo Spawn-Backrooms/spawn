@@ -655,10 +655,21 @@ function png(bytes: Uint8Array): Measurement {
         requireValue(!singletons.has(type));
         singletons.add(type);
         if (type === "tIME") {
+          // A real calendar date, not just field ranges: the day must
+          // exist in that month of that year, so February 31 and
+          // April 31 are refused and February 29 only passes in a
+          // leap year (the mods preview checker applies the same rule).
+          const year = (bytes[start] << 8) | bytes[start + 1];
+          const leapYear =
+            year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+          const daysInMonth =
+            [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][
+              bytes[start + 2] - 1
+            ] ?? 0;
           requireValue(
             length === 7 &&
               bytes[start + 2] >= 1 && bytes[start + 2] <= 12 &&
-              bytes[start + 3] >= 1 && bytes[start + 3] <= 31 &&
+              bytes[start + 3] >= 1 && bytes[start + 3] <= daysInMonth &&
               bytes[start + 4] <= 23 &&
               bytes[start + 5] <= 59 &&
               bytes[start + 6] <= 60,
