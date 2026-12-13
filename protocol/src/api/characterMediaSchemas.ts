@@ -687,7 +687,7 @@ export const characterJob = z
           message: "failed character jobs must include a visible error_code",
         });
     });
-  export const characterStatus = z
+export const characterStatus = z
   .object({ workflow: characterWorkflow, job: characterJob.nullable() })
   .strict()
   .refine(
