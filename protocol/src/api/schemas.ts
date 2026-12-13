@@ -479,8 +479,39 @@ export const launch = z.object({
     .array(
       z.object({
         state: str,
-        message: str.optional(),
-        created_at: str.optional(),
+        // A present history message or timestamp that renders as
+        // nothing records neither what happened nor when; omission
+        // already spells "none".
+        message: str
+          .refine(
+            (value) =>
+              value
+                .replace(
+                  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+                  "",
+                )
+                .trim().length > 0,
+            {
+              message:
+                "launch.history.message must contain visible text when present",
+            },
+          )
+          .optional(),
+        created_at: str
+          .refine(
+            (value) =>
+              value
+                .replace(
+                  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+                  "",
+                )
+                .trim().length > 0,
+            {
+              message:
+                "launch.history.created_at must contain visible text when present",
+            },
+          )
+          .optional(),
       }),
     )
     .optional(),
