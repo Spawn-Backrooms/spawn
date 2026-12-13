@@ -6,12 +6,47 @@
 //
 // v1 mods are data only. These rules mirror the schemas SPAWN enforces when a
 // room installs a mod, so a mod that passes here can be accepted unchanged.
+import { once } from "node:events";
 import { realpathSync } from "node:fs";
 import { lstat, open, readdir, readFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createInflate } from "node:zlib";
 
 const here = dirname(fileURLToPath(import.meta.url));
+// The raw scanlines a PNG's IDAT must inflate to: one filter byte per row
+// plus the packed pixels, over the single pass of a non-interlaced image or
+// the seven Adam7 passes of an interlaced one. -1 for a color type with no
+// channel count, which the IHDR check below refuses anyway.
+function pngRawDataLength(header) {
+  const channels = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[header[25]];
+  if (!channels) return -1;
+  const bitsPerPixel = channels * header[24];
+  const width = header.readUInt32BE(16);
+  const height = header.readUInt32BE(20);
+  const passes =
+    header[28] === 1
+      ? [
+          [0, 0, 8, 8],
+          [4, 0, 8, 8],
+          [0, 4, 4, 8],
+          [2, 0, 4, 4],
+          [0, 2, 2, 4],
+          [1, 0, 2, 2],
+          [0, 1, 1, 2],
+        ]
+      : [[0, 0, 1, 1]];
+  let total = 0;
+  for (const [xStart, yStart, xStep, yStep] of passes) {
+    const passWidth = Math.max(0, Math.ceil((width - xStart) / xStep));
+    const passHeight = Math.max(0, Math.ceil((height - yStart) / yStep));
+    if (passWidth > 0 && passHeight > 0)
+      total += passHeight * (1 + Math.ceil((passWidth * bitsPerPixel) / 8));
+  }
+  return total;
+}
+
+
 export const KINDS = ["caption-style", "clip-recipe"];
 export const LICENSES = ["Apache-2.0", "MIT", "CC0-1.0", "CC-BY-4.0"];
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -295,6 +330,11 @@ async function main() {
       // header too, and for PNG the closing IEND chunk at the end of file.
       let header = Buffer.alloc(0);
       let hasPngIdat = false;
+      let hasPngBadIdatData = false;
+      let pngExpectedRawLength = -1;
+      let pngIdatRawLength = 0;
+      let pngInflate = null;
+      let pngInflateEnded = false;
   let pngChunkWalkEnd = -1;
       let hasPngPlte = false;
       let pngPlteCount = 0;
@@ -357,6 +397,24 @@ async function main() {
             return windowBytes.subarray(offset - windowStart, offset - windowStart + length);
           };
           header = await readAt(0, 33);
+        if (preview.name === "preview.png" && header.length >= 33) {
+          // The IDAT chunks together are one zlib stream. Inflate it as the
+          // walk below feeds each IDAT slice in, counting the raw scanlines
+          // without retaining them, so a preview whose IDAT is not a zlib
+          // stream at all, or inflates to a size the IHDR does not name, is
+          // refused instead of publishing as a broken catalogue preview.
+          pngExpectedRawLength = pngRawDataLength(header);
+          pngInflate = createInflate();
+          pngInflate.on("data", (inflated) => {
+            pngIdatRawLength += inflated.length;
+            if (pngIdatRawLength > pngExpectedRawLength) {
+              hasPngBadIdatData = true;
+              pngInflate.destroy();
+            }
+          });
+          pngInflate.on("error", () => { hasPngBadIdatData = true; });
+          pngInflate.on("end", () => { pngInflateEnded = true; });
+        }
           if (size >= 12) tail = await readAt(size - 12, 12);
           // A PNG signature + IHDR + IEND carries no image data: require a
           // non-empty IDAT chunk before the closing IEND, walking chunk
@@ -400,6 +458,14 @@ async function main() {
                   const slice = await readAt(offset + 8 + done, Math.min(65_536, chunkLength - done));
                   if (slice.length === 0) { hasPngBadCriticalCrc = true; break; }
                   crc = pngCrc32(slice, crc);
+                if (chunkType === "IDAT" && pngInflate && !hasPngBadIdatData && !pngInflate.destroyed) {
+                  if (pngInflateEnded) hasPngBadIdatData = true;
+                  else if (!pngInflate.write(slice))
+                    await Promise.race([
+                      once(pngInflate, "drain").catch(() => {}),
+                      once(pngInflate, "close").catch(() => {}),
+                    ]);
+                }
                 }
                 const stored = await readAt(offset + 8 + chunkLength, 4);
                 if (stored.length < 4 || pngCrc32Final(crc) !== stored.readUInt32BE(0))
@@ -519,6 +585,14 @@ async function main() {
               offset += 12 + chunkLength;
             }
         pngChunkWalkEnd = offset;
+        if (pngInflate && !hasPngBadIdatData && !pngInflateEnded) {
+          await new Promise((resolve) => {
+            pngInflate.once("end", resolve);
+            pngInflate.once("error", resolve);
+            pngInflate.once("close", resolve);
+            pngInflate.end();
+          });
+        }
           }
           // A lone VP8X canvas header carries no image data: walk the
           // subchunks after it (RIFF chunks pad to even sizes) and require
@@ -603,7 +677,7 @@ async function main() {
         header.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) &&
         header.readUInt32BE(8) === 13 && header.toString("ascii", 12, 16) === "IHDR" &&
         pngCrc32Final(pngCrc32(header.subarray(12, 29))) === header.readUInt32BE(29) &&
-        hasPngIdat && pngChunkWalkEnd === size - 12 && !hasPngDuplicateIhdr && !hasPngSplitIdat && !hasPngBadChunkType && !hasPngBadProfileChunk && !hasPngBadCriticalCrc && !hasPngEarlyIend &&
+        hasPngIdat && !hasPngBadIdatData && pngIdatRawLength === pngExpectedRawLength && pngChunkWalkEnd === size - 12 && !hasPngDuplicateIhdr && !hasPngSplitIdat && !hasPngBadChunkType && !hasPngBadProfileChunk && !hasPngBadCriticalCrc && !hasPngEarlyIend &&
         pngPhysCount <= 1 &&
         pngPhysOk &&
         pngTimeCount <= 1 &&
