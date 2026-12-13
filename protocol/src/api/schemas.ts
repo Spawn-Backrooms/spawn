@@ -346,8 +346,41 @@ export const publicAgent = z.object({
   name: str,
   backstory: str,
   version: nonneg.optional(),
-  verified_mint_address: str.nullable().optional(),
-  published_at: str.optional(),
+  // A verified mint address / publication time that renders as nothing
+  // names no mint and no moment: absence (or null, for the address)
+  // already spells "none", so a present value must carry visible text,
+  // like the same field on the stored agent.
+  verified_mint_address: str
+    .refine(
+      (value) =>
+        value
+          .replace(
+            /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+            "",
+          )
+          .trim().length > 0,
+      {
+        message:
+          "publicAgent.verified_mint_address must contain visible text when present",
+      },
+    )
+    .nullable()
+    .optional(),
+  published_at: str
+    .refine(
+      (value) =>
+        value
+          .replace(
+            /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+            "",
+          )
+          .trim().length > 0,
+      {
+        message:
+          "publicAgent.published_at must contain visible text when present",
+      },
+    )
+    .optional(),
   public_tasks: z.array(publicTask).optional(),
 });
 export const publicRoom = z
