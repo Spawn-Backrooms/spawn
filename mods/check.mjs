@@ -213,6 +213,9 @@ function webpImageChunkOk(type, data, length) {
   if (type === "VP8L")
     return length >= 5 && data.length >= 5 && data[0] === 0x2f && (data[4] & 0xe0) === 0;
   if (type !== "VP8 " || length < 10 || data.length < 10) return false;
+  const frameTag = data[0] | (data[1] << 8) | (data[2] << 16);
+  if (((frameTag >> 1) & 7) > 3 || (frameTag & 0x10) === 0) return false;
+  if ((frameTag >> 5) < 1 || (frameTag >> 5) > length - 3) return false;
   return (data[0] & 1) === 0 &&
     data[3] === 0x9d && data[4] === 0x01 && data[5] === 0x2a &&
     (data.readUInt16LE(6) & 0x3fff) > 0 &&
@@ -327,7 +330,7 @@ async function main() {
       let hasPngBadProfileChunk = false;
       let hasPngEarlyIend = false;
       const pngProfileChunkCounts = { iCCP: 0, sBIT: 0 };
-      let hasWebpImageChunk = false;
+      let hasWebpImageChunk = false; let webpAlphaSeen = false; let webpAlphaOk = true;
       let tail = Buffer.alloc(0);
       let size = 0;
       try {
@@ -538,9 +541,14 @@ async function main() {
               const chunkLength = chunk.readUInt32LE(4);
               if (offset + 8 + chunkLength > size) break;
               const chunkType = chunk.toString("ascii", 0, 4);
-              if (["VP8 ", "VP8L"].includes(chunkType)) {
+              if (chunkType === "ALPH") {
+        const head = await readAt(offset + 8, Math.min(10, chunkLength));
+        if (webpAlphaSeen || !webpAlphaChunkOk(head, chunkLength)) webpAlphaOk = false;
+        webpAlphaSeen = true;
+        }
+        if (["VP8 ", "VP8L"].includes(chunkType)) {
                 const head = await readAt(offset + 8, Math.min(10, chunkLength));
-                if (webpImageChunkOk(chunkType, head, chunkLength)) {
+                if (webpAlphaOk && webpImageChunkOk(chunkType, head, chunkLength)) {
                   hasWebpImageChunk = true;
                   break;
                 }
@@ -548,7 +556,32 @@ async function main() {
               if (chunkType === "ANIM" && chunkLength === 6) sawAnim = true;
               if (chunkType === "ANMF" && chunkLength >= 16 && animationFlag && sawAnim) {
                 const frameEnd = offset + 8 + chunkLength;
-                let subOffset = offset + 8 + 16;
+                const frameHead = await readAt(offset + 8, 16);
+        let frameOk = frameHead.length === 16 && (frameHead[15] & 0xfc) === 0;
+        let frameImage = false; let frameAlpha = false;
+        let walkOffset = offset + 8 + 16;
+        while (walkOffset < frameEnd) {
+        if (walkOffset + 8 > frameEnd) { frameOk = false; break; }
+        const walkChunk = await readAt(walkOffset, 8);
+        if (walkChunk.length < 8) { frameOk = false; break; }
+        const walkLength = walkChunk.readUInt32LE(4);
+        const walkEnd = walkOffset + 8 + walkLength + (walkLength % 2);
+        if (walkEnd > frameEnd) { frameOk = false; break; }
+        const walkType = walkChunk.toString("ascii", 0, 4);
+        if (walkType === "ALPH") {
+        if (frameAlpha || frameImage) frameOk = false;
+        const head = await readAt(walkOffset + 8, Math.min(10, walkLength));
+        if (!webpAlphaChunkOk(head, walkLength)) frameOk = false;
+        frameAlpha = true;
+        } else if (["VP8 ", "VP8L"].includes(walkType)) {
+        if (frameImage) frameOk = false; frameImage = true;
+        } else frameOk = false;
+        walkOffset = walkEnd;
+        }
+        if (!frameImage || walkOffset !== frameEnd) frameOk = false;
+        
+        
+        let subOffset = offset + 8 + 16;
                 while (subOffset + 8 <= frameEnd) {
                   const subChunk = await readAt(subOffset, 8);
                   if (subChunk.length < 8) break;
@@ -557,7 +590,7 @@ async function main() {
                   const subType = subChunk.toString("ascii", 0, 4);
                   if (["VP8 ", "VP8L"].includes(subType)) {
                     const head = await readAt(subOffset + 8, Math.min(10, subLength));
-                    if (webpImageChunkOk(subType, head, subLength)) {
+                    if (frameOk && webpImageChunkOk(subType, head, subLength)) {
                       hasWebpImageChunk = true;
                       break;
                     }
