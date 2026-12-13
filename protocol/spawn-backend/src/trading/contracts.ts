@@ -12,15 +12,30 @@ const positiveRaw = raw.refine((v) => /^[1-9][0-9]{0,77}$/.test(v));
 const identifier = z.string().min(1).max(160);
 const timestamp = z.number().int().nonnegative().max(8_640_000_000_000_000);
 const bps = z.number().int().min(0).max(10000);
+// Mn/Me combining marks with no base character render as nothing of
+// their own, are not Default_Ignorable and survive trim(), so an
+// identifier made only of lone marks passed as visible while naming no
+// mint, issuer or instrument. Strip blank-rendering
+// characters and lone marks from the validation copy -- the same
+// lone-mark rule sibling visible-text checks apply. Marks on a visible
+// base still parse, and the stored value is unchanged.
+const visibleIdentifier = identifier.refine(
+  (value) =>
+    value.replace(
+      /[\p{Default_Ignorable_Code_Point}\u2800\p{Mn}\p{Me}\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+      "",
+    ).length > 0,
+  "Must contain visible text",
+);
 const ratio = z
   .object({ numerator: positiveRaw, denominator: positiveRaw })
   .strict();
 export const paperInstrument = z
   .object({
     chain: z.enum(["solana:mainnet-beta", "solana:devnet"]),
-    mint: identifier,
-    issuer_id: identifier,
-    instrument_id: identifier,
+    mint: visibleIdentifier,
+    issuer_id: visibleIdentifier,
+    instrument_id: visibleIdentifier,
   })
   .strict();
 export type PaperInstrument = z.infer<typeof paperInstrument>;
