@@ -329,6 +329,24 @@ export const comfyGraphInspection = z
       }),
   })
   .strict()
+  // Validation only, no trim: the signature snapshot is the inspector's
+  // own spelling, but a blank-rendering one (annotation/Egyptian format
+  // included) names no snapshot the classes were checked against. An
+  // issue's node_id / input stay exempt: the inspector reports a blank
+  // node id or input name by echoing it in the issue.
+  .superRefine((inspection, ctx) => {
+    const hasVisible = (value: string) =>
+      value.replace(
+        /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+        "",
+      ).length > 0;
+    if (!hasVisible(inspection.signature_snapshot))
+      ctx.addIssue({
+        code: "custom",
+        path: ["signature_snapshot"],
+        message: "Text must contain visible characters",
+      });
+  })
   .superRefine((inspection, ctx) => {
     if (
       inspection.structurally_valid &&
