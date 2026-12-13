@@ -67,7 +67,16 @@ const identifier = v.pipe(v.string(), v.regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199
 const digest = v.pipe(v.string(), v.regex(/^sha256:[a-f0-9]{64}$/));
 const time = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(Number.MAX_SAFE_INTEGER));
 const moneyMinor = v.pipe(v.string(), v.regex(/^(0|[1-9][0-9]{0,15})$/));
-const shortText = (max: number) => v.pipe(v.string(), v.minLength(1), v.maxLength(max));
+// Short text is prose a reviewer reads (semantic acceptance, output
+// semantics, rationale, dispatch claim): a blank-rendering-only value
+// names nothing yet passed minLength(1). Refuse it with the same set
+// sibling contracts use (contracts.ts / work-preference.ts); format
+// characters embedded in visible prose still pass.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const shortText = (max: number) => v.pipe(v.string(), v.minLength(1), v.maxLength(max),
+  v.check(value => value.isWellFormed() && value.replace(BLANK_RENDERING, '').length > 0,
+    'MONID_TEXT_NOT_VISIBLE'));
 // Effect lists name a set of the five classes: downstream checks are
 // membership tests, defaultProfileForRoom deduplicates with a Set, and
 // unavailableCapabilities reports one row per stage entry, so a duplicate
