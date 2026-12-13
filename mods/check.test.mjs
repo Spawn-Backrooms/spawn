@@ -91,7 +91,7 @@ test("rejects control characters in name and description", () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-});
+}
   for (const [field, value] of [["name", "Neon\u0007Karaoke"], ["description", "Line one\nLine two"], ["name", "Bad\u0000Name"]]) {
     const m = structuredClone(validStyle);
     m[field] = value;
