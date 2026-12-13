@@ -68,3 +68,33 @@ describe("blocked workflow and session reasons", () => {
     }
   });
 });
+
+describe("failed workflow step error_code", () => {
+  const makeFailedStepWorkflow = (errorCode: string | null) => ({
+    ...makeWorkflow(null),
+    state: "running" as const,
+    steps: [
+      {
+        step_id: "step-1",
+        role_id: "role-1",
+        stage: "research" as const,
+        state: "failed" as const,
+        task_id: null,
+        run_id: null,
+        artifact_ids: [],
+        budget_cap_micro_usd: "100",
+        error_code: errorCode,
+      },
+    ],
+  });
+
+  it("accepts a failed step that names a visible error_code", () => {
+    expect(workflow.safeParse(makeFailedStepWorkflow("provider_timeout")).success).toBe(true);
+  });
+
+  it("rejects a failed step whose error_code renders as nothing", () => {
+    for (const errorCode of [null, "", " \u200b", "\u0007", "\u0000", "\uFFF9", "\u{13430}", "\u2800"]) {
+      expect(workflow.safeParse(makeFailedStepWorkflow(errorCode)).success).toBe(false);
+    }
+  });
+});
