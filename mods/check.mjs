@@ -198,6 +198,12 @@ function pngCrc32(bytes) {
 // keyframe header (frame-type bit clear, the 9d 01 2a start code, and
 // non-zero 14-bit width/height). Anything else is a payload no WebP
 // decoder can render, however well-formed the RIFF framing around it is.
+function webpAlphaChunkOk(head, length) {
+  if (length < 2 || head.length < 1) return false;
+  if ((head[0] & 0xc0) !== 0 || (head[0] & 3) > 1) return false;
+  return ((head[0] >> 4) & 3) <= 1;
+}
+
 function webpImageChunkOk(type, data, length) {
   // The VP8L header is 5 bytes: the 0x2f signature, 14-bit width-1 and
   // height-1, the alpha hint bit, and a 3-bit version that must be 0
