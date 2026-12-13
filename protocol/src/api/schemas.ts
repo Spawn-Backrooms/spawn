@@ -30,6 +30,16 @@ export const model = z.object({
     message: "Available model must not include an unavailable_reason",
   },
 );
+// Agent text that renders as nothing (empty, whitespace, zero-width,
+// braille blank) instructs and describes nothing: system_instructions and
+// backstory must carry visible text, like the public backstory already must.
+const BLANK_RENDERING_AGENT_TEXT =
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const visibleAgentText = (field: string) =>
+  str.refine(
+    (value) => value.replace(BLANK_RENDERING_AGENT_TEXT, "").trim().length > 0,
+    { message: `agent.${field} must contain visible text` },
+  );
 export const agent = z.object({
   agent_id: id,
   project_id: id,
@@ -38,8 +48,8 @@ export const agent = z.object({
   status: z.enum(["active", "disabled"]),
   name: id,
   model_route_id: id,
-  system_instructions: str,
-  backstory: str,
+  system_instructions: visibleAgentText("system_instructions"),
+  backstory: visibleAgentText("backstory"),
   visibility,
   verified_mint_address: str.nullable().optional(),
 });
