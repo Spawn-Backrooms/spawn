@@ -471,6 +471,11 @@ test("a metadata document labelled non-JSON or non-UTF-8 is refused", async () =
     "application/json; foo bar=iso-8859-1",
     "application/json; =utf-8",
     "application/json; charset=utf-8 junk",
+    "application/json;; charset=utf-8",
+    "application/json; charset=utf-8;",
+    "application/json;",
+    "application/json; ; charset=utf-8",
+    "application/vnd.example+json;; charset=utf-8",
     'application/json; note="a; charset=iso-8859-1',
   ];
   for (const type of refused) {

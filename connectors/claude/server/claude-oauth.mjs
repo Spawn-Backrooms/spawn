@@ -142,7 +142,8 @@ function parseMetadataJson(text) {
 // differential the external-work and commissioning JSON readers refuse
 // (isJsonMediaType / isUtf8JsonContentType). RFC 9110 section 5.6.2: a
 // parameter is name "=" (token / quoted-string), names case-insensitive;
-// malformed or repeated parameters fail closed instead of being skipped.
+// malformed or repeated parameters (an empty one included) fail closed
+// instead of being skipped, as in the economy copy of this check.
 // Spelled out here because this module must stay framework-free.
 const PARAM_TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 const PARAM_QUOTED = /^"(?:[\t !#-\[\]-~\u0080-\u00ff]|\\[\t !-~\u0080-\u00ff])*"$/;
@@ -174,7 +175,7 @@ function isJsonMetadataContentType(header) {
   const seenParams = new Set();
   for (const param of params) {
     const trimmed = param.trim();
-    if (!trimmed) continue;
+    if (!trimmed) return false;
     const eq = trimmed.indexOf("=");
     if (eq === -1) return false;
     const key = trimmed.slice(0, eq).trim().toLowerCase();
