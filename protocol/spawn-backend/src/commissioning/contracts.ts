@@ -18,7 +18,7 @@ const MIME_TYPE_PATTERN =
   /^[A-Za-z0-9!#$&^_.+-]+\/[A-Za-z0-9!#$&^_.+-]+(?:[ \t]*;[ \t]*[A-Za-z0-9!#$&^_.+-]+=(?:[A-Za-z0-9!#$&^_.+-]+|"[^"\r\n\\]*"))*$/;
 
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{Mn}\p{Me}]/gu;
 const boundedText = (max: number) =>
   z
     .string()
@@ -35,8 +35,13 @@ const boundedText = (max: number) =>
         // that property and is listed explicitly. U+11FF is NOT stripped:
         // it is HANGUL JONGSEONG SSANGNIEUN, a real trailing consonant
         // that renders visibly in isolation, so a value of only U+11FF
-        // has visible content. The original text is returned and stored
-        // unchanged.
+        // has visible content. Mn/Me combining marks are stripped too: a
+        // lone mark has no base character to render on, so a value of
+        // only combining marks is blank even though they are not
+        // Default_Ignorable and trim() keeps them — the same lone-mark
+        // rule the conversation-negotiation visible-text check applies.
+        // Marks on a visible base still parse. The original text is
+        // returned and stored unchanged.
         v.replace(BLANK_RENDERING, "").trim().length > 0 &&
         !LONE_SURROGATE.test(v) &&
         !FORBIDDEN_TEXT_CHARS.test(v) &&
