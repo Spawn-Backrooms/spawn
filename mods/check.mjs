@@ -470,10 +470,20 @@ async function main() {
                 if (chunkLength !== 7) pngTimeOk = false;
                 else {
                   const data = await readAt(offset + 8, 7);
+                  // A real calendar date, not just field ranges: the day
+                  // must exist in that month of that year, so February 31
+                  // and April 31 are refused and February 29 only passes
+                  // in a leap year (the backend media-export validator
+                  // applies the same rule).
+                  const year = data.length >= 7 ? (data[0] << 8) | data[1] : 0;
+                  const leapYear =
+                    year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+                  const daysInMonth =
+                    [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][data[2] - 1] ?? 0;
                   if (
                     data.length < 7 ||
                     data[2] < 1 || data[2] > 12 ||
-                    data[3] < 1 || data[3] > 31 ||
+                    data[3] < 1 || data[3] > daysInMonth ||
                     data[4] > 23 || data[5] > 59 || data[6] > 60
                   )
                     pngTimeOk = false;
