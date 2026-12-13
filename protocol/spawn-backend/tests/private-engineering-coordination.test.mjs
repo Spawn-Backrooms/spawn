@@ -15,7 +15,7 @@ const scope=p=>({owner_id:p.owner_id,project_id:p.project_id});
 const brief='Benchmark synthetic retained messages; test-only PR.';
 const terms={version:'spawn.private-engineering-coordination.v1',task_ref:'m2-pilot',engineering,coordinator,executor,repository:'example/spawn',commit:'a'.repeat(40),brief_sha256:H(brief),delivery_ms:60000,expires_at_ms:200000};
 const scopes=['jobs:read_assigned','jobs:accept','jobs:progress','jobs:submit','artifacts:write_job'];
-function fixture(t){
+function fixture(t,expectedBrief=brief){
   const dir=mkdtempSync(join(tmpdir(),'engineering-coordination-'));let db,sql,store,depth=0,now=1000,room={...scope(engineering),room_id:engineering.room_id,revision:3,visibility:'private',kind:'coding'},creates=0,failAfterCreate=false,mutateAfterCreate=null;
   const owners=new Map([['engineering-session',scope(engineering)],['dot-owner-session',scope(coordinator)],['other-session',{owner_id:'other',project_id:'other'}]]);
   const installations=new Map([[coordinator.installation_id,{...coordinator,state:'active',room_ids:[coordinator.room_id],scopes:['engineering:coordinate'],expires_at_ms:300000}],[executor.installation_id,{...executor,state:'active',room_ids:[executor.room_id],scopes,expires_at_ms:300000}]]);
@@ -29,7 +29,7 @@ function fixture(t){
     // Native-shaped port with same original ID/hash and transaction semantics;
     // this is NOT the actual OwnerAssignmentStore, AuthVault or Workerd.
     const assignments={view(a){return {...a,availability:a.state==='queued'&&a.deadline_at_ms<=now?'expired':a.state}},read(id){const r=db.prepare('SELECT body FROM fixture_assignments WHERE id=?').get(id);return r&&JSON.parse(r.body)},create(owner,install,r,key,input){return atomic(()=>{
-      assert.deepEqual(owner,scope(engineering));assert.equal(install.installation_id,executor.installation_id);assert.equal(r.visibility,'private');assert.equal(input.brief,`Repository: ${terms.repository}\nCommit: ${terms.commit}\n\n${brief}`);
+      assert.deepEqual(owner,scope(engineering));assert.equal(install.installation_id,executor.installation_id);assert.equal(r.visibility,'private');assert.equal(input.brief,`Repository: ${terms.repository}\nCommit: ${terms.commit}\n\n${expectedBrief}`);
       const assignment_id='owner_assignment_'+H([owner.owner_id,owner.project_id,key]).slice(7);const old=this.read(assignment_id);if(old)return old;
       const immutable={schema:'spawn.owner-assignment.v1',kind:'owner_assignment',assignment_id,...owner,room_id:r.room_id,room_revision:r.revision,installation_id:install.installation_id,bot_id:install.bot_id,grant_epoch:install.grant_epoch,brief:input.brief,brief_hash:H(input.brief).slice(7),input_manifest_hashes:[],created_at_ms:now,deadline_at_ms:now+input.delivery_ms};
       const a={...immutable,assignment_hash:H(immutable).slice(7),revision:1,state:'queued',last_progress:{message:'PRIVATE_SENTINEL'},submission:{manifest:'PRIVATE_SENTINEL'}};
@@ -85,4 +85,22 @@ test('only a package-relative reviewer entry can become part of the signed root'
   assert.notEqual(H(terms), H(approved));
   f.reopen();
   assert.equal(f.offer(approved).grant_id, H(approved));
+});
+
+test('a brief that renders as nothing cannot dispatch, even when its hash matches the terms', t => {
+  for (const blank of ['\u200b\u200d', '\u2800', '\u0301', '\ufe0f', '\u00ad\u2060', '\u{13430}']) {
+    const f = fixture(t);
+    const { grant_id } = f.offer({...terms, brief_sha256: H(blank)});
+    f.s.accept('dot-owner-session', grant_id);
+    f.s.request('dot-token', grant_id);
+    assert.throws(() => f.s.dispatch('engineering-session', grant_id, blank), /BRIEF_CHANGED/);
+    assert.equal(f.count(), 0);
+  }
+  const visible = 'e\u0301 fix the parser';
+  const f = fixture(t, visible);
+  const { grant_id } = f.offer({...terms, brief_sha256: H(visible)});
+  f.s.accept('dot-owner-session', grant_id);
+  f.s.request('dot-token', grant_id);
+  assert.equal(f.s.dispatch('engineering-session', grant_id, visible).state, 'dispatched');
+  assert.equal(f.count(), 1);
 });
