@@ -283,9 +283,9 @@ async function main() {
       let pngPlteCount = 0;
       let pngPlteLength = 0;
       let hasPngDuplicateIhdr = false;
-  let hasPngBadColorChunk = false;
-  const pngColorChunkCounts = { gAMA: 0, cHRM: 0, sRGB: 0 };
-  let pngIdatCount = 0;
+        let hasPngBadColorChunk = false; let hasPngEarlyIend = false;
+        const pngColorChunkCounts = { gAMA: 0, cHRM: 0, sRGB: 0 };
+        let pngIdatCount = 0;
       let hasWebpImageChunk = false;
       let tail = Buffer.alloc(0);
       let size = 0;
@@ -330,15 +330,15 @@ async function main() {
             while (offset + 8 <= size - 12) {
               const chunk = await readAt(offset, 8);
               if (chunk.length < 8) break;
-              const chunkLength = chunk.readUInt32BE(0);
+              const chunkLength = chunk.readUInt32BE(0); const chunkType = chunk.toString("ascii", 4, 8);
               // The complete chunk (header, declared data, CRC) must end
               // before the closing IEND; a truncated IDAT is not image data.
-              if (offset + 12 + chunkLength > size - 12) break;
-              const chunkType = chunk.toString("ascii", 4, 8);
+              if (offset + 12 + chunkLength > size - 12) { if (Object.hasOwn(pngColorChunkCounts, chunkType)) hasPngBadColorChunk = true; break; }
+              // chunkType is read before the overrun break below, so an over-long colour chunk is still seen.
               // IEND ends the PNG datastream: an IDAT after it is outside
               // the image, so it cannot supply the image data required
               // above, however the file ends.
-              if (chunkType === "IEND") break;
+              if (chunkType === "IEND") { if (offset !== size - 12) hasPngEarlyIend = true; break; }
             // PNG allows at most one each of gAMA (4 bytes), cHRM (32 bytes)
             // and sRGB (1 byte, rendering intent 0-3), and each must precede
             // PLTE and IDAT: a duplicate, misplaced, wrong-length or
@@ -467,7 +467,7 @@ async function main() {
       const isPng = preview.name === "preview.png" && header.length >= 33 &&
         header.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) &&
         header.readUInt32BE(8) === 13 && header.toString("ascii", 12, 16) === "IHDR" &&
-        hasPngIdat && !hasPngDuplicateIhdr && !hasPngBadColorChunk &&
+        hasPngIdat && !hasPngDuplicateIhdr && !hasPngBadColorChunk && !hasPngEarlyIend &&
         (header[25] !== 3 || hasPngPlte) &&
         pngPlteCount <= 1 &&
         (pngPlteCount === 0 ||
