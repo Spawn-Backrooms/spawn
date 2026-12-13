@@ -27,7 +27,14 @@ const text = (max: number) =>
     .min(1)
     .max(max)
     .refine(
-      (v) => v.replace(BLANK_RENDERING, "").trim().length > 0,
+      // Also strip non-spacing/enclosing marks (Mn/Me) in this
+      // validation-only copy: a lone U+0301/U+20D0 has no base character
+      // to render on, while marks attached to a base leave that base
+      // behind and pass, stored unchanged. Spacing marks (Mc) render
+      // visibly and are not stripped.
+      (v) =>
+        v.replace(BLANK_RENDERING, "").replace(/[\p{Mn}\p{Me}]/gu, "").trim()
+          .length > 0,
       "Must contain visible text",
     );
 
