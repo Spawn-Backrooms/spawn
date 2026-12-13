@@ -35,8 +35,10 @@ import {maps,W,H} from './layout.mjs';
     const chamberPowered=r===2&&powered(n);
     if(chamberPowered&&!n.hasKey)n.message='Key: upper right.';
     if(chamberPowered&&x===keyAt[0]&&y===keyAt[1]){n.hasKey=true;n.message='Key found. Go east.';}
-    // Staying on spikes while they rise kills, even after they lower again.
-    if(hazard(r,x,y)&&(active(n.time)||(x===s.x&&y===s.y&&(active(s.time)||Math.floor(n.time/4)>Math.floor(s.time/4))))){n.phase=DEAD;n.message='Spikes! Retry.';}
+    // Standing on spikes while they rise kills, even after they lower again or the
+    // step ends on a safe cell: the move only lands at the end of the interval.
+    const stoodOnSpikes=hazard(s.room,s.x,s.y)&&(active(s.time)||active(n.time)||Math.floor(n.time/4)>Math.floor(s.time/4));
+    if(stoodOnSpikes||(hazard(r,x,y)&&active(n.time))){n.phase=DEAD;n.message='Spikes! Retry.';}
     if(r===2&&x===exit[0]&&y===exit[1]&&n.hasKey){n.phase=WON;n.message='Signal restored!';}
     return n;
   }
