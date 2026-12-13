@@ -1313,4 +1313,3 @@ test("CLI default scan rejects stray root files instead of skipping them", () =>
     rmSync(dir, { recursive: true, force: true });
   }
 });
-
