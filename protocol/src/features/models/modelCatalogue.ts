@@ -336,11 +336,22 @@ function projectedOfficialName(raw: string): string {
 /** Media output units must never be inferred from a zero token base rate. */
 export function outputPriceSummary(model: CatalogueModel) {
   const normalized = model.architecture.output_modalities
-    .map((value) => value.replace(BLANK_RENDERING, "").trim().toLowerCase())
+    .map((value) => value.trim().toLowerCase())
     .filter((value) => value.length > 0);
   const media = [...new Set(normalized.filter((value) => value !== "text"))];
+  // Strip blank-rendering characters attached to a modality ("image\u200b"
+  // renders as "image") so it dedupes and finds its price, like
+  // executionRoute's normalizeModality; a stripped "text" is the token
+  // output, not a media output.
+  const strippedMedia = [
+    ...new Set(
+      media
+        .map((value) => value.replace(BLANK_RENDERING, "").trim())
+        .filter((value) => value.length > 0 && value !== "text"),
+    ),
+  ];
   return [
-    ...media.map((value) => {
+    ...strippedMedia.map((value) => {
       const price = priceDetails(model).find(
         (price) => price.key === value + "_output",
       );
@@ -350,7 +361,9 @@ export function outputPriceSummary(model: CatalogueModel) {
         unit: price?.unit ?? null,
       };
     }),
-    ...(normalized.includes("text")
+    ...(normalized.some(
+        (value) => value.replace(BLANK_RENDERING, "").trim() === "text",
+      )
       ? [{
           label: "Token output base / 1M",
           price: tokenRate(model, "completion"),
