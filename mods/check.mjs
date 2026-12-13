@@ -28,6 +28,17 @@ const SECRET = [
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
 ];
 
+// PNG chunk CRC-32 (ISO 3309 polynomial), over the chunk type and data.
+function pngCrc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++)
+      crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
 function exact(errors, at, value, keys) {
   if (!value || typeof value !== "object" || Array.isArray(value)) { errors.push(`${at}: must be an object`); return false; }
   for (const key of keys) if (!Object.hasOwn(value, key)) errors.push(`${at}: missing "${key}"`);
@@ -441,6 +452,9 @@ async function main() {
       const isPng = preview.name === "preview.png" && header.length >= 33 &&
         header.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) &&
         header.readUInt32BE(8) === 13 && header.toString("ascii", 12, 16) === "IHDR" &&
+        // A CRC error in the critical IHDR chunk is one a decoder must
+        // refuse; the stored CRC (bytes 29-32) covers type+data (12-28).
+        header.readUInt32BE(29) === pngCrc32(header.subarray(12, 29)) &&
         hasPngIdat && !hasPngDuplicateIhdr &&
         (header[25] !== 3 || hasPngPlte) &&
         pngPlteCount <= 1 &&
