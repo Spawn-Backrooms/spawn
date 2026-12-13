@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { deflateSync } from "node:zlib";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -979,7 +980,28 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
     rmSync(join(modDir, "preview.png"));
     // The same indexed-color header with a PLTE palette before IDAT is a
     // renderable preview and must still pass.
-    const palettePng = Buffer.from(validPng);
+    // The IDAT data must inflate to the raw scanlines the IHDR names:
+  // one filter byte plus the packed pixels of these 1x1 fixtures, at
+  // the fixture's bit depth and color type. IDAT is critical, so its
+  // stored CRC must match type+data too.
+  const idatChunk = (bitDepth, colorType) => {
+    const channels = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[colorType] ?? 4;
+    const data = deflateSync(
+      Buffer.alloc(1 + Math.ceil((channels * bitDepth) / 8)),
+    );
+    const chunk = Buffer.concat([
+      Buffer.from([0, 0, 0, data.length]),
+      Buffer.from("IDAT"),
+      data,
+      Buffer.from([0, 0, 0, 0]),
+    ]);
+    let crc = 0xffffffff;
+    for (let at = 4; at < 8 + data.length; at++)
+      crc = pngCrcTable[(crc ^ chunk[at]) & 0xff] ^ (crc >>> 8);
+    chunk.writeUInt32BE((crc ^ 0xffffffff) >>> 0, 8 + data.length);
+    return chunk;
+  };
+  const palettePng = Buffer.from(validPng);
     palettePng[25] = 3;
     fixIhdrCrc(palettePng);
     writeFileSync(
@@ -987,7 +1009,8 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
       Buffer.concat([
         palettePng.subarray(0, 33),
         Buffer.from([0, 0, 0, 3, 0x50, 0x4c, 0x54, 0x45, 0, 0, 0, 0xa7, 0x7a, 0x3d, 0xda]),
-        palettePng.subarray(33),
+        idatChunk(8, 3),
+        validPng.subarray(validPng.length - 12),
       ]),
     );
     const paletteResult = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
@@ -1019,7 +1042,8 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
       const png = Buffer.concat([
         validPng.subarray(0, 33),
         ...chunks,
-        validPng.subarray(33),
+        idatChunk(bitDepth, colorType),
+        validPng.subarray(validPng.length - 12),
       ]);
       png[24] = bitDepth;
       png[25] = colorType;
@@ -1245,7 +1269,69 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
       assert.match(result.stderr, /preview[.]png: preview image must be a PNG file/);
     }
     rmSync(join(modDir, "preview.png"));
-    // pHYs and tIME are singletons: pHYs is 9 bytes with a unit byte of
+    // The IDAT payload itself must be the zlib stream the IHDR names: a
+  // payload that is not zlib at all, one that inflates to fewer or
+  // more raw scanlines than the 1x1 RGBA header names (5 bytes), and
+  // garbage in a further IDAT after the stream has ended are all
+  // previews no decoder can render, however valid their chunk CRCs
+  // look. A stream split across two IDAT chunks is still one stream,
+  // and an interlaced 1x1 header names the same single scanline.
+  const rawIdatChunk = (data) => {
+    const chunk = Buffer.concat([
+      Buffer.from([0, 0, 0, data.length]),
+      Buffer.from("IDAT"),
+      data,
+      Buffer.from([0, 0, 0, 0]),
+    ]);
+    let crc = 0xffffffff;
+    for (let at = 4; at < 8 + data.length; at++)
+      crc = pngCrcTable[(crc ^ chunk[at]) & 0xff] ^ (crc >>> 8);
+    chunk.writeUInt32BE((crc ^ 0xffffffff) >>> 0, 8 + data.length);
+    return chunk;
+  };
+  const pngWithIdat = (...chunks) =>
+    Buffer.concat([
+      validPng.subarray(0, 33),
+      ...chunks,
+      validPng.subarray(validPng.length - 12),
+    ]);
+  for (const [name, png] of [
+    ["IDAT that is not a zlib stream", pngWithIdat(rawIdatChunk(Buffer.from("not zlib data")))],
+    ["IDAT inflating to no scanlines", pngWithIdat(rawIdatChunk(deflateSync(Buffer.alloc(0))))],
+    ["IDAT inflating past the IHDR scanlines", pngWithIdat(rawIdatChunk(deflateSync(Buffer.alloc(6))))],
+    ["garbage after the IDAT zlib stream", pngWithIdat(idatChunk(8, 6), rawIdatChunk(Buffer.from("junk")))],
+  ]) {
+    writeFileSync(join(modDir, "preview.png"), png);
+    const result = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 1, `${name}: ${result.stdout}${result.stderr}`);
+    assert.match(result.stderr, /preview[.]png: preview image must be a PNG file/);
+  }
+  rmSync(join(modDir, "preview.png"));
+  const splitStream = deflateSync(Buffer.alloc(5));
+  writeFileSync(
+    join(modDir, "preview.png"),
+    pngWithIdat(
+      rawIdatChunk(splitStream.subarray(0, 4)),
+      rawIdatChunk(splitStream.subarray(4)),
+    ),
+  );
+  const splitStreamResult = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
+    encoding: "utf8",
+  });
+  assert.equal(splitStreamResult.status, 0, splitStreamResult.stderr);
+  rmSync(join(modDir, "preview.png"));
+  const interlacedPng = Buffer.from(validPng);
+  interlacedPng[28] = 1;
+  fixIhdrCrc(interlacedPng);
+  writeFileSync(join(modDir, "preview.png"), interlacedPng);
+  const interlacedResult = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
+    encoding: "utf8",
+  });
+  assert.equal(interlacedResult.status, 0, interlacedResult.stderr);
+  rmSync(join(modDir, "preview.png"));
+  // pHYs and tIME are singletons: pHYs is 9 bytes with a unit byte of
     // 0 or 1 and must precede IDAT; tIME is 7 bytes naming a real time
     // and may sit either side of IDAT. Duplicated or malformed copies
     // are refused however valid the IDAT and IEND look.
