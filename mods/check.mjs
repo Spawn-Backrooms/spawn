@@ -283,6 +283,9 @@ async function main() {
       let pngPlteCount = 0;
       let pngPlteLength = 0;
       let hasPngDuplicateIhdr = false;
+  let hasPngBadColorChunk = false;
+  const pngColorChunkCounts = { gAMA: 0, cHRM: 0, sRGB: 0 };
+  let pngIdatCount = 0;
       let hasWebpImageChunk = false;
       let tail = Buffer.alloc(0);
       let size = 0;
@@ -336,7 +339,29 @@ async function main() {
               // the image, so it cannot supply the image data required
               // above, however the file ends.
               if (chunkType === "IEND") break;
-              // Indexed color (type 3) is meaningless without its palette:
+            // PNG allows at most one each of gAMA (4 bytes), cHRM (32 bytes)
+            // and sRGB (1 byte, rendering intent 0-3), and each must precede
+            // PLTE and IDAT: a duplicate, misplaced, wrong-length or
+            // bad-intent colour chunk contradicts the image it describes.
+            if (Object.hasOwn(pngColorChunkCounts, chunkType)) {
+              pngColorChunkCounts[chunkType] += 1;
+              const expectedLength =
+                chunkType === "gAMA" ? 4 : chunkType === "cHRM" ? 32 : 1;
+                if (
+                  pngColorChunkCounts[chunkType] > 1 ||
+                  pngPlteCount > 0 ||
+                  pngIdatCount > 0 ||
+                  chunkLength !== expectedLength
+                ) {
+                  hasPngBadColorChunk = true;
+                } else if (chunkType === "sRGB") {
+                  const intent = await readAt(offset + 8, 1);
+                  if (intent.length < 1 || intent[0] > 3) {
+                    hasPngBadColorChunk = true;
+                  }
+                }
+              }
+      // Indexed color (type 3) is meaningless without its palette:
               // PLTE must precede IDAT, hold whole RGB triples, and name at
               // most 256 entries.
               // PNG allows exactly one IHDR, as the first chunk (already
@@ -359,6 +384,7 @@ async function main() {
                   hasPngPlte = true;
                 }
               }
+              if (chunkType === "IDAT") pngIdatCount += 1;
               if (chunkLength > 0 && chunkType === "IDAT") {
                 hasPngIdat = true;
               }
@@ -441,7 +467,7 @@ async function main() {
       const isPng = preview.name === "preview.png" && header.length >= 33 &&
         header.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) &&
         header.readUInt32BE(8) === 13 && header.toString("ascii", 12, 16) === "IHDR" &&
-        hasPngIdat && !hasPngDuplicateIhdr &&
+        hasPngIdat && !hasPngDuplicateIhdr && !hasPngBadColorChunk &&
         (header[25] !== 3 || hasPngPlte) &&
         pngPlteCount <= 1 &&
         (pngPlteCount === 0 ||
