@@ -2,6 +2,7 @@ import { z } from "zod";
 import { DomainError } from "../common";
 import { workerOutboundInit } from "../worker-fetch";
 import { boundedBytes } from "./request-body";
+import { parseCommissioningJson } from "../commissioning/raw-json";
 
 const origin = "https://www.bull.family";
 const key = z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/);
@@ -99,7 +100,14 @@ async function loadCatalog(read: typeof fetch) {
       throw new Error("Bull registry unavailable");
     }
     const bytes = await boundedBytes(new Response(response.body), 128 * 1024);
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    // A live Bull reply is untrusted input: JSON.parse alone discards
+    // duplicate members (last value wins) and reads 1e999 as Infinity, so
+    // a catalog declaring assetDecimals twice would be read one way here
+    // and another way by a stricter parser in the path. The strict reader
+    // refuses both; its 128 KiB cap matches the boundedBytes cap above.
+    return parseCommissioningJson(
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+    );
   }
 
   const [registry, project, x402, tokenTrade] = await Promise.all([

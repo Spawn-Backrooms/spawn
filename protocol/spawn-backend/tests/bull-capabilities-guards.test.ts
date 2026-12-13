@@ -309,4 +309,28 @@ describe("bull x402 kind bounds", () => {
     const fixture = makeFixture({ "/api/x402/supported": kind(2, 6) });
     await expect(readBullCapabilities(fixture.read)).resolves.toBeDefined();
   });
+
+  it("refuses duplicate JSON keys in a live Bull catalog reply instead of last-wins", async () => {
+    // JSON.parse alone discards the first assetDecimals, so a reply that
+    // declares 6 then 18 is silently read as 18 (and 1e999 as Infinity)
+    // even though another parser in the path may read the first value.
+    const fixture = makeFixture();
+    const raw =
+      '{"kinds":[{"x402Version":2,"scheme":"bull-agreement",' +
+      '"network":"eip155:8453","extra":{"assetSymbol":"USDC",' +
+      '"asset":"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",' +
+      '"assetDecimals":6,"assetDecimals":18,"maxWindowSeconds":604800}}]}';
+    const read: typeof fetch = async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname === "/api/x402/supported")
+        return new Response(raw, {
+          headers: { "content-type": "application/json" },
+        });
+      return fixture.read(input, init);
+    };
+    await expect(readBullCapabilities(read)).rejects.toMatchObject({
+      code: "BULL_CAPABILITIES_UNAVAILABLE",
+      status: 502,
+    });
+  });
 });
