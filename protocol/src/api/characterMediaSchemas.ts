@@ -550,7 +550,37 @@ export const characterRecipe = z
           "Recipe reference_types must include its reference_mode when specified",
       });
     }
-  });
+            // The request refinement is prompt-only for reviewed Recraft image
+            // models and native (no-slash) starter models, and allows
+            // runway/gen-4.5 at most one first_frame keyframe with no
+            // input_references: a recipe for one of those models must not
+            // advertise a reference budget its request cannot take. (With
+            // max_references at zero, the guards above already refuse a
+            // non-prompt mode, reference types and frame images.)
+            const promptOnlyModel =
+              isReviewedImage(value.request.model) ||
+              !value.request.model.includes("/");
+            if (promptOnlyModel && value.max_references > 0) {
+              ctx.addIssue({
+                code: "custom",
+                path: ["max_references"],
+                message: "Prompt-only model recipe must not advertise references",
+              });
+            }
+            if (
+              value.request.model === "runway/gen-4.5" &&
+              (value.max_references > 1 || value.max_frame_images > 1)
+            ) {
+              ctx.addIssue({
+                code: "custom",
+                path: [
+                  value.max_frame_images > 1 ? "max_frame_images" : "max_references",
+                ],
+                message:
+                  "Runway Gen-4.5 recipe must not advertise more than one keyframe reference",
+              });
+            }
+          });
 export const characterCapabilities = z
   .object({
     version: z.literal("character-room-capabilities-v1"),
