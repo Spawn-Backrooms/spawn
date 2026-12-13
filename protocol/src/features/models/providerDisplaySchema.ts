@@ -15,9 +15,9 @@ const nonBlank = z
   .refine(hasVisibleContent, {
     message: "Must not be empty or whitespace-only",
   });
-const priceDimension = z.string().min(1).refine(value => value.trim().length > 0, {
-  message: "Must not be empty or whitespace-only",
-});
+// A price dimension of only blank rendering names no dimension, and
+// trim() alone lets it through; reuse the visible-content rule above.
+const priceDimension = nonBlank;
 const rate = z
   .string()
   .regex(/^(0|[1-9][0-9]*)(?:\.[0-9]{1,30})?$/)
@@ -34,8 +34,13 @@ const units: Record<string, string> = {
 export const providerDisplaySchema = z
   .object({
     model_selection_id: nonBlank,
+    // A blank-rendering name is not refused here: rejecting it would reject
+    // the whole catalogue for one bad label, so it parses and renders as the
+    // "Model name unavailable" fallback (see friendlyModelName).
     name: z.string().min(1),
-    output_modalities: z.array(z.string()),
+    // An empty-string modality is preserved for compatibility; any other
+    // blank-rendering modality names no modality and is refused.
+    output_modalities: z.array(z.union([z.literal(""), nonBlank])),
     input_usd_per_million_tokens: rate.nullable(),
     output_usd_per_million_tokens: rate.nullable(),
     token_price_status: z.enum(["known", "unavailable"]),
