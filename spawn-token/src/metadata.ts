@@ -29,6 +29,7 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
   const zeroWidthOk = typeof value === 'string' && (
     zeroWidth === 'stored' ? true
       : zeroWidth === 'visible' ? value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0
+    : !/[\u200b\u2060\ufeff]/u.test(value));
   requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
