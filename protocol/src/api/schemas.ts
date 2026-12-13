@@ -463,7 +463,22 @@ export const launch = z.object({
     .optional(),
   transaction_signature: str.nullable(),
   verified_mint_address: str.nullable(),
-  unavailable_reason: str.nullable().optional(),
+  // An unavailable_reason that renders as nothing (empty, whitespace,
+  // zero-width, braille blank, control-only) says the launch is
+  // unavailable without saying why, so a present reason must be visible.
+  unavailable_reason: str
+    .refine(
+      (value) =>
+        value
+          .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+          .trim().length > 0,
+      {
+        message:
+          "launch.unavailable_reason must contain visible text when present",
+      },
+    )
+    .nullable()
+    .optional(),
   verified_receipt: z
     .object({
       slot: nonneg,
