@@ -69,6 +69,10 @@ describe('createEconomyReadOnlyService media type and content-encoding guards', 
       'application/json; charset=utf-8; CHARSET=UTF-8',
       'application/json; note="unterminated',
       'application/json; charset=utf-8 junk',
+      'application/json;; charset=utf-8',
+      'application/json; charset=utf-8;',
+      'application/json;',
+      'application/json; ; charset=utf-8',
     ]) {
       const res = await f.service.fetch(labelledRequest({ 'content-type': contentType }));
       expect(res.status).toBe(422);

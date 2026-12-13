@@ -122,9 +122,10 @@ async function body(request:Request):Promise<Record<string,unknown>> {
 // the request without headers, and only a contradicting label is refused.
 // RFC 9110 section 5.6.2: a parameter is name "=" (token / quoted-string),
 // and parameter names are case-insensitive. A malformed or repeated
-// parameter is ambiguous — another parser in the path may read a different
-// charset than this one — so it fails closed instead of being silently
-// skipped, as in the commissioning and external-work copies of this check.
+// parameter (an empty one included) is ambiguous — another parser in the
+// path may read a different charset than this one — so it fails closed
+// instead of being silently skipped, as in the commissioning and
+// external-work copies of this check.
 const PARAM_TOKEN=/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 const PARAM_QUOTED=/^"(?:[\t !#-\[\]-~\u0080-\u00ff]|\\[\t !-~\u0080-\u00ff])*"$/;
 function splitMediaTypeParams(header:string):string[]|null {
@@ -154,7 +155,7 @@ function requestLabelsPlainJson(request:Request):boolean {
  if(mediaType!.trim().toLowerCase()!=='application/json')return false;
  const seenParams=new Set<string>();
  for(const param of params){
-  const trimmed=param.trim();if(!trimmed)continue;
+  const trimmed=param.trim();if(!trimmed)return false;
   const eq=trimmed.indexOf('=');
   if(eq===-1)return false;
   const key=trimmed.slice(0,eq).trim().toLowerCase();
