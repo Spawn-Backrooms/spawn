@@ -445,7 +445,16 @@ export const launch = z.object({
         .refine((keys) => new Set(keys).size === keys.length, {
           message: "Duplicate required_signer_public_keys in launch signing",
         }),
-      expires_at: str,
+      // A signing expiry that renders as nothing (empty, whitespace,
+      // zero-width, braille blank, control-only) names no deadline, so a
+      // present signing block must carry a visible expires_at.
+      expires_at: str.refine(
+        (value) =>
+          value
+            .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}]/gu, "")
+            .trim().length > 0,
+        { message: "launch.signing.expires_at must contain visible text" },
+      ),
     })
     .nullable()
     .optional(),
