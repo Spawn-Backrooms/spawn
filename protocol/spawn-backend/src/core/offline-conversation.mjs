@@ -24,8 +24,15 @@ function validateRef(r){
   require(keys(r,referenceKeys)&&r.version===CONVERSATION_VERSION&&endpoint(r.source)&&endpoint(r.target)&&!eq(r.source,r.target)&&id(r.actor)&&id(r.thread)&&id(r.original_key)&&keys(r.grant,['ref','epoch'])&&id(r.grant.ref)&&integer(r.grant.epoch)&&r.grant.epoch>0&&integer(r.expires_at_ms)&&r.expires_at_ms>0&&digest(r.original_id)&&digest(r.request_sha256)&&r.original_id===originalId(r));
   return r;
 }
+// A message body must render as something: whitespace-only or blank-rendering
+// text (zero-width/default-ignorable, Braille blank, interlinear annotation,
+// Egyptian format controls, lone combining marks) is not a message, the same
+// visible-text rule conversation-negotiation applies to its body. Embedded
+// joiners/marks in otherwise visible prose stay allowed.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu;
+const visibleText = x => x.replace(BLANK_RENDERING,'').length>0;
 export function conversationPacket(raw){
-  const request=clean(raw);require(keys(request,requestKeys)&&typeof request.text==='string'&&Buffer.byteLength(request.text)>0&&Buffer.byteLength(request.text)<=8192&&(request.reply_to===null||digest(request.reply_to)));
+  const request=clean(raw);require(keys(request,requestKeys)&&typeof request.text==='string'&&Buffer.byteLength(request.text)>0&&Buffer.byteLength(request.text)<=8192&&visibleText(request.text)&&(request.reply_to===null||digest(request.reply_to)));
   const {text,reply_to,...metadata}=request;
   const reference=validateRef({...metadata,original_id:originalId(metadata),request_sha256:hash(request)});
   return {reference,text,reply_to};

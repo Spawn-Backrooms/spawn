@@ -42,6 +42,31 @@ describe('conversationPacket clean error normalization', () => {
     }
   });
 
+  it('refuses a body that renders as nothing', () => {
+    const blank = [
+      '   ',
+      '\t\n',
+      '\u200b\u200d',
+      '\u2800',
+      '\u0301',
+      '\ufe0f',
+      '\ufff9',
+      '\u{13430}',
+      '\u00ad\u2060',
+    ];
+    for (const text of blank) {
+      expect(() => conversationPacket({ ...validRaw(), text })).toThrowError(
+        /^OFFLINE_INVALID$/,
+      );
+    }
+  });
+
+  it('still accepts visible prose carrying joiners or combining marks', () => {
+    for (const text of [' hello ', 'a\u200bb', 'e\u0301', '\u{1f468}\u200d\u{1f469}\u200d\u{1f467}']) {
+      expect(conversationPacket({ ...validRaw(), text }).text).toBe(text);
+    }
+  });
+
   it('still builds a valid packet for canonical inputs', () => {
     const packet = conversationPacket(validRaw());
     expect(packet.text).toBe('hello offline conversation');
