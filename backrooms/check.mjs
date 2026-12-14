@@ -84,6 +84,11 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Airtable personal access token is the same unlabeled
+  // credential the GitHub PAT clause above refuses: Airtable PATs
+  // carry the pat prefix plus a 14-character id, a dot, and a
+  // 64-character hex secret. Short lookalikes and prose still pass.
+  /\bpat[A-Za-z0-9]{14}\.[0-9a-f]{64}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
