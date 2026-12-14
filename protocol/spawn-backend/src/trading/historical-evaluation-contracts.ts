@@ -440,6 +440,15 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // A balance asset joins only when chargeCosts deducts
+  // a charge naming it, so a later attempt's new asset
+  // always carries such a charge.
+  if (cell.attempts.some((attempt, index) => index > 0 &&
+    attempt.balances.some(balance =>
+      !cell.attempts[index - 1].balances.some(value =>
+        value.asset_id === balance.asset_id) &&
+      !attempt.charges.some(charge =>
+        charge.asset_id === balance.asset_id)))) return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
