@@ -4,6 +4,9 @@ const str = z.string(),
   visibility = z.enum(["private", "public"]),
   nonneg = z.number().int().nonnegative(),
   decimal = str.regex(/^\d+(\.\d+)?$/);
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
+const label = z.string().refine(hasVisibleLabel, { message: "Text must contain visible characters" });
 export const model = z.object({
   route_id: id,
   provider: str,
@@ -336,25 +339,25 @@ export const memory = z.object({
 });
 // All public objects are deliberately allowlisted; unknown/private fields are stripped.
 export const publicTask = z.object({
-  task_id: id,
+  task_id: label,
   title: str,
   output: str,
-  agent_id: id,
+  agent_id: label,
 });
 export const publicAgent = z.object({
-  agent_id: id,
+  agent_id: label,
   name: str,
   backstory: str,
   version: nonneg.optional(),
-  verified_mint_address: str.nullable().optional(),
-  published_at: str.optional(),
+  verified_mint_address: label.nullable().optional(),
+  published_at: label.optional(),
   public_tasks: z.array(publicTask).optional(),
 });
 export const publicRoom = z
   .object({
-    room_id: id,
+    room_id: label,
     name: str,
-    description: str,
+    description: label,
     agents: z.array(publicAgent),
     tasks: z.array(publicTask),
   })
