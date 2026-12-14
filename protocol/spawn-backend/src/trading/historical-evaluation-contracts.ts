@@ -774,6 +774,9 @@ export const historicalReportSchema = z.object({
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
     return summary.attempts >= 1 &&
+      summary.aggregate_charges.filter(
+        charge => charge.kind === "failed_attempt").length <=
+        summary.refused + summary.no_fills &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
           BigInt(summary.initial_equity.numerator) > 0n)) &&
