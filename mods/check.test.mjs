@@ -639,6 +639,16 @@ test("rejects a bare JWT, the same credential it rejects after Bearer", () => {
   }
 });
 
+test("rejects an unlabeled Stripe webhook signing secret", () => {
+  const manifest = structuredClone(validStyle);
+  manifest.description = `Use whsec_${"a1".repeat(16)}`;
+  assert.ok(
+    checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"),
+  );
+  const clean = structuredClone(validStyle);
+  clean.description = "whsec_short captions about webhook signing secrets";
+  assert.deepEqual(checkManifest(clean), []);
+});
 test("CLI explicit-file mode rejects symlinked mod.json and non-mod.json filenames", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-explicit-"));
   try {
