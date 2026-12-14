@@ -42,6 +42,16 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare Google API key, like the mods/backrooms checkers", () => {
+    const key = `AIza${"a1-_".repeat(8)}abc`;
+    expect(noSecrets(`use ${key} here`)).toBe(false);
+    expect(noSecrets(`"${key}"`)).toBe(false);
+    // Short lookalikes, the lower-case spelling and prose still pass.
+    expect(noSecrets(`AIza${"a1".repeat(10)} short`)).toBe(true);
+    expect(noSecrets(`aiza${"a1".repeat(17)}b lower`)).toBe(true);
+    expect(noSecrets("ordinary text about AIza prefixes and Google keys")).toBe(true);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.

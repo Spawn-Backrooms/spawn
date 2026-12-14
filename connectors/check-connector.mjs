@@ -35,6 +35,9 @@ const FORBIDDEN_SECRET_PATTERNS = [
   // Same AWS key-ID and api-key assignment shapes mods/check.mjs and
   // backrooms/check.mjs refuse in public text.
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
+  // Same bare Google API key shape mods/check.mjs and backrooms/check.mjs
+  // refuse: case-sensitive AIza prefix plus 35 URL-safe characters.
+  /\bAIza[0-9A-Za-z_-]{35}/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
   /client_secret/i,
 ];

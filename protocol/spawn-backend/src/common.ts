@@ -306,6 +306,12 @@ export function noSecrets(s: string): boolean {
       s,
     ) &&
     !/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/.test(s) &&
+    // A bare Google API key is the same credential the api_key label above
+    // refuses, minus the label: the documented shape is the case-sensitive
+    // AIza prefix plus 35 URL-safe characters (39 total), matched
+    // case-sensitively like the AWS clause, as in the mods/backrooms
+    // checkers. Short lookalikes, the lower-case spelling and prose pass.
+    !/\bAIza[0-9A-Za-z_-]{35}/.test(s) &&
     // A bare JWT is the same session credential the Bearer clause above
     // refuses, minus the label: pasted on its own into a plan, prompt or
     // conversation it would otherwise be stored and forwarded verbatim.

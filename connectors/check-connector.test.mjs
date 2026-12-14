@@ -912,6 +912,43 @@ test('rejects AWS access key IDs and api-key assignments like the sibling checke
   );
 });
 
+test('rejects a bare Google API key like the sibling checkers', () => {
+  // mods/check.mjs and backrooms/check.mjs refuse the bare AIza shape
+  // (case-sensitive prefix plus 35 URL-safe characters, 39 total); the
+  // connector manifest is likewise a public committed file, so its secret
+  // scan must not be the one gap.
+  const key = `AIza${'a1-_'.repeat(8)}abc`;
+  for (const setup_command of [
+    `example-agent mcp add spawn --key ${key}`,
+    `example-agent mcp add spawn --header "${key}"`,
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+      setup_command,
+    );
+  }
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({ display_name: `Example ${key}` }),
+        ALLOWED_SCOPES,
+      ),
+    /display_name_contains_secret/,
+  );
+  // Controls: short lookalikes, the lower-case spelling and prose pass.
+  for (const display_name of [
+    `Example AIza${'a1'.repeat(10)} short`,
+    `Example aiza${'a1'.repeat(17)}b lower`,
+    'Example AIza prefixes and Google keys',
+  ]) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects a connection-string password in manifest text, like noSecrets', () => {
   // protocol common.ts noSecrets() refuses a password carried as URL
   // userinfo (#2155): it has no secret label or token shape, so the
