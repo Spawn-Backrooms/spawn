@@ -440,6 +440,12 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // Only the training-average arm's policy reads the frozen
+  // fit, so only its attempts carry the training-fit refusal.
+  if (cell.arm !== "training-average-exposure" &&
+    cell.attempts.some(attempt =>
+      attempt.reason === "HISTORICAL_TRAINING_FIT_UNAVAILABLE"))
+    return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
