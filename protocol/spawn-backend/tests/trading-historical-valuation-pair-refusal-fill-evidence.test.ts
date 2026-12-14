@@ -45,4 +45,13 @@ describe("historical attempt valuation-pair refusal fill evidence", () => {
     expect(historicalAttemptSchema.safeParse(noFill(
       "HISTORICAL_MARK_UNAVAILABLE")).success).toBe(false);
   });
+  it("keeps a multiplier refusal with completed valuation and no fill evidence", () => {
+    expect(historicalAttemptSchema.safeParse(noFill(
+      "HISTORICAL_MULTIPLIER_UNAVAILABLE",
+      { fill_input_hash: null })).success).toBe(true);
+  });
+  it("refuses a multiplier refusal with completed valuation carrying fill evidence", () => {
+    expect(historicalAttemptSchema.safeParse(noFill(
+      "HISTORICAL_MULTIPLIER_UNAVAILABLE")).success).toBe(false);
+  });
 });

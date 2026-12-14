@@ -292,7 +292,8 @@ export const historicalAttemptSchema = z.object({
   // refusal leaves valuation incomplete.
   if (["HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
     "HISTORICAL_MARK_STALE_OR_SKEWED",
-    "HISTORICAL_MARK_CURRENCY_UNAVAILABLE"].includes(attempt.reason) &&
+    "HISTORICAL_MARK_CURRENCY_UNAVAILABLE",
+    "HISTORICAL_MULTIPLIER_UNAVAILABLE"].includes(attempt.reason) &&
     attempt.valuation_complete &&
     attempt.fill_input_hash !== null) return false;
   if (attempt.outcome === "no_fill" &&
