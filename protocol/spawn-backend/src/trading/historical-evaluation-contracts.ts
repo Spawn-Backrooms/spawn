@@ -290,6 +290,13 @@ export const historicalAttemptSchema = z.object({
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
+  // chargeCosts refuses after the outcome is set: a hold
+  // converts to refused, a targeted fill stays no_fill, and
+  // a filled attempt already passed chargeCosts inside fill().
+  if (["HISTORICAL_COST_FACT_UNAVAILABLE",
+     "HISTORICAL_COST_UNIT_UNAVAILABLE"].includes(attempt.reason) &&
+    attempt.outcome !== "refused" && attempt.outcome !== "no_fill")
+    return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
