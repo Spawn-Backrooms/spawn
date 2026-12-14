@@ -41,9 +41,16 @@ export const role = z.object({
   assigned_at: s,
 });
 // Duplicate key for research questions and shot ids, mirroring
-// duplicateTextKey in backrooms/check.mjs: trimming, NFKC folding of
+// duplicateTextKey in backrooms/check.mjs: its keyInput strips
+// non-content fillers (zero-width space, word joiner, soft hyphen,
+// Hangul/Braille blank fillers, interlinear annotation anchors and
+// Egyptian format controls) before trimming, then NFKC folding of
 // compatibility respellings and internal-whitespace collapsing, with
-// case distinct. The fold is narrowed so different quantities stay
+// case distinct. Without the filler strip, a question or shot id
+// respelled with an invisible filler rendered as the plain entry
+// while keying differently, letting the same entry in twice; joiners
+// (U+200C/U+200D) shape the rendered words and stay in the key. The
+// fold is narrowed so different quantities stay
 // different entries: a vulgar fraction directly after a digit is a
 // mixed number (1\u00BD is one and a half, not 11/2), so the
 // whole-number boundary NFKC would erase is marked first, and a
@@ -53,6 +60,7 @@ export const role = z.object({
 // forge them. A standalone fraction still folds to 1/2.
 const duplicateTextKey = (value: string) =>
   value
+    .replace(/[\u2800\u115f\u1160\u3164\uffa0\u00ad\u034f\u180e\ufff9-\ufffb\u{13430}-\u{1343f}\u2060\ufeff\u200b]/gu, "")
     .trim()
     .replace(/[\ue000-\ue002]/gu, "")
     .replace(/[\ufeff\u034f]/gu, "")
