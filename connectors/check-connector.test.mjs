@@ -664,6 +664,56 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
       `example-agent mcp add --callback-port 27950junk spawn ${SPAWN_MCP_ENDPOINT}`,
       /setup_command_callback_port_mismatch/,
     ],
+    // Only an unquoted ASCII space separates shell words (the first-token
+    // check below already relies on this): a non-breaking space, a quoted
+    // space, or an escaped space stays inside the one argument the host
+    // receives, so a value that merely starts with the declared endpoint,
+    // client id, or callback port before such a character is a different
+    // value, not the declared one followed by another argument.
+    [
+      `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT}\u00a0evil`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT}" evil"`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT}\\ evil`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn --url "${SPAWN_MCP_ENDPOINT}'evil"`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add --client-id example-agent\u00a0evil spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_client_id_mismatch/,
+    ],
+    [
+      `example-agent mcp add --oauth-client-id=example-agent" evil" spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_client_id_mismatch/,
+    ],
+    [
+      `example-agent mcp add --callback-port 27950\u2003evil spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_callback_port_mismatch/,
+    ],
+    [
+      `example-agent mcp add --callback-port=27950\\ evil spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_callback_port_mismatch/,
+    ],
+    [
+      `example-agent mcp add --client-id=example-agent\u2028evil spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_client_id_mismatch/,
+    ],
+    [
+      `example-agent mcp add --client-id= spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_client_id_mismatch/,
+    ],
+    [
+      `example-agent mcp add --callback-port= spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_callback_port_mismatch/,
+    ],
     [
       `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT}; id`,
       /setup_command_shell_operator_forbidden/,
