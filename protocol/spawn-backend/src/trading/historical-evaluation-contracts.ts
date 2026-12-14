@@ -797,6 +797,10 @@ export const historicalReportSchema = z.object({
           summary.filled > 0) &&
         (charge.kind !== "failed_attempt" ||
           summary.no_fills + summary.refused > 0)) &&
+      // Venue charges are always denominated in the quote asset,
+      // so aggregation by kind+asset yields at most one venue row.
+      summary.aggregate_charges.filter(charge =>
+        charge.kind === "venue").length <= 1 &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
       summary.timing.length === summary.attempts &&
