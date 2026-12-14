@@ -4,6 +4,9 @@ const str = z.string(),
   visibility = z.enum(["private", "public"]),
   nonneg = z.number().int().nonnegative(),
   decimal = str.regex(/^\d+(\.\d+)?$/);
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
+const label = z.string().refine(hasVisibleLabel, { message: "Text must contain visible characters" });
 export const model = z.object({
   route_id: id,
   provider: str,
@@ -239,7 +242,7 @@ export const message = z.object({
   role: z.enum(["user", "assistant"]),
   text: str,
   created_at: str.optional(),
-  run_id: str.nullable().optional(),
+  run_id: label.nullable().optional(),
   agent_version: nonneg.optional(),
 });
 export const chat = z
@@ -248,7 +251,7 @@ export const chat = z
     agent_id: id,
     messages: z.array(message),
     active_run: run.nullable().optional(),
-    active_run_id: str.nullable().optional(),
+    active_run_id: label.nullable().optional(),
     created_at: str.optional(),
   })
   .refine(
@@ -302,11 +305,11 @@ export const event = z
     event_id: id,
     sequence: nonneg,
     type: str,
-    actor_agent_id: str.nullable().optional(),
+    actor_agent_id: label.nullable().optional(),
     data: z.record(str, z.unknown()),
     created_at: str.optional(),
-    run_id: str.optional(),
-    attempt_id: str.optional(),
+    run_id: label.optional(),
+    attempt_id: label.optional(),
   })
   .transform((v) => ({
     ...v,
@@ -328,9 +331,9 @@ export const memory = z.object({
   provenance: z.array(
     z.object({
       kind: str,
-      id: str,
-      run_id: str.optional(),
-      attempt_id: str.optional(),
+      id: label,
+      run_id: label.optional(),
+      attempt_id: label.optional(),
     }),
   ),
 });
