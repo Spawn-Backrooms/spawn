@@ -49,8 +49,14 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 // while evading the exact-code rule below. A code is an identifier, so
 // those characters are stripped from it; a message keeps its visible
 // script shaping and is only refused when nothing visible remains.
+// Lone surrogates and noncharacters join the set for the same reason:
+// a lone surrogate encodes to U+FFFD at every UTF-8 boundary, so two
+// distinct surrogate-only codes store as the same replacement text,
+// and a noncharacter is permanently unassigned. A surrogate-only
+// message is an invisible value, and a surrogate suffix on a real
+// code is an invisible disguise like a zero-width suffix.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\p{Cs}\p{Noncharacter_Code_Point}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 export const hasVisibleText = (value: string) =>
   value.replace(BLANK_RENDERING, "").trim().length > 0;
 /** Required labels need a base beyond nonspacing/enclosing marks; Mc stays. */
