@@ -74,6 +74,36 @@ class CaptionOverlapAdmissionTest(unittest.TestCase):
         self.assertEqual(rows, [{"from_ms": 0, "to_ms": 3000,
                                  "text": "First voice Second voice"}])
 
+    def test_suggested_overlapping_voices_past_the_row_cap_still_merge(self):
+        # The 32-row cap is on the serialized caption track. Thirty-three
+        # simultaneous short voices merge into one row, so none of them
+        # may be dropped before the merge for exceeding a row count the
+        # merged track never reaches.
+        transcript = {"segments": [
+            {"start_ms": 0, "end_ms": 3000, "text": f"v{index}"}
+            for index in range(33)
+        ]}
+        captions = _captions_between(transcript, 0, 3000)
+        rows = [{"from_ms": caption["start_ms"], "to_ms": caption["end_ms"],
+                 "text": caption["text"]} for caption in captions]
+        validate_captions(rows, 3000)
+        self.assertEqual(rows, [{
+            "from_ms": 0, "to_ms": 3000,
+            "text": " ".join(f"v{index}" for index in range(33)),
+        }])
+
+    def test_suggested_caption_rows_still_cap_at_thirty_two(self):
+        # Merging first must not lift the admission cap itself: more
+        # than 32 non-overlapping rows still suggest only the first 32.
+        transcript = {"segments": [
+            {"start_ms": index * 100, "end_ms": index * 100 + 100,
+             "text": f"line{index}"}
+            for index in range(40)
+        ]}
+        captions = _captions_between(transcript, 0, 4000)
+        self.assertEqual(len(captions), 32)
+        self.assertEqual(captions[-1]["text"], "line31")
+
     def test_suggested_long_overlapping_voices_keep_both_texts_whole(self):
         # Joined text would exceed the 240-unit admission cap, so the
         # union interval is partitioned instead of truncating either
