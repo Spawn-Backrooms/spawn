@@ -245,6 +245,7 @@ function jpeg(bytes: Uint8Array): Measurement {
   let markers = 0;
   let restartInterval = 0;
   let jfif = false;
+  let adobeTransform: number | undefined;
   let iccCount = 0;
   const iccChunks = new Set<number>();
   while (offset < bytes.length) {
@@ -257,7 +258,17 @@ function jpeg(bytes: Uint8Array): Measurement {
         frames === 1 &&
           scans > 0 &&
           offset === bytes.length &&
-          iccChunks.size === iccCount,
+          iccChunks.size === iccCount &&
+          // The Adobe transform names the colour space of the frame's
+          // components, so it must be one that component count can carry:
+          // 0 alone for one component, 0/1 (RGB/YCbCr) for three, and
+          // 0/2 (CMYK/YCCK) for four.
+          (adobeTransform === undefined ||
+            (components === 1
+              ? adobeTransform === 0
+              : components === 3
+                ? adobeTransform <= 1
+                : adobeTransform !== 1)),
       );
       return { mime_type: "image/jpeg", ...imageDimensions(width, height) };
     }
@@ -453,6 +464,26 @@ function jpeg(bytes: Uint8Array): Measurement {
       );
       iccCount = count;
       iccChunks.add(sequence);
+    }
+    if (
+      marker === 0xee &&
+      length >= 7 &&
+      ascii(bytes, payload, 5) === "Adobe"
+    ) {
+      // An APP14 segment that claims Adobe must carry the fixed header
+      // that name defines: version 100, two flag words, and a transform
+      // byte of 0, 1 or 2 (Adobe Technical Note 5116). Decoders pick the
+      // colour space from that byte, so a truncated, duplicated or
+      // out-of-range header leaves the frame's colours ambiguous. Its
+      // fit against the component count is checked at EOI above, since
+      // APP14 may precede the frame header.
+      requireValue(
+        adobeTransform === undefined &&
+          length === 14 &&
+          view.getUint16(payload + 5) === 100 &&
+          bytes[payload + 11] <= 2,
+      );
+      adobeTransform = bytes[payload + 11];
     }
     offset += length;
     if (marker === 0xda) {
