@@ -287,6 +287,12 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // HISTORICAL_NEUTRAL_HOLD is stamped only when policy holds,
+  // and any later execution or scoring refusal overwrites it
+  // (a held outcome refused at execution becomes refused), so
+  // the reason survives only on a held attempt.
+  if (attempt.reason === "HISTORICAL_NEUTRAL_HOLD" &&
+    attempt.outcome !== "held") return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
