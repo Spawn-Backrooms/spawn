@@ -146,6 +146,29 @@ test("a symlinked catalogue fails like a symlinked proposal", () => {
   }
 });
 
+test("a catalogue reached through a symlinked directory fails", () => {
+  // O_NOFOLLOW covers only the final path component: replacing the
+  // catalogue/ directory itself with a symlink to an outside directory
+  // holding a valid catalogue seeded rooms from that outside file.
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
+  const outside = mkdtempSync(join(tmpdir(), "backrooms-outside-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    writeFileSync(
+      join(outside, "platform-rooms.v1.json"),
+      readFileSync(join(dir, "catalogue", "platform-rooms.v1.json"), "utf8"),
+    );
+    rmSync(join(dir, "catalogue"), { recursive: true, force: true });
+    symlinkSync(outside, join(dir, "catalogue"));
+    const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /catalogue\/platform-rooms\.v1\.json/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(outside, { recursive: true, force: true });
+  }
+});
+
 test("a FIFO catalogue is refused instead of blocking the checker", () => {
   // open(O_RDONLY) on a FIFO blocks until a writer appears, so the
   // isFile() refusal on the opened handle never ran and CI hung instead

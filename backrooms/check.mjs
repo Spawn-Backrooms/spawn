@@ -515,6 +515,11 @@ async function main() {
   let catalogue;
   let catalogueParsed = false;
   try {
+    // O_NOFOLLOW in json() covers only the final component, so a catalogue/
+    // directory replaced by a symlink would still seed rooms from the
+    // outside directory it points at; refuse the linked directory itself.
+    if ((await lstat(join(here, "catalogue"))).isSymbolicLink())
+      throw new Error("symlinks are not allowed");
     catalogue = await json(join(here, catalogueWhere));
     catalogueParsed = true;
   } catch (error) {
