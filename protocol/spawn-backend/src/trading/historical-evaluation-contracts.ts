@@ -287,6 +287,24 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // A valuation/research refusal with incomplete
+  // valuation landed in scoring, before achieved weight
+  // is read.
+  if ((["HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
+    "HISTORICAL_MARK_STALE_OR_SKEWED",
+    "HISTORICAL_MARK_CURRENCY_UNAVAILABLE",
+    "HISTORICAL_MULTIPLIER_UNAVAILABLE",
+    "HISTORICAL_LIABILITY_MARK_UNAVAILABLE",
+    "HISTORICAL_LIABILITY_MARK_AMBIGUOUS",
+    "HISTORICAL_NONPOSITIVE_EQUITY"].includes(attempt.reason) ||
+      ["RESEARCH_FIRST_AVAILABILITY_UNKNOWN", "RESEARCH_EVIDENCE_EXPIRED",
+    "RESEARCH_REQUIRED_GAP", "RESEARCH_ASSET_EVIDENCE_UNAVAILABLE",
+    "RESEARCH_ASSET_SESSION_UNAVAILABLE",
+    "RESEARCH_ASSET_IDENTITY_MISMATCH",
+    "RESEARCH_ASSET_CONTROLS_UNAVAILABLE", "RESEARCH_ASSET_INELIGIBLE",
+    "RESEARCH_MULTIPLIER_UNAVAILABLE", "RESEARCH_ISSUER_UNAVAILABLE"].includes(attempt.reason)) &&
+    !attempt.valuation_complete &&
+    attempt.achieved_base_weight_bps !== null) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
