@@ -440,6 +440,16 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // The byte-limit rewrite restores the starting balances,
+  // so a first-attempt failure keeps the pending pair.
+  if (cell.attempts.length === 1 &&
+    cell.attempts[0].outcome === "failed" &&
+    !(cell.attempts[0].balances.length === 2 &&
+      cell.attempts[0].balances[0].raw === "0" &&
+      /^[1-9][0-9]*$/.test(cell.attempts[0].balances[1].raw) &&
+      cell.attempts[0].balances[0].asset_id !==
+        cell.attempts[0].balances[1].asset_id))
+    return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
