@@ -460,7 +460,9 @@ export const historicalCellSchema = z.object({
       comparable < cell.attempts.length;
   if (cell.state === "incomparable")
     return cell.reason !== null && comparable === 0;
-  return cell.reason !== null &&
+  // A cell fails only on the bytes-exhausted rewrite, which
+  // stamps the cell with that attempt's reason.
+  return cell.reason === "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED" &&
     cell.attempts[cell.attempts.length - 1].outcome === "failed";
 });
 export type HistoricalCell = z.infer<typeof historicalCellSchema>;
