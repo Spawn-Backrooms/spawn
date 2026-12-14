@@ -287,6 +287,13 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // executionAt/native-identity refusals land before
+  // any fill is attempted: a held outcome converts to
+  // refused and no_fill is never reached.
+  if (["HISTORICAL_EXECUTION_FACT_UNAVAILABLE",
+     "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE",
+     "HISTORICAL_NATIVE_ASSET_AMBIGUOUS"].includes(attempt.reason) &&
+    attempt.outcome !== "refused") return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
