@@ -316,10 +316,19 @@ function parseMaxAge(cacheControl) {
     // so "s-maxage=86400, max-age=120" is two minutes, not a day.
     if (name === "no-store" || name === "no-cache") return 0;
     if (name !== "max-age") continue;
-    const value = eq === -1 ? "" : trimmed.slice(eq + 1).trim();
-    // max-age is delta-seconds, bare digits: reading the digit prefix
-    // of "86400junk" or "86400.5" would cache for a day the origin
-    // never granted, so a malformed value caches nothing.
+    const rawValue = eq === -1 ? "" : trimmed.slice(eq + 1).trim();
+    // A cache directive argument may be a quoted-string (RFC 9111
+    // section 5.2: cache-directive = token [ "=" ( token /
+    // quoted-string ) ]), so max-age="3600" grants the same hour as
+    // max-age=3600; the quoted-pair escapes inside it decode first.
+    // Reading only the bare token cached nothing for such an origin
+    // and refetched the document on every resolution.
+    const value = rawValue.length >= 2 && rawValue.startsWith('"') && rawValue.endsWith('"')
+      ? rawValue.slice(1, -1).replace(/\\(.)/g, "$1")
+      : rawValue;
+    // max-age is delta-seconds, bare digits once unquoted: reading the
+    // digit prefix of "86400junk" or "86400.5" would cache for a day
+    // the origin never granted, so a malformed value caches nothing.
     if (!/^\d+$/.test(value)) return 0;
     // Combined Cache-Control fields can repeat the directive; the
     // shortest stated lifetime wins, so a later max-age=0 is not
