@@ -9,13 +9,14 @@ const now = fixture().now;
 const payer = plan.request.body.payer;
 const response = {
   cluster: 'mainnet-beta',
+  chainId: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
   agreement: '6uhj2rB3axeVpHrF4vye1o8nrPkCHHUKNL8HazqDVWvf',
   asset: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
   amountRaw: '25000000',
   termsHash: plan.expectedSolanaTermsHash,
   quoteExpiresAt: now / 1000 + 600,
   expiresAt: now / 1000 + plan.request.body.expiryHours * 3600,
-  steps: [{ name: 'createAgreement', transaction: { feePayer: payer, from: payer } }],
+  steps: [{ name: 'createAgreement', transaction: { chainId: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp', feePayer: payer, from: payer } }],
 };
 
 test('reports matching quote metadata and discards transactions', () => {
@@ -98,4 +99,21 @@ test('readQuoteJson refuses duplicate object keys in a quote response', async ()
     () => readQuoteJson(new Response('{"steps":[{"name":"other","name":"createAgreement"}]}')),
     /duplicate key "name"/,
   );
+});
+
+test('rejects a quote or step bound to another chain', () => {
+  for (const chainId of [8453, 'solana:devnet', undefined]) {
+    assert.throws(
+      () => summarizeFixtureQuote(plan, { ...response, chainId }, now),
+      /chain/,
+    );
+    const steps = [{
+      name: 'createAgreement',
+      transaction: { chainId, feePayer: payer, from: payer },
+    }];
+    assert.throws(
+      () => summarizeFixtureQuote(plan, { ...response, steps }, now),
+      /chain/,
+    );
+  }
 });
