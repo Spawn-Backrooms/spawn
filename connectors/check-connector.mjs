@@ -29,6 +29,9 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   /\bBearer\s+[A-Za-z0-9._-]{8,}/i,
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{12,}/,
+  // A Stripe webhook signing secret (whsec_...) under its own prefix, the
+  // shape noSecrets and the mods/backrooms checkers refuse bare.
+  /\bwhsec_[A-Za-z0-9]{16,}/,
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
