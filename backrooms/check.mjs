@@ -6,7 +6,7 @@
 //
 // The rules mirror what SPAWN's room store accepts when a room is created,
 // so a proposal that passes here can be provisioned without reshaping.
-import { realpathSync } from "node:fs";
+import { constants, realpathSync } from "node:fs";
 import { lstat, open, readdir } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -436,8 +436,15 @@ async function json(path) {
   let bytes;
   let handle;
   try {
-    handle = await open(path, "r");
+    // Scanned proposals and explicitly named paths reject symlinks, but the
+    // catalogue reaches json() by path alone: open no-follow (the sibling
+    // checkers' pattern) so a symlinked catalogue cannot seed rooms from a
+    // file outside catalogue/, and refuse non-regular files (a FIFO would
+    // block the read) on the opened handle, closing the lstat-to-open race
+    // for explicit paths too.
+    handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW || 0));
     const info = await handle.stat();
+    if (!info.isFile()) throw new Error("must be a regular file, not a symlink or special file");
     if (info.size > MAX_JSON_BYTES) throw new Error(`must be at most ${MAX_JSON_BYTES} bytes`);
     const buf = Buffer.allocUnsafe(MAX_JSON_BYTES + 1);
     let offset = 0;
@@ -450,6 +457,8 @@ async function json(path) {
     bytes = buf.subarray(0, offset);
   } catch (error) {
     if (error.message === `must be at most ${MAX_JSON_BYTES} bytes`) throw error;
+    if (error.code === "ELOOP") throw new Error("symlinks are not allowed");
+    if (error.message === "must be a regular file, not a symlink or special file") throw error;
     throw new Error(`not valid JSON (${error.message})`);
   } finally {
     await handle?.close();

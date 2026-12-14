@@ -125,6 +125,27 @@ test("clean catalogue still passes", () => {
   assert.match(result.stdout, /6 rooms/);
 });
 
+test("a symlinked catalogue fails like a symlinked proposal", () => {
+  // Scanned proposals and explicitly named paths both reject symlinks, but
+  // the catalogue was opened by path with no lstat, so replacing it with a
+  // symlink to a valid catalogue outside catalogue/ passed CI while the
+  // seeded rooms came from a file the checker never vouched for.
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    const catalogue = join(dir, "catalogue", "platform-rooms.v1.json");
+    const outside = join(dir, "outside-catalogue.json");
+    writeFileSync(outside, readFileSync(catalogue, "utf8"));
+    rmSync(catalogue);
+    symlinkSync(outside, catalogue);
+    const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /catalogue\/platform-rooms\.v1\.json/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("catalogue with no rooms fails", () => {
   // The catalogue seeds the platform rooms; a truncated templates list
   // used to pass as a valid catalogue of zero rooms.
