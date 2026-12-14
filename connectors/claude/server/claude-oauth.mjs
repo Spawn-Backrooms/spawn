@@ -422,10 +422,12 @@ export function createClaudeOAuth(config = {}) {
         : [],
     );
     authMethods.add("none");
-    const challengeMethods = new Set(
-      Array.isArray(existing.code_challenge_methods_supported) ? existing.code_challenge_methods_supported : [],
-    );
-    challengeMethods.add("S256");
+    // The authorize endpoint refuses every code_challenge_method but S256,
+    // so the metadata must not republish a host list that still names
+    // "plain": a client picking the advertised plain method would be
+    // refused at authorize time, and plain is the downgrade PKCE exists
+    // to prevent. S256 is the only method this server accepts.
+    const challengeMethods = new Set(["S256"]);
     const resources = new Set(Array.isArray(existing.protected_resources) ? existing.protected_resources : []);
     resources.add(mcpUrl);
     resources.add(legacyResource);

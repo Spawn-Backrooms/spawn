@@ -137,6 +137,25 @@ test("authorization server metadata keeps host fields and turns on CIMD", () => 
   assert.deepEqual(oauth.authorizationServerMetadata({}).token_endpoint_auth_methods_supported, ["none"]);
 });
 
+test("authorization server metadata never advertises the plain PKCE method", () => {
+  // The authorize endpoint refuses every code_challenge_method but S256,
+  // so a host document that still lists "plain" must not be republished
+  // as-is: a client that picks the advertised plain method would be
+  // refused at authorize time, and plain is the downgrade PKCE exists to
+  // prevent.
+  const oauth = createClaudeOAuth();
+  assert.deepEqual(
+    oauth.authorizationServerMetadata({ code_challenge_methods_supported: ["plain", "S256"] })
+      .code_challenge_methods_supported,
+    ["S256"],
+  );
+  assert.deepEqual(
+    oauth.authorizationServerMetadata({ code_challenge_methods_supported: ["plain"] })
+      .code_challenge_methods_supported,
+    ["S256"],
+  );
+});
+
 test("both resource identifiers are accepted, others are not", () => {
   const oauth = createClaudeOAuth();
   assert.ok(oauth.isAcceptedResource(MCP_URL));
