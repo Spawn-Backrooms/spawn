@@ -58,8 +58,13 @@ const path = v => {
 // case-insensitive filesystems, and canonically equivalent spellings
 // (composed vs decomposed "caf\u00e9") are one file on normalization-
 // insensitive filesystems (default APFS), so both share one duplicate key.
+// HFS+ comparison also ignores U+200C-200F, U+202A-202E, U+206A-206F and
+// U+FEFF completely (the set git's is_hfs_dotgit skips under
+// core.protectHFS), so "a\u200cb.txt" and "ab.txt" are one file there
+// while the case/normalization key kept them distinct; the key drops
+// those code points too.
 // Retained reads keep the exact-spelling key below.
-const portablePaths = {validate:path,key:v=>v.normalize("NFC").toLowerCase().normalize("NFC")};
+const portablePaths = {validate:path,key:v=>v.replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g,"").normalize("NFC").toLowerCase().normalize("NFC")};
 const retainedPaths = {validate:retainedPath,key:v=>v};
 function source(v, paths) {
   if (v?.kind === "file") {
