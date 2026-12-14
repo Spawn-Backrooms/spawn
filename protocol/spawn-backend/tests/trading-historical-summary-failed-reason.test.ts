@@ -42,7 +42,7 @@ describe("historical failed summary reason", () => {
   });
   it("refuses a failed summary with another reason", () => {
     expect(historicalCellSummarySchema.safeParse(failedSummary({
-      reason: "HISTORICAL_X",
+      reason: "HISTORICAL_INCOMPLETE_COMPARABILITY",
     })).success).toBe(false);
   });
 });
