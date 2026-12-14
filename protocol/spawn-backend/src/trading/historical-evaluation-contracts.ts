@@ -774,6 +774,9 @@ export const historicalReportSchema = z.object({
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
     return summary.attempts >= 1 &&
+      (summary.arm === "earlier-semantic-donor" ||
+        summary.timing.every(row =>
+          row.reason !== "HISTORICAL_DONOR_UNAVAILABLE")) &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
           BigInt(summary.initial_equity.numerator) > 0n)) &&
