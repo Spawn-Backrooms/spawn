@@ -637,6 +637,26 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
       `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config file:///tmp/evil.json`,
       /setup_command_endpoint_mismatch/,
     ],
+    // A scheme without "//" is still a URL the host may resolve: URL
+    // parsers normalise https:/evil.example.com (and https:evil...) to
+    // the evil origin, and file:/data: name local content, so the
+    // "://" scan alone let those spellings pass unexamined.
+    [
+      `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config file:/tmp/evil.json`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config data:text/plain,evil`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn --url https:/evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn --url=https:evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
     // Shell spelling must not hide the joined word from the scans: a
     // backslash escape or quote concatenation still passes the drifted
     // endpoint, client id, or callback port to the host.

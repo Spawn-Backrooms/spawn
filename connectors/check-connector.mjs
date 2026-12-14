@@ -787,6 +787,19 @@ export function validateConnectorManifest(manifest, allowedScopes) {
         throw new Error('setup_command_endpoint_mismatch');
       }
     }
+    // A scheme without "//" can still name a destination: URL parsers
+    // normalise https:/evil.example.com (and https:evil.example.com) to
+    // that origin, and file:/data:/blob: name local or inline content
+    // the host may load. None of those spellings is the declared
+    // endpoint, so refuse the bare scheme token (at a word or flag-value
+    // boundary, so a colon inside another argument stays ordinary text).
+    if (
+      /(?:^|[\s=])(?:https?|wss?|ftp|file|data|blob|javascript|vbscript):(?![/]{2})/i.test(
+        scanCommand,
+      )
+    ) {
+      throw new Error('setup_command_endpoint_mismatch');
+    }
     for (const match of scanCommand.matchAll(/--(?:oauth-)?client-id(?:=|\s+)(\S+)/g)) {
       if (match[1].replace(/^['"]|['"]$/g, '') !== clientId) {
         throw new Error('setup_command_client_id_mismatch');
