@@ -799,6 +799,15 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      // Timing copies attempts: a feature-refusal reason
+      // survives only when costing completed, which needs
+      // an accepted execution record and its delay.
+      summary.timing.every(row => !(["HISTORICAL_FEATURE_OUTSIDE_PARTITION",
+    "HISTORICAL_SEMANTIC_CLUSTER_LIMIT", "HISTORICAL_FLOW_UNAVAILABLE",
+    "HISTORICAL_SEMANTIC_UNAVAILABLE", "HISTORICAL_CONTRADICTORY_SEMANTIC",
+    "HISTORICAL_RESIDUAL_UNAVAILABLE", "HISTORICAL_DONOR_UNAVAILABLE",
+    "HISTORICAL_TRAINING_FIT_UNAVAILABLE"].includes(row.reason)) ||
+        row.actual_delay_ms !== null) &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
