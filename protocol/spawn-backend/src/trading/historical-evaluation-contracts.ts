@@ -819,7 +819,9 @@ export const historicalReportSchema = z.object({
       (summary.maximum_drawdown === null ||
         (ratioLexical(summary.maximum_drawdown) &&
           BigInt(summary.maximum_drawdown.numerator) >= 0n &&
-          BigInt(summary.maximum_drawdown.numerator) <=
+          // Drawdown is (peak - equity) / peak over positive
+          // equities, so it never reaches one.
+          BigInt(summary.maximum_drawdown.numerator) <
             BigInt(summary.maximum_drawdown.denominator))) &&
       new Set(summary.final_exposures.map(balance => balance.asset_id)).size ===
         summary.final_exposures.length &&
