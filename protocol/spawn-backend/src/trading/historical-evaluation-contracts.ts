@@ -287,6 +287,12 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL is stamped only when
+  // fill() refuses on depth or the minimum order, which
+  // advanceCell records as no_fill; later refusals overwrite
+  // the reason, never the outcome.
+  if (attempt.reason === "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL" &&
+    attempt.outcome !== "no_fill") return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
