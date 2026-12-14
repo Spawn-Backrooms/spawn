@@ -450,6 +450,21 @@ test("CLI does not report bogus undefined folder or duplicate-id errors when id 
   }
 });
 
+test("CLI still runs when a preloaded checker is started with an uppercase FILE: entry URL", () => {
+  // URL schemes are case-insensitive and Node accepts FILE:// as the same
+  // module, but the entry check gated URL parsing on a lowercase "file:"
+  // prefix: a preloaded checker (import.meta.main === false) started via
+  // --entry-url FILE://... fell through to a filesystem-path comparison,
+  // never matched, and silently validated nothing with exit 0.
+  const script = join(here, "check.mjs");
+  const upper = pathToFileURL(script).href.replace(/^file:/, "FILE:");
+  const result = spawnSync(process.execPath, ["--import", script, "--entry-url", upper], {
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /\d+ mod\(s\) are valid\./);
+});
+
 test("CLI runs when invoked through a symlinked directory path", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-symlink-"));
   try {
