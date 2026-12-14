@@ -290,6 +290,11 @@ export const historicalAttemptSchema = z.object({
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
+  // The daily-risk, slippage, balance and position checks
+  // in fill() all run after the day-opening check passed.
+  if (["HISTORICAL_DAILY_RISK", "HISTORICAL_SLIPPAGE_RISK",
+     "HISTORICAL_BALANCE_NO_FILL", "HISTORICAL_POSITION_RISK"].includes(attempt.reason) &&
+    attempt.day_opening_equity === null) return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
