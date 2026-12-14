@@ -461,9 +461,15 @@ export const historicalCellSchema = z.object({
   if (cell.state === "incomparable")
     return cell.reason !== null && comparable === 0;
   // A cell fails only on the bytes-exhausted rewrite, which
-  // stamps the cell with that attempt's reason.
+  // stamps the cell with that attempt's reason, and the cell
+  // terminates there: the failed attempt is the last one and
+  // carries the same reason.
   return cell.reason === "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED" &&
-    cell.attempts[cell.attempts.length - 1].outcome === "failed";
+    cell.attempts[cell.attempts.length - 1].outcome === "failed" &&
+    cell.attempts[cell.attempts.length - 1].reason ===
+      "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED" &&
+    cell.attempts.slice(0, -1).every(attempt =>
+      attempt.outcome !== "failed");
 });
 export type HistoricalCell = z.infer<typeof historicalCellSchema>;
 const fitSample = z.object({ at_ms: researchClock, attempt_hash: researchHash,

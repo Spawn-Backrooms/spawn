@@ -43,6 +43,22 @@ describe("historical failed cell reason", () => {
       ...failed, reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED",
     })).success).toBe(true);
   });
+  it("refuses a failed cell whose last attempt carries another reason", () => {
+    expect(historicalCellSchema.safeParse(cell({
+      ...failed, reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED",
+      attempts: [{ ...failed.attempts[0], reason: "HISTORICAL_X" }],
+    })).success).toBe(false);
+  });
+  it("refuses a failed attempt before the terminal attempt", () => {
+    expect(historicalCellSchema.safeParse(cell({
+      state: "failed", reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED",
+      cursor: 2,
+      attempts: [failed.attempts[0],
+        { ...failed.attempts[0], index: 1,
+          decision_at_ms: DAY + 10000, feature_at_ms: DAY + 10000,
+          score_at_ms: DAY + 12000 }],
+    })).success).toBe(false);
+  });
   it("refuses a failed cell carrying another reason", () => {
     expect(historicalCellSchema.safeParse(cell({
       ...failed, reason: "HISTORICAL_X",
