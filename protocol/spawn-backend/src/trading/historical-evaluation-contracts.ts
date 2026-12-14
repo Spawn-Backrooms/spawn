@@ -799,6 +799,16 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      // Timing copies the attempts: execution/cost refusals
+      // convert held to refused or leave a fill attempt no_fill;
+      // they never sit on a held, filled or failed row.
+      summary.timing.every(row =>
+        !["HISTORICAL_EXECUTION_FACT_UNAVAILABLE",
+          "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE",
+          "HISTORICAL_NATIVE_ASSET_AMBIGUOUS",
+          "HISTORICAL_COST_FACT_UNAVAILABLE",
+          "HISTORICAL_COST_UNIT_UNAVAILABLE"].includes(row.reason) ||
+        row.outcome === "refused" || row.outcome === "no_fill") &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
