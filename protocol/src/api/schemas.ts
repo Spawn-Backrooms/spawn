@@ -1,4 +1,8 @@
 import { z } from "zod";
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
+const labelText = (field: string) =>
+  z.string().refine(hasVisibleLabel, { message: `${field} must contain visible text` });
 const str = z.string(),
   id = str.min(1),
   visibility = z.enum(["private", "public"]),
@@ -235,21 +239,21 @@ export const runDiagnostics = z.object({
 });
 export type RunDiagnostics = z.infer<typeof runDiagnostics>;
 export const message = z.object({
-  message_id: id,
+  message_id: labelText("message.message_id"),
   role: z.enum(["user", "assistant"]),
   text: str,
-  created_at: str.optional(),
+  created_at: labelText("message.created_at").optional(),
   run_id: str.nullable().optional(),
   agent_version: nonneg.optional(),
 });
 export const chat = z
   .object({
-    chat_id: id,
-    agent_id: id,
+    chat_id: labelText("chat.chat_id"),
+    agent_id: labelText("chat.agent_id"),
     messages: z.array(message),
     active_run: run.nullable().optional(),
     active_run_id: str.nullable().optional(),
-    created_at: str.optional(),
+    created_at: labelText("chat.created_at").optional(),
   })
   .refine(
     (value) =>
@@ -282,8 +286,8 @@ export const chat = z
     },
   );
 export const task = z.object({
-  task_id: id,
-  agent_id: id,
+  task_id: labelText("task.task_id"),
+  agent_id: labelText("task.agent_id"),
   brief: str,
   visibility,
   run,
