@@ -470,9 +470,10 @@ export class CreatorPipelineRecords {
     // must fail closed here too, instead of being silently deleted when
     // the edited expiry has passed or silently retained forever when
     // json_extract compares a text/missing expiry against now.
-    for (const row of rows<RecordRow>(
+    const expired: string[] = [];
+    for (const row of rows<RecordRow & { id: string }>(
       this.sql,
-      "SELECT body,body_hash FROM creator_records WHERE kind='review' AND owner=? AND project=? AND room=?",
+      "SELECT id,body,body_hash FROM creator_records WHERE kind='review' AND owner=? AND project=? AND room=?",
       this.scope.owner_id,
       this.scope.project_id,
       room,
@@ -495,14 +496,22 @@ export class CreatorPipelineRecords {
         "CREATOR_RECORD_CORRUPT",
         500,
       );
+      if (expires <= now) expired.push(row.id);
     }
-    this.sql.exec(
-      "DELETE FROM creator_records WHERE kind='review' AND owner=? AND project=? AND room=? AND json_valid(body) AND json_extract(body,'$.expires_at')<=?",
-      this.scope.owner_id,
-      this.scope.project_id,
-      room,
-      now,
-    );
+    // Delete by the verified ids, never by re-parsing the body in SQL:
+    // JSON.parse keeps the last duplicate key while SQLite json_extract
+    // returns the first, so a body edited to prepend a past expires_at
+    // (same parsed value, same body_hash) would otherwise be deleted
+    // even though the verified expiry is still in the future.
+    for (const id of expired) {
+      this.sql.exec(
+        "DELETE FROM creator_records WHERE kind='review' AND id=? AND owner=? AND project=? AND room=?",
+        id,
+        this.scope.owner_id,
+        this.scope.project_id,
+        room,
+      );
+    }
   }
 
   archive(

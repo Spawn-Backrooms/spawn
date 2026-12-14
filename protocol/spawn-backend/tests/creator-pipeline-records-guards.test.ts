@@ -265,6 +265,25 @@ describe("creator-pipeline-records guards", () => {
     } finally {
       db.close();
     }
+
+    // Duplicate keys: JSON.parse keeps the last expires_at (the verified,
+    // hashed one) while SQLite json_extract returns the first, so deleting
+    // by json_extract would prune a live review whose body text was edited
+    // to prepend a past expiry without touching body_hash.
+    const dup = makeDb();
+    try {
+      const records = new CreatorPipelineRecords(dup.sql, scope);
+      records.put("review", "room-1", "rev-expired", { expires_at: 1_000 });
+      records.put("review", "room-1", "rev-live", { expires_at: 3_000 });
+      dup.db
+        .prepare("UPDATE creator_records SET body=? WHERE kind='review' AND id='rev-live'")
+        .run('{"expires_at":1,"expires_at":3000}');
+      records.pruneReviews("room-1", 2_000);
+      expect(records.count("review", "room-1")).toBe(1);
+      expect(records.read("review", "room-1", "rev-live")).toEqual({ expires_at: 3_000 });
+    } finally {
+      dup.db.close();
+    }
   });
 
   it("refuses to archive a proposal that was never stored", () => {
