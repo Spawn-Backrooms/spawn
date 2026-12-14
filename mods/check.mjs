@@ -159,6 +159,11 @@ export function checkManifest(m, at = "mod.json") {
   if (!int(m.version, 1, 10000)) errors.push(`${at}.version: a whole number from 1 to 10000`);
   if (!KINDS.includes(m.kind)) errors.push(`${at}.kind: one of ${KINDS.join(", ")}`);
   text(errors, `${at}.name`, m.name, 60);
+  // Variation selectors (U+FE00-U+FE0F, U+E0100-U+E01EF) render as
+  // nothing or only change the presentation of the preceding glyph, so
+  // distinct manifests can render as the same catalogue name.
+  if (typeof m.name === "string" && /[\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/u.test(m.name))
+    errors.push(`${at}.name: no variation selectors`);
   // U+2061-U+2064 carry meaning in mathematical prose but render invisibly
   // in a catalogue name, so "Neon\u2061Karaoke" would display as a different
   // name than the one validated. backrooms/check.mjs refuses them in room
