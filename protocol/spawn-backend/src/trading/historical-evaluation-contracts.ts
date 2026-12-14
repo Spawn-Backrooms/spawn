@@ -481,6 +481,14 @@ export const historicalFitSchema = z.object({
   // the training cell produced (its mean would still match).
   fit.samples.every((sample, index) =>
     index === 0 || sample.at_ms > fit.samples[index - 1].at_ms) &&
+  // freezeFit is unavailable only when the canonical cell ran
+  // fewer than the planned decisions or a sample lacks an
+  // achieved weight: a full cap of achieved samples is the
+  // whole planned set, which freezes.
+  (fit.status === "frozen" ||
+    fit.samples.length < HISTORICAL_LIMITS.decisions ||
+    fit.samples.some(sample =>
+      sample.achieved_base_weight_bps === null)) &&
   (fit.status === "frozen"
   // freezeFit only freezes when every training sample has an achieved
   // weight, and the target is the floor of their mean; assertFit checks
