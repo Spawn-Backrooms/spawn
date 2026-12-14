@@ -326,7 +326,12 @@ export function noSecrets(s: string): boolean {
     // xwfp workflow, and the xoxe/xoxe.xoxb rotating forms) name the
     // credential class, so a long hyphenated value under one is refused
     // like the shapes above; short suffixes and prose still pass.
-    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s)
+    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s) &&
+    // A bare Shopify access token pasted on its own has no secret label
+    // either: the documented shpat_ prefix plus 32 hex characters names
+    // the credential class, so it is refused like the GitHub PAT shapes
+    // above; short lookalikes and prose still pass.
+    !/\bshpat_[0-9a-fA-F]{32,}/.test(s)
   );
 }
 
