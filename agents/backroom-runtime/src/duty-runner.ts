@@ -4,6 +4,7 @@ import {
   DUTY_RECEIPT_VERSION,
   dutyHumanSubmissionSchema,
   DutyRuntimeError,
+  hasVisibleDutyText,
   type BackroomArchetype,
   type BackroomDutyReceipt,
   type BackroomManifest,
@@ -125,7 +126,7 @@ function selectVisiblePriorReceipts(
 }
 
 function validateNonEmptyInput(value: string): string {
-  if (typeof value !== 'string' || !/\S/.test(value)) {
+  if (typeof value !== 'string' || !hasVisibleDutyText(value)) {
     throw new DutyRuntimeError('DUTY_INPUT_INVALID', 422);
   }
   return value.trim();
@@ -216,7 +217,7 @@ async function agentReceipt(
     typeof result.checks_passed !== 'boolean' ||
     result.evidence_kind !== stage.evidence ||
     typeof result.summary !== 'string' ||
-    !result.summary.trim() ||
+    !hasVisibleDutyText(result.summary) ||
     !result.output ||
     typeof result.output !== 'object' ||
     Array.isArray(result.output)
