@@ -59,6 +59,31 @@ for (const author of ["abc-", "a--b"]) {
   });
 }
 
+test("rejects stray Arabic format signs in name and description", () => {
+  for (const [field, value] of [
+    ["name", "Neon\u0600Karaoke"],
+    ["name", "Neon\u0605Karaoke"],
+    ["name", "Neon\u0890Karaoke"],
+    ["name", "Neon\u0891Karaoke"],
+    ["name", "Neon\u08e2Karaoke"],
+    ["name", "Neon\u0600\u0601Karaoke"],
+    ["description", "Lyrics \u0600first then the chorus"],
+  ]) {
+    const m = structuredClone(validStyle);
+    m[field] = value;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(`.${field}:`) && e.includes("no stray Arabic format signs")),
+      `expected an Arabic-format-sign error for ${field} ${JSON.stringify(value)}, got: ${JSON.stringify(errors)}`,
+    );
+  }
+  for (const name of ["Neon \u0600\u0661\u0662\u0663", "Neon \u0890\u0661\u0662", "\u0633\u0644\u0627\u0645\u08e2"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), []);
+  }
+});
+
 test("rejects control characters in name and description", () => {
   for (const [field, value] of [["name", "Neon\u0007Karaoke"], ["description", "Line one\nLine two"], ["name", "Bad\u0000Name"]]) {
     const m = structuredClone(validStyle);
