@@ -840,6 +840,8 @@ export const historicalReportSchema = z.object({
           summary.target_mismatch_bps >=
             summary.mean_base_weight_bps - 10000)) &&
       summary.timing.every(row => row.outcome !== "held" ||
+        !(row.reason.startsWith("HISTORICAL_") ||
+          row.reason.startsWith("RESEARCH_")) ||
         row.reason === "HISTORICAL_NEUTRAL_HOLD" ||
         ["HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
         "HISTORICAL_MARK_STALE_OR_SKEWED",

@@ -33,4 +33,12 @@ describe("historical held timing row reason", () => {
         ? { ...row, reason: "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL" } : row),
     })).success).toBe(false);
   });
+  it("keeps held timing rows with scoring and synthetic reasons", () => {
+    const rows = summary().timing;
+    for (const reason of ["HISTORICAL_MARK_UNAVAILABLE", "SYNTHETIC_SERIES"]) {
+      expect(historicalCellSummarySchema.safeParse(summary({
+        timing: rows.map((row, i) => i === 3 ? { ...row, reason } : row),
+      })).success).toBe(true);
+    }
+  });
 });
