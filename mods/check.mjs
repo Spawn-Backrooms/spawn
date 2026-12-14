@@ -26,6 +26,11 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Docker Hub access token is the same registry credential the
+  // GitHub PAT clause above refuses, minus the label: Docker documents
+  // the case-sensitive dckr_pat_ (personal) and dckr_oat_ (organization)
+  // prefixes plus a long url-safe body. Short lookalikes and prose pass.
+  /\bdckr_(?:pat|oat)_[A-Za-z0-9_-]{20,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
