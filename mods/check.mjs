@@ -178,6 +178,11 @@ export function checkManifest(m, at = "mod.json") {
   if (typeof m.author !== "string" || !/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/.test(m.author)) errors.push(`${at}.author: your GitHub handle`);
   if (!LICENSES.includes(m.license)) errors.push(`${at}.license: one of ${LICENSES.join(", ")}`);
   if (m.kind === "caption-style") captionStyle(errors, `${at}.content`, m.content);
+  // Exotic spaces render like an ordinary space (or a wider gap) but are
+  // not the ASCII space the catalogue sorts and searches by, so a name
+  // joined by a no-break or ideographic space displays as a name it does not match.
+  if (typeof m.name === "string" && /[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/u.test(m.name))
+    errors.push(`${at}.name: no exotic spaces`);
   if (m.kind === "clip-recipe") clipRecipe(errors, `${at}.content`, m.content);
   return errors;
 }
