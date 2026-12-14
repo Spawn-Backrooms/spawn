@@ -812,10 +812,16 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     // Lowercase only the scheme and authority before comparing, so the
     // declared endpoint in uppercase spelling stays accepted while the
     // case-sensitive path must still match exactly.
-    for (const url of scanCommand.match(/https?:\/\/[^\s'"]+/gi) ?? []) {
-      // No trailing-punctuation strip: this is a shell argument, not prose,
-      // so a trailing dot/comma/semicolon/paren is part of the path the
-      // host receives and must mismatch like a trailing slash does.
+    const setupUrls = scanCommand.match(/https?:\/\/[^\s'"]+/gi) ?? [];
+    // No trailing-punctuation strip: this is a shell argument, not prose,
+    // so a trailing dot/comma/semicolon/paren is part of the path the
+    // host receives and must mismatch like a trailing slash does.
+    // A setup_command naming no URL would register an undeclared local
+    // command instead of the manifest's declared HTTP endpoint.
+    if (setupUrls.length === 0) {
+      throw new Error('setup_command_endpoint_mismatch');
+    }
+    for (const url of setupUrls) {
       const candidate = url
         .replace(/^https?:\/\/[^/?#]*/i, (authority) => authority.toLowerCase());
       if (candidate !== SPAWN_MCP_ENDPOINT) {
