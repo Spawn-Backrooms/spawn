@@ -290,13 +290,19 @@ export const historicalAttemptSchema = z.object({
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
-  // A targeted attempt reaches chargeCosts only after
-  // fillHash was stamped and fill() refused, so a cost
-  // refusal overwriting that no_fill keeps the fill evidence.
-  if (["HISTORICAL_COST_FACT_UNAVAILABLE",
-     "HISTORICAL_COST_UNIT_UNAVAILABLE"].includes(attempt.reason) &&
-    attempt.outcome === "no_fill" &&
-    attempt.fill_input_hash === null) return false;
+  // A scoring reason overwrites a held outcome only in the
+  // scoring catch, before valuation completes.
+  if (attempt.outcome === "held" && ["HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
+     "HISTORICAL_MARK_STALE_OR_SKEWED", "HISTORICAL_MARK_CURRENCY_UNAVAILABLE",
+     "HISTORICAL_MULTIPLIER_UNAVAILABLE", "HISTORICAL_LIABILITY_MARK_UNAVAILABLE",
+     "HISTORICAL_LIABILITY_MARK_AMBIGUOUS", "HISTORICAL_NONPOSITIVE_EQUITY",
+     "RESEARCH_FIRST_AVAILABILITY_UNKNOWN", "RESEARCH_EVIDENCE_EXPIRED",
+     "RESEARCH_REQUIRED_GAP", "RESEARCH_ASSET_EVIDENCE_UNAVAILABLE",
+     "RESEARCH_ASSET_SESSION_UNAVAILABLE", "RESEARCH_ASSET_IDENTITY_MISMATCH",
+     "RESEARCH_ASSET_CONTROLS_UNAVAILABLE", "RESEARCH_ASSET_INELIGIBLE",
+     "RESEARCH_MULTIPLIER_UNAVAILABLE", "RESEARCH_ISSUER_UNAVAILABLE",
+     "HISTORICAL_RATIONAL_LIMIT"].includes(attempt.reason) &&
+    attempt.valuation_complete) return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
