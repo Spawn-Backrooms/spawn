@@ -213,6 +213,18 @@ describe("Circle original native Bull order consent", () => {
     await expect(f.flow.create("session", f.input)).rejects.toThrow();
     expect(f.signPosts()).toHaveLength(0);
   });
+  it.each(["message", "deliverable", "acceptance_criteria"] as const)(
+    "refuses a lone-combining-marks %s in a new consent preview before any sign POST",
+    async (field) => {
+      const f = await fixture();
+      if (field === "acceptance_criteria") f.preview.approval.acceptance_criteria = ["Visible", "\u0301\u20d0"];
+      else f.preview.approval[field] = "\u0301\u20d0";
+      await expect(f.flow.create("session", f.input)).rejects.toThrow(
+        "BULL_CIRCLE_ORDER_CONSENT_NATIVE_BINDING_MISMATCH",
+      );
+      expect(f.signPosts()).toHaveLength(0);
+    },
+  );
   it.each(["message", "epoch", "terms"])("does not replace an original after its native %s changes", async field => {
     const f = await fixture(); await f.flow.create("session", f.input);
     if (field === "message") f.preview.approval.message += "\nChanged consent";
