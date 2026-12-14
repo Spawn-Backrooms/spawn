@@ -856,6 +856,9 @@ export const historicalReportSchema = z.object({
   // assert either verdict its own contents do not earn.
   const family = new Set(report.cells.map(cell =>
     `${cell.partition}:${cell.stress_id}:${cell.arm}`));
+  // summarize only reports over a terminal inference.
+  if (report.inference.state !== "complete" &&
+    report.inference.state !== "unavailable") return false;
   if (report.cells.length !== 36 || family.size !== 36) return false;
   // Finished (complete/partial/incomparable) cells ran every
   // planned decision of their split, so same-partition finished
