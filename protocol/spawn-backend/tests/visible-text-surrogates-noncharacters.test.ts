@@ -72,4 +72,30 @@ describe("visible text refuses surrogate-only and noncharacter-only values", () 
     // the fallback code as its message instead of invisible text.
     expect(error.message).toBe("REMOTE_ERROR");
   });
+
+  it("a noncharacter-only remote error code falls back the same way", () => {
+    for (const code of ["\uFFFE", "\uFDD0", "\u{1FFFE}"]) {
+      const error = remoteDomainError(500, { code, message: "boom" }, "REMOTE_ERROR");
+      expect(error.code).toBe("REMOTE_ERROR");
+      expect(error.message).toBe("boom");
+    }
+  });
+
+  it("a surrogate or noncharacter suffix cannot disguise a real code", () => {
+    // The code strip removes the invisible suffix, so the exact-code
+    // rule in betaInternalRetryable still sees BETA_TOKEN_REQUIRED
+    // and keeps the shortfall non-retryable internally.
+    for (const suffix of ["\uD800", "\uFFFE"]) {
+      const error = remoteDomainError(
+        500,
+        { code: `BETA_TOKEN_REQUIRED${suffix}`, message: "pay up", retryable: true },
+        "REMOTE_ERROR",
+      );
+      expect(error.code).toBe("BETA_TOKEN_REQUIRED");
+      expect(error.retryable).toBe(false);
+    }
+    // Controls: a valid code and a valid astral character pass through.
+    expect(remoteDomainError(500, { code: "RATE_LIMITED" }, "REMOTE_ERROR").code).toBe("RATE_LIMITED");
+    expect(remoteDomainError(500, { code: "CODE\u{1F600}" }, "REMOTE_ERROR").code).toBe("CODE\u{1F600}");
+  });
 });
