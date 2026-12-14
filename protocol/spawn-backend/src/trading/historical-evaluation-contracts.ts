@@ -287,6 +287,14 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // A fill-refusal reason survives only when costing and
+  // scoring both succeed afterwards; either refusal
+  // overwrites it.
+  if (["HISTORICAL_EXECUTION_NO_FILL", "HISTORICAL_EXECUTION_COST_RISK",
+    "HISTORICAL_DAILY_OPENING_UNAVAILABLE", "HISTORICAL_DAILY_RISK",
+    "HISTORICAL_SLIPPAGE_RISK", "HISTORICAL_BALANCE_NO_FILL",
+    "HISTORICAL_POSITION_RISK"].includes(attempt.reason) &&
+    !(attempt.costs_complete && attempt.valuation_complete)) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
