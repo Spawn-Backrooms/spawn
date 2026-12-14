@@ -107,6 +107,14 @@ test("isOutsideTemplate honors both POSIX and Windows path separators", () => {
   assert.equal(isOutsideTemplate("C:\\repo\\spawn", "C:\\repo\\spawn.\\pkg", win32), false);
   assert.equal(isOutsideTemplate("C:\\repo\\spawn", "C:\\repo \\spawn\\pkg", win32), false);
   assert.equal(isOutsideTemplate("C:\\repo\\spawn", "C:\\repo\\spawn.", win32), false);
+  // A dot-only component with a trailing space is still "." / ".." on
+  // Win32, so it must not unfold the relation back to outside.
+  assert.equal(isOutsideTemplate("C:\\repo\\spawn", "C:\\repo\\spawn\\. \\pkg", win32), false);
+  assert.equal(isOutsideTemplate("C:\\repo\\spawn", "C:\\repo\\other\\.. \\spawn\\pkg", win32), false);
+  // Longer dot runs and spaces-only components name nothing Win32 can
+  // create; refuse them outright rather than guess a folding.
+  assert.equal(isOutsideTemplate("C:\\repo\\spawn", "C:\\repo\\spawn\\...\\pkg", win32), false);
+  assert.equal(isOutsideTemplate("C:\\repo\\spawn", "C:\\repo\\spawn2\\   \\pkg", win32), false);
   // A trailing space on a genuinely different sibling is still outside on
   // Windows, and on POSIX a trailing space names a different directory.
   assert.equal(isOutsideTemplate("C:\\repo\\spawn", "C:\\repo\\spawn2 \\pkg", win32), true);
