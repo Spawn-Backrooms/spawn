@@ -799,6 +799,15 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      // Drawdown is measured from a peak that starts at the
+      // initial equity: a zero maximum means equity never fell
+      // below that peak, so the net return cannot be negative.
+      (summary.maximum_drawdown === null ||
+        summary.net_return === null ||
+        !ratioLexical(summary.maximum_drawdown) ||
+        !ratioLexical(summary.net_return) ||
+        summary.maximum_drawdown.numerator !== "0" ||
+        BigInt(summary.net_return.numerator) >= 0n) &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
