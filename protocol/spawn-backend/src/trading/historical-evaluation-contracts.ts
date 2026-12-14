@@ -799,6 +799,9 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      summary.final_exposures.every((balance, index) =>
+        index === 0 ||
+        summary.final_exposures[index - 1].asset_id < balance.asset_id) &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
