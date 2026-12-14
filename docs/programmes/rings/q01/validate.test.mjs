@@ -205,6 +205,24 @@ test('CLI rejects a duplicate object key instead of keeping the last value', () 
   }
 });
 
+test('the CLI refuses a symlinked or FIFO projection file instead of following or blocking on it', (t) => {
+  // Sibling checkers (backrooms/check.mjs, mods/check.mjs) reject symlinked
+  // inputs: a baseline.json committed as a symlink would validate content
+  // outside the tree, and a FIFO would block readFileSync before any check.
+  const home = mkdtempSync(join(tmpdir(), 'q01-link-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  symlinkSync(join(directory, 'baseline.json'), join(home, 'linked.json'));
+  const linked = spawnSync(process.execPath, [join(directory, 'validate.mjs'), join(home, 'linked.json')], { encoding: 'utf8' });
+  assert.equal(linked.status, 1, linked.stdout + linked.stderr);
+  assert.match(linked.stderr, /symlinks are not allowed/);
+  const fifo = join(home, 'fifo.json');
+  if (spawnSync('mkfifo', [fifo]).status === 0) {
+    const blocked = spawnSync(process.execPath, [join(directory, 'validate.mjs'), fifo], { encoding: 'utf8', timeout: 10_000 });
+    assert.equal(blocked.status, 1, String(blocked.stdout) + String(blocked.stderr) + String(blocked.error ?? ''));
+    assert.match(blocked.stderr, /regular file/);
+  }
+});
+
 test('the CLI still validates when it is reached through a symlinked directory', (t) => {
   // Node resolves symlinks for import.meta.url but keeps process.argv[1] as typed, as for a
   // macOS TMPDIR or a linked worktree, so a lexical entry check skipped the CLI body.

@@ -1,9 +1,30 @@
-import { realpathSync, readFileSync } from 'node:fs';
+import { closeSync, constants, fstatSync, openSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const directory = dirname(fileURLToPath(import.meta.url));
-const schema = JSON.parse(readFileSync(join(directory, 'schema.json'), 'utf8'));
+// Sibling checkers reject symlinked inputs: a schema.json or baseline.json
+// committed as a symlink would validate content outside the tree, and a
+// FIFO would block a plain read before any check ran. O_NOFOLLOW refuses
+// the link itself; O_NONBLOCK lets the regular-file check refuse a FIFO
+// instead of hanging in open(). A symlinked directory above the file
+// (linked worktree) still works: only the final component is refused.
+function readRegularFileSync(path) {
+  let fd;
+  try {
+    fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW || 0) | (constants.O_NONBLOCK || 0));
+  } catch (error) {
+    if (error.code === 'ELOOP') throw new Error('symlinks are not allowed');
+    throw error;
+  }
+  try {
+    if (!fstatSync(fd).isFile()) throw new Error('must be a regular file, not a symlink or special file');
+    return readFileSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+const schema = JSON.parse(readRegularFileSync(join(directory, 'schema.json')).toString('utf8'));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const UTC_ISO_SECONDS = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/;
@@ -205,7 +226,7 @@ if (isCliEntry(process.argv[1])) {
     try {
       // A lossy read turns invalid bytes into U+FFFD, which every free-text field accepts.
       let text;
-      try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readFileSync(files[0] ?? join(directory, 'baseline.json'))); }
+      try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readRegularFileSync(files[0] ?? join(directory, 'baseline.json'))); }
       catch (error) { throw error?.code === 'ERR_ENCODING_INVALID_ENCODED_DATA' ? new Error('not valid UTF-8') : error; }
       const data = parseProjectionJson(text);
       const result = validateProjection(data, { requireReconciled });
