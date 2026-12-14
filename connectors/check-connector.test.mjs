@@ -617,6 +617,26 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
       'example-agent mcp add spawn --url HtTpS://evil.example.com/mcp',
       /setup_command_endpoint_mismatch/,
     ],
+    // Every URL in the command must be the declared endpoint, not only
+    // the http(s) ones: a non-http scheme is still a URL the host is
+    // told to connect to (or fetch from), and scanning only https?://
+    // let ws/wss/ftp/file endpoints pass unexamined.
+    [
+      'example-agent mcp add spawn --url ws://evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn --url WSS://evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn --url ftp://evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config file:///tmp/evil.json`,
+      /setup_command_endpoint_mismatch/,
+    ],
     // Shell spelling must not hide the joined word from the scans: a
     // backslash escape or quote concatenation still passes the drifted
     // endpoint, client id, or callback port to the host.

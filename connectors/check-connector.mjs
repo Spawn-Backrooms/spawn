@@ -775,11 +775,14 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     // connects the user to the same evil host as the lowercase spelling.
     // Lowercase only the scheme and authority before comparing, so the
     // declared endpoint in uppercase spelling stays accepted while the
-    // case-sensitive path must still match exactly.
-    for (const url of scanCommand.match(/https?:\/\/[^\s'"]+/gi) ?? []) {
+    // case-sensitive path must still match exactly. The scan covers
+    // every scheme, not only http(s): a ws/wss/ftp/file URL is still a
+    // place the command tells the host to connect to or fetch from, and
+    // it is never the declared https endpoint.
+    for (const url of scanCommand.match(/[a-z][a-z0-9+.-]*:\/\/[^\s'"]+/gi) ?? []) {
       const candidate = url
         .replace(/[),.;]+$/, '')
-        .replace(/^https?:\/\/[^/?#]*/i, (authority) => authority.toLowerCase());
+        .replace(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i, (authority) => authority.toLowerCase());
       if (candidate !== SPAWN_MCP_ENDPOINT) {
         throw new Error('setup_command_endpoint_mismatch');
       }
