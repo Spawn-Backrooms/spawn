@@ -790,6 +790,12 @@ export const historicalReportSchema = z.object({
       summary.timing.every(row => row.outcome !== "filled" ||
         (row.actual_delay_ms !== null && row.actual_delay_ms >=
           (summary.stress_id === "fee2-min-delay2000" ? 2000 : 500))) &&
+      // Timing copies the attempts: the neutral-hold reason is
+      // stamped only when policy holds and is overwritten by any
+      // later refusal, so it survives only on a held row.
+      summary.timing.every(row =>
+        row.reason !== "HISTORICAL_NEUTRAL_HOLD" ||
+        row.outcome === "held") &&
       // Aggregate charges sum attempt charges: native/venue only
       // from fills, failed-attempt only from no_fill/refused.
       summary.aggregate_charges.every(charge =>
