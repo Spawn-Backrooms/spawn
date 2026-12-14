@@ -116,6 +116,16 @@ export const historicalRegistrationSchema = z.object({
   // one asset listed as both legs, and an inference family that is not
   // the frozen ten contrasts in order. A registration is the frozen
   // preregistration; none of those shapes can be validated or run.
+  // estimateWorkAndBytes reserves attempt, cell,
+  // inference, summary and refusal bytes against the
+  // slot limit; validateRegistration refuses more.
+  const reservedAttempts = registration.splits.reduce(
+    (total, split) => total + split.decisions.length, 0) * 12;
+  if (reservedAttempts * HISTORICAL_LIMITS.attempt_bytes +
+    36 * 2048 + HISTORICAL_LIMITS.inference_bytes +
+    36 * 12288 + reservedAttempts * 384 + 65536 +
+    64 * 384 + HISTORICAL_LIMITS.refusal_bytes >
+    HISTORICAL_LIMITS.slot_bytes) return false;
   const partitions = ["train", "calibration", "final"];
   return registration.assets[0].asset_id !== registration.assets[1].asset_id &&
     new Set(registration.trailing_offsets_ms).size ===
