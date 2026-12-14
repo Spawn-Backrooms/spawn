@@ -239,7 +239,11 @@ async function readJson(path, read) {
       if (size > 256 * 1024 || (value.byteLength === 0 && ++emptyChunks > 256 * 1024)) throw new Error(`Bull registry too large: ${path}`);
       if (value.byteLength > 0) chunks.push(Buffer.from(value));
     }
-  } finally { await reader.cancel(); }
+  } finally {
+    // A failing cancel must not mask the refusal (or result) above it,
+    // as the sibling Bull quote reader in probe.mjs already guards.
+    await reader.cancel().catch(() => {});
+  }
   const bytes = Buffer.concat(chunks);
   // Reject duplicate object keys at any depth, like the sibling Bull
   // readers: JSON.parse keeps only the last duplicate, so a registry body
