@@ -290,6 +290,12 @@ export const historicalAttemptSchema = z.object({
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
+  // Achieved weight is read after the scoring valuation
+  // completes, so a refused attempt carrying one completed
+  // its valuation.
+  if (attempt.outcome === "refused" &&
+    attempt.achieved_base_weight_bps !== null &&
+    !attempt.valuation_complete) return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
