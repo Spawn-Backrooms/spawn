@@ -287,6 +287,15 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // An execution/cost refusal leaves costs incomplete, and
+  // its reason survives only when scoring then completes;
+  // a scoring refusal overwrites it.
+  if (["HISTORICAL_EXECUTION_FACT_UNAVAILABLE",
+    "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE",
+    "HISTORICAL_NATIVE_ASSET_AMBIGUOUS",
+    "HISTORICAL_COST_FACT_UNAVAILABLE", "HISTORICAL_COST_UNIT_UNAVAILABLE"]
+    .includes(attempt.reason) &&
+    (attempt.costs_complete || !attempt.valuation_complete)) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
