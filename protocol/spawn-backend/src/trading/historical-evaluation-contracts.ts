@@ -358,6 +358,12 @@ export const historicalCellSchema = z.object({
   if (!cell.attempts.every((attempt, index) => index === 0 ||
     attempt.decision_at_ms > cell.attempts[index - 1].decision_at_ms + 2000))
     return false;
+  // score_at_ms is the decision plus the registration's single
+  // label horizon, so every attempt in a cell shares the span.
+  if (cell.attempts.some(attempt =>
+    attempt.score_at_ms - attempt.decision_at_ms !==
+      cell.attempts[0].score_at_ms - cell.attempts[0].decision_at_ms))
+    return false;
   if (cell.attempts.length &&
     JSON.stringify(cell.balances) !==
       JSON.stringify(cell.attempts[cell.attempts.length - 1].balances))
