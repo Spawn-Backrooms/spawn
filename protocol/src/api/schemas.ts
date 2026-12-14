@@ -4,6 +4,10 @@ const str = z.string(),
   visibility = z.enum(["private", "public"]),
   nonneg = z.number().int().nonnegative(),
   decimal = str.regex(/^\d+(\.\d+)?$/);
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
+const labelText = (field: string) =>
+  str.refine(hasVisibleLabel, { message: `${field} must contain visible text when present` });
 export const model = z.object({
   route_id: id,
   provider: str,
@@ -561,9 +565,9 @@ export const launch = z.object({
 });
 export const session = z.object({
   authenticated: z.boolean(),
-  project_id: str.nullable(),
-  owner_id: str.optional(),
-  wallet_public_key: str.nullable().optional(),
+  project_id: labelText("session.project_id").nullable(),
+  owner_id: labelText("session.owner_id").optional(),
+  wallet_public_key: labelText("session.wallet_public_key").nullable().optional(),
   capabilities: z
     .object({
       external_connections: z.boolean().optional(),
