@@ -49,8 +49,15 @@ function toBufferBE(num, width) {
   if (!Number.isSafeInteger(width) || width < 0) throw new RangeError('Invalid width');
   if (num < 0n) throw new RangeError('Negative BigInt is not supported');
   if (width === 0) return Buffer.alloc(0);
-  const hex = num.toString(16).padStart(width * 2, '0');
-  return Buffer.from(hex.slice(-width * 2), 'hex');
+  // Keep only the least-significant `width` bytes without materialising a
+  // hex string twice the output width: a small value at a large width
+  // previously allocated a 2*width-character string just to zero-pad it.
+  let hex = num.toString(16).slice(-width * 2);
+  if (hex.length % 2) hex = '0' + hex;
+  const bytes = Buffer.from(hex, 'hex');
+  const out = Buffer.alloc(width);
+  bytes.copy(out, width - bytes.length);
+  return out;
 }
 
 function toBufferLE(num, width) {
