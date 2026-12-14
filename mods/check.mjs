@@ -44,14 +44,14 @@ function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (/[<>]/.test(value)) errors.push(`${at}: no markup`);
   // Name and description are catalogue display text, not prose: a control
   // character (NUL, BEL, a newline) has no place in them and can corrupt
-  // or spoof the listing they are rendered into. The bidi embedding,
-  // override and isolate controls (U+202A-U+202E, U+2066-U+2069) spoof it
-  // too: "\u202Eyalp" displays as "play". Same set spawn-token's
-  // validateText refuses.
+  // or spoof the listing they are rendered into. The bidi marks (U+061C,
+  // U+200E, U+200F) and the bidi embedding, override and isolate
+  // controls (U+202A-U+202E, U+2066-U+2069) spoof it too: "\u202Eyalp" displays
+  // as "play".
   // U+2028/U+2029 are line/paragraph separators: they break the catalogue
   // listing onto a new line exactly like the newline refused above, so
   // "Neon\u2028Karaoke" must not pass as single-line display text.
-  if (/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(value)) errors.push(`${at}: no control characters`);
+  if (/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(value)) errors.push(`${at}: no control characters`);
   // Zero-width format characters are invisible in the catalogue too, and
   // trim() removes neither U+200B nor U+2060, so a name of only those
   // passes the non-empty check above yet displays blank; U+FEFF likewise
