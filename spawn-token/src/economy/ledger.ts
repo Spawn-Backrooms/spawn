@@ -1,20 +1,41 @@
+import bs58 from 'bs58';
 import {LaunchError,canonicalJson,cloneStructured,requireCondition,validateText} from '../metadata.js';
 import {amount,lamports,frozen,policyBlockReason,normalizeEconomyPolicy,onlyFields,publicKey,requireStoredAuditEntry,requireUniqueProposalIds,snapshotOwnEnumerableObject} from './policy.js';
 import type {EconomyBinding,EconomyPolicy,EconomyLedger,FinalizedFeeReceipt,EvaluatedEconomyProposal,EconomyTreasuryReport} from './types.js';
 const RECEIPT_FIELDS=['receipt_id','economy_id','network','genesis_hash','mint_address','transaction_signature','slot','event_index','status','source','fee_basis','eligible_received_lamports','platform_received_lamports','source_distributed_lamports','source_dust_lamports','policy_version'];
 const sourceCoordinate=(receipt:Pick<FinalizedFeeReceipt,'network'|'transaction_signature'|'event_index'>):string=>`${receipt.network}\n${receipt.transaction_signature}\n${receipt.event_index}`;
+const ZERO_SIGNATURE=bs58.encode(Buffer.alloc(64));
+// verifyEconomyFeeReceipt records a receipt only for a signature its
+// assertValidSignature accepted (64 base58 bytes, non-zero), so a stored or
+// candidate receipt naming anything else — a blank-rendering string
+// validateText lets through, a label like 'sig-r1', the zero signature — is
+// not one the writer could have produced and must not be counted toward the
+// treasury. Cap length before decoding, since bs58 decoding is quadratic in
+// input length, as the signature readers in receipt.ts do. The writer has
+// always gated signatures this way, so stored writer receipts keep reading.
+function requireReceiptSignature(value:unknown):void{
+ requireCondition(typeof value==='string'&&value.length>0&&value.length<=128,'INVALID_RECEIPT_SIGNATURE');
+ let decoded:Uint8Array;
+ try{decoded=bs58.decode(value);}catch{throw new LaunchError('INVALID_RECEIPT_SIGNATURE');}
+ requireCondition(decoded.length===64&&value!==ZERO_SIGNATURE,'INVALID_RECEIPT_SIGNATURE');
+}
 /** What makes a receipt a finalized, attributable fee of this binding. Reads no other receipt. Stored receipts are read with {zeroWidth:'stored'} by requireLedger; a new candidate receipt is checked strictly (default). */
 function requireReceiptRecord(receipt:unknown,binding:EconomyBinding,{zeroWidth='refuse'}:{zeroWidth?:'refuse'|'visible'|'stored'}={}):asserts receipt is FinalizedFeeReceipt{
  onlyFields(receipt as object,RECEIPT_FIELDS,'UNKNOWN_FEE_RECEIPT_FIELD');
  const r=receipt as FinalizedFeeReceipt;
- validateText(r.receipt_id,300,'INVALID_RECEIPT_ID',{zeroWidth});validateText(r.transaction_signature,160,'INVALID_RECEIPT_SIGNATURE',{zeroWidth});
+ validateText(r.receipt_id,300,'INVALID_RECEIPT_ID',{zeroWidth});requireReceiptSignature(r.transaction_signature);
  requireCondition(r.status==='finalized'&&r.source==='pump_shared_creator_distribution'&&r.fee_basis==='creator_fees_received','UNVERIFIED_OR_UNATTRIBUTABLE_FEE');
  requireCondition(r.economy_id===binding.economy_id&&r.network===binding.network&&r.genesis_hash===binding.genesis_hash&&r.mint_address===binding.mint_address,'FEE_IDENTITY_MISMATCH');
  requireCondition(Number.isSafeInteger(r.slot)&&r.slot>=binding.launch_slot&&Number.isSafeInteger(r.event_index)&&r.event_index>=0,'INVALID_FEE_COORDINATES');
 }
+const MAX_LAMPORTS=18_446_744_073_709_551_615n;
 function requireReceiptAmounts(receipt:FinalizedFeeReceipt):void{
  const received=lamports(receipt.eligible_received_lamports),platform=lamports(receipt.platform_received_lamports),distributed=lamports(receipt.source_distributed_lamports),dust=lamports(receipt.source_dust_lamports);
- requireCondition(platform<=received&&received+dust===distributed,'INCONSISTENT_FEE_AMOUNTS');
+ // The verifier's amounts come from a u64 distribution event and
+ // safe-integer balances, so each is at most the u64 lamport maximum; a
+ // receipt above it is not one the writer produced, however consistent its
+ // arithmetic, and counting it would invent lamports no distribution paid.
+ requireCondition(received<=MAX_LAMPORTS&&platform<=MAX_LAMPORTS&&distributed<=MAX_LAMPORTS&&dust<=MAX_LAMPORTS&&platform<=received&&received+dust===distributed,'INCONSISTENT_FEE_AMOUNTS');
 }
 export function validateBinding(binding:unknown,{zeroWidth='refuse'}:{zeroWidth?:'refuse'|'visible'|'stored'}={}):EconomyBinding{
  onlyFields(binding as object,['economy_id','agent_id','owner_id','launch_intent_id','network','genesis_hash','mint_address','creator_public_key','launch_signature','launch_slot'],'INVALID_ECONOMY_BINDING');
