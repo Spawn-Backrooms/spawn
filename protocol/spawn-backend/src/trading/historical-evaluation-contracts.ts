@@ -290,6 +290,12 @@ export const historicalAttemptSchema = z.object({
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
+  // A rational-limit refusal beside completed valuation on
+  // a no_fill attempt landed inside fill(), after fillHash
+  // was stamped; a scoring one leaves valuation incomplete.
+  if (attempt.reason === "HISTORICAL_RATIONAL_LIMIT" &&
+    attempt.valuation_complete && attempt.outcome === "no_fill" &&
+    attempt.fill_input_hash === null) return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
