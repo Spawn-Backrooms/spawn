@@ -61,6 +61,15 @@ function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   // without spaces (Thai, Myanmar, Khmer, Japanese; Unicode 23.2), so it
   // is permitted there if visible text remains.
   const zeroWidth = allowWordBreak ? /[\u2060\ufeff]/u : /[\u200b\u2060\ufeff]/u;
+  // Arabic format signs (U+0600-U+0605, the pound and piastre marks
+  // U+0890/U+0891 and U+08E2) are default-ignorable marks that render
+  // as a tiny sign over the neighbouring text, so a stray one in a
+  // Latin name lets distinct manifests render as the same name, like
+  // the zero-width characters above. Next to Arabic letters or digits
+  // they are real Arabic numeric and currency signs and stay allowed;
+  // the neighbouring classes exclude the format signs themselves, so
+  // a stacked pair cannot pass as each other's Arabic neighbour.
+  if (/(?<![\u0608-\u06ff\u0750-\u077f\u08a0-\u08e1\u08e3-\u08ff\ufb50-\ufdff\ufe70-\ufeff])[\u0600-\u0605\u0890\u0891\u08e2](?![\u0608-\u06ff\u0750-\u077f\u08a0-\u08e1\u08e3-\u08ff\ufb50-\ufdff\ufe70-\ufeff])/u.test(value)) errors.push(`${at}: no stray Arabic format signs`);
   if (zeroWidth.test(value) || (allowWordBreak && !value.replaceAll("\u200b", "").trim())) errors.push(`${at}: no zero-width characters`);
   // The allowed joiners (U+200C/U+200D) and other default-ignorable format
   // characters render as nothing on their own, as do the blank fillers
