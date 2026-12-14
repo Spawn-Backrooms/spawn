@@ -45,4 +45,12 @@ describe("historical summary timing neutral-hold reason", () => {
         ? { ...row, reason: "HISTORICAL_NEUTRAL_HOLD" } : row),
     })).success).toBe(false);
   });
+  it("refuses the neutral-hold reason on a failed row", () => {
+    expect(historicalCellSummarySchema.safeParse(
+      failedSummary()).success).toBe(true);
+    expect(historicalCellSummarySchema.safeParse(failedSummary({
+      timing: failedSummary().timing.map(row => row.outcome === "failed"
+        ? { ...row, reason: "HISTORICAL_NEUTRAL_HOLD" } : row),
+    })).success).toBe(false);
+  });
 });
