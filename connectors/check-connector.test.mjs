@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   CONNECTOR_SCHEMA_VERSION,
   SPAWN_MCP_ENDPOINT,
@@ -1486,6 +1486,13 @@ test('the connector validator still runs behind --import', () => {
     const selfPreloaded = spawnSync(process.execPath, ['--import', CLI_PATH, CLI_PATH, '--all'], { encoding: 'utf8' });
     assert.equal(selfPreloaded.status, 0, selfPreloaded.stderr);
     assert.equal(selfPreloaded.stdout, result.stdout);
+    // URL schemes are case-insensitive: a preloaded validator started via
+    // --entry-url FILE://... must still run, not exit 0 silently.
+    const upperEntryUrl = spawnSync(process.execPath,
+      ['--import', CLI_PATH, '--entry-url', pathToFileURL(CLI_PATH).href.replace(/^file:/, 'FILE:'), '--all'],
+      { encoding: 'utf8' });
+    assert.equal(upperEntryUrl.status, 0, upperEntryUrl.stderr);
+    assert.equal(upperEntryUrl.stdout, result.stdout);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
