@@ -1318,6 +1318,9 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
       ["pHYs after IDAT", pngWithLateChunks(physChunk())],
       ["8-byte pHYs", pngWithChunks(pngChunk("pHYs", [0, 0, 0, 1, 0, 0, 0, 1]))],
       ["pHYs unit 2", pngWithChunks(physChunk(2))],
+      ["pHYs zero x", pngWithChunks(pngChunk("pHYs", [0, 0, 0, 0, 0, 0, 0x0e, 0xc2, 1]))],
+      ["pHYs zero y", pngWithChunks(pngChunk("pHYs", [0, 0, 0x0e, 0xc2, 0, 0, 0, 0, 1]))],
+      ["pHYs zero both", pngWithChunks(pngChunk("pHYs", [0, 0, 0, 0, 0, 0, 0, 0, 0]))],
       ["two tIME chunks", pngWithChunks(timeChunk(), timeChunk())],
       ["two late tIME chunks", pngWithLateChunks(timeChunk(), timeChunk())],
       ["6-byte tIME", pngWithChunks(pngChunk("tIME", [0x07, 0xe9, 12, 14, 0, 44]))],
@@ -1339,6 +1342,7 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
     for (const [name, png] of [
       ["pHYs unit 0", pngWithChunks(physChunk(0))],
       ["pHYs unit 1", pngWithChunks(physChunk(1))],
+      ["pHYs 1 by 1", pngWithChunks(pngChunk("pHYs", [0, 0, 0, 1, 0, 0, 0, 1, 1]))],
       ["tIME before IDAT", pngWithChunks(timeChunk())],
       ["tIME after IDAT", pngWithLateChunks(timeChunk())],
       ["tIME leap second", pngWithChunks(timeChunk([0x07, 0xe9, 12, 31, 23, 59, 60]))],
