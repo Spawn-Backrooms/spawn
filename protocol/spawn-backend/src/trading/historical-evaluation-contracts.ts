@@ -790,9 +790,12 @@ export const historicalReportSchema = z.object({
       summary.timing.every(row => row.outcome !== "filled" ||
         (row.actual_delay_ms !== null && row.actual_delay_ms >=
           (summary.stress_id === "fee2-min-delay2000" ? 2000 : 500))) &&
-      // Timing copies the attempts: actual_delay_ms is an accepted
-      // execution's fill time minus the decision, and executionAt
-      // only accepts a fill strictly after the decision.
+      // Timing copies the attempts: actual_delay_ms is the
+      // accepted execution record's fill time minus the decision
+      // for every outcome (held, no_fill and the byte-exhausted
+      // failed rewrite all retain that record's delay), and
+      // executionAt only accepts a fill strictly after the
+      // decision, so a copied delay is never zero.
       summary.timing.every(row => row.actual_delay_ms === null ||
         row.actual_delay_ms >= 1) &&
       // Aggregate charges sum attempt charges: native/venue only

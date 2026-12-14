@@ -44,5 +44,17 @@ describe("historical summary timing delay positivity", () => {
       timing: summary().timing.map(row => row.outcome === "held"
         ? { ...row, actual_delay_ms: 0 } : row),
     })).success).toBe(false);
+    expect(historicalCellSummarySchema.safeParse(failedSummary({
+      timing: failedSummary().timing.map(row => row.outcome === "failed"
+        ? { ...row, actual_delay_ms: 0 } : row),
+    })).success).toBe(false);
+  });
+  it("keeps a null timing delay and a failed summary's positive delays", () => {
+    expect(historicalCellSummarySchema.safeParse(summary({
+      timing: summary().timing.map(row => row.outcome === "held"
+        ? { ...row, actual_delay_ms: null } : row),
+    })).success).toBe(true);
+    expect(historicalCellSummarySchema.safeParse(
+      failedSummary()).success).toBe(true);
   });
 });
