@@ -62,6 +62,14 @@ function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   // is permitted there if visible text remains.
   const zeroWidth = allowWordBreak ? /[\u2060\ufeff]/u : /[\u200b\u2060\ufeff]/u;
   if (zeroWidth.test(value) || (allowWordBreak && !value.replaceAll("\u200b", "").trim())) errors.push(`${at}: no zero-width characters`);
+  // Khmer inherent vowels (U+17B4-U+17B5) and the Mongolian free
+  // variation selectors and vowel separator (U+180B-U+180F) render as
+  // nothing on their own, so away from their own script they only make
+  // two names look alike while differing. After a Khmer or Mongolian
+  // letter they are part of the spelling, so only stray ones are refused.
+  if (/(?<!\p{Script=Khmer})[\u17b4\u17b5]|(?<!\p{Script=Mongolian})[\u180b-\u180f]/u.test(value))  
+    errors.push(`${at}: no stray invisible Khmer or Mongolian characters`);
+  
   // The allowed joiners (U+200C/U+200D) and other default-ignorable format
   // characters render as nothing on their own, as do the blank fillers
   // outside that property (U+2800 Braille blank, U+115F/U+3164/U+FFA0 Hangul fillers, U+FFF9-U+FFFB
@@ -784,4 +792,4 @@ function isCliEntry(entryArg = process.argv[1]) {
     return self === entry;
   }
 }
-if (isCliEntry()) await main();   
+if (isCliEntry()) await main(); 
