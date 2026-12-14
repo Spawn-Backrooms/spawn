@@ -215,6 +215,20 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects exotic spaces embedded in the name", () => {
+  // Exotic spaces look like an ordinary space inside visible text, so a
+  // name joined by one displays as a name the catalogue cannot match.
+  for (const space of ["\u00a0", "\u1680", "\u2003", "\u202f", "\u205f", "\u3000"]) {
+    const m = structuredClone(validStyle);
+    m.name = `Neon${space}Karaoke`;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no exotic spaces")),
+      `expected an exotic-space error for ${JSON.stringify(space)}, got ${JSON.stringify(errors)}`,
+    );
+  }
+});
+
 test("rejects blank-rendering-only name and description", () => {
   for (const [field, value] of [
     ["name", "\u200d"],
