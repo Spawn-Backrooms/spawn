@@ -287,6 +287,11 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // A target/reduce records refused only when execution
+  // refuses before the fill, leaving costs incomplete.
+  if (attempt.outcome === "refused" &&
+    (attempt.action === "target" || attempt.action === "reduce") &&
+    attempt.costs_complete) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
