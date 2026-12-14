@@ -287,6 +287,14 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // A feature refusal lands before policy returns a
+  // choice, so the recorded action stays refuse.
+  if ([
+    "HISTORICAL_FEATURE_OUTSIDE_PARTITION", "HISTORICAL_SEMANTIC_CLUSTER_LIMIT",
+    "HISTORICAL_FLOW_UNAVAILABLE", "HISTORICAL_SEMANTIC_UNAVAILABLE",
+    "HISTORICAL_CONTRADICTORY_SEMANTIC", "HISTORICAL_RESIDUAL_UNAVAILABLE",
+    "HISTORICAL_DONOR_UNAVAILABLE", "HISTORICAL_TRAINING_FIT_UNAVAILABLE"].includes(attempt.reason) &&
+    attempt.action !== "refuse") return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
