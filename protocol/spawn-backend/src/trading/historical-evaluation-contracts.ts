@@ -857,6 +857,19 @@ export const historicalReportSchema = z.object({
   const family = new Set(report.cells.map(cell =>
     `${cell.partition}:${cell.stress_id}:${cell.arm}`));
   if (report.cells.length !== 36 || family.size !== 36) return false;
+  // Pairing only reads a contrast whose final treatment and
+  // control cells are both complete, so a result that read a
+  // pairing (observations above zero) names complete cells.
+  for (const [index, result] of report.inference.results.entries()) {
+    if (result.observations === 0) continue;
+    const stress = HISTORICAL_STRESSES[Math.floor(index / 5)].id;
+    const control = HISTORICAL_ARMS[1 + index % 5];
+    const read = report.cells.filter(cell =>
+      cell.partition === "final" && cell.stress_id === stress &&
+      (cell.arm === "sentiment-flow" || cell.arm === control));
+    if (read.length !== 2 ||
+      read.some(cell => cell.state !== "complete")) return false;
+  }
   // Finished (complete/partial/incomparable) cells ran every
   // planned decision of their split, so same-partition finished
   // summaries share the planned attempt count.
