@@ -142,12 +142,23 @@ function isCliEntry(entryArg = process.argv[1]) {
   // An inline (-e) caller naming this file must not trigger the CLI body.
   if (typeof import.meta.main === "boolean" && import.meta.main) return true;
   if (!entryArg || process.execArgv.some((arg) => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
-  // A --entry-url entry arrives as a file: URL, not a filesystem path.
-  let entryPath = entryArg;
+  // A --entry-url entry arrives as a file: URL, not a filesystem path. A
+  // suffixed instance (file:...?v=2 or #v2) is a different module from the
+  // plain entry, so compare the query/hash too: comparing real paths alone
+  // ran the CLI in both the suffixed preload and the plain entry (and the
+  // reverse), packaging twice and failing the second run on the existing
+  // output directory. Node drops empty delimiters, so ?/# alone still match.
+  const moduleUrl = new URL(import.meta.url);
+  let entryPath = entryArg, entrySuffix = "";
   if (entryPath.startsWith("file:")) {
-    try { entryPath = fileURLToPath(entryPath); } catch { return false; }
+    try {
+      const url = new URL(entryPath);
+      entrySuffix = url.search + url.hash;
+      entryPath = fileURLToPath(url);
+    } catch { return false; }
   }
-  const self = fileURLToPath(import.meta.url);
+  if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
+  const self = fileURLToPath(moduleUrl);
   const entry = resolve(entryPath);
   try {
     return realpathSync(self) === realpathSync(entry);

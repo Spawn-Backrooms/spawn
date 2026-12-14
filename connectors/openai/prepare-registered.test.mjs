@@ -193,4 +193,35 @@ test("CLI does not run when imported by an inline caller, but still runs preload
   assert.equal(entryUrl.status, 1);
   // --entry-url prints an ExperimentalWarning to stderr before the usage.
   assert.match(entryUrl.stderr, /(^|\n)Usage: node connectors\/openai\/prepare-registered\.mjs /);
+
+  // A suffixed instance (query or hash) is a different module from the plain
+  // entry: the CLI must run exactly once, in whichever instance is the entry.
+  const usageCount = (stderr) => (stderr.match(/Usage: node connectors\/openai\/prepare-registered\.mjs /g) ?? []).length;
+  for (const suffix of ["?v=2", "#v2"]) {
+    const suffixedPreload = spawnSync(
+      process.execPath,
+      ["--import", `${pathToFileURL(script).href}${suffix}`, script],
+      { encoding: "utf8" },
+    );
+    assert.equal(suffixedPreload.status, 1);
+    assert.equal(usageCount(suffixedPreload.stderr), 1, suffixedPreload.stderr);
+
+    const suffixedEntry = spawnSync(
+      process.execPath,
+      ["--import", script, "--entry-url", `${pathToFileURL(script).href}${suffix}`],
+      { encoding: "utf8" },
+    );
+    assert.equal(suffixedEntry.status, 1);
+    assert.equal(usageCount(suffixedEntry.stderr), 1, suffixedEntry.stderr);
+  }
+
+  // Node drops empty delimiters, so a bare ? preload is the plain module and
+  // the CLI still runs exactly once.
+  const emptyDelimiter = spawnSync(
+    process.execPath,
+    ["--import", `${pathToFileURL(script).href}?`, script],
+    { encoding: "utf8" },
+  );
+  assert.equal(emptyDelimiter.status, 1);
+  assert.equal(usageCount(emptyDelimiter.stderr), 1, emptyDelimiter.stderr);
 });
