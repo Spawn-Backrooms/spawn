@@ -290,6 +290,13 @@ export const historicalAttemptSchema = z.object({
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
+  // fill() refuses unless the recorded day opening is
+  // positive, so a surviving fill always carries one.
+  if (attempt.outcome === "filled" &&
+    (!attempt.day_opening_equity ||
+      !ratioLexical(attempt.day_opening_equity) ||
+      BigInt(attempt.day_opening_equity.numerator) <= 0n))
+    return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
