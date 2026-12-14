@@ -440,6 +440,14 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // features() cuts the delayed-residual arm at the decision
+  // minus the registration's single semantic delay, so every
+  // delayed attempt carrying feature evidence shares that span.
+  if (cell.arm === "delayed-residual" &&
+    new Set(cell.attempts.filter(attempt =>
+      attempt.feature_hash !== null).map(attempt =>
+      attempt.decision_at_ms - attempt.feature_at_ms)).size > 1)
+    return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
