@@ -32,6 +32,9 @@ test('without import.meta.main the entry check follows argv[1] through links and
   // suppressing the command; an inline caller is still refused.
   assert.equal(isCliEntry({ ...meta, main: false }, script, []), true);
   assert.equal(isCliEntry({ ...meta, main: false }, pathToFileURL(script).href, []), true);
+  // The file: scheme is case-insensitive: Node runs FILE:// as the same
+  // module, so an uppercase-scheme entry must still count as the entry.
+  assert.equal(isCliEntry({ ...meta, main: false }, pathToFileURL(script).href.replace('file:', 'FILE:'), []), true);
   assert.equal(isCliEntry({ ...meta, main: false }, pathToFileURL(join(home, 'other.mjs')).href, []), false);
   assert.equal(isCliEntry({ ...meta, main: false }, join(home, 'other.mjs'), []), false);
   assert.equal(isCliEntry({ ...meta, main: false }, script, ['-e']), false);
@@ -70,6 +73,7 @@ test('a preloaded command still runs when Node then starts it as the entry point
     [url, url + '?'], [url, url + '#'], [url + '?', url + '?'], [url + '#', url + '#'],
     [url + '?', url + '#'], [url + '#', url + '?'], [url + '?', url + '?v=2'], [url + '#v2', url + '#'],
     [url + '?v=2', url + '?v=2#'], [url + '#v2', url + '?#v2'],
+    [script, url.replace('file:', 'FILE:')],
   ]) {
     const result = spawnSync(process.execPath,
       ['--import', preload, '--entry-url', entry], { encoding: 'utf8' });
