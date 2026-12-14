@@ -6,6 +6,7 @@ import {
   digest,
   compareCodeUnits,
   validate,
+  hasVisibleText,
   selected,
   pair,
   add,
@@ -96,7 +97,10 @@ export function a5Registration(r: ControlsRegistration): Registration {
 }
 export function validateControls(d: Dataset, r: ControlsRegistration) {
   validate(d, a5Registration(r));
-  if (!d.permissions.trim()) fail("DECLARED_PERMISSION_REQUIRED");
+  // trim() alone lets a declaration of only blank rendering (zero-width,
+  // Braille blank, NEL, control or format controls) through, so the
+  // required declared permission would render as nothing.
+  if (!hasVisibleText(d.permissions)) fail("DECLARED_PERMISSION_REQUIRED");
   if (
     d.records.some(
       (v) =>
