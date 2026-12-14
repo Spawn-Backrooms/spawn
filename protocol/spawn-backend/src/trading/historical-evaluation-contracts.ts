@@ -481,6 +481,26 @@ export const historicalFitSchema = z.object({
   // the training cell produced (its mean would still match).
   fit.samples.every((sample, index) =>
     index === 0 || sample.at_ms > fit.samples[index - 1].at_ms) &&
+  // freezeFit copies canonical attempts: kernel and
+  // research assertion codes are thrown as errors and
+  // record no attempt, so they never appear in a sample.
+  fit.samples.every(sample => ![
+    "HISTORICAL_CHUNK_WORK_LIMIT", "HISTORICAL_JOINT_RESOURCE_LIMIT",
+    "HISTORICAL_DATASET_UNAVAILABLE", "HISTORICAL_REGISTRATION_MISMATCH",
+    "HISTORICAL_AMBIGUOUS_INPUT", "HISTORICAL_SPLIT_MISMATCH",
+    "HISTORICAL_DECISION_SCHEDULE", "HISTORICAL_CELL_CORRUPT",
+    "HISTORICAL_ATTEMPT_CORRUPT", "HISTORICAL_DAILY_OPENING_CHANGED",
+    "HISTORICAL_PARTITION_INCOMPLETE", "HISTORICAL_RECORD_MISMATCH",
+    "HISTORICAL_FIT_CORRUPT", "HISTORICAL_PARTITION_CHANGED",
+    "HISTORICAL_REFUSAL_SLOT_EXHAUSTED", "HISTORICAL_CANONICAL_TRAINING_REQUIRED",
+    "HISTORICAL_TRAINING_NOT_FROZEN", "HISTORICAL_CELL_FAMILY_INCOMPLETE",
+    "HISTORICAL_INFERENCE_CORRUPT", "HISTORICAL_INFERENCE_BYTES_EXHAUSTED",
+    "HISTORICAL_CELL_NOT_TERMINAL", "HISTORICAL_SUMMARY_BYTES_EXHAUSTED",
+    "HISTORICAL_INFERENCE_NOT_TERMINAL", "HISTORICAL_SUMMARY_MISMATCH",
+    "RESEARCH_RECORD_CORRUPT", "RESEARCH_INVALID_INPUT",
+    "RESEARCH_MANIFEST_MISMATCH", "RESEARCH_DATASET_UNAVAILABLE",
+    "RESEARCH_RECORD_SCOPE_MISMATCH", "RESEARCH_PARTITION_UNAVAILABLE",
+    "RESEARCH_CUT_OUTSIDE_PARTITION"].includes(sample.reason)) &&
   (fit.status === "frozen"
   // freezeFit only freezes when every training sample has an achieved
   // weight, and the target is the floor of their mean; assertFit checks
