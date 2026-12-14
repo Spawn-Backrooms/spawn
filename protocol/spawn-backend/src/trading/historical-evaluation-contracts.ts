@@ -287,6 +287,15 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // These feature refusals land inside features() or
+  // before it, so no feature record was produced and
+  // the attempt carries no feature hash.
+  if ([
+    "HISTORICAL_FEATURE_OUTSIDE_PARTITION", "HISTORICAL_SEMANTIC_CLUSTER_LIMIT",
+    "HISTORICAL_FLOW_UNAVAILABLE", "HISTORICAL_SEMANTIC_UNAVAILABLE",
+    "HISTORICAL_CONTRADICTORY_SEMANTIC", "HISTORICAL_RESIDUAL_UNAVAILABLE",
+    "HISTORICAL_DONOR_UNAVAILABLE"].includes(attempt.reason) &&
+    attempt.feature_hash !== null) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
