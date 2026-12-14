@@ -9,7 +9,7 @@ const adapterReturning = (value: unknown) =>
   } as unknown as Connection);
 
 describe('createEconomyRpcAdapter genesis hash guard', () => {
-  it.each([12345, '', null, undefined, {}, []])(
+  it.each([12345, '', '   ', 'abc\ndef', ' genesis-hash', 'genesis-hash ', '\ud800', 'a'.repeat(5000), null, undefined, {}, []])(
     'refuses a malformed genesis answer %j as a typed error',
     async (value) => {
       await expect(adapterReturning(value).getGenesisHash()).rejects.toThrowError(

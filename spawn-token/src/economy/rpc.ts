@@ -1,6 +1,6 @@
 import {Connection} from '@solana/web3.js';
 import bs58 from 'bs58';
-import {LaunchError,requireCondition} from '../metadata.js';
+import {LaunchError,requireCondition,validateText} from '../metadata.js';
 import type {Lamports} from '../types.js';
 import type {EconomyReceiptRpc,InstructionDto} from './types.js';
 const CONFIRMATION_STATUSES=new Set(['processed','confirmed','finalized']);
@@ -46,7 +46,10 @@ export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc
   // receipt adapters, so fake fixture genesis values stay valid.
   async getGenesisHash(){
    const genesis=await connection.getGenesisHash();
-   requireCondition(typeof genesis==='string'&&genesis.length>0,'INVALID_GENESIS_HASH');
+   // Same text standard receipt.ts applies to genesis_hash: blank,
+   // untrimmed, control-bearing, lone-surrogate and oversize answers
+   // fail closed too, not just non-string/empty ones.
+   validateText(genesis,256,'INVALID_GENESIS_HASH');
    return genesis;
   },
   async getSignatureStatus(signature){
