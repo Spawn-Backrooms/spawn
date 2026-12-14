@@ -193,6 +193,15 @@ export const historicalAttemptSchema = z.object({
   // failed-attempt kind replaces, never adds). Balances stay at the
   // asset cap: successive native fee assets can each join them.
   if (attempt.charges.length > 5) return false;
+  // fill() pushes the venue charge first, then chargeCosts
+  // appends data/model/operating/failed_attempt in that order
+  // and the native charge last: a reordered charge list is not
+  // a list advanceCell recorded (and hashes differently).
+  const chargeRank = { venue: 0, data: 1, model: 2, operating: 3,
+    failed_attempt: 4, native: 5 } as const;
+  if (!attempt.charges.every((charge, index) => index === 0 ||
+    chargeRank[attempt.charges[index - 1].kind] < chargeRank[charge.kind]))
+    return false;
   if (new Set(attempt.balances.map(balance => balance.asset_id)).size !==
     attempt.balances.length) return false;
   if (new Set(attempt.charges.map(charge => charge.kind)).size !==
