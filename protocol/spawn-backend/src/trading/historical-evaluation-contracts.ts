@@ -287,6 +287,12 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // HISTORICAL_HYPOTHETICAL_FILL is stamped only when fill()
+  // succeeds, and any later costing or scoring refusal
+  // overwrites it, so the reason survives only on a filled
+  // attempt.
+  if (attempt.reason === "HISTORICAL_HYPOTHETICAL_FILL" &&
+    attempt.outcome !== "filled") return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
