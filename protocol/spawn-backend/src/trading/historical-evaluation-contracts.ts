@@ -799,6 +799,13 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      // A partial cell ran every planned decision, so its
+      // coverage is floor(comparable filled/held * 10000 /
+      // attempts) for some count up to its filled and held.
+      (summary.state !== "partial" ||
+        Array.from({ length: summary.filled + Math.max(held, 0) + 1 },
+          (_, count) => Math.floor(count * 10000 / summary.attempts))
+          .includes(summary.coverage_bps)) &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
