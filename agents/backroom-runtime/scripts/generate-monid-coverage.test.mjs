@@ -55,6 +55,18 @@ test('preloading the generator does not suppress the intended CLI invocation', (
   assert.equal(entryUrl.stdout, direct.stdout);
   assert.equal(readFileSync(output, 'utf8'), expected);
 
+  // URL schemes are case-insensitive: an uppercase FILE: entry URL is the
+  // same module and must still run, not exit 0 silently.
+  rmSync(output);
+  const upperEntryUrl = spawnSync(
+    process.execPath,
+    ['--import', isolated, '--entry-url', pathToFileURL(isolated).href.replace(/^file:/, 'FILE:')],
+    { encoding: 'utf8' },
+  );
+  assert.equal(upperEntryUrl.status, 0, upperEntryUrl.stderr);
+  assert.equal(upperEntryUrl.stdout, direct.stdout);
+  assert.equal(readFileSync(output, 'utf8'), expected);
+
   assert.equal(readFileSync(doc, 'utf8'), originalBefore);
 });
 

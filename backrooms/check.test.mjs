@@ -6,7 +6,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writ
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 test("room names compare case-insensitively after trimming", () => {
   assert.equal(roomNameKey("VESPER-04"), roomNameKey("vesper-04"));
@@ -1260,6 +1260,13 @@ test("the catalogue checker still runs as a direct CLI and behind --import", () 
     const selfPreloaded = spawnSync(process.execPath, ["--import", script, script], { encoding: "utf8" });
     assert.equal(selfPreloaded.status, 0, selfPreloaded.stderr);
     assert.equal(selfPreloaded.stdout, direct.stdout);
+    // URL schemes are case-insensitive: a preloaded checker started via
+    // --entry-url FILE://... must still run, not exit 0 silently.
+    const upperEntryUrl = spawnSync(process.execPath,
+      ["--import", script, "--entry-url", pathToFileURL(script).href.replace(/^file:/, "FILE:")],
+      { encoding: "utf8" });
+    assert.equal(upperEntryUrl.status, 0, upperEntryUrl.stderr);
+    assert.equal(upperEntryUrl.stdout, direct.stdout);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

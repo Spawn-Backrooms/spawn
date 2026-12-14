@@ -1008,7 +1008,7 @@ function isCliEntry(entryArg) {
   if (!entryArg || process.execArgv.some(arg => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
   const moduleUrl = new URL(import.meta.url);
   let entryPath = entryArg, entrySuffix = '';
-  if (entryArg.startsWith('file:')) {
+  if (/^file:/i.test(entryArg)) {
     try {
       const url = new URL(entryArg);
       entrySuffix = url.search + url.hash;
