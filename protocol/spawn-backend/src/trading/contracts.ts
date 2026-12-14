@@ -10,6 +10,10 @@ export const USDC_DECIMALS = 6;
 const raw = z.string().regex(/^(0|[1-9][0-9]{0,77})$/);
 const positiveRaw = raw.refine((v) => /^[1-9][0-9]{0,77}$/.test(v));
 const identifier = z.string().min(1).max(160);
+// An unavailable_reason of only blank rendering (incl. lone combining
+// marks, which render as nothing without a base) names no unavailability.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const timestamp = z.number().int().nonnegative().max(8_640_000_000_000_000);
 const bps = z.number().int().min(0).max(10000);
 const ratio = z
@@ -151,7 +155,18 @@ export const paperSnapshot = z
     mark: paperMark.nullable(),
     unavailable_reason: z.string().max(240).nullable(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (s) =>
+      s.unavailable_reason === null ||
+      (s.mark === null &&
+        s.unavailable_reason.replace(BLANK_RENDERING, "").trim().length > 0),
+    {
+      path: ["unavailable_reason"],
+      message:
+        "unavailable_reason must be null when a mark is present and must contain visible text otherwise",
+    },
+  );
 export type PaperSnapshot = z.infer<typeof paperSnapshot>;
 export const paperQuoteObservation = z
   .object({
