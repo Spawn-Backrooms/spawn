@@ -290,6 +290,16 @@ export const historicalAttemptSchema = z.object({
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
+  // A targeted choice only converts to refused when the
+  // execution stage refuses before any fill is attempted; a
+  // cost refusal on a targeted attempt is a no_fill.
+  if (attempt.outcome === "refused" &&
+    (attempt.action === "target" || attempt.action === "reduce") &&
+    (attempt.reason.startsWith("HISTORICAL_") ||
+      attempt.reason.startsWith("RESEARCH_")) &&
+    !["HISTORICAL_EXECUTION_FACT_UNAVAILABLE",
+     "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE",
+     "HISTORICAL_NATIVE_ASSET_AMBIGUOUS"].includes(attempt.reason)) return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
