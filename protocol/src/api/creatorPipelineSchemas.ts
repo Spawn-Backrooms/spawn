@@ -22,6 +22,17 @@ const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/);
 const revision = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const AMOUNT_PATTERN = /^(0|[1-9][0-9]{0,17})$/;
 const amount = z.string().regex(AMOUNT_PATTERN);
+// Blank-rendering fillers and lone combining marks (Mn/Me with no base)
+// render as nothing, so a definition name, caption, instruction or plan
+// prompt made only of them names nothing. Strip them from the validation
+// copy only: marks on a visible base and spacing marks (Mc) stay valid,
+// caps/trim/stored text unchanged.
+const visibleText = (max: number) =>
+  z.string().trim().min(1).max(max).refine(
+    (value) =>
+      value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, "").length > 0,
+    "Must contain visible text",
+  );
 export const creatorLocalSource = z
   .object({
     source_id: id,
@@ -79,7 +90,7 @@ export const creatorClipNode = z
           .object({
             from_ms: z.number().int().min(0),
             to_ms: z.number().int().positive(),
-            text: z.string().trim().min(1).max(240),
+            text: visibleText(240),
           })
           .strict()
           .refine((caption) => caption.to_ms > caption.from_ms, {
@@ -130,7 +141,7 @@ export function creatorGenerationInputMode(node: CreatorGenerationNode) {
 export const creatorDefinition = z
   .object({
     version: z.literal(1),
-    name: z.string().trim().min(1).max(100),
+    name: visibleText(100),
     preset_id: id.nullable(),
     sources: z.array(creatorLocalSource).max(4),
     nodes: z
@@ -498,7 +509,7 @@ export type CreatorRunPage = z.infer<typeof creatorRunPage>;
 export const creatorProposal = z
   .object({
     proposal_id: externalId,
-    instruction: z.string().trim().min(1).max(4000),
+    instruction: visibleText(4000),
     pipeline_id: externalId,
     room_id: externalId,
     source_revision: revision,
@@ -577,7 +588,7 @@ export const creatorProgressionCommand = z
 export const creatorPlanCommand = z
   .object({
     expected_revision: revision,
-    prompt: z.string().trim().min(1).max(4000),
+    prompt: visibleText(4000),
   })
   .strict();
 export const creatorPlanStartCommand = z
