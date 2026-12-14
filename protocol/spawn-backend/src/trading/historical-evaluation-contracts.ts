@@ -287,6 +287,10 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // fillHash is stamped before fill() runs, so its depth
+  // refusal always carries the attempted fill's evidence.
+  if (attempt.reason === "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL" &&
+    attempt.fill_input_hash === null) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
