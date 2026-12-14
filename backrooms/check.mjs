@@ -439,10 +439,15 @@ async function json(path) {
     // Scanned proposals and explicitly named paths reject symlinks, but the
     // catalogue reaches json() by path alone: open no-follow (the sibling
     // checkers' pattern) so a symlinked catalogue cannot seed rooms from a
-    // file outside catalogue/, and refuse non-regular files (a FIFO would
-    // block the read) on the opened handle, closing the lstat-to-open race
-    // for explicit paths too.
-    handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW || 0));
+    // file outside catalogue/, and refuse non-regular files on the opened
+    // handle, closing the lstat-to-open race for explicit paths too.
+    // O_NONBLOCK is what lets that refusal happen for a FIFO: a plain
+    // O_RDONLY open of a FIFO blocks until a writer appears, so isFile()
+    // would never run. It is a no-op for regular files.
+    handle = await open(
+      path,
+      constants.O_RDONLY | (constants.O_NOFOLLOW || 0) | (constants.O_NONBLOCK || 0),
+    );
     const info = await handle.stat();
     if (!info.isFile()) throw new Error("must be a regular file, not a symlink or special file");
     if (info.size > MAX_JSON_BYTES) throw new Error(`must be at most ${MAX_JSON_BYTES} bytes`);

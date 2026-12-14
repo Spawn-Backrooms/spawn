@@ -146,6 +146,29 @@ test("a symlinked catalogue fails like a symlinked proposal", () => {
   }
 });
 
+test("a FIFO catalogue is refused instead of blocking the checker", () => {
+  // open(O_RDONLY) on a FIFO blocks until a writer appears, so the
+  // isFile() refusal on the opened handle never ran and CI hung instead
+  // of failing; the open must be non-blocking for the check to happen.
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    const catalogue = join(dir, "catalogue", "platform-rooms.v1.json");
+    rmSync(catalogue);
+    const made = spawnSync("mkfifo", [catalogue], { encoding: "utf8" });
+    if (made.status !== 0) return; // no mkfifo on this platform
+    const result = spawnSync(process.execPath, ["check.mjs"], {
+      cwd: dir,
+      encoding: "utf8",
+      timeout: 10_000,
+    });
+    assert.equal(result.status, 1, String(result.stdout) + String(result.stderr) + String(result.error ?? ""));
+    assert.match(result.stderr, /catalogue\/platform-rooms\.v1\.json/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("catalogue with no rooms fails", () => {
   // The catalogue seeds the platform rooms; a truncated templates list
   // used to pass as a valid catalogue of zero rooms.
