@@ -287,6 +287,16 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // These codes are never stamped on an attempt: the
+  // feature placeholder is always overwritten, the target/
+  // balance/exposure checks cannot reach the record, and
+  // the rest belong to cell/fit/inference records.
+  if (["HISTORICAL_FEATURE_UNAVAILABLE", "HISTORICAL_TARGET_UNAVAILABLE",
+    "HISTORICAL_BALANCE_UNAVAILABLE",
+    "HISTORICAL_EXPOSURE_UNAVAILABLE",
+    "HISTORICAL_INCOMPLETE_COMPARABILITY",
+    "HISTORICAL_TRAINING_EXPOSURE_UNAVAILABLE",
+    "HISTORICAL_COMPLETE_FAMILY_UNAVAILABLE"].includes(attempt.reason)) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
