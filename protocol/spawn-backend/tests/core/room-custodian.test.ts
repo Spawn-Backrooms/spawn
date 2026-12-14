@@ -263,6 +263,30 @@ describe("Custodian grounding", () => {
       await expect(custodianQuestion(request)).rejects.toThrow("INVALID_BODY");
     }
   });
+it("refuses duplicate members, a BOM and lone surrogates in the question body", async () => {
+  for (const body of [
+    '{"question":"first","question":"second"}',
+    '{"question":"first","questio\\u006e":"second"}',
+    '\ufeff{"question":"price"}',
+    '{"question":"\\ud800"}',
+  ]) {
+    const request = new Request("https://localhost/", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body,
+    });
+    await expect(custodianQuestion(request)).rejects.toMatchObject({
+      code: "INVALID_JSON",
+      status: 422,
+    });
+  }
+  const request = new Request("https://localhost/", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: '{"question":"price"}',
+  });
+  await expect(custodianQuestion(request)).resolves.toEqual({ question: "price" });
+});
   it("discards a valid portfolio when room publication is withdrawn during the Workspace read", async () => {
     publish();
     const principal = { ...seller, wallet_public_key: "1".repeat(32) };
