@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { creatorDefinition } from "./creatorPipelineSchemas";
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
 
 export const CONTENT_WORKFLOW_LIMITS = {
   workflowsPerRoom: 100,
@@ -209,6 +211,7 @@ const storedEvaluationNotes = z.string().refine((value) => {
 });
 const contentWorkflowEvaluationBase = (
   notes: z.ZodType<string>,
+  ownerId: z.ZodType<string> = z.string().trim().min(1).max(200).refine(hasVisibleLabel, { message: "Text must contain visible characters" }),
 ) =>
   z
   .object({
@@ -225,7 +228,7 @@ const contentWorkflowEvaluationBase = (
     reviewer: z
       .object({
         kind: z.literal("owner"),
-        owner_id: z.string().trim().min(1).max(200),
+        owner_id: ownerId,
       })
       .strict(),
     evidence_class: z.literal("server_recorded_run_with_manual_review"),
@@ -261,6 +264,7 @@ export const contentWorkflowEvaluation =
  * must not. Stored evaluations are returned byte for byte. */
 export const storedContentWorkflowEvaluation = contentWorkflowEvaluationBase(
   storedEvaluationNotes,
+  z.string().trim().min(1).max(200),
 );
 export type ContentWorkflowEvaluation = z.infer<
   typeof contentWorkflowEvaluation
