@@ -440,6 +440,10 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // A finished partial cell is stamped with the
+  // incomplete-comparability reason and no other.
+  if (cell.state === "partial" &&
+    cell.reason !== "HISTORICAL_INCOMPLETE_COMPARABILITY") return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
