@@ -157,6 +157,11 @@ export const historicalAttemptSchema = z.object({
   if (attempt.comparable !== (attempt.costs_complete &&
     attempt.valuation_complete && attempt.period_return !== null)) return false;
   if (attempt.valuation_complete !== (attempt.net_equity !== null)) return false;
+  // advanceCell only completes a valuation on positive after-equity
+  // (HISTORICAL_NONPOSITIVE_EQUITY otherwise, net_equity stays null), so
+  // a valued attempt carrying zero or negative net equity is forged.
+  if (attempt.net_equity !== null &&
+    BigInt(attempt.net_equity.numerator) <= 0n) return false;
   // Paired facts are set together: the day opening and its input hash, and
   // the execution delay and its cost input. A fill requires its input
   // hash, but the converse does not hold: advanceCell sets fillHash from
