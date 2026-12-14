@@ -53,7 +53,8 @@ with tempfile.TemporaryDirectory() as tmp:
     # candidate mode is given custom art/receipt inputs.
     for name in ("CONTROLS.txt","test.mjs","test-runtime.mjs","package.json",
                  "fixture-art.json","fixture-art-receipt.json",
-                 "fixture-qa-receipt.json"):
+                 "fixture-qa-receipt.json","test-package.py","README.md",
+                 "VERIFICATION.md","package-lock.json"):
         refused=subprocess.run(["python3",str(root/"build.py"),"--mode","candidate",
             "--art",str(arp),"--art-receipt",str(arp),"--qa-receipt",str(qrp),
             "--output",str(root/name)],capture_output=True,text=True)
