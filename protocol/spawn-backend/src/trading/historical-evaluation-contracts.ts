@@ -287,6 +287,11 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // The asset cap refuses inside fill()'s risk check
+  // (no_fill); the later balancesOf is outside every try
+  // block and records no attempt.
+  if (attempt.reason === "HISTORICAL_ASSET_LIMIT" &&
+    attempt.outcome !== "no_fill") return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
