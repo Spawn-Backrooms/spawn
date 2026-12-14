@@ -374,11 +374,22 @@ async function run() {
 function isCliEntry(entryArg) {
   if (typeof import.meta.main === 'boolean' && import.meta.main) return true;
   if (!entryArg || process.execArgv.some(arg => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
-  let entryPath = entryArg;
-  if (entryPath.startsWith('file:')) {
-    try { entryPath = fileURLToPath(entryPath); } catch { return false; }
+  // A suffixed instance (check-catalog.mjs?v=2 or #v2) is a distinct module
+  // from the plain entry instance, so compare the query/hash suffix too:
+  // fileURLToPath alone would drop it and let a preload run the CLI twice.
+  // An empty delimiter ('?' or '#') carries no suffix in either URL, so it
+  // compares equal to the plain entry, matching how Node keys that module.
+  const moduleUrl = new URL(import.meta.url);
+  let entryPath = entryArg, entrySuffix = '';
+  if (entryArg.startsWith('file:')) {
+    try {
+      const url = new URL(entryArg);
+      entrySuffix = url.search + url.hash;
+      entryPath = fileURLToPath(url);
+    } catch { return false; }
   }
-  const self = fileURLToPath(import.meta.url), entry = resolve(entryPath);
+  if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
+  const self = fileURLToPath(moduleUrl), entry = resolve(entryPath);
   try { return realpathSync(self) === realpathSync(entry); } catch { return self === entry; }
 }
 
