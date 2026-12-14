@@ -473,7 +473,9 @@ async function main() {
                 if (hasPngIdat || sawPngIdat || chunkLength !== 9) pngPhysOk = false;
                 else {
                   const data = await readAt(offset + 8, 9);
-                  if (data.length < 9 || data[8] > 1) pngPhysOk = false;
+                  // Pixels per unit must be positive on both axes: zero on either
+                  // axis is a density no image can have.
+                  if (data.length < 9 || data[8] > 1 || data.readUInt32BE(0) === 0 || data.readUInt32BE(4) === 0) pngPhysOk = false;
                 }
               }
               if (chunkType === "tIME") {
