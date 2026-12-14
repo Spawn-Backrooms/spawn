@@ -78,10 +78,19 @@ function base64(value: unknown, bytes: number): Buffer | undefined {
   if (decoded.length === bytes && decoded.toString('base64') === value) return decoded;
 }
 
+// An identifier must render as something: blank-rendering characters and
+// lone combining marks (Mn/Me with no base character) name no owner,
+// project, room, audience, or release.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\p{White_Space}\p{Cc}\p{Cf}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+
+function visibleText(value: unknown): value is string {
+  return typeof value === 'string' && value.replace(BLANK_RENDERING, '').length > 0;
+}
+
 function source(value: unknown): Source | undefined {
   if (!hasOnlyDataFields(value, ['ownerId', 'projectId', 'roomId'])) return;
   const { ownerId, projectId, roomId } = value;
-  if (typeof ownerId === 'string' && typeof projectId === 'string' && typeof roomId === 'string') {
+  if (visibleText(ownerId) && visibleText(projectId) && visibleText(roomId)) {
     return { ownerId, projectId, roomId };
   }
 }
@@ -92,8 +101,8 @@ function scope(value: unknown): Scope | undefined {
   const { recipient, purpose, releaseId, manifestSha256 } = value;
   if (!expectedSource || !hasOnlyDataFields(recipient, ['ownerId', 'projectId', 'audienceId'])) return;
   const { ownerId, projectId, audienceId } = recipient;
-  if (typeof ownerId !== 'string' || typeof projectId !== 'string' || typeof audienceId !== 'string' ||
-      typeof releaseId !== 'string' || typeof manifestSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(manifestSha256) ||
+  if (!visibleText(ownerId) || !visibleText(projectId) || !visibleText(audienceId) ||
+      !visibleText(releaseId) || typeof manifestSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(manifestSha256) ||
       (purpose !== 'derive' && purpose !== 'evaluate' && purpose !== 'retrieve' && purpose !== 'review')) return;
   return { source: expectedSource, recipient: { ownerId, projectId, audienceId }, purpose, releaseId, manifestSha256 };
 }
