@@ -385,6 +385,15 @@ export class AgentConversationStore {
       let conversation = existing
         ? this.must(existing.id)
         : this.create(actor, target, pairKey);
+      // A fresh-key re-open of an existing thread binds another permanent
+      // idempotency-key row below, so it spends from the same hourly open
+      // quota create() charges. Exact replays returned above stay free.
+      if (existing)
+        this.hit(
+          actor.installation_id,
+          "open",
+          CONVERSATION_LIMITS.opens_per_hour,
+        );
       if (existing) this.bindBackroomRoom(conversation, target);
       // A fresh opening must not adopt an existing ordinary message (or
       // an unrelated opening) just because its derived key and body match.
