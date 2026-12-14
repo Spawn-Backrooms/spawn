@@ -287,6 +287,11 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // A hold records refused only when execution/costing
+  // refuses, leaving costs incomplete; a scoring refusal
+  // keeps the held outcome.
+  if (attempt.outcome === "refused" && attempt.action === "hold" &&
+    attempt.costs_complete) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
