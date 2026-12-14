@@ -249,6 +249,17 @@ describe("common.ts guards", () => {
     expect(noSecrets("xoxb-short and xapp-1 ids")).toBe(true);
     expect(noSecrets("ordinary text about Slack bot tokens")).toBe(true);
   });
+
+  it("noSecrets refuses an unlabeled Stripe webhook signing secret", () => {
+    // A whsec_ value is the credential that verifies webhook signatures;
+    // pasted bare into a plan or brief it has no secret label, and the
+    // sk_/pk_/rk_ Stripe shapes above cannot reach its prefix.
+    expect(noSecrets(`use whsec_${"a1".repeat(16)} here`)).toBe(false);
+    expect(noSecrets(`"whsec_${"b2".repeat(16)}"`)).toBe(false);
+    // Short lookalikes and prose about webhook secrets still pass.
+    expect(noSecrets("whsec_short and whsec_ ids")).toBe(true);
+    expect(noSecrets("ordinary text about webhook signing secrets")).toBe(true);
+  });
 });
 
 
