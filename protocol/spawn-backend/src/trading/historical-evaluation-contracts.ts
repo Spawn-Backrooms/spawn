@@ -287,6 +287,16 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // Execution/cost refusals land after the choice: a held
+  // attempt converts to refused, a fill attempt stays no_fill,
+  // and a completed fill already passed chargeCosts inside
+  // fill(), so these reasons never sit on held/filled/failed.
+  if (["HISTORICAL_EXECUTION_FACT_UNAVAILABLE",
+    "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE",
+    "HISTORICAL_NATIVE_ASSET_AMBIGUOUS",
+    "HISTORICAL_COST_FACT_UNAVAILABLE", "HISTORICAL_COST_UNIT_UNAVAILABLE"]
+    .includes(attempt.reason) &&
+    attempt.outcome !== "refused" && attempt.outcome !== "no_fill") return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
