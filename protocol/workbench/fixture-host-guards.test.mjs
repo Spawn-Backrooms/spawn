@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { openFixtureWorkbench } from './fixture-host.mjs';
+import { A, B, C, openFixtureWorkbench } from './fixture-host.mjs';
 
 test('openFixtureWorkbench normalizes revoked Proxy options and throwing capacity getters', () => {
   const dir = mkdtempSync(join(tmpdir(), 'spawn-fixture-opt-'));
@@ -46,6 +46,30 @@ test('openFixtureWorkbench refuses an out-of-range capacity before creating any 
     const host = openFixtureWorkbench(dir, { capacity: 2 });
     host.close();
   } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('close attempts every workspace and the control store even when one close throws', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'spawn-fixture-close-'));
+  const host = openFixtureWorkbench(dir);
+  try {
+    const aStore = host.ws(A).store;
+    const bStore = host.ws(B).store;
+    const cStore = host.ws(C).store;
+    host.ws(A).close = () => { throw new Error('close boom'); };
+    assert.throws(() => host.close(), /close boom/);
+    // The failure of the first workspace must not strand the others or the
+    // control store (whose clock now refuses, as after a clean close).
+    assert.equal(bStore.closed, true);
+    assert.equal(cStore.closed, true);
+    assert.throws(() => host.now(), /FIXTURE_CLOCK/);
+    // The failed workspace stayed reachable, so close can be retried.
+    delete host.ws(A).close;
+    host.close();
+    assert.equal(aStore.closed, true);
+  } finally {
+    try { host.close(); } catch { /* already asserted above */ }
     rmSync(dir, { recursive: true, force: true });
   }
 });
