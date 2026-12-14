@@ -440,6 +440,11 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // The byte-limit rewrite terminates its cell failed, so a
+  // running cell never carries a failed attempt.
+  if (cell.state === "running" &&
+    cell.attempts.some(attempt => attempt.outcome === "failed"))
+    return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
