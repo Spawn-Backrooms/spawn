@@ -69,4 +69,33 @@ describe("creation progress plan references", () => {
     forged.digest = creationPlanDigest(forged);
     expect(() => createCreationProgress(forged)).toThrow("CREATION_PLAN_INVALID");
   });
+
+  it("refuses a second role step for the same agent in one room", () => {
+    const plan = buildCreationPlan(draft, "owner-project");
+    const forged = structuredClone(plan);
+    const duplicate = structuredClone(forged.steps[2]);
+    if (duplicate.kind !== "role") throw new Error("Expected role fixture");
+    duplicate.step_id = "role:lab:builder-2";
+    forged.steps.push(duplicate);
+    forged.digest = creationPlanDigest(forged);
+    expect(() => createCreationProgress(forged)).toThrow("CREATION_PLAN_INVALID");
+  });
+
+  it("refuses a second non-researcher role of the same name in one room", () => {
+    const plan = buildCreationPlan(draft, "owner-project");
+    const forged = structuredClone(plan);
+    const agent = structuredClone(forged.steps[0]);
+    if (agent.kind !== "agent") throw new Error("Expected agent fixture");
+    agent.step_id = "agent:reviewer";
+    agent.key = "reviewer";
+    const duplicate = structuredClone(forged.steps[2]);
+    if (duplicate.kind !== "role") throw new Error("Expected role fixture");
+    duplicate.step_id = "role:lab:builder-2";
+    duplicate.agent_key = "reviewer";
+    duplicate.depends_on = ["room:lab", "agent:reviewer"];
+    forged.steps.splice(1, 0, agent);
+    forged.steps.push(duplicate);
+    forged.digest = creationPlanDigest(forged);
+    expect(() => createCreationProgress(forged)).toThrow("CREATION_PLAN_INVALID");
+  });
 });

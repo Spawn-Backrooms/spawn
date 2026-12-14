@@ -99,6 +99,8 @@ function validatePlan(plan: CreationPlan): void {
   const seen = new Set<string>();
   const agentKeys = new Set<string>();
   const roomKeys = new Set<string>();
+  const roleAssignments = new Map<string, Set<string>>();
+  const roleCounts = new Map<string, Map<string, number>>();
   for (const step of plan.steps) {
     requireValue(
       typeof step.step_id === "string" &&
@@ -124,6 +126,23 @@ function validatePlan(plan: CreationPlan): void {
         roomKeys.has(step.room_key) && agentKeys.has(step.agent_key),
         "CREATION_PLAN_INVALID",
       );
+      // The builder assigns each agent once per room and caps each role
+      // name per room (researcher at two, every other role at one), so a
+      // retained plan repeating either was never builder-emitted.
+      const assigned =
+        roleAssignments.get(step.room_key) ?? new Set<string>();
+      requireValue(!assigned.has(step.agent_key), "CREATION_PLAN_INVALID");
+      assigned.add(step.agent_key);
+      roleAssignments.set(step.room_key, assigned);
+      const counts =
+        roleCounts.get(step.room_key) ?? new Map<string, number>();
+      const count = (counts.get(step.role) ?? 0) + 1;
+      requireValue(
+        count <= (step.role === "researcher" ? 2 : 1),
+        "CREATION_PLAN_INVALID",
+      );
+      counts.set(step.role, count);
+      roleCounts.set(step.room_key, counts);
     } else {
       const keys = step.kind === "agent" ? agentKeys : roomKeys;
       requireValue(
