@@ -799,6 +799,10 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      // Turnover sums the attempts' turnover, which only a fill
+      // sets: a summary counting no fills totals zero.
+      (summary.filled > 0 ||
+        summary.turnover_value.numerator === "0") &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
