@@ -490,9 +490,11 @@ def _captions_between(transcript: dict, start: int, end: int) -> list[dict]:
                         ),
                     }
                 )
-        if len(captions) >= 32:
-            break
-    return _non_overlapping_captions(captions)
+    # The 32-row admission cap applies to the serialized track, not to
+    # the voices feeding it: capping here dropped every overlapping
+    # voice past the 32nd even when merging them all still fits in a
+    # single row. Merge first, then cap the rows actually suggested.
+    return _non_overlapping_captions(captions)[:32]
 
 
 def _non_overlapping_captions(captions: list[dict]) -> list[dict]:
@@ -512,13 +514,14 @@ def _non_overlapping_captions(captions: list[dict]) -> list[dict]:
         captions, key=lambda caption: (caption["start_ms"], caption["end_ms"])
     )
     groups: list[list[dict]] = []
+    group_end = 0
     for caption in ordered:
-        if groups and caption["start_ms"] < max(
-            row["end_ms"] for row in groups[-1]
-        ):
+        if groups and caption["start_ms"] < group_end:
             groups[-1].append(caption)
+            group_end = max(group_end, caption["end_ms"])
         else:
             groups.append([caption])
+            group_end = caption["end_ms"]
     result = []
     for group in groups:
         if len(group) == 1:
