@@ -1,4 +1,8 @@
 import { z } from "zod";
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
+const labelText = (field: string) =>
+  z.string().refine(hasVisibleLabel, { message: `${field} must contain visible text` });
 const str = z.string(),
   id = str.min(1),
   visibility = z.enum(["private", "public"]),
@@ -65,8 +69,8 @@ export const run = z
         z.object({
           attempt_id: id,
           number: nonneg,
-          state: str,
-          error_code: str.nullable(),
+          state: labelText("run.attempts state"),
+          error_code: labelText("run.attempts error_code").nullable(),
         }),
       )
       .refine(
@@ -86,9 +90,9 @@ export const run = z
     spent_micro_usd: decimal.optional(),
     held_micro_usd: decimal.optional(),
     output: str.nullable().optional(),
-    error: z.object({ code: str, message: str }).nullable().optional(),
+    error: z.object({ code: labelText("run.error.code"), message: labelText("run.error.message") }).nullable().optional(),
     clarification: z
-      .object({ clarification_id: id, question: str })
+      .object({ clarification_id: labelText("run.clarification.clarification_id"), question: str })
       .nullable()
       .optional(),
     usage: z
@@ -137,7 +141,7 @@ export const runDiagnostics = z.object({
   calls: z
     .array(
       z.object({
-        call_id: id.max(160),
+        call_id: labelText("runDiagnostics call_id").max(160),
         state: z.enum([
           "reserved",
           "dispatched",
