@@ -287,6 +287,13 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // executionAt and the native-asset checks refuse
+  // before any fill is attempted, so no fill hash was
+  // stamped for these reasons.
+  if (["HISTORICAL_EXECUTION_FACT_UNAVAILABLE",
+    "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE",
+    "HISTORICAL_NATIVE_ASSET_AMBIGUOUS"].includes(attempt.reason) &&
+    attempt.fill_input_hash !== null) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
