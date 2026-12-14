@@ -50,9 +50,12 @@ const path = v => {
   // ext4/NTFS cap one component at 255 bytes; a total under 512 can still
   // carry a component no receiving filesystem can materialize.
   // Windows also reserves the superscript spellings COM¹-³/LPT¹-³ and the
-  // console devices CONIN$/CONOUT$; all name devices, not files.
+  // console devices CONIN$/CONOUT$; all name devices, not files. Microsoft's
+  // reserved list runs COM0-9/LPT0-9 (RtlIsDosDeviceName_U takes COMn/LPTn
+  // for any digit n), and Win32 strips trailing spaces from the stem before
+  // the device check, so "COM1 .txt" names the device too.
   check(!/["<>|?*]/.test(v) && v.split("/").every(s => utf8Length(s) <= 255 &&
-    !/^(?:con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])$/i.test(s.split(".")[0])));
+    !/^(?:con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|lpt[0-9¹²³])$/i.test(s.split(".")[0].replace(/ +$/,""))));
 };
 // Fresh admission is portable: case-colliding spellings are one file on
 // case-insensitive filesystems, and canonically equivalent spellings

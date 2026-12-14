@@ -24,7 +24,23 @@ const RESERVED = [
   "CONOUT$.txt",
   "conin$",
 ];
-const NEAR_MISS = ["COM0", "COM10", "CONSOLE.txt", "CONIN", "CONIN$X", "auxiliary.txt", "notes.txt"];
+// Microsoft's reserved list runs COM0-9/LPT0-9 (RtlIsDosDeviceName_U takes
+// COMn/LPTn for any digit n), and Win32 strips trailing spaces from the stem
+// before the device check, so "COM1 .txt" names the device as well. Both
+// spellings pass fresh admission today.
+const RESERVED_ZERO_AND_SPACED = [
+  "COM0",
+  "LPT0",
+  "com0.txt",
+  "LPT0.log",
+  "dir/COM0.txt",
+  "dir/lpt0",
+  "COM1 .txt",
+  "con .txt",
+  "aux  .log",
+  "dir/COM2 .txt",
+];
+const NEAR_MISS = ["COM10", "COM00.txt", "COM0x", "COM.txt", "CONSOLE.txt", "CONIN", "CONIN$X", "auxiliary.txt", "notes.txt"];
 
 function gitSource(paths: string[]) {
   return {
@@ -83,15 +99,31 @@ describe("portable selected paths refuse every Windows reserved device name", ()
     }
   });
 
+  it("rejects COM0/LPT0 and space-before-extension device stems on fresh envelope admission", () => {
+    for (const path of RESERVED_ZERO_AND_SPACED) {
+      expect(() => wire.parseEnvelope(envelope([path])), path).toThrow("RESEARCH_INVALID");
+    }
+  });
+
   it("still accepts near-miss names that are not reserved devices", () => {
     expect(() => wire.parseEnvelope(envelope(NEAR_MISS))).not.toThrow();
   });
 
   it("still reads a stored envelope with a superscript device stem under the retained grammar", () => {
     expect(() => wire.parseRetainedEnvelope(envelope(["COM¹.txt"]))).not.toThrow();
+    expect(() => wire.parseRetainedEnvelope(envelope(["COM0.txt"]))).not.toThrow();
   });
 
   it("rejects a CONOUT$ stem at fresh Git handoff capture selection", async () => {
+    await expect(captureWith("CONOUT$.txt")).rejects.toThrow("RESEARCH_GIT_SOURCE");
+  });
+
+  it("rejects a COM0 stem at fresh Git handoff capture selection", async () => {
+    await expect(captureWith("COM0.txt")).rejects.toThrow("RESEARCH_GIT_SOURCE");
+  });
+});
+
+function captureWith(path: string) {
     const selection = {
       ref: "sel-1",
       epoch: 1,
@@ -100,7 +132,7 @@ describe("portable selected paths refuse every Windows reserved device name", ()
       candidate_sha256: digest,
       author: { owner_id: "owner-a", project_id: "proj-a", room_id: "room-a" },
       recipient: { owner_id: "owner-b", project_id: "proj-b", room_id: "room-b" },
-      source: gitSource(["CONOUT$.txt"]),
+      source: gitSource([path]),
       policy_sha256: digest,
       expires_at_ms: 50_000,
       retain_until_ms: 50_000,
@@ -117,6 +149,5 @@ describe("portable selected paths refuse every Windows reserved device name", ()
       retained: { get: async () => null, putIfAbsent: async () => {} },
       now: () => 10,
     });
-    await expect(handoff.capture("sel-1", 1, {})).rejects.toThrow("RESEARCH_GIT_SOURCE");
-  });
-});
+    return handoff.capture("sel-1", 1, {});
+}
