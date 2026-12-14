@@ -88,6 +88,21 @@ class DisplayAspectCropTest(unittest.TestCase):
         self.assertEqual((clip["crop"]["x"], clip["crop"]["y"], clip["crop"]["width"]), (0, 0, 1))
         self.assertAlmostEqual(clip["crop"]["height"], 0.8)
 
+    def test_frame_reports_the_displayed_size_not_the_stored_grid(self):
+        # A rotated phone recording is stored 1920x1080 and displayed
+        # 1080x1920. The suggestion crop is a share of the displayed
+        # picture, so _frame must report the size _probe_size measures
+        # (display matrix applied), not cv2's stored grid: with the
+        # stored size the centre crop was the 16:9 strip, not the
+        # full-width 9:16 window.
+        with patch.object(runner, "_probe_size", return_value=(1080, 1920)):
+            frame = runner._frame(Path("source.mp4"))
+        self.assertEqual(frame, {"width": 1080, "height": 1920})
+        self.assertEqual(runner._center_crop(frame, "9:16")["width"], 1)
+        # Best-effort, as before: an unprobeable source has no frame.
+        with patch.object(runner, "_probe_size", side_effect=runner.PolicyError("RENDER_FAILED")):
+            self.assertIsNone(runner._frame(Path("source.mp4")))
+
     def test_sample_aspect_ratio_reads_the_stream_tag(self):
         fake = lambda stdout: types.SimpleNamespace(stdout=stdout, returncode=0)
         tagged = lambda value: json.dumps({"streams": [{"sample_aspect_ratio": value}]})
