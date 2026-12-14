@@ -683,14 +683,22 @@ function png(bytes: Uint8Array): Measurement {
           else if (type === "sRGB")
             requireValue(length === 1 && bytes[start] <= 3);
           else if (type === "iCCP") {
-            // Profile name (1-79 Latin-1 bytes, no leading/trailing space),
-            // a null separator, compression method 0, then the profile.
+            // Profile name (1-79 printable Latin-1 bytes, no leading,
+            // trailing or consecutive spaces -- the PNG keyword rule the
+            // text chunks below and mods/check.mjs already enforce), a
+            // null separator, compression method 0, then the profile.
             const separator = bytes.indexOf(0, start);
+            const name = bytes.subarray(start, separator);
             requireValue(
               separator > start &&
                 separator - start <= 79 &&
                 separator + 2 < end &&
-                bytes[separator + 1] === 0,
+                bytes[separator + 1] === 0 &&
+                name.every(
+                  (byte, i) =>
+                    ((byte >= 32 && byte <= 126) || byte >= 161) &&
+                    !(byte === 32 && (i === 0 || i === name.length - 1 || name[i - 1] === 32)),
+                ),
             );
           } else {
             // sBIT: one significant-bits byte per channel, 1..bit depth
