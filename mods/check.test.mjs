@@ -215,6 +215,22 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects shorthand and musical format controls embedded in the name", () => {
+  // U+1BCA0-U+1BCA3 and U+1D173-U+1D17A render as nothing inside visible
+  // text, so a name carrying one displays as a different catalogue name
+  // than the one validated — the same spoof the Egyptian format-control
+  // rule above refuses.
+  for (const invisible of ["\u{1bca0}", "\u{1bca3}", "\u{1d173}", "\u{1d17a}"]) {
+    const m = structuredClone(validStyle);
+    m.name = `Neon${invisible}Karaoke`;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no invisible format characters")),
+      `expected an invisible-format error for ${JSON.stringify(invisible)}, got: ${JSON.stringify(errors)}`,
+    );
+  }
+});
+
 test("rejects blank-rendering-only name and description", () => {
   for (const [field, value] of [
     ["name", "\u200d"],
