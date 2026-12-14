@@ -773,6 +773,20 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // Timing on one risk day shares the initial equity
+    // as its day opening, and fill() caps that day's
+    // turnover at the opening.
+    if (summary.initial_equity !== null &&
+      ratioLexical(summary.initial_equity) &&
+      ratioLexical(summary.turnover_value) &&
+      summary.timing.length > 0 &&
+      summary.timing.every(row =>
+        Math.floor(row.decision_at_ms / 86400000) ===
+        Math.floor(summary.timing[0].decision_at_ms / 86400000)) &&
+      BigInt(summary.turnover_value.numerator) *
+        BigInt(summary.initial_equity.denominator) >
+      BigInt(summary.initial_equity.numerator) *
+        BigInt(summary.turnover_value.denominator)) return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
