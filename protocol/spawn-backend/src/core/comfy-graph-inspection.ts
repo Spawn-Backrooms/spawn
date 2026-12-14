@@ -3,6 +3,15 @@ import {
   type ComfyGraphInspection,
 } from "../../../src/api/contentWorkflowSchemas";
 
+// A graph identifier made only of blank-rendering characters or lone
+// combining marks (Mn/Me without a base character) names no node, class,
+// input or link target. Inspect a copy; never rewrite the stored text.
+// Marks attached to visible text and spacing marks (Mc) remain valid.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Cf}\u2800\p{Mn}\p{Me}]/gu;
+const hasVisibleLabel = (value: string): boolean =>
+  value.replace(BLANK_RENDERING, "").length > 0;
+
 /** Offline reference only. No runtime discovery, dependency loading or execution.
  * https://github.com/Comfy-Org/ComfyUI/blob/4d64a8bc072b81c9b47321789b4d83fb7348ae2a/nodes.py
  * https://github.com/Comfy-Org/ComfyUI/blob/4d64a8bc072b81c9b47321789b4d83fb7348ae2a/comfy_execution/graph_utils.py
@@ -271,10 +280,10 @@ export function inspectComfyGraph(text: string): ComfyGraphInspection {
     const classes = new Map<string, number>();
     for (const [nodeId, item] of entries) {
       if (
-        !nodeId.trim() ||
+        !hasVisibleLabel(nodeId) ||
         !record(item) ||
         typeof item.class_type !== "string" ||
-        !item.class_type.trim() ||
+        !hasVisibleLabel(item.class_type) ||
         Array.from(item.class_type).length > 160 ||
         !record(item.inputs)
       ) {
@@ -291,7 +300,7 @@ export function inspectComfyGraph(text: string): ComfyGraphInspection {
         (item._meta !== undefined && !record(item._meta)) ||
         (item.override_display_id !== undefined &&
           (typeof item.override_display_id !== "string" ||
-            !item.override_display_id.trim() ||
+            !hasVisibleLabel(item.override_display_id) ||
             Array.from(item.override_display_id).length > 160))
       )
         issue({
@@ -341,7 +350,7 @@ export function inspectComfyGraph(text: string): ComfyGraphInspection {
     }
     for (const [nodeId, node] of nodes) {
       for (const [input, inputValue] of Object.entries(node.inputs)) {
-        if (!input.trim()) {
+        if (!hasVisibleLabel(input)) {
           issue({
             severity: "error",
             code: "INVALID_INPUT_NAME",
@@ -365,7 +374,7 @@ export function inspectComfyGraph(text: string): ComfyGraphInspection {
         if (
           inputValue.length !== 2 ||
           typeof inputValue[0] !== "string" ||
-          !inputValue[0].trim() ||
+          !hasVisibleLabel(inputValue[0]) ||
           Array.from(inputValue[0]).length > 160 ||
           typeof inputValue[1] !== "number" ||
           !Number.isSafeInteger(inputValue[1]) ||
