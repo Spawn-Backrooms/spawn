@@ -159,7 +159,7 @@ function isCliEntry(entryArg) {
   // Node drops empty URL delimiters when resolving module identity.
   const moduleUrl = new URL(import.meta.url);
   let entryPath = entryArg, entrySuffix = '';
-  if (entryArg.startsWith('file:')) {
+  if (/^file:/i.test(entryArg)) {
     try {
       const url = new URL(entryArg);
       entrySuffix = url.search + url.hash;
