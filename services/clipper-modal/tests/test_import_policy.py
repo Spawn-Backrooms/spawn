@@ -303,6 +303,24 @@ class ImportPolicyTest(unittest.TestCase):
             ]),
             "download.mp4",
         )
+        # A second download under the same filename (same extension for
+        # both formats, or a restarted file) is new bytes on top of the
+        # finished one, not a replacement of its running total.
+        with self.assertRaises(PolicyError) as caught:
+            run([
+                event("download.webm", cap - 10, status="finished"),
+                event("download.webm", 11),
+            ])
+        self.assertEqual(caught.exception.code, "IMPORT_TOO_LARGE")
+        # A same-name restart whose count drops back is likewise a new
+        # download after the abandoned one, so both count.
+        with self.assertRaises(PolicyError) as caught:
+            run([
+                event("download.webm", cap - 10),
+                event("download.webm", 5),
+                event("download.webm", 11),
+            ])
+        self.assertEqual(caught.exception.code, "IMPORT_TOO_LARGE")
 
     def test_fit_maps_chosen_non_attached_pic_video_stream_index(self):
         import tempfile

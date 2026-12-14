@@ -352,12 +352,18 @@ def _fetch_platform(url: str, extractors: tuple[str, ...], root: Path, max_durat
     # actual progress bytes instead, keeping each file's running total
     # (repeated events for one file are that total, not new bytes), and
     # abort as soon as the formats together pass the cap -- the same
-    # counting _fetch_direct does on its own stream. Hooks run on
+    # counting _fetch_direct does on its own stream. A finished file's
+    # bytes are banked and its name freed: a second download under the
+    # same filename (both formats sharing an extension, or a restart
+    # whose count drops back) is new bytes on top of the first, not a
+    # replacement of its running total. Hooks run on
     # fragment-download threads, so the tally is locked.
     downloaded: dict[str, int] = {}
+    banked = 0
     downloaded_lock = threading.Lock()
 
     def _cap_downloaded_bytes(status: object) -> None:
+        nonlocal banked
         if not isinstance(status, dict):
             return
         name = status.get("filename") or status.get("tmpfilename")
@@ -372,9 +378,24 @@ def _fetch_platform(url: str, extractors: tuple[str, ...], root: Path, max_durat
         ):
             return
         with downloaded_lock:
-            if count > downloaded.get(name, 0):
+            if status.get("status") == "finished":
+                # Progress may have been reported under the .part name
+                # while the finished event carries the final name (or
+                # the reverse); bank the largest count seen for this
+                # file once, under whichever spelling arrived.
+                final = count
+                for key in (name, name + ".part", name.removesuffix(".part")):
+                    final = max(final, downloaded.pop(key, 0))
+                banked += final
+            elif count < downloaded.get(name, 0):
+                # Same-name restart: the abandoned download's bytes
+                # already crossed the network, so bank them and count
+                # the new attempt from its own running total.
+                banked += downloaded[name]
                 downloaded[name] = count
-            if sum(downloaded.values()) > MAX_IMPORT_DOWNLOAD_BYTES:
+            elif count > downloaded.get(name, 0):
+                downloaded[name] = count
+            if banked + sum(downloaded.values()) > MAX_IMPORT_DOWNLOAD_BYTES:
                 raise PolicyError("IMPORT_TOO_LARGE")
 
     options = {
