@@ -35,6 +35,27 @@ const publicCapabilityPage = z.strictObject({
     admission_revision: z.int().positive().nullable(),
     commission: z.enum(["quote_required", "unavailable"]),
     authorizes_charge: z.literal(false),
+  }).superRefine((item, context) => {
+    if ((item.availability === "available") !== (item.admission_revision !== null))
+      context.addIssue({
+        code: "custom",
+        path: ["admission_revision"],
+        message: "Available rooms name an admission revision; unavailable rooms name none",
+      });
+    if (
+      item.commission === "quote_required" &&
+      (item.manifest_sha256 === null ||
+        item.campus_id === null ||
+        item.archetype === null ||
+        item.declared_capabilities.length === 0 ||
+        item.skills.length === 0 ||
+        item.services.length === 0)
+    )
+      context.addIssue({
+        code: "custom",
+        path: ["commission"],
+        message: "A quote-required room names the manifest, capabilities, skills and services behind the quote",
+      });
   })).max(20),
   next_cursor: z.string().nullable(),
 });
