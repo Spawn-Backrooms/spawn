@@ -152,3 +152,27 @@ test('automatic work, caller supplied resume and missing journals fail before pr
   }), /DUTY_JOURNAL_REQUIRED/);
   assert.equal(f.counts().issued, 0);
 });
+
+test('prototype names are not special modes or archetype runners', async () => {
+  const f = fixture();
+  const manifest = structuredClone(f.manifest);
+  manifest.room_id = 'constructor';
+  const input = {
+    manifest,
+    service: manifest.services[0],
+    stage: manifest.native_stages[0],
+    brief: 'Review the selected synthetic material.',
+    materials_and_permissions: 'Synthetic fixture, private review only.',
+    visible_prior_receipts: [],
+    declared_capabilities: [],
+  };
+  const provider = createDefaultArchetypeProvider();
+  const result = await provider.executeStage(input);
+  assert.equal('special_mode' in result.output, false);
+  const bogus = structuredClone(f.manifest);
+  bogus.archetype = 'constructor' as never;
+  await assert.rejects(
+    () => provider.executeStage({ ...input, manifest: bogus }),
+    /UNSUPPORTED_BACKROOM_ARCHETYPE:constructor/,
+  );
+});
