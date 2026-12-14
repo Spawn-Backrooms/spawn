@@ -6,6 +6,21 @@ import { boundedBytes } from "./request-body";
 const origin = "https://www.bull.family";
 const key = z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/);
 const label = z.string().regex(/^[A-Za-z0-9 ._-]{1,64}$/);
+// A cross-chain assets description of only blank rendering names no
+// asset a bridge pair carries, and trim() alone lets it through. Lone
+// combining marks (Mn/Me) are stripped too: with no base character they
+// render as nothing, while marks on a visible base keep that base.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const visibleText = (max: number) =>
+  z
+    .string()
+    .min(1)
+    .max(max)
+    .refine(
+      (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+      "Must contain visible text",
+    );
 const registrySchema = z.object({
   chains: z.array(z.object({ name: label, status: key })).max(64),
   supportedChains: z
@@ -38,7 +53,7 @@ const registrySchema = z.object({
         a: key,
         b: key,
         status: key,
-        assets: z.string().min(1).max(256),
+        assets: visibleText(256),
       }),
     ),
   }),
