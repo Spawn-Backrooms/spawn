@@ -18,7 +18,6 @@ export function summarizeFixtureQuote(plan, quote, now = Date.now()) {
   if (quote?.chainId !== solanaChainId) {
     throw new Error('Bull quote chain does not match the example commission');
   }
-  }
   if (quote.cluster !== 'mainnet-beta' || quote.agreement !== solanaAgreement ||
       quote.asset !== solanaUsdc || quote.amountRaw !== atomic ||
       quote.termsHash !== plan.expectedSolanaTermsHash) {
