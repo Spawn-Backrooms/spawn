@@ -218,3 +218,18 @@ for (const operation of ['send', 'read', 'abort'] as const) {
     assert.equal(conversationReads, 0);
   });
 }
+
+test('private read of a never-admitted run refuses with the typed code', async () => {
+  const f = await fixture();
+  // The fixture authority answers admission() with null: never admitted.
+  let conversationReads = 0;
+  const bridge = new PrivateAgentBridge(f.native, () => {
+    conversationReads++;
+    throw new Error('unexpected_conversation_access');
+  });
+  await assert.rejects(
+    bridge.read(f.selector),
+    /PRIVATE_ROOM_RUNTIME_ADMISSION_NOT_RECORDED/,
+  );
+  assert.equal(conversationReads, 0);
+});
