@@ -302,6 +302,7 @@ async function main() {
       let pngTrnsCount = 0;
       let pngTrnsLength = 0;
       let pngTrnsMisplaced = false;
+        let pngTrnsValueOk = true;
       let pngPlteMisplaced = false;
       let pngBkgdCount = 0;
       let pngBkgdLength = 0;
@@ -438,6 +439,21 @@ async function main() {
                 pngTrnsCount += 1;
                 pngTrnsLength = chunkLength;
                 if (sawPngIdat) pngTrnsMisplaced = true;
+             // For greyscale and truecolour, tRNS holds 16-bit sample
+             // values, but each must fit the IHDR bit depth; palette
+             // tRNS alpha bytes can be any value.
+             if (
+              (header[25] === 0 && chunkLength === 2) ||
+               (header[25] === 2 && chunkLength === 6)
+        ) {
+               const data = await readAt(offset + 8, chunkLength);
+               const maxSample = (1 << header[24]) - 1;
+                for (let i = 0; i + 1 < chunkLength; i += 2) {
+                  if (data.length < chunkLength || ((data[i] << 8) | data[i + 1]) > maxSample) {
+                      pngTrnsValueOk = false;
+            }  
+            }
+        }
               }
               // bKGD and hIST describe the palette, so either after IDAT is
               // misplaced (a PLTE after either is marked misplaced above);
@@ -628,7 +644,7 @@ async function main() {
             header[25] !== 4 &&
             (header[25] !== 3 || pngPlteLength / 3 <= 2 ** header[24]))) &&
         pngTrnsCount <= 1 &&
-        !pngTrnsMisplaced &&
+        !pngTrnsMisplaced && pngTrnsValueOk &&
         (pngTrnsCount === 0 ||
           (header[25] === 0 && pngTrnsLength === 2) ||
           (header[25] === 2 && pngTrnsLength === 6) ||
