@@ -73,6 +73,13 @@ if(existsSync(location)){
   assert.equal(leg('base','robinhood','native_to_native').provider,'advertised');
   assert.equal(leg('robinhood','base','stable_to_native').provider,'advertised');
   assert.equal(leg('solana','base','native_to_stable').provider,'excluded');
+  // An excluded leg has no provider route: the absent arc/elysium NEAR pairs
+  // and non-stable NEAR asset paths must not still name NEAR Intents.
+  assert.equal(leg('near','arc','stable_to_stable').provider_route,'not_applicable');
+  assert.equal(leg('arc','near','stable_to_stable').provider_route,'not_applicable');
+  assert.equal(leg('base','near','native_to_native').provider_route,'not_applicable');
+  assert.equal(leg('near','base','stable_to_stable').provider_route,'near_intents');
+  assert.equal(leg('base','robinhood','native_to_native').provider_route,'relay');
   assert.ok(bridges.every(c=>c.disposition!=='accepted'&&c.reason));
  });
  test('filters retain exact stage contributor and peer target separately from commercial role',()=>{
