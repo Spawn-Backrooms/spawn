@@ -830,6 +830,12 @@ export const historicalReportSchema = z.object({
       !summary.turnover_value.numerator.startsWith("-") &&
       (summary.mean_base_weight_bps !== null ||
         summary.target_mismatch_bps === null) &&
+      // The bytes-exhausted rewrite clears the failed attempt's
+      // achieved weight, so a failed cell's mean weight (which
+      // needs every achieved weight) is always null.
+      (summary.state !== "failed" ||
+        (summary.mean_base_weight_bps === null &&
+          summary.target_mismatch_bps === null)) &&
       // The mismatch is the mean weight minus a target weight in
       // 0..10000 bps (the fixed 5000 or the frozen fit target), so
       // it can neither exceed the mean nor fall more than 10000
