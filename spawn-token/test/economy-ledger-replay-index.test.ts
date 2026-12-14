@@ -1,9 +1,11 @@
 import {describe,expect,it} from 'vitest';
+import bs58 from 'bs58';
 import {PublicKey} from '@solana/web3.js';
 import {createEconomyLedger,createEconomyPolicy,economyTreasuryReport,reconcileEconomyFee} from '../src/economy-policy.js';
 import type {EconomyBinding,FinalizedFeeReceipt} from '../src/economy/types.js';
 import {MINT,WALLET} from './fixtures.js';
 
+const SIG1=bs58.encode(new Uint8Array(64).fill(21));
 const PLATFORM=new PublicKey(new Uint8Array(32).fill(13)).toBase58();
 const binding:EconomyBinding={
  economy_id:'economy_01',agent_id:'agent_01',owner_id:'owner_01',launch_intent_id:'launch_01',
@@ -24,9 +26,9 @@ const policy=createEconomyPolicy({
 // (e.g. the graduated transfer leg), and receipt_id embeds that index.
 function fee(overrides:Partial<FinalizedFeeReceipt>={}):FinalizedFeeReceipt{
  return {
-  receipt_id:'devnet:sig-r1:0',economy_id:binding.economy_id,network:binding.network,
+  receipt_id:`devnet:${SIG1}:0`,economy_id:binding.economy_id,network:binding.network,
   genesis_hash:binding.genesis_hash,mint_address:binding.mint_address,
-  transaction_signature:'sig-r1',slot:50,event_index:0,status:'finalized',
+  transaction_signature:SIG1,slot:50,event_index:0,status:'finalized',
   source:'pump_shared_creator_distribution',fee_basis:'creator_fees_received',
   eligible_received_lamports:'100',platform_received_lamports:'20',
   source_distributed_lamports:'100',source_dust_lamports:'0',policy_version:1,
@@ -37,7 +39,7 @@ function fee(overrides:Partial<FinalizedFeeReceipt>={}):FinalizedFeeReceipt{
 describe('reconcileEconomyFee replay of one distribution under a shifted event_index',()=>{
  it('does not count the same signature twice when only receipt_id/event_index moved',()=>{
   const ledger=reconcileEconomyFee(createEconomyLedger(binding,policy),fee());
-  const replayed=reconcileEconomyFee(ledger,fee({receipt_id:'devnet:sig-r1:3',event_index:3}));
+  const replayed=reconcileEconomyFee(ledger,fee({receipt_id:`devnet:${SIG1}:3`,event_index:3}));
   expect(replayed.receipts).toHaveLength(1);
   const report=economyTreasuryReport(replayed,[]);
   expect(report.receipt_count).toBe(1);
@@ -47,7 +49,7 @@ describe('reconcileEconomyFee replay of one distribution under a shifted event_i
  it('refuses a second, different distribution claim for the same signature',()=>{
   const ledger=reconcileEconomyFee(createEconomyLedger(binding,policy),fee());
   expect(()=>reconcileEconomyFee(ledger,fee({
-   receipt_id:'devnet:sig-r1:3',event_index:3,
+   receipt_id:`devnet:${SIG1}:3`,event_index:3,
    eligible_received_lamports:'200',platform_received_lamports:'40',
    source_distributed_lamports:'200',
   }))).toThrow('FEE_SOURCE_ALREADY_ACCOUNTED');
