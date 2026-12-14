@@ -65,7 +65,7 @@ export const hasVisibleLabel = (value: string) =>
 // White_Space stays out of the code strip: an internal space is a visible
 // separator, not an invisible disguise, and trim() already handles padding.
 const INVISIBLE_IN_CODE =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{Cc}\p{Cs}\p{Noncharacter_Code_Point}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 
 /** Rebuild a remote error (internal hop) without losing its public envelope. */
 export function remoteDomainError(
