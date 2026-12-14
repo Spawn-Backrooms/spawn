@@ -7,7 +7,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm, symlink } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, win32 } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -193,4 +193,36 @@ test("CLI does not run when imported by an inline caller, but still runs preload
   assert.equal(entryUrl.status, 1);
   // --entry-url prints an ExperimentalWarning to stderr before the usage.
   assert.match(entryUrl.stderr, /(^|\n)Usage: node connectors\/openai\/prepare-registered\.mjs /);
+});
+
+test("a failed packaging removes its partial output so the same directory can be retried", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "spawn-prepare-partial-"));
+  try {
+    // Copy the installer with its template so a packaging failure can be
+    // injected deterministically (an unparseable template manifest, the
+    // same post-mkdir failure point a full disk or failed write hits)
+    // without touching the checked-in template.
+    const installerDir = join(dir, "openai");
+    await cp(HERE, installerDir, { recursive: true });
+    const manifestPath = join(installerDir, "spawn/.codex-plugin/plugin.json");
+    const validManifest = await readFile(manifestPath, "utf8");
+    await writeFile(manifestPath, "{ not json");
+    const { prepareRegistered: prepareCopied } = await import(
+      pathToFileURL(join(installerDir, "prepare-registered.mjs")).href
+    );
+
+    const out = join(dir, "pkg");
+    await assert.rejects(prepareCopied(BARE, out), SyntaxError);
+    // The output directory was created by this call, so a failure must not
+    // leave a partial package behind: it would make every retry into the
+    // same NEW_OUTPUT_DIRECTORY fail with EEXIST until removed by hand.
+    await assert.rejects(stat(out), { code: "ENOENT" });
+
+    await writeFile(manifestPath, validManifest);
+    await prepareCopied(BARE, out);
+    const mapping = JSON.parse(await readFile(join(out, ".app.json"), "utf8"));
+    assert.deepEqual(mapping, { apps: { spawn: { id: BARE } } });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
