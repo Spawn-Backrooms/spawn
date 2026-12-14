@@ -31,11 +31,16 @@ describe("historical summary full coverage state", () => {
     })).success).toBe(true);
   });
   it("refuses full coverage on a failed summary", () => {
+    // Same all-filled-or-held shape as the kept case, so the old
+    // coverage-vs-attempts bound is met exactly (40000 <= 40000)
+    // and only the state clause refuses it.
     expect(historicalCellSummarySchema.safeParse(summary({
       state: "failed", reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED",
+      filled: 3, no_fills: 0, coverage_bps: 10000,
       net_equity: null, net_return: null, maximum_drawdown: null,
       mean_base_weight_bps: null, target_mismatch_bps: null,
-      coverage_bps: 10000,
+      timing: summary().timing.map(row => row.outcome === "no_fill"
+        ? { ...row, outcome: "held" as const } : row),
     })).success).toBe(false);
   });
 });
