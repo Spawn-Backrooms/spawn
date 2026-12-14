@@ -613,8 +613,9 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
     # attempts then overshoot the byte cap even though the rate for the
     # actual duration fits above the minimum. When an oversize output's
     # probed duration is longer than the header claimed, queue one refit
-    # at the actual duration's rate. Attempts stay bounded and the rate
-    # never rises.
+    # at the actual duration's rate; if that encode overshoots the size
+    # headroom, queue one 0.8 fallback below it. Attempts stay bounded
+    # (rate, 0.8*rate, refit, 0.8*refit) and the rate never rises.
     attempts = [rate, int(rate * 0.8)]
     tried: set[int] = set()
     while attempts and len(tried) < 4:
@@ -658,6 +659,15 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
             refit = video_bitrate_kbps(max_bytes, actual_ms, bool(audio))
             if refit < attempt and refit not in tried:
                 attempts.append(refit)
+            elif refit >= attempt:
+                # This attempt already ran at (or below) the refit rate
+                # and still overshot: the encoder beat the 0.9 size
+                # headroom (single-pass libx264, -maxrate 1.2x). Queue
+                # the same 0.8 fallback the first rate pair uses rather
+                # than giving up while a lower rate fits.
+                fallback = int(attempt * 0.8)
+                if fallback not in tried and fallback not in attempts:
+                    attempts.append(fallback)
     raise PolicyError("IMPORT_TOO_LARGE")
 
 
