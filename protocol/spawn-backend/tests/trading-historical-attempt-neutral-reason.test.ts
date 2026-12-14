@@ -35,4 +35,9 @@ describe("historical attempt neutral-hold reason", () => {
       outcome: "refused", action: "refuse",
     })).success).toBe(false);
   });
+  it("refuses the neutral-hold reason on a filled attempt", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({
+      ...filled, reason: "HISTORICAL_NEUTRAL_HOLD",
+    })).success).toBe(false);
+  });
 });
