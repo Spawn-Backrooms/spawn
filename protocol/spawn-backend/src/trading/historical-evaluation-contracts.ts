@@ -280,6 +280,11 @@ export const historicalAttemptSchema = z.object({
     : attempt.action === "reduce" ? attempt.target_weight_bps === 0
     : attempt.target_weight_bps === null;
   if (!targetConsistent) return false;
+  // policy only targets or reduces after features() succeeded, so
+  // a target/reduce action always carries feature evidence; a
+  // featureless attempt can only hold or refuse.
+  if ((attempt.action === "target" || attempt.action === "reduce") &&
+    attempt.feature_hash === null) return false;
   if (attempt.outcome === "filled" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms !== null && attempt.actual_delay_ms !== null &&
