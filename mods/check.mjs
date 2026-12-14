@@ -21,7 +21,10 @@ const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const COLOR = /^#[0-9A-Fa-f]{6}$/;
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const SECRET = [
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  // PEM private keys end "PRIVATE KEY-----"; an OpenPGP private key
+  // block (RFC 9580 armor) ends "PRIVATE KEY BLOCK-----", so the
+  // optional BLOCK keeps that header from passing as public text.
+  /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/,
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}/,
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,

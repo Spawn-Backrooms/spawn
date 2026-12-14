@@ -1484,6 +1484,23 @@ test("Authorization Basic credentials and any-case Bearer scheme are rejected", 
 });
 
 test("catalogue with a flipped safety policy fails", () => {
+test("a PGP private key block header is rejected, not only PEM private keys", () => {
+  const template = artTemplate(["art.image_generate"]);
+  template.input_brief = "Draw [reference]. Key: -----BEGIN PGP PRIVATE KEY BLOCK-----";
+  assert.ok(
+    checkTemplate(template, "test", "proposed").includes("test.input_brief: looks like it contains a secret"),
+  );
+  for (const prose of [
+    "Key: -----BEGIN PGP PUBLIC KEY BLOCK-----",
+    "Note: -----BEGIN PGP MESSAGE-----",
+  ]) {
+    const clean = artTemplate(["art.image_generate"]);
+    clean.description = prose;
+    assert.deepEqual(checkTemplate(clean, "test", "proposed"), [], prose);
+  }
+});
+
+
   for (const mutate of [
     (catalogue) => { catalogue.policy.automatic_provider_calls = true; },
     (catalogue) => { catalogue.policy.initial_visibility = "public"; },
