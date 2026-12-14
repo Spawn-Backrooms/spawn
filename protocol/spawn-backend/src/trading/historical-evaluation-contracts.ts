@@ -287,6 +287,11 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // The training-fit refusal is raised by policy after
+  // features() succeeded, so the attempt always carries
+  // the feature record policy read.
+  if (attempt.reason === "HISTORICAL_TRAINING_FIT_UNAVAILABLE" &&
+    attempt.feature_hash === null) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
