@@ -707,7 +707,16 @@ function png(bytes: Uint8Array): Measurement {
         } else {
           requireValue(!palette && !dataStarted);
           if (type === "gAMA") requireValue(length === 4);
-          else if (type === "cHRM") requireValue(length === 32);
+          // cHRM stores eight CIE x/y chromaticities times 100000, so
+          // no stored value can exceed 100000 (x and y are at most 1);
+          // the mDCV check below bounds its x50000 values the same way.
+          else if (type === "cHRM")
+            requireValue(
+              length === 32 &&
+                Array.from({ length: 8 }, (_, i) =>
+                  view.getUint32(start + 4 * i),
+                ).every((value) => value <= 100000),
+            );
           else if (type === "sRGB")
             requireValue(length === 1 && bytes[start] <= 3);
           else if (type === "iCCP") {
