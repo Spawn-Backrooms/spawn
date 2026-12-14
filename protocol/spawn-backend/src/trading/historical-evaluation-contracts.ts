@@ -799,6 +799,11 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      summary.timing.every(row =>
+        !["HISTORICAL_EXECUTION_FACT_UNAVAILABLE",
+         "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE",
+         "HISTORICAL_NATIVE_ASSET_AMBIGUOUS"].includes(row.reason) ||
+        row.outcome === "refused") &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
