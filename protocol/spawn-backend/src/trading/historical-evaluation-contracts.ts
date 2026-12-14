@@ -799,6 +799,12 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      // Aggregate charges sum attempt charges debited from
+      // balance rows that are never dropped, so each names a
+      // final exposure asset.
+      summary.aggregate_charges.every(charge =>
+        summary.final_exposures.some(balance =>
+          balance.asset_id === charge.asset_id)) &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
