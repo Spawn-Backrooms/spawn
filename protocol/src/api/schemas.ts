@@ -1,11 +1,13 @@
 import { z } from "zod";
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
 const str = z.string(),
   id = str.min(1),
   visibility = z.enum(["private", "public"]),
   nonneg = z.number().int().nonnegative(),
   decimal = str.regex(/^\d+(\.\d+)?$/);
 export const model = z.object({
-  route_id: id,
+  route_id: str.refine(hasVisibleLabel, { message: "model.route_id must contain visible text" }),
   provider: str,
   model: str,
   purpose: z.enum(["generation", "decision"]),
@@ -457,7 +459,7 @@ export const launch = z.object({
       platform_fee_lamports: decimal.optional(),
       estimated_total_lamports: decimal.optional(),
       wallet_balance_lamports: decimal.optional(),
-      quoted_at: str.optional(),
+      quoted_at: str.refine(hasVisibleLabel, { message: "launch.quote.quoted_at must contain visible text when present" }).optional(),
     })
     .nullable()
     .optional(),
