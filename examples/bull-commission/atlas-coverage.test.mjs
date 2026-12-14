@@ -68,7 +68,7 @@ test('importing the module for its projection does not run the CLI', t => {
   assert.equal(imported.stdout, 'function');
 });
 
-test('projection rejects duplicate room, stage and native-target ids and unknown exchange targets', t => {
+test('projection rejects duplicate room, stage, native-target and native-target-room ids and unknown exchange targets', t => {
   const home = mkdtempSync(join(tmpdir(), 'bull-atlas-ids-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const importer = join(home, 'importer.mjs');
@@ -83,6 +83,7 @@ test('projection rejects duplicate room, stage and native-target ids and unknown
     [[room({ workflow: [{ id: 'stage-1', roleId: 'resident-1' }, { id: 'stage-1', roleId: 'resident-1' }] })], [], /Duplicate stage stage-1/],
     [[room()], [['target-1', 'room-1'], ['target-1', 'room-1']], /Duplicate native target target-1/],
     [[room()], [['room-1', 'room-1']], /Duplicate native target room-1/],
+    [[room()], [['target-1', 'native-1'], ['target-2', 'native-1']], /Duplicate native target room native-1/],
     [[room({ exchanges: [{ target: 'nowhere', description: 'hi' }] })], [], /Unknown exchange target nowhere/],
     [[room({ exchanges: [{ target: 'target-1', description: 'hi' }, { target: 'target-1', description: 'again' }] })],
       [['target-1', 'native-1']], /Duplicate exchange target target-1/],
@@ -109,13 +110,13 @@ test('projection keeps native targets from a one-shot iterable', t => {
   };
   writeFileSync(importer,
     `const { projectBullCatalogue } = await import(${JSON.stringify(new URL('./atlas-coverage.mjs', import.meta.url).href)});\n` +
-    `function* targets() { yield ['target-1', 'room-1']; yield ['target-2', 'room-1']; }\n` +
+    `function* targets() { yield ['target-1', 'room-1']; yield ['target-2', 'room-2']; }\n` +
     `process.stdout.write(JSON.stringify(projectBullCatalogue([${JSON.stringify(room)}], targets()).native_targets));\n`);
   const result = run(importer);
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(JSON.parse(result.stdout), [
     { id: 'target-1', room_id: 'room-1' },
-    { id: 'target-2', room_id: 'room-1' },
+    { id: 'target-2', room_id: 'room-2' },
   ]);
 });
 

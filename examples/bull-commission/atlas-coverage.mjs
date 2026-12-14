@@ -50,10 +50,19 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
   // projection would silently emit an empty native_targets list.
   const targets = [...nativeTargets];
   const targetIds = new Set();
-  for (const [id] of targets) {
+  const targetRoomIds = new Set();
+  for (const [id, roomId] of targets) {
     if (targetIds.has(id) || roomIds.has(id))
       throw new Error(`Duplicate native target ${id}`);
     targetIds.add(id);
+    // Two native targets naming one native room claim the same installed
+    // room twice: the coverage schema (and the acceptance register)
+    // require native room ids unique, so refuse it here instead of
+    // emitting an atlas assessBullRoomCoverage then rejects with a
+    // generic duplicate-identity error.
+    if (targetRoomIds.has(roomId))
+      throw new Error(`Duplicate native target room ${roomId}`);
+    targetRoomIds.add(roomId);
   }
   return {
     version: 1,
