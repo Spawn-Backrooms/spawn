@@ -1089,6 +1089,10 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
   ]);
   trnsAfterIdatPng[25] = 0;
   fixIhdrCrc(trnsAfterIdatPng);
+  const grayTrnsValue = trnsChunk(2);
+  grayTrnsValue[9] = 2;
+  const redTrnsValue = trnsChunk(6);
+  redTrnsValue[8] = 1;
   for (const [name, png] of [
     ["tRNS on truecolor+alpha type 6", pltePng({ colorType: 6, chunks: [trnsChunk(6)] })],
     ["tRNS on grayscale+alpha type 4", pltePng({ colorType: 4, chunks: [trnsChunk(2)] })],
@@ -1107,6 +1111,8 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
       pltePng({ colorType: 0, chunks: [trnsChunk(2), trnsChunk(2)] }),
     ],
     ["tRNS after IDAT", trnsAfterIdatPng],
+    ["tRNS gray 2 at depth 1", pltePng({ bitDepth: 1, colorType: 0, chunks: [grayTrnsValue] })],
+    ["tRNS red 256 at depth 8", pltePng({ colorType: 2, chunks: [redTrnsValue] })],
   ]) {
     writeFileSync(join(modDir, "preview.png"), png);
     const result = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
