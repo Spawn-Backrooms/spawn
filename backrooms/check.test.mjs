@@ -1545,6 +1545,19 @@ for (const invisible of ["\u00ad", "\u034f", "\u180e", "\u206a", "\u206f", "\uff
   });
 }
 
+for (const fvs of ["\u180b", "\u180c", "\u180d", "\u180f"]) {
+  const code = "U+" + fvs.codePointAt(0).toString(16).toUpperCase();
+  test(code + " stray in a room name is rejected, Mongolian use stays allowed", () => {
+    const room = researchTemplate(["Explain the notation."]);
+    room.name = "Neon" + fvs + "Room";
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [
+      "test.name: must not contain stray Mongolian free variation selectors",
+    ]);
+    room.name = "\u1820" + fvs + "Room";
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), []);
+  });
+}
+
 test("joiners inside a visible room name stay allowed", () => {
   const room = researchTemplate(["Explain the notation."]);
   room.name = "Family \u{1F468}\u200d\u{1F469} Room";
