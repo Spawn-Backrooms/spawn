@@ -136,6 +136,29 @@ test("rejects zero-width characters in name and description", () => {
   }
 });
 
+test("rejects stray Khmer and Mongolian invisibles in name and description", () => {
+  for (const [field, value] of [
+    ["name", "Neon\u17b4Karaoke"],
+    ["description", "Lyrics\u17b5first"],
+    ["name", "Neon\u180bKaraoke"],
+    ["description", "Lyrics\u180efirst"],
+    ["name", "Neon\u180fKaraoke"],
+  ]) {
+    const m = structuredClone(validStyle);
+    m[field] = value;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes("no stray invisible Khmer or Mongolian characters")),
+      "expected a stray-invisible error, got: " + JSON.stringify(errors),
+    );
+  }
+  // After a letter of their own script they are part of the spelling.
+  const m = structuredClone(validStyle);
+  m.name = "\u1780\u17b4\u1780\u17b5 Karaoke";
+  m.description = "\u1820\u180b\u1820\u180c\u1820\u180d\u1820\u180e\u1820\u180f track";
+  assert.deepEqual(checkManifest(m), []);
+});
+
 test("rejects a name or description of only lone combining marks", () => {
   // A combining mark with no base character renders as nothing, so a name
   // of only marks passes the non-empty check yet displays blank in the
