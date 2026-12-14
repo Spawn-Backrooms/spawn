@@ -4,6 +4,8 @@ import {
 } from "./affiliateExecutionSchemas";
 import { z } from "zod";
 import { characterRequest } from "./characterMediaSchemas";
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
 
 export const CREATOR_LIMITS = {
   nodes: 8,
@@ -79,7 +81,7 @@ export const creatorClipNode = z
           .object({
             from_ms: z.number().int().min(0),
             to_ms: z.number().int().positive(),
-            text: z.string().trim().min(1).max(240),
+            text: z.string().trim().min(1).max(240).refine(hasVisibleLabel, { message: "Text must contain visible characters" }),
           })
           .strict()
           .refine((caption) => caption.to_ms > caption.from_ms, {
@@ -498,7 +500,7 @@ export type CreatorRunPage = z.infer<typeof creatorRunPage>;
 export const creatorProposal = z
   .object({
     proposal_id: externalId,
-    instruction: z.string().trim().min(1).max(4000),
+    instruction: z.string().trim().min(1).max(4000).refine(hasVisibleLabel, { message: "Text must contain visible characters" }),
     pipeline_id: externalId,
     room_id: externalId,
     source_revision: revision,
@@ -577,7 +579,7 @@ export const creatorProgressionCommand = z
 export const creatorPlanCommand = z
   .object({
     expected_revision: revision,
-    prompt: z.string().trim().min(1).max(4000),
+    prompt: z.string().trim().min(1).max(4000).refine(hasVisibleLabel, { message: "Text must contain visible characters" }),
   })
   .strict();
 export const creatorPlanStartCommand = z
