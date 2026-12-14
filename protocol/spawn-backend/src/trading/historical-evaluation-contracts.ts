@@ -287,6 +287,10 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // The depth reason survives only when costing and scoring
+  // both succeed afterwards; either refusal overwrites it.
+  if (attempt.reason === "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL" &&
+    !(attempt.costs_complete && attempt.valuation_complete)) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
