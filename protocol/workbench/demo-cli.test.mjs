@@ -57,6 +57,31 @@ test('workbench demo cleans up work directory on initialization failure even und
   }
 });
 
+// A throwing host close must not skip temp-dir removal or mask the demo's
+// own error: close() sat in the same finally block before rmSync, so a
+// workspace close failure leaked the directory despite keep=false.
+test('workbench demo removes its work directory and keeps the original error when host close throws', () => {
+  const tmpBase = mkdtempSync(join(tmpdir(), 'spawn-demo-close-test-'));
+  try {
+    assert.throws(
+      () =>
+        executeDemo({
+          keep: false,
+          tmpBase,
+          openWorkbench: () => ({
+            msg() { throw new Error('simulated demo failure'); },
+            close() { throw new Error('simulated close failure'); },
+          }),
+          log: () => {},
+        }),
+      /simulated demo failure/,
+    );
+    assert.deepEqual(readdirSync(tmpBase), []);
+  } finally {
+    rmSync(tmpBase, { recursive: true, force: true });
+  }
+});
+
 // Node resolves symlinks for import.meta.url but keeps process.argv[1] as typed. The entry
 // check compared a real path with a link path, so a checkout reached through a directory
 // alias, a file link or /proc/self/cwd skipped the demo and its usage check and exited 0.
