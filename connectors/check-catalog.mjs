@@ -381,7 +381,8 @@ function isCliEntry(entryArg) {
   // compares equal to the plain entry, matching how Node keys that module.
   const moduleUrl = new URL(import.meta.url);
   let entryPath = entryArg, entrySuffix = '';
-  if (entryArg.startsWith('file:')) {
+  // URL schemes are case-insensitive, so FILE: names the same entry.
+  if (/^file:/i.test(entryArg)) {
     try {
       const url = new URL(entryArg);
       entrySuffix = url.search + url.hash;

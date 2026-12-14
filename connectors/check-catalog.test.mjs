@@ -988,6 +988,10 @@ test('CLI runs exactly once when a suffixed instance is preloaded or entered', (
     ['--import', CLI_PATH, '--entry-url', entryUrl + '#v2'],
     ['--import', entryUrl + '?', CLI_PATH],
     ['--import', CLI_PATH, '--entry-url', entryUrl + '#'],
+    // URL schemes are case-insensitive: an uppercase FILE: entry-url names
+    // the same suffixed instance and must still be counted exactly once.
+    ['--import', CLI_PATH, '--entry-url', entryUrl.replace('file:', 'FILE:')],
+    ['--import', CLI_PATH, '--entry-url', entryUrl.replace('file:', 'FILE:') + '?v=2'],
   ];
   for (const args of cases) {
     const result = spawnSync(process.execPath, args, { encoding: 'utf8', env: { ...process.env, NODE_NO_WARNINGS: '1' } });
