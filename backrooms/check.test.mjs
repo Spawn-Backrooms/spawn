@@ -1367,6 +1367,11 @@ test("a labeled password or client_secret value is rejected, like noSecrets", ()
     "Draw [reference]. password=hunter2hunter2",
     "Draw [reference]. passwd: hunter2hunter2",
     'Draw [reference]. "client_secret": "a1b2c3d4e5f6g7h8"',
+    // A double-quoted value containing an apostrophe is measured whole,
+    // like noSecrets, not ended at the apostrophe.
+    'Draw [reference]. password: "it\'s hunter2hunter2"',
+    // Underscore-prefixed config labels: \b cannot match after "_".
+    "Draw [reference]. DB_PASSWORD=hunter2hunter2",
   ]) {
     const template = artTemplate(["art.image_generate"]);
     template.input_brief = brief;
@@ -1380,6 +1385,7 @@ test("a labeled password or client_secret value is rejected, like noSecrets", ()
     "Set password=placeholder before first run.",
     "Set password: <redacted> in your config.",
     '"client_secret": "changeme"',
+    "Set DB_PASSWORD=redacted in your config.",
     "The password field and client_secret setting are required.",
   ]) {
     const template = artTemplate(["art.image_generate"]);

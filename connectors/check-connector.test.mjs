@@ -920,6 +920,8 @@ test('rejects a labeled password value like noSecrets', () => {
   for (const setup_command of [
     'example-agent mcp add spawn --password=hunter2hunter2',
     'example-agent mcp add spawn --passwd: hunter2hunter2',
+    'example-agent mcp add spawn --password: "it\'s hunter2hunter2"',
+    'example-agent mcp add spawn DB_PASSWORD=hunter2hunter2',
   ]) {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),

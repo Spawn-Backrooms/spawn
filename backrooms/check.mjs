@@ -94,7 +94,11 @@ const SECRET = [
   // and briefs. The label may be quoted (pasted JSON/YAML). A value that is
   // exactly a redacted/placeholder marker still passes, so setup
   // instructions can show where a value goes.
-  /\b(?:password|passwd|client[_ -]?secret)["']?\s*[:=]\s*(?:["'](?!(?:redacted|placeholder|changeme|example)(?:["'](?:\s|$|[,}\]])|$))(?:[^"'\\]|\\.){8,}["']?|(?!(?:\[?redacted\]?|<redacted>|placeholder|changeme|example)(?:\s|$|[,}\]]))[^\s"']\S{7,})/i,
+  // The label may carry a word prefix (DB_PASSWORD), since \b cannot
+  // match after an underscore, and a quoted value is measured to its
+  // own closing quote, so the other quote character inside it (an
+  // apostrophe in a double-quoted value) does not end it early.
+  /\b(?:[A-Za-z0-9]+[_-])?(?:password|passwd|client[_ -]?secret)["']?\s*[:=]\s*(?:["](?!(?:redacted|placeholder|changeme|example)(?:["](?:\s|$|[,}\]])|$))(?:[^"\\]|\\.){8,}["]?|['](?!(?:redacted|placeholder|changeme|example)(?:['](?:\s|$|[,}\]])|$))(?:[^'\\]|\\.){8,}[']?|(?!(?:\[?redacted\]?|<redacted>|placeholder|changeme|example)(?:\s|$|[,}\]]))[^\s"']\S{7,})/i,
   // A bare JWT is the same session credential the Bearer clause above
   // refuses, minus the label (the shape common.ts noSecrets refuses):
   // the header segment of a JSON JOSE header always opens "eyJ" ({"), so

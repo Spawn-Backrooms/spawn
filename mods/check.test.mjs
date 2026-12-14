@@ -644,6 +644,8 @@ test("rejects a labeled password or client_secret value, like noSecrets", () => 
     "Use password=hunter2hunter2",
     "Use passwd: hunter2hunter2",
     '"client_secret": "a1b2c3d4e5f6g7h8"',
+    'password: "it\'s hunter2hunter2"',
+    "DB_PASSWORD=hunter2hunter2",
     "client-secret=a1b2c3d4e5f6g7h8",
   ]) {
     const manifest = structuredClone(validStyle);
@@ -659,6 +661,7 @@ test("rejects a labeled password or client_secret value, like noSecrets", () => 
     "Set password=placeholder before first run",
     "Set password=redacted in your config",
     '"client_secret": "changeme"',
+    "Set DB_PASSWORD=redacted in your config",
     "password: short",
     "The password field and client_secret setting are required",
   ]) {
