@@ -2,7 +2,7 @@
 // Default-ignorables cover joiners, variation selectors and Hangul fillers.
 // White_Space includes NEXT LINE, which JavaScript trim() does not remove.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Cf}\u2800]/gu;
+  /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Cf}\u2800\uFFFC]/gu;
 export function hasVisibleText(value: string): boolean {
   return value.replace(BLANK_RENDERING, "").length > 0;
 }
