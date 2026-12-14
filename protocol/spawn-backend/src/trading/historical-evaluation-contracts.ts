@@ -637,6 +637,12 @@ const resultConsistent = (result: HistoricalContrastResult, terminal: boolean) =
     (result.observations === 0) === (result.observed_mean === null) &&
     (result.observations === 0) === (result.blocks === 0) &&
     (result.observations === 0) === (result.clusters === 0);
+  // Resampling only starts at the frozen twenty blocks and
+  // clusters, so its refusals carry at least those units.
+  if (result.status === "unavailable" &&
+    ["HISTORICAL_RANDOM_DRAW_LIMIT",
+    "HISTORICAL_ORDER_STATISTIC_UNAVAILABLE"].includes(result.reason ?? "") &&
+    (result.blocks < 20 || result.clusters < 20)) return false;
   if (!countsConsistent) return false;
   if (result.status !== "descriptive")
     return result.reason !== null && statistics.every(value => value === null) &&
