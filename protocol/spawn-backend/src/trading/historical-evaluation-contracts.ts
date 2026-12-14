@@ -481,6 +481,22 @@ export const historicalFitSchema = z.object({
   // the training cell produced (its mean would still match).
   fit.samples.every((sample, index) =>
     index === 0 || sample.at_ms > fit.samples[index - 1].at_ms) &&
+  fit.samples.every(sample => sample.outcome !== "held" ||
+    sample.reason === "HISTORICAL_NEUTRAL_HOLD" ||
+    ["HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
+        "HISTORICAL_MARK_STALE_OR_SKEWED",
+        "HISTORICAL_MARK_CURRENCY_UNAVAILABLE",
+        "HISTORICAL_MULTIPLIER_UNAVAILABLE",
+        "HISTORICAL_LIABILITY_MARK_UNAVAILABLE",
+        "HISTORICAL_LIABILITY_MARK_AMBIGUOUS",
+        "HISTORICAL_NONPOSITIVE_EQUITY",
+        "RESEARCH_FIRST_AVAILABILITY_UNKNOWN", "RESEARCH_EVIDENCE_EXPIRED",
+        "RESEARCH_REQUIRED_GAP", "RESEARCH_ASSET_EVIDENCE_UNAVAILABLE",
+        "RESEARCH_ASSET_SESSION_UNAVAILABLE",
+        "RESEARCH_ASSET_IDENTITY_MISMATCH",
+        "RESEARCH_ASSET_CONTROLS_UNAVAILABLE", "RESEARCH_ASSET_INELIGIBLE",
+        "RESEARCH_MULTIPLIER_UNAVAILABLE", "RESEARCH_ISSUER_UNAVAILABLE",
+        "HISTORICAL_RATIONAL_LIMIT"].includes(sample.reason)) &&
   (fit.status === "frozen"
   // freezeFit only freezes when every training sample has an achieved
   // weight, and the target is the floor of their mean; assertFit checks
