@@ -82,5 +82,10 @@ describe("historical report inference state", () => {
         state: "pending", contrast_index: 0, results: [],
       }),
     })).success).toBe(false);
+      expect(historicalReportSchema.safeParse(report({
+      inference: inference({
+        state: "pending", contrast_index: 0, results: [],
+      }),
+    })).success).toBe(false);
   });
 });
