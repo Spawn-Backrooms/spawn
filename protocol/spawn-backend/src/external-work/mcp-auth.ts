@@ -134,6 +134,17 @@ export const EXTERNAL_MCP_TOOL_SCOPES = {
   spawn_refresh_beta_application_context: ["beta_applications:review"],
 } as const;
 
+// `as const` is type-only: without a runtime freeze, any importer could
+// clear a tool's scope array (or rebind the entry) before registration,
+// and registerTool would snapshot an empty requiredScopes, letting any
+// authenticated principal call the tool. Freeze the map and every scope
+// list so the published authority is the enforced authority. The three
+// bull-order lists are shared with CONVERSATION_MCP_TOOL_SCOPES, so they
+// are frozen for that reader too.
+for (const scopes of Object.values(EXTERNAL_MCP_TOOL_SCOPES))
+  Object.freeze(scopes);
+Object.freeze(EXTERNAL_MCP_TOOL_SCOPES);
+
 type ToolName = keyof typeof EXTERNAL_MCP_TOOL_SCOPES;
 export function externalMcpChallenge(
   origin: string,
