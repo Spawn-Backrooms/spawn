@@ -799,6 +799,26 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      // Timing copies attempts: kernel and research
+      // assertion codes are thrown as errors and record
+      // no attempt, so they never appear in a timing row.
+      summary.timing.every(row => ![
+        "HISTORICAL_CHUNK_WORK_LIMIT", "HISTORICAL_JOINT_RESOURCE_LIMIT",
+        "HISTORICAL_DATASET_UNAVAILABLE", "HISTORICAL_REGISTRATION_MISMATCH",
+        "HISTORICAL_AMBIGUOUS_INPUT", "HISTORICAL_SPLIT_MISMATCH",
+        "HISTORICAL_DECISION_SCHEDULE", "HISTORICAL_CELL_CORRUPT",
+        "HISTORICAL_ATTEMPT_CORRUPT", "HISTORICAL_DAILY_OPENING_CHANGED",
+        "HISTORICAL_PARTITION_INCOMPLETE", "HISTORICAL_RECORD_MISMATCH",
+        "HISTORICAL_FIT_CORRUPT", "HISTORICAL_PARTITION_CHANGED",
+        "HISTORICAL_REFUSAL_SLOT_EXHAUSTED", "HISTORICAL_CANONICAL_TRAINING_REQUIRED",
+        "HISTORICAL_TRAINING_NOT_FROZEN", "HISTORICAL_CELL_FAMILY_INCOMPLETE",
+        "HISTORICAL_INFERENCE_CORRUPT", "HISTORICAL_INFERENCE_BYTES_EXHAUSTED",
+        "HISTORICAL_CELL_NOT_TERMINAL", "HISTORICAL_SUMMARY_BYTES_EXHAUSTED",
+        "HISTORICAL_INFERENCE_NOT_TERMINAL", "HISTORICAL_SUMMARY_MISMATCH",
+        "RESEARCH_RECORD_CORRUPT", "RESEARCH_INVALID_INPUT",
+        "RESEARCH_MANIFEST_MISMATCH", "RESEARCH_DATASET_UNAVAILABLE",
+        "RESEARCH_RECORD_SCOPE_MISMATCH", "RESEARCH_PARTITION_UNAVAILABLE",
+        "RESEARCH_CUT_OUTSIDE_PARTITION"].includes(row.reason)) &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
