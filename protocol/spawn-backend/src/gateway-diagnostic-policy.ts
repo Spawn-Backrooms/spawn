@@ -12,8 +12,12 @@ export function isSanitizedGatewayMessage(value: unknown): boolean {
     typeof value === "string" &&
     value.length > 0 &&
     value.length <= 512 &&
+    // Spacing between allowed words carries no content: a double space or
+    // padding must not discard an otherwise sanitized message. Tabs and
+    // newlines still split into disallowed words and are rejected.
     value
-      .split(" ")
+      .replace(/^ +| +$/g, "")
+      .split(/ +/)
       .every((word) => word === "[redacted]" || gatewayMessageWords.has(word))
   );
 }
