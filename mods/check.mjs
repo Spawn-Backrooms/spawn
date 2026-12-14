@@ -776,6 +776,16 @@ async function main() {
                   pngColorValid = false;
                 else if (chunkType === "sRGB" && (await readAt(offset + 8, 1))[0] > 3) pngColorValid = false;
                 else if (chunkType === "gAMA" && (await readAt(offset + 8, 4)).readUInt32BE(0) === 0) pngColorValid = false;
+                // cHRM stores eight CIE x/y chromaticities times 100000,
+                // so no stored value can exceed 100000 (x and y are at
+                // most 1), as the mDCV x50000 bound below also assumes.
+                else if (chunkType === "cHRM") {
+                  const data = await readAt(offset + 8, 32);
+                  if (data.length < 32 ||
+                      Array.from({ length: 8 }, (_, i) => data.readUInt32BE(4 * i))
+                        .some((value) => value > 100000))
+                    pngColorValid = false;
+                }
               }
               if (chunkType === "oFFs") {
                 pngOffsCount += 1;
