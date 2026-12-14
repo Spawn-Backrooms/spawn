@@ -481,6 +481,12 @@ export const historicalFitSchema = z.object({
   // the training cell produced (its mean would still match).
   fit.samples.every((sample, index) =>
     index === 0 || sample.at_ms > fit.samples[index - 1].at_ms) &&
+  // freezeFit copies each canonical attempt's outcome and
+  // reason, and the depth reason is stamped only when fill()
+  // refuses on depth or the minimum order, recorded no_fill.
+  fit.samples.every(sample =>
+    sample.reason !== "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL" ||
+    sample.outcome === "no_fill") &&
   (fit.status === "frozen"
   // freezeFit only freezes when every training sample has an achieved
   // weight, and the target is the floor of their mean; assertFit checks
