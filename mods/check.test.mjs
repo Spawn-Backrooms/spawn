@@ -639,6 +639,35 @@ test("rejects a bare JWT, the same credential it rejects after Bearer", () => {
   }
 });
 
+test("rejects a labeled password or client_secret value, like noSecrets", () => {
+  for (const description of [
+    "Use password=hunter2hunter2",
+    "Use passwd: hunter2hunter2",
+    '"client_secret": "a1b2c3d4e5f6g7h8"',
+    "client-secret=a1b2c3d4e5f6g7h8",
+  ]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = description;
+    assert.ok(
+      checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  // Exact placeholders, short values and prose mentioning the label pass,
+  // so setup instructions can still show where a value goes.
+  for (const prose of [
+    "Set password=placeholder before first run",
+    "Set password=redacted in your config",
+    '"client_secret": "changeme"',
+    "password: short",
+    "The password field and client_secret setting are required",
+  ]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = prose;
+    assert.deepEqual(checkManifest(manifest), [], prose);
+  }
+});
+
 test("CLI explicit-file mode rejects symlinked mod.json and non-mod.json filenames", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-explicit-"));
   try {

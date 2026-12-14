@@ -912,6 +912,34 @@ test('rejects AWS access key IDs and api-key assignments like the sibling checke
   );
 });
 
+test('rejects a labeled password value like noSecrets', () => {
+  // protocol common.ts noSecrets() refuses a generic value under a
+  // password/passwd label; the connector manifest is a public committed
+  // file, so its secret scan must not be the one gap. (client_secret is
+  // already refused outright above.)
+  for (const setup_command of [
+    'example-agent mcp add spawn --password=hunter2hunter2',
+    'example-agent mcp add spawn --passwd: hunter2hunter2',
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+      setup_command,
+    );
+  }
+  // Exact placeholders and prose mentioning the label still pass, so setup
+  // instructions can show where a value goes.
+  for (const setup_command of [
+    'example-agent mcp add spawn --password=placeholder',
+    'example-agent mcp add spawn --password=redacted',
+  ]) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      setup_command,
+    );
+  }
+});
+
 test('rejects a connection-string password in manifest text, like noSecrets', () => {
   // protocol common.ts noSecrets() refuses a password carried as URL
   // userinfo (#2155): it has no secret label or token shape, so the

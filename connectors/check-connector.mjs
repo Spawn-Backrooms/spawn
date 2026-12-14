@@ -36,6 +36,14 @@ const FORBIDDEN_SECRET_PATTERNS = [
   // backrooms/check.mjs refuse in public text.
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
+  // A generic value under a password/passwd/client_secret label has no
+  // recognizable credential shape, so the label is the only thing that can
+  // refuse it: the same pasted-config leak the api_key label above refuses,
+  // and the labels protocol common.ts noSecrets already refuses in plans
+  // and briefs. (client_secret is already refused outright below.) The label may be quoted (pasted JSON/YAML). A value that is
+  // exactly a redacted/placeholder marker still passes, so setup
+  // instructions can show where a value goes.
+  /\b(?:password|passwd|client[_ -]?secret)["']?\s*[:=]\s*(?:["'](?!(?:redacted|placeholder|changeme|example)(?:["'](?:\s|$|[,}\]])|$))(?:[^"'\\]|\\.){8,}["']?|(?!(?:\[?redacted\]?|<redacted>|placeholder|changeme|example)(?:\s|$|[,}\]]))[^\s"']\S{7,})/i,
   /client_secret/i,
 ];
 
