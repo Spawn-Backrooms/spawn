@@ -2,10 +2,21 @@ import { z } from "zod";
 const str = z.string(),
   id = str.min(1),
   visibility = z.enum(["private", "public"]),
-  nonneg = z.number().int().nonnegative(),
-  decimal = str.regex(/^\d+(\.\d+)?$/);
+  nonneg = z.number().int().nonnegative();
+const decimal = str.regex(/^\d+(\.\d+)?$/);
+// Identifiers must contain visible text: blank-rendering characters
+// (default-ignorables, Braille blank, whitespace, controls) and lone
+// combining marks (\p{Mn}/\p{Me} with no base character) render as
+// nothing, so an identifier made only of them names nothing. The check
+// inspects a copy; marks attached to a base character stay allowed.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\p{White_Space}\p{Cc}\p{Cf}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const visibleId = (field: string) =>
+  str.refine((value) => value.replace(BLANK_RENDERING, "").length > 0, {
+    message: `${field} must contain visible text`,
+  });
 export const model = z.object({
-  route_id: id,
+  route_id: visibleId("model.route_id"),
   provider: str,
   model: str,
   purpose: z.enum(["generation", "decision"]),
@@ -31,17 +42,17 @@ export const model = z.object({
   },
 );
 export const agent = z.object({
-  agent_id: id,
-  project_id: id,
-  owner_id: str.optional(),
+  agent_id: visibleId("agent.agent_id"),
+  project_id: visibleId("agent.project_id"),
+  owner_id: visibleId("agent.owner_id").optional(),
   version: z.number().int().positive(),
   status: z.enum(["active", "disabled"]),
   name: id,
-  model_route_id: id,
+  model_route_id: visibleId("agent.model_route_id"),
   system_instructions: str,
   backstory: str,
   visibility,
-  verified_mint_address: str.nullable().optional(),
+  verified_mint_address: visibleId("agent.verified_mint_address").nullable().optional(),
 });
 export const run = z
   .object({
@@ -346,7 +357,7 @@ export const publicAgent = z.object({
   name: str,
   backstory: str,
   version: nonneg.optional(),
-  verified_mint_address: str.nullable().optional(),
+  verified_mint_address: visibleId("agent.verified_mint_address").nullable().optional(),
   published_at: str.optional(),
   public_tasks: z.array(publicTask).optional(),
 });
