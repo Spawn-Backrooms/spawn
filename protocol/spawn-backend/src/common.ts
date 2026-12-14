@@ -32,6 +32,18 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   const proto = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null;
 }
+// A code/message of only blank-rendering characters (default-ignorable,
+// Braille blank, whitespace, control/format) or only lone combining
+// marks (Mn/Me with no base character) renders as nothing, so it falls
+// back like an absent value. Marks on a visible base and spacing marks
+// (Mc) stay, and the stored value is unchanged.
+const hasVisibleLabel = (value: string) =>
+  value
+    .replace(
+      /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+      "",
+    )
+    .trim().length > 0;
 /** Rebuild a remote error (internal hop) without losing its public envelope. */
 export function remoteDomainError(
   status: number,
@@ -41,9 +53,9 @@ export function remoteDomainError(
   const details = isPlainObject(error?.details) ? error.details : undefined;
   const trimmedCode =
     typeof error?.code === "string" ? error.code.trim() : "";
-  const code = trimmedCode.length > 0 ? trimmedCode : fallbackCode;
+  const code = hasVisibleLabel(trimmedCode) ? trimmedCode : fallbackCode;
   const message =
-    typeof error?.message === "string" && error.message.trim().length > 0
+    typeof error?.message === "string" && hasVisibleLabel(error.message)
       ? error.message
       : undefined;
   const retryable =
