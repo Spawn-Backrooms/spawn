@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { creatorDefinition } from "./creatorPipelineSchemas";
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
+const labelText = (max: number) =>
+  z.string().trim().min(1).max(max).refine(hasVisibleLabel, { message: "Text must contain visible characters" });
 
 export const CONTENT_WORKFLOW_LIMITS = {
   workflowsPerRoom: 100,
@@ -368,25 +372,25 @@ export const contentWorkflowCatalog = z
   .object({
     catalog_version: z.literal("content-workflows-v1"),
     checked_at: z.string(),
-    native_presets: z.array(z.string().trim().min(1).max(80)).max(6),
+    native_presets: z.array(labelText(80)).max(6),
     providers: z
       .array(
         z
           .object({
-            id: z.string().trim().min(1).max(80),
-            name: z.string().trim().min(1).max(100),
+            id: labelText(80),
+            name: labelText(100),
             delivery: z.enum(["open_source", "hosted", "hybrid", "utility"]),
             status: z.enum([
               "learning_only",
               "inspect_only",
               "creator_capability_required",
             ]),
-            summary: z.string().trim().min(1).max(1_000),
+            summary: labelText(1_000),
             sources: z
               .array(
                 z
                   .object({
-                    label: z.string().trim().min(1).max(100),
+                    label: labelText(100),
                     url: z
                       .url({ protocol: /^https$/ })
                       .max(500)
@@ -427,10 +431,10 @@ export const contentWorkflowCatalog = z
       .array(
         z
           .object({
-            id: z.string().trim().min(1).max(40),
-            title: z.string().trim().min(1).max(100),
-            deliverable: z.string().trim().min(1).max(1_000),
-            acceptance: z.string().trim().min(1).max(1_000),
+            id: labelText(40),
+            title: labelText(100),
+            deliverable: labelText(1_000),
+            acceptance: labelText(1_000),
             status: z.literal("not_evaluated"),
           })
           .strict(),
