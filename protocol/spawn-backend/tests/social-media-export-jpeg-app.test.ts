@@ -31,6 +31,9 @@ const jfif = (overrides: Record<number, number> = {}, extra: number[] = []) => {
 };
 const icc = (sequence: number, count: number, data: number[]) =>
   segment(0xe2, [...ascii("ICC_PROFILE\0"), sequence, count, ...data]);
+// Adobe APP14: version 100, both flags zero, one transform byte.
+const adobe = (transform: number, extra: number[] = []) =>
+  segment(0xee, [...ascii("Adobe"), 0, 100, 0, 0, 0, 0, transform, ...extra]);
 
 describe("JPEG JFIF APP0 and ICC APP2 segments", () => {
   it("accepts a well-formed JFIF header, JFXX extension and ICC profile", () => {
@@ -63,6 +66,26 @@ describe("JPEG JFIF APP0 and ICC APP2 segments", () => {
       jpeg(jfif(), segment(0xe0, [...ascii("JFXX\0"), 0x12, 1, 1])),
       // 3-byte-per-pixel JFXX thumbnail shorter than its dimensions.
       jpeg(jfif(), segment(0xe0, [...ascii("JFXX\0"), 0x13, 2, 1, 0, 0, 0])),
+    ])
+      expect(() => inspectGeneratedMediaBytes(bytes)).toThrow(
+        SocialMediaError,
+      );
+  });
+
+  it("rejects an Adobe APP14 segment that does not name a usable transform", () => {
+    expect(inspectGeneratedMediaBytes(jpeg(adobe(0)))).toMatchObject({
+      mime_type: "image/jpeg",
+    });
+    for (const bytes of [
+      jpeg(adobe(3)), // transform values run 0, 1, 2 only
+      jpeg(adobe(1)), // YCbCr transform on a one-component frame
+      jpeg(adobe(2)), // YCCK transform on a one-component frame
+      jpeg(segment(0xee, ascii("Adobe"))), // identifier with no fields
+      jpeg(adobe(0, [0])), // a byte past the fixed 12-byte payload
+      jpeg(
+        segment(0xee, [...ascii("Adobe"), 0, 99, 0, 0, 0, 0, 0]),
+      ), // version other than 100
+      jpeg(adobe(0), adobe(0)), // a second Adobe header
     ])
       expect(() => inspectGeneratedMediaBytes(bytes)).toThrow(
         SocialMediaError,
