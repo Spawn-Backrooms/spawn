@@ -1,4 +1,8 @@
 import { z } from "zod";
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
+const labelText = (field: string) =>
+  z.string().refine(hasVisibleLabel, { message: `${field} must contain visible text` });
 const str = z.string(),
   id = str.min(1),
   visibility = z.enum(["private", "public"]),
@@ -299,12 +303,12 @@ export const task = z.object({
 );
 export const event = z
   .object({
-    event_id: id,
+    event_id: labelText("event.event_id"),
     sequence: nonneg,
-    type: str,
+    type: labelText("event.type"),
     actor_agent_id: str.nullable().optional(),
     data: z.record(str, z.unknown()),
-    created_at: str.optional(),
+    created_at: labelText("event.created_at").optional(),
     run_id: str.optional(),
     attempt_id: str.optional(),
   })
@@ -314,9 +318,9 @@ export const event = z
     message: typeof v.data.message === "string" ? v.data.message : v.type,
   }));
 export const memory = z.object({
-  memory_id: id,
-  agent_id: id,
-  scope: str,
+  memory_id: labelText("memory.memory_id"),
+  agent_id: labelText("memory.agent_id"),
+  scope: labelText("memory.scope"),
   visibility,
   text: str,
   trust: z.enum([
@@ -327,7 +331,7 @@ export const memory = z.object({
   ]),
   provenance: z.array(
     z.object({
-      kind: str,
+      kind: labelText("memory.provenance.kind"),
       id: str,
       run_id: str.optional(),
       attempt_id: str.optional(),
