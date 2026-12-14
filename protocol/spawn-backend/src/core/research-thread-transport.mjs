@@ -223,11 +223,20 @@ export class ResearchThreadTransport {
   retry(id,subject) {
     require(validDigest(id),'RESEARCH_NOT_AUTHORIZED');
     return this.#atomic(()=>{
-      const r=this.#one('SELECT packet,state,attempts,max_attempts FROM research_outbox_v1 WHERE ns=? AND id=?',this.#ns,id);
+      const r=this.#one('SELECT packet,state,attempts,max_attempts,seq FROM research_outbox_v1 WHERE ns=? AND id=?',this.#ns,id);
       require(r&&r.state==='blocked'&&r.max_attempts===MAX_ATTEMPTS,'RESEARCH_RETRY');
       const p=this.#stored(r.packet);require(p.delivery_id===id,'RESEARCH_OUTBOX_BINDING');this.#gate('retry',subject,p);
       const state=this.#getThread(p.envelope.thread_id)?.state;
-      require(!stopsWork(state)||p.envelope.payload.kind===state,'RESEARCH_THREAD_CLOSED');
+      // A stop appended behind a blocked, already-dispatched predecessor can
+      // never dispatch (its previous_delivery_id is that predecessor) and the
+      // stop itself is only queued, so refusing this one retry extension
+      // wedges the terminal packet forever when no factual ack can arrive.
+      // Retrying the predecessor continues its original delivery; the stop
+      // still follows it in chain order. A never-dispatched row (attempts=0)
+      // was already stopped_local at stop append and stays refused.
+      const stopBehind=stopsWork(state)&&p.envelope.payload.kind!==state&&r.attempts>0&&
+        this.#one('SELECT 1 AS x FROM research_outbox_v1 WHERE ns=? AND thread=? AND seq>?',this.#ns,p.envelope.thread_id,r.seq);
+      require(!stopsWork(state)||p.envelope.payload.kind===state||stopBehind,'RESEARCH_THREAD_CLOSED');
       require(p.envelope.expires_at_ms>this.#clock(),'RESEARCH_EXPIRED');
       this.#sql.exec("UPDATE research_outbox_v1 SET state='queued',max_attempts=?,due=? WHERE ns=? AND id=?",MAX_MANUAL_ATTEMPTS,this.#clock(),this.#ns,id);
       this.#gate('retry',subject,p);return this.#receipt(p);

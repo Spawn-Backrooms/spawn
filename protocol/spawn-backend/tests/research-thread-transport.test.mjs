@@ -370,3 +370,21 @@ test('acknowledge rechecks authority after marking delivered', t => {
   assert.deepEqual(m.transport.acknowledge(ack, 'ack:' + key(A)), original);
   assert.equal(m.transport.status(original.delivery_id, actor(M)).state, 'delivered');
 });
+
+test('a stop queued behind a blocked predecessor can retry that predecessor once',t=>{
+  const h=harness(t),m=room(h,M),a=room(h,A);const root=request(M,A);send(m,M,a,root);
+  const accept=reply(root,A,M,{kind:'accept',reason:'Accepted'});send(m,A,m,accept);
+  const progress=reply(accept,M,A,{kind:'progress',text:'Working'});const pending=m.transport.append(progress,actor(M));
+  for(let i=0;i<5;i++){assert.equal(m.transport.next('dispatch:'+key(M)).delivery_id,pending.delivery_id);h.advance(300001);}
+  assert.equal(m.transport.next('dispatch:'+key(M)),null);
+  assert.equal(m.transport.status(pending.delivery_id,actor(M)).state,'blocked');
+  const cancel=reply(progress,M,A,{kind:'cancel',reason:'Stop'});const stop=m.transport.append(cancel,actor(M));
+  assert.equal(m.transport.next('dispatch:'+key(M)),null); // stop waits on its blocked predecessor
+  m.transport.retry(pending.delivery_id,actor(M));assert.equal(m.transport.status(pending.delivery_id,actor(M)).max_attempts,8);
+  const packet=m.transport.next('dispatch:'+key(M));assert.equal(packet.delivery_id,pending.delivery_id);
+  m.transport.acknowledge(a.transport.receive(packet,'dispatch:'+key(M)),'ack:'+key(A));
+  const terminal=m.transport.next('dispatch:'+key(M));assert.equal(terminal.delivery_id,stop.delivery_id);
+  assert.equal(terminal.previous_delivery_id,pending.delivery_id);
+  m.transport.acknowledge(a.transport.receive(terminal,'dispatch:'+key(M)),'ack:'+key(A));
+  assert.equal(m.transport.status(stop.delivery_id,actor(M)).state,'delivered');
+});
