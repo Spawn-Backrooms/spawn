@@ -290,6 +290,11 @@ export const historicalAttemptSchema = z.object({
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
+  // causal_input_hash is the feature input when features were
+  // computed and the decision valuation input otherwise, so
+  // without feature evidence the two hashes are one and the same.
+  if (attempt.feature_hash === null &&
+    attempt.causal_input_hash !== attempt.decision_input_hash) return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
