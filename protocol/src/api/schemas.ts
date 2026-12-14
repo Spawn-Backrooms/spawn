@@ -4,6 +4,9 @@ const str = z.string(),
   visibility = z.enum(["private", "public"]),
   nonneg = z.number().int().nonnegative(),
   decimal = str.regex(/^\d+(\.\d+)?$/);
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
+const label = z.string().refine(hasVisibleLabel, { message: "Text must contain visible characters" });
 export const model = z.object({
   route_id: id,
   provider: str,
@@ -31,21 +34,21 @@ export const model = z.object({
   },
 );
 export const agent = z.object({
-  agent_id: id,
-  project_id: id,
-  owner_id: str.optional(),
+  agent_id: label,
+  project_id: label,
+  owner_id: label.optional(),
   version: z.number().int().positive(),
   status: z.enum(["active", "disabled"]),
   name: id,
-  model_route_id: id,
+  model_route_id: label,
   system_instructions: str,
   backstory: str,
   visibility,
-  verified_mint_address: str.nullable().optional(),
+  verified_mint_address: label.nullable().optional(),
 });
 export const run = z
   .object({
-    run_id: id,
+    run_id: label,
     revision: nonneg,
     state: z.enum([
       "queued",
@@ -55,15 +58,15 @@ export const run = z
       "failed",
       "cancelled",
     ]),
-    agent_id: str.optional(),
+    agent_id: label.optional(),
     agent_version: nonneg.optional(),
-    model_route_id: str.optional(),
-    attempt_id: str.optional(),
+    model_route_id: label.optional(),
+    attempt_id: label.optional(),
     attempt_count: nonneg.optional(),
     attempts: z
       .array(
         z.object({
-          attempt_id: id,
+          attempt_id: label,
           number: nonneg,
           state: str,
           error_code: str.nullable(),
