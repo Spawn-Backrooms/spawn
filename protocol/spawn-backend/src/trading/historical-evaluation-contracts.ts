@@ -821,6 +821,19 @@ export const historicalReportSchema = z.object({
           BigInt(summary.maximum_drawdown.numerator) >= 0n &&
           BigInt(summary.maximum_drawdown.numerator) <=
             BigInt(summary.maximum_drawdown.denominator))) &&
+      // Peak equity is at least the initial equity, so a
+      // negative net return is itself a drawdown the maximum
+      // must cover.
+      (summary.state !== "complete" ||
+        summary.maximum_drawdown === null ||
+        summary.net_return === null ||
+        !ratioLexical(summary.maximum_drawdown) ||
+        !ratioLexical(summary.net_return) ||
+        BigInt(summary.net_return.numerator) >= 0n ||
+        BigInt(summary.maximum_drawdown.numerator) *
+            BigInt(summary.net_return.denominator) >=
+          -BigInt(summary.net_return.numerator) *
+            BigInt(summary.maximum_drawdown.denominator)) &&
       new Set(summary.final_exposures.map(balance => balance.asset_id)).size ===
         summary.final_exposures.length &&
       chargeKeys.every((key, index) =>
