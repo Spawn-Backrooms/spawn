@@ -108,7 +108,7 @@ describe("research-private-release admission capacity", () => {
 // accepts each offer and later revokes it after the text arrived.
 describe("research-private-release source send capacity", () => {
   const source = { owner_id: "owner-a", project_id: "proj-a", room_id: "room-a" };
-  const record = (n: number | string) => ({
+  const record = (n: number | string, expires_at_ms = 50_000) => ({
     selection_id: hash("sel-" + n),
     approval_sha256: hash("app-1"),
     record_sha256: hash("rec-1"),
@@ -117,7 +117,7 @@ describe("research-private-release source send capacity", () => {
       recipient,
       assignment: { agenda_id: "ag-1", question_id: "q-1", assignment_id: "as-1" },
       purpose: "research",
-      expires_at_ms: 50_000,
+      expires_at_ms,
     },
     source_pin: { room_revision: 1, sha256: hash(text), size_bytes: Buffer.byteLength(text, "utf8") },
   });
@@ -149,8 +149,8 @@ describe("research-private-release source send capacity", () => {
       },
       () => now,
     );
-    const send = async (n: number | string) => {
-      const r = record(n);
+    const send = async (n: number | string, expires_at_ms?: number) => {
+      const r = record(n, expires_at_ms);
       records.set(r.selection_id, r);
       const o = privateReleaseOffer(r);
       dest.accept(o, "owner-b");
@@ -193,5 +193,22 @@ describe("research-private-release source send capacity", () => {
     for (let i = 0; i < 512; i++) await h.send(i);
     sourceDb.prepare("UPDATE research_private_issued_v1 SET body='{not valid json'").run();
     await expect(h.send("fresh")).rejects.toThrow("PRIVATE_RELEASE_CAPACITY");
+  });
+
+  it("frees the slot of an issued original whose offer expired unreceived", async () => {
+    const h = setup();
+    h.lose(true);
+    for (let i = 0; i < 512; i++) expect((await h.send(i)).state).toBe("issued_unknown");
+    await expect(h.send("fresh")).rejects.toThrow("PRIVATE_RELEASE_CAPACITY");
+    // Once the offers expire the destination refuses every permit and
+    // receive, so these originals can never be recorded; counting them
+    // forever would wedge the source capacity permanently.
+    now = 50_000;
+    h.lose(false);
+    expect((await h.send("fresh", now + 50_000)).state).toBe("recorded");
+    // The expired original is retained, still unknown, and never resent.
+    const before = h.receives;
+    expect((await h.src.send(h.offer(0), "owner-a")).state).toBe("issued_unknown");
+    expect(h.receives).toBe(before);
   });
 });

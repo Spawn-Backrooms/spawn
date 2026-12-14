@@ -102,8 +102,14 @@ export class PrivateResearchSource {
       fail(o.expires_at_ms>t&&shape(permit,['offer_sha256','policy_sha256','permit_sha256','issued_at_ms','valid_until_ms'])&&permit.offer_sha256===this.hash(o)&&permit.policy_sha256===policy_sha256&&nat(permit.issued_at_ms)&&nat(permit.valid_until_ms)&&permit.issued_at_ms<=t&&t<permit.valid_until_ms&&permit.valid_until_ms-permit.issued_at_ms<=LEASE&&permit.valid_until_ms<=o.expires_at_ms&&permit.permit_sha256===this.hash([V,permit.offer_sha256,policy_sha256,permit.issued_at_ms,permit.valid_until_ms]),'PRIVATE_RELEASE_PERMIT');bytes(text,o,this.hash);
       // Admission counts issued originals whose delivery is still unknown. A
       // recorded original has its destination receipt and frees its slot; its
-      // row stays so a repeat send returns that receipt. An unreadable row counts.
-      const count=Array.from(this.sql.exec("SELECT COUNT(*) n FROM research_private_issued_v1 WHERE owner=? AND project=? AND NOT (CASE WHEN json_valid(body) THEN COALESCE(json_extract(body,'$.state')='recorded',0) ELSE 0 END)",o.source.owner_id,o.source.project_id))[0].n;fail(count<LIMIT,'PRIVATE_RELEASE_CAPACITY');
+      // row stays so a repeat send returns that receipt. An issued original
+      // whose offer has expired is final too: the destination refuses every
+      // permit and receive once the offer expires, so no receipt can newly
+      // arrive, yet counting it forever would let lost sends exhaust this
+      // capacity permanently. Its row also stays, so reconcile can still
+      // record a receipt for a receive that landed inside the window. An
+      // unreadable row counts.
+      const count=Array.from(this.sql.exec("SELECT COUNT(*) n FROM research_private_issued_v1 WHERE owner=? AND project=? AND NOT (CASE WHEN json_valid(body) THEN COALESCE(json_extract(body,'$.state')='recorded' OR (json_extract(body,'$.state')='issued_unknown' AND json_extract(body,'$.offer.expires_at_ms')<=?),0) ELSE 0 END)",o.source.owner_id,o.source.project_id,t))[0].n;fail(count<LIMIT,'PRIVATE_RELEASE_CAPACITY');
       const r={offer:o,offer_sha256:this.hash(o),permit:copy(permit),state:'issued_unknown',receipt:null};this.sql.exec('INSERT INTO research_private_issued_v1 VALUES(?,?,?,?)',r.offer_sha256,o.source.owner_id,o.source.project_id,JSON.stringify(r));return {text};
     });
     if(!issued)return this.reconcile(o,subject);
