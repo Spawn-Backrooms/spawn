@@ -290,6 +290,12 @@ export const historicalAttemptSchema = z.object({
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
+  // A donor is selected inside features() on the donor
+  // arm, whose policy only holds or targets; only the
+  // byte-limit rewrite records a refuse action afterwards.
+  if (attempt.donor_at_ms !== null && attempt.action === "refuse" &&
+    attempt.reason !== "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED")
+    return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
