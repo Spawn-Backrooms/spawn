@@ -706,7 +706,10 @@ function png(bytes: Uint8Array): Measurement {
           );
         } else {
           requireValue(!palette && !dataStarted);
-          if (type === "gAMA") requireValue(length === 4);
+          // gAMA is gamma x 100000; zero is not a gamma (the mods
+          // preview checker refuses it too).
+          if (type === "gAMA")
+            requireValue(length === 4 && view.getUint32(start) !== 0);
           else if (type === "cHRM") requireValue(length === 32);
           else if (type === "sRGB")
             requireValue(length === 1 && bytes[start] <= 3);
