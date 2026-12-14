@@ -227,7 +227,8 @@ export const diagnosticSchema = z
   // legacy nulls keep their meaning, while a diagnostic that says the
   // gateway/provider response was not observed cannot also carry the
   // status, response kind, usage/identity verdicts, request id,
-  // gateway error or settlement that observing it produces.
+  // gateway error, gateway trace ids or settlement that observing it
+  // produces.
   .refine((value) => {
     // An explicit false upstream dominates the facts below it, even
     // when an intermediate flag is a legacy null: only the all-null
@@ -251,6 +252,12 @@ export const diagnosticSchema = z
         value.gateway_error.body_state !== "unavailable") &&
       !(gatewayFactsRefused &&
         (value.http_status !== null || value.response_kind !== null)) &&
+      // Trace ids are read off the gateway response headers, so a
+      // non-null id needs an observed gateway response; an all-null
+      // trace carries no fact and stays valid beside an explicit false.
+      !(gatewayFactsRefused && value.gateway_trace != null &&
+        (value.gateway_trace.cf_ray !== null ||
+          value.gateway_trace.cf_aig_log_id !== null)) &&
       !(providerFactsRefused &&
         (value.usage_valid !== null || value.identity_match !== null ||
           value.provider_request_id_hash !== null ||

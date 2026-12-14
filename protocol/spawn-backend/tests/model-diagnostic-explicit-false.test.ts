@@ -123,4 +123,38 @@ describe("model diagnostic explicit-false contradictions", () => {
       gateway_error,
     }).success).toBe(true);
   });
+
+  it("refuses gateway trace ids beside no observed gateway response", () => {
+    const gateway_trace = {
+      cf_ray: "0123456789abcdef",
+      cf_aig_log_id: "01234567-89ab-cdef-0123-456789abcdef",
+    };
+    // Never invoked, and invoked but no response observed.
+    expect(diagnosticSchema.safeParse({
+      ...initialDiagnostic(),
+      gateway_trace,
+    }).success).toBe(false);
+    expect(diagnosticSchema.safeParse({
+      ...initialDiagnostic(),
+      gateway_invoked: true,
+      gateway_trace: { cf_ray: null, cf_aig_log_id: gateway_trace.cf_aig_log_id },
+    }).success).toBe(false);
+    // An observed gateway response carries the ids even when the
+    // provider response behind it was not observed.
+    expect(diagnosticSchema.safeParse({
+      ...initialDiagnostic(),
+      gateway_invoked: true,
+      gateway_response_observed: true,
+      gateway_trace,
+    }).success).toBe(true);
+    // Legacy nulls keep their meaning, and an all-null trace is no fact.
+    expect(diagnosticSchema.safeParse({
+      ...initialDiagnostic(true),
+      gateway_trace,
+    }).success).toBe(true);
+    expect(diagnosticSchema.safeParse({
+      ...initialDiagnostic(),
+      gateway_trace: { cf_ray: null, cf_aig_log_id: null },
+    }).success).toBe(true);
+  });
 });
