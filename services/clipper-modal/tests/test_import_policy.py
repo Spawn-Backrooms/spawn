@@ -321,6 +321,29 @@ class ImportPolicyTest(unittest.TestCase):
                 event("download.webm", 11),
             ])
         self.assertEqual(caught.exception.code, "IMPORT_TOO_LARGE")
+        # A fragmented download reports one cumulative count across its
+        # fragments, so one fragment restarting drops that count by
+        # only the fragment's partial bytes. Only the dropped bytes
+        # were abandoned; banking the whole previous total would abort
+        # a download far under the cap.
+        mib = 1024 * 1024
+        self.assertEqual(
+            run([
+                event("download.mp4", 600 * mib),
+                event("download.mp4", 596 * mib),
+                event("download.mp4", 610 * mib),
+            ]),
+            "download.mp4",
+        )
+        # But the abandoned fragment bytes still count: a count that
+        # climbs back to within the drop of the cap is over it.
+        with self.assertRaises(PolicyError) as caught:
+            run([
+                event("download.mp4", cap - 10),
+                event("download.mp4", cap - 14),
+                event("download.mp4", cap - 3),
+            ])
+        self.assertEqual(caught.exception.code, "IMPORT_TOO_LARGE")
 
     def test_fit_maps_chosen_non_attached_pic_video_stream_index(self):
         import tempfile

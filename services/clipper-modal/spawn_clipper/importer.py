@@ -388,10 +388,20 @@ def _fetch_platform(url: str, extractors: tuple[str, ...], root: Path, max_durat
                     final = max(final, downloaded.pop(key, 0))
                 banked += final
             elif count < downloaded.get(name, 0):
-                # Same-name restart: the abandoned download's bytes
-                # already crossed the network, so bank them and count
-                # the new attempt from its own running total.
-                banked += downloaded[name]
+                # The count dropped: something restarted and abandoned
+                # bytes that already crossed the network. A whole-file
+                # restart reports a fresh count far below the previous
+                # total, and the whole previous total was abandoned. A
+                # fragmented download instead reports one cumulative
+                # count across its fragments, so one fragment
+                # restarting drops it by only that fragment's partial
+                # bytes; banking the whole previous total there would
+                # count every completed fragment twice and abort a
+                # download far under the cap. Bank the previous total
+                # only when the count fell below half of it, otherwise
+                # bank just the drop.
+                previous = downloaded[name]
+                banked += previous if count * 2 < previous else previous - count
                 downloaded[name] = count
             elif count > downloaded.get(name, 0):
                 downloaded[name] = count
