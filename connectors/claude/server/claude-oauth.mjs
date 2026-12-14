@@ -814,7 +814,14 @@ export function createClaudeOAuth(config = {}) {
     rejectDuplicateParams(params);
     const clientId = params.get("client_id") ?? "";
     if (!isMetadataClientId(clientId)) return null;
-    if (params.has("client_secret") || /^Basic\s/i.test(headers?.get("authorization") ?? "")) {
+    // A public client must not present any credential: a secret, a bare or
+    // populated Basic header, or an RFC 7523 client_assertion (private_key_jwt).
+    if (
+      params.has("client_secret") ||
+      params.has("client_assertion") ||
+      params.has("client_assertion_type") ||
+      /^Basic(?:\s|$)/i.test(headers?.get("authorization") ?? "")
+    ) {
       throw new OAuthError("invalid_client", "This client is public and must not send a secret");
     }
     const grantType = params.get("grant_type");
