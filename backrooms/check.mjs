@@ -93,6 +93,12 @@ const SECRET = [
   // three long base64url segments are a credential shape, not prose.
   // Short or two-segment dotted strings still pass.
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}={0,2}(?![A-Za-z0-9_-])/,
+  // A bare Google API key is the same credential the api_key label above
+  // refuses, minus the label: the documented shape is the case-sensitive
+  // AIza prefix plus 35 URL-safe characters (39 total), a fixed-shape
+  // refusal like the AWS key-id clause above. Short lookalikes, the
+  // lower-case spelling and prose still pass.
+  /\bAIza[0-9A-Za-z_-]{35}/,
 ];
 const TEMPLATE_KEYS = [
   "seed_id", "template_version", "name", "description", "mapping_status", "kind", "purpose",

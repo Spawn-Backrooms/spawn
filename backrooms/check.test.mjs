@@ -1362,6 +1362,28 @@ test("a bare JWT is rejected, the same credential rejected after Bearer", () => 
   assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
 });
 
+test("a bare Google API key is rejected, the same credential rejected after an api_key label", () => {
+  const key = `AIza${"a1-_".repeat(8)}abc`;
+  for (const brief of [`Draw [reference]. ${key}`, `Draw [reference]. "${key}"`, `Draw [reference]. key=${key}`]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.input_brief = brief;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.input_brief: looks like it contains a secret"),
+      brief,
+    );
+  }
+  // Short lookalikes, the lower-case spelling and prose still pass.
+  for (const prose of [
+    `AIza${"a1".repeat(10)} short.`,
+    `aiza${"a1".repeat(17)}b lower.`,
+    "Ordinary text about AIza prefixes and Google keys.",
+  ]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.description = prose;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"), [], prose);
+  }
+});
+
 test("catalogue with a flipped safety policy fails", () => {
   for (const mutate of [
     (catalogue) => { catalogue.policy.automatic_provider_calls = true; },

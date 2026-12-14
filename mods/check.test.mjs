@@ -639,6 +639,29 @@ test("rejects a bare JWT, the same credential it rejects after Bearer", () => {
   }
 });
 
+test("rejects a bare Google API key, the same credential it rejects after an api_key label", () => {
+  const key = `AIza${"a1-_".repeat(8)}abc`;
+  for (const description of [`Use ${key}`, `"${key}"`, `key=${key}`]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = description;
+    assert.ok(
+      checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  // Short lookalikes, the lower-case spelling and prose are not the
+  // documented 39-character credential shape.
+  for (const prose of [
+    `AIza${"a1".repeat(10)} short`,
+    `aiza${"a1".repeat(17)}b lower`,
+    "Ordinary text about AIza prefixes and Google keys",
+  ]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = prose;
+    assert.deepEqual(checkManifest(manifest), [], prose);
+  }
+});
+
 test("CLI explicit-file mode rejects symlinked mod.json and non-mod.json filenames", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-explicit-"));
   try {
