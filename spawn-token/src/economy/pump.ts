@@ -43,6 +43,11 @@ export async function buildUnsignedEconomyPlan(binding:EconomyBinding,policy:Eco
  requireCondition(Number.isSafeInteger(state.slot)&&state.slot>=binding.launch_slot,'STALE_CHAIN_STATE');requireCondition(['bonding_curve','graduated'].includes(state.phase),'INVALID_ECONOMY_PHASE');
  requireCondition(state.holder_rewards===false&&state.cashback===false&&state.mayhem===false&&state.quote_mint===NATIVE_MINT.toBase58(),'UNSUPPORTED_ECONOMY_COIN_MODE');
  const mint=new PublicKey(binding.mint_address),sharingAddress=feeSharingConfigPda(mint).toBase58(),recipients=policyRecipients(policy);
+ // The mint and its sharing-config PDA have no signer that could ever withdraw a fee share,
+ // and setup permanently revokes admin updates, so a share naming either would strand that
+ // fraction of every distribution. The policy cannot know the mint; this is the first point
+ // where both identities are known, and it covers setup and distribute alike.
+ requireCondition(!recipients.some(recipient=>recipient.address===binding.mint_address||recipient.address===sharingAddress),'RECIPIENT_IS_MINT_OR_SHARING_CONFIG');
  requireCondition(Object.hasOwn(state,'sharing_config')&&state.sharing_config!==undefined,'SHARING_CONFIG_REQUIRED');
  requireCondition(state.sharing_config===null||(typeof state.sharing_config==='object'&&!Array.isArray(state.sharing_config)),'INVALID_SHARING_CONFIG');
  requireCondition(state.creator_public_key===(state.sharing_config!==null?sharingAddress:binding.creator_public_key),'CHAIN_CREATOR_MISMATCH');
