@@ -287,6 +287,18 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // A valuation-refusal refusal beside completed valuation
+  // on a targeted attempt landed inside fill();
+  // the first-block form refuses with action refuse.
+  if (["HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
+     "HISTORICAL_MARK_STALE_OR_SKEWED",
+     "HISTORICAL_MARK_CURRENCY_UNAVAILABLE",
+     "HISTORICAL_MULTIPLIER_UNAVAILABLE",
+     "HISTORICAL_LIABILITY_MARK_UNAVAILABLE",
+     "HISTORICAL_LIABILITY_MARK_AMBIGUOUS", "HISTORICAL_NONPOSITIVE_EQUITY"].includes(attempt.reason) &&
+    attempt.valuation_complete &&
+    (attempt.action === "target" || attempt.action === "reduce") &&
+    attempt.outcome !== "no_fill") return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
