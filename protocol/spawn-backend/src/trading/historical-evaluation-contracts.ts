@@ -441,6 +441,17 @@ export const historicalCellSchema = z.object({
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
   if (cell.state === "pending")
+  // The byte-limit rewrite restores the balances the cell
+  // carried into the attempt: the previous attempt's, or the
+  // seeded zero-base/positive-quote pair for a first attempt.
+  if (cell.attempts.some((attempt, index) =>
+    attempt.outcome === "failed" && (index > 0
+      ? JSON.stringify(attempt.balances) !==
+          JSON.stringify(cell.attempts[index - 1].balances)
+      : attempt.balances.length !== 2 ||
+          attempt.balances[0].raw !== "0" ||
+          !/^[1-9][0-9]*$/.test(attempt.balances[1].raw))))
+    return false;
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
     return cell.cursor === 0 && cell.reason === null &&
