@@ -290,6 +290,13 @@ export const historicalAttemptSchema = z.object({
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
+  // Valuing the filled balances inside fill() runs after
+  // its day-opening check passed, so a liability refusal
+  // there records the day opening.
+  if (["HISTORICAL_LIABILITY_MARK_UNAVAILABLE",
+     "HISTORICAL_LIABILITY_MARK_AMBIGUOUS"].includes(attempt.reason) &&
+    attempt.valuation_complete && attempt.outcome === "no_fill" &&
+    attempt.day_opening_equity === null) return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
