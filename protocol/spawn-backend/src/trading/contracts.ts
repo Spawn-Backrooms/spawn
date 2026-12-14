@@ -116,6 +116,22 @@ export function indexAllocationDefinition(
 const amountContext = z
   .object({ decimals: z.number().int().min(0).max(18), multiplier: ratio })
   .strict();
+// Mn/Me combining marks with no base character render as nothing of
+// their own, are not Default_Ignorable and survive trim(), so a snapshot
+// or quote identifier made only of lone marks (or other blank rendering)
+// passed the plain identifier check while naming nothing -- and distinct
+// blank snapshot/quote ids are indistinguishable where quotes are matched
+// to their snapshot. Strip blank-rendering characters and lone marks from
+// the validation copy; marks on a visible base still parse, stored
+// unchanged, and spacing marks (Mc) are not stripped.
+const visibleSnapshotQuoteId = identifier.refine(
+  (value) =>
+    value.replace(
+      /[\p{Default_Ignorable_Code_Point}\u2800\p{Mn}\p{Me}\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+      "",
+    ).length > 0,
+  "Must contain visible text",
+);
 export const paperMark = z
   .object({
     source_id: z.literal(FIXTURE_SOURCE),
@@ -129,7 +145,7 @@ export const paperMark = z
 export type PaperMark = z.infer<typeof paperMark>;
 export const paperSnapshot = z
   .object({
-    snapshot_id: identifier,
+    snapshot_id: visibleSnapshotQuoteId,
     evidence_mode: z.literal("fixture"),
     source_id: z.literal(FIXTURE_SOURCE),
     endpoint: z.literal("local/replay"),
@@ -155,8 +171,8 @@ export const paperSnapshot = z
 export type PaperSnapshot = z.infer<typeof paperSnapshot>;
 export const paperQuoteObservation = z
   .object({
-    quote_id: identifier,
-    snapshot_id: identifier,
+    quote_id: visibleSnapshotQuoteId,
+    snapshot_id: visibleSnapshotQuoteId,
     source_id: z.literal(FIXTURE_SOURCE),
     evidence_mode: z.literal("fixture"),
     side: z.enum(["buy", "sell"]),
