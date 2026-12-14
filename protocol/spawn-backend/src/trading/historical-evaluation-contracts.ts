@@ -287,6 +287,13 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // Inference-result codes are stamped only on unavailable
+  // contrasts, never on an attempt advanceCell records.
+  if ([
+    "HISTORICAL_CONTRAST_CELL_UNAVAILABLE", "HISTORICAL_CONTRAST_INCOMPARABLE",
+    "HISTORICAL_PAIRED_OBSERVATION_UNAVAILABLE", "HISTORICAL_DEPENDENCE_UNAVAILABLE",
+    "HISTORICAL_INSUFFICIENT_DEPENDENCE_UNITS", "HISTORICAL_RANDOM_DRAW_LIMIT",
+    "HISTORICAL_ORDER_STATISTIC_UNAVAILABLE"].includes(attempt.reason)) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
