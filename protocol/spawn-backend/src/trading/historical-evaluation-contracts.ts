@@ -773,6 +773,13 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // Every final exposure beyond the pending pair joined
+    // through a charge naming it, so at least that many
+    // exposures are named by aggregate charges.
+    if (summary.final_exposures.filter(balance =>
+        summary.aggregate_charges.some(charge =>
+          charge.asset_id === balance.asset_id)).length <
+      summary.final_exposures.length - 2) return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
