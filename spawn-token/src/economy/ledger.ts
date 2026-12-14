@@ -1,5 +1,5 @@
 import {LaunchError,canonicalJson,cloneStructured,requireCondition,validateText} from '../metadata.js';
-import {amount,lamports,frozen,policyBlockReason,normalizeEconomyPolicy,onlyFields,publicKey,requireStoredAuditEntry,requireUniqueProposalIds,snapshotOwnEnumerableObject} from './policy.js';
+import {amount,lamports,frozen,policyBlockReason,normalizeEconomyPolicy,normalizeStoredEconomyPolicy,onlyFields,publicKey,requireStoredAuditEntry,requireUniqueProposalIds,snapshotOwnEnumerableObject} from './policy.js';
 import type {EconomyBinding,EconomyPolicy,EconomyLedger,FinalizedFeeReceipt,EvaluatedEconomyProposal,EconomyTreasuryReport} from './types.js';
 const RECEIPT_FIELDS=['receipt_id','economy_id','network','genesis_hash','mint_address','transaction_signature','slot','event_index','status','source','fee_basis','eligible_received_lamports','platform_received_lamports','source_distributed_lamports','source_dust_lamports','policy_version'];
 const sourceCoordinate=(receipt:Pick<FinalizedFeeReceipt,'network'|'transaction_signature'|'event_index'>):string=>`${receipt.network}\n${receipt.transaction_signature}\n${receipt.event_index}`;
@@ -60,10 +60,10 @@ function requireLedger(ledger:unknown):ValidatedLedgerSnapshot{
  // The stored policy is read the way createEconomyLedger read it: the same compatibility reader and
  // the same economy and owner. A host may replace it with a later version, so the block reasons
  // (revocation, approval, basis) are not re-applied; reconcileEconomyFee matches a new receipt to its version.
- // Writers before #101 checked platform_recipient only when truthy and stored '' (or another falsy value)
- // for "no recipient". This read-only copy reads that as null; createEconomyPolicy still refuses it.
+ // The shared stored-policy reader applies the legacy readings (a pre-#101 falsy
+ // platform_recipient is "no recipient"); createEconomyPolicy still refuses them.
  const stored=snapshotOwnEnumerableObject(rawPolicy,'INVALID_ECONOMY_POLICY','INVALID_ECONOMY_LEDGER') as EconomyPolicy;
- const policy=normalizeEconomyPolicy(stored.platform_recipient!=null&&!stored.platform_recipient?{...stored,platform_recipient:null}:stored,{zeroWidth:'stored'});
+ const policy=normalizeStoredEconomyPolicy(stored);
  requireCondition(policy.economy_id===binding.economy_id&&policy.owner_id===binding.owner_id,'POLICY_IDENTITY_MISMATCH');
  // A reloaded ledger is counted or extended only when every stored receipt still
  // passes the admission rule the writer applied under this binding, and no

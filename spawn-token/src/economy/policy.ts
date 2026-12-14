@@ -100,6 +100,15 @@ export function normalizeEconomyPolicy(input:EconomyPolicyInput,{zeroWidth='refu
  requireCondition(lamports(policy.max_proposal_lamports)<=lamports(policy.max_reserved_lamports),'INVALID_POLICY_BUDGET');
  return frozen(policy);
 }
+/** The one reader for a policy that was stored and read back. Writers before #101 checked
+ * platform_recipient only when truthy and stored '' (or another falsy value) for "no recipient",
+ * and a policy written before #1048 may hold U+200B/U+2060/U+FEFF in its ids. Every consumer of a
+ * stored policy (ledger, proposal evaluation, plan building, receipt verification) reads it through
+ * here so the same stored bytes mean the same policy everywhere; createEconomyPolicy stays strict. */
+export function normalizeStoredEconomyPolicy(input:EconomyPolicyInput):Readonly<EconomyPolicy>{
+ const stored=snapshotOwnEnumerableObject(input,'INVALID_ECONOMY_POLICY') as EconomyPolicy;
+ return normalizeEconomyPolicy(stored.platform_recipient!=null&&!stored.platform_recipient?{...stored,platform_recipient:null}:stored,{zeroWidth:'stored'});
+}
 /** New fee-capable policies must name a full distribution before they can be stored. */
 export function createEconomyPolicy(input:EconomyPolicyInput):Readonly<EconomyPolicy>{
  const policy=normalizeEconomyPolicy(input);
@@ -190,9 +199,9 @@ export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPol
  requireCondition(binding!==null&&typeof binding==='object'&&!Array.isArray(binding),'INVALID_ECONOMY_BINDING');
  const bindingSnapshot=cloneStructured(binding,'INVALID_ECONOMY_BINDING');
  requireCondition(policy!==null&&typeof policy==='object'&&!Array.isArray(policy),'INVALID_ECONOMY_POLICY');
- // The policy is the stored one, read as requireLedger and buildUnsignedEconomyPlan read it:
- // a policy written before #1048 may hold U+200B/U+2060/U+FEFF in its ids. createEconomyPolicy stays strict.
- const normalizedPolicy=normalizeEconomyPolicy(policy,{zeroWidth:'stored'});
+ // The policy is the stored one, read through the shared stored-policy reader
+ // (legacy falsy platform_recipient, pre-#1048 zero-width ids). createEconomyPolicy stays strict.
+ const normalizedPolicy=normalizeStoredEconomyPolicy(policy);
  requireCondition(Array.isArray(audit),'INVALID_PROPOSAL_AUDIT');
  const auditSnapshot=cloneStructured(audit,'INVALID_PROPOSAL_AUDIT');
  for(let i=0;i<auditSnapshot.length;i++){requireCondition(i in auditSnapshot,'INVALID_PROPOSAL_AUDIT');requireStoredAuditEntry(auditSnapshot[i],{binding:bindingSnapshot,policy:normalizedPolicy});}requireUniqueProposalIds(auditSnapshot);
