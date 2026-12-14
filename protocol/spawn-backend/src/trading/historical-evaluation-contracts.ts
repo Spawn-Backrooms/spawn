@@ -773,6 +773,10 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // Final exposures start from the pending pair and
+    // grow by at most one native asset per attempt.
+    if (summary.final_exposures.length > summary.attempts + 2)
+      return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
