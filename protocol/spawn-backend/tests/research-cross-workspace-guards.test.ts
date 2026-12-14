@@ -207,4 +207,58 @@ describe("crossWorkspaceResearchExchange clock and corrupt-row guards", () => {
       f.cleanup();
     }
   });
+
+  it("rejects zero, throwing, and non-callable clocks with RESEARCH_CROSS_OBSERVATION_EXPIRED", async () => {
+    const f = makeFixture();
+    try {
+      f.setClock(0);
+      await expect(
+        f.call(f.bindingA, {
+          operation: "join",
+          spec: { ...f.spec, expires_at_ms: 1 },
+        }),
+      ).rejects.toThrow("RESEARCH_CROSS_OBSERVATION_EXPIRED");
+      expect(f.observeCalls()).toBe(0);
+
+      for (const badNow of [
+        () => {
+          throw new Error("clock unavailable");
+        },
+        "not-a-function",
+      ]) {
+        await expect(
+          crossWorkspaceResearchExchange(
+            {
+              sql: { exec: () => [] },
+              auth: {
+                withCurrentManagedSession: (_s: unknown, _b: unknown, fn: (x: unknown) => unknown) =>
+                  fn({
+                    principal: {
+                      owner_id: "owner-a",
+                      project_id: "project-a",
+                      wallet_public_key: "fixture-owner-a",
+                    },
+                  }),
+              },
+              hash: H,
+              noSecrets: () => true,
+              observeRoom: async () => ({
+                owner_id: "owner-a",
+                project_id: "project-a",
+                room_id: "main",
+                revision: 1,
+                visibility: "public",
+                kind: "research",
+              }),
+              now: badNow,
+            },
+            f.bindingA,
+            { operation: "join", spec: f.spec },
+          ),
+        ).rejects.toThrow("RESEARCH_CROSS_OBSERVATION_EXPIRED");
+      }
+    } finally {
+      f.cleanup();
+    }
+  });
 });
