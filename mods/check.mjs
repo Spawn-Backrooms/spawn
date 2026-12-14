@@ -379,8 +379,10 @@ async function main() {
               // uppercase first letter is critical, and a decoder that does
               // not understand it must refuse the image, however valid the
               // IHDR, IDAT and IEND look. Unknown ancillary chunks
-              // (lowercase first letter) may be skipped safely.
-              if (!/^[A-Za-z]{4}$/.test(chunkType) ||
+              // (lowercase first letter) may be skipped safely. The third
+                // letter is the reserved bit and must stay uppercase, so a
+                // lowercase third letter is not a valid chunk type at all.
+              if (!/^[A-Za-z]{2}[A-Z][A-Za-z]$/.test(chunkType) ||
                   (/^[A-Z]/.test(chunkType) &&
                     !["IHDR", "PLTE", "IDAT", "IEND"].includes(chunkType))) {
                 hasPngBadChunkType = true;
