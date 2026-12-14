@@ -637,6 +637,13 @@ const resultConsistent = (result: HistoricalContrastResult, terminal: boolean) =
     (result.observations === 0) === (result.observed_mean === null) &&
     (result.observations === 0) === (result.blocks === 0) &&
     (result.observations === 0) === (result.clusters === 0);
+  // A pairing refusal lands before pairing() returns, so the
+  // unavailable contrast read no pairing: zero counts.
+  if (result.status === "unavailable" &&
+    ["HISTORICAL_CONTRAST_CELL_UNAVAILABLE",
+    "HISTORICAL_CONTRAST_INCOMPARABLE",
+    "HISTORICAL_PAIRED_OBSERVATION_UNAVAILABLE"].includes(result.reason ?? "") &&
+    result.observations !== 0) return false;
   if (!countsConsistent) return false;
   if (result.status !== "descriptive")
     return result.reason !== null && statistics.every(value => value === null) &&
