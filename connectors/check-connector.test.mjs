@@ -657,6 +657,29 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
       'example-agent mcp add spawn --url=https:evil.example.com/mcp',
       /setup_command_endpoint_mismatch/,
     ],
+    // A network-path reference names a host without any scheme, and a
+    // bare scheme outside a fixed list (ssh:, gopher:) is still a URL
+    // naming a destination the manifest never declared.
+    [
+      `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config //evil.example.com/evil.json`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn --url=//evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn --url ///evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config ssh:evil.example.com/x`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config gopher:/evil.example.com/x`,
+      /setup_command_endpoint_mismatch/,
+    ],
     // Shell spelling must not hide the joined word from the scans: a
     // backslash escape or quote concatenation still passes the drifted
     // endpoint, client id, or callback port to the host.

@@ -790,13 +790,17 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     // A scheme without "//" can still name a destination: URL parsers
     // normalise https:/evil.example.com (and https:evil.example.com) to
     // that origin, and file:/data:/blob: name local or inline content
-    // the host may load. None of those spellings is the declared
-    // endpoint, so refuse the bare scheme token (at a word or flag-value
-    // boundary, so a colon inside another argument stays ordinary text).
+    // the host may load. That holds for any scheme, not a fixed list:
+    // ssh: or gopher: at a flag-value boundary is the same undeclared
+    // destination. A network-path reference (//evil.example.com/...)
+    // names a host with no scheme at all and resolves against the
+    // https base to that host. None of those spellings is the declared
+    // endpoint, so refuse them at a word or flag-value boundary, so a
+    // colon or "//" inside another argument (including the declared
+    // endpoint's own, preceded by ":") stays ordinary text.
     if (
-      /(?:^|[\s=])(?:https?|wss?|ftp|file|data|blob|javascript|vbscript):(?![/]{2})/i.test(
-        scanCommand,
-      )
+      /(?:^|[\s=])[a-z][a-z0-9+.-]*:(?![/]{2})/i.test(scanCommand) ||
+      /(?:^|[\s=])\/\/[^\s'"]+/.test(scanCommand)
     ) {
       throw new Error('setup_command_endpoint_mismatch');
     }
