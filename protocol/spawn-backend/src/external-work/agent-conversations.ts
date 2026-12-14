@@ -82,9 +82,19 @@ const keySchema = z.string().regex(/^[\x21-\x7e]{1,160}$/);
 // too, so schema parsing must let it through to the replay check.
 const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const text = z.string().trim().min(1).max(CONVERSATION_LIMITS.max_body);
+// Embedded bidi embedding/override/isolate controls (U+202A-U+202E,
+// U+2066-U+2069) render the stored bytes as different words than the
+// transcript hash binds, and DEL/C1 controls (U+007F-U+009F, e.g. the
+// U+0085 line break) spoof or corrupt the rendered thread the same way;
+// the offline-conversation and negotiation stores already refuse both in
+// prose. Enforced here, at creation, so an exact retry of a message or
+// draft accepted before this rule still replays (see above). Ordinary
+// RTL text, joiners, tabs and newlines carry none of these and pass.
+const SPOOF_CONTROLS = /[\u007f-\u009f\u202a-\u202e\u2066-\u2069]/;
 function assertVisibleText(value: string) {
   assert(
-    value.replace(BLANK_RENDERING, "").trim().length > 0,
+    value.replace(BLANK_RENDERING, "").trim().length > 0 &&
+      !SPOOF_CONTROLS.test(value),
     "INVALID_EXTERNAL_REQUEST",
     422,
   );
