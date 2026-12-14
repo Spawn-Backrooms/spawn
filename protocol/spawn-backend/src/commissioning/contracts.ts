@@ -121,7 +121,18 @@ export const inputReferenceSchema = z
 // schemas are otherwise identical, so a retained term keeps its exact text
 // — and its digest — through the whole lifecycle (rndrntwrk review on
 // #1153). `text` is the rule for the field.
-const termsObject = (text: (max: number) => z.ZodType<string>) =>
+// One acceptance test listed twice is one test, however it is padded
+// with lone combining marks: a mark with no base character (at the
+// start or right after whitespace, e.g. U+0301 Mn / U+20D0 Me before a
+// word) renders as nothing of its own. Marks on a visible base stay,
+// so accented tests remain distinct; spacing marks (Mc) stay too.
+// New-write only: retained terms keep the prior trim-only key.
+const acceptanceTestKey = (value: string): string =>
+  value.replace(/(^|\p{White_Space})[\p{Mn}\p{Me}]+/gu, "$1").trim();
+const termsObject = (
+  text: (max: number) => z.ZodType<string>,
+  duplicateKey: (value: string) => string = (value) => value.trim(),
+) =>
   z
   .object({
     schema_version: z.literal("work_order.v1"),
@@ -221,7 +232,7 @@ const termsObject = (text: (max: number) => z.ZodType<string>) =>
         message: "A required deliverable is necessary",
       });
     if (
-      new Set(v.acceptance_tests.map((x) => x.trim())).size !==
+      new Set(v.acceptance_tests.map(duplicateKey)).size !==
       v.acceptance_tests.length
     )
       ctx.addIssue({
@@ -231,7 +242,7 @@ const termsObject = (text: (max: number) => z.ZodType<string>) =>
       });
   });
 
-export const termsSchema = termsObject(boundedText);
+export const termsSchema = termsObject(boundedText, acceptanceTestKey);
 
 /** Read variant of the terms for lifecycle re-reads (quote, digest,
 acceptance, manifest, review): retained terms keep decoding with their
