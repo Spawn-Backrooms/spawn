@@ -435,6 +435,13 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "training-average-exposure" &&
     cell.attempts.some(attempt => attempt.action === "target" &&
       attempt.target_weight_bps !== 5000)) return false;
+  // policy targets the frozen fit's single weight on the
+  // training-average arm, so its targeting attempts all carry
+  // that one weight.
+  if (cell.arm === "training-average-exposure" &&
+    new Set(cell.attempts.filter(attempt =>
+      attempt.action === "target").map(attempt =>
+      attempt.target_weight_bps)).size > 1) return false;
   // Only the earlier-semantic-donor arm selects a donor; every
   // other arm records donor_at_ms null.
   if (cell.arm !== "earlier-semantic-donor" &&
