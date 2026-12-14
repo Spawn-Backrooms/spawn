@@ -637,6 +637,13 @@ const resultConsistent = (result: HistoricalContrastResult, terminal: boolean) =
     (result.observations === 0) === (result.observed_mean === null) &&
     (result.observations === 0) === (result.blocks === 0) &&
     (result.observations === 0) === (result.clusters === 0);
+  // A rational-limit contrast refusal lands either in
+  // pairing, before any observation is read, or after
+  // dependence cleared twenty blocks and clusters.
+  if (result.status === "unavailable" &&
+    result.reason === "HISTORICAL_RATIONAL_LIMIT" &&
+    result.observations !== 0 &&
+    (result.blocks < 20 || result.clusters < 20)) return false;
   if (!countsConsistent) return false;
   if (result.status !== "descriptive")
     return result.reason !== null && statistics.every(value => value === null) &&
