@@ -287,6 +287,12 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // Achieved weight is read only after scoring
+  // valuation completes; a rational refusal beside
+  // incomplete valuation landed in scoring first.
+  if (attempt.reason === "HISTORICAL_RATIONAL_LIMIT" &&
+    !attempt.valuation_complete &&
+    attempt.achieved_base_weight_bps !== null) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
