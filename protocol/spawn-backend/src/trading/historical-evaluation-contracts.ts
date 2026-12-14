@@ -287,6 +287,12 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // A rational-limit refusal beside completed valuation
+  // survives only when costing completed, which
+  // needs an accepted execution record and delay.
+  if (["HISTORICAL_RATIONAL_LIMIT"].includes(attempt.reason) &&
+    attempt.valuation_complete &&
+    attempt.actual_delay_ms === null) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
