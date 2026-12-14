@@ -162,6 +162,12 @@ async function validatePreparedLaunchQuote(launch:PreparedLaunch,mode:'new'|'rec
   launch=cloneStructured(launch,'INVALID_LAUNCH_STATE');
   requireCondition(isRecord(launch) && Object.keys(launch).every(key=>PREPARED_KEYS.includes(key as typeof PREPARED_KEYS[number])), 'UNKNOWN_LAUNCH_FIELD');
   const input=launchInput(launch); validateInput(input,mode);
+  // This gate is what the wallet and frontend sign from, so a new launch
+  // must meet the visible name/symbol rule prepareLaunch applies: a crafted
+  // prepared launch must not reach signing with a blank-rendering name or
+  // symbol the review would show as nothing. Historical receipt reads keep
+  // the old rule, like the stored-URI and zero-fee relaxations below.
+  if(mode==='new'){requireVisibleText(input.name,'INVALID_NAME');requireVisibleText(input.symbol,'INVALID_SYMBOL');}
   parsePublicKey(launch.blockhash, 'INVALID_BLOCKHASH');
   const expected=await buildUnsigned(input,launch.blockhash); const expectedMessage=expected.serializeMessage();
   requireCondition(launch.mode === 'creation_only' && await hashLaunchParameters(input) === launch.parameters_hash,'PARAMETERS_MISMATCH');
