@@ -588,7 +588,11 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
     audio_index = audio.get("index") if audio else None
     audio_map = f"0:{audio_index}" if type(audio_index) is int and audio_index >= 0 else "0:a:0"
     maps = ["-map", video_map] + (["-map", audio_map] if audio else [])
-    common = ["-map_metadata", "-1", "-dn", "-sn", "-movflags", "+faststart", "-f", "mp4"]
+    # Chapters are stripped with the metadata: -map_metadata -1 alone
+    # leaves the chapter track (and its timing) in the imported MP4,
+    # while every render encode drops both. Nothing consumes imported
+    # chapters downstream.
+    common = ["-map_metadata", "-1", "-map_chapters", "-1", "-dn", "-sn", "-movflags", "+faststart", "-f", "mp4"]
     copied = root / "copy.mp4"
     # A 10-bit (High 10) or 4:2:2/4:4:4 H.264 stream is still "h264", but
     # browsers and phones do not decode it. Only 8-bit 4:2:0 is copied as is;
