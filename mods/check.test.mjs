@@ -136,6 +136,26 @@ test("rejects zero-width characters in name and description", () => {
   }
 });
 
+test("rejects bidi marks in name and description", () => {
+  // U+061C/U+200E/U+200F are invisible marks that steer the order the
+  // surrounding text is displayed in, like the bidi embedding and
+  // isolate controls already refused.
+  for (const [field, value] of [
+    ["name", "Neon\u061cKaraoke"],
+    ["name", "Neon\u200eKaraoke"],
+    ["name", "Neon\u200fKaraoke"],
+    ["description", "Line one\u200eLine two"],
+  ]) {
+    const m = structuredClone(validStyle);
+    m[field] = value;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(`.${field}:`) && e.includes("no control characters")),
+      `expected a control-character error for ${field} ${JSON.stringify(value)}, got: ${JSON.stringify(errors)}`,
+    );
+  }
+});
+
 test("rejects a name or description of only lone combining marks", () => {
   // A combining mark with no base character renders as nothing, so a name
   // of only marks passes the non-empty check yet displays blank in the
