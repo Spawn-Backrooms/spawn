@@ -698,8 +698,12 @@ export const historicalInferenceSchema = z.object({
   if (value.state === "pending")
     return value.contrast_index === 0 && value.replicate === 0 && value.reason === null;
   if (value.state === "running")
+    // advanceInference either records a result or performs at
+    // least one replicate before marking the state running; a
+    // running state with neither is the pending shape renamed.
     return value.contrast_index < HISTORICAL_FAMILY.length &&
-      value.replicate < HISTORICAL_LIMITS.replicates && value.reason === null;
+      value.replicate < HISTORICAL_LIMITS.replicates && value.reason === null &&
+      (value.contrast_index > 0 || value.replicate > 0);
   if (value.state === "complete")
     return value.contrast_index === HISTORICAL_FAMILY.length && value.replicate === 0 &&
       value.reason === null && value.results.every(result => result.status === "descriptive");
