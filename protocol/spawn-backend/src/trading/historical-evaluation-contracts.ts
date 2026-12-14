@@ -290,6 +290,11 @@ export const historicalAttemptSchema = z.object({
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
+  // policy only targets or reduces after the decision
+  // valuation and features succeed, so a targeted attempt
+  // always carries the decision evidence.
+  if ((attempt.action === "target" || attempt.action === "reduce") &&
+    attempt.decision_input_hash === null) return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
