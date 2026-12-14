@@ -116,6 +116,20 @@ export const historicalRegistrationSchema = z.object({
   // one asset listed as both legs, and an inference family that is not
   // the frozen ten contrasts in order. A registration is the frozen
   // preregistration; none of those shapes can be validated or run.
+  // estimateWorkAndBytes charges each split's native
+  // overhead plus its decision work against the chunk
+  // limit; validateRegistration refuses a registration
+  // whose decision chunk outruns it.
+  const recordTotal = registration.partition_record_counts
+    .reduce((total, count) => total + count, 0);
+  if (registration.splits.some((split, index) => {
+    const count = registration.partition_record_counts[index];
+    const native = 256 + 12 * recordTotal + 4 * count;
+    const kernel = (registration.trailing_offsets_ms.length + 4) *
+      (4 * count + 32) + 4 * count + 512 +
+      6 * split.decisions.length;
+    return native + kernel > HISTORICAL_LIMITS.chunk_work;
+  })) return false;
   const partitions = ["train", "calibration", "final"];
   return registration.assets[0].asset_id !== registration.assets[1].asset_id &&
     new Set(registration.trailing_offsets_ms).size ===
