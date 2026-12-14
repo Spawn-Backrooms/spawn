@@ -26,4 +26,17 @@ describe("historical held fit sample reason", () => {
         sample({ at_ms: 2, achieved_base_weight_bps: 2001 })],
     })).success).toBe(false);
   });
+  it("keeps held fit samples with scoring and synthetic reasons", () => {
+    expect(historicalFitSchema.safeParse(fit({
+      status: "unavailable", reason: "HISTORICAL_TRAINING_EXPOSURE_UNAVAILABLE",
+      target_weight_bps: null,
+      samples: [sample({ reason: "HISTORICAL_MARK_UNAVAILABLE",
+          achieved_base_weight_bps: null }),
+        sample({ at_ms: 2, achieved_base_weight_bps: 2001 })],
+    })).success).toBe(true);
+    expect(historicalFitSchema.safeParse(fit({
+      samples: [sample({ reason: "SYNTHETIC_SERIES" }),
+        sample({ at_ms: 2, achieved_base_weight_bps: 2001 })],
+    })).success).toBe(true);
+  });
 });

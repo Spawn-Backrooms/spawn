@@ -482,6 +482,8 @@ export const historicalFitSchema = z.object({
   fit.samples.every((sample, index) =>
     index === 0 || sample.at_ms > fit.samples[index - 1].at_ms) &&
   fit.samples.every(sample => sample.outcome !== "held" ||
+    !(sample.reason.startsWith("HISTORICAL_") ||
+      sample.reason.startsWith("RESEARCH_")) ||
     sample.reason === "HISTORICAL_NEUTRAL_HOLD" ||
     ["HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
         "HISTORICAL_MARK_STALE_OR_SKEWED",
