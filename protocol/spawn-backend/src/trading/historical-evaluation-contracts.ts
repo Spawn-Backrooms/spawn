@@ -773,6 +773,11 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // Each attempt contributes at most one operating charge,
+    // so its aggregate rows never outnumber the attempts.
+    if (summary.aggregate_charges.filter(
+        charge => charge.kind === "operating").length > summary.attempts)
+      return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
