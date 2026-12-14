@@ -290,6 +290,13 @@ export const historicalAttemptSchema = z.object({
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
+  // Cluster ids are read off the decision resolution only
+  // after the opening-equity valuation succeeds, so a liability
+  // refusal there records none.
+  if (["HISTORICAL_LIABILITY_MARK_UNAVAILABLE",
+     "HISTORICAL_LIABILITY_MARK_AMBIGUOUS"].includes(attempt.reason) &&
+    attempt.valuation_complete && attempt.outcome === "refused" &&
+    attempt.cluster_ids.length > 0) return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
