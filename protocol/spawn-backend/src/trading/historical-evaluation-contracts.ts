@@ -440,6 +440,23 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // Only the base and quote balances move with a fill;
+  // every other balance changes by exactly the charges
+  // naming it, so at most two assets break that rule.
+  if (cell.attempts.some((attempt, index) => index > 0 &&
+    attempt.balances.filter(balance => {
+      const previous = cell.attempts[index - 1].balances.find(
+        value => value.asset_id === balance.asset_id);
+      const charged = attempt.charges.filter(
+        charge => charge.asset_id === balance.asset_id)
+        .reduce((total, charge) => total +
+          (/^(0|[1-9][0-9]*)$/.test(charge.amount_raw)
+            ? BigInt(charge.amount_raw) : 0n), 0n);
+      return !/^(0|-?[1-9][0-9]*)$/.test(balance.raw) ||
+        BigInt(balance.raw) !==
+          BigInt(/^(0|-?[1-9][0-9]*)$/.test(previous?.raw ?? "0")
+            ? previous!.raw : "0") - charged;
+    }).length > 2)) return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
