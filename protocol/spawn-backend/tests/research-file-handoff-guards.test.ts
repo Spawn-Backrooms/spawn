@@ -157,4 +157,48 @@ describe("research-file-handoff manifest, clock, and null-input guards", () => {
       db.close();
     }
   });
+
+  it("refuses zero, throwing, and non-callable clocks with RESEARCH_FILE_DENIED", async () => {
+    for (const badClock of [
+      () => 0,
+      () => {
+        throw new Error("clock unavailable");
+      },
+      "not-a-function" as unknown as () => number,
+    ]) {
+      const { db, sql } = makeDb();
+      try {
+        let authorizeReadCalled = false;
+        const handoff = new ResearchFileHandoff(
+          sql,
+          (fn: () => unknown) => fn(),
+          "ns-1",
+          wire,
+          sha256,
+          { inspect: () => ({ descriptor: {} }) },
+          {
+            readGrant: () => ({
+              ref: "grant-1",
+              epoch: 1,
+              state: "active",
+              expires_at_ms: 1,
+              candidate_sha256: sha256("cand-1"),
+              purpose: "research",
+              assignment: { agenda_id: "ag-1", question_id: "q-1", assignment_id: "as-1" },
+            }),
+            authorizeRead: () => {
+              authorizeReadCalled = true;
+              return true;
+            },
+          },
+          badClock,
+        );
+
+        await expect(handoff.read("grant-1", 1, {})).rejects.toThrow("RESEARCH_FILE_DENIED");
+        expect(authorizeReadCalled).toBe(false);
+      } finally {
+        db.close();
+      }
+    }
+  });
 });
