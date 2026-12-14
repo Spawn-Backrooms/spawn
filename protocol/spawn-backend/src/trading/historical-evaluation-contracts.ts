@@ -857,6 +857,25 @@ export const historicalReportSchema = z.object({
   const family = new Set(report.cells.map(cell =>
     `${cell.partition}:${cell.stress_id}:${cell.arm}`));
   if (report.cells.length !== 36 || family.size !== 36) return false;
+  // Coverage counts comparable filled/held attempts over the
+  // partition's planned decisions, which its finished cells
+  // ran in full: each cell's coverage is a grid point of that
+  // planned count, at most its filled and held share.
+  for (const partition of ["train", "calibration", "final"]) {
+    const inPartition = report.cells.filter(cell =>
+      cell.partition === partition);
+    const planned = inPartition.find(cell =>
+      cell.state !== "failed")?.attempts;
+    if (planned === undefined) continue;
+    if (inPartition.some(cell => {
+      const heldCount = cell.attempts - cell.filled - cell.no_fills -
+        cell.refused - cell.failed;
+      return !Array.from(
+        { length: cell.filled + Math.max(heldCount, 0) + 1 },
+        (_, count) => Math.floor(count * 10000 / planned))
+        .includes(cell.coverage_bps);
+    })) return false;
+  }
   // Finished (complete/partial/incomparable) cells ran every
   // planned decision of their split, so same-partition finished
   // summaries share the planned attempt count.
