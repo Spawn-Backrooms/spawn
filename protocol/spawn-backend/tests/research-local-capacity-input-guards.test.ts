@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error -- untyped ESM module
-import { indexLocalResearchDelivery, prepareLocalResearchCapacity } from "../src/core/research-local-capacity.mjs";
+import { indexLocalResearchDelivery, localResearchCapacity, prepareLocalResearchCapacity } from "../src/core/research-local-capacity.mjs";
 
 function makeSql() {
   const db = new DatabaseSync(":memory:");
@@ -180,6 +180,21 @@ describe("research-local-capacity input and single-read guards", () => {
       expect(indexed.n).toBe(64);
       const cursor = db.prepare("SELECT complete FROM research_capacity_cursor_v1 WHERE kind=? AND ns=?").get("outbox", "main") as { complete: number };
       expect(cursor.complete).toBe(0);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("rejects zero and non-positive now timestamps in localResearchCapacity", () => {
+    const { db, sql } = makeSql();
+    try {
+      prepareLocalResearchCapacity(sql, [["outbox", "main"]]);
+      db.prepare("INSERT INTO research_capacity_v1(kind, ns, id, until_ms) VALUES(?,?,?,?)").run("outbox", "main", "expired-1", 1);
+
+      expect(localResearchCapacity(sql, "outbox", "main", 1)).toBe(0);
+      for (const badNow of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 1.5]) {
+        expect(() => localResearchCapacity(sql, "outbox", "main", badNow)).toThrow("RESEARCH_CAPACITY_SCOPE");
+      }
     } finally {
       db.close();
     }
