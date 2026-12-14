@@ -324,6 +324,11 @@ const typedArraySet = typedArrayProto.set;
 export async function sha256(value: string | Uint8Array): Promise<string> {
   let bytes: Uint8Array<ArrayBuffer>;
   if (typeof value === 'string') {
+    // TextEncoder writes a lone surrogate as U+FFFD, so distinct strings
+    // (for example "\uD800" and "\uFFFD") would hash alike. Refuse text
+    // with no UTF-8 encoding, as validateText does, instead of silently
+    // colliding two different inputs onto one digest.
+    if (LONE_SURROGATE.test(value)) throw new LaunchError('INVALID_HASH_INPUT');
     bytes = new TextEncoder().encode(value);
   } else {
     try {
