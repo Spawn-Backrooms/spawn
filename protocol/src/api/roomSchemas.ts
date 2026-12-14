@@ -6,6 +6,12 @@ const s = z.string(),
   id = s.min(1),
   n = z.number().int().nonnegative(),
   pos = z.number().int().positive();
+// A lone combining mark (Mn/Me with no base) renders as nothing of its
+// own; blank-rendering fillers likewise say nothing. Strip both from a
+// validation copy only: marks on a visible base and spacing marks (Mc)
+// stay valid, stored text is unchanged.
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
 export const kind = z.enum([
   "coding",
   "art",
@@ -321,7 +327,15 @@ export const capability = z.object({
 }).refine((value) => !value.available || value.reason === null, {
   path: ["reason"],
   message: "Available capability must not include a reason",
-});
+}).refine(
+  (value) =>
+    value.available ||
+    (value.reason !== null && hasVisibleLabel(value.reason)),
+  {
+    path: ["reason"],
+    message: "Unavailable capability must include a reason",
+  },
+);
 export const room = z
   .object({
     room_id: id,
