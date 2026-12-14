@@ -287,6 +287,16 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // A research refusal beside completed valuation survived
+  // costing too; a costing refusal would overwrite it, and
+  // a scoring resolution refusal leaves valuation incomplete.
+  if (["RESEARCH_FIRST_AVAILABILITY_UNKNOWN", "RESEARCH_EVIDENCE_EXPIRED",
+    "RESEARCH_REQUIRED_GAP", "RESEARCH_ASSET_EVIDENCE_UNAVAILABLE",
+    "RESEARCH_ASSET_SESSION_UNAVAILABLE",
+    "RESEARCH_ASSET_IDENTITY_MISMATCH",
+    "RESEARCH_ASSET_CONTROLS_UNAVAILABLE", "RESEARCH_ASSET_INELIGIBLE",
+    "RESEARCH_MULTIPLIER_UNAVAILABLE", "RESEARCH_ISSUER_UNAVAILABLE"].includes(attempt.reason) &&
+    attempt.valuation_complete && !attempt.costs_complete) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
