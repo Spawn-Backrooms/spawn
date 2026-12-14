@@ -839,6 +839,12 @@ export const historicalReportSchema = z.object({
         (summary.target_mismatch_bps <= summary.mean_base_weight_bps &&
           summary.target_mismatch_bps >=
             summary.mean_base_weight_bps - 10000)) &&
+      (summary.mean_base_weight_bps === null ||
+        summary.timing.every(row =>
+          !["HISTORICAL_EXECUTION_FACT_UNAVAILABLE",
+        "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE",
+        "HISTORICAL_NATIVE_ASSET_AMBIGUOUS",
+        "HISTORICAL_COST_FACT_UNAVAILABLE", "HISTORICAL_COST_UNIT_UNAVAILABLE"].includes(row.reason))) &&
       (summary.arm === "training-average-exposure" ||
         summary.mean_base_weight_bps === null ||
         summary.target_mismatch_bps ===
