@@ -287,6 +287,11 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // The native charge is debited from the native balance,
+  // which the attempt therefore carries.
+  if (attempt.charges.some(charge => charge.kind === "native" &&
+    !attempt.balances.some(balance =>
+      balance.asset_id === charge.asset_id))) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
