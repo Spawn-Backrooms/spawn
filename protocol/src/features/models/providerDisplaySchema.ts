@@ -7,7 +7,8 @@ import { z } from "zod";
 const BLANK_RENDERING =
   /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}]/gu;
 export const hasVisibleContent = (value: string): boolean =>
-  value.replace(BLANK_RENDERING, "").trim().length > 0;
+  value.replace(BLANK_RENDERING, "").replace(/[\p{Mn}\p{Me}]/gu, "").trim()
+    .length > 0;
 
 const nonBlank = z
   .string()

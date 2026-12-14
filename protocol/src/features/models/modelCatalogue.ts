@@ -60,7 +60,7 @@ const BLANK_RENDERING =
 const nonBlankVisible = z
   .string()
   .trim()
-  .refine((value) => value.replace(BLANK_RENDERING, "").trim().length > 0, {
+  .refine((value) => visibleCopy(value).trim().length > 0, {
     message: "Must not be empty or whitespace-only",
   });
 // Retained reasons keep the reader's previous shape; blank-rendering text
@@ -70,13 +70,13 @@ const nonBlankReason = z
   .refine((value) => value.trim().length > 0, {
     message: "Must not be empty or whitespace-only",
   })
-  .transform(value => value.replace(BLANK_RENDERING, "").trim().length > 0
+  .transform(value => visibleCopy(value).trim().length > 0
     ? value
     : "Reason unavailable");
 export const modelRecommendationSchema = z
   .object({
-    recommended_model_id: nonBlankString.nullable(),
-    alternative_model_ids: z.array(nonBlankString).max(4),
+    recommended_model_id: nonBlankVisible.nullable(),
+    alternative_model_ids: z.array(nonBlankVisible).max(4),
   })
   .superRefine((value, context) => {
     if (
@@ -360,3 +360,11 @@ export function outputPriceSummary(model: CatalogueModel) {
   ];
 }
 
+// Lone Mn/Me combining marks (no base character) render as nothing,
+// are not Default_Ignorable and survive trim(), so strip them from the
+// validation copy as well; marks on a visible base pass unchanged and
+// spacing marks (Mc) are not stripped. Declared as a function so the
+// schemas above can use it without moving the blank-rendering rule.
+function visibleCopy(value: string): string {
+  return value.replace(BLANK_RENDERING, "").replace(/[\p{Mn}\p{Me}]/gu, "");
+}
