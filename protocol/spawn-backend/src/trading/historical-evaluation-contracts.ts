@@ -481,6 +481,12 @@ export const historicalFitSchema = z.object({
   // the training cell produced (its mean would still match).
   fit.samples.every((sample, index) =>
     index === 0 || sample.at_ms > fit.samples[index - 1].at_ms) &&
+  // freezeFit copies each canonical attempt's outcome and
+  // reason, and the bytes-exhausted reason is stamped only by
+  // the byte-limit rewrite, which marks the attempt failed.
+  fit.samples.every(sample =>
+    sample.reason !== "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED" ||
+    sample.outcome === "failed") &&
   (fit.status === "frozen"
   // freezeFit only freezes when every training sample has an achieved
   // weight, and the target is the floor of their mean; assertFit checks
