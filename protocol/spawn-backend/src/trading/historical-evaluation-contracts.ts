@@ -290,12 +290,19 @@ export const historicalAttemptSchema = z.object({
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
-  // A rational-limit refusal beside completed valuation on
-  // a no_fill attempt landed inside fill(), after fillHash
-  // was stamped; a scoring one leaves valuation incomplete.
-  if (attempt.reason === "HISTORICAL_RATIONAL_LIMIT" &&
-    attempt.valuation_complete && attempt.outcome === "no_fill" &&
-    attempt.fill_input_hash === null) return false;
+  // A scoring reason overwrites a filled outcome only in the
+  // scoring catch, before valuation completes.
+  if (attempt.outcome === "filled" && ["HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
+     "HISTORICAL_MARK_STALE_OR_SKEWED", "HISTORICAL_MARK_CURRENCY_UNAVAILABLE",
+     "HISTORICAL_MULTIPLIER_UNAVAILABLE", "HISTORICAL_LIABILITY_MARK_UNAVAILABLE",
+     "HISTORICAL_LIABILITY_MARK_AMBIGUOUS", "HISTORICAL_NONPOSITIVE_EQUITY",
+     "RESEARCH_FIRST_AVAILABILITY_UNKNOWN", "RESEARCH_EVIDENCE_EXPIRED",
+     "RESEARCH_REQUIRED_GAP", "RESEARCH_ASSET_EVIDENCE_UNAVAILABLE",
+     "RESEARCH_ASSET_SESSION_UNAVAILABLE", "RESEARCH_ASSET_IDENTITY_MISMATCH",
+     "RESEARCH_ASSET_CONTROLS_UNAVAILABLE", "RESEARCH_ASSET_INELIGIBLE",
+     "RESEARCH_MULTIPLIER_UNAVAILABLE", "RESEARCH_ISSUER_UNAVAILABLE",
+     "HISTORICAL_RATIONAL_LIMIT"].includes(attempt.reason) &&
+    attempt.valuation_complete) return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a

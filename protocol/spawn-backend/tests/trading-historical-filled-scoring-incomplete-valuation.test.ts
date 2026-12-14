@@ -38,11 +38,12 @@ const incompleteValuation = { comparable: false, valuation_complete: false,
   net_equity: null, period_return: null, achieved_base_weight_bps: null };
 const noDayOpening = { day_opening_equity: null, day_opening_input_hash: null };
 
-describe("historical rational no_fill fill evidence", () => {
+describe("historical filled scoring-reason valuation", () => {
   it("keeps the producer-shaped record", () => {
-    expect(historicalAttemptSchema.safeParse(noFill("HISTORICAL_RATIONAL_LIMIT")).success).toBe(true);
+    expect(historicalAttemptSchema.safeParse(filled({ reason: "HISTORICAL_MARK_UNAVAILABLE", ...incompleteValuation, score_input_hash: null })).success).toBe(true);
+    expect(historicalAttemptSchema.safeParse(noFill("HISTORICAL_RATIONAL_LIMIT", { fill_input_hash: null })).success).toBe(true);
   });
   it("refuses the contradictory record", () => {
-    expect(historicalAttemptSchema.safeParse(noFill("HISTORICAL_RATIONAL_LIMIT", { fill_input_hash: null })).success).toBe(false);
+    expect(historicalAttemptSchema.safeParse(filled({ reason: "HISTORICAL_MARK_UNAVAILABLE" })).success).toBe(false);
   });
 });
