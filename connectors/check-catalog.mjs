@@ -342,7 +342,10 @@ export async function readRegularFileBoundedWithIdentity(filePath, maxBytes) {
       offset += bytesRead;
     }
     requireCondition(offset <= maxBytes, 'capture_too_large');
-    return { bytes: buf.subarray(0, offset), identity: fdInfo.dev + ':' + fdInfo.ino };
+    // Copy to an exact-size buffer: returning a subarray would retain the
+    // whole maxBytes+1 allocUnsafe allocation (8 MiB on the CLI path) and
+    // leave uninitialized bytes reachable through bytes.buffer.
+    return { bytes: Buffer.from(buf.subarray(0, offset)), identity: fdInfo.dev + ':' + fdInfo.ino };
   } finally {
     await handle.close();
   }

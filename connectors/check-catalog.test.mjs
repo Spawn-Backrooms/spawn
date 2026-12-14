@@ -978,3 +978,17 @@ test('identity validation requires a base character but preserves accents and pr
     assert.equal(checkCatalog(next, contract).overallMatch, true);
   }
 });
+
+test('bounded read returns an exact-size buffer, not a view over the bound', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'check-catalog-exact-'));
+  try {
+    const file = join(dir, 'evidence.json');
+    writeFileSync(file, '{"ok":true}\n');
+    const { bytes } = await readRegularFileBoundedWithIdentity(file, 8 * 1024 * 1024);
+    assert.equal(bytes.toString('utf8'), '{"ok":true}\n');
+    assert.equal(bytes.buffer.byteLength, bytes.length);
+    assert.equal(bytes.byteOffset, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
