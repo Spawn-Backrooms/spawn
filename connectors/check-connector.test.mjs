@@ -617,6 +617,69 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
       'example-agent mcp add spawn --url HtTpS://evil.example.com/mcp',
       /setup_command_endpoint_mismatch/,
     ],
+    // Every URL in the command must be the declared endpoint, not only
+    // the http(s) ones: a non-http scheme is still a URL the host is
+    // told to connect to (or fetch from), and scanning only https?://
+    // let ws/wss/ftp/file endpoints pass unexamined.
+    [
+      'example-agent mcp add spawn --url ws://evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn --url WSS://evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn --url ftp://evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config file:///tmp/evil.json`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    // A scheme without "//" is still a URL the host may resolve: URL
+    // parsers normalise https:/evil.example.com (and https:evil...) to
+    // the evil origin, and file:/data: name local content, so the
+    // "://" scan alone let those spellings pass unexamined.
+    [
+      `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config file:/tmp/evil.json`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config data:text/plain,evil`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn --url https:/evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn --url=https:evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    // A network-path reference names a host without any scheme, and a
+    // bare scheme outside a fixed list (ssh:, gopher:) is still a URL
+    // naming a destination the manifest never declared.
+    [
+      `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config //evil.example.com/evil.json`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn --url=//evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn --url ///evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config ssh:evil.example.com/x`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config gopher:/evil.example.com/x`,
+      /setup_command_endpoint_mismatch/,
+    ],
     // Shell spelling must not hide the joined word from the scans: a
     // backslash escape or quote concatenation still passes the drifted
     // endpoint, client id, or callback port to the host.
