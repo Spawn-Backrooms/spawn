@@ -1,4 +1,7 @@
 import { z } from "zod";
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
+
 const str = z.string(),
   id = str.min(1),
   visibility = z.enum(["private", "public"]),
@@ -19,7 +22,7 @@ export const model = z.object({
   unavailable_reason: str.nullable().optional(),
   input_micro_usd_per_token: decimal.nullable(),
   output_micro_usd_per_token: decimal.nullable(),
-  supported_output_schema: str.optional(),
+  supported_output_schema: str.refine(hasVisibleLabel, { message: "model.supported_output_schema must contain visible text" }).optional(),
 }).refine(
   (value) =>
     value.available !== true ||
@@ -29,7 +32,22 @@ export const model = z.object({
     path: ["unavailable_reason"],
     message: "Available model must not include an unavailable_reason",
   },
-);
+).refine(
+  (value) =>
+    value.available !== false ||
+    hasVisibleLabel(value.unavailable_reason ?? ""),
+  {
+    path: ["unavailable_reason"],
+    message: "Unavailable model must include an unavailable_reason",
+  },
+).superRefine((value, ctx) => {
+  if (value.available !== true) return;
+  for (const field of ["provider", "model", "pricing_version"] as const) {
+    const text = value[field];
+    if (text !== null && !hasVisibleLabel(text)) ctx.addIssue({ code: "custom", path: [field],
+      message: `model.${field} must contain visible text` });
+  }
+});
 export const agent = z.object({
   agent_id: id,
   project_id: id,
