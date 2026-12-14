@@ -44,4 +44,16 @@ describe("historical held attempt reason", () => {
       reason: "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL",
     })).success).toBe(false);
   });
+  it("keeps a held attempt whose reason scoring overwrote", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({
+      reason: "HISTORICAL_MARK_UNAVAILABLE", comparable: false,
+      valuation_complete: false, net_equity: null, period_return: null,
+      achieved_base_weight_bps: null, score_input_hash: null,
+    })).success).toBe(true);
+  });
+  it("keeps the retained synthetic held series shape", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({
+      reason: "SYNTHETIC_SERIES",
+    })).success).toBe(true);
+  });
 });

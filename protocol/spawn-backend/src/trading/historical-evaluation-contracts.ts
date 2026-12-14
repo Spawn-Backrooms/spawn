@@ -290,6 +290,8 @@ export const historicalAttemptSchema = z.object({
   // Held survives only with the neutral-hold reason or
   // a scoring refusal that overwrote it.
   if (attempt.outcome === "held" &&
+    (attempt.reason.startsWith("HISTORICAL_") ||
+      attempt.reason.startsWith("RESEARCH_")) &&
     attempt.reason !== "HISTORICAL_NEUTRAL_HOLD" &&
     !["HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
     "HISTORICAL_MARK_STALE_OR_SKEWED",
