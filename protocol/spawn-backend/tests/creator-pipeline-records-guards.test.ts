@@ -205,6 +205,68 @@ describe("creator-pipeline-records guards", () => {
     }
   });
 
+  it("refuses to prune a review whose stored body no longer hashes to body_hash or whose expires_at is malformed", () => {
+    const { db, sql } = makeDb();
+    try {
+      const records = new CreatorPipelineRecords(sql, scope);
+      records.put("review", "room-1", "rev-good", { expires_at: 1_000 });
+      records.put("review", "room-1", "rev-tampered", { expires_at: 1_000 });
+      // Valid JSON with an earlier expiry, but body_hash still names the
+      // original body: read() reports this row as corrupt, so pruning
+      // must not silently delete it (or the sound expired review).
+      db.prepare("UPDATE creator_records SET body=? WHERE kind='review' AND id='rev-tampered'").run(
+        JSON.stringify({ expires_at: 1 }),
+      );
+      expect(() => records.pruneReviews("room-1", 2_000)).toThrow(
+        expect.objectContaining({ code: "CREATOR_RECORD_CORRUPT", status: 500 }),
+      );
+      expect(records.count("review", "room-1")).toBe(2);
+    } finally {
+      db.close();
+    }
+
+    for (const body of [
+      { expires_at: "1000" },
+      { expires_at: 1.5 },
+      { expires_at: 0 },
+      { expires_at: -1 },
+      { expires_at: null },
+      {},
+    ]) {
+      const { db, sql } = makeDb();
+      try {
+        const records = new CreatorPipelineRecords(sql, scope);
+        db.prepare("INSERT INTO creator_records VALUES(?,?,?,?,?,?,?)").run(
+          "review",
+          "rev-malformed",
+          scope.owner_id,
+          scope.project_id,
+          "room-1",
+          JSON.stringify(body),
+          hash(body),
+        );
+        expect(() => records.pruneReviews("room-1", 2_000)).toThrow(
+          expect.objectContaining({ code: "CREATOR_RECORD_CORRUPT", status: 500 }),
+        );
+        expect(records.count("review", "room-1")).toBe(1);
+      } finally {
+        db.close();
+      }
+    }
+
+    const { db, sql } = makeDb();
+    try {
+      const records = new CreatorPipelineRecords(sql, scope);
+      records.put("review", "room-1", "rev-expired", { expires_at: 1_000 });
+      records.put("review", "room-1", "rev-live", { expires_at: 3_000 });
+      records.pruneReviews("room-1", 2_000);
+      expect(records.count("review", "room-1")).toBe(1);
+      expect(records.read("review", "room-1", "rev-live")).toEqual({ expires_at: 3_000 });
+    } finally {
+      db.close();
+    }
+  });
+
   it("refuses to archive a proposal that was never stored", () => {
     const { db, sql } = makeDb();
     try {
