@@ -481,6 +481,17 @@ export const historicalFitSchema = z.object({
   // the training cell produced (its mean would still match).
   fit.samples.every((sample, index) =>
     index === 0 || sample.at_ms > fit.samples[index - 1].at_ms) &&
+  // freezeFit copies canonical attempts, which never carry
+  // these codes: the feature placeholder is always
+  // overwritten, target/balance/exposure cannot reach the
+  // record, and the rest belong to cell/fit/inference records.
+  fit.samples.every(sample =>
+    !["HISTORICAL_FEATURE_UNAVAILABLE", "HISTORICAL_TARGET_UNAVAILABLE",
+    "HISTORICAL_BALANCE_UNAVAILABLE",
+    "HISTORICAL_EXPOSURE_UNAVAILABLE",
+    "HISTORICAL_INCOMPLETE_COMPARABILITY",
+    "HISTORICAL_TRAINING_EXPOSURE_UNAVAILABLE",
+    "HISTORICAL_COMPLETE_FAMILY_UNAVAILABLE"].includes(sample.reason)) &&
   (fit.status === "frozen"
   // freezeFit only freezes when every training sample has an achieved
   // weight, and the target is the floor of their mean; assertFit checks
