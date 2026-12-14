@@ -22,7 +22,11 @@ const refuseBlankSummary = (
   }
 };
 
-export const CONTENT_WORKFLOW_LIMITS = {
+// Frozen at runtime, not only `as const`: ComfyUI inspection and the
+// record store read these caps at call time, so a mutable export would
+// let any importer widen the bounds through the shared object before
+// those calls run.
+export const CONTENT_WORKFLOW_LIMITS = Object.freeze({
   workflowsPerRoom: 100,
   evaluationsPerRoom: 500,
   evaluationsPerWorkflow: 20,
@@ -33,7 +37,7 @@ export const CONTENT_WORKFLOW_LIMITS = {
   graphNodes: 500,
   graphLinks: 2_000,
   graphIssues: 100,
-} as const;
+} as const);
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/);
 const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/);
 const revision = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
