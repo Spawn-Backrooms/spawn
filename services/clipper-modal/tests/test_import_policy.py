@@ -410,6 +410,40 @@ class ImporterHelpersTest(unittest.TestCase):
             self.assertEqual(caught.exception.code, "IMPORT_URL_INVALID")
             redirect_response.close.assert_called_once()
 
+    def test_fetch_direct_slow_drip_hits_total_deadline(self):
+        # The read timeout is per-read, so a server dripping one chunk
+        # just inside it holds an import container (max_containers=2)
+        # until the 40-minute function timeout kills the worker with no
+        # terminal row. A total deadline must fail the fetch typed.
+        import tempfile
+        import time
+        from pathlib import Path
+        from unittest import mock
+
+        import httpx
+
+        from spawn_clipper import importer
+
+        now = [0.0]
+
+        def drip():
+            for _ in range(3):
+                now[0] += 700.0
+                yield b"x" * 65_536
+
+        response = mock.MagicMock(status_code=200, headers={})
+        response.iter_bytes.return_value = drip()
+        with (
+            tempfile.TemporaryDirectory() as tmpdir,
+            mock.patch.object(importer, "resolve_public", return_value=["93.184.216.34"]),
+            mock.patch.object(httpx.Client, "send", return_value=response),
+            mock.patch.object(time, "monotonic", side_effect=lambda: now[0]),
+        ):
+            with self.assertRaises(PolicyError) as caught:
+                importer._fetch_direct("https://cdn.example.com/talk.mp4", Path(tmpdir) / "out.mp4")
+            self.assertEqual(caught.exception.code, "IMPORT_FETCH_FAILED")
+            response.close.assert_called_once()
+
     def test_fetch_direct_refuses_redirect_to_platform_host(self):
         import tempfile
         from pathlib import Path

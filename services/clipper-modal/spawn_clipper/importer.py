@@ -18,6 +18,7 @@ import socket
 import subprocess
 import tempfile
 import threading
+import time
 from decimal import ROUND_CEILING, Decimal, InvalidOperation, localcontext
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
@@ -35,6 +36,13 @@ from spawn_clipper.policy import (
 )
 
 MAX_REDIRECTS = 5
+# Total wall-clock budget for one direct fetch, across every redirect hop.
+# The httpx read timeout below is per-read, so without this a server
+# dripping one chunk just inside it holds an import container
+# (max_containers=2) until the 40-minute function timeout kills the
+# worker before it can write a terminal row. Half that budget still
+# allows the full 1 GiB cap at ~7 Mbit/s.
+DIRECT_FETCH_DEADLINE_SECONDS = 20 * 60
 AUDIO_KBPS = 64
 MIN_VIDEO_KBPS = 120
 # Leave room for MP4 container overhead when fitting a bitrate to the byte cap.
@@ -155,7 +163,10 @@ def pinned_target(url: str) -> tuple[str, str]:
 def _fetch_direct(url: str, dest: Path) -> Path:
     """Download a direct file. Every hop is re-checked and pinned to the address that was checked."""
     current = url
+    deadline = time.monotonic() + DIRECT_FETCH_DEADLINE_SECONDS
     for _hop in range(MAX_REDIRECTS + 1):
+        if time.monotonic() > deadline:
+            raise PolicyError("IMPORT_FETCH_FAILED")
         kind, _platform, _extractors = classify_import_url(current)
         if kind != "direct":
             # A redirect onto a platform host must not smuggle that page
@@ -203,6 +214,8 @@ def _fetch_direct(url: str, dest: Path) -> Path:
                 count = 0
                 with dest.open("wb") as handle:
                     for chunk in response.iter_bytes(65_536):
+                        if time.monotonic() > deadline:
+                            raise PolicyError("IMPORT_FETCH_FAILED")
                         count += len(chunk)
                         if count > MAX_IMPORT_DOWNLOAD_BYTES:
                             raise PolicyError("IMPORT_TOO_LARGE")
