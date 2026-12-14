@@ -313,6 +313,11 @@ export class PublisherClient {
         const remainingSeconds =
           minted.expiresAtSeconds - Math.floor(this.now() / 1000);
         if (remainingSeconds > TOKEN_FRESHNESS_MARGIN_SECONDS) {
+          // A clock that moved backwards during the guard computes a
+          // remaining lifetime beyond the token's whole lifetime; that
+          // reading cannot prove freshness, so it is stale like an
+          // expired token rather than fresh forever.
+          if (remainingSeconds > TOKEN_LIFETIME_SECONDS) continue;
           freshToken = minted.token;
           break;
         }
