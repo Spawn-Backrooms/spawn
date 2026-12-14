@@ -13,6 +13,14 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects a bare DigitalOcean access token", () => {
+    const token = `dop_v1_${"a1b2c3d4".repeat(8)}`;
+    expect(noSecrets(`use ${token} here`)).toBe(false);
+    expect(noSecrets(`"${token}"`)).toBe(false);
+    expect(noSecrets("the dop_v1_ prefix marks a token")).toBe(true);
+    expect(noSecrets("dop_v1_short is not a token")).toBe(true);
+  });
+
   it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
     // Basic credentials are base64 user:password; the Bearer alternative
     // refused that header shape while the same header with Basic passed.

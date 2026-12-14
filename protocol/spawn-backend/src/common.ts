@@ -326,7 +326,12 @@ export function noSecrets(s: string): boolean {
     // xwfp workflow, and the xoxe/xoxe.xoxb rotating forms) name the
     // credential class, so a long hyphenated value under one is refused
     // like the shapes above; short suffixes and prose still pass.
-    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s)
+    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s) &&
+    // A bare DigitalOcean access token pasted on its own has no secret
+    // label either: the documented dop_v1_/doo_v1_/dor_v1_ prefixes plus
+    // a 64-character hex body name the credential class, so it is refused
+    // like the GitHub PAT shapes above; short lookalikes and prose pass.
+    !/\bdo[opr]_v1_[0-9a-f]{64,}/.test(s)
   );
 }
 
