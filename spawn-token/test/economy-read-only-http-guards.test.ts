@@ -67,6 +67,32 @@ describe('createEconomyReadOnlyService HTTP query, duplicate JSON key, and cache
     expect(f.getMultipleAccountsInfoAndContext).not.toHaveBeenCalled();
   });
 
+  it('rejects a URL fragment on POST read routes without invoking RPC', async () => {
+    const f = makeFixture();
+    const cases: [string, unknown][] = [
+      ['/economy/genesis#fragment', {}],
+      ['/economy/genesis#', {}],
+      ['/economy/signature-status#fragment', { signature: sigA }],
+      ['/economy/transaction#fragment', { signature: sigA }],
+      ['/economy/state#fragment', { binding }],
+    ];
+    for (const [pathAndFragment, payload] of cases) {
+      const res = await f.service.fetch(
+        new Request(`https://fixture.internal${pathAndFragment}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payload),
+        }),
+      );
+      expect(res.status).toBe(422);
+      expect(await res.json()).toEqual({ error: { code: 'INVALID_ECONOMY_READ_REQUEST' } });
+    }
+    expect(f.getGenesisHash).not.toHaveBeenCalled();
+    expect(f.getSignatureStatuses).not.toHaveBeenCalled();
+    expect(f.getTransaction).not.toHaveBeenCalled();
+    expect(f.getMultipleAccountsInfoAndContext).not.toHaveBeenCalled();
+  });
+
   it('rejects duplicate JSON object keys at top level and nested inside binding', async () => {
     const f = makeFixture();
     const dupSig = `{"signature":"${sigA}","signature":"${sigB}"}`;
