@@ -47,7 +47,7 @@ describe("historical failed summary attempt", () => {
   });
   it("refuses a failed summary with a non-terminal failed row", () => {
     expect(historicalCellSummarySchema.safeParse(summary({
-      ...failed, failed: 2,
+      ...failed, failed: 2, no_fills: 0,
       timing: summary().timing.map((row, i) => i >= 2
         ? { ...row, outcome: "failed" as const,
             reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED" } : row),
