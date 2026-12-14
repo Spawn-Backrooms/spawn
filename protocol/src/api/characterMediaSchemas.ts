@@ -3,6 +3,17 @@ import { context, role } from "./roomSchemas";
 import { modelRecommendationSchema } from "../features/models/modelCatalogue";
 
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/);
+// Default-ignorable format characters (U+200B, U+2060, U+FEFF, joiners on
+// their own, variation selectors), the blank fillers outside that property
+// (U+2800, U+115F/U+1160/U+3164/U+FFA0) and lone combining marks (\p{Mn}/
+// \p{Me} with no base character) survive trim(), so text made only of them
+// passes a trim-based blank check while displaying as nothing. Strip them
+// from a validation copy only, so joiners and marks inside visible text
+// keep working.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const hasVisibleText = (value: string) =>
+  value.replace(BLANK_RENDERING, "").trim().length > 0;
 const revision = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 export const characterAmount = z.string().regex(/^(0|[1-9][0-9]{0,17})$/);
 const POSITIVE_AMOUNT_PATTERN = /^[1-9][0-9]{0,17}$/;
@@ -150,7 +161,7 @@ const characterPrompt = z
   .string()
   .min(1)
   .max(4000)
-  .refine((value) => value.trim().length > 0, "Prompt must not be blank");
+  .refine(hasVisibleText, "Prompt must not be blank");
 const characterRequestBase = z.discriminatedUnion("kind", [
   imageSettings.extend({
     prompt: characterPrompt,
@@ -313,6 +324,7 @@ export const characterConsent = z
       .min(1)
       .max(100)
       .regex(/^[^\r\n\u0000-\u001f]+$/)
+      .refine(hasVisibleText, "Public work title must not be blank")
       .optional(),
   })
   .strict()
