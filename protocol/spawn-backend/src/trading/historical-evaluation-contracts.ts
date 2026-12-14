@@ -287,6 +287,10 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // no_fill is recorded only after policy targets or
+  // reduces, which needs the decision valuation first.
+  if (attempt.outcome === "no_fill" &&
+    attempt.decision_input_hash === null) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
