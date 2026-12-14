@@ -13,6 +13,14 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects a bare GitLab personal access token", () => {
+    const token = `glpat-${"a1B2".repeat(5)}`;
+    expect(noSecrets(`use ${token} here`)).toBe(false);
+    expect(noSecrets(`"${token}"`)).toBe(false);
+    expect(noSecrets("the glpat- prefix marks a token")).toBe(true);
+    expect(noSecrets("glpat-short is not a token")).toBe(true);
+  });
+
   it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
     // Basic credentials are base64 user:password; the Bearer alternative
     // refused that header shape while the same header with Basic passed.

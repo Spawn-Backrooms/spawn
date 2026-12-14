@@ -84,6 +84,11 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare GitLab personal access token is the same repository credential
+  // the GitHub PAT clauses above refuse, minus the label: the documented
+  // shape is the case-sensitive glpat- prefix plus 20 token characters.
+  // Short lookalikes and prose still pass.
+  /\bglpat-[A-Za-z0-9_-]{20,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
