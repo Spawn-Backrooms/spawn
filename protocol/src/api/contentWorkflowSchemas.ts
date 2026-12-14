@@ -14,6 +14,11 @@ export const CONTENT_WORKFLOW_LIMITS = {
   graphIssues: 100,
 } as const;
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/);
+// A lone combining mark (Mn/Me with no base) renders as nothing of its
+// own; blank-rendering fillers likewise name nothing. Strip both from a
+// validation copy only: marks on a visible base stay valid.
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").length > 0;
 const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/);
 const revision = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const score = z.number().int().min(0).max(4);
@@ -294,12 +299,12 @@ export const comfyGraphInspection = z
     execution_status: z.literal("not_admitted"),
     node_count: z.number().int().nonnegative(),
     link_count: z.number().int().nonnegative(),
-    signature_snapshot: z.string().max(200),
+    signature_snapshot: z.string().max(200).refine(hasVisibleLabel, "Text must contain visible characters"),
     classes: z
       .array(
         z
           .object({
-            class_type: z.string().max(160),
+            class_type: z.string().max(160).refine(hasVisibleLabel, "Text must contain visible characters"),
             node_count: z.number().int().positive(),
             dependency_status: z.literal("unverified"),
             output_count: z.number().int().nonnegative().nullable(),
@@ -314,7 +319,7 @@ export const comfyGraphInspection = z
             severity: z.enum(["error", "warning"]),
             code: z.string().trim().min(1).max(80),
             node_id: z.string().max(160).optional(),
-            input: z.string().max(160).optional(),
+            input: z.string().max(160).refine(hasVisibleLabel, "Text must contain visible characters").optional(),
             message: z.string().trim().min(1).max(500),
           })
           .strict(),
