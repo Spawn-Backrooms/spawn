@@ -113,6 +113,15 @@ export function createFrontendWalletBridge(options:FrontendWalletOptions):Fronte
         // resolution that throws: check the shape here, inside the
         // release-on-throw block, instead of spending the intent on it.
         requireCondition(isRecord(mint_signer) && mint_signer.public_key===launch.mint_address && typeof mint_signer.partialSign==='function','CLIENT_MINT_SIGNER_MISMATCH');
+        // The connected wallet can switch (or drop the network) during the
+        // review/signer awaits above. The wallet bridge refuses that
+        // mismatch before its own fence, signing nothing, so re-check the
+        // snapshot here, inside the release-on-throw block, instead of
+        // spending the intent on a wallet the user has since switched back.
+        const currentWallet=readWalletSnapshot(wallet);
+        requireCondition(currentWallet.available,'UNSUPPORTED_WALLET_FEATURE');
+        requireCondition(currentWallet.publicKey===launch.wallet_public_key,'CONNECTED_WALLET_MISMATCH');
+        requireCondition(currentWallet.supportedNetworks.includes(launch.network),'UNSUPPORTED_WALLET_NETWORK');
       } catch (error) {
         // Signer resolution is infrastructure before any signing: a
         // transient failure (for example the ephemeral signer store being
