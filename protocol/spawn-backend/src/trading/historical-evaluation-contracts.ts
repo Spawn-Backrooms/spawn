@@ -287,6 +287,11 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // The neutral-hold reason is stamped only after
+  // features() and policy return, so the attempt always
+  // carries the feature record policy read.
+  if (attempt.reason === "HISTORICAL_NEUTRAL_HOLD" &&
+    attempt.feature_hash === null) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
