@@ -42,10 +42,19 @@ describe("historical attempt feature-refusal decision evidence", () => {
       refused("HISTORICAL_FEATURE_OUTSIDE_PARTITION")).success).toBe(true);
   });
   it("refuses a feature-refusal reason with no decision evidence", () => {
+    // The nulls beside decision_input_hash are forced by the
+    // pre-existing implications of a null decision hash (feature,
+    // causal and achieved evidence each imply it), so this pair
+    // isolates the new guard: the kept case differs only in the
+    // decision evidence and its forced causal hash.
+    const bare = { feature_hash: null,
+      achieved_base_weight_bps: null, cluster_ids: [],
+      day_opening_equity: null, day_opening_input_hash: null };
+    expect(historicalAttemptSchema.safeParse(refused(
+      "HISTORICAL_FEATURE_OUTSIDE_PARTITION", bare)).success).toBe(true);
     expect(historicalAttemptSchema.safeParse(refused(
       "HISTORICAL_FEATURE_OUTSIDE_PARTITION",
-      { feature_hash: null, decision_input_hash: null,
-        causal_input_hash: null, achieved_base_weight_bps: null,
-        cluster_ids: [] })).success).toBe(false);
+      { ...bare, decision_input_hash: null,
+        causal_input_hash: null })).success).toBe(false);
   });
 });
