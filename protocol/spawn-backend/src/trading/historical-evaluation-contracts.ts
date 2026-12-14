@@ -238,6 +238,11 @@ export const historicalAttemptSchema = z.object({
   // chargeCosts skips the failed-attempt kind for held/filled
   // attempts and charges the native kind only on a fill, where
   // fill() also adds the venue charge.
+  // chargeCosts charges are recorded only when it returns, which
+  // is exactly when costs complete; the venue charge is pushed
+  // before it runs, so it alone may precede completed costs.
+  if (!attempt.costs_complete &&
+    attempt.charges.some(charge => charge.kind !== "venue")) return false;
   if (attempt.charges.some(charge =>
     (charge.kind === "failed_attempt" &&
       attempt.outcome !== "no_fill" && attempt.outcome !== "refused") ||
