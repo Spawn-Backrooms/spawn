@@ -290,6 +290,19 @@ export const historicalAttemptSchema = z.object({
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
+  // A donor is only selected inside a successful feature
+  // computation on the donor arm; a feature refusal (the
+  // training-fit refusal included, on an arm that never donors)
+  // records no donor time.
+  if (["HISTORICAL_FEATURE_OUTSIDE_PARTITION",
+     "HISTORICAL_SEMANTIC_CLUSTER_LIMIT",
+     "HISTORICAL_FLOW_UNAVAILABLE",
+     "HISTORICAL_SEMANTIC_UNAVAILABLE",
+     "HISTORICAL_CONTRADICTORY_SEMANTIC",
+     "HISTORICAL_RESIDUAL_UNAVAILABLE",
+     "HISTORICAL_DONOR_UNAVAILABLE",
+     "HISTORICAL_TRAINING_FIT_UNAVAILABLE"].includes(attempt.reason) &&
+    attempt.donor_at_ms !== null) return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
