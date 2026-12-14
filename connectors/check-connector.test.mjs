@@ -952,6 +952,25 @@ test('rejects a connection-string password in manifest text, like noSecrets', ()
   }
 });
 
+test('rejects an unlabeled Stripe webhook signing secret like the sibling fences', () => {
+  // noSecrets and the mods/backrooms checkers refuse a bare whsec_ value;
+  // the connector manifest is likewise a public committed file.
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn --hook whsec_${'a1'.repeat(16)}` }),
+        ALLOWED_SCOPES,
+      ),
+    /setup_command_contains_secret/,
+  );
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(
+      makeManifest({ display_name: 'whsec_short captions about webhook signing secrets' }),
+      ALLOWED_SCOPES,
+    ),
+  );
+});
+
 test('rejects bidi controls, C1 controls and lone surrogates in display_name but keeps plain RTL text', () => {
   // A display name is rendered in the connector listing, so the same
   // spoof backrooms/check.mjs rejects in template text applies here:
