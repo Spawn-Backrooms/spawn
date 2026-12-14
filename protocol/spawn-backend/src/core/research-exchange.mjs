@@ -75,7 +75,19 @@ function source(v, paths) {
       object(f,["path","sha256","size_bytes"]); paths.validate(f.path); digest(f.sha256);
       integer(f.size_bytes,1); check(f.size_bytes<=5*1024*1024);
     }
-    check(new Set(v.files.map(f=>paths.key(f.path))).size===v.files.length);
+    const keys=v.files.map(f=>paths.key(f.path));
+    check(new Set(keys).size===v.files.length);
+    // A selected file cannot also be the directory of another selected
+    // file: "notes" beside "notes/todo.txt" materializes on no
+    // filesystem, and under the portable key the case- and
+    // normalization-spelled forms of that conflict ("Docs" beside
+    // "docs/todo.txt") are the same refusal. Retained reads keep the
+    // exact-spelling grammar, so only fresh admission refuses it.
+    if(paths===portablePaths){
+      const dirs=new Set();
+      for(const k of keys){const parts=k.split("/");for(let i=1;i<parts.length;i++)dirs.add(parts.slice(0,i).join("/"));}
+      check(!keys.some(k=>dirs.has(k)));
+    }
   }
 }
 function budget(v) {
