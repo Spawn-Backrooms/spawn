@@ -71,10 +71,12 @@ const run = {
 };
 const NEXT = 1_700_000_000_000;
 // The continuation writer only ever pairs a next attempt with "ready":
+// waiting_browser waits on the user's browser for a local clip export,
 // blocked_authority, blocked_review and outcome_unknown are written with
 // next_attempt_at null and their schedule row deleted, and "finished" is
 // the settled default with no next attempt.
 const unschedulable = [
+  "waiting_browser",
   "blocked_authority",
   "blocked_review",
   "outcome_unknown",

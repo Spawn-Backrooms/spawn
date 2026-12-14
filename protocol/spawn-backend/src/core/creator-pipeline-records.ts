@@ -112,20 +112,19 @@ function validateRunRecord(
     "CREATOR_RECORD_INVALID",
     422,
   );
-// Fresh write admission: only "ready" automation carries a next
-  // attempt. The continuation writer stores blocked_authority,
-  // blocked_review and outcome_unknown with next_attempt_at null and
-  // deletes the schedule row, and "finished" is the settled default;
-  // put() below schedules purely from the timestamp, so admitting one
-  // of those states with a timestamp would resurrect due work the
-  // automation state says must not run. Retained bodies stay readable.
+  // Fresh write admission: only "ready" automation carries a next
+  // attempt. waiting_browser waits on the user's browser, the
+  // continuation writer stores blocked_authority, blocked_review and
+  // outcome_unknown with next_attempt_at null and deletes the schedule
+  // row, and "finished" is the settled default; put() below schedules
+  // purely from the timestamp, so admitting any non-ready state with a
+  // timestamp would schedule due work the automation state says must not
+  // run. Retained bodies stay readable.
   assert(
     !(
       typeof next === "number" &&
-      (run.automation?.state === "blocked_authority" ||
-        run.automation?.state === "blocked_review" ||
-        run.automation?.state === "outcome_unknown" ||
-        run.automation?.state === "finished")
+      run.automation?.state !== undefined &&
+      run.automation.state !== "ready"
     ),
     "CREATOR_RECORD_INVALID",
     422,
