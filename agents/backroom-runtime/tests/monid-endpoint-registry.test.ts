@@ -932,6 +932,9 @@ test('applyAssessment refuses an assessment computed against a different fresh i
   assert.equal(refreshed.inspectedMetadataDigest, D('e'));
 });
 
+// Sunset enforcement is only as trustworthy as the clock it reads: a
+// malformed reading must never keep a retired endpoint qualified or
+// admitted, while an endpoint without a sunset needs no clock at all.
 test('a malformed clock cannot qualify or admit an endpoint past its sunset', async () => {
   const inspected = await inspectedExa();
   const sunset = structuredClone(inspected);
