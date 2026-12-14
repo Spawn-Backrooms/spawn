@@ -30,5 +30,11 @@ describe("historical unavailable contrast reason", () => {
   it("refuses the contradictory record", () => {
     expect(historicalInferenceSchema.safeParse(
       inference("HISTORICAL_NEUTRAL_HOLD")).success).toBe(false);
+    expect(historicalInferenceSchema.safeParse(
+      inference("HISTORICAL_FEATURE_UNAVAILABLE")).success).toBe(false);
+    expect(historicalInferenceSchema.safeParse(
+      inference("HISTORICAL_EXECUTION_FACT_UNAVAILABLE")).success).toBe(false);
+    expect(historicalInferenceSchema.safeParse(
+      inference("HISTORICAL_CONTRAST_CELL_UNAVAILABLE")).success).toBe(true);
   });
 });
