@@ -33,7 +33,22 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
   // re-reads and 'visible' free text keep the old rule.
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // The other purely invisible format characters (U+00AD soft hyphen,
+  // U+034F combining grapheme joiner, U+180E Mongolian vowel separator,
+  // the invisible mathematical operators U+2061-U+2064, the deprecated
+  // U+206A-U+206F format controls, U+FFF9-U+FFFB interlinear annotation
+  // anchors, U+13430-U+1343F Egyptian hieroglyph format controls and the
+  // tag characters U+E0001/U+E0020-U+E007F) render as nothing inside
+  // visible text, so a new token name like "Neon\u00adKaraoke" displays
+  // as "NeonKaraoke" on the token page and in wallets while remaining a
+  // distinct name -- the display spoof mods/check.mjs and
+  // backrooms/check.mjs refuse in catalogue names and identifiers. New
+  // single-line text only ('refuse' mode), like the line separators
+  // above: 'stored' re-reads and 'visible' free text keep the old rule.
+  // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+  const invisibleFormatOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || !/[\u00ad\u034f\u180e\u2061-\u2064\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && lineSeparatorOk && invisibleFormatOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property
