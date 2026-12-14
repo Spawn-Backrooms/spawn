@@ -638,6 +638,10 @@ const resultConsistent = (result: HistoricalContrastResult, terminal: boolean) =
     (result.observations === 0) === (result.blocks === 0) &&
     (result.observations === 0) === (result.clusters === 0);
   if (!countsConsistent) return false;
+  // The insufficient-units refusal is the unit gate itself:
+  // it lands only when blocks or clusters fall below twenty.
+  if (result.reason === "HISTORICAL_INSUFFICIENT_DEPENDENCE_UNITS" &&
+    result.blocks >= 20 && result.clusters >= 20) return false;
   if (result.status !== "descriptive")
     return result.reason !== null && statistics.every(value => value === null) &&
       result.holm_adjusted_p === null;
