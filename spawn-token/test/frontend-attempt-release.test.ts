@@ -105,4 +105,26 @@ describe('frontend reviewAndSubmit keeps the intent when a check fails before th
   expect(result.outcome).toBe('submitted');
   expect(f.events).toEqual(['review','review','mint','wallet','record','submit']);
  });
+ it('still submits after the connected wallet switches during the review and back',async()=>{
+  const f=await setup();
+  f.advance(3_000);
+  let reviews=0;
+  f.options.confirmReview=async()=>{
+   f.events.push('review');
+   reviews+=1;
+   // The user switches accounts in the wallet while the review is open:
+   // the bridge refuses the mismatch before its fence, signing nothing.
+   if(reviews===1)f.options.wallet.public_key=f.envelope.expected_wallet_public_key+'x';
+   return true;
+  };
+  const bridge=createFrontendWalletBridge(f.options);
+  await expect(bridge.reviewAndSubmit(f.envelope)).rejects.toMatchObject({name:'LaunchError',code:'CONNECTED_WALLET_MISMATCH'});
+  expect(f.events).toEqual(['review']);
+  // Switching back to the expected wallet must make the same intent
+  // usable again, with the review shown for a fresh explicit approval.
+  f.options.wallet.public_key=f.envelope.expected_wallet_public_key;
+  const result=await bridge.reviewAndSubmit(f.envelope);
+  expect(result.outcome).toBe('submitted');
+  expect(f.events).toEqual(['review','review','mint','wallet','record','submit']);
+ });
 });
