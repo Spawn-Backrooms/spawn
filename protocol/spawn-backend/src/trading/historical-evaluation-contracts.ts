@@ -290,6 +290,12 @@ export const historicalAttemptSchema = z.object({
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
+  // A nonpositive-equity reason on a no_fill attempt
+  // landed inside fill() or overwrote a fill refusal in
+  // scoring, both after fillHash was stamped.
+  if (attempt.reason === "HISTORICAL_NONPOSITIVE_EQUITY" &&
+    attempt.outcome === "no_fill" &&
+    attempt.fill_input_hash === null) return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
