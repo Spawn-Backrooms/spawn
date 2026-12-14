@@ -287,6 +287,13 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // chargeCosts refuses a targeted attempt only
+  // after fill() already refused it as no_fill; a
+  // targeted refusal before fill carries an
+  // execution-stage reason instead.
+  if (["HISTORICAL_COST_FACT_UNAVAILABLE", "HISTORICAL_COST_UNIT_UNAVAILABLE"].includes(attempt.reason) &&
+    (attempt.action === "target" || attempt.action === "reduce") &&
+    attempt.outcome !== "no_fill") return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
