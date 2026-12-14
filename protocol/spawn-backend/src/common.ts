@@ -235,6 +235,12 @@ export function bytes(s: string): number {
 }
 export function noSecrets(s: string): boolean {
   if (typeof s !== "string") return false;
+  // A Slack incoming-webhook URL is itself the credential: anyone holding
+  // it can post to the channel, and it carries no secret label or token
+  // prefix for the shapes below to catch. The team/channel ids and the long
+  // final segment are the documented shape; prose about webhooks and short
+  // lookalikes still pass.
+  if (/\bhooks\.slack\.com\/services\/T[A-Z0-9]{8,}\/B[A-Z0-9]{8,}\/[A-Za-z0-9]{20,}\b/.test(s)) return false;
 // The credential shapes below mirror the SECRET list the mods and
   // backrooms checkers already refuse, so an unlabeled Stripe, GitHub or
   // AWS credential cannot pass here just because no "api_key=" label or
