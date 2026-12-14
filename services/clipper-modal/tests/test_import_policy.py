@@ -444,6 +444,49 @@ class ImporterHelpersTest(unittest.TestCase):
             self.assertEqual(caught.exception.code, "IMPORT_FETCH_FAILED")
             response.close.assert_called_once()
 
+    def test_fetch_direct_header_drip_hits_total_deadline(self):
+        # The deadline must also cover the response-header phase: a
+        # server dripping header bytes just inside the per-read timeout
+        # keeps client.send blocked past the total budget, and the
+        # per-chunk check never runs. The send must be bounded by the
+        # remaining budget and the deadline rechecked as soon as send
+        # returns, before any body byte is read.
+        import tempfile
+        import time
+        from pathlib import Path
+        from unittest import mock
+
+        import httpx
+
+        from spawn_clipper import importer
+
+        now = [0.0]
+
+        def resolve(_host):
+            now[0] = 1150.0  # 50s of the 1200s budget left at send time
+            return ["93.184.216.34"]
+
+        def send(_request, stream=False):
+            now[0] = 1300.0  # headers only complete past the deadline
+            return response
+
+        response = mock.MagicMock(status_code=200, headers={})
+        response.iter_bytes.return_value = [b"x" * 65_536]
+        with (
+            tempfile.TemporaryDirectory() as tmpdir,
+            mock.patch.object(importer, "resolve_public", side_effect=resolve),
+            mock.patch.object(httpx.Client, "send", side_effect=send),
+            mock.patch.object(httpx, "Client", wraps=httpx.Client) as client_cls,
+            mock.patch.object(time, "monotonic", side_effect=lambda: now[0]),
+        ):
+            with self.assertRaises(PolicyError) as caught:
+                importer._fetch_direct("https://cdn.example.com/talk.mp4", Path(tmpdir) / "out.mp4")
+            self.assertEqual(caught.exception.code, "IMPORT_FETCH_FAILED")
+            response.close.assert_called_once()
+            response.iter_bytes.assert_not_called()
+            timeout = client_cls.call_args.kwargs["timeout"]
+            self.assertLessEqual(timeout.read, 50.0)
+
     def test_fetch_direct_refuses_redirect_to_platform_host(self):
         import tempfile
         from pathlib import Path

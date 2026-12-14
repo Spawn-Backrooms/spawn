@@ -175,7 +175,15 @@ def _fetch_direct(url: str, dest: Path) -> Path:
             # checks. Direct CDN redirects still classify as "direct".
             raise PolicyError("IMPORT_URL_UNSUPPORTED")
         target, host = pinned_target(current)
-        with httpx.Client(follow_redirects=False, timeout=httpx.Timeout(30.0, read=120.0), trust_env=False) as client:
+        # Bound the header phase by the remaining budget too: the
+        # per-read timeout alone lets a server dripping header bytes
+        # just inside it hold client.send past the total deadline,
+        # since no deadline check runs until the first body chunk.
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise PolicyError("IMPORT_FETCH_FAILED")
+        timeout = httpx.Timeout(min(30.0, remaining), read=min(120.0, remaining))
+        with httpx.Client(follow_redirects=False, timeout=timeout, trust_env=False) as client:
             request = client.build_request(
                 "GET",
                 target,
@@ -185,6 +193,8 @@ def _fetch_direct(url: str, dest: Path) -> Path:
             response = None
             try:
                 response = client.send(request, stream=True)
+                if time.monotonic() > deadline:
+                    raise PolicyError("IMPORT_FETCH_FAILED")
                 if response.status_code in (301, 302, 303, 307, 308):
                     location = response.headers.get("location")
                     if not location:
