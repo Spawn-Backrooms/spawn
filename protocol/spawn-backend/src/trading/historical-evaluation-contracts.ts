@@ -312,6 +312,14 @@ export const historicalAttemptSchema = z.object({
     : BigInt(attempt.turnover_value.numerator) !== 0n) return false;
   if (attempt.net_equity !== null &&
     BigInt(attempt.net_equity.numerator) <= 0n) return false;
+  // The late fill checks run after fill() required a
+  // positive day opening, so their refusals carry one.
+  if (["HISTORICAL_DAILY_RISK", "HISTORICAL_SLIPPAGE_RISK",
+     "HISTORICAL_BALANCE_NO_FILL", "HISTORICAL_POSITION_RISK",
+     "HISTORICAL_ASSET_LIMIT"].includes(attempt.reason) &&
+    (attempt.day_opening_equity === null ||
+      !ratioLexical(attempt.day_opening_equity) ||
+      BigInt(attempt.day_opening_equity.numerator) <= 0n)) return false;
   // actual_delay_ms is the execution fill time minus the decision,
   // and executionAt only accepts a fill strictly after the decision
   // and no later than the score time: a zero, negative-span, or
