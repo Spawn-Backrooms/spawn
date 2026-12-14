@@ -799,6 +799,10 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      // A partial summary copies its cell's
+      // incomplete-comparability stamp and no other reason.
+      (summary.state !== "partial" ||
+        summary.reason === "HISTORICAL_INCOMPLETE_COMPARABILITY") &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
