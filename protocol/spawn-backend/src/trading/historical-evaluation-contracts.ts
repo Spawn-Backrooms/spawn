@@ -799,6 +799,17 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      // Timing copies the attempts, which never carry these
+      // codes: the feature placeholder is always overwritten,
+      // target/balance/exposure cannot reach the record, and
+      // the rest belong to cell/fit/inference records.
+      summary.timing.every(row =>
+        !["HISTORICAL_FEATURE_UNAVAILABLE", "HISTORICAL_TARGET_UNAVAILABLE",
+        "HISTORICAL_BALANCE_UNAVAILABLE",
+        "HISTORICAL_EXPOSURE_UNAVAILABLE",
+        "HISTORICAL_INCOMPLETE_COMPARABILITY",
+        "HISTORICAL_TRAINING_EXPOSURE_UNAVAILABLE",
+        "HISTORICAL_COMPLETE_FAMILY_UNAVAILABLE"].includes(row.reason)) &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
