@@ -287,6 +287,13 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // A liability refusal beside incomplete
+  // valuation landed in scoring equity, after
+  // the scoring pair stamped its input hash.
+  if (["HISTORICAL_LIABILITY_MARK_UNAVAILABLE",
+     "HISTORICAL_LIABILITY_MARK_AMBIGUOUS"].includes(attempt.reason) &&
+    !attempt.valuation_complete &&
+    attempt.score_input_hash === null) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
