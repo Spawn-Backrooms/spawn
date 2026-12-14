@@ -139,7 +139,7 @@ export function readBullOperationsSnapshot(
   now: number,
   maxOriginals: number,
 ) {
-  if (!Number.isSafeInteger(now) || now < 0 || !Number.isSafeInteger(maxOriginals) || maxOriginals < 1 || maxOriginals > 10_000)
+  if (!Number.isSafeInteger(now) || now <= 0 || !Number.isSafeInteger(maxOriginals) || maxOriginals < 1 || maxOriginals > 10_000)
     throw new RangeError("Invalid Bull operations snapshot bound");
   return transaction(() => {
     const ids = rows<{ order_id: string; chain: string }>(sql,
