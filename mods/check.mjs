@@ -27,7 +27,7 @@ const SECRET = [
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   // A Slack incoming-webhook URL is itself the credential (anyone holding
   // it can post to the channel), with no label or token prefix to catch.
-  /\bhooks\.slack\.com\/services\/T[A-Z0-9]{8,}\/B[A-Z0-9]{8,}\/[A-Za-z0-9]{20,}\b/,
+  /\bhooks\.slack(?:-gov)?\.com\/services\/T[A-Z0-9]{8,}\/B[A-Z0-9]{8,}\/[A-Za-z0-9]{20,}\b/i,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
 ];
 

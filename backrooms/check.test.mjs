@@ -1073,6 +1073,8 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
     "Authorization: Bearer 0123456789abcdef",
     "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.payload1234567890",
     `https://hooks.slack.com/services/T0123ABCD45/B0123ABCD45/${"a1B2".repeat(6)}`,
+    `https://hooks.slack-gov.com/services/T0123ABCD45/B0123ABCD45/${"a1B2".repeat(6)}`,
+    `https://HOOKS.SLACK.COM/services/T0123ABCD45/B0123ABCD45/${"a1B2".repeat(6)}`,
   ]) {
     const template = artTemplate(["art.image_generate"]);
     template.input_brief = `Draw [reference]. ${secret}`;

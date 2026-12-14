@@ -547,6 +547,8 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
     `${"AKIA"}${"ABCDEFGH23456789"}`,
     `${"ASIA"}${"ABCDEFGH23456789"}`,
     `https://hooks.slack.com/services/T0123ABCD45/B0123ABCD45/${"a1B2".repeat(6)}`,
+    `https://hooks.slack-gov.com/services/T0123ABCD45/B0123ABCD45/${"a1B2".repeat(6)}`,
+    `https://HOOKS.SLACK.COM/services/T0123ABCD45/B0123ABCD45/${"a1B2".repeat(6)}`,
   ]) {
     const manifest = structuredClone(validStyle);
     manifest.description = `Use ${secret}`;

@@ -15,6 +15,18 @@ describe("noSecrets Slack incoming-webhook URLs", () => {
         `hooks.slack.com/services/T9876WXYZ09/B9876WXYZ09/${"Z9y8".repeat(6)}`,
       ),
     ).toBe(false);
+    // GovSlack issues the same credential on hooks.slack-gov.com, and
+    // hostnames are case-insensitive, so both spellings must be refused.
+    expect(
+      noSecrets(
+        `https://hooks.slack-gov.com/services/T0123ABCD45/B0123ABCD45/${"a1B2".repeat(6)}`,
+      ),
+    ).toBe(false);
+    expect(
+      noSecrets(
+        `https://HOOKS.SLACK.COM/services/T0123ABCD45/B0123ABCD45/${"a1B2".repeat(6)}`,
+      ),
+    ).toBe(false);
   });
 
   it("still passes prose about Slack webhooks and short lookalikes", () => {
