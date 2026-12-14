@@ -1,6 +1,7 @@
 import {describe,it,expect,beforeEach} from 'vitest';
 import * as token from '../src/index.js';
 import {PublicKey} from '@solana/web3.js';
+import bs58 from 'bs58';
 import {WALLET,MINT} from './fixtures.js';
 const api=token as unknown as Record<string,(...args:any[])=>any>;
 beforeEach(()=>{for(const name of ['registerEconomy','createEconomyPolicy','evaluateEconomyProposal','recordEconomyProposal','createEconomyLedger','reconcileEconomyFee','economyTreasuryReport'])expect(api[name],name).toBeTypeOf('function');});
@@ -9,7 +10,9 @@ const receipt={intent_id:'launch_01',transaction_signature:'public-fixture-signa
 const association={economy_id:'economy_01',agent_id:'agent_01',owner_id:'owner_01',launch_intent_id:'launch_01'};
 function binding(){expect(api.registerEconomy).toBeTypeOf('function');return api.registerEconomy!([],association,receipt);}
 function policy(overrides:Record<string,unknown>={}){expect(api.createEconomyPolicy).toBeTypeOf('function');return api.createEconomyPolicy!({economy_id:'economy_01',owner_id:'owner_01',version:1,fee_basis:'creator_fees_received',basis_confirmed:true,approval_status:'owner_approved',platform_recipient:PLATFORM,other_recipients:[{address:WALLET,share_bps:8000}],allowed_actions:['report','propose_fee_claim','propose_fee_setup','propose_treasury_spend'],max_proposal_lamports:'10',max_reserved_lamports:'20',revoked:false,...overrides});}
-function fee(id='event_01',amount='7',platform='1'){return {receipt_id:id,economy_id:'economy_01',network:'devnet',genesis_hash:receipt.genesis_hash,mint_address:MINT,transaction_signature:`sig-${id}`,slot:50,event_index:0,status:'finalized',source:'pump_shared_creator_distribution',fee_basis:'creator_fees_received',eligible_received_lamports:amount,platform_received_lamports:platform,source_distributed_lamports:amount,source_dust_lamports:'0',policy_version:1};}
+// A fee receipt names a real 64-byte signature; derive a distinct one per id.
+function sigFor(id:string){let h=0x811c9dc5;for(let i=0;i<id.length;i++){h^=id.charCodeAt(i);h=Math.imul(h,0x01000193);}const bytes=new Uint8Array(64);for(let i=0;i<64;i++){h^=h<<13;h^=h>>>17;h^=h<<5;bytes[i]=h&0xff;}return bs58.encode(bytes);}
+function fee(id='event_01',amount='7',platform='1'){return {receipt_id:id,economy_id:'economy_01',network:'devnet',genesis_hash:receipt.genesis_hash,mint_address:MINT,transaction_signature:sigFor(id),slot:50,event_index:0,status:'finalized',source:'pump_shared_creator_distribution',fee_basis:'creator_fees_received',eligible_received_lamports:amount,platform_received_lamports:platform,source_distributed_lamports:amount,source_dust_lamports:'0',policy_version:1};}
 describe('immutable per-agent economy association',()=>{
  it('binds only a finalized matching launch intent',()=>{const b=binding();expect(b.agent_id).toBe('agent_01');expect(Object.isFrozen(b)).toBe(true);expect(()=>api.registerEconomy!([],{...association,launch_intent_id:'other'},receipt)).toThrow('LAUNCH_INTENT_MISMATCH');expect(()=>api.registerEconomy!([],association,{...receipt,status:'confirmed'})).toThrow('UNFINALIZED_LAUNCH');});
  it('is idempotent and prevents a token or agent being rebound',()=>{const b=binding();expect(api.registerEconomy!([b],association,receipt)).toBe(b);expect(()=>api.registerEconomy!([b],{...association,agent_id:'other'},receipt)).toThrow('ECONOMY_ASSOCIATION_CONFLICT');expect(()=>api.registerEconomy!([b],association,{...receipt,mint_address:PLATFORM})).toThrow('ECONOMY_ASSOCIATION_CONFLICT');});
