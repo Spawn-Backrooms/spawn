@@ -9,10 +9,18 @@ const BLANK_RENDERING =
 export const hasVisibleContent = (value: string): boolean =>
   value.replace(BLANK_RENDERING, "").trim().length > 0;
 
+// Lone combining marks (Mn/Me) render as nothing without a base character
+// and are in none of the BLANK_RENDERING sets, so refuse an id made only of
+// them; visible text carrying combining marks still passes.
+const hasTextBeyondLoneMarks = (value: string): boolean =>
+  value.replace(/[\p{Mn}\p{Me}]/gu, "").trim().length > 0;
 const nonBlank = z
   .string()
   .min(1)
   .refine(hasVisibleContent, {
+    message: "Must not be empty or whitespace-only",
+  })
+  .refine(hasTextBeyondLoneMarks, {
     message: "Must not be empty or whitespace-only",
   });
 const priceDimension = z.string().min(1).refine(value => value.trim().length > 0, {
