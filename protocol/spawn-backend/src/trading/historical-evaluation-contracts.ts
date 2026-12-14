@@ -312,6 +312,19 @@ export const historicalAttemptSchema = z.object({
     : BigInt(attempt.turnover_value.numerator) !== 0n) return false;
   if (attempt.net_equity !== null &&
     BigInt(attempt.net_equity.numerator) <= 0n) return false;
+  // Achieved weight is read after scoring completes; a filled
+  // scoring refusal lands before that read.
+  if (attempt.outcome === "filled" && ["HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
+     "HISTORICAL_MARK_STALE_OR_SKEWED", "HISTORICAL_MARK_CURRENCY_UNAVAILABLE",
+     "HISTORICAL_MULTIPLIER_UNAVAILABLE", "HISTORICAL_LIABILITY_MARK_UNAVAILABLE",
+     "HISTORICAL_LIABILITY_MARK_AMBIGUOUS", "HISTORICAL_NONPOSITIVE_EQUITY",
+     "RESEARCH_FIRST_AVAILABILITY_UNKNOWN", "RESEARCH_EVIDENCE_EXPIRED",
+     "RESEARCH_REQUIRED_GAP", "RESEARCH_ASSET_EVIDENCE_UNAVAILABLE",
+     "RESEARCH_ASSET_SESSION_UNAVAILABLE", "RESEARCH_ASSET_IDENTITY_MISMATCH",
+     "RESEARCH_ASSET_CONTROLS_UNAVAILABLE", "RESEARCH_ASSET_INELIGIBLE",
+     "RESEARCH_MULTIPLIER_UNAVAILABLE", "RESEARCH_ISSUER_UNAVAILABLE",
+     "HISTORICAL_RATIONAL_LIMIT"].includes(attempt.reason) &&
+    attempt.achieved_base_weight_bps !== null) return false;
   // actual_delay_ms is the execution fill time minus the decision,
   // and executionAt only accepts a fill strictly after the decision
   // and no later than the score time: a zero, negative-span, or
