@@ -290,6 +290,8 @@ export const historicalAttemptSchema = z.object({
   // Filled survives only with the hypothetical-fill
   // reason or a scoring refusal that overwrote it.
   if (attempt.outcome === "filled" &&
+    (attempt.reason.startsWith("HISTORICAL_") ||
+      attempt.reason.startsWith("RESEARCH_")) &&
     attempt.reason !== "HISTORICAL_HYPOTHETICAL_FILL" &&
     !["HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
     "HISTORICAL_MARK_STALE_OR_SKEWED",

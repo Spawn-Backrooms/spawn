@@ -44,4 +44,11 @@ describe("historical filled attempt reason", () => {
       reason: "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL",
     })).success).toBe(false);
   });
+  it("keeps a filled attempt whose reason scoring overwrote", () => {
+    expect(historicalAttemptSchema.safeParse(filled({
+      reason: "HISTORICAL_MARK_UNAVAILABLE", comparable: false,
+      valuation_complete: false, net_equity: null, period_return: null,
+      achieved_base_weight_bps: null, score_input_hash: null,
+    })).success).toBe(true);
+  });
 });
