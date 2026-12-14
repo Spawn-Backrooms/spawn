@@ -287,6 +287,10 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // The not-locally-available research refusal is raised
+  // only in contemporaneous mode; the kernel resolves in
+  // historical-fixture mode, so it never stamps an attempt.
+  if (attempt.reason === "RESEARCH_NOT_LOCALLY_AVAILABLE") return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
