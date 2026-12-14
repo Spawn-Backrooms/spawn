@@ -481,6 +481,13 @@ export const historicalFitSchema = z.object({
   // the training cell produced (its mean would still match).
   fit.samples.every((sample, index) =>
     index === 0 || sample.at_ms > fit.samples[index - 1].at_ms) &&
+  // freezeFit copies canonical attempts: inference-result
+  // codes belong to contrasts and never appear in a sample.
+  fit.samples.every(sample => ![
+    "HISTORICAL_CONTRAST_CELL_UNAVAILABLE", "HISTORICAL_CONTRAST_INCOMPARABLE",
+    "HISTORICAL_PAIRED_OBSERVATION_UNAVAILABLE", "HISTORICAL_DEPENDENCE_UNAVAILABLE",
+    "HISTORICAL_INSUFFICIENT_DEPENDENCE_UNITS", "HISTORICAL_RANDOM_DRAW_LIMIT",
+    "HISTORICAL_ORDER_STATISTIC_UNAVAILABLE"].includes(sample.reason)) &&
   (fit.status === "frozen"
   // freezeFit only freezes when every training sample has an achieved
   // weight, and the target is the floor of their mean; assertFit checks
