@@ -958,3 +958,17 @@ test("token: duplicated parameters are rejected in either order (RFC 6749 §3.1)
   dupClient.append("client_id", HOSTED_ID);
   await rejects(oauth.validateTokenClient(dupClient), "invalid_request");
 });
+
+test("401 challenge strips non-ASCII header values instead of throwing", async () => {
+  const oauth = createClaudeOAuth();
+  const res = oauth.unauthorizedResponse({
+    error: "invalid_token\u20ac",
+    description: "caf\u00e9 \u20ac bad",
+    scope: ["read\u20ac", "write"],
+  });
+  assert.equal(res.status, 401);
+  const header = res.headers.get("www-authenticate");
+  assert.ok(header.includes('error="invalid_token"'));
+  assert.ok(header.includes('error_description="caf  bad"'));
+  assert.ok(header.includes('scope="read write"'));
+});
