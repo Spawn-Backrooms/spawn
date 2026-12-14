@@ -403,6 +403,8 @@ export const historicalCellSchema = z.object({
   for (const attempt of cell.attempts) {
     const first = cell.attempts.find(value =>
       value.risk_day === attempt.risk_day)!;
+    if (attempt === first && attempt.day_opening_equity !== null &&
+      attempt.decision_input_hash === null) return false;
     if (JSON.stringify(attempt.day_opening_equity) !==
         JSON.stringify(first.day_opening_equity) ||
       attempt.day_opening_input_hash !== first.day_opening_input_hash)
