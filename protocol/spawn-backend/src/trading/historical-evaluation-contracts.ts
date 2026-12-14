@@ -799,6 +799,9 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      // A complete cell's attempts are all comparable and a
+      // failed attempt never is, so it counts none.
+      (summary.state !== "complete" || summary.failed === 0) &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
