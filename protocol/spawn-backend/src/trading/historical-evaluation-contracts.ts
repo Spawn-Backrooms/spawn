@@ -481,6 +481,16 @@ export const historicalFitSchema = z.object({
   // the training cell produced (its mean would still match).
   fit.samples.every((sample, index) =>
     index === 0 || sample.at_ms > fit.samples[index - 1].at_ms) &&
+  // freezeFit copies canonical attempts: execution/cost
+  // refusals convert held to refused or leave a fill attempt
+  // no_fill; they never sit on a held, filled or failed sample.
+  fit.samples.every(sample =>
+    !["HISTORICAL_EXECUTION_FACT_UNAVAILABLE",
+      "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE",
+      "HISTORICAL_NATIVE_ASSET_AMBIGUOUS",
+      "HISTORICAL_COST_FACT_UNAVAILABLE",
+      "HISTORICAL_COST_UNIT_UNAVAILABLE"].includes(sample.reason) ||
+    sample.outcome === "refused" || sample.outcome === "no_fill") &&
   (fit.status === "frozen"
   // freezeFit only freezes when every training sample has an achieved
   // weight, and the target is the floor of their mean; assertFit checks
