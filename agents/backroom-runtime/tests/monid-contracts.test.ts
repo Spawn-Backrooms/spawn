@@ -290,6 +290,31 @@ test('unavailable, retired, revoked and expired routes fail closed', () => {
     { executable: false, reason: 'MONID_STAGE_REQUIREMENT_MISSING' });
 });
 
+test('unknown binding/requirement versions, unrecognized route lifecycles, and empty effectClasses fail closed', () => {
+  const unknownBinding = binding({ version: 'spawn.monid-room-route-binding.v2' as never });
+  assert.deepEqual(isRouteExecutableForRoom(profile(), route(), unknownBinding, 'step-01', NOW),
+    { executable: false, reason: 'MONID_BINDING_VERSION_UNKNOWN' });
+  assert.throws(() => assertRouteExecutableForRoom(profile(), route(), unknownBinding, 'step-01', NOW),
+    /MONID_BINDING_VERSION_UNKNOWN/);
+
+  const unknownReqProfile = profile({
+    stageRequirements: [requirement({ version: 'spawn.monid-tool-requirement.v9' as never })],
+  });
+  assert.deepEqual(isRouteExecutableForRoom(unknownReqProfile, route(), binding(), 'step-01', NOW),
+    { executable: false, reason: 'MONID_REQUIREMENT_VERSION_UNKNOWN' });
+
+  for (const badLifecycle of ['pending', 'revoked', ''] as const) {
+    assert.deepEqual(
+      isRouteExecutableForRoom(profile(), route({ lifecycle: badLifecycle as never }), binding(), 'step-01', NOW),
+      { executable: false, reason: 'MONID_ROUTE_NOT_QUALIFIED' },
+    );
+  }
+
+  assert.deepEqual(isRouteExecutableForRoom(profile(), route({ effectClasses: [] }), binding(), 'step-01', NOW),
+    { executable: false, reason: 'MONID_EFFECT_NOT_PERMITTED' });
+  assert.equal(unavailableCapabilities(profile(), [route()], [unknownBinding], NOW).length, 2);
+});
+
 test('a new room gets the default interface and truthfully reports unavailable capabilities', () => {
   const fresh = defaultProfileForRoom({
     roomId: 'room-new-01',
