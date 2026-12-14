@@ -308,17 +308,19 @@ def _transcript_words(raw: object, start: int, end: int) -> list[dict]:
 
 
 def _frame(source: Path) -> dict | None:
+    # The suggestion crop is a share of the displayed picture, and
+    # _sample_aspect_ratio already inverts the stored ratio for a
+    # 90/270-degree display matrix on the assumption that this frame is
+    # measured after it. cv2's CAP_PROP_FRAME_WIDTH/HEIGHT report the
+    # stored grid instead, so a rotated phone recording (stored
+    # 1920x1080, displayed 1080x1920) got the centre strip of a 16:9
+    # picture rather than the full-width 9:16 window. _probe_size
+    # reports the frame ffmpeg decodes, display matrix applied, which
+    # is also the size the manual render crops against. Best-effort
+    # like before: an unprobeable source simply has no frame.
     try:
-        import cv2
-    except ImportError:
-        return None
-    capture = cv2.VideoCapture(str(source))
-    try:
-        width = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
-        height = int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
-    finally:
-        capture.release()
-    if width <= 0 or height <= 0:
+        width, height = _probe_size(source)
+    except PolicyError:
         return None
     return {"width": width, "height": height}
 
