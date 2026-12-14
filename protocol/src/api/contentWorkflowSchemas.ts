@@ -1,5 +1,13 @@
 import { z } from "zod";
 import { creatorDefinition } from "./creatorPipelineSchemas";
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
+const labelText = (max: number) =>
+  z.string().trim().min(1).max(max).refine(hasVisibleLabel, { message: "Text must contain visible characters" });
+const refuseBlankSummary = (summary: string, ctx: { addIssue: (issue: { code: "custom"; path: string[]; message: string }) => void }): void => {
+  if (summary.length > 0 && !hasVisibleLabel(summary))
+    ctx.addIssue({ code: "custom", path: ["summary"], message: "Text must contain visible characters" });
+};
 
 export const CONTENT_WORKFLOW_LIMITS = {
   workflowsPerRoom: 100,
@@ -134,12 +142,12 @@ const storedWorkflowTags = z
   )
   .max(8);
 
-const workflowEntry = (tags: typeof workflowTags | typeof storedWorkflowTags) => z
+const workflowEntry = (tags: typeof workflowTags | typeof storedWorkflowTags, name: z.ZodType<string>) => z
   .object({
     record_version: z.literal(1),
     workflow_id: id,
     room_id: id,
-    name: z.string().trim().min(1).max(100),
+    name,
     summary: z.string().trim().max(2_000),
     tags,
     definition: creatorDefinition,
@@ -149,6 +157,7 @@ const workflowEntry = (tags: typeof workflowTags | typeof storedWorkflowTags) =>
   })
   .strict()
   .superRefine((entry, ctx) => {
+    if (tags === workflowTags) refuseBlankSummary(entry.summary, ctx);
     const nodeKinds = new Map(
       entry.definition.nodes.map((node) => [node.node_id, node.kind] as const),
     );
@@ -174,11 +183,11 @@ const workflowEntry = (tags: typeof workflowTags | typeof storedWorkflowTags) =>
       }
     }
   });
-export const contentWorkflowEntry = workflowEntry(workflowTags);
+export const contentWorkflowEntry = workflowEntry(workflowTags, labelText(100));
 /** Reads an entry that is already stored. Entries saved before the
  * repeated-tag rule may repeat a tag; a new entry must not. Stored tags are
  * returned byte for byte. */
-export const storedContentWorkflowEntry = workflowEntry(storedWorkflowTags);
+export const storedContentWorkflowEntry = workflowEntry(storedWorkflowTags, z.string().trim().min(1).max(100));
 export type ContentWorkflowEntry = z.infer<typeof contentWorkflowEntry>;
 export const contentWorkflowSaveCommand = z
   .object({
@@ -189,7 +198,8 @@ export const contentWorkflowSaveCommand = z
     summary: z.string().trim().max(2_000),
     tags: workflowTags,
   })
-  .strict();
+  .strict()
+  .superRefine((command, ctx) => refuseBlankSummary(command.summary, ctx));
 export const contentWorkflowEvaluateCommand = z
   .object({
     workflow_id: id,
