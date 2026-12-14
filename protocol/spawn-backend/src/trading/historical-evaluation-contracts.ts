@@ -440,6 +440,14 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // A complete cell is comparable throughout; an
+  // execution/cost refusal leaves costs incomplete.
+  if (cell.state === "complete" && cell.attempts.some(attempt =>
+    ["HISTORICAL_EXECUTION_FACT_UNAVAILABLE",
+    "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE",
+    "HISTORICAL_NATIVE_ASSET_AMBIGUOUS",
+    "HISTORICAL_COST_FACT_UNAVAILABLE", "HISTORICAL_COST_UNIT_UNAVAILABLE"]
+    .includes(attempt.reason))) return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
