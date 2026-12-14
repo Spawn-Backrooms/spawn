@@ -38,6 +38,10 @@ const identifier = z
   .refine(noSecrets);
 const text = (limit: number) =>
   z.string().refine((value) => bytes(value) <= limit && noSecrets(value));
+// Lone combining marks (Mn/Me) render as nothing without a base character
+// and survive trim(), so plan/review text made only of them names nothing.
+const hasTextBeyondLoneMarks = (value: string) =>
+  value.replace(/[\p{Mn}\p{Me}]/gu, "").trim().length > 0;
 export const planSchema = z
   .object({
     summary: text(2048).trim().min(1),
@@ -80,7 +84,27 @@ export const planSchema = z
       .min(1)
       .max(maxSteps),
   })
-  .strict();
+  .strict()
+  .superRefine((plan, ctx) => {
+    const fields: Array<[string, string]> = [
+      ["summary", plan.summary],
+      ...plan.specialists.flatMap((entry, i): Array<[string, string]> => [
+        [`specialists.${i}.name`, entry.name],
+        [`specialists.${i}.instructions`, entry.instructions],
+      ]),
+      ...plan.steps.map((step, i): [string, string] => [
+        `steps.${i}.brief`,
+        step.brief,
+      ]),
+    ];
+    for (const [path, value] of fields)
+      if (!hasTextBeyondLoneMarks(value))
+        ctx.addIssue({
+          code: "custom",
+          path: path.split("."),
+          message: "Text must contain visible characters",
+        });
+  });
 
 export function allowedRoles(roomKind: RoomKind): readonly RoomRoleName[] {
   assert(roomKind !== "trading", "TRADING_PAPER_HOST_REQUIRED", 409);
@@ -153,7 +177,15 @@ export const coordinatorReviewSchema = z
     candidate_hash: z.string().regex(/^sha256:[a-f0-9]{64}$/),
     evidence: text(4096).refine((value) => value.trim().length > 0),
   })
-  .strict();
+  .strict()
+  .superRefine((review, ctx) => {
+    if (!hasTextBeyondLoneMarks(review.evidence))
+      ctx.addIssue({
+        code: "custom",
+        path: ["evidence"],
+        message: "Text must contain visible characters",
+      });
+  });
 
 /** A malformed output contract is caller input, refused with a typed error
  * like every other coordinator argument rather than a raw ZodError. */
