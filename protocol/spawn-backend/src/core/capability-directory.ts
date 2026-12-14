@@ -185,8 +185,12 @@ export async function capabilityPage(
   const validated = capabilityQuerySchema.parse(query);
   const { limit, cursor } = validated;
   const batch = ids.slice(0, limit);
+  // The limit + 1 sentinel is the next page's first candidate, so it is
+  // part of the directory window too: a sentinel repeating a batch id
+  // would list that room again on the following page.
+  const window = ids.slice(0, limit + 1);
   assert(
-    new Set(batch).size === batch.length,
+    new Set(window).size === window.length,
     "INVALID_CAPABILITY_DIRECTORY",
     503,
   );
