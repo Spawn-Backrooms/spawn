@@ -799,8 +799,15 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       // Venue charges are always denominated in the quote asset,
       // so aggregation by kind+asset yields at most one venue row.
+      // Every charge is deducted from a balance row (chargeCosts
+      // and fill() write the asset into the values map), and rows
+      // are never dropped, so an aggregate charge denominated in
+      // an asset outside the final exposures was never charged.
       summary.aggregate_charges.filter(charge =>
         charge.kind === "venue").length <= 1 &&
+      summary.aggregate_charges.every(charge =>
+        summary.final_exposures.some(balance =>
+          balance.asset_id === charge.asset_id)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
       summary.timing.length === summary.attempts &&

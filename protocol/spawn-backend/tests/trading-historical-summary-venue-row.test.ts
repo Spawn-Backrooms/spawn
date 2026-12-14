@@ -28,6 +28,14 @@ describe("historical summary venue charge row", () => {
       aggregate_charges: [{ kind: "venue", asset_id: "quote", amount_raw: "1" }],
     })).success).toBe(true);
   });
+  it("refuses an aggregate charge in an asset never held", () => {
+    expect(historicalCellSummarySchema.safeParse(summary({
+      aggregate_charges: [{ kind: "venue", asset_id: "ghost", amount_raw: "1" }],
+    })).success).toBe(false);
+    expect(historicalCellSummarySchema.safeParse(summary({
+      aggregate_charges: [{ kind: "data", asset_id: "ghost", amount_raw: "1" }],
+    })).success).toBe(false);
+  });
   it("refuses venue charge rows across several assets", () => {
     expect(historicalCellSummarySchema.safeParse(summary({
       aggregate_charges: [
