@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import bs58 from 'bs58';
 import { PublicKey } from '@solana/web3.js';
 import {
   createEconomyLedger,
@@ -13,6 +14,7 @@ import type {
 } from '../src/economy/types.js';
 import { MINT, WALLET } from './fixtures.js';
 
+const SIG1 = bs58.encode(new Uint8Array(64).fill(21));
 const PLATFORM = new PublicKey(new Uint8Array(32).fill(13)).toBase58();
 const OTHER_MINT = new PublicKey(new Uint8Array(32).fill(19)).toBase58();
 
@@ -50,7 +52,7 @@ function makeReceipt(overrides: Partial<FinalizedFeeReceipt> = {}): FinalizedFee
     network: baseBinding.network,
     genesis_hash: baseBinding.genesis_hash,
     mint_address: baseBinding.mint_address,
-    transaction_signature: 'sig-r1',
+    transaction_signature: SIG1,
     slot: 50,
     event_index: 0,
     status: 'finalized',
