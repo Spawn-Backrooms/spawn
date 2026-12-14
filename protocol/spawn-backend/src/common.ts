@@ -239,7 +239,7 @@ export function noSecrets(s: string): boolean {
   // post to the channel, and it carries no secret label or token prefix for
   // the shapes below to catch. The snowflake id and long token segment are
   // the documented shape; prose about webhooks and short lookalikes pass.
-  if (/\b(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/[0-9]{17,20}\/[A-Za-z0-9_-]{50,}\b/.test(s)) return false;
+  if (/\b(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/[0-9]{17,20}\/[A-Za-z0-9_-]{50,}\b/i.test(s)) return false;
 // The credential shapes below mirror the SECRET list the mods and
   // backrooms checkers already refuse, so an unlabeled Stripe, GitHub or
   // AWS credential cannot pass here just because no "api_key=" label or

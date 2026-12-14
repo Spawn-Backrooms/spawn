@@ -547,6 +547,8 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
     `${"AKIA"}${"ABCDEFGH23456789"}`,
     `${"ASIA"}${"ABCDEFGH23456789"}`,
     `https://discord.com/api/webhooks/123456789012345678/${"a1B2-_".repeat(11)}`,
+    `https://discord.com/api/v10/webhooks/123456789012345678/${"a1B2-_".repeat(11)}`,
+    `https://DISCORD.COM/api/webhooks/123456789012345678/${"a1B2-_".repeat(11)}`,
   ]) {
     const manifest = structuredClone(validStyle);
     manifest.description = `Use ${secret}`;

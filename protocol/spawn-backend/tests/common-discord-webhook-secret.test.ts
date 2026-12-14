@@ -15,6 +15,18 @@ describe("noSecrets Discord webhook URLs", () => {
         `https://discordapp.com/api/webhooks/987654321098765432/${"Z9y8-x".repeat(11)}`,
       ),
     ).toBe(false);
+    // Discord executes webhooks on the versioned route too, and hostnames
+    // are case-insensitive, so both spellings are the same credential.
+    expect(
+      noSecrets(
+        `https://discord.com/api/v10/webhooks/123456789012345678/${"a1B2-_".repeat(11)}`,
+      ),
+    ).toBe(false);
+    expect(
+      noSecrets(
+        `https://DISCORD.COM/api/webhooks/123456789012345678/${"a1B2-_".repeat(11)}`,
+      ),
+    ).toBe(false);
   });
 
   it("still passes prose about Discord webhooks and short lookalikes", () => {
