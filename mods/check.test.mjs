@@ -215,6 +215,20 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects blank fillers embedded in the name", () => {
+  // Hangul fillers and Braille blank render as empty space inside visible
+  // text, padding a name with width nothing can be read from.
+  for (const filler of ["\u115f", "\u1160", "\u2800", "\u3164", "\uffa0"]) {
+    const m = structuredClone(validStyle);
+    m.name = `Neon${filler}Karaoke`;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no blank filler characters")),
+      `expected a blank-filler error for ${JSON.stringify(filler)}, got: ${JSON.stringify(errors)}`,
+    );
+  }
+});
+
 test("rejects blank-rendering-only name and description", () => {
   for (const [field, value] of [
     ["name", "\u200d"],
