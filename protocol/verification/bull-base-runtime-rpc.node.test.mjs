@@ -249,6 +249,8 @@ test('preloading the module itself does not suppress the intended CLI invocation
   const url = pathToFileURL(script).href;
   for (const [preload, entry] of [
     [script, url + '?v=2'], [script, url + '#v2'], [url + '?v=1', url + '?v=2'],
+    // URL schemes are case-insensitive: FILE: is the same module as file:.
+    [script, url.replace(/^file:/, 'FILE:')],
     [url + '?v=2', url + '?v=2'], [url + '#v2', url + '#v2'], [url + '#v1', url + '#v2'],
     [url + '?v=2#old', url + '?v=2#new'],
     [url, url + '?'], [url, url + '#'], [url + '?', url + '?'], [url + '#', url + '#'],
