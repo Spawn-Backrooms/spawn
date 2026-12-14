@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { creatorDefinition } from "./creatorPipelineSchemas";
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
+const labelText = (max: number) =>
+  z.string().trim().min(1).max(max).refine(hasVisibleLabel, { message: "Text must contain visible characters" });
 
 export const CONTENT_WORKFLOW_LIMITS = {
   workflowsPerRoom: 100,
@@ -312,16 +316,16 @@ export const comfyGraphInspection = z
         z
           .object({
             severity: z.enum(["error", "warning"]),
-            code: z.string().trim().min(1).max(80),
+            code: labelText(80),
             node_id: z.string().max(160).optional(),
             input: z.string().max(160).optional(),
-            message: z.string().trim().min(1).max(500),
+            message: labelText(500),
           })
           .strict(),
       )
       .max(CONTENT_WORKFLOW_LIMITS.graphIssues),
     limitations: z
-      .array(z.string().trim().min(1).max(500))
+      .array(labelText(500))
       .min(1)
       .max(10)
       .refine((items) => new Set(items).size === items.length, {
