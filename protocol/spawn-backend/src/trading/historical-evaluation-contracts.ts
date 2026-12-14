@@ -440,12 +440,12 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
-  if (cell.state === "pending")
   // A failed attempt terminates its cell in the failed state,
   // so a cell that finished partial never recorded one.
   if (cell.state === "partial" &&
     cell.attempts.some(attempt => attempt.outcome === "failed"))
     return false;
+  if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
     return cell.cursor === 0 && cell.reason === null &&
