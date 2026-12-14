@@ -868,10 +868,13 @@ export const historicalReportSchema = z.object({
   }
   // Pairing reads every final-split decision, so a result that
   // read a pairing observed exactly the final cells' planned
-  // attempt count (the finished final cells ran it in full).
-  const finalAttempts = Math.max(...report.cells.filter(cell =>
-    cell.partition === "final").map(cell => cell.attempts));
-  if (report.inference.results.some(result =>
+  // attempt count. The finished final cells ran it in full and
+  // share it (the invariant above); a failed final cell stops
+  // early or, in a forged report, outruns it, so it must not
+  // move the anchor.
+  const finalAttempts = report.cells.find(cell =>
+    cell.partition === "final" && cell.state !== "failed")?.attempts;
+  if (finalAttempts !== undefined && report.inference.results.some(result =>
     result.observations !== 0 &&
     result.observations !== finalAttempts)) return false;
   const familyComplete = report.inference.state === "complete" &&

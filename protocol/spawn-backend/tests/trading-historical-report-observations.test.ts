@@ -70,6 +70,43 @@ describe("historical report contrast observations", () => {
   it("keeps observations matching the final cells", () => {
     expect(historicalReportSchema.safeParse(report()).success).toBe(true);
   });
+  it("anchors on the finished final cells, not a failed one", () => {
+    // One failed final cell outrunning the planned 20 attempts
+    // must not move the anchor: 20 observations still parse, and
+    // claiming the failed cell's 25 is refused.
+    const failed = (cell: ReturnType<typeof summary>) => ({
+      ...cell, state: "failed" as const,
+      reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED",
+      attempts: 25, filled: 24, failed: 1, coverage_bps: 9600,
+      net_equity: null, net_return: null, maximum_drawdown: null,
+      mean_base_weight_bps: null, target_mismatch_bps: null,
+      timing: [
+        ...cell.timing,
+        ...Array.from({ length: 4 }, (_, i) => ({
+          decision_at_ms: 1000 * (21 + i),
+          actual_delay_ms: cell.stress_id === "fee2-min-delay2000" ? 2000 : 500,
+          outcome: "filled" as const,
+          reason: "HISTORICAL_HYPOTHETICAL_FILL", input_hash: HASH,
+        })),
+        { decision_at_ms: 25000, actual_delay_ms: 500,
+          outcome: "failed" as const,
+          reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED", input_hash: HASH },
+      ],
+    });
+    const withFailed = cells().map((cell, index) =>
+      index === cells().findIndex(value => value.partition === "final")
+        ? failed(cell) : cell);
+    expect(historicalReportSchema.safeParse(report({
+      cells: withFailed, family_complete: false, mechanical_success: false,
+    })).success).toBe(true);
+    const claimed = report({
+      cells: withFailed, family_complete: false, mechanical_success: false,
+    });
+    claimed.inference.results = claimed.inference.results.map(result => ({
+      ...result, observations: 25, blocks: 25, clusters: 25,
+    }));
+    expect(historicalReportSchema.safeParse(claimed).success).toBe(false);
+  });
   it("refuses observations the final cells never ran", () => {
     const drifted = cells().map(cell => cell.partition === "final"
       ? { ...cell, attempts: 19, filled: 19,
