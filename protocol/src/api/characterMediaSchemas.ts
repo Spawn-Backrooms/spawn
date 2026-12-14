@@ -3,6 +3,8 @@ import { context, role } from "./roomSchemas";
 import { modelRecommendationSchema } from "../features/models/modelCatalogue";
 
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/);
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
 const revision = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 export const characterAmount = z.string().regex(/^(0|[1-9][0-9]{0,17})$/);
 const POSITIVE_AMOUNT_PATTERN = /^[1-9][0-9]{0,17}$/;
@@ -150,7 +152,7 @@ const characterPrompt = z
   .string()
   .min(1)
   .max(4000)
-  .refine((value) => value.trim().length > 0, "Prompt must not be blank");
+  .refine(hasVisibleLabel, "Prompt must not be blank");
 const characterRequestBase = z.discriminatedUnion("kind", [
   imageSettings.extend({
     prompt: characterPrompt,
