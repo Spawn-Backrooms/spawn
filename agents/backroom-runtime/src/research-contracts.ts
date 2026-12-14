@@ -151,7 +151,11 @@ export async function parseResearchBinding(
   requireCondition(Object.prototype.hasOwnProperty.call(ownBinding, 'selector'), 'NATIVE_RESEARCH_BINDING_CHANGED');
   ownBinding.selector = snapshotOwnDataObject(ownBinding.selector);
   const schema = allowLegacyDateLabel ? retainedResearchBindingSchema : researchBindingSchema;
-  const binding = v.parse(schema, ownBinding);
+  // A schema-invalid binding is a binding-changed condition like every
+  // other failure here; do not leak the raw ValibotError to callers.
+  const parsed = v.safeParse(schema, ownBinding);
+  requireCondition(parsed.success, 'NATIVE_RESEARCH_BINDING_CHANGED');
+  const binding = parsed.output;
   const { binding_hash, wire_sha256: _wire, ...basis } = binding;
   requireCondition(binding_hash === await sha256(canonicalJson(basis)) &&
     binding.conversation_id === nativeResearchConversation(binding.selector), 'NATIVE_RESEARCH_BINDING_CHANGED');
