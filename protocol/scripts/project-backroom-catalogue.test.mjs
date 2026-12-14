@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { readFileSync, mkdtempSync, writeFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -54,6 +54,25 @@ test("CLI check fails when native source changed and never rewrites the retained
     const command = fileURLToPath(new URL("./project-backroom-catalogue.mjs", import.meta.url));
     const run = () => spawnSync(process.execPath, [command, input, output, "--check"], { encoding: "utf8" });
     assert.equal(run().status, 0);
+    source.registry_sha256 = "b".repeat(64); writeFileSync(input, JSON.stringify(source));
+    const stale = run(); assert.equal(stale.status, 1); assert.match(stale.stderr, /stale/);
+    assert.equal(readFileSync(output, "utf8"), encoded);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
+test("CLI check still runs when invoked through a symlinked script path", () => {
+  const directory = mkdtempSync(join(tmpdir(), "spawn-catalogue-projection-link-"));
+  try {
+    const source = nativeFixture(), input = join(directory, "source.json"), output = join(directory, "public.json");
+    const encoded = encodePublicBackroomCatalogue(source);
+    writeFileSync(input, JSON.stringify(source)); writeFileSync(output, encoded);
+    const command = fileURLToPath(new URL("./project-backroom-catalogue.mjs", import.meta.url));
+    const link = join(directory, "project-backroom-catalogue-link.mjs");
+    symlinkSync(command, link);
+    const run = () => spawnSync(process.execPath, [link, input, output, "--check"], { encoding: "utf8" });
+    const fresh = run();
+    assert.equal(fresh.status, 0);
+    assert.match(fresh.stdout, /Verified 111 public descriptors/);
     source.registry_sha256 = "b".repeat(64); writeFileSync(input, JSON.stringify(source));
     const stale = run(); assert.equal(stale.status, 1); assert.match(stale.stderr, /stale/);
     assert.equal(readFileSync(output, "utf8"), encoded);
