@@ -440,6 +440,15 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // fill() refuses inside the stress minimum delay before
+  // every later fill check, so a late fill refusal cleared it.
+  if (cell.attempts.some(attempt => ["HISTORICAL_EXECUTION_COST_RISK", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL",
+      "HISTORICAL_DAILY_OPENING_UNAVAILABLE", "HISTORICAL_DAILY_RISK",
+      "HISTORICAL_SLIPPAGE_RISK", "HISTORICAL_BALANCE_NO_FILL",
+      "HISTORICAL_POSITION_RISK", "HISTORICAL_ASSET_LIMIT"].includes(attempt.reason) &&
+    (attempt.actual_delay_ms === null || attempt.actual_delay_ms <
+      (cell.stress_id === "fee2-min-delay2000" ? 2000 : 500))))
+    return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
