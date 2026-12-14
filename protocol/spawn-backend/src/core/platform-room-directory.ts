@@ -139,7 +139,22 @@ export class PlatformRoomDirectoryStore {
         "PLATFORM_DIRECTORY_IDENTITY_CONFLICT",
         409,
       );
-    } else
+    } else {
+      // room_id and publication_id are unique across the whole table, not
+      // just within this catalogue namespace: a second seed naming a room
+      // another seed already published (or a retained row from another
+      // namespace) is the same identity conflict the replay check above
+      // reports, not a raw UNIQUE constraint failure from the insert.
+      assert(
+        !rows(
+          this.sql,
+          "SELECT 1 FROM platform_room_directory WHERE room_id=? OR publication_id=?",
+          p.projection.room_id,
+          p.publication_id,
+        ).length,
+        "PLATFORM_DIRECTORY_IDENTITY_CONFLICT",
+        409,
+      );
       this.sql.exec(
         "INSERT INTO platform_room_directory(namespace,identity_key,room_id,owner_hash,publication_id,projection_hash,body) VALUES(?,?,?,?,?,?,?)",
         packet.catalogue_id,
@@ -150,6 +165,7 @@ export class PlatformRoomDirectoryStore {
         p.projection_hash,
         JSON.stringify(p.projection),
       );
+    }
     return {
       publication_id: p.publication_id,
       projection_hash: p.projection_hash,
