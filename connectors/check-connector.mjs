@@ -903,6 +903,63 @@ export async function readConnectorFileBounded(filePath) {
   }
 }
 
+/**
+ * A shipped mcp.json is the config the host actually reads — Cursor never
+ * opens connector.json, and its README sends users to mcp.json for the
+ * scopes requested. Pin it to the manifest the same way setup_command is
+ * pinned above: the one server entry must name the declared endpoint,
+ * client id and exactly the manifest's scopes, or the package connects
+ * the user somewhere (or with permissions) the manifest never declared
+ * while --all still passes.
+ */
+async function validateSiblingMcpConfig(manifestPath, manifest, result) {
+  const configPath = join(dirname(manifestPath), 'mcp.json');
+  let stat;
+  try {
+    stat = await lstat(configPath);
+  } catch (err) {
+    if (err?.code === 'ENOENT') return;
+    throw err;
+  }
+  if (!stat.isFile()) throw new Error('mcp_config_not_regular');
+  const config = await readConnectorFileBounded(configPath);
+  const servers = isPlainObject(config) ? readOwn(config, 'mcpServers', 'mcp_config_invalid') : null;
+  if (
+    !isPlainObject(config) ||
+    Object.keys(config).length !== 1 ||
+    !isPlainObject(servers) ||
+    Object.keys(servers).length !== 1
+  ) {
+    throw new Error('mcp_config_invalid');
+  }
+  const server = servers[Object.keys(servers)[0]];
+  if (!isPlainObject(server) || Object.keys(server).some((k) => k !== 'url' && k !== 'auth')) {
+    throw new Error('mcp_config_invalid');
+  }
+  if (readOwn(server, 'url', 'mcp_config_endpoint_mismatch') !== SPAWN_MCP_ENDPOINT) {
+    throw new Error('mcp_config_endpoint_mismatch');
+  }
+  const auth = readOwn(server, 'auth', 'mcp_config_invalid');
+  if (
+    !isPlainObject(auth) ||
+    Object.keys(auth).some((k) => k !== 'CLIENT_ID' && k !== 'scopes')
+  ) {
+    throw new Error('mcp_config_invalid');
+  }
+  if (readOwn(auth, 'CLIENT_ID', 'mcp_config_client_id_mismatch') !== result.client_id) {
+    throw new Error('mcp_config_client_id_mismatch');
+  }
+  const scopes = readOwn(auth, 'scopes', 'mcp_config_scopes_mismatch');
+  const declared = manifest.requested_scopes;
+  if (
+    !Array.isArray(scopes) ||
+    scopes.length !== declared.length ||
+    scopes.some((scope) => typeof scope !== 'string' || !declared.includes(scope))
+  ) {
+    throw new Error('mcp_config_scopes_mismatch');
+  }
+}
+
 async function discoverConnectorFiles(connectorsDir) {
   const entries = await readdir(connectorsDir, { withFileTypes: true });
   const files = [];
@@ -974,6 +1031,7 @@ async function main() {
   for (const [target, expectedHostId] of targets) {
     const manifest = await readConnectorFileBounded(target);
     const result = validateConnectorManifest(manifest, allowedScopes);
+    await validateSiblingMcpConfig(target, manifest, result);
     if (scanAll && expectedHostId !== null && result.host_id !== expectedHostId) {
       throw new Error(`connector_host_id_mismatch:${expectedHostId}`);
     }
