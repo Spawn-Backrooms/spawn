@@ -782,6 +782,18 @@ test('rejects unquoted expansion and comment spellings in setup_command', () => 
       setupCommand,
     );
   }
+  // Tab is IFS whitespace too: a tab before # or ~ is refused before the
+  // scan, as a control character, with setup_command_invalid.
+  for (const setupCommand of [
+    `example-agent mcp add spawn\t# ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --config\t~/spawn.json ${SPAWN_MCP_ENDPOINT}`,
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES),
+      /setup_command_invalid/,
+      setupCommand,
+    );
+  }
 });
 
 test('setup_command compares the complete first shell token with host_id', () => {

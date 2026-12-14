@@ -729,7 +729,7 @@ export function validateConnectorManifest(manifest, allowedScopes) {
         ) {
         throw new Error('setup_command_shell_operator_forbidden');
         } else {
-          atWordStart = ch === ' ';
+        atWordStart = ch === ' ' || ch === '\t' || ch === '\n';
         }
     }
     if (quote !== null) throw new Error('setup_command_shell_operator_forbidden');
