@@ -866,6 +866,18 @@ export const historicalReportSchema = z.object({
     if (finished.some(cell => cell.attempts !== finished[0].attempts))
       return false;
   }
+  // Every cell in a partition advances over the same split
+  // decisions, so same-partition timing decision times agree on
+  // their overlapping prefix (a failed cell stops early).
+  for (const partition of ["train", "calibration", "final"]) {
+    const inPartition = report.cells.filter(cell =>
+      cell.partition === partition);
+    const reference = inPartition.reduce((longest, cell) =>
+      cell.timing.length > longest.timing.length ? cell : longest);
+    if (inPartition.some(cell => cell.timing.some((row, index) =>
+      row.decision_at_ms !== reference.timing[index]?.decision_at_ms)))
+      return false;
+  }
   const familyComplete = report.inference.state === "complete" &&
     report.cells.every(cell => cell.state === "complete" &&
       cell.coverage_bps >= 10000);
