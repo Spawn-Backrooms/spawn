@@ -774,6 +774,12 @@ export const historicalReportSchema = z.object({
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
     return summary.attempts >= 1 &&
+      summary.timing.every(row => !["HISTORICAL_EXECUTION_COST_RISK", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL",
+      "HISTORICAL_DAILY_OPENING_UNAVAILABLE", "HISTORICAL_DAILY_RISK",
+      "HISTORICAL_SLIPPAGE_RISK", "HISTORICAL_BALANCE_NO_FILL",
+      "HISTORICAL_POSITION_RISK", "HISTORICAL_ASSET_LIMIT"].includes(row.reason) ||
+        (row.actual_delay_ms !== null && row.actual_delay_ms >=
+          (summary.stress_id === "fee2-min-delay2000" ? 2000 : 500))) &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
           BigInt(summary.initial_equity.numerator) > 0n)) &&
