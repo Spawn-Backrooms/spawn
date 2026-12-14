@@ -1130,7 +1130,7 @@ function isCliEntry(entryArg = process.argv[1]) {
   if (!entryArg || process.execArgv.some((arg) => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
   // A --entry-url entry arrives as a file: URL, not a filesystem path.
   let entryPath = entryArg;
-  if (entryPath.startsWith("file:")) {
+  if (/^file:/i.test(entryPath)) {
     try { entryPath = fileURLToPath(entryPath); } catch { return false; }
   }
   const self = fileURLToPath(import.meta.url);
