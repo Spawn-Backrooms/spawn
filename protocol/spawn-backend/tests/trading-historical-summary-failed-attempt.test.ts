@@ -37,6 +37,22 @@ describe("historical failed summary attempt", () => {
             reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED" } : row),
     })).success).toBe(true);
   });
+  it("refuses a failed summary ending on another reason", () => {
+    expect(historicalCellSummarySchema.safeParse(summary({
+      ...failed, failed: 1,
+      timing: summary().timing.map((row, i) => i === 3
+        ? { ...row, outcome: "failed" as const, reason: "HISTORICAL_X" }
+        : row),
+    })).success).toBe(false);
+  });
+  it("refuses a failed summary with a non-terminal failed row", () => {
+    expect(historicalCellSummarySchema.safeParse(summary({
+      ...failed, failed: 2,
+      timing: summary().timing.map((row, i) => i >= 2
+        ? { ...row, outcome: "failed" as const,
+            reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED" } : row),
+    })).success).toBe(false);
+  });
   it("refuses a failed summary with no failed attempt", () => {
     expect(historicalCellSummarySchema.safeParse(summary(failed)).success)
       .toBe(false);
