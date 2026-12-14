@@ -647,6 +647,8 @@ test("rejects Authorization Basic credentials and any-case Bearer scheme", () =>
   for (const description of [
     "Authorization: Basic dXNlcjpwYXNzd29yZA==",
     "authorization: basic dXNlcjpwYXNzd29yZA==",
+    // A credential merely prefixed by a marker word is still a credential.
+    "Authorization: Basic redacted12345678",
     "Authorization: bearer abcdef1234567890XYZ",
     "Authorization: BEARER abcdef1234567890XYZ",
   ]) {
@@ -661,6 +663,11 @@ test("rejects Authorization Basic credentials and any-case Bearer scheme", () =>
     "Basic cooking lessons for captions",
     "Authorization: Basic redacted",
     "Authorization: Basic example",
+    // Sentence punctuation after an exact marker does not turn the
+    // marker itself into a credential.
+    "Authorization: Basic redacted.",
+    "(Authorization: Basic redacted)",
+    "Authorization: Basic placeholder.",
   ]) {
     const manifest = structuredClone(validStyle);
     manifest.description = prose;

@@ -1366,6 +1366,8 @@ test("Authorization Basic credentials and any-case Bearer scheme are rejected", 
   for (const secret of [
     "Authorization: Basic dXNlcjpwYXNzd29yZA==",
     "authorization: basic dXNlcjpwYXNzd29yZA==",
+    // A credential merely prefixed by a marker word is still a credential.
+    "Authorization: Basic redacted12345678",
     "Authorization: bearer abcdef1234567890XYZ",
     "Authorization: BEARER abcdef1234567890XYZ",
   ]) {
@@ -1380,6 +1382,11 @@ test("Authorization Basic credentials and any-case Bearer scheme are rejected", 
     "Basic cooking lessons for the old guild.",
     "Authorization: Basic redacted",
     "Authorization: Basic example",
+    // Sentence punctuation after an exact marker does not turn the
+    // marker itself into a credential.
+    "Authorization: Basic redacted.",
+    "(Authorization: Basic redacted)",
+    "Authorization: Basic placeholder.",
   ]) {
     const template = artTemplate(["art.image_generate"]);
     template.description = prose;

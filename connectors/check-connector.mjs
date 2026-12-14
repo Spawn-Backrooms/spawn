@@ -30,7 +30,7 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bBearer\s+[A-Za-z0-9._-]{8,}/i,
   // An Authorization Basic value is the same credential common.ts
   // noSecrets refuses (exact redacted/placeholder markers still pass).
-  /\bAuthorization["']?\s*:\s*["']?Basic\s+(?!(?:redacted|placeholder|changeme|example)(?:\s|$|[,}\]"']))[A-Za-z0-9+/=_-]{8,}/i,
+  /\bAuthorization["']?\s*:\s*["']?Basic\s+(?!(?:redacted|placeholder|changeme|example)(?![A-Za-z0-9+/=_-]))[A-Za-z0-9+/=_-]{8,}/i,
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{12,}/,
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,

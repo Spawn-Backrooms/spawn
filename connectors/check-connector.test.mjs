@@ -916,6 +916,7 @@ test('rejects an Authorization Basic credential in manifest text, like noSecrets
   for (const setup_command of [
     'example-agent mcp add spawn --header "Authorization: Basic dXNlcjpwYXNzd29yZA=="',
     'example-agent mcp add spawn --header "authorization: basic dXNlcjpwYXNzd29yZA=="',
+    'example-agent mcp add spawn --header "Authorization: Basic redacted12345678"',
   ]) {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
@@ -926,6 +927,8 @@ test('rejects an Authorization Basic credential in manifest text, like noSecrets
   for (const setup_command of [
     'example-agent mcp add spawn --header "Authorization: Basic redacted"',
     'example-agent mcp add spawn --header "Authorization: Basic example"',
+    'example-agent mcp add spawn --header "Authorization: Basic redacted."',
+    'example-agent mcp add spawn --header "(Authorization: Basic redacted)"',
   ]) {
     assert.doesNotThrow(
       () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
