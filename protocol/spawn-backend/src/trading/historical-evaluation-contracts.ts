@@ -790,6 +790,12 @@ export const historicalReportSchema = z.object({
       summary.timing.every(row => row.outcome !== "filled" ||
         (row.actual_delay_ms !== null && row.actual_delay_ms >=
           (summary.stress_id === "fee2-min-delay2000" ? 2000 : 500))) &&
+      // Timing copies the attempts: the hypothetical-fill reason
+      // is stamped only when fill() succeeds and is overwritten
+      // by any later refusal, so it survives only on a filled row.
+      summary.timing.every(row =>
+        row.reason !== "HISTORICAL_HYPOTHETICAL_FILL" ||
+        row.outcome === "filled") &&
       // Aggregate charges sum attempt charges: native/venue only
       // from fills, failed-attempt only from no_fill/refused.
       summary.aggregate_charges.every(charge =>
