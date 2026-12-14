@@ -84,6 +84,11 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare npm access token is the same registry credential the GitHub
+  // PAT clause above refuses, minus the label: npm documents the
+  // case-sensitive npm_ prefix plus 36 alphanumeric characters.
+  // Short lookalikes and prose mentioning the prefix still pass.
+  /\bnpm_[A-Za-z0-9]{36}\b/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
