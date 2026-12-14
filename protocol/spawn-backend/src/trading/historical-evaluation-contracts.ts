@@ -799,6 +799,13 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      // Timing copies attempts: the native-asset and cost
+      // checks run on an accepted execution record, so
+      // these rows always carry that execution's delay.
+      summary.timing.every(row => !(["HISTORICAL_NATIVE_ASSET_AMBIGUOUS",
+        "HISTORICAL_COST_FACT_UNAVAILABLE",
+        "HISTORICAL_COST_UNIT_UNAVAILABLE"].includes(row.reason)) ||
+        row.actual_delay_ms !== null) &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
