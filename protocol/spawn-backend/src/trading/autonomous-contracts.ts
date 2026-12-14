@@ -19,6 +19,21 @@ export const autonomousRaw = stockRawAmountSchema;
 const amount = z.string().regex(/^(0|[1-9][0-9]{0,77})$/);
 const signed = z.string().regex(/^(0|-?[1-9][0-9]{0,77})$/);
 const positiveRaw = autonomousRaw.refine((v) => v !== "0");
+// An asset symbol or name of only blank rendering identifies nothing in
+// a listing, and trim() alone lets it through. Lone combining marks
+// (Mn/Me with no base character) render as nothing too, so they are
+// part of the blank set; marks on a base character stay visible.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const visibleText = (max: number) =>
+  z
+    .string()
+    .min(1)
+    .max(max)
+    .refine(
+      (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+      "Must contain visible text",
+    );
 export const autonomousAssetSchema = z
   .object({
     asset_id: autonomousId,
@@ -26,8 +41,8 @@ export const autonomousAssetSchema = z
     mint: stockPublicKeySchema,
     token_program: stockPublicKeySchema,
     decimals: z.number().int().min(0).max(18),
-    symbol: z.string().min(1).max(16),
-    name: z.string().min(1).max(100),
+    symbol: visibleText(16),
+    name: visibleText(100),
     kind: z.enum(["token", "stock_backed"]),
     issuer: z
       .object({ issuer_id: autonomousId, instrument_id: autonomousId })
