@@ -55,13 +55,15 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
       throw new Error(`Duplicate native target ${id}`);
     targetIds.add(id);
   }
+  // Stage ids join the same identity union: a stage named after a room, a
+  // native target, or another room's stage keys the catalogue ambiguously.
+  const stageIds = new Set();
   return {
     version: 1,
     rooms: rooms
       .map((room) => {
-        const stageIds = new Set();
         for (const step of room.workflow) {
-          if (stageIds.has(step.id))
+          if (stageIds.has(step.id) || roomIds.has(step.id) || targetIds.has(step.id))
             throw new Error(`Duplicate stage ${step.id} in room ${room.id}`);
           stageIds.add(step.id);
         }
