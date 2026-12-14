@@ -51,6 +51,17 @@ export function projectBackroomCatalogue(source) {
     source.automatic_runs === false && source.offers_enabled === false &&
     Array.isArray(source.manifests) && source.manifests.length === 111, "Invalid source catalogue profile");
   for (const m of source.manifests) knownManifest(m);
+  // The 111 count alone does not prove 111 rooms: a copied manifest keeps a
+  // valid digest and the count while silently dropping another room, and
+  // parseBackroomCatalogue refuses duplicate room_ids and sites downstream.
+  // Refuse here instead of publishing a catalogue that parser rejects.
+  const roomIds = new Set(), sites = new Set();
+  for (const m of source.manifests) {
+    requireValue(!roomIds.has(m.room_id) && !sites.has(m.site),
+      "Duplicate room or site in source catalogue");
+    roomIds.add(m.room_id);
+    sites.add(m.site);
+  }
   const output = structuredClone(source);
   output.schema_version = "spawn.public-backroom-manifests.v1";
   output.source_catalogue_sha256 = catalogueDigest(source);
