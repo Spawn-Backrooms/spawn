@@ -167,12 +167,14 @@ export function checkManifest(m, at = "mod.json") {
     errors.push(`${at}.name: no invisible mathematical operators`);
   // The same display-spoof applies to the other purely invisible format
   // characters with no shaping or bidi role in a name: U+00AD soft hyphen,
-  // U+034F combining grapheme joiner, U+180E Mongolian vowel separator, U+13430-U+1343F
+  // U+034F combining grapheme joiner, U+180E Mongolian vowel separator, U+13430-U+1343F Egyptian
+  // format controls, U+1BCA0-U+1BCA3 shorthand format controls,
+  // U+1D173-U+1D17A musical format controls
   // render as nothing inside visible text, so "Neon\u00adKaraoke" displays
   // as a different catalogue name than the one validated, and distinct
   // manifests collide on the same rendered name. (U+200C/U+200D stay
   // allowed above: real scripts and emoji sequences need them.)
-  if (typeof m.name === "string" && /[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(m.name))
+  if (typeof m.name === "string" && /[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{1bca0}-\u{1bca3}\u{1d173}-\u{1d17a}\u{e0001}\u{e0020}-\u{e007f}]/u.test(m.name))
     errors.push(`${at}.name: no invisible format characters`);
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.author !== "string" || !/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/.test(m.author)) errors.push(`${at}.author: your GitHub handle`);
