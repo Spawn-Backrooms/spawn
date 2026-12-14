@@ -287,6 +287,12 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // A rational-limit refusal beside completed valuation
+  // on a refused attempt landed before features()
+  // returned; a fill() one is no_fill.
+  if (attempt.reason === "HISTORICAL_RATIONAL_LIMIT" &&
+    attempt.valuation_complete && attempt.outcome === "refused" &&
+    attempt.feature_hash !== null) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
