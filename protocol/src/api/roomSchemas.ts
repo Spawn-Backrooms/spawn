@@ -140,6 +140,19 @@ export const config = z.discriminatedUnion("kind", [
     feed_mode: z.literal("text"),
   }),
 ]);
+// Only new writes add visibility; retained rooms keep the original
+// reader grammar above. Lone combining marks (Mn/Me with no base) and
+// blank-rendering fillers render as nothing, so a question made only of
+// them asks nothing. Marks on a visible base and spacing marks (Mc)
+// stay valid; stored text is unchanged.
+export const researchConfigForWrite = config.options[4].superRefine((value, ctx) => {
+  value.questions.forEach((question, index) => {
+    if (
+      question.replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, "").length === 0
+    )
+      ctx.addIssue({ code: "custom", path: ["questions", index], message: "Question must contain visible text" });
+  });
+});
 export const context = z.object({
   context_id: id,
   kind: z.enum(["note", "source_file", "reference"]),
