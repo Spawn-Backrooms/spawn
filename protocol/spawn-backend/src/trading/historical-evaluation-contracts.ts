@@ -866,6 +866,16 @@ export const historicalReportSchema = z.object({
     if (finished.some(cell => cell.attempts !== finished[0].attempts))
       return false;
   }
+  // Every cell in a partition seeds the same balances and reads
+  // its initial equity off the same first-decision valuation,
+  // so same-partition summaries share it exactly.
+  for (const partition of ["train", "calibration", "final"]) {
+    const inPartition = report.cells.filter(cell =>
+      cell.partition === partition);
+    if (inPartition.some(cell =>
+      JSON.stringify(cell.initial_equity) !==
+        JSON.stringify(inPartition[0].initial_equity))) return false;
+  }
   const familyComplete = report.inference.state === "complete" &&
     report.cells.every(cell => cell.state === "complete" &&
       cell.coverage_bps >= 10000);
