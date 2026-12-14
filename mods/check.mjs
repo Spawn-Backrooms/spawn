@@ -174,6 +174,15 @@ export function checkManifest(m, at = "mod.json") {
   // allowed above: real scripts and emoji sequences need them.)
   if (typeof m.name === "string" && /[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(m.name))
     errors.push(`${at}.name: no invisible format characters`);
+  // Blank fillers render as empty space rather than a character: the Hangul
+  // fillers U+115F, U+1160, U+3164 and U+FFA0 and Braille blank U+2800 pad a
+  // visible name with width nothing can be read from, so distinct manifests
+  // can carry names that look alike while differing only by filler. A name
+  // made only of them is already refused as blank-rendering; one embedded
+  // in visible text is refused here.
+  if (/[\u115f\u1160\u2800\u3164\uffa0]/u.test(m.name)) {
+    errors.push(`${at}.name: no blank filler characters`);
+  }
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.author !== "string" || !/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/.test(m.author)) errors.push(`${at}.author: your GitHub handle`);
   if (!LICENSES.includes(m.license)) errors.push(`${at}.license: one of ${LICENSES.join(", ")}`);
