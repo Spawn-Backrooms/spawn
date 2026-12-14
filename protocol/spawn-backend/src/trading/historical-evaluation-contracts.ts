@@ -799,6 +799,10 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      // Timing copies attempts, and the kernel resolves in
+      // historical-fixture mode, so the contemporaneous-only
+      // research refusal never appears in a timing row.
+      summary.timing.every(row => row.reason !== "RESEARCH_NOT_LOCALLY_AVAILABLE") &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
