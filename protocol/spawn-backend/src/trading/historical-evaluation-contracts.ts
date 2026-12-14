@@ -441,6 +441,11 @@ export const historicalCellSchema = z.object({
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
   if (cell.state === "pending")
+  // A running cell has not run every planned decision, and a
+  // split plans at most the decision cap, so it cannot already
+  // carry that many attempts.
+  if (cell.state === "running" &&
+    cell.attempts.length >= HISTORICAL_LIMITS.decisions) return false;
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
     return cell.cursor === 0 && cell.reason === null &&
