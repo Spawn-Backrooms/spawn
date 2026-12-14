@@ -3,6 +3,12 @@ import { context, role } from "./roomSchemas";
 import { modelRecommendationSchema } from "../features/models/modelCatalogue";
 
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/);
+// A lone combining mark (Mn/Me with no base) renders as nothing of its
+// own; blank-rendering fillers likewise name nothing. Strip both from a
+// validation copy only: marks on a visible base and spacing marks (Mc)
+// stay valid, stored text is unchanged.
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
 const revision = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 export const characterAmount = z.string().regex(/^(0|[1-9][0-9]{0,17})$/);
 const POSITIVE_AMOUNT_PATTERN = /^[1-9][0-9]{0,17}$/;
@@ -415,8 +421,8 @@ export const characterWorkflow = z
     job_id: id.nullable(),
     stopped: z.boolean(),
     result_access_allowed: z.boolean(),
-    created_at: z.string(),
-    updated_at: z.string(),
+    created_at: z.string().refine(hasVisibleLabel, "Text must contain visible characters"),
+    updated_at: z.string().refine(hasVisibleLabel, "Text must contain visible characters"),
   })
   .strict();
 export const characterJob = z
@@ -537,7 +543,7 @@ export type CharacterStop = z.infer<typeof characterStop>;
 export const characterSharedBudget = z
   .object({
     budget_id: id,
-    name: z.string(),
+    name: z.string().refine(hasVisibleLabel, "Text must contain visible characters"),
     room_ids: z.array(id),
     limit_micro_usd: positiveAmount,
   })
