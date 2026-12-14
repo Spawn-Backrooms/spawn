@@ -29,11 +29,12 @@ import {maps,W,H} from './layout.mjs';
       if(bx<4||bx>13||by<3||by>9||maps[2][by][bx]==='#'){stay();}
       else n.block={x:bx,y:by};
     }
-    if(r===2&&x===15&&y===6&&!n.hasKey){stay();n.message='Key required.';}
+    const lockedGate=r===2&&x===15&&y===6&&!n.hasKey;
+    if(lockedGate){stay();n.message='Key required.';}
     if(r!==n.room)n.message=hints[r];
     n.room=r;n.x=x;n.y=y;
     const chamberPowered=r===2&&powered(n);
-    if(chamberPowered&&!n.hasKey)n.message='Key: upper right.';
+    if(chamberPowered&&!n.hasKey&&!lockedGate)n.message='Key: upper right.';
     if(chamberPowered&&x===keyAt[0]&&y===keyAt[1]){n.hasKey=true;n.message='Key found. Go east.';}
     // Staying on spikes while they rise kills, even after they lower again.
     if(hazard(r,x,y)&&(active(n.time)||(x===s.x&&y===s.y&&(active(s.time)||Math.floor(n.time/4)>Math.floor(s.time/4))))){n.phase=DEAD;n.message='Spikes! Retry.';}
