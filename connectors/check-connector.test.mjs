@@ -748,6 +748,12 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
       `other-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT}`,
       /setup_command_host_mismatch/,
     ],
+    [
+      // A URL after an unquoted # is a shell comment: it is never
+      // executed, so it must not satisfy the endpoint check.
+      `example-agent mcp add spawn -- npx spawn-server # ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_endpoint_mismatch/,
+    ],
     ['rm -rf /tmp/whatever', /setup_command_host_mismatch/],
   ]) {
     assert.throws(
@@ -768,6 +774,9 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
     // the same endpoint, so it stays accepted.
     'example-agent mcp add spawn --url HTTPS://SPAWNBACKROOMS.COM/api/v1/external-work/mcp',
     `example-agent mcp add --label "a;b" spawn ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add --label "SPAWN #1" spawn ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add --label spawn#1 spawn ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} # trailing comment ; not an operator`,
   ]) {
     assert.equal(
       validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES).host_id,

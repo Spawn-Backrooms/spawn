@@ -783,6 +783,10 @@ export function validateConnectorManifest(manifest, allowedScopes) {
         } else appendScan(ch);
         continue;
       }
+    // An unquoted # at the start of a word begins a shell comment:
+    // text after it is never executed, so it must not satisfy the
+    // endpoint check. A # inside quotes or mid-word is not a comment.
+    if (ch === '#' && quote === null && (i === 0 || setupCommand[i - 1] === ' ')) break;
       if (ch === ' ' && quote === null) {
         scanCommand += ch;
         if (firstWord !== null) firstWordDone = true;
