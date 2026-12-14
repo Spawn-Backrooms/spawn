@@ -6,6 +6,12 @@ const s = z.string(),
   id = s.min(1),
   n = z.number().int().nonnegative(),
   pos = z.number().int().positive();
+// A lone combining mark (Mn/Me with no base) renders as nothing of its
+// own; blank-rendering fillers likewise name nothing. Strip both from a
+// validation copy only: marks on a visible base and spacing marks (Mc)
+// stay valid, stored text is unchanged.
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
 export const kind = z.enum([
   "coding",
   "art",
@@ -170,12 +176,25 @@ export const content = z.discriminatedUnion("type", [
     summary: s,
     verdict,
     findings: z.array(
-      z.object({
-        severity: z.enum(["info", "warning", "error"]),
-        file: s.nullable(),
-        line: pos.nullable(),
-        message: s,
-      }),
+      z
+        .object({
+          severity: z.enum(["info", "warning", "error"]),
+          file: s.nullable(),
+          line: pos.nullable(),
+          message: s,
+        })
+        // A line number names a place in a file: a file of only lone
+        // combining marks renders as nothing, so the finding would
+        // point at line N of nothing.
+        .refine(
+          (finding) =>
+            finding.line === null ||
+            (finding.file !== null && hasVisibleLabel(finding.file)),
+          {
+            path: ["line"],
+            message: "code_review finding line requires a file",
+          },
+        ),
     ),
   }),
   z
@@ -250,6 +269,28 @@ export const artifact = z.object({
       code: "custom",
       path: ["content"],
       message: `Artifact content does not match kind ${value.kind}`,
+    });
+  }
+  // Provenance task/run ids of only lone marks name no task or run.
+  if (
+    value.provenance.run_id !== null &&
+    ((value.provenance.task_id === null && value.kind !== "image" && value.kind !== "video") ||
+      (value.provenance.task_id !== null && !hasVisibleLabel(value.provenance.task_id)))
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["provenance", "run_id"],
+      message: "Artifact provenance run_id requires task_id",
+    });
+  }
+  if (
+    value.provenance.run_id !== null &&
+    !hasVisibleLabel(value.provenance.run_id)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["provenance", "run_id"],
+      message: "Artifact provenance run_id must contain visible text",
     });
   }
   const checkUniqueProvenanceIds = (
