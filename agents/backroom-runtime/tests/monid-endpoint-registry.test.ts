@@ -931,3 +931,82 @@ test('applyAssessment refuses an assessment computed against a different fresh i
   assert.equal(refreshed.lifecycle, 'qualified');
   assert.equal(refreshed.inspectedMetadataDigest, D('e'));
 });
+
+test('a malformed clock cannot qualify or admit an endpoint past its sunset', async () => {
+  const inspected = await inspectedExa();
+  const sunset = structuredClone(inspected);
+  sunset.deprecation = {
+    target: 'exa#/search',
+    message: 'Replaced by /v2-search.',
+    deprecatedAt: '2026-10-01T00:00:00.000Z',
+    sunsetAt: '2026-11-01T00:00:00.000Z',
+    query: 'search the web',
+  };
+  const receipt = reviewReceiptFor(sunset, { kind: 'independent' });
+  const expectClockInvalid = (error: unknown) =>
+    error instanceof MonidAdapterError && error.code === 'MONID_CLOCK_INVALID';
+  // Every malformed reading compares as "sunset not yet passed" against a
+  // plain `Date.parse(sunsetAt) <= now()` check, so each one used to store
+  // the endpoint qualified past its sunset. A non-function clock is just
+  // as unusable: calling it would throw wherever the sunset is judged.
+  const brokenClocks: Array<() => number> = [
+    () => Number.NaN,
+    () => Number.POSITIVE_INFINITY,
+    () => -1,
+    () => 0,
+    () => 1.5,
+    () => {
+      throw new Error('clock unavailable');
+    },
+    42 as never,
+  ];
+  for (const now of brokenClocks) {
+    const registry = new MonidEndpointRegistry(MONID_ADAPTER_REVISION, [], {
+      reviewVerifier: verifierFor(receipt),
+      now,
+    });
+    assert.throws(
+      () => registry.qualify(sunset, qualifyInput(sunset, { reviewReceipt: receipt })),
+      expectClockInvalid,
+    );
+    // Nothing was stored qualified behind the refusal.
+    assert.deepEqual(registry.list(), []);
+  }
+  // Qualify while the clock still reads before the sunset, then break it:
+  // admission and in-flight retention must fail closed from then on.
+  let clock: () => number = () => Date.parse('2026-10-15T00:00:00.000Z');
+  const registry = new MonidEndpointRegistry(MONID_ADAPTER_REVISION, [], {
+    reviewVerifier: verifierFor(receipt),
+    now: () => clock(),
+  });
+  const record = registry.qualify(sunset, qualifyInput(sunset, { reviewReceipt: receipt }));
+  assert.equal(record.lifecycle, 'qualified');
+  assert.deepEqual(registry.admitProposal(record, 'route-exa-search-01'), { admitted: true });
+  for (const broken of brokenClocks) {
+    clock = broken;
+    assert.deepEqual(registry.admitProposal(record, 'route-exa-search-01'), {
+      admitted: false,
+      reason: 'MONID_CLOCK_INVALID',
+    });
+    assert.equal(registry.retainInFlight(record, { runId: 'x' }).unpinnedUpstreamChangeRisk, true);
+  }
+  // Assessing against a malformed reading refuses instead of reporting no
+  // drift past a sunset that may already have passed, and applying an
+  // assessment while the clock is broken leaves the record untouched.
+  assert.throws(() => registry.assess(record, sunset, Number.NaN), expectClockInvalid);
+  clock = () => Date.parse('2026-10-15T00:00:00.000Z');
+  const assessment = registry.assess(record, sunset, Date.parse('2026-10-15T00:00:00.000Z'));
+  assert.equal(assessment.drift, 'none');
+  clock = () => Number.NaN;
+  assert.throws(() => registry.applyAssessment(record, sunset, assessment), expectClockInvalid);
+  assert.equal(registry.get('exa', '/search')?.lifecycle, 'qualified');
+  // An endpoint without a sunset never needs the clock at all.
+  const noSunsetReceipt = reviewReceiptFor(inspected, { kind: 'independent' });
+  const noSunset = new MonidEndpointRegistry(MONID_ADAPTER_REVISION, [], {
+    reviewVerifier: verifierFor(noSunsetReceipt),
+    now: () => Number.NaN,
+  });
+  const admitted = noSunset.qualify(inspected, qualifyInput(inspected, { reviewReceipt: noSunsetReceipt }));
+  assert.equal(admitted.lifecycle, 'qualified');
+  assert.deepEqual(noSunset.admitProposal(admitted, 'route-exa-search-01'), { admitted: true });
+});
