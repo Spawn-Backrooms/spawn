@@ -215,6 +215,18 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects names containing variation selectors", () => {
+  for (const name of ["Cool\ufe0f Mod", "Cool\u{e0100} Mod"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes("no variation selectors")),
+      `expected a variation-selector error for ${JSON.stringify(name)}, got: ${JSON.stringify(errors)}`,
+    );
+  }
+});
+
 test("rejects blank-rendering-only name and description", () => {
   for (const [field, value] of [
     ["name", "\u200d"],
