@@ -822,7 +822,23 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
     });
     assert.equal(pngUnknownAncillary.status, 0, pngUnknownAncillary.stderr);
     rmSync(join(modDir, "preview.png"));
-    // A VP8X canvas header with no VP8/VP8L image chunk after it
+      // A chunk type whose third letter is lowercase ("abcD") sets the
+      // reserved bit, so it is not a valid chunk type even though the
+      // first letter makes it ancillary.
+      const reservedBitChunk = Buffer.from([
+              0, 0, 0, 0, 0x61, 0x62, 0x63, 0x44, 0, 0, 0, 0,
+      ]);
+      writeFileSync(
+        join(modDir, "preview.png"),
+        Buffer.concat([validPng.subarray(0, 33), reservedBitChunk, validPng.subarray(33)]),
+      );
+      const pngReservedBit = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
+          encoding: "utf8",
+      });
+      assert.equal(pngReservedBit.status, 1, pngReservedBit.stdout);
+      assert.match(pngReservedBit.stderr, /preview[.]png: preview image must be a PNG file/);
+    rmSync(join(modDir, "preview.png"));
+// A VP8X canvas header with no VP8/VP8L image chunk after it
     // carries no image data.
     const vp8xOnly = Buffer.from([
       0x52, 0x49, 0x46, 0x46, 22, 0, 0, 0, 0x57, 0x45, 0x42, 0x50,
