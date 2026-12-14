@@ -65,12 +65,16 @@ const nonBlankVisible = z
   });
 // Retained reasons keep the reader's previous shape; blank-rendering text
 // gets a display fallback without rejecting healthy rows in the snapshot.
+// BLANK_RENDERING does not strip combining marks, so a reason of only
+// lone Mn/Me marks (no base character to attach to) also falls back:
+// strip marks on the validation copy only, keeping decomposed visible
+// text (e.g. "Cafe\u0301 ...") verbatim.
 const nonBlankReason = z
   .string()
   .refine((value) => value.trim().length > 0, {
     message: "Must not be empty or whitespace-only",
   })
-  .transform(value => value.replace(BLANK_RENDERING, "").trim().length > 0
+  .transform(value => value.replace(BLANK_RENDERING, "").replace(/[\p{Mn}\p{Me}]/gu, "").trim().length > 0
     ? value
     : "Reason unavailable");
 export const modelRecommendationSchema = z
