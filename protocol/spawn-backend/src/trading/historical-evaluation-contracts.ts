@@ -440,6 +440,12 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // Only the earlier-semantic-donor arm selects a donor, so
+  // only its attempts carry the donor-unavailable refusal.
+  if (cell.arm !== "earlier-semantic-donor" &&
+    cell.attempts.some(attempt =>
+      attempt.reason === "HISTORICAL_DONOR_UNAVAILABLE"))
+    return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
