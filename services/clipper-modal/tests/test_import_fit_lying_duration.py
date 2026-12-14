@@ -69,6 +69,19 @@ class LyingDurationFitTest(unittest.TestCase):
                 _fit(source, root, 8 * 1024 * 1024, 2_000)
             self.assertEqual(caught.exception.code, "IMPORT_TOO_LONG")
 
+    def test_reencode_refits_at_the_actual_duration_when_within_the_cap(self):
+        # The samples run 12s, inside a 30s cap, but the 1s header makes
+        # the first re-encode attempts use a 1-second clip's bitrate and
+        # overshoot a 400 KiB byte cap. At the actual duration the rate
+        # that fits is ~181 kbps, above the 120 kbps minimum, so the
+        # import is fittable and must not end in IMPORT_TOO_LARGE.
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            source = _make_source(root, "mpeg4")
+            fitted = _fit(source, root, 400 * 1024, 30_000)
+            self.assertLessEqual(fitted.stat().st_size, 400 * 1024)
+            self.assertGreater(_duration_ms(_probe(fitted)), 10_000)
+
     def test_copy_path_refuses_a_source_longer_than_the_cap(self):
         # h264/yuv420p + aac within the byte cap takes the stream-copy path.
         with tempfile.TemporaryDirectory() as tmpdir:
