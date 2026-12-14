@@ -200,6 +200,12 @@ export const modelOptionsSchema = z
     }
   });
 export type ModelOptions = z.infer<typeof modelOptionsSchema>;
+// hasVisibleContent does not strip combining marks, so a label of only
+// lone Mn/Me marks (no base character to attach to) reads as visible
+// while rendering as nothing. Strip marks on the validation copy only:
+// decomposed visible text ("Cafe\u0301") keeps its marks verbatim.
+const hasTextBeyondLoneMarks = (value: string): boolean =>
+  hasVisibleContent(value.replace(/[\p{Mn}\p{Me}]/gu, ""));
 /** UI labels only; canonical IDs and transport provenance remain untouched. */
 export function friendlyModelName(value: unknown): string {
   if (typeof value !== "string") return "Model name unavailable";
@@ -208,7 +214,7 @@ export function friendlyModelName(value: unknown): string {
   // nothing wherever the model is listed, so it reads as the fallback.
   // The check runs on the shown copy only, so visible Persian shaping
   // (ZWNJ inside words) is returned verbatim.
-  return hasVisibleContent(shown) ? shown : "Model name unavailable";
+  return hasTextBeyondLoneMarks(shown) ? shown : "Model name unavailable";
 }
 export function friendlyRouteName(
   model: Pick<ModelRoute, "model">,
@@ -222,7 +228,7 @@ export function friendlyRouteName(
   const shown = (model.model.split("/").at(-1) || model.model)
     .replace(/[-_]/g, " ")
     .replace(/^gpt\b/i, "GPT");
-  return hasVisibleContent(shown) ? shown : "Model name unavailable";
+  return hasTextBeyondLoneMarks(shown) ? shown : "Model name unavailable";
 }
 /** Exact decimal display; no floating-point conversion or billing mutation. */
 export function basePrice(value: unknown): string {
@@ -294,7 +300,7 @@ export function executionRoute(
 export function priceDetails(model: CatalogueModel) {
   return model.display.additional_prices.map((price) => ({
     key: price.dimension,
-    label: hasVisibleContent(price.dimension.replaceAll("_", " "))
+    label: hasTextBeyondLoneMarks(price.dimension.replaceAll("_", " "))
       ? price.dimension.replaceAll("_", " ")
       : "Price dimension unavailable",
     price:
