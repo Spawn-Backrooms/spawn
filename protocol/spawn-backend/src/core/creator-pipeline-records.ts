@@ -9,6 +9,16 @@ export const CREATOR_RETENTION = {
   historyPageMax: 50,
 } as const;
 
+// Blank-rendering set including lone combining marks (Mn/Me): trim()
+// removes none of U+2800/U+200B/U+115F/U+0085, and a mark without a base
+// character renders as nothing, so a pipeline_id of only those
+// characters names no pipeline a reader can see. Marks on a base
+// character stay allowed.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu;
+const hasVisibleContent = (value: string): boolean =>
+  value.replace(BLANK_RENDERING, "").trim().length > 0;
+
 type Scope = { owner_id: string; project_id: string };
 type RecordRow = { body: string; body_hash: string };
 
@@ -74,7 +84,7 @@ function validateRunRecord(
     422,
   );
   assert(
-    typeof run.pipeline_id === "string" && run.pipeline_id.trim().length > 0,
+    typeof run.pipeline_id === "string" && hasVisibleContent(run.pipeline_id),
     "CREATOR_RECORD_INVALID",
     422,
   );
