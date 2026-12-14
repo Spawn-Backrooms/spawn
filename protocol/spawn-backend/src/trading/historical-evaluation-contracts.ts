@@ -290,6 +290,16 @@ export const historicalAttemptSchema = z.object({
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
+  // A hold choice is only reached after features succeed,
+  // so an execution or cost refusal converting it to refused
+  // sits on an attempt that computed its features.
+  if (["HISTORICAL_EXECUTION_FACT_UNAVAILABLE",
+     "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE",
+     "HISTORICAL_NATIVE_ASSET_AMBIGUOUS",
+     "HISTORICAL_COST_FACT_UNAVAILABLE",
+     "HISTORICAL_COST_UNIT_UNAVAILABLE"].includes(attempt.reason) &&
+    attempt.action === "hold" && attempt.feature_hash === null)
+    return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
