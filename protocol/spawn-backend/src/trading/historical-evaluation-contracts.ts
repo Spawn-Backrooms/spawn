@@ -799,6 +799,11 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      // Timing copies the attempts: the asset cap refuses
+      // inside fill()'s risk check, recorded no_fill.
+      summary.timing.every(row =>
+        row.reason !== "HISTORICAL_ASSET_LIMIT" ||
+        row.outcome === "no_fill") &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
