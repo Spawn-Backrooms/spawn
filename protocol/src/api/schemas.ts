@@ -1,4 +1,8 @@
 import { z } from "zod";
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
+const labelText = (max: number) =>
+  z.string().trim().min(1).max(max).refine(hasVisibleLabel, { message: "Text must contain visible characters" });
 const str = z.string(),
   id = str.min(1),
   visibility = z.enum(["private", "public"]),
@@ -409,7 +413,7 @@ export const launchParameters = z.object({
   description: str,
   metadata_uri: str,
   mode: z.literal("creation_only"),
-  mint_public_key: str.optional(),
+  mint_public_key: labelText(500).optional(),
 });
 export const launch = z.object({
   // A malformed quote-aware response must never fall back to the legacy DTO.
@@ -431,11 +435,11 @@ export const launch = z.object({
     "unknown",
   ]),
   expected_wallet_public_key: id,
-  network: id,
+  network: labelText(500),
   parameters_hash: id,
   prepared_launch: z.unknown().optional(),
   parameters: launchParameters.optional(),
-  mint_public_key: str.optional(),
+  mint_public_key: labelText(500).optional(),
   signing: z
     .object({
       unsigned_message_base64: id,
@@ -445,7 +449,7 @@ export const launch = z.object({
         .refine((keys) => new Set(keys).size === keys.length, {
           message: "Duplicate required_signer_public_keys in launch signing",
         }),
-      expires_at: str,
+      expires_at: labelText(500),
     })
     .nullable()
     .optional(),
@@ -461,16 +465,16 @@ export const launch = z.object({
     })
     .nullable()
     .optional(),
-  transaction_signature: str.nullable(),
-  verified_mint_address: str.nullable(),
+  transaction_signature: labelText(500).nullable(),
+  verified_mint_address: labelText(500).nullable(),
   unavailable_reason: str.nullable().optional(),
   verified_receipt: z
     .object({
       slot: nonneg,
-      network: str,
-      creator_public_key: str,
-      mint_address: str,
-      wallet_public_key: str,
+      network: labelText(500),
+      creator_public_key: labelText(500),
+      mint_address: labelText(500),
+      wallet_public_key: labelText(500),
       status: z.literal("finalized"),
     })
     .nullable()
@@ -478,9 +482,9 @@ export const launch = z.object({
   history: z
     .array(
       z.object({
-        state: str,
+        state: labelText(500),
         message: str.optional(),
-        created_at: str.optional(),
+        created_at: labelText(500).optional(),
       }),
     )
     .optional(),
