@@ -326,7 +326,12 @@ export function noSecrets(s: string): boolean {
     // xwfp workflow, and the xoxe/xoxe.xoxb rotating forms) name the
     // credential class, so a long hyphenated value under one is refused
     // like the shapes above; short suffixes and prose still pass.
-    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s)
+    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s) &&
+    // A Stripe webhook signing secret is the credential that verifies
+    // webhook signatures, under its own whsec_ prefix: the sk_/pk_/rk_
+    // shapes above cannot reach it, so a bare paste would be stored and
+    // forwarded verbatim. Short lookalikes still pass.
+    !/\bwhsec_[A-Za-z0-9]{16,}/.test(s)
   );
 }
 
