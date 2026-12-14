@@ -8,6 +8,13 @@ describe("isSanitizedGatewayMessage runtime input guard", () => {
     expect(isSanitizedGatewayMessage("")).toBe(false);
   });
 
+  it("accepts irregular spacing between allowed words, still rejects tabs", () => {
+    expect(isSanitizedGatewayMessage("provider  timeout")).toBe(true);
+    expect(isSanitizedGatewayMessage("  provider timeout [redacted]  ")).toBe(true);
+    expect(isSanitizedGatewayMessage("provider\ttimeout")).toBe(false);
+    expect(isSanitizedGatewayMessage("   ")).toBe(false);
+  });
+
   it("returns false instead of throwing TypeError for non-string runtime inputs", () => {
     for (const invalid of [null, undefined, 42, {}, []]) {
       expect(isSanitizedGatewayMessage(invalid)).toBe(false);
