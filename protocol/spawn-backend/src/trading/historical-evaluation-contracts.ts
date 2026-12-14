@@ -774,6 +774,9 @@ export const historicalReportSchema = z.object({
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
     return summary.attempts >= 1 &&
+      (summary.arm === "training-average-exposure" ||
+        summary.timing.every(row =>
+          row.reason !== "HISTORICAL_TRAINING_FIT_UNAVAILABLE")) &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
           BigInt(summary.initial_equity.numerator) > 0n)) &&
