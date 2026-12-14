@@ -84,9 +84,9 @@ function routeQualified(e: Edge, q: Qualification, hostMode: DisclosureContext['
       !e.required_parameters.every(p => q.supported_parameters.includes(p))) return false;
   if (!inferenceKinds.has(e.surface)) {
     return e.channel === 'sink' && e.model === null && e.openrouter_group === null &&
-      q.openrouter === null && !e.require_parameters && e.required_parameters.length === 0;
+      q.openrouter === null && !e.require_parameters && e.required_parameters.length === 0 && e.credential_ref === null;
   }
-  if (e.model === null || !e.require_parameters) return false;
+  if (e.model === null || !e.require_parameters || e.credential_ref === null) return false;
   if (e.channel === 'external_inference') {
     return hostMode === 'external_host' && e.openrouter_group === null && q.openrouter === null;
   }

@@ -213,3 +213,21 @@ for (const [tier, seconds, effective, account, guardrail, expected] of tierCases
       : { status: 'deny', reason: 'unqualified_destination' });
   });
 }
+
+test('deny a sink edge that carries a credential reference', () => {
+  const f = disclosureFixture();
+  const edges = f.snapshot.plan.edges;
+  const sink = edges.findIndex((e) => e.channel === 'sink');
+  const edge = edges[sink];
+  edge.credential_ref = 'credential-ref:' + '8'.repeat(32);
+  f.snapshot.qualifications[sink].subject = structuredClone(edge);
+  f.observed = structuredClone(f.snapshot.plan);
+  assert.deepEqual(check(f), { status: 'deny', reason: 'unqualified_destination' });
+});
+
+test('deny an inference edge that names no credential reference', () => {
+  const f = disclosureFixture();
+  f.snapshot.plan.edges[0].credential_ref = null;
+  alignMainEdge(f);
+  assert.deepEqual(check(f), { status: 'deny', reason: 'unqualified_destination' });
+});
