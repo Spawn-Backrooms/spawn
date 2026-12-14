@@ -1,4 +1,5 @@
 import {describe,expect,it} from 'vitest';
+import bs58 from 'bs58';
 import {PublicKey} from '@solana/web3.js';
 import {NATIVE_MINT} from '@solana/spl-token';
 import {createEconomyLedger,createEconomyPolicy,economyTreasuryReport,reconcileEconomyFee,registerEconomy} from '../src/economy-policy.js';
@@ -14,6 +15,8 @@ import {MINT,WALLET} from './fixtures.js';
 // unreadable. The stored audit entries were already fixed the same way
 // (requireStoredAuditEntry reads with {zeroWidth:'stored'}); the binding,
 // policy, and receipts are the stored readers this file covers.
+const SIG1=bs58.encode(new Uint8Array(64).fill(21));
+const SIG2=bs58.encode(new Uint8Array(64).fill(22));
 const PLATFORM=new PublicKey(new Uint8Array(32).fill(13)).toBase58();
 const legacyBinding:EconomyBinding={
  economy_id:'economy\u200b01',agent_id:'agent\u206001',owner_id:'owner\ufeff01',launch_intent_id:'launch\u200b01',
@@ -30,7 +33,7 @@ const legacyPolicy:EconomyPolicy={
 function fee(overrides:Partial<FinalizedFeeReceipt>={}):FinalizedFeeReceipt{
  return {
   receipt_id:'r1',economy_id:'economy\u200b01',network:'devnet',genesis_hash:'FAKE_GENESIS_DEVNET',
-  mint_address:MINT,transaction_signature:'sig-r1',slot:50,event_index:0,status:'finalized',
+  mint_address:MINT,transaction_signature:SIG1,slot:50,event_index:0,status:'finalized',
   source:'pump_shared_creator_distribution',fee_basis:'creator_fees_received',
   eligible_received_lamports:'100',platform_received_lamports:'20',source_distributed_lamports:'100',
   source_dust_lamports:'0',policy_version:1,...overrides,
@@ -39,7 +42,7 @@ function fee(overrides:Partial<FinalizedFeeReceipt>={}):FinalizedFeeReceipt{
 const legacyLedger:EconomyLedger=JSON.parse(JSON.stringify({
  binding:legacyBinding,policy:legacyPolicy,receipts:[fee()],
 })) as EconomyLedger;
-const next=fee({receipt_id:'r2',transaction_signature:'sig-r2',event_index:1});
+const next=fee({receipt_id:'r2',transaction_signature:SIG2,event_index:1});
 
 describe('a ledger stored before #1048 with zero-width ids',()=>{
  it('still reports its treasury',()=>{
@@ -61,7 +64,7 @@ describe('a ledger stored before #1048 with zero-width ids',()=>{
  });
 
  it('still refuses a new receipt with a zero-width id',()=>{
-  expect(()=>reconcileEconomyFee(legacyLedger,fee({receipt_id:'r\u200b2',transaction_signature:'sig-r2',event_index:1}))).toThrow('INVALID_RECEIPT_ID');
+  expect(()=>reconcileEconomyFee(legacyLedger,fee({receipt_id:'r\u200b2',transaction_signature:SIG2,event_index:1}))).toThrow('INVALID_RECEIPT_ID');
  });
 
  it('still builds an unsigned plan from its binding and policy',async()=>{
