@@ -773,6 +773,12 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // Each attempt's charges name the base, quote or its
+    // one native asset, so aggregate charge assets are
+    // the pending pair plus at most one per attempt.
+    if (new Set(summary.aggregate_charges.map(
+        charge => charge.asset_id)).size > summary.attempts + 2)
+      return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
