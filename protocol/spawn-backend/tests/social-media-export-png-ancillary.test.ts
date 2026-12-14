@@ -84,6 +84,8 @@ describe("PNG singleton ancillary chunks", () => {
     for (const bytes of [
       png(2, 8, [chunk("gAMA", [0, 0, 1])]),
       png(2, 8, [chunk("cHRM", Array(31).fill(0))]),
+      // cHRM values are chromaticities times 100000: 100001 is above 1.
+      png(2, 8, [chunk("cHRM", [0, 1, 0x86, 0xa1, ...Array(28).fill(0)])]),
       // sRGB rendering intent is 0..3.
       png(2, 8, [chunk("sRGB", [4])]),
       // sBIT for RGB is three bytes, each 1..bit depth.
