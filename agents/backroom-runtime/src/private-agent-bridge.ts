@@ -59,10 +59,16 @@ export class PrivateAgentBridge {
       canonicalJson(binding.selector) === canonicalJson(selector),
       'PRIVATE_ROOM_RUNTIME_SCOPE_CHANGED',
     );
-    const receipt = v.parse(
-      privateAgentAdmissionSchema,
-      await this.native.admission(selector),
+    // The authority answers null for a run it never admitted (the contract
+    // types admission() as PrivateAgentAdmission | null). Surface that as
+    // the typed refusal the sibling bridges raise, instead of feeding null
+    // into the admission schema and leaking a raw validation error.
+    const admission = await this.native.admission(selector);
+    requireCondition(
+      admission !== null && admission !== undefined,
+      'PRIVATE_ROOM_RUNTIME_ADMISSION_NOT_RECORDED',
     );
+    const receipt = v.parse(privateAgentAdmissionSchema, admission);
     return this.conversation(binding.conversation_id).read(
       receipt.submissionId,
     );
