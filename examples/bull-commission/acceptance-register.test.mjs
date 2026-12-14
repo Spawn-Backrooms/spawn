@@ -164,6 +164,10 @@ assert.match(result.stderr,/duplicate filter/);
   const entryUrl=spawnSync(process.execPath,['--import',script,'--entry-url',pathToFileURL(script).href],{encoding:'utf8'});
   assert.equal(entryUrl.status,0,entryUrl.stderr);
   assert.deepEqual(JSON.parse(entryUrl.stdout),JSON.parse(direct.stdout));
+  // URL schemes are case-insensitive: FILE: is the same module as file:.
+  const upperEntryUrl=spawnSync(process.execPath,['--import',script,'--entry-url',pathToFileURL(script).href.replace(/^file:/,'FILE:')],{encoding:'utf8'});
+  assert.equal(upperEntryUrl.status,0,upperEntryUrl.stderr);
+  assert.deepEqual(JSON.parse(upperEntryUrl.stdout),JSON.parse(direct.stdout));
  });
 
  test('preloads with matching or differing URL suffixes print exactly one register',()=>{
