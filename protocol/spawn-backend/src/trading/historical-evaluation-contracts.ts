@@ -440,6 +440,12 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // chargeCosts scales the native fee by the fee
+  // multiplier, so a fee2 native amount is even.
+  if (cell.stress_id === "fee2-min-delay2000" &&
+    cell.attempts.some(attempt => attempt.charges.some(charge =>
+      charge.kind === "native" && BigInt(charge.amount_raw) % 2n !== 0n)))
+    return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
