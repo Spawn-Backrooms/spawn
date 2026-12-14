@@ -65,8 +65,24 @@ const callSuffix = String.raw`(?:${callGap}\(|${gap}\)${gap}\(|${gap}(?:\.|\?\.)
 const callNames = ["require", "eval", "fetch", "Function", "signTransaction",
   "signAllTransactions", "sendTransaction", "sendRawTransaction",
   "broadcastTransaction", "placeOrder", "submitOrder"];
+// Storing the authority under another name reaches it just the same:
+// `const e = eval; e(code)`, `const f = globalThis.fetch; f(url)`,
+// `const { fetch: f } = globalThis; f(url)` and `const W = WebSocket;
+// new W(url)` never spell a banned call, so the call patterns above miss
+// them. Match the banned name in value position instead -- assigned,
+// passed, returned, stored in an object/array, read off an object, or
+// destructured -- while a mere mention (`"decisions require an explicit
+// reason"`, a property key `{ fetch: handler }`, a longer identifier)
+// stays allowed. The bracket spelling here cannot reuse `bracket` (its
+// named groups would repeat in one RegExp), so the quotes are matched
+// loosely; a mismatched-quote member read is not valid code anyway.
+const aliasNames = [...callNames, "WebSocket", "XMLHttpRequest", "process"];
+const aliasSuffix = String.raw`${gap}(?:[;,)\]}:]|&&|\|\||\?\?|===|!==|==|!=|\.(?:call|apply|bind)(?![A-Za-z0-9_$\\]))`;
+const bracketRef = word =>
+  String.raw`\[${gap}["'\x60]${ident(word)}["'\x60]${gap}\]`;
+const aliasAuthority = String.raw`(?:[=(:,[?+]|=>|\breturn\b|\bcase\b)${gap}(?:${aliasNames.map(name).join("|")})${aliasSuffix}|\.${gap}(?:${aliasNames.map(name).join("|")})${aliasSuffix}|(?<=[A-Za-z0-9_$\])])(?<!\b(?:return|typeof|case|void|delete|yield|await|new|instanceof))(?:${aliasNames.map(bracketRef).join("|")})${aliasSuffix}|\b(?:const|let|var)${gap}\{[^}]*?(?:${aliasNames.map(name).join("|")})${gap}[:}]`;
 const activeAuthority = new RegExp(
-  String.raw`\bimport${gap}\(|(?:${callNames.map(name).join("|")})${callSuffix}|new${gap}(?:${name("WebSocket")}|${name("XMLHttpRequest")})${gap}\(|${name("process")}${gap}(?:(?:\.|\?\.)${gap}${name("env")}|(?:\?\.)?${bracket("env")})|(?:${[...callNames, "WebSocket", "XMLHttpRequest"].map(bracket).join("|")})${callSuffix}`);
+  String.raw`\bimport${gap}\(|(?:${callNames.map(name).join("|")})${callSuffix}|new${gap}(?:${name("WebSocket")}|${name("XMLHttpRequest")})${gap}\(|${name("process")}${gap}(?:(?:\.|\?\.)${gap}${name("env")}|(?:\?\.)?${bracket("env")})|(?:${[...callNames, "WebSocket", "XMLHttpRequest"].map(bracket).join("|")})${callSuffix}|${aliasAuthority}`);
 const importSpecifier = new RegExp(String.raw`\b(?:from${gap}|import${gap})(["'])([^"'\n]+)\1`, "g");
 export function checkMarketsBoundary(sources) {
   const edges = [];
