@@ -7,7 +7,7 @@ const adaptersWith = (connection: Record<string, unknown>) =>
 
 describe('createSolanaRpcAdapters genesis hash and block height guards', () => {
   it('rejects a non-string or empty genesis hash on both adapters with INVALID_GENESIS_HASH', async () => {
-    for (const bad of [12345, '', null, undefined, {}, []]) {
+    for (const bad of [12345, '', '   ', 'abc\ndef', ' FAKE_GENESIS_DEVNET', '\ud800', 'a'.repeat(5000), null, undefined, {}, []]) {
       const adapters = adaptersWith({ getGenesisHash: async () => bad });
       await expect(adapters.launch.getGenesisHash()).rejects.toMatchObject({
         name: 'LaunchError',

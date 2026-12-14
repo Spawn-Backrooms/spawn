@@ -1,5 +1,5 @@
 import { Connection,Message,PublicKey,VersionedTransaction } from '@solana/web3.js';
-import { LaunchError,requireCondition } from './metadata.js';
+import { LaunchError,requireCondition,validateText } from './metadata.js';
 import type { LaunchRpc,ReceiptRpc,Lamports,SimulationQuote } from './types.js';
 // instanceof Uint8Array fails for bytes from another JavaScript realm
 // (node:vm, a worker, an iframe); the intrinsic @@toStringTag getter does
@@ -29,7 +29,10 @@ export function createSolanaRpcAdapters(connection:Connection):{launch:LaunchRpc
   // genesis values in fixtures stay valid.
   const genesisHash=async():Promise<string>=>{
     const value=await connection.getGenesisHash();
-    requireCondition(typeof value==='string'&&value.length>0,'INVALID_GENESIS_HASH');
+    // Same text standard receipt.ts applies to genesis_hash: blank,
+    // untrimmed, control-bearing, lone-surrogate and oversize answers
+    // fail closed too, not just non-string/empty ones.
+    validateText(value,256,'INVALID_GENESIS_HASH');
     return value;
   };
   const launch:LaunchRpc={
