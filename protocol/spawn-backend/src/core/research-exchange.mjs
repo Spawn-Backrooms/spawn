@@ -58,8 +58,13 @@ const path = v => {
 // case-insensitive filesystems, and canonically equivalent spellings
 // (composed vs decomposed "caf\u00e9") are one file on normalization-
 // insensitive filesystems (default APFS), so both share one duplicate key.
-// Retained reads keep the exact-spelling key below.
-const portablePaths = {validate:path,key:v=>v.normalize("NFC").toLowerCase().normalize("NFC")};
+// Lowercasing alone is not case folding: spellings that share an uppercase
+// form but no lowercase form ("\u03a3" vs final sigma "\u03c2", micro sign
+// "\u00b5" vs "\u03bc", long s "\u017f" vs "s", dotless "\u0131" vs "I")
+// are one file on NTFS/APFS yet lowercased to distinct keys, so the key
+// folds through uppercase as well. Retained reads keep the exact-spelling
+// key below.
+const portablePaths = {validate:path,key:v=>v.normalize("NFC").toLowerCase().toUpperCase().toLowerCase().normalize("NFC")};
 const retainedPaths = {validate:retainedPath,key:v=>v};
 function source(v, paths) {
   if (v?.kind === "file") {
