@@ -287,6 +287,11 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // fillHash is stamped only after features() succeeded
+  // and policy targeted or reduced; the byte-limit
+  // rewrite retains both hashes.
+  if (attempt.fill_input_hash !== null &&
+    attempt.feature_hash === null) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
