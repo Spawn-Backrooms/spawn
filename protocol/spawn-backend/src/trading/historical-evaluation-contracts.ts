@@ -790,6 +790,11 @@ export const historicalReportSchema = z.object({
       summary.timing.every(row => row.outcome !== "filled" ||
         (row.actual_delay_ms !== null && row.actual_delay_ms >=
           (summary.stress_id === "fee2-min-delay2000" ? 2000 : 500))) &&
+      // Timing copies the attempts: an accepted execution fills no
+      // later than the score time, one label horizon (at most
+      // 60000ms in every registration) after the decision.
+      summary.timing.every(row => row.actual_delay_ms === null ||
+        row.actual_delay_ms <= 60000) &&
       // Aggregate charges sum attempt charges: native/venue only
       // from fills, failed-attempt only from no_fill/refused.
       summary.aggregate_charges.every(charge =>
