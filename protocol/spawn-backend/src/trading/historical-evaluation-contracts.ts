@@ -785,6 +785,12 @@ export const historicalReportSchema = z.object({
       // finished with at least one incomparable attempt.
       (summary.state !== "incomparable" || summary.coverage_bps === 0) &&
       (summary.state !== "partial" || summary.coverage_bps < 10000) &&
+      // A complete cell's attempts are all comparable and it ran
+      // every planned decision, so when every attempt filled or
+      // held, coverage is full.
+      (summary.state !== "complete" || summary.no_fills > 0 ||
+        summary.refused > 0 || summary.failed > 0 ||
+        summary.coverage_bps === 10000) &&
       // Timing copies the attempts, and a fill clears the stress
       // minimum delay (500ms fee1, 2000ms fee2).
       summary.timing.every(row => row.outcome !== "filled" ||
