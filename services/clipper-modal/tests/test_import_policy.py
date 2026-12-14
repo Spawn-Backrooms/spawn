@@ -123,6 +123,12 @@ class ImportPolicyTest(unittest.TestCase):
             ["192.88.99.1"],
             ["93.184.216.34", "192.88.99.255"],
             ["::ffff:192.88.99.1"],
+            # ORCHIDv2 2001:20::/28 (RFC 7343): non-routable identifier
+            # space that ipaddress reports as global and neither private
+            # nor reserved, like 3fff::/20 above, so only an explicit
+            # check refuses it.
+            ["2001:20::1"],
+            ["93.184.216.34", "2001:2f:ffff::1"],
             # ISATAP interface identifier (0000:5efe:a.b.c.d, RFC 5214)
             # embeds an IPv4 address under any unicast prefix: ipaddress
             # reports the whole address as global, so only judging the
@@ -139,6 +145,8 @@ class ImportPolicyTest(unittest.TestCase):
         assert_public_addresses(["3fff:1000::1"])
         # Just outside the /24 the addresses are ordinary public space.
         assert_public_addresses(["192.88.98.1", "192.88.100.1"])
+        # Just outside the /28 the addresses are ordinary public space.
+        assert_public_addresses(["2001:30::1"])
         # An ISATAP identifier embedding a public IPv4 address stays
         # accepted, like the IPv4-mapped form of a public address.
         assert_public_addresses(["2001:4860::5efe:808:808"])

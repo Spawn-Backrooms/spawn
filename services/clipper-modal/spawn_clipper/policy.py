@@ -330,6 +330,14 @@ def assert_public_addresses(addresses: list[str]) -> None:
                 isinstance(address, ipaddress.IPv4Address)
                 and int(address) >> 8 == 0xC05863
             )
+            # ORCHIDv2 2001:20::/28 (RFC 7343) is non-routable identifier
+            # space, yet ipaddress reports it as global and neither
+            # private nor reserved, like 3fff::/20 above; it never names
+            # a public import host.
+            or (
+                isinstance(address, ipaddress.IPv6Address)
+                and int(address) >> 100 == 0x2001002
+            )
             or address.is_private
             or address.is_unspecified
         ):
