@@ -287,6 +287,13 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // fillHash is stamped before fill() runs, so a fill()
+  // refusal always carries the attempted fill's evidence.
+  if (["HISTORICAL_EXECUTION_NO_FILL", "HISTORICAL_EXECUTION_COST_RISK",
+    "HISTORICAL_DAILY_OPENING_UNAVAILABLE", "HISTORICAL_DAILY_RISK",
+    "HISTORICAL_SLIPPAGE_RISK", "HISTORICAL_BALANCE_NO_FILL",
+    "HISTORICAL_POSITION_RISK"].includes(attempt.reason) &&
+    attempt.fill_input_hash === null) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
