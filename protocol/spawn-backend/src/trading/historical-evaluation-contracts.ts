@@ -440,6 +440,29 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // fill() caps cumulative same-day turnover at that
+  // day's opening equity.
+  for (const attempt of cell.attempts) {
+    const sameDay = cell.attempts.filter(value =>
+      value.risk_day === attempt.risk_day);
+    if (attempt !== sameDay[0]) continue;
+    const opening = attempt.day_opening_equity;
+    if (!opening || !ratioLexical(opening)) {
+      if (sameDay.some(value => ratioLexical(value.turnover_value) &&
+        BigInt(value.turnover_value.numerator) !== 0n)) return false;
+      continue;
+    }
+    let numerator = 0n, denominator = 1n;
+    for (const value of sameDay) {
+      if (!ratioLexical(value.turnover_value)) continue;
+      numerator = numerator *
+          BigInt(value.turnover_value.denominator) +
+        BigInt(value.turnover_value.numerator) * denominator;
+      denominator *= BigInt(value.turnover_value.denominator);
+    }
+    if (numerator * BigInt(opening.denominator) >
+      BigInt(opening.numerator) * denominator) return false;
+  }
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
