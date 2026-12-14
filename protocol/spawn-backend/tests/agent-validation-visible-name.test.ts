@@ -15,9 +15,12 @@ describe("validateAgent visible name and instructions", () => {
   it("refuses a name made only of blank-rendering characters", () => {
     expect(validateAgent(input({ name: "\u200b\u200d" }), [model]).name).toBe("Name is required");
     expect(validateAgent(input({ name: "\u0301" }), [model]).name).toBe("Name is required");
+    expect(validateAgent(input({ name: "\uFFFC" }), [model]).name).toBe("Name is required");
   });
   it("refuses instructions made only of blank-rendering characters", () => {
     expect(validateAgent(input({ system_instructions: "\u200b \u2800" }), [model]).system_instructions)
+      .toBe("Instructions are required");
+    expect(validateAgent(input({ system_instructions: "\u0301\u0301" }), [model]).system_instructions)
       .toBe("Instructions are required");
   });
   it("accepts visible text with joiners and combining marks", () => {
