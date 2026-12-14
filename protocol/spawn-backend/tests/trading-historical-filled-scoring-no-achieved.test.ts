@@ -39,15 +39,29 @@ const incompleteValuation = { comparable: false, valuation_complete: false,
 const noDayOpening = { day_opening_equity: null, day_opening_input_hash: null };
 
 describe("historical filled scoring-reason achieved weight", () => {
+  const scoringReasons = [
+    "HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
+    "HISTORICAL_MARK_STALE_OR_SKEWED", "HISTORICAL_MARK_CURRENCY_UNAVAILABLE",
+    "HISTORICAL_MULTIPLIER_UNAVAILABLE", "HISTORICAL_LIABILITY_MARK_UNAVAILABLE",
+    "HISTORICAL_LIABILITY_MARK_AMBIGUOUS", "HISTORICAL_NONPOSITIVE_EQUITY",
+    "RESEARCH_FIRST_AVAILABILITY_UNKNOWN", "RESEARCH_EVIDENCE_EXPIRED",
+    "RESEARCH_REQUIRED_GAP", "RESEARCH_ASSET_EVIDENCE_UNAVAILABLE",
+    "RESEARCH_ASSET_SESSION_UNAVAILABLE", "RESEARCH_ASSET_IDENTITY_MISMATCH",
+    "RESEARCH_ASSET_CONTROLS_UNAVAILABLE", "RESEARCH_ASSET_INELIGIBLE",
+    "RESEARCH_MULTIPLIER_UNAVAILABLE", "RESEARCH_ISSUER_UNAVAILABLE",
+    "HISTORICAL_RATIONAL_LIMIT",
+  ];
   it("keeps the producer-shaped record", () => {
-    expect(historicalAttemptSchema.safeParse(filled({
-      reason: "HISTORICAL_MARK_UNAVAILABLE", ...incompleteValuation,
-    })).success).toBe(true);
+    for (const reason of scoringReasons)
+      expect(historicalAttemptSchema.safeParse(filled({
+        reason, ...incompleteValuation,
+      })).success).toBe(true);
   });
   it("refuses the contradictory record", () => {
-    expect(historicalAttemptSchema.safeParse(filled({
-      reason: "HISTORICAL_MARK_UNAVAILABLE", ...incompleteValuation,
-      achieved_base_weight_bps: 0,
-    })).success).toBe(false);
+    for (const reason of scoringReasons)
+      expect(historicalAttemptSchema.safeParse(filled({
+        reason, ...incompleteValuation,
+        achieved_base_weight_bps: 0,
+      })).success).toBe(false);
   });
 });
