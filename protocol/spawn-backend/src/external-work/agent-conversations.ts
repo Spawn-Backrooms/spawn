@@ -82,15 +82,18 @@ const keySchema = z.string().regex(/^[\x21-\x7e]{1,160}$/);
 // too, so schema parsing must let it through to the replay check.
 const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const text = z.string().trim().min(1).max(CONVERSATION_LIMITS.max_body);
-// Embedded bidi embedding/override/isolate controls (U+202A-U+202E,
-// U+2066-U+2069) render the stored bytes as different words than the
-// transcript hash binds, and DEL/C1 controls (U+007F-U+009F, e.g. the
-// U+0085 line break) spoof or corrupt the rendered thread the same way;
-// the offline-conversation and negotiation stores already refuse both in
-// prose. Enforced here, at creation, so an exact retry of a message or
-// draft accepted before this rule still replays (see above). Ordinary
-// RTL text, joiners, tabs and newlines carry none of these and pass.
-const SPOOF_CONTROLS = /[\u007f-\u009f\u202a-\u202e\u2066-\u2069]/;
+// Embedded format and control characters render the stored bytes as
+// different words than the transcript hash binds: bidi embedding/
+// override/isolate controls and marks, deprecated bidi format controls,
+// an embedded BOM, invisible tag characters, the soft hyphen, and the
+// C0 controls besides tab/newline (ESC terminal sequences, VT, FF) plus
+// DEL/C1 (e.g. the U+0085 line break). This is the same set the
+// offline-conversation and negotiation stores refuse in prose: the whole
+// Cf format class except ZWSP/ZWNJ/ZWJ, plus those controls. Enforced
+// here, at creation, so an exact retry of a message or draft accepted
+// before this rule still replays (see above). Ordinary RTL text,
+// joiners, tabs and newlines carry none of these and pass.
+const SPOOF_CONTROLS = /(?![\u200b\u200c\u200d])[\p{Cf}\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/u;
 function assertVisibleText(value: string) {
   assert(
     value.replace(BLANK_RENDERING, "").trim().length > 0 &&

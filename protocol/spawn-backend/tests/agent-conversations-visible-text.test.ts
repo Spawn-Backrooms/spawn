@@ -77,7 +77,7 @@ describe("agent conversation message visible text", () => {
     expect(sent.messages.at(-1)?.body).toBe("A visible follow-up");
   });
 
-  it("refuses embedded bidi and C1 controls in new conversation text", () => {
+  it("refuses embedded format and control characters in new conversation text", () => {
     const store = makeStore();
     // The transcript hash binds the exact bytes both sides agree to, so a
     // bidi override that renders the agreed text as different words, or a
@@ -88,6 +88,18 @@ describe("agent conversation message visible text", () => {
       "hello\u2066world\u2069",
       "hello\u0085world",
       "hello\u007fworld",
+      // The rest of the format/control set the offline stores refuse:
+      // bidi marks, deprecated bidi format controls, embedded BOM,
+      // invisible tag characters, soft hyphen, and remaining C0
+      // controls (ESC terminal sequences, VT, FF).
+      "pay \u061calice now",
+      "pay \u200ealice now",
+      "pay alice\u200f now",
+      "pay \u206aalice now",
+      "pay alice\u206f now",
+      "hello\ufeffworld",
+      "pay alice\u{e0068}\u{e0069} now",
+      "pay ali\u00adce now",
     ].entries()) {
       expectRefusal(() =>
         store.open(
@@ -99,6 +111,27 @@ describe("agent conversation message visible text", () => {
           },
           { participant: bobParticipant },
         ),
+      );
+    }
+    // Remaining C0 controls (ESC terminal sequences, VT, FF) are refused
+    // earlier by clean() as a blocked secret, like the BEL case above.
+    for (const [index, body] of [
+      "pay \u001b[31malice now",
+      "hello\u000bworld",
+      "hello\u000cworld",
+    ].entries()) {
+      expectRefusal(
+        () =>
+          store.open(
+            alice,
+            {
+              target: { kind: "installation", installation_id: bob.installation_id },
+              idempotency_key: `open-c0-${index}`,
+              message: body,
+            },
+            { participant: bobParticipant },
+          ),
+        "CONVERSATION_SECRET_BLOCKED",
       );
     }
     const opened = store.open(
@@ -142,7 +175,7 @@ describe("agent conversation message visible text", () => {
     const sent = store.send(alice, {
       conversation_id: opened.conversation_id,
       idempotency_key: "msg-rtl",
-      body: "\u0645\u0631\u062d\u0628\u0627 \u0628\u0627\u0644\u0639\u0627\u0644\u0645\nsecond line\tA\u200cB",
+      body: "\u0645\u0631\u062d\u0628\u0627 \u0628\u0627\u0644\u0639\u0627\u0644\u0645\nsecond line\tA\u200cB\u200dC\u200bD",
     });
     expect(sent.messages.at(-1)?.body).toContain("second line");
   });
