@@ -1070,6 +1070,7 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
   for (const secret of [
     `github_pat_${"a".repeat(22)}_${"b".repeat(30)}`,
     `${"ASIA"}${"ABCDEFGH23456789"}`,
+    `123456789:AA${"a1B2-_".repeat(5)}a1B`,
     "Authorization: Bearer 0123456789abcdef",
     "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.payload1234567890",
   ]) {
