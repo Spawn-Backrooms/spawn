@@ -290,6 +290,15 @@ export const historicalAttemptSchema = z.object({
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
+  // Score evidence beside incomplete valuation means the
+  // scoring equity refused, stamping its equity-refusal code.
+  if (attempt.outcome === "refused" && !attempt.valuation_complete &&
+    attempt.score_input_hash !== null &&
+    (attempt.reason.startsWith("HISTORICAL_") ||
+     attempt.reason.startsWith("RESEARCH_")) &&
+    !["HISTORICAL_LIABILITY_MARK_UNAVAILABLE",
+     "HISTORICAL_LIABILITY_MARK_AMBIGUOUS", "HISTORICAL_NONPOSITIVE_EQUITY",
+     "HISTORICAL_RATIONAL_LIMIT"].includes(attempt.reason)) return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
