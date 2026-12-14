@@ -287,6 +287,10 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // Charges are recorded only when chargeCosts returns
+  // (costs complete) or on a fill that already passed it.
+  if (!attempt.costs_complete && attempt.charges.length > 0)
+    return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
