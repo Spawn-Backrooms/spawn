@@ -94,12 +94,6 @@ type ResolveRelease = (
   | { state: 'current'; fence: string; source: ReleaseSource; trustedBinding: TrustedReleaseKeys; evidence: unknown }
 >;
 
-function readOwnDataField(value: object, key: string): { ok: true; value: unknown } | { ok: false } {
-  const descriptor = Object.getOwnPropertyDescriptor(value, key);
-  if (!descriptor || !('value' in descriptor)) return { ok: false };
-  return { ok: true, value: descriptor.value };
-}
-
 /** Installs the optional dual-signature policy at the normal fork authority
  * boundary. The trusted host resolves its existing grant, admitted key pair and
  * evidence in one snapshot; its fence must cover all three until commit. */
@@ -109,21 +103,21 @@ export function dualReleaseForkAuthorizer(
 ): VerifiedForkHost['authorize'] {
   return async (scope, request, canonical) => {
     const snapshot = await resolve(scope, request, canonical);
-    if (!snapshot || typeof snapshot !== 'object') return { state: 'refused' };
+    if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return { state: 'refused' };
     try {
-      const stateField = readOwnDataField(snapshot, 'state');
+      const stateField = readOwnEnumerableData(snapshot, 'state');
       if (!stateField.ok) return { state: 'refused' };
       const state = stateField.value;
       if (state === 'pending') return { state: 'pending' };
       if (state !== 'current') return { state: 'refused' };
-      const fenceField = readOwnDataField(snapshot, 'fence');
+      const fenceField = readOwnEnumerableData(snapshot, 'fence');
       if (!fenceField.ok || !visibleText(fenceField.value)) {
         return { state: 'refused' };
       }
       const fence = fenceField.value;
-      const sourceField = readOwnDataField(snapshot, 'source');
-      const bindingField = readOwnDataField(snapshot, 'trustedBinding');
-      const evidenceField = readOwnDataField(snapshot, 'evidence');
+      const sourceField = readOwnEnumerableData(snapshot, 'source');
+      const bindingField = readOwnEnumerableData(snapshot, 'trustedBinding');
+      const evidenceField = readOwnEnumerableData(snapshot, 'evidence');
       if (!sourceField.ok || !bindingField.ok || !evidenceField.ok) return { state: 'refused' };
       const release = codec.decodeCanonicalKnowledgeReleaseSelection(canonical);
       const source = sourceField.value;
