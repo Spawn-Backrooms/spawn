@@ -1362,6 +1362,16 @@ test("a bare JWT is rejected, the same credential rejected after Bearer", () => 
   assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
 });
 
+test("an unlabeled Stripe webhook signing secret is rejected", () => {
+  const template = artTemplate(["art.image_generate"]);
+  template.input_brief = `Draw [reference]. whsec_${"a1".repeat(16)}`;
+  assert.ok(
+    checkTemplate(template, "test", "proposed").includes("test.input_brief: looks like it contains a secret"),
+  );
+  const clean = artTemplate(["art.image_generate"]);
+  clean.description = "whsec_short captions about webhook signing secrets.";
+  assert.deepEqual(checkTemplate(clean, "test", "proposed"), []);
+});
 test("catalogue with a flipped safety policy fails", () => {
   for (const mutate of [
     (catalogue) => { catalogue.policy.automatic_provider_calls = true; },
