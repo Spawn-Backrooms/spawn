@@ -774,6 +774,9 @@ export const historicalReportSchema = z.object({
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
     return summary.attempts >= 1 &&
+      (summary.state !== "incomparable" || summary.reason === null ||
+        !summary.reason.startsWith("HISTORICAL_") ||
+        summary.reason === "HISTORICAL_INCOMPLETE_COMPARABILITY") &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
           BigInt(summary.initial_equity.numerator) > 0n)) &&
