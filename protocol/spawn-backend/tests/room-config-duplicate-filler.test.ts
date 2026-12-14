@@ -14,6 +14,15 @@ describe("room config duplicate keys strip invisible fillers", () => {
       ["What is X?", "What is X?\u00ad"],
       ["What is X?", "What is X?\u3164"],
       ["What is X?", "\u2800What is X?"],
+      // Default_Ignorable respellings beyond the old hand list.
+      ["What is X?", "What is X?\u2063"],
+      ["What is X?", "What is X?\u{e0061}"],
+      ["What is X?", "What is X?\u17b4"],
+      ["What is X?", "What is X?\u180b"],
+      ["What is X?", "What is X?\u{e0100}"],
+      ["What is X?", "What is X?\u061c"],
+      ["What is X?", "What is X?\u200e"],
+      ["What is X?", "What is X?\u206a"],
     ]) {
       const result = config.safeParse({
         kind: "research",
@@ -38,6 +47,8 @@ describe("room config duplicate keys strip invisible fillers", () => {
       [shot("intro 1"), shot("intro 1\u3164")],
       [shot("intro 1"), shot("intro\u2060 1")],
       [shot("intro 1"), shot("\u200bintro 1")],
+      [shot("intro 1"), shot("intro 1\u2063")],
+      [shot("intro 1"), shot("intro 1\u{e0061}")],
     ]) {
       const result = config.safeParse({
         kind: "video",

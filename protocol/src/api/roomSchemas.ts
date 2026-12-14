@@ -42,9 +42,12 @@ export const role = z.object({
 });
 // Duplicate key for research questions and shot ids, mirroring
 // duplicateTextKey in backrooms/check.mjs: its keyInput strips
-// non-content fillers (zero-width space, word joiner, soft hyphen,
-// Hangul/Braille blank fillers, interlinear annotation anchors and
-// Egyptian format controls) before trimming, then NFKC folding of
+// non-content fillers before trimming. The strip uses the
+// Default_Ignorable set BLANK_RENDERING above is built on (plus the
+// Braille/Hangul blank fillers, annotation anchors and Egyptian
+// format controls), not a hand list, so respellings with e.g.
+// U+2063 or a tag character key as the plain entry too; the two
+// joiners are excepted below. Then NFKC folding of
 // compatibility respellings and internal-whitespace collapsing, with
 // case distinct. Without the filler strip, a question or shot id
 // respelled with an invisible filler rendered as the plain entry
@@ -60,7 +63,7 @@ export const role = z.object({
 // forge them. A standalone fraction still folds to 1/2.
 const duplicateTextKey = (value: string) =>
   value
-    .replace(/[\u2800\u115f\u1160\u3164\uffa0\u00ad\u034f\u180e\ufff9-\ufffb\u{13430}-\u{1343f}\u2060\ufeff\u200b]/gu, "")
+    .replace(/(?![\u200c\u200d])[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, "")
     .trim()
     .replace(/[\ue000-\ue002]/gu, "")
     .replace(/[\ufeff\u034f]/gu, "")
