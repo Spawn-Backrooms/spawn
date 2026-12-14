@@ -1148,6 +1148,9 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
       ["2-byte bKGD on truecolor+alpha", pltePng({ chunks: [pngChunk("bKGD", Buffer.alloc(2))] })],
       ["6-byte bKGD on grayscale", pltePng({ colorType: 0, chunks: [pngChunk("bKGD", Buffer.alloc(6))] })],
       ["bKGD index past the palette", pltePng({ colorType: 3, chunks: [plteChunk(1), pngChunk("bKGD", Buffer.from([1]))] })],
+    ["2-bit grayscale bKGD grey of 4", pltePng({ colorType: 0, bitDepth: 2, chunks: [pngChunk("bKGD", Buffer.from([0, 4]))] })],
+    ["8-bit truecolor bKGD red of 256", pltePng({ colorType: 2, chunks: [pngChunk("bKGD", Buffer.from([1, 0, 0, 255, 0, 255]))] })],
+    ["8-bit RGBA bKGD blue of 256", pltePng({ chunks: [pngChunk("bKGD", Buffer.from([0, 255, 0, 255, 1, 0]))] })],
       ["bKGD before PLTE", pltePng({ colorType: 3, chunks: [pngChunk("bKGD", Buffer.from([0])), plteChunk(1)] })],
       ["bKGD after IDAT", afterIdat(pngChunk("bKGD", Buffer.alloc(6)))],
       ["two hIST chunks", pltePng({ colorType: 3, chunks: [plteChunk(1), pngChunk("hIST", Buffer.alloc(2)), pngChunk("hIST", Buffer.alloc(2))] })],
@@ -1165,6 +1168,8 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
     for (const [name, png] of [
       ["indexed PLTE with bKGD index and hIST", pltePng({ colorType: 3, chunks: [plteChunk(2), pngChunk("bKGD", Buffer.from([1])), pngChunk("hIST", Buffer.alloc(4))] })],
       ["grayscale bKGD", pltePng({ colorType: 0, chunks: [pngChunk("bKGD", Buffer.alloc(2))] })],
+    ["2-bit grayscale bKGD grey of 3", pltePng({ colorType: 0, bitDepth: 2, chunks: [pngChunk("bKGD", Buffer.from([0, 3]))] })],
+    ["8-bit truecolor bKGD at 255", pltePng({ colorType: 2, chunks: [pngChunk("bKGD", Buffer.from([0, 255, 0, 255, 0, 255]))] })],
       ["suggested PLTE with hIST and bKGD", pltePng({ colorType: 2, chunks: [plteChunk(1), pngChunk("hIST", Buffer.alloc(2)), pngChunk("bKGD", Buffer.alloc(6))] })],
       ["truecolor+alpha bKGD without PLTE", pltePng({ chunks: [pngChunk("bKGD", Buffer.alloc(6))] })],
     ]) {
