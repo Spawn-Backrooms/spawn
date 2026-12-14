@@ -1362,6 +1362,31 @@ test("a bare JWT is rejected, the same credential rejected after Bearer", () => 
   assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
 });
 
+test("Authorization Basic credentials and any-case Bearer scheme are rejected", () => {
+  for (const secret of [
+    "Authorization: Basic dXNlcjpwYXNzd29yZA==",
+    "authorization: basic dXNlcjpwYXNzd29yZA==",
+    "Authorization: bearer abcdef1234567890XYZ",
+    "Authorization: BEARER abcdef1234567890XYZ",
+  ]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.input_brief = `Draw [reference]. ${secret}`;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.input_brief: looks like it contains a secret"),
+      secret,
+    );
+  }
+  for (const prose of [
+    "Basic cooking lessons for the old guild.",
+    "Authorization: Basic redacted",
+    "Authorization: Basic example",
+  ]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.description = prose;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"), [], prose);
+  }
+});
+
 test("catalogue with a flipped safety policy fails", () => {
   for (const mutate of [
     (catalogue) => { catalogue.policy.automatic_provider_calls = true; },

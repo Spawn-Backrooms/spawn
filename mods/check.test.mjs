@@ -639,6 +639,35 @@ test("rejects a bare JWT, the same credential it rejects after Bearer", () => {
   }
 });
 
+test("rejects Authorization Basic credentials and any-case Bearer scheme", () => {
+  // HTTP auth scheme names are case-insensitive (RFC 9110 section 11.1),
+  // and a Basic credential is the same secret common.ts noSecrets refuses:
+  // neither may pass catalogue text just because Bearer was spelled
+  // lowercase or the scheme was Basic instead.
+  for (const description of [
+    "Authorization: Basic dXNlcjpwYXNzd29yZA==",
+    "authorization: basic dXNlcjpwYXNzd29yZA==",
+    "Authorization: bearer abcdef1234567890XYZ",
+    "Authorization: BEARER abcdef1234567890XYZ",
+  ]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = description;
+    assert.ok(
+      checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  for (const prose of [
+    "Basic cooking lessons for captions",
+    "Authorization: Basic redacted",
+    "Authorization: Basic example",
+  ]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = prose;
+    assert.deepEqual(checkManifest(manifest), [], prose);
+  }
+});
+
 test("CLI explicit-file mode rejects symlinked mod.json and non-mod.json filenames", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-explicit-"));
   try {
