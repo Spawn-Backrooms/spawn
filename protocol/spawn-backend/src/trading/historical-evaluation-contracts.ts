@@ -803,6 +803,11 @@ export const historicalReportSchema = z.object({
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
           summary.timing[index - 1].decision_at_ms) &&
+      // A failed cell ends on its bytes-exhausted attempt, so a
+      // failed summary counts it and ends its timing with it.
+      (summary.state !== "failed" ||
+        (summary.failed >= 1 && summary.timing.length > 0 &&
+          summary.timing[summary.timing.length - 1].outcome === "failed")) &&
       summary.filled === timingCounts("filled") &&
       summary.no_fills === timingCounts("no_fill") &&
       summary.refused === timingCounts("refused") &&
