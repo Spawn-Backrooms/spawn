@@ -108,6 +108,10 @@ const SECRET = [
 // inside the password (and protocol-relative //user:pass@host), still
 // excluding / and ? so query shapes like ?next=/a:b@c pass.
 function hasCredentialUserinfo(value) {
+  // URL parsers strip tab/LF/CR anywhere in the URL before parsing, so a
+  // credential split by one (postgres://app:s3cr3t\tpass99@host) still
+  // parses with the full password; strip them before matching too.
+  value = value.replace(/[\t\r\n]/g, "");
   for (const match of value.matchAll(/(?:\b[a-z][a-z0-9+.-]*:)?\/\/([^\s/?#]+)/gi)) {
     const authority = match[1];
     const at = authority.lastIndexOf("@");

@@ -680,6 +680,11 @@ test("rejects a connection string carrying a password in URL userinfo", () => {
   for (const description of [
     "Connect postgres://app:s3cr3tpass99@db.example.com/rooms",
     "Mirror at //app:s3cr3tpass99@db.example.com/rooms",
+    // URL parsers strip tab/LF/CR anywhere in the URL, so a credential
+    // split by one still parses with the full password.
+    "Connect postgres://app:s3cr3t\tpass99@db.example.com/rooms",
+    "Connect postgres://app:s3cr3t\npass99@db.example.com/rooms",
+    "Connect postgres://app:s3cr3t\rpass99@db.example.com/rooms",
   ]) {
     const manifest = structuredClone(validStyle);
     manifest.description = description;
