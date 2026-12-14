@@ -48,4 +48,7 @@ for(const badDt of [-0.1,Number.NaN,Number.POSITIVE_INFINITY,Number.NEGATIVE_INF
 }
 assert.equal(active(-0.5),false,'negative timestamps normalize modulo 4 instead of keeping spikes permanently raised');
 assert.equal(active(Number.NaN),false,'non-finite timestamps are rejected cleanly');
+let gated=step({...start(),room:2,x:14,y:6,block:{x:11,y:4},moveAt:0},'right',dt);
+assert.equal(gated.x,14,'the locked gate still blocks the exit corridor');
+assert.equal(gated.message,'Key required.','the locked-gate message is not overwritten by the powered-key hint');
 console.log(JSON.stringify({status:'pass',checks:['wall collision','movement cadence','unavoidable spikes','death/retry','locked exit','two-axis block puzzle','key collection','key persists after plate release','complete retry reset','complete walking route','action and clock bounds'],optimal_replay_seconds:Number(s.time.toFixed(3)),notice:'Deterministic elapsed-time replay, not a rendered browser playthrough or first-time-player duration.'}));
