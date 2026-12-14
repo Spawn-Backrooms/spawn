@@ -839,6 +839,8 @@ export const historicalReportSchema = z.object({
         (summary.target_mismatch_bps <= summary.mean_base_weight_bps &&
           summary.target_mismatch_bps >=
             summary.mean_base_weight_bps - 10000)) &&
+      (summary.reason !== "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED" ||
+        summary.state === "failed") &&
       (summary.arm === "training-average-exposure" ||
         summary.mean_base_weight_bps === null ||
         summary.target_mismatch_bps ===
