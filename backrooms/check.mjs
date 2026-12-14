@@ -93,6 +93,10 @@ const SECRET = [
   // three long base64url segments are a credential shape, not prose.
   // Short or two-segment dotted strings still pass.
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}={0,2}(?![A-Za-z0-9_-])/,
+  // A Stripe webhook signing secret (whsec_...) verifies webhook
+  // signatures and has no secret label when pasted bare; the sk_/pk_/rk_
+  // shapes above cannot reach its prefix (the shape common.ts refuses).
+  /\bwhsec_[A-Za-z0-9]{16,}/,
 ];
 const TEMPLATE_KEYS = [
   "seed_id", "template_version", "name", "description", "mapping_status", "kind", "purpose",
