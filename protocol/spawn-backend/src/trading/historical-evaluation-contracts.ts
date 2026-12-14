@@ -773,6 +773,19 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // Only base and quote final exposures move with
+    // fills; every other exposure is the negative of
+    // aggregate charges naming it, so at most two
+    // break that rule.
+    if (summary.final_exposures.filter(balance => {
+      const charged = summary.aggregate_charges.filter(
+        charge => charge.asset_id === balance.asset_id)
+        .reduce((total, charge) => total +
+          (/^(0|[1-9][0-9]*)$/.test(charge.amount_raw)
+            ? BigInt(charge.amount_raw) : 0n), 0n);
+      return !/^(0|-?[1-9][0-9]*)$/.test(balance.raw) ||
+        BigInt(balance.raw) !== -charged;
+    }).length > 2) return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
