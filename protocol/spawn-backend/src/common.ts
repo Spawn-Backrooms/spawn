@@ -258,6 +258,10 @@ export function noSecrets(s: string): boolean {
     !/(?:\bAuthorization["']?\s*:\s*["']?Basic\s+(?!(?:redacted|placeholder|changeme|example)(?:\s|$|[,}\]"']))[A-Za-z0-9+/=_-]{8,}|\bBearer\s+[A-Za-z0-9._~+/-]{12,}=*|\bsk-[A-Za-z0-9_-]{12,}|\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:api[_ -]?key|access[_ -]?token|auth[_ -]?token|refresh[_ -]?token|client[_ -]?secret|private[_ -]?key|(?:[A-Za-z0-9]+[_-])?secret(?:[_ -]?key)?|password)["']?\s*[:=]\s*(?:["](?!(?:redacted|placeholder|changeme|example)(?:["](?:\s|$|[,}\]])|$))(?:[^"\\]|\\.){8,}["]?|['](?!(?:redacted|placeholder|changeme|example)(?:['](?:\s|$|[,}\]])|$))(?:[^'\\]|\\.){8,}[']?|(?!(?:\[?redacted\]?|<redacted>|placeholder|changeme|example)(?:\s|$|[,}\]]))[^\s"']\S{7,}))/i.test(
       s,
     ) &&
+    // A bare SendGrid API key (SG.<22 chars>.<43 chars>) carries no secret
+    // label or Bearer prefix for the clauses above to catch; the fixed
+    // segment lengths keep prose and short lookalikes passing.
+    !/\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43,}\b/.test(s) &&
     !/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/.test(s) &&
     // A connection string carries its credential as URL userinfo, with no
     // secret label or token shape for the clauses above to catch; refuse a

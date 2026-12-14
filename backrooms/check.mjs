@@ -86,6 +86,8 @@ const SECRET = [
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
+  // A bare SendGrid API key (SG.<22>.<43>) carries no label to catch.
+  /\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43,}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
 ];
 const TEMPLATE_KEYS = [
