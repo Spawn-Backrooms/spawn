@@ -116,6 +116,42 @@ export const historicalRegistrationSchema = z.object({
   // one asset listed as both legs, and an inference family that is not
   // the frozen ten contrasts in order. A registration is the frozen
   // preregistration; none of those shapes can be validated or run.
+  // estimateWorkAndBytes totals preparation, decision,
+  // inference, fit and summary work against the work
+  // limit; validateRegistration refuses more.
+  const counts = registration.partition_record_counts;
+  const recordTotal = counts.reduce(
+    (total, count) => total + count, 0);
+  const native = counts.map(count => 256 + 12 * recordTotal + 4 * count);
+  const overhead = Math.max(...native);
+  const kernel = registration.splits.map((split, index) =>
+    (registration.trailing_offsets_ms.length + 4) *
+      (4 * counts[index] + 32) + 4 * counts[index] + 512 +
+      6 * split.decisions.length);
+  const decisionTotal = registration.splits.reduce(
+    (total, split, index) => total +
+      split.decisions.length * 12 * (native[index] + kernel[index]), 0);
+  const decisionPrepare = registration.splits.reduce(
+    (total, split, index) => total +
+      split.decisions.length * 12 * native[index], 0);
+  const finalDecisions = registration.splits[2].decisions.length;
+  const setup = 384 + 8 * finalDecisions;
+  const perReplicate = 8 * finalDecisions + 96;
+  const batch = Math.max(1, Math.floor(
+    (HISTORICAL_LIMITS.chunk_work - overhead - setup) / perReplicate));
+  const inferenceCalls = Math.ceil(
+    HISTORICAL_LIMITS.replicates / batch) * HISTORICAL_FAMILY.length;
+  const fitWork = 256 + 8 * registration.splits[0].decisions.length;
+  const summaryWork = registration.splits.reduce(
+    (total, split) => total + 12 * (256 + 20 * split.decisions.length), 0);
+  const auxiliaryChunks = 1 + 36 + 8;
+  const preparedWork = decisionPrepare +
+    (inferenceCalls + auxiliaryChunks) * overhead;
+  const computeWork = decisionTotal + inferenceCalls *
+    (overhead + setup + batch * perReplicate) + summaryWork +
+    fitWork + 8 * 512 + auxiliaryChunks * overhead;
+  if (preparedWork + computeWork + 4096 >
+    HISTORICAL_LIMITS.total_work) return false;
   const partitions = ["train", "calibration", "final"];
   return registration.assets[0].asset_id !== registration.assets[1].asset_id &&
     new Set(registration.trailing_offsets_ms).size ===
