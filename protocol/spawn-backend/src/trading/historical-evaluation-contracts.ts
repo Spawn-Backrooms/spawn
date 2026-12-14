@@ -440,6 +440,14 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // Only the sentiment and donor arms read semantic
+  // evidence, so only their attempts carry its refusals.
+  if (cell.arm !== "sentiment-flow" &&
+    cell.arm !== "earlier-semantic-donor" &&
+    cell.attempts.some(attempt =>
+      ["HISTORICAL_SEMANTIC_UNAVAILABLE",
+       "HISTORICAL_CONTRADICTORY_SEMANTIC"].includes(attempt.reason)))
+    return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
