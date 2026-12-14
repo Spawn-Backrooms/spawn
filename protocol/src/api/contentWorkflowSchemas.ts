@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { creatorDefinition } from "./creatorPipelineSchemas";
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
+const labelText = (max: number) =>
+  z.string().trim().min(1).max(max).refine(hasVisibleLabel, { message: "Text must contain visible characters" });
 
 export const CONTENT_WORKFLOW_LIMITS = {
   workflowsPerRoom: 100,
@@ -118,7 +122,7 @@ export const contentWorkflowSource = z
 export type ContentWorkflowSource = z.infer<typeof contentWorkflowSource>;
 
 const workflowTags = z
-  .array(z.string().trim().min(1).max(32))
+  .array(labelText(32))
   .max(8)
   .refine((tags) => new Set(tags).size === tags.length, {
     message: "Duplicate tag",
@@ -185,7 +189,7 @@ export const contentWorkflowSaveCommand = z
     source_run_id: id,
     expected_run_revision: revision,
     expected_room_revision: revision,
-    name: z.string().trim().min(1).max(100),
+    name: labelText(100),
     summary: z.string().trim().max(2_000),
     tags: workflowTags,
   })
@@ -198,7 +202,7 @@ export const contentWorkflowEvaluateCommand = z
     expected_room_revision: revision,
     rubric_version: z.literal("content-quality-v1"),
     scores: contentWorkflowScores,
-    notes: z.string().trim().min(1).max(2_000),
+    notes: labelText(2_000),
   })
   .strict();
 // The notes rule as a check only: a stored note is returned as it was
@@ -246,7 +250,7 @@ const contentWorkflowEvaluationBase = (
 /** A new evaluation meets the current rubric rule: manual_pass needs every
  * dimension to score at least 3. */
 export const contentWorkflowEvaluation =
-  contentWorkflowEvaluationBase(z.string().trim().min(1).max(2_000)).superRefine((evaluation, issue) => {
+  contentWorkflowEvaluationBase(labelText(2_000)).superRefine((evaluation, issue) => {
     if (
       evaluation.result === "manual_pass" &&
       Object.values(evaluation.scores).some((score) => score < 3)
