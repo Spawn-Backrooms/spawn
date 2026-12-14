@@ -857,6 +857,19 @@ export const historicalReportSchema = z.object({
   const family = new Set(report.cells.map(cell =>
     `${cell.partition}:${cell.stress_id}:${cell.arm}`));
   if (report.cells.length !== 36 || family.size !== 36) return false;
+  // Every cell in a partition accepts the same execution
+  // record per decision, so same-partition, same-stress
+  // summaries copy the same timing delays on their overlap.
+  for (const partition of ["train", "calibration", "final"])
+    for (const stress of HISTORICAL_STRESSES) {
+      const group = report.cells.filter(cell =>
+        cell.partition === partition && cell.stress_id === stress.id);
+      const reference = group.reduce((longest, cell) =>
+        cell.timing.length > longest.timing.length ? cell : longest);
+      if (group.some(cell => cell.timing.some((row, index) =>
+        row.actual_delay_ms !==
+          reference.timing[index]?.actual_delay_ms))) return false;
+    }
   // Finished (complete/partial/incomparable) cells ran every
   // planned decision of their split, so same-partition finished
   // summaries share the planned attempt count.
