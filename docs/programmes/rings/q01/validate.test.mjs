@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { validateProjection } from './validate.mjs';
 
@@ -273,6 +273,15 @@ test('the CLI still validates when preloaded with --import', () => {
   );
   assert.equal(result.status, 1, result.stdout);
   assert.equal(JSON.parse(result.stdout).valid, false);
+  // URL schemes are case-insensitive: a preloaded validator started via
+  // --entry-url FILE://... must still validate, not exit 0 silently.
+  const upperEntryUrl = spawnSync(
+    process.execPath,
+    ['--import', entry, '--entry-url', pathToFileURL(entry).href.replace(/^file:/, 'FILE:'), '--require-reconciled'],
+    { encoding: 'utf8' },
+  );
+  assert.equal(upperEntryUrl.status, 1, upperEntryUrl.stdout);
+  assert.equal(JSON.parse(upperEntryUrl.stdout).valid, false);
 });
 
 test('prototype property names cannot bypass additionalProperties: false', () => {
