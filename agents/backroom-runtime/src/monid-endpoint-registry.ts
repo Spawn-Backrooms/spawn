@@ -218,7 +218,10 @@ export interface MonidEndpointRegistryOptions {
   /**
    * Clock for sunset enforcement (defaults to `Date.now`). Retirement is
    * enforced at qualification and at admission, not only when an
-   * assess/apply cycle happens to run, so tests inject a fixed clock.
+   * assess/apply cycle happens to run, so tests inject a fixed clock. A
+   * malformed reading (non-callable, throwing, NaN, fractional or
+   * non-positive) fails closed with `MONID_CLOCK_INVALID` wherever a
+   * sunset must be judged; endpoints without a sunset never need it.
    */
   now?: () => number;
 }
@@ -427,10 +430,32 @@ function assertReceiptBindsReviewedFields(receipt: MonidReviewReceipt, fields: M
   }
 }
 
-/** True when the record's declared sunset has passed at `nowMs`. */
-function sunsetPassed(record: MonidQualifiedEndpointRecord, nowMs: number): boolean {
+/**
+ * A clock reading sunset enforcement can trust: a whole millisecond epoch
+ * inside the representable Date range, the same bounds the social journal
+ * and media exporter apply to their injected clocks. Anything else (NaN,
+ * infinity, fractional, non-positive) compares as "sunset not yet passed"
+ * and would keep a retired endpoint qualified — fail closed instead, the
+ * way `isRouteExecutableForRoom` refuses a malformed clock.
+ */
+function validClockMs(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isSafeInteger(value) &&
+    value > 0 &&
+    value <= 8.64e15
+  );
+}
+
+/**
+ * True when the record's declared sunset has passed at `nowMs`. A null
+ * `nowMs` (the injected clock could not be read) counts as passed: without
+ * a trustworthy clock the registry cannot prove the sunset is still ahead,
+ * so admission and in-flight retention fail closed.
+ */
+function sunsetPassed(record: MonidQualifiedEndpointRecord, nowMs: number | null): boolean {
   const sunsetAt = record.deprecation?.sunsetAt;
-  return sunsetAt !== undefined && Date.parse(sunsetAt) <= nowMs;
+  return sunsetAt !== undefined && (nowMs === null || Date.parse(sunsetAt) <= nowMs);
 }
 
 function assertFreshInspectionMatches(
@@ -468,6 +493,17 @@ export class MonidEndpointRegistry {
       throw new MonidAdapterError('MONID_REGISTRY_INVALID', 'Monid registry adapterRevision must be a sha256 digest.');
     }
     for (const record of initialRecords) this.addValidated(record);
+  }
+
+  /** The injected clock, or null when it is not callable, throws, or reads malformed. */
+  private readClock(): number | null {
+    if (typeof this.now !== 'function') return null;
+    try {
+      const now = this.now();
+      return validClockMs(now) ? now : null;
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -530,6 +566,20 @@ export class MonidEndpointRegistry {
     if (!isValidIdentifier(input.outputContract)) {
       throw new MonidAdapterError('MONID_REGISTRY_INVALID', 'Monid output contract is invalid.');
     }
+    // One clock reading decides retirement, so lifecycle and its reason can
+    // never disagree across a sunset boundary between two reads. A sunset
+    // that cannot be judged (malformed clock) refuses qualification rather
+    // than storing the endpoint qualified past its sunset; an endpoint with
+    // no sunset never needs the clock.
+    const sunsetAt = inspected.deprecation?.sunsetAt;
+    const nowMs = sunsetAt === undefined ? null : this.readClock();
+    if (sunsetAt !== undefined && nowMs === null) {
+      throw new MonidAdapterError(
+        'MONID_CLOCK_INVALID',
+        'Monid registry clock is malformed; sunset enforcement cannot qualify this endpoint.',
+      );
+    }
+    const retired = sunsetAt !== undefined && Date.parse(sunsetAt) <= nowMs!;
     const recordId = recordIdFor(inspected.providerId, inspected.endpointId);
     const existing = this.records.get(recordId);
     if (existing !== undefined && (existing.providerId !== inspected.providerId || existing.endpointId !== inspected.endpointId)) {
@@ -557,14 +607,8 @@ export class MonidEndpointRegistry {
       // Retirement is enforced at qualification, not only after an
       // assess/apply cycle: an endpoint whose declared sunset has
       // already passed is stored retired and can never admit.
-      lifecycle:
-        inspected.deprecation?.sunsetAt !== undefined && Date.parse(inspected.deprecation.sunsetAt) <= this.now()
-          ? 'retired'
-          : 'qualified',
-      invalidationReason:
-        inspected.deprecation?.sunsetAt !== undefined && Date.parse(inspected.deprecation.sunsetAt) <= this.now()
-          ? 'MONID_ENDPOINT_RETIRED'
-          : undefined,
+      lifecycle: retired ? 'retired' : 'qualified',
+      invalidationReason: retired ? 'MONID_ENDPOINT_RETIRED' : undefined,
       requiresRemoteImmutability: input.requiresRemoteImmutability ?? false,
       deprecation:
         inspected.deprecation === undefined
@@ -610,6 +654,15 @@ export class MonidEndpointRegistry {
     nowMs: number = Date.now(),
   ): MonidDriftAssessment {
     assertFreshInspectionMatches(record, fresh);
+    // A malformed clock cannot judge the fresh sunset: refuse the
+    // assessment (leaving the stored record untouched for a retry) rather
+    // than report no drift past a sunset that may already have passed.
+    if (fresh.deprecation?.sunsetAt !== undefined && !validClockMs(nowMs)) {
+      throw new MonidAdapterError(
+        'MONID_CLOCK_INVALID',
+        'Monid registry clock is malformed; sunset enforcement cannot assess this endpoint.',
+      );
+    }
     const details: string[] = [];
     let drift: MonidDriftKind = 'none';
     if (record.adapterRevision !== this.adapterRevision) {
@@ -694,7 +747,7 @@ export class MonidEndpointRegistry {
         'Monid drift assessment is not bound to the stored record it would be applied to (stale or superseded assessment, or a fresh inspection of a different endpoint).',
       );
     }
-    const expected = this.assess(stored, fresh, this.now());
+    const expected = this.assess(stored, fresh, this.readClock() ?? Number.NaN);
     if (
       assessment.drift !== expected.drift ||
       assessment.invalidated !== expected.invalidated ||
@@ -781,8 +834,17 @@ export class MonidEndpointRegistry {
     }
     // Retirement is enforced at admission too: a sunset that passes after
     // qualification stops fresh proposals even before an assess/apply
-    // cycle marks the record retired.
-    if (stored.lifecycle === 'retired' || sunsetPassed(stored, this.now())) {
+    // cycle marks the record retired. A malformed clock cannot prove the
+    // sunset is still ahead, so it refuses admission with its own reason
+    // instead of admitting past it.
+    if (stored.lifecycle === 'retired') {
+      return { admitted: false, reason: 'MONID_PROPOSAL_ROUTE_RETIRED' };
+    }
+    const nowMs = stored.deprecation?.sunsetAt === undefined ? null : this.readClock();
+    if (stored.deprecation?.sunsetAt !== undefined && nowMs === null) {
+      return { admitted: false, reason: 'MONID_CLOCK_INVALID' };
+    }
+    if (sunsetPassed(stored, nowMs)) {
       return { admitted: false, reason: 'MONID_PROPOSAL_ROUTE_RETIRED' };
     }
     if (stored.lifecycle === 'invalidated') {
@@ -845,7 +907,7 @@ export class MonidEndpointRegistry {
             // declared sunset: drift `assess` would report must surface
             // here too, before any explicit reassessment.
             stored.adapterRevision !== this.adapterRevision ||
-            sunsetPassed(stored, this.now()),
+            sunsetPassed(stored, this.readClock()),
     };
   }
 
