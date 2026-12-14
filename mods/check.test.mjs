@@ -546,12 +546,13 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
     `rk_test_${"b".repeat(24)}`,
     `${"AKIA"}${"ABCDEFGH23456789"}`,
     `${"ASIA"}${"ABCDEFGH23456789"}`,
+    `https://discord.com/api/webhooks/123456789012345678/${"a1B2-_".repeat(11)}`,
   ]) {
     const manifest = structuredClone(validStyle);
     manifest.description = `Use ${secret}`;
     assert.ok(checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"), secret);
   }
-  for (const prose of ["Desk_live captions for AKIAN tours", "sk_test of patience"]) {
+  for (const prose of ["Desk_live captions for AKIAN tours", "sk_test of patience", "Configure a Discord webhook for alerts"]) {
     const manifest = structuredClone(validStyle);
     manifest.description = prose;
     assert.deepEqual(checkManifest(manifest), [], prose);

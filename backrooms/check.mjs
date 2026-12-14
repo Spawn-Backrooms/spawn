@@ -79,6 +79,9 @@ export const KIND_MINIMUM = {
   live_avatar: ["avatar.live_session"],
 };
 const SECRET = [
+  // A Discord webhook URL is itself the credential (anyone holding it can
+  // post to the channel), with no label or token prefix to catch.
+  /\b(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/[0-9]{17,20}\/[A-Za-z0-9_-]{50,}\b/,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}/,
   /\bsk-[A-Za-z0-9_-]{20,}/,
