@@ -799,6 +799,13 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      // Timing copies attempts: inference-result codes
+      // belong to contrasts and never appear in a timing row.
+      summary.timing.every(row => ![
+        "HISTORICAL_CONTRAST_CELL_UNAVAILABLE", "HISTORICAL_CONTRAST_INCOMPARABLE",
+        "HISTORICAL_PAIRED_OBSERVATION_UNAVAILABLE", "HISTORICAL_DEPENDENCE_UNAVAILABLE",
+        "HISTORICAL_INSUFFICIENT_DEPENDENCE_UNITS", "HISTORICAL_RANDOM_DRAW_LIMIT",
+        "HISTORICAL_ORDER_STATISTIC_UNAVAILABLE"].includes(row.reason)) &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
