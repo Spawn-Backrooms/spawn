@@ -866,6 +866,15 @@ export const historicalReportSchema = z.object({
     if (finished.some(cell => cell.attempts !== finished[0].attempts))
       return false;
   }
+  // advanceCell stamps every cell in a partition with the same
+  // partition input hash, so same-partition summaries share it.
+  for (const partition of ["train", "calibration", "final"]) {
+    const inPartition = report.cells.filter(cell =>
+      cell.partition === partition);
+    if (inPartition.some(cell =>
+      cell.partition_input_hash !== inPartition[0].partition_input_hash))
+      return false;
+  }
   const familyComplete = report.inference.state === "complete" &&
     report.cells.every(cell => cell.state === "complete" &&
       cell.coverage_bps >= 10000);
