@@ -676,6 +676,33 @@ test("rejects Authorization Basic credentials and any-case Bearer scheme", () =>
 });
 
 test("CLI explicit-file mode rejects symlinked mod.json and non-mod.json filenames", () => {
+test("rejects a connection string carrying a password in URL userinfo", () => {
+  for (const description of [
+    "Connect postgres://app:s3cr3tpass99@db.example.com/rooms",
+    "Mirror at //app:s3cr3tpass99@db.example.com/rooms",
+  ]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = description;
+    assert.ok(
+      checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  // Passwordless userinfo, host:port, short and placeholder passwords pass,
+  // matching protocol common.ts noSecrets.
+  for (const prose of [
+    "Docs at https://user@example.com/rooms",
+    "Docs at https://example.com:8080/rooms",
+    "Example postgres://app:placeholder@db.example.com/rooms",
+    "Example postgres://app:short@db.example.com/rooms",
+  ]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = prose;
+    assert.deepEqual(checkManifest(manifest), [], prose);
+  }
+});
+
+
   const dir = mkdtempSync(join(tmpdir(), "mods-check-explicit-"));
   try {
     const outside = join(dir, "outside.json");

@@ -99,6 +99,31 @@ const SECRET = [
   // Short or two-segment dotted strings still pass.
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}={0,2}(?![A-Za-z0-9_-])/,
 ];
+
+// A connection string carries its credential as URL userinfo, with no
+// secret label or token shape for the patterns above to catch. Same rule
+// as protocol common.ts noSecrets: a password of 8+ chars is refused,
+// while exact placeholders, passwordless userinfo and host:port pass.
+// URL parsers treat the last @ as the userinfo delimiter, so allow @
+// inside the password (and protocol-relative //user:pass@host), still
+// excluding / and ? so query shapes like ?next=/a:b@c pass.
+function hasCredentialUserinfo(value) {
+  for (const match of value.matchAll(/(?:\b[a-z][a-z0-9+.-]*:)?\/\/([^\s/?#]+)/gi)) {
+    const authority = match[1];
+    const at = authority.lastIndexOf("@");
+    if (at < 0) continue;
+    const userinfo = authority.slice(0, at);
+    const colon = userinfo.indexOf(":");
+    if (colon < 0) continue;
+    const rawPassword = userinfo.slice(colon + 1);
+    let password = rawPassword;
+    try { password = decodeURIComponent(password); } catch { /* Keep malformed escapes literal. */ }
+    if (rawPassword.length >= 8 && !/^(?:redacted|placeholder|changeme|example)$/i.test(password)) return true;
+  }
+  return false;
+}
+const containsSecret = (value) => SECRET.some((pattern) => pattern.test(value)) || hasCredentialUserinfo(value);
+
 const TEMPLATE_KEYS = [
   "seed_id", "template_version", "name", "description", "mapping_status", "kind", "purpose",
   "input_brief", "config", "roles", "contact_role", "output_sections", "deliverable_brief",
@@ -268,7 +293,7 @@ function text(errors, where, value, max, { required = true, allowWordBreak = fal
   // applies to mod display text.
   check(errors, where, !/\p{Co}/u.test(value), "must not contain private-use characters");
   check(errors, where, !hasTextControl(value, allowWordBreak), "must not contain control characters");
-  check(errors, where, !SECRET.some((pattern) => pattern.test(value)), "looks like it contains a secret");
+  check(errors, where, !containsSecret(value), "looks like it contains a secret");
 }
 function nullableText(errors, where, value, max) {
   if (value !== null) text(errors, where, value, max);
@@ -331,7 +356,7 @@ function checkConfig(errors, where, kind, config) {
           check(errors, at + ".shot_id", hasVisibleText(shot.shot_id), "must contain visible text");
           check(errors, at + ".shot_id", !hasTextControl(shot.shot_id), "must not contain control characters");
           check(errors, at + ".shot_id", shot.shot_id.isWellFormed(), "must not contain lone surrogates");
-          check(errors, at + ".shot_id", !SECRET.some((pattern) => pattern.test(shot.shot_id)), "looks like it contains a secret");
+          check(errors, at + ".shot_id", !containsSecret(shot.shot_id), "looks like it contains a secret");
         }
         // Ids compare after trimming, NFKC normalization and internal-
         // whitespace collapsing, like room names:
@@ -591,7 +616,7 @@ async function main() {
       check(errors, `${catalogueWhere}.catalogue_id`, hasVisibleText(catalogue.catalogue_id), "must contain visible text");
       check(errors, `${catalogueWhere}.catalogue_id`, !hasTextControl(catalogue.catalogue_id), "must not contain control characters");
       check(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id.isWellFormed(), "must not contain lone surrogates");
-      check(errors, `${catalogueWhere}.catalogue_id`, !SECRET.some((pattern) => pattern.test(catalogue.catalogue_id)), "looks like it contains a secret");
+      check(errors, `${catalogueWhere}.catalogue_id`, !containsSecret(catalogue.catalogue_id), "looks like it contains a secret");
     }
     check(errors, `${catalogueWhere}.catalogue_version`,
       Number.isSafeInteger(catalogue.catalogue_version) && catalogue.catalogue_version >= 1,

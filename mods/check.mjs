@@ -42,6 +42,30 @@ const SECRET = [
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}={0,2}(?![A-Za-z0-9_-])/,
 ];
 
+// A connection string carries its credential as URL userinfo, with no
+// secret label or token shape for the patterns above to catch. Same rule
+// as protocol common.ts noSecrets: a password of 8+ chars is refused,
+// while exact placeholders, passwordless userinfo and host:port pass.
+// URL parsers treat the last @ as the userinfo delimiter, so allow @
+// inside the password (and protocol-relative //user:pass@host), still
+// excluding / and ? so query shapes like ?next=/a:b@c pass.
+function hasCredentialUserinfo(value) {
+  for (const match of value.matchAll(/(?:\b[a-z][a-z0-9+.-]*:)?\/\/([^\s/?#]+)/gi)) {
+    const authority = match[1];
+    const at = authority.lastIndexOf("@");
+    if (at < 0) continue;
+    const userinfo = authority.slice(0, at);
+    const colon = userinfo.indexOf(":");
+    if (colon < 0) continue;
+    const rawPassword = userinfo.slice(colon + 1);
+    let password = rawPassword;
+    try { password = decodeURIComponent(password); } catch { /* Keep malformed escapes literal. */ }
+    if (rawPassword.length >= 8 && !/^(?:redacted|placeholder|changeme|example)$/i.test(password)) return true;
+  }
+  return false;
+}
+const containsSecret = (value) => SECRET.some((pattern) => pattern.test(value)) || hasCredentialUserinfo(value);
+
 function exact(errors, at, value, keys) {
   if (!value || typeof value !== "object" || Array.isArray(value)) { errors.push(`${at}: must be an object`); return false; }
   for (const key of keys) if (!Object.hasOwn(value, key)) errors.push(`${at}: missing "${key}"`);
@@ -104,7 +128,7 @@ function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (!value.isWellFormed()) errors.push(`${at}: no lone surrogates`);
   // Test scalar values: a low-surrogate range also catches ordinary emoji.
   if (/\p{Noncharacter_Code_Point}/u.test(value)) errors.push(`${at}: no Unicode noncharacters`);
-  if (SECRET.some((p) => p.test(value))) errors.push(`${at}: looks like it contains a secret`);
+  if (containsSecret(value)) errors.push(`${at}: looks like it contains a secret`);
 }
 
 function captionStyle(errors, at, c) {
