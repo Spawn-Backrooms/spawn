@@ -97,6 +97,8 @@ function validatePlan(plan: CreationPlan): void {
     "CREATION_PLAN_MISMATCH",
   );
   const seen = new Set<string>();
+  const agentKeys = new Set<string>();
+  const roomKeys = new Set<string>();
   for (const step of plan.steps) {
     requireValue(
       typeof step.step_id === "string" &&
@@ -108,6 +110,30 @@ function validatePlan(plan: CreationPlan): void {
         step.depends_on.every((dependency) => seen.has(dependency)),
       "CREATION_PLAN_INVALID",
     );
+    // A role step names its room and agent by key, not by step_id, so the
+    // depends_on check above cannot see those references: a retained plan
+    // whose role step comes first (or names a room/agent no step creates)
+    // passed this gate, was offered by nextCreationStep as ready, and only
+    // failed in recordCreationStepSuccess after the host had dispatched it,
+    // leaving the journal retrying a step that can never succeed. The
+    // builder emits agent and room steps before the roles that use them
+    // and never repeats an agent or room key (validateProgress already
+    // refuses a second success under one key), so require the same here.
+    if (step.kind === "role") {
+      requireValue(
+        roomKeys.has(step.room_key) && agentKeys.has(step.agent_key),
+        "CREATION_PLAN_INVALID",
+      );
+    } else {
+      const keys = step.kind === "agent" ? agentKeys : roomKeys;
+      requireValue(
+        typeof step.key === "string" &&
+          step.key.length > 0 &&
+          !keys.has(step.key),
+        "CREATION_PLAN_INVALID",
+      );
+      keys.add(step.key);
+    }
     seen.add(step.step_id);
   }
 }
