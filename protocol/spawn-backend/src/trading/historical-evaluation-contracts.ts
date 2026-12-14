@@ -857,6 +857,9 @@ export const historicalReportSchema = z.object({
   const family = new Set(report.cells.map(cell =>
     `${cell.partition}:${cell.stress_id}:${cell.arm}`));
   if (report.cells.length !== 36 || family.size !== 36) return false;
+  // summarize stamps the report with the embedded inference's
+  // cells hash, the cell set the inference ran over.
+  if (report.cells_hash !== report.inference.cells_hash) return false;
   // Finished (complete/partial/incomparable) cells ran every
   // planned decision of their split, so same-partition finished
   // summaries share the planned attempt count.
