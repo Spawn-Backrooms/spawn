@@ -773,6 +773,14 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // Only the sentiment and donor arms read semantic
+    // evidence, so only their timing rows carry its refusals.
+    if (summary.arm !== "sentiment-flow" &&
+      summary.arm !== "earlier-semantic-donor" &&
+      summary.timing.some(row =>
+        ["HISTORICAL_SEMANTIC_UNAVAILABLE",
+         "HISTORICAL_CONTRADICTORY_SEMANTIC"].includes(row.reason)))
+      return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
