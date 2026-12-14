@@ -122,4 +122,14 @@ test('a preloaded demo still runs when Node then starts it as the entry point', 
   );
   assert.equal(entryUrl.status, 0, entryUrl.stderr);
   assert.equal(JSON.parse(entryUrl.stdout).profile, 'local-synthetic-only');
+
+  // URL schemes are case-insensitive: an uppercase FILE: entry URL is the
+  // same module and must still print its summary, not exit 0 silently.
+  const upperEntryUrl = spawnSync(
+    process.execPath,
+    ['--import', script, '--entry-url', pathToFileURL(script).href.replace(/^file:/, 'FILE:')],
+    { encoding: 'utf8' },
+  );
+  assert.equal(upperEntryUrl.status, 0, upperEntryUrl.stderr);
+  assert.equal(JSON.parse(upperEntryUrl.stdout).profile, 'local-synthetic-only');
 });
