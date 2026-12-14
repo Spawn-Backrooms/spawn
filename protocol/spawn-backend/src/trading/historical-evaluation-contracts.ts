@@ -287,6 +287,13 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // The native-asset and cost checks run on an accepted
+  // execution record, so these reasons always carry
+  // that execution's delay.
+  if (["HISTORICAL_NATIVE_ASSET_AMBIGUOUS",
+    "HISTORICAL_COST_FACT_UNAVAILABLE",
+    "HISTORICAL_COST_UNIT_UNAVAILABLE"].includes(attempt.reason) &&
+    attempt.actual_delay_ms === null) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
