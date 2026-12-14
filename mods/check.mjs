@@ -306,7 +306,7 @@ async function main() {
       let pngBkgdCount = 0;
       let pngBkgdLength = 0;
       let pngBkgdIndex = 0;
-      let pngBkgdMisplaced = false;
+      let pngBkgdMisplaced = false, pngBkgdValueOk = true;
       let pngHistCount = 0;
       let pngHistLength = 0;
       let pngHistMisplaced = false;
@@ -448,6 +448,17 @@ async function main() {
                 pngBkgdLength = chunkLength;
                 pngBkgdIndex = chunkLength > 0 ? (await readAt(offset + 8, 1))[0] ?? 0 : 0;
                 if (hasPngIdat || sawPngIdat) pngBkgdMisplaced = true;
+              // A greyscale/RGB background is stored in 16-bit fields but
+              // must lie in the image's bit-depth range: a 2-bit grey of 4
+              // or an 8-bit red of 256 is a colour the image cannot hold.
+              if ((chunkLength === 2 && [0, 4].includes(header[25])) ||
+                  (chunkLength === 6 && [2, 6].includes(header[25]))) {
+                const data = await readAt(offset + 8, chunkLength);
+                const maxSample = 2 ** header[24] - 1;
+                if (data.length < chunkLength) pngBkgdValueOk = false;
+                for (let at = 0; at + 1 < data.length; at += 2)
+                  if (data.readUInt16BE(at) > maxSample) pngBkgdValueOk = false;
+              }
               }
               if (chunkType === "hIST") {
                 pngHistCount += 1;
@@ -610,7 +621,7 @@ async function main() {
         pngTimeOk &&
         (header[25] !== 3 || hasPngPlte) &&
         !pngPlteMisplaced &&
-          !pngBkgdMisplaced &&
+          pngBkgdValueOk && !pngBkgdMisplaced &&
           !pngHistMisplaced &&
           pngBkgdCount <= 1 &&
           (pngBkgdCount === 0 ||
