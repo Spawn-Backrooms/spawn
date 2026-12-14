@@ -22,6 +22,13 @@ const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/);
 const revision = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const AMOUNT_PATTERN = /^(0|[1-9][0-9]{0,17})$/;
 const amount = z.string().regex(AMOUNT_PATTERN);
+// A lone combining mark (Mn/Me with no base) renders as nothing of its
+// own; blank-rendering fillers likewise name nothing. Strip both from a
+// validation copy only: marks on a visible base and spacing marks (Mc)
+// stay valid, stored text is unchanged.
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
+const visibleField = (message: string) => z.string().refine(hasVisibleLabel, message);
 export const creatorLocalSource = z
   .object({
     source_id: id,
@@ -491,7 +498,7 @@ export const creatorRunPage = z
         (items) => new Set(items.map((item) => item.run_id)).size === items.length,
         "Duplicate run ID",
       ),
-    next_cursor: z.string().max(80).nullable(),
+    next_cursor: visibleField("creatorRunPage.next_cursor must contain visible text when present").max(80).nullable(),
   })
   .strict();
 export type CreatorRunPage = z.infer<typeof creatorRunPage>;
@@ -505,7 +512,7 @@ export const creatorProposal = z
     source_hash: digest,
     capability_hash: digest,
     coordinator_revision: revision,
-    phase: z.string(),
+    phase: visibleField("creatorProposal.phase must contain visible text"),
     renewal_allowed: z.boolean().default(false),
     quote_hash: digest,
     quote: z
@@ -513,8 +520,8 @@ export const creatorProposal = z
         max_budget_micro_usd: amount,
         per_call_maximum_micro_usd: amount,
         expires_at: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
-        model_route_id: z.string(),
-        pricing_revision: z.string().nullable(),
+        model_route_id: visibleField("creatorProposal.quote.model_route_id must contain visible text"),
+        pricing_revision: visibleField("creatorProposal.quote.pricing_revision must contain visible text").nullable(),
       })
       .strict()
       .superRefine((quote, ctx) => {
@@ -532,7 +539,7 @@ export const creatorProposal = z
         }
       }),
     definition: creatorDefinition.nullable(),
-    error: z.string().nullable(),
+    error: visibleField("creatorProposal.error must contain visible text").nullable(),
   })
   .strict();
 export type CreatorProposal = z.infer<typeof creatorProposal>;
