@@ -799,6 +799,11 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      // Aggregate charges sum the attempt charges, and the
+      // byte-limit rewrite clears a failed attempt's charges:
+      // when every attempt failed there is nothing to sum.
+      (summary.failed < summary.attempts ||
+        summary.aggregate_charges.length === 0) &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
