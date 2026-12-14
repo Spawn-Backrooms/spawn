@@ -287,6 +287,11 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // The neutral-hold reason survives only when an
+  // execution record was accepted and charged; an
+  // execution refusal overwrites it and refuses the hold.
+  if (attempt.reason === "HISTORICAL_NEUTRAL_HOLD" &&
+    attempt.actual_delay_ms === null) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
