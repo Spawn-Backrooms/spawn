@@ -421,6 +421,14 @@ test('endpoint paths and digests', () => {
   assert.equal(isValidMonidEndpointPath('/a//b'), false);
   assert.equal(isValidMonidEndpointPath('/search?x=1'), false);
   assert.equal(isValidMonidEndpointPath(''), false);
+  // Braces must form well-formed `{name}` placeholders: an unbalanced,
+  // empty or hyphenated placeholder names nothing monidPathPlaceholders
+  // can fill, so the endpoint is refused instead of sending a paid run
+  // to an unroutable path.
+  for (const path of ['/users/{id', '/users/id}', '/users/{}', '/users/{id-name}', '/users/{{id}}', '/users/{id}}']) {
+    assert.equal(isValidMonidEndpointPath(path), false, path);
+  }
+  assert.equal(isValidMonidEndpointPath('/users/{id}/files/{file_id}.json'), true);
   assert.equal(canonicalJson({ b: 1, a: 2 }), '{"a":2,"b":1}');
   assert.equal(canonicalJson({ b: { d: 4, c: 3 }, a: [2, 1] }), '{"a":[2,1],"b":{"c":3,"d":4}}');
   assert.match(sha256Digest('x'), /^sha256:[a-f0-9]{64}$/);
