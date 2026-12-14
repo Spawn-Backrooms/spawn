@@ -773,6 +773,13 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // Fee2 failed-attempt costs are doubled per attempt,
+    // so their aggregate amount stays even.
+    if (summary.stress_id === "fee2-min-delay2000" &&
+      summary.aggregate_charges.some(charge =>
+        charge.kind === "failed_attempt" &&
+        BigInt(charge.amount_raw) % 2n !== 0n))
+      return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
