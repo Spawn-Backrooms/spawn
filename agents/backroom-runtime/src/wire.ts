@@ -493,6 +493,11 @@ export function assistantFromResponse(rawText: string, model: Model<Api>, httpSt
     ['prompt_tokens', 'completion_tokens'].every(key =>
       Number.isSafeInteger(raw.usage[key]) && raw.usage[key] >= 0) &&
     Number.isSafeInteger(raw.usage.prompt_tokens + raw.usage.completion_tokens) &&
+    // Every funded call prompts with a non-system turn (prepareModelRequest
+    // refuses a system-only context), so a usage claiming the prompt cost
+    // zero tokens is false accounting evidence, the mirror of the
+    // zero-completion-token refusal below.
+    raw.usage.prompt_tokens > 0 &&
     // The recorded usage is accounting evidence: a total the provider states
     // must be the sum it claims to total, not a second, disagreeing figure
     // silently dropped in favour of the computed one.
