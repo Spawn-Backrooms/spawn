@@ -343,6 +343,40 @@ def _fetch_platform(url: str, extractors: tuple[str, ...], root: Path, max_durat
         def error(self, _msg):
             pass
 
+    # The 1 GiB cap covers everything downloaded into scratch, but
+    # yt-dlp's max_filesize does not enforce that total: it is checked
+    # per file (a bv+ba pair can each stay under it while together
+    # passing it) and its HTTP downloader only compares it with the
+    # Content-Length header, so a chunked or understated length is
+    # downloaded uncounted and only refused after it lands. Count the
+    # actual progress bytes instead, keeping each file's running total
+    # (repeated events for one file are that total, not new bytes), and
+    # abort as soon as the formats together pass the cap -- the same
+    # counting _fetch_direct does on its own stream. Hooks run on
+    # fragment-download threads, so the tally is locked.
+    downloaded: dict[str, int] = {}
+    downloaded_lock = threading.Lock()
+
+    def _cap_downloaded_bytes(status: object) -> None:
+        if not isinstance(status, dict):
+            return
+        name = status.get("filename") or status.get("tmpfilename")
+        count = status.get("downloaded_bytes")
+        if count is None and status.get("status") == "finished":
+            count = status.get("total_bytes")
+        if (
+            not isinstance(name, str)
+            or isinstance(count, bool)
+            or not isinstance(count, int)
+            or count < 0
+        ):
+            return
+        with downloaded_lock:
+            if count > downloaded.get(name, 0):
+                downloaded[name] = count
+            if sum(downloaded.values()) > MAX_IMPORT_DOWNLOAD_BYTES:
+                raise PolicyError("IMPORT_TOO_LARGE")
+
     options = {
         "allowed_extractors": [re.escape(name) for name in extractors],
         "noplaylist": True,
@@ -352,6 +386,7 @@ def _fetch_platform(url: str, extractors: tuple[str, ...], root: Path, max_durat
         "outtmpl": {"default": str(root / "download.%(ext)s")},
         "paths": {"home": str(root), "temp": str(root)},
         "max_filesize": MAX_IMPORT_DOWNLOAD_BYTES,
+        "progress_hooks": [_cap_downloaded_bytes],
         "noprogress": True,
         "quiet": True,
         "no_warnings": True,

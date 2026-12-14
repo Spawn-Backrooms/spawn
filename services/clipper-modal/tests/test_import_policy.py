@@ -3,6 +3,7 @@ import unittest
 
 from spawn_clipper.policy import (
     MAX_DURATION_MS,
+    MAX_IMPORT_DOWNLOAD_BYTES,
     MAX_SOURCE_BYTES,
     PolicyError,
     assert_direct_source_url,
@@ -222,6 +223,86 @@ class ImportPolicyTest(unittest.TestCase):
                     self.assertEqual(caught.exception.code, expected_code)
                     self.assertEqual(processed, [])
 
+
+    def test_fetch_platform_caps_cumulative_downloaded_bytes(self):
+        # The 1 GiB cap is on everything downloaded into scratch, but
+        # yt-dlp's max_filesize is per file (a bv+ba pair can each stay
+        # under it) and its HTTP downloader only compares it with the
+        # Content-Length header, so a chunked or understated length is
+        # never counted. The fetch must count actual progress bytes
+        # across every format file and abort past the cap.
+        import sys
+        import tempfile
+        import types
+        from pathlib import Path
+        from unittest import mock
+
+        from spawn_clipper import importer
+
+        cap = MAX_IMPORT_DOWNLOAD_BYTES
+        info = {
+            "duration": 60,
+            "requested_formats": [
+                {"url": "https://cdn.example.com/video.mp4"},
+                {"url": "https://cdn.example.com/audio.m4a"},
+            ],
+        }
+
+        def run(events):
+            class _FakeYDL:
+                def __init__(self, opts):
+                    self.opts = opts
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *_exc):
+                    return False
+
+                def extract_info(self, _url, download=False):
+                    return info
+
+                def process_info(self, _info):
+                    hooks = self.opts.get("progress_hooks") or []
+                    for event in events:
+                        for hook in hooks:
+                            hook(event)
+                    (root / "download.mp4").write_bytes(b"x" * 16)
+
+            fake_yt_dlp = types.ModuleType("yt_dlp")
+            fake_yt_dlp.YoutubeDL = _FakeYDL
+            fake_yt_dlp.utils = types.SimpleNamespace(DownloadError=RuntimeError)
+            with tempfile.TemporaryDirectory() as tmpdir:
+                root = Path(tmpdir)
+                with (
+                    mock.patch.dict(sys.modules, {"yt_dlp": fake_yt_dlp}),
+                    mock.patch.object(importer, "resolve_public", return_value=["93.184.216.34"]),
+                ):
+                    return importer._fetch_platform(
+                        "https://www.youtube.com/watch?v=abc", ("youtube",), root, MAX_DURATION_MS
+                    ).name
+
+        def event(name, count, status="downloading"):
+            return {"status": status, "filename": f"/scratch/{name}", "downloaded_bytes": count}
+
+        # Two format files, each under the cap, together over it.
+        with self.assertRaises(PolicyError) as caught:
+            run([event("download.f137.mp4", cap - 10), event("download.f140.m4a", 11)])
+        self.assertEqual(caught.exception.code, "IMPORT_TOO_LARGE")
+        # One file whose actual bytes pass the cap (no honest length).
+        with self.assertRaises(PolicyError) as caught:
+            run([event("download.mp4", cap + 1)])
+        self.assertEqual(caught.exception.code, "IMPORT_TOO_LARGE")
+        # Control: repeated progress for one file is its running total,
+        # not a new download each time, and exactly the cap still passes.
+        self.assertEqual(
+            run([
+                event("download.f137.mp4", cap - 10),
+                event("download.f137.mp4", cap - 5),
+                event("download.f140.m4a", 5, status="finished"),
+            ]),
+            "download.mp4",
+        )
 
     def test_fit_maps_chosen_non_attached_pic_video_stream_index(self):
         import tempfile
