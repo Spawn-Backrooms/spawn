@@ -22,10 +22,16 @@ const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/);
 const revision = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const AMOUNT_PATTERN = /^(0|[1-9][0-9]{0,17})$/;
 const amount = z.string().regex(AMOUNT_PATTERN);
+// A lone combining mark (Mn/Me with no base) renders as nothing of its
+// own; blank-rendering fillers likewise name nothing. Strip both from a
+// validation copy only: marks on a visible base and spacing marks (Mc)
+// stay valid, stored text is unchanged.
+const hasVisibleLabel = (value: string) =>
+  value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
 export const creatorLocalSource = z
   .object({
     source_id: id,
-    name: z.string().max(240),
+    name: z.string().max(240).refine(hasVisibleLabel, "creatorLocalSource.name must contain visible text"),
     fingerprint: z
       .string()
       .regex(/^[a-f0-9]{64}$/)
@@ -112,7 +118,7 @@ export const creatorGenerationNode = z
   .object({
     node_id: id,
     kind: z.literal("generate_video"),
-    prompt: z.string().max(4000),
+    prompt: z.string().max(4000).refine(hasVisibleLabel, "Generation prompt must contain visible text"),
     recipe_id: externalId.nullable(),
     role_id: externalId.nullable(),
     reference_artifact_id: externalId.nullable(),
@@ -367,7 +373,7 @@ export const creatorNodeState = z.discriminatedUnion("state", [
     })
     .strict(),
   z
-    .object({ node_id: id, state: z.literal("failed"), error: z.string() })
+    .object({ node_id: id, state: z.literal("failed"), error: z.string().refine(hasVisibleLabel, "Must contain visible text") })
     .strict(),
   z.object({ node_id: id, state: z.literal("cancelled") }).strict(),
 ]);
