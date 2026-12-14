@@ -117,8 +117,19 @@ export const contentWorkflowSource = z
   .strict();
 export type ContentWorkflowSource = z.infer<typeof contentWorkflowSource>;
 
+// A name/tag of only blank-rendering characters (incl. lone combining
+// marks, which render as nothing without a base) names nothing. Stored
+// entries keep storedWorkflowTags/the entry name rule, so replay is safe.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const hasVisibleText = (value: string) =>
+  value.replace(BLANK_RENDERING, "").length > 0;
+const visibleText = (max: number) =>
+  z.string().trim().min(1).max(max).refine(hasVisibleText, {
+    message: "Text must contain visible characters",
+  });
 const workflowTags = z
-  .array(z.string().trim().min(1).max(32))
+  .array(visibleText(32))
   .max(8)
   .refine((tags) => new Set(tags).size === tags.length, {
     message: "Duplicate tag",
@@ -185,7 +196,7 @@ export const contentWorkflowSaveCommand = z
     source_run_id: id,
     expected_run_revision: revision,
     expected_room_revision: revision,
-    name: z.string().trim().min(1).max(100),
+    name: visibleText(100),
     summary: z.string().trim().max(2_000),
     tags: workflowTags,
   })
