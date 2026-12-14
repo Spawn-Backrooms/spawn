@@ -799,6 +799,25 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      (summary.state !== "complete" ||
+        summary.timing.every(row =>
+          (row.outcome !== "held" && row.outcome !== "filled") ||
+          !["HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
+           "HISTORICAL_MARK_STALE_OR_SKEWED",
+           "HISTORICAL_MARK_CURRENCY_UNAVAILABLE",
+           "HISTORICAL_MULTIPLIER_UNAVAILABLE",
+           "HISTORICAL_LIABILITY_MARK_UNAVAILABLE",
+           "HISTORICAL_LIABILITY_MARK_AMBIGUOUS",
+           "HISTORICAL_NONPOSITIVE_EQUITY",
+           "RESEARCH_FIRST_AVAILABILITY_UNKNOWN",
+           "RESEARCH_EVIDENCE_EXPIRED", "RESEARCH_REQUIRED_GAP",
+           "RESEARCH_ASSET_EVIDENCE_UNAVAILABLE",
+           "RESEARCH_ASSET_SESSION_UNAVAILABLE",
+           "RESEARCH_ASSET_IDENTITY_MISMATCH",
+           "RESEARCH_ASSET_CONTROLS_UNAVAILABLE",
+           "RESEARCH_ASSET_INELIGIBLE",
+           "RESEARCH_MULTIPLIER_UNAVAILABLE",
+           "RESEARCH_ISSUER_UNAVAILABLE", "HISTORICAL_RATIONAL_LIMIT"].includes(row.reason))) &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
