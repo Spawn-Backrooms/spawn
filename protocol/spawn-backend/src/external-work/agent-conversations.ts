@@ -831,6 +831,26 @@ export class AgentConversationStore {
       "CONVERSATION_CAPACITY",
       429,
     );
+    // The cap counts memberships, and the target installation becomes a
+    // member of every thread opened to it. Checking only the initiator
+    // lets any number of distinct initiators push one target past
+    // max_conversations, after which the target can no longer open
+    // conversations of its own.
+    if (
+      target.kind === "installation" &&
+      target.installation_id !== actor.installation_id
+    ) {
+      const targetCount = rows<{ n: number }>(
+        this.sql,
+        "SELECT COUNT(*) n FROM agent_conversation_members WHERE installation=?",
+        target.installation_id,
+      )[0].n;
+      assert(
+        targetCount < CONVERSATION_LIMITS.max_conversations,
+        "CONVERSATION_CAPACITY",
+        429,
+      );
+    }
     const now = this.nowMs();
     const conversation: Stored = {
       schema_version: "spawn.agent-conversation.v1",
