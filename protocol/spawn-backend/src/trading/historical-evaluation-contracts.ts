@@ -312,6 +312,10 @@ export const historicalAttemptSchema = z.object({
     : BigInt(attempt.turnover_value.numerator) !== 0n) return false;
   if (attempt.net_equity !== null &&
     BigInt(attempt.net_equity.numerator) <= 0n) return false;
+  // A first attempt starts from the pending pair; a
+  // third balance asset joins only through a charge.
+  if (attempt.index === 0 && attempt.balances.length > 2 &&
+    attempt.charges.length === 0) return false;
   // actual_delay_ms is the execution fill time minus the decision,
   // and executionAt only accepts a fill strictly after the decision
   // and no later than the score time: a zero, negative-span, or
