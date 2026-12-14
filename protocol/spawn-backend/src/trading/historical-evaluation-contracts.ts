@@ -799,6 +799,12 @@ export const historicalReportSchema = z.object({
           summary.no_fills + summary.refused > 0)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
+      // Timing copies the attempts: the depth reason is stamped
+      // only when fill() refuses on depth or the minimum order,
+      // recorded as no_fill, so it survives only on such a row.
+      summary.timing.every(row =>
+        row.reason !== "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL" ||
+        row.outcome === "no_fill") &&
       summary.timing.length === summary.attempts &&
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
