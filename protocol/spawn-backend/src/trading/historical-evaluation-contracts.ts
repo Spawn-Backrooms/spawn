@@ -287,6 +287,13 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // fill() stamps the hypothetical-fill reason, a costing
+  // refusal after it leaves costs incomplete and a scoring
+  // refusal leaves valuation incomplete, so a filled attempt
+  // with both complete still carries that reason.
+  if (attempt.outcome === "filled" && attempt.costs_complete &&
+    attempt.valuation_complete &&
+    attempt.reason !== "HISTORICAL_HYPOTHETICAL_FILL") return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
