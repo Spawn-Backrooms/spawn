@@ -203,4 +203,44 @@ describe("EncryptedRoomMemory strict scope, CryptoKey, and locator guards", () =
       ).rejects.toThrow("PRIVATE_ROOM_MEMORY_OBJECT_CHANGED");
     }
   });
+
+  it("rejects accessor getters, non-enumerable hidden keys, and symbol keys on object locators without invoking getters", async () => {
+    const realKey = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, [
+      "encrypt",
+      "decrypt",
+    ]);
+    const { memory, counts } = makeFixture(async () => ({ key_ref: "key-v1", key: realKey }));
+    const record = await memory.write("actor-1", SCOPE, new TextEncoder().encode("secret"));
+
+    let getterCalled = false;
+    const getterLocator = {
+      key: record.object.key,
+      etag: record.object.etag,
+      get version() {
+        getterCalled = true;
+        return record.object.version;
+      },
+    } as EncryptedMemoryRecord["object"];
+
+    const hiddenKeyLocator = { ...record.object };
+    Object.defineProperty(hiddenKeyLocator, "hidden", {
+      value: "x",
+      enumerable: false,
+      configurable: true,
+    });
+
+    const symbolKeyLocator = {
+      ...record.object,
+      [Symbol("extra")]: "y",
+    } as EncryptedMemoryRecord["object"];
+
+    const before = counts();
+    for (const badLocator of [getterLocator, hiddenKeyLocator, symbolKeyLocator]) {
+      await expect(
+        memory.read("actor-1", SCOPE, { ...record, object: badLocator }),
+      ).rejects.toThrow("PRIVATE_ROOM_MEMORY_OBJECT_CHANGED");
+    }
+    expect(getterCalled).toBe(false);
+    expect(counts().blobReads).toBe(before.blobReads);
+  });
 });
