@@ -94,7 +94,16 @@ export function isOutsideTemplate(
   // the template be copied into itself. Fold both sides before comparing;
   // on a case-sensitive filesystem this only refuses an output that differs
   // from a template ancestor by casing or normalization alone.
-  const fold = (path) => path.normalize("NFC").toLowerCase();
+  const fold = (path) => {
+    const folded = path.normalize("NFC").toLowerCase();
+    if (pathOps.sep !== "\\") return folded;
+    // Win32 also strips trailing dots/spaces from each component, so
+    // `spawn \pkg` and `spawn.\pkg` name the template directory itself.
+    return folded
+      .split(/[\\/]+/)
+      .map((segment) => segment.replace(/[. ]+$/, "") || segment)
+      .join(pathOps.sep);
+  };
   const relation = pathOps.relative(fold(templateDir), fold(outputDir));
   return Boolean(
     relation &&
