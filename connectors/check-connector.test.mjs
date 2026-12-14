@@ -686,6 +686,26 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
       `example-agent mcp add spawn --url "${SPAWN_MCP_ENDPOINT}'evil"`,
       /setup_command_endpoint_mismatch/,
     ],
+    // Trailing punctuation is part of the shell word too: the host
+    // receives ".../mcp." (path /api/v1/external-work/mcp.), not the
+    // declared endpoint, and a quoted ";" or ")" is argument text, not
+    // shell syntax. None of these spellings names the manifest endpoint.
+    [
+      `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT}.`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT},`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn --url "${SPAWN_MCP_ENDPOINT};"`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn --url "${SPAWN_MCP_ENDPOINT})"`,
+      /setup_command_endpoint_mismatch/,
+    ],
     [
       `example-agent mcp add --client-id example-agent\u00a0evil spawn ${SPAWN_MCP_ENDPOINT}`,
       /setup_command_client_id_mismatch/,

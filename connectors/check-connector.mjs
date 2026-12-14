@@ -803,12 +803,16 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     // make: a URL runs to the end of its token, and a flag value is the
     // rest of its token after `=` or the whole next token. The tokens
     // are already unquoted, so a quoted value compares as the value the
-    // host will use, whole — not as a declared prefix of it.
+    // host will use, whole — not as a declared prefix of it. Trailing
+    // punctuation stays part of that word (".../mcp." is a different
+    // path, and a quoted ";" or ")" is argument text, not shell
+    // syntax), so nothing is stripped before comparing.
     for (const token of scanTokens) {
       for (const url of token.match(/https?:\/\/[\s\S]+/gi) ?? []) {
-        const candidate = url
-          .replace(/[),.;]+$/, '')
-          .replace(/^https?:\/\/[^/?#]*/i, (authority) => authority.toLowerCase());
+        const candidate = url.replace(
+          /^https?:\/\/[^/?#]*/i,
+          (authority) => authority.toLowerCase(),
+        );
         if (candidate !== SPAWN_MCP_ENDPOINT) {
           throw new Error('setup_command_endpoint_mismatch');
         }
