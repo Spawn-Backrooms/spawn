@@ -112,6 +112,25 @@ test("401 challenge points at the path-suffixed metadata and names the 15 scopes
   assert.equal((await res.json()).error, "invalid_token");
 });
 
+test("401 challenge sanitizes host-supplied header values", async () => {
+  const oauth = createClaudeOAuth();
+  const res = oauth.unauthorizedResponse({
+    error: 'invalid_token"\r\nInjected: yes',
+    description: 'Expired"\r\nInjected: yes',
+    scope: ["rooms:read_selected\r\nInjected: yes", "jobs:read_own"],
+  });
+  assert.equal(res.status, 401);
+  const header = res.headers.get("www-authenticate");
+  assert.doesNotMatch(header, /[\r\n]/);
+  assert.ok(header.includes('error="invalid_tokenInjected: yes"'));
+  assert.ok(header.includes('error_description="ExpiredInjected: yes"'));
+  assert.ok(header.includes('scope="rooms:read_selectedInjected: yes jobs:read_own"'));
+  assert.equal(res.headers.get("injected"), null);
+  const body = await res.json();
+  assert.equal(body.error, 'invalid_token"\r\nInjected: yes');
+  assert.equal(body.error_description, "Expired\r\nInjected: yes");
+});
+
 test("authorization server metadata keeps host fields and turns on CIMD", () => {
   const oauth = createClaudeOAuth();
   const existing = {
