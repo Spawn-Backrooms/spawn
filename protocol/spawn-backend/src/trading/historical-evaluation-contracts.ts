@@ -287,6 +287,11 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // The only failed outcome is the byte-limit rewrite,
+  // which stamps the bytes-exhausted reason.
+  if (attempt.outcome === "failed" &&
+    attempt.reason !== "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED")
+    return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
