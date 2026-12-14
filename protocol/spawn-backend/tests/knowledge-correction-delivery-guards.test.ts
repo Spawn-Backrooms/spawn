@@ -262,6 +262,29 @@ test("mapCorrection fails closed on getter TOCTOU or undeclared keys in lineage 
     ),
   ).toEqual({ state: "unknown" });
 
+  // Getter element on the outer records array must fail closed without invoking the getter
+  let recordGetterCalled = false;
+  const getterArray: LineageRecord[] = [];
+  Object.defineProperty(getterArray, 0, {
+    enumerable: true,
+    configurable: true,
+    get() {
+      recordGetterCalled = true;
+      return { revision: DIGEST_A, aliases: [], dependsOn: [] };
+    },
+  });
+  expect(mapCorrection(getterArray, DIGEST_A)).toEqual({ state: "unknown" });
+  expect(recordGetterCalled).toBe(false);
+
+  // Non-enumerable element on the outer records array must also fail closed
+  const hiddenArray: LineageRecord[] = [];
+  Object.defineProperty(hiddenArray, 0, {
+    enumerable: false,
+    configurable: true,
+    value: { revision: DIGEST_A, aliases: [], dependsOn: [] },
+  });
+  expect(mapCorrection(hiddenArray, DIGEST_A)).toEqual({ state: "unknown" });
+
   const valid = mapCorrection(
     [
       { revision: DIGEST_A, aliases: [], dependsOn: [] },

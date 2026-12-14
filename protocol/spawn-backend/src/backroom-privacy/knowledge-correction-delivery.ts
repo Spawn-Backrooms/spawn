@@ -139,7 +139,9 @@ export function mapCorrection(records: readonly LineageRecord[], target: string)
   let edges = 0, aliasCount = 0;
   for (let i = 0; i < records.length; i++) {
     if (!Object.hasOwn(records, i)) return unknown();
-    const fields = snapshotDataFields(records[i], ["revision", "aliases", "dependsOn"]);
+    const recordDesc = Object.getOwnPropertyDescriptor(records, i);
+    if (!recordDesc?.enumerable || !("value" in recordDesc)) return unknown();
+    const fields = snapshotDataFields(recordDesc.value, ["revision", "aliases", "dependsOn"]);
     if (!fields ||
         !digest(fields.revision) || canonical.has(fields.revision) ||
         !Array.isArray(fields.aliases) || fields.aliases.length > 128 ||
