@@ -865,6 +865,11 @@ export const historicalReportSchema = z.object({
       cell.partition === partition && cell.state !== "failed");
     if (finished.some(cell => cell.attempts !== finished[0].attempts))
       return false;
+    // A failed cell stops at or before the planned decisions
+    // its finished partition-mates ran in full.
+    if (finished.length && report.cells.some(cell =>
+      cell.partition === partition && cell.state === "failed" &&
+      cell.attempts > finished[0].attempts)) return false;
   }
   const familyComplete = report.inference.state === "complete" &&
     report.cells.every(cell => cell.state === "complete" &&
