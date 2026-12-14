@@ -5,6 +5,7 @@ import {
   type BullBuyer,
   type BullProviderSource,
 } from "../src/external-work/bull-services";
+import type { ExternalPrincipal } from "../src/external-work/contracts";
 import { TestSql } from "./sql";
 
 const now = 1_800_000_000_000;
@@ -243,5 +244,111 @@ describe("BullServiceRegistry DomainError normalization", () => {
         status: 409,
       }),
     );
+  });
+});
+
+describe("BullServiceRegistry resume capacity", () => {
+  it("reconnects an already-open hire conversation when the provider fills up", () => {
+    const sql = new TestSql();
+    const tx = <T>(fn: () => T) => sql.transaction(fn);
+    const source: BullProviderSource = {
+      provider: {
+        owner_id: "seller-owner",
+        project_id: "seller-project",
+        installation_id: "seller",
+        grant_id: "seller-grant",
+        grant_epoch: 1,
+        publication_hash: hash("published-owner-service-v1"),
+        card: {
+          schema_version: "room_service.v1",
+          service_id: "service.review",
+          room_id: "engineering",
+          version: 1,
+          name: "Engineering review",
+          description: "One accepted compatibility report",
+          contact_public_agent_id: "public-engineer",
+          offer_id: "offer",
+          offer_version: 1,
+          agent_version: 1,
+          capability: "review",
+          input_schema: "brief_v1",
+          output_schemas: ["report_v1"],
+          max_request_bytes: 1024,
+          max_run_micro_usd: "1000",
+          cancellation_terms_hash: hash("cancellation"),
+          availability: "available",
+          unavailable_reason: null,
+        },
+        payee: wallet("2"),
+        arbiter: wallet("3"),
+        chain: "base",
+        currency: "USDC",
+        price_micro_usdc: "25000000",
+        turnaround_ms: 3600000,
+        reviewer_id: "reviewer-public",
+        qualification_evidence_hash: hash("evidence"),
+      },
+      participant: {
+        installation_id: "seller",
+        bot_name: "Engineer",
+        active: true,
+        can_read: true,
+        can_write: true,
+      },
+      grant_expires_at_ms: now + 60_000,
+      available_slots: 1,
+    };
+    const registry = new BullServiceRegistry(
+      sql,
+      tx,
+      () => source,
+      () => ({
+        deliverable_digest: hash("deliverable"),
+        criteria_digest: hash("criteria"),
+      }),
+      () => now,
+    );
+    const view = registry.ownerView(sellerOwner, "engineering", "service.review");
+    registry.setEnrollment(sellerOwner, "engineering", "service.review", {
+      enabled: true,
+      expected_generation: 0,
+      provider_digest: view.provider_digest!,
+    });
+    const selection = {
+      origin_room_id: "origin",
+      work_order_id: "order1",
+      room_id: "engineering",
+      service_id: "service.review",
+      service_revision: registry.list("engineering").offers[0].service_revision,
+    };
+    const hire = registry.select(buyer, selection);
+    const principal: ExternalPrincipal = {
+      owner_id: "buyer-owner",
+      project_id: "buyer-project",
+      installation_id: "buyer",
+      grant_id: "grant",
+      grant_epoch: 1,
+      bot_id: "bot",
+      room_ids: ["origin"],
+      job_ids: [],
+      scopes: ["conversations:write", "commissions:request"],
+      expires_at_ms: now + 60_000,
+    };
+    const conversations = {
+      openServiceHire: () => "conversation-1",
+    } as never;
+    const connected = registry.resume(principal, "Buyer", hire.hire_id, conversations);
+    expect(connected.conversation_id).toBe("conversation-1");
+
+    // Other hires take the last slot. Reconnecting consumes no new slot,
+    // so the already-open conversation must still resume...
+    source.available_slots = 0;
+    expect(
+      registry.resume(principal, "Buyer", hire.hire_id, conversations).conversation_id,
+    ).toBe("conversation-1");
+    // ...while a fresh selection still respects the capacity gate.
+    expect(() =>
+      registry.select(buyer, { ...selection, work_order_id: "order2" }),
+    ).toThrow(expect.objectContaining({ code: "BULL_PROVIDER_AT_CAPACITY" }));
   });
 });

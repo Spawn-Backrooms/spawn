@@ -314,14 +314,15 @@ export class BullServiceRegistry {
     }
     return { offers, next_cursor: null };
   }
-  private available(selection: Selection) {
+  private available(selection: Selection, requireSlot = true) {
     const offer = this.resolve(selection.room_id, selection.service_id);
     assert(
       offer && offer.service_revision === selection.service_revision,
       "BULL_SERVICE_CHANGED",
       409,
     );
-    assert(offer.available_slots > 0, "BULL_PROVIDER_AT_CAPACITY", 409);
+    if (requireSlot)
+      assert(offer.available_slots > 0, "BULL_PROVIDER_AT_CAPACITY", 409);
     return offer;
   }
   private authorizeOrigin(buyer: BullBuyer, selection: Selection) {
@@ -494,7 +495,11 @@ export class BullServiceRegistry {
         "BULL_ORIGIN_WORK_CHANGED",
         409,
       );
-      const { participant } = this.available(hire);
+      // Capacity slots gate a new connection (and, at reserve time, a new
+      // funded hold). Reconnecting to the conversation this hire already
+      // opened consumes no slot, so other hires filling the provider must
+      // not strand it; the service revision is still rechecked.
+      const { participant } = this.available(hire, !hire.conversation_id);
       if (!hire.conversation_id) {
         hire.buyer_installation = buyer.installation_id;
         hire.conversation_id = conversations.openServiceHire(
