@@ -292,6 +292,15 @@ export function coordinatorWorkDecisionOutput(
  * the legacy wording, byte-identical to the text quotes pin; "v2" carries
  * the one-step research instruction for budgets that afford one step. */
 export type CoordinatorPromptVersion = "v1" | "v2";
+// A goal must contain visible text: blank-rendering characters
+// (default-ignorables, Braille blank, whitespace, controls) and lone
+// combining marks (\p{Mn}/\p{Me} with no base character) render as
+// nothing, so a goal made only of them states no goal. The check
+// inspects a copy; marks attached to a base character stay allowed.
+const GOAL_BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\p{White_Space}\p{Cc}\p{Cf}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const hasVisibleGoal = (goal: string) =>
+  goal.replace(GOAL_BLANK_RENDERING, "").length > 0;
 
 /** This prompt is pinned in the new opt-in quote, never retrofitted to an original. */
 export function coordinatorWorkDecisionPrompt(
@@ -308,7 +317,7 @@ export function coordinatorWorkDecisionPrompt(
   );
   const contract = coordinatorWorkDecisionContract(kind, cap, perCall);
   assert(
-    typeof goal === "string" && goal.trim().length > 0 && bytes(goal) <= 16384,
+    typeof goal === "string" && hasVisibleGoal(goal) && bytes(goal) <= 16384,
     "COORDINATOR_GOAL_INVALID",
     422,
   );
@@ -615,7 +624,7 @@ export function coordinatorPlanningPrompt(
     affordable < BigInt(maxSteps) ? affordable : BigInt(maxSteps),
   );
   assert(
-    typeof goal === "string" && goal.trim().length > 0 && bytes(goal) <= 16384,
+    typeof goal === "string" && hasVisibleGoal(goal) && bytes(goal) <= 16384,
     "COORDINATOR_GOAL_INVALID",
     422,
   );
