@@ -81,6 +81,19 @@ test('all 111 public manifests retain valid content digests without installed ro
   }
 });
 
+test('a returned manifest cannot mutate the cached catalogue', () => {
+  const manifest = getBackroomManifest('AL1C3-00');
+  const duties = manifest.custodian.duties.length;
+  assert.throws(() => {
+    (manifest.custodian.duties as string[]).push('Unapproved extra duty');
+  }, TypeError);
+  assert.throws(() => {
+    (loadBackroomCatalogue().manifests as BackroomManifest[]).pop();
+  }, TypeError);
+  assert.equal(getBackroomManifest('AL1C3-00').custodian.duties.length, duties);
+  assert.equal(loadBackroomCatalogue().manifests.length, 111);
+});
+
 test('changed manifest bytes cannot execute using the original published digest', async () => {
   const f = fixture();
   const changed: BackroomManifest = structuredClone(f.manifest);
