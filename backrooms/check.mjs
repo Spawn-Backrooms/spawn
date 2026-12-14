@@ -84,6 +84,12 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Groq API key is the same provider credential the api_key
+  // label above refuses, minus the label: the documented shape is the
+  // case-sensitive gsk_ prefix plus 52 alphanumeric characters, a
+  // fixed-shape refusal like the GitHub PAT clause above. Short
+  // lookalikes and prose still pass.
+  /\bgsk_[A-Za-z0-9]{52,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
