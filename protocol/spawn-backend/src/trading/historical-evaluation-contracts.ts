@@ -290,6 +290,12 @@ export const historicalAttemptSchema = z.object({
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null)) return false;
+  // chargeCosts debits the failed-attempt charge from its asset's
+  // balance row, writing that asset into the balances the
+  // attempt carries.
+  if (attempt.charges.some(charge => charge.kind === "failed_attempt" &&
+    !attempt.balances.some(balance =>
+      balance.asset_id === charge.asset_id))) return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
