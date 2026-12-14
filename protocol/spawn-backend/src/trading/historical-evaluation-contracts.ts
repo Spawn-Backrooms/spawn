@@ -312,6 +312,10 @@ export const historicalAttemptSchema = z.object({
     : BigInt(attempt.turnover_value.numerator) !== 0n) return false;
   if (attempt.net_equity !== null &&
     BigInt(attempt.net_equity.numerator) <= 0n) return false;
+  // The venue charge is pushed when the fill lands, before
+  // chargeCosts appends its rows, so it opens the charges.
+  if (attempt.charges.some((charge, index) => charge.kind === "venue" &&
+    index !== 0)) return false;
   // actual_delay_ms is the execution fill time minus the decision,
   // and executionAt only accepts a fill strictly after the decision
   // and no later than the score time: a zero, negative-span, or
