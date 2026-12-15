@@ -26,7 +26,7 @@ describe("historical attempt completeness evidence", () => {
     expect(historicalAttemptSchema.safeParse(attempt()).success).toBe(true);
     expect(historicalAttemptSchema.safeParse(attempt({
       comparable: false, costs_complete: false, valuation_complete: false,
-      net_equity: null, period_return: null,
+      achieved_base_weight_bps: null, net_equity: null, period_return: null,
       actual_delay_ms: null, cost_input_hash: null, score_input_hash: null,
     })).success).toBe(true);
   });
