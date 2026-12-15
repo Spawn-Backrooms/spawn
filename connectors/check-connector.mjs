@@ -36,6 +36,9 @@ const FORBIDDEN_SECRET_PATTERNS = [
   // backrooms/check.mjs refuse in public text.
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
+  // A HashiCorp Vault token (hvs./hvb./hvr. plus 24+ random characters)
+  // is a credential with no secret label to catch it.
+  /\bhv[sbr]\.[A-Za-z0-9_-]{24,}/,
   /client_secret/i,
 ];
 
