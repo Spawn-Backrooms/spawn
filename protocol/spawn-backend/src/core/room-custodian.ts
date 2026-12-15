@@ -1,7 +1,14 @@
 import { z } from "zod";
 import catalogue from "../../../catalogue/backroom-manifests.v1.json";
 import { discoveryDefinitionVersion } from "../../../src/features/backrooms/discovery/catalog";
-import { assert, canonical, hash, rows, type SqlLike } from "../common";
+import {
+  assert,
+  canonical,
+  hash,
+  parseCommissioningJson,
+  rows,
+  type SqlLike,
+} from "../common";
 import type { Principal } from "../contracts";
 import { jsonBody } from "./bounded-json-body";
 import { readPublicBackroomDirectory } from "../public-backroom-reader";
@@ -210,6 +217,23 @@ function workspaceManifest(
   return m;
 }
 
+/** A retained room body that no longer parses as one unambiguous object is
+ * corruption, not a public room: JSON.parse alone throws a raw SyntaxError
+ * for a malformed body and reads a duplicated member last-wins, while the
+ * SQLite json_extract readers of the same body read it first-wins, so a body
+ * spelling "privacy" (or "visibility") twice could be private to one reader
+ * and public to this one. Refuse it as no manifest, like an absent room. */
+function storedRoom(body: string): RoomWorkspace | undefined {
+  try {
+    const parsed = parseCommissioningJson(body, 67_108_864);
+    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as RoomWorkspace)
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Resolve the seller's actual local room before accepting a portfolio review.
  * Uses the same bindings as the Custodian, without reading other deliveries. */
 export function deliveryManifest(
@@ -225,7 +249,7 @@ export function deliveryManifest(
     seller.owner_id,
     seller.project_id,
   );
-  const room: RoomWorkspace | undefined = row && JSON.parse(row.body);
+  const room = row ? storedRoom(row.body) : undefined;
   return room?.room_id === roomId &&
     !room.privacy &&
     (!requirePublic || room.visibility === "public")
@@ -263,7 +287,8 @@ export function publishedCustodian(
     principal.project_id,
   );
   if (!row) return null;
-  const room = JSON.parse(row.body) as RoomWorkspace;
+  const room = storedRoom(row.body);
+  if (!room) return null;
   return room.room_id === id && room.visibility === "public" && !room.privacy
     ? workspaceCustodian(sql, principal, room)
     : null;
