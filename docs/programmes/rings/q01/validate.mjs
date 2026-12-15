@@ -128,6 +128,10 @@ export function validateProjection(data, { requireReconciled = false } = {}) {
       check(pr.url === `https://github.com/${repository.repository}/pull/${pr.number}`, `${repository.repository}#${pr.number}: pull request URL mismatch`);
       check(parseUtcTimestamp(pr.updated_at) !== null, `${repository.repository}#${pr.number}: invalid updated_at timestamp`);
       unique(pr.files, `${repository.repository}#${pr.number} changed files`);
+      // GitHub assignees are a set of logins, and logins are case-insensitive:
+      // a snapshot listing one assignee twice (even respelled by case) is not
+      // a state GitHub can return, like the duplicate files refused above.
+      unique(pr.assignees.map((assignee) => assignee.toLowerCase()), `${repository.repository}#${pr.number} assignees`);
     }
   }
   unique(data.source_refs.map((source) => source.id), 'source references');
@@ -142,6 +146,7 @@ export function validateProjection(data, { requireReconciled = false } = {}) {
   for (const unit of data.units) {
     check(new RegExp(`^https://github\\.com/${unit.repository}/issues/[1-9]\\d*$`).test(unit.issue_url), `${unit.id}: canonical issue repository mismatch`);
     unique(unit.depends_on, `${unit.id} dependencies`);
+    unique(unit.github_assignees.map((assignee) => assignee.toLowerCase()), `${unit.id} assignees`);
     ownerValid(unit.accountable_owner, unit.id);
     for (const dep of unit.depends_on) check(units.has(dep), `${unit.id}: unknown dependency ${dep}`);
   }
