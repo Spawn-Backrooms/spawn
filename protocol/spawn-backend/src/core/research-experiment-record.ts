@@ -346,6 +346,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_INHERITED_COST_BINDING: [4, 1],
       RESEARCH_TRANSFER_DUPLICATES_USAGE: [4, 2],
       RESEARCH_HUMAN_EFFORT_MISSING: [4, 3],
+      RESEARCH_STORAGE_USAGE_MISFILED: [4, 6],
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
@@ -456,6 +457,14 @@ export function validateResearchExperimentRecord(
       assert(entry.usage.length === 0, "RESEARCH_TRANSFER_DUPLICATES_USAGE", 422);
     if (entry.category === "human" && !financialAnnotation) assert(entry.usage.some((item) => item.unit === "human_ms"),
       "RESEARCH_HUMAN_EFFORT_MISSING", 422);
+    // Storage byte-seconds are storage usage: storage consumption
+    // filed under another category would let storage coverage
+    // declare storage not applicable while the summary still
+    // reports the storage consumption (and its cost sits in the
+    // wrong category of a complete total).
+    assert(entry.category === "storage" ||
+      !entry.usage.some((item) => item.unit === "storage_byte_seconds"),
+      "RESEARCH_STORAGE_USAGE_MISFILED", 422);
   }
   for (const coverage of record.resources.coverage) {
     const entries = record.resources.entries.filter((item) => item.category === coverage.category &&

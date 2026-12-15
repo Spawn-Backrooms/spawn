@@ -944,7 +944,8 @@ export const researchExperimentRecord = z.object({
     // an entry naming an attempt outside the record, inherited-knowledge
     // cost not bound to a knowledge artifact (or bound to an attempt), a
     // transfer/subsidy annotation that also carries usage, human effort
-    // with no human_ms usage, coverage claiming "recorded" with no
+    // with no human_ms usage, storage usage filed outside the storage
+    // category, coverage claiming "recorded" with no
     // recorded entry or "not_applicable" beside entries, and real
     // provider evidence while generation cost is declared
     // not_applicable. A record parsed through the schema alone must not
@@ -998,6 +999,16 @@ export const researchExperimentRecord = z.object({
           path: ["resources", "entries", i, "usage"],
           message: "Human resource entry must carry human_ms usage",
           params: { researchCode: "RESEARCH_HUMAN_EFFORT_MISSING" },
+        });
+      if (
+        entry.category !== "storage" &&
+        entry.usage.some((item) => item.unit === "storage_byte_seconds")
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "entries", i, "usage"],
+          message: "Storage usage must be filed in a storage resource entry",
+          params: { researchCode: "RESEARCH_STORAGE_USAGE_MISFILED" },
         });
     }
     for (let i = 0; i < value.resources.coverage.length; i++) {

@@ -84,6 +84,46 @@ describe("research experiment resource accounting refusals", () => {
     record.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
     expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
   });
+
+  it("refuses storage usage filed in the coordination entry while storage is declared not applicable", () => {
+    const record = fixture();
+    // The coordination entry also carries the experiment's storage
+    // consumption and the storage entry is removed, so the record
+    // would report storage_byte_seconds usage beside a claim that
+    // storage does not apply.
+    record.resources.entries.find((item) => item.entry_id === "coordination")!.usage
+      .push({ unit: "storage_byte_seconds", amount: "5000" });
+    record.resources.entries = record.resources.entries.filter((item) => item.category !== "storage");
+    record.resources.coverage.find((item) => item.category === "storage")!.status = "not_applicable";
+    expect(refusal(record)).toBe("RESEARCH_STORAGE_USAGE_MISFILED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_STORAGE_USAGE_MISFILED");
+  });
+
+  it("refuses storage usage appended to a retrieval entry", () => {
+    const record = fixture();
+    record.resources.entries.find((item) => item.entry_id === "retrieval")!.usage
+      .push({ unit: "storage_byte_seconds", amount: "50" });
+    expect(refusal(record)).toBe("RESEARCH_STORAGE_USAGE_MISFILED");
+  });
+
+  it("accepts a record with no storage usage and storage declared not applicable", () => {
+    const record = fixture();
+    record.resources.entries = record.resources.entries.filter((item) => item.category !== "storage");
+    record.resources.coverage.find((item) => item.category === "storage")!.status = "not_applicable";
+    expect(refusal(record)).toBe("accepted");
+    const summary = summarizeResearchExperiment(record);
+    expect(summary.usage.storage_byte_seconds).toBeUndefined();
+    expect(summary.full_actual_external_micro_usd).toBe("1001900");
+  });
+
+  it("still refuses a transfer annotation carrying storage usage as duplicated usage", () => {
+    const record = fixture();
+    const coordination = record.resources.entries.find((item) => item.entry_id === "coordination")!;
+    coordination.money = { kind: "internal_transfer", micro_usd: "5000", evidence: coordination.source };
+    coordination.usage = [{ unit: "storage_byte_seconds", amount: "10" }];
+    expect(refusal(record)).toBe("RESEARCH_TRANSFER_DUPLICATES_USAGE");
+  });
 });
 
 describe("research experiment attempt ledger refusals", () => {
