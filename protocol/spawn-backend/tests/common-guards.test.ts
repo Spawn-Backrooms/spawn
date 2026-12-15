@@ -29,6 +29,11 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare Persona API key", () => {
+    expect(noSecrets(`use ${"persona_production_" + "Ab3dEf6h".repeat(4)} here`)).toBe(false);
+    expect(noSecrets("Persona keys start persona_sandbox_ or persona_production_")).toBe(true);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.
