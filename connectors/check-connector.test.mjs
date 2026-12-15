@@ -912,6 +912,26 @@ test('rejects AWS access key IDs and api-key assignments like the sibling checke
   );
 });
 
+test('rejects a bare HashiCorp Vault token like the sibling checkers', () => {
+  for (const setup_command of [
+    `example-agent mcp add spawn --token hvs.${'a1'.repeat(12)}`,
+    `example-agent mcp add spawn --token hvb.${'b2'.repeat(12)}`,
+    `example-agent mcp add spawn --token hvr.${'c3'.repeat(12)}`,
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+      setup_command,
+    );
+  }
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(
+      makeManifest({ setup_command: 'example-agent mcp add spawn --token hvs.short' }),
+      ALLOWED_SCOPES,
+    ),
+  );
+});
+
 test('rejects a connection-string password in manifest text, like noSecrets', () => {
   // protocol common.ts noSecrets() refuses a password carried as URL
   // userinfo (#2155): it has no secret label or token shape, so the
