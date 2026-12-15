@@ -1060,8 +1060,10 @@ export const researchExperimentRecord = z.object({
     // not represent every attempt exactly once, an included attempt that
     // is ineligible, belongs to a condition outside the comparison, has
     // no observed measurement for the endpoint, or (confirmatory) ran a
-    // practice task or was exposed to the holdout, and a decisive
-    // finding without a complete comparison or the frozen sample size.
+    // practice task or was exposed to the holdout, a decisive
+    // finding without a complete comparison or the frozen sample size,
+    // or a decisive finding whose own uncertainty interval lies entirely
+    // on the side opposite the claim for the endpoint direction.
     // A record parsed through the schema alone must not accept any of
     // those either; each issue is tagged with the domain code so the
     // parse boundary keeps the typed refusal.
@@ -1185,6 +1187,35 @@ export const researchExperimentRecord = z.object({
               "A decisive confirmatory finding requires the frozen sample size",
             params: { researchCode: "RESEARCH_CONFIRMATORY_SAMPLE_INCOMPLETE" },
           });
+        if (analysis.uncertainty.kind === "interval") {
+          // Mirror the domain validator's decisive-finding contradiction
+          // refusal: a positive finding requires the interval to reach
+          // favorable territory for the endpoint direction, and a
+          // negative finding requires it to reach unfavorable territory.
+          // An interval straddling zero reaches both and stays accepted.
+          const reachesFavorable =
+            endpoint.direction === "higher_is_better"
+              ? analysis.uncertainty.upper > 0
+              : analysis.uncertainty.lower < 0;
+          const reachesUnfavorable =
+            endpoint.direction === "higher_is_better"
+              ? analysis.uncertainty.lower < 0
+              : analysis.uncertainty.upper > 0;
+          if (
+            analysis.finding === "positive"
+              ? !reachesFavorable
+              : !reachesUnfavorable
+          )
+            ctx.addIssue({
+              code: "custom",
+              path: ["analyses", i, "finding"],
+              message:
+                "A decisive finding must not be contradicted by its own uncertainty interval",
+              params: {
+                researchCode: "RESEARCH_DECISIVE_FINDING_CONTRADICTED",
+              },
+            });
+        }
       }
     }
   });

@@ -53,6 +53,8 @@ Every analysis partitions the full ledger into included and explicitly excluded 
 
 Zero eligible cohorts are valid data. Their finding is `not_evaluated`, with no estimate or invented uncertainty interval. A negative result remains negative. A research record cannot activate a capability merely because its analysis is complete.
 
+A decisive finding must not be contradicted by its own uncertainty interval. Read through the endpoint direction, a positive finding requires the interval to reach favorable territory and a negative finding requires it to reach unfavorable territory; an interval lying entirely on the opposite side of zero, including a zero-width interval at zero, refuses the record. An interval straddling zero reaches both sides and stays accepted, because whether it is decisive is the prespecified decision rule's call, and the validator still does not recompute the estimate or the interval from measurements.
+
 ## Account for the complete cost
 
 Declare `recorded`, `unknown` or `not_applicable` for generation, coordination, review, retrieval, proof, storage, human effort and other resources. Record resources for failed, abandoned and unknown attempts as well as successful ones. Unknown provider dispatch or unresolved accounting remains unknown.
