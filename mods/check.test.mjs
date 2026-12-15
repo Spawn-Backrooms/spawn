@@ -178,6 +178,17 @@ test("rejects invisible mathematical operators in the name, not in prose", () =>
   assert.deepEqual(checkManifest(m), []);
 });
 
+test("rejects the unassigned Saurashtra tail in the name", () => {
+  const m = structuredClone(validStyle);
+  m.name = "Neon\ua8daKaraoke";
+  const errors = checkManifest(m);
+  assert.ok(
+    errors.some((e) => e.includes(".name:") && e.includes("no unassigned Saurashtra tail")),
+    `expected an unassigned-tail error, got: ${JSON.stringify(errors)}`,
+  );
+  assert.deepEqual(checkManifest(structuredClone(validStyle)), []);
+});
+
 test("rejects invisible format characters embedded in the name", () => {
   // U+00AD, U+034F and U+180E render as nothing inside visible text, so
   // "Neon\u00adKaraoke" displays as a different catalogue name than the one
