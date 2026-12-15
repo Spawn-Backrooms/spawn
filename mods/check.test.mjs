@@ -619,7 +619,7 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
 
 test("rejects a bare Asana personal access token in catalogue text", () => {
   const token = `1/12012345678901:${"a1B2c3D4".repeat(4)}`;
-  for (const description of [`Use ${token}`, `"${token}"`, `${token}.`, `key_${token}`]) {
+  for (const description of [`Use ${token}`, `"${token}"`, `${token}.`, `key_${token}`, `${token}x`]) {
     const manifest = structuredClone(validStyle);
     manifest.description = description;
     assert.ok(

@@ -29,9 +29,10 @@ const SECRET = [
   // A bare Asana personal access token is the same unlabeled
   // credential the GitHub PAT clause above refuses: a 0/, 1/
   // or 2/ generation digit, the numeric account id, a colon,
-  // and a 32-character body. Fractions, ratios and short
+  // and a body of 32 or more characters
+  // (a trailing character must not let the token slip past). Fractions, ratios and short
   // lookalikes still pass.
-  /(?<![A-Za-z0-9])[0-2]\/\d{10,}:[A-Za-z0-9]{32}(?![A-Za-z0-9])/,
+  /(?<![A-Za-z0-9])[0-2]\/\d{10,}:[A-Za-z0-9]{32,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,

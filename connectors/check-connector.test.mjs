@@ -885,6 +885,7 @@ test('rejects a bare Asana personal access token in manifest text', () => {
   for (const setup_command of [
     `example-agent mcp add spawn --token ${token}`,
     `example-agent mcp add spawn --token key_${token}`,
+    `example-agent mcp add spawn --token ${token}x`,
   ]) {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),

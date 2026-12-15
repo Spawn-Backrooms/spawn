@@ -18,6 +18,7 @@ describe("common.ts guards", () => {
     expect(noSecrets(`use ${token} here`)).toBe(false);
     expect(noSecrets(`"${token}"`)).toBe(false);
     expect(noSecrets(`key_${token}`)).toBe(false);
+    expect(noSecrets(`${token}x`)).toBe(false);
     expect(noSecrets("the 1/ prefix marks a token")).toBe(true);
     expect(noSecrets(`1/2 is a fraction`)).toBe(true);
   });

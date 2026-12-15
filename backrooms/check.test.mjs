@@ -1348,7 +1348,7 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
 
 test("a bare Asana personal access token is rejected in catalogue text", () => {
   const token = `1/12012345678901:${"a1B2c3D4".repeat(4)}`;
-  for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`, `Draw [reference]. key_${token}`]) {
+  for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`, `Draw [reference]. key_${token}`, `Draw [reference]. ${token}x`]) {
     const template = artTemplate(["art.image_generate"]);
     template.input_brief = brief;
     assert.ok(
