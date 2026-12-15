@@ -35,4 +35,7 @@ describe("a valuation-complete execution-delay-bearing historical attempt must c
   it("keeps a valuation-complete attempt without the execution-delay-bearing evidence and zeroed balances", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ actual_delay_ms: null, cost_input_hash: null, costs_complete: false, comparable: false, period_return: null, balances: zeroed })).success).toBe(true);
   });
+  it("refuses a zero-equity valuation-complete record", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({ balances: zeroed, net_equity: { numerator: "0", denominator: "1" } })).success).toBe(false);
+  });
 });
