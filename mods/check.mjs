@@ -26,6 +26,13 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Sourcegraph access token is the same unlabeled
+  // credential the GitHub PAT clause above refuses: Sourcegraph
+  // tokens carry the documented sgp_ prefix (optionally with a
+  // 16-hex instance id or "local") and a 40-hex body. The body
+  // is unbounded so a trailing character cannot defeat the
+  // match; short sgp_ lookalikes and prose still pass.
+  /(?<![A-Za-z0-9])sgp_(?:(?:[a-fA-F0-9]{16}|local)_)?[a-fA-F0-9]{40,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,

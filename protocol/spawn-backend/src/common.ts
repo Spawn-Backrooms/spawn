@@ -306,6 +306,13 @@ export function noSecrets(s: string): boolean {
       s,
     ) &&
     !/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/.test(s) &&
+    // A bare Sourcegraph access token is the same unlabeled
+    // credential the GitHub PAT clause above refuses: Sourcegraph
+    // tokens carry the documented sgp_ prefix (optionally with a
+    // 16-hex instance id or "local") and a 40-hex body. The body
+    // is unbounded so a trailing character cannot defeat the
+    // match; short sgp_ lookalikes and prose still pass.
+    !/(?<![A-Za-z0-9])sgp_(?:(?:[a-fA-F0-9]{16}|local)_)?[a-fA-F0-9]{40,}/.test(s) &&
     // A bare JWT is the same session credential the Bearer clause above
     // refuses, minus the label: pasted on its own into a plan, prompt or
     // conversation it would otherwise be stored and forwarded verbatim.

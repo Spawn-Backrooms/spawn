@@ -13,6 +13,18 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects a bare Sourcegraph access token", () => {
+    const token = `sgp_${"a1b2c3d4".repeat(5)}`;
+    const extra = `sgp_local_${"a1b2c3d4".repeat(5)}`;
+    expect(noSecrets(`use ${token} here`)).toBe(false);
+    expect(noSecrets(`"${token}"`)).toBe(false);
+    expect(noSecrets(`key_${token}`)).toBe(false);
+    expect(noSecrets(`${token}x`)).toBe(false);
+    expect(noSecrets(`use ${extra} here`)).toBe(false);
+    expect(noSecrets("the sgp_ prefix marks a token")).toBe(true);
+    expect(noSecrets("sgp_short is not a credential")).toBe(true);
+  });
+
   it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
     // Basic credentials are base64 user:password; the Bearer alternative
     // refused that header shape while the same header with Basic passed.
