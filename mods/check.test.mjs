@@ -455,6 +455,16 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
   }
 });
 
+test("rejects a bare Convex deploy key in manifest text", () => {
+  const token = 'prod:happy-otter-123|' + 'eyJ2'.repeat(10);
+  const manifest = structuredClone(validStyle);
+  manifest.description = `Use ${token}`;
+  assert.ok(checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"));
+  const clean = structuredClone(validStyle);
+  clean.description = "Convex deploy keys start with prod:";
+  assert.deepEqual(checkManifest(clean), []);
+});
+
 test("CLI explicit-file mode rejects symlinked mod.json and non-mod.json filenames", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-explicit-"));
   try {

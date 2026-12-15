@@ -29,6 +29,11 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare Convex deploy key", () => {
+    expect(noSecrets(`use ${'prod:happy-otter-123|' + 'eyJ2'.repeat(10)} here`)).toBe(false);
+    expect(noSecrets("Convex deploy keys start with prod:")).toBe(true);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.
