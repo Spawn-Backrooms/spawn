@@ -43,4 +43,8 @@ describe("a valuation-complete venue-charge historical cell attempt must carry a
   it("keeps a valuation-complete cell attempt without the venue-charge evidence and zeroed balances", () => {
     expect(historicalCellSchema.safeParse(cell({ balances: zeroed, attempts: [attempt(0, { outcome: "filled" as const, action: "target" as const, target_weight_bps: 5000, fill_at_ms: DAY + 500, fill_input_hash: HASH, reason: "HISTORICAL_HYPOTHETICAL_FILL", turnover_value: { numerator: "25", denominator: "1" }, balances: zeroed })] })).success).toBe(true);
   });
+  it("pins the zero-amount venue charge boundary", () => {
+    expect(historicalCellSchema.safeParse(cell({ balances: zeroed, attempts: [attempt(0, { outcome: "filled" as const, action: "target" as const, target_weight_bps: 5000, fill_at_ms: DAY + 500, fill_input_hash: HASH, reason: "HISTORICAL_HYPOTHETICAL_FILL", turnover_value: { numerator: "25", denominator: "1" }, charges: [{ kind: "venue" as const, asset_id: "quote", amount_raw: "0" }], balances: zeroed })] })).success).toBe(false);
+    expect(historicalCellSchema.safeParse(cell({ attempts: [attempt(0, { outcome: "filled" as const, action: "target" as const, target_weight_bps: 5000, fill_at_ms: DAY + 500, fill_input_hash: HASH, reason: "HISTORICAL_HYPOTHETICAL_FILL", turnover_value: { numerator: "25", denominator: "1" }, charges: [{ kind: "venue" as const, asset_id: "quote", amount_raw: "0" }] })] })).success).toBe(true);
+  });
 });
