@@ -193,6 +193,13 @@ export const historicalAttemptSchema = z.object({
   // failed-attempt kind replaces, never adds). Balances stay at the
   // asset cap: successive native fee assets can each join them.
   if (attempt.charges.length > 5) return false;
+  // chargeCosts emits the full cost-kind set for the outcome (venue
+  // from fill() on a fill, native only on a fill, failed-attempt
+  // only on no_fill/refused), so a costs-complete attempt carrying
+  // the data kind always carries the model kind beside it.
+  if (attempt.outcome === "no_fill" && attempt.costs_complete &&
+    attempt.charges.some(charge => charge.kind === "data") &&
+    !attempt.charges.some(charge => charge.kind === "model")) return false;
   if (new Set(attempt.balances.map(balance => balance.asset_id)).size !==
     attempt.balances.length) return false;
   if (new Set(attempt.charges.map(charge => charge.kind)).size !==
