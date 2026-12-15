@@ -348,6 +348,43 @@ test('rejects duplicate keys in connector manifests', async () => {
   }
 });
 
+test('the CLI refuses an MCP contract carrying duplicate keys', () => {
+  // allowedScopes comes from the contract's auth.scopes; a contract with two
+  // "auth" members would be validated against the second while a reader that
+  // keeps the first sees different scopes, the same split parseManifestJson
+  // already refuses for manifests.
+  const dir = mkdtempSync(join(tmpdir(), 'spawn-contract-dup-'));
+  try {
+    mkdirSync(join(dir, 'connectors'), { recursive: true });
+    mkdirSync(join(dir, 'agents', 'mcp-contract'), { recursive: true });
+    copyFileSync(CLI_PATH, join(dir, 'connectors', 'check-connector.mjs'));
+    const contractText = readFileSync(
+      new URL('../agents/mcp-contract/spawn-mcp-tools.v1.json', import.meta.url),
+      'utf8',
+    );
+    const dupContract = contractText.replace(
+      '"auth": {',
+      '"auth": { "scopes": ["rooms:read_selected"] }, "auth": {',
+    );
+    assert.notEqual(dupContract, contractText);
+    writeFileSync(
+      join(dir, 'agents', 'mcp-contract', 'spawn-mcp-tools.v1.json'),
+      dupContract,
+    );
+    const manifestPath = join(dir, 'connector.json');
+    writeFileSync(manifestPath, JSON.stringify(makeManifest()));
+    const result = spawnSync(
+      process.execPath,
+      [join(dir, 'connectors', 'check-connector.mjs'), manifestPath],
+      { encoding: 'utf8' },
+    );
+    assert.notEqual(result.status, 0, result.stdout);
+    assert.match(result.stderr + result.stdout, /duplicate key/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('refuses symlinks, BOMs, and invalid UTF-8 files', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'spawn-connector-test-'));
   try {

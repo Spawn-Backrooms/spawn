@@ -778,7 +778,9 @@ async function main() {
     new URL('../agents/mcp-contract/spawn-mcp-tools.v1.json', import.meta.url),
     'utf8',
   );
-  const contract = JSON.parse(contractBytes);
+  // Same duplicate-key guard as manifests: allowedScopes must come from the
+  // one auth member every reader sees, not whichever copy JSON.parse keeps.
+  const contract = parseManifestJson(contractBytes);
   const allowedScopes = contract?.auth?.scopes;
   if (!Array.isArray(allowedScopes) || allowedScopes.length === 0) {
     throw new Error('contract_scopes_unavailable');
