@@ -1,4 +1,5 @@
 import { assert, bytes, DomainError, hash, rows, type SqlLike } from "../common";
+import { assertNoDuplicateObjectKeys } from "./creator-media-capacity";
 
 export const CREATOR_RETENTION = {
   activeRuns: 100,
@@ -463,24 +464,47 @@ export class CreatorPipelineRecords {
       "CREATOR_RETENTION_INVALID",
       422,
     );
-    assert(
-      !rows(
-        this.sql,
-        "SELECT 1 FROM creator_records WHERE kind='review' AND owner=? AND project=? AND room=? AND NOT json_valid(body) LIMIT 1",
-        this.scope.owner_id,
-        this.scope.project_id,
-        room,
-      ).length,
-      "CREATOR_RECORD_CORRUPT",
-      500,
-    );
-    this.sql.exec(
-      "DELETE FROM creator_records WHERE kind='review' AND owner=? AND project=? AND room=? AND json_valid(body) AND json_extract(body,'$.expires_at')<=?",
+    // Decide expiry on the same parsed body read() returns, not with
+    // json_extract: SQLite keeps the first duplicate object key while
+    // JSON.parse keeps the last, so a damaged body naming expires_at
+    // twice could be pruned while read() still returns it as unexpired
+    // (or retained forever once read() sees it expired). Validate each
+    // candidate the way read() does — duplicate keys and a body_hash
+    // mismatch are corrupt — before deleting anything.
+    const reviews = rows<{ id: string; body: string; body_hash: string }>(
+      this.sql,
+      "SELECT id,body,body_hash FROM creator_records WHERE kind='review' AND owner=? AND project=? AND room=?",
       this.scope.owner_id,
       this.scope.project_id,
       room,
-      now,
     );
+    const expired: string[] = [];
+    for (const row of reviews) {
+      let value: unknown;
+      try {
+        value = JSON.parse(row.body);
+      } catch {
+        throw new DomainError("CREATOR_RECORD_CORRUPT", 500);
+      }
+      assert(
+        value !== null && typeof value === "object" && !Array.isArray(value),
+        "CREATOR_RECORD_CORRUPT",
+        500,
+      );
+      assertNoDuplicateObjectKeys(row.body, "CREATOR_RECORD_CORRUPT");
+      assert(hash(value) === row.body_hash, "CREATOR_RECORD_CORRUPT", 500);
+      const expiresAt = (value as { expires_at?: unknown }).expires_at;
+      if (typeof expiresAt === "number" && expiresAt <= now)
+        expired.push(row.id);
+    }
+    for (const id of expired)
+      this.sql.exec(
+        "DELETE FROM creator_records WHERE kind='review' AND id=? AND owner=? AND project=? AND room=?",
+        id,
+        this.scope.owner_id,
+        this.scope.project_id,
+        room,
+      );
   }
 
   archive(

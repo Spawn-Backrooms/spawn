@@ -479,4 +479,46 @@ describe("creator-pipeline-records guards", () => {
     }
   });
 
+  it("refuses to prune a review whose body carries duplicate expires_at keys", () => {
+    const { db, sql } = makeDb();
+    try {
+      const records = new CreatorPipelineRecords(sql, scope);
+      // SQLite json_extract keeps the first duplicate key while JSON.parse
+      // (read()) keeps the last, so a damaged body naming expires_at twice
+      // is unexpired to read() yet expired to the prune DELETE. The row is
+      // corrupt either way round and must fail closed, not be pruned or
+      // silently retained.
+      for (const body of [
+        '{"expires_at":1000,"expires_at":2000000000000}',
+        '{"expires_at":2000000000000,"expires_at":1000}',
+      ]) {
+        db.exec("DELETE FROM creator_records");
+        db.prepare("INSERT INTO creator_records VALUES(?,?,?,?,?,?,?)").run(
+          "review",
+          "rev-dup",
+          scope.owner_id,
+          scope.project_id,
+          "room-1",
+          body,
+          hash(JSON.parse(body)),
+        );
+        expect(() => records.pruneReviews("room-1", 1_700_000_000_000)).toThrow(
+          expect.objectContaining({ code: "CREATOR_RECORD_CORRUPT", status: 500 }),
+        );
+        expect(records.count("review", "room-1")).toBe(1);
+      }
+      // A plain expired review still prunes, and an unexpired one stays.
+      db.exec("DELETE FROM creator_records");
+      records.put("review", "room-1", "rev-old", { expires_at: 1000 });
+      records.put("review", "room-1", "rev-new", { expires_at: 2_000_000_000_000 });
+      records.pruneReviews("room-1", 1_700_000_000_000);
+      expect(records.count("review", "room-1")).toBe(1);
+      expect(records.read("review", "room-1", "rev-new")).toEqual({
+        expires_at: 2_000_000_000_000,
+      });
+    } finally {
+      db.close();
+    }
+  });
+
 });
