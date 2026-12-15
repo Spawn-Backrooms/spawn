@@ -178,6 +178,21 @@ test("rejects invisible mathematical operators in the name, not in prose", () =>
   assert.deepEqual(checkManifest(m), []);
 });
 
+test("rejects unassigned Telugu code points in the name", () => {
+  for (const hole of ["\u0c0d", "\u0c76"]) {
+    const m = structuredClone(validStyle);
+    m.name = `Neon${hole}Karaoke`;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no unassigned Telugu code points")),
+      `expected a Telugu error for ${JSON.stringify(hole)}, got: ${JSON.stringify(errors)}`,
+    );
+  }
+  const m = structuredClone(validStyle);
+  m.name = "Neon Karaoke";
+  assert.deepEqual(checkManifest(m), []);
+});
+
 test("rejects invisible format characters embedded in the name", () => {
   // U+00AD, U+034F and U+180E render as nothing inside visible text, so
   // "Neon\u00adKaraoke" displays as a different catalogue name than the one
