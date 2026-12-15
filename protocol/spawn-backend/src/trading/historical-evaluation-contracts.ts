@@ -193,6 +193,9 @@ export const historicalAttemptSchema = z.object({
   // failed-attempt kind replaces, never adds). Balances stay at the
   // asset cap: successive native fee assets can each join them.
   if (attempt.charges.length > 5) return false;
+  // A completed valuation records positive after-equity over the attempt balances.
+  if (attempt.valuation_complete && attempt.cluster_ids.length > 0 && !attempt.balances.some(balance =>
+      /^[1-9][0-9]*$/.test(balance.raw))) return false;
   if (new Set(attempt.balances.map(balance => balance.asset_id)).size !==
     attempt.balances.length) return false;
   if (new Set(attempt.charges.map(charge => charge.kind)).size !==
