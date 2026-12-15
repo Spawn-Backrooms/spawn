@@ -97,6 +97,7 @@ function validatePlan(plan: CreationPlan): void {
     "CREATION_PLAN_MISMATCH",
   );
   const seen = new Set<string>();
+  const createdKeys = new Set<string>();
   for (const step of plan.steps) {
     requireValue(
       typeof step.step_id === "string" &&
@@ -109,6 +110,17 @@ function validatePlan(plan: CreationPlan): void {
       "CREATION_PLAN_INVALID",
     );
     seen.add(step.step_id);
+    // An agent/room key names the one created entity its receipt is filed
+    // under (validateProgress refuses a second receipt for the same key),
+    // so two creation steps sharing a key can never both be recorded:
+    // the plan would only fail mid-execution, after the first creation
+    // already committed. Refuse it here, before any step runs. Role
+    // steps legitimately share their room's key.
+    if (step.kind === "agent" || step.kind === "room") {
+      const createdKey = step.kind + ":" + step.key;
+      requireValue(!createdKeys.has(createdKey), "CREATION_PLAN_INVALID");
+      createdKeys.add(createdKey);
+    }
   }
 }
 
