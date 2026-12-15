@@ -31,6 +31,10 @@ describe("provider display price dimension identity", () => {
     // as "Price dimension unavailable" rather than refusing the row.
     expect(providerDisplaySchema.safeParse(
       makeDisplay(["\u2800"])).success).toBe(true);
+    // A retained private-use-only dimension likewise stays, rendering
+    // as the unavailable label rather than refusing the row.
+    expect(providerDisplaySchema.safeParse(
+      makeDisplay(["\uE000"])).success).toBe(true);
   });
 
   it("refuses one dimension respelled to render the same", () => {
@@ -46,5 +50,12 @@ describe("provider display price dimension identity", () => {
       makeDisplay(["video_output", "video output"])).success).toBe(false);
     expect(providerDisplaySchema.safeParse(
       makeDisplay(["_", "\u200b"])).success).toBe(false);
+    // Private-use characters carry no glyph without an agreed font
+    // mapping, so a dimension respelled with one is the same dimension,
+    // and a private-use-only dimension is the unavailable label again.
+    expect(providerDisplaySchema.safeParse(
+      makeDisplay(["video_output", "video\uE000_output"])).success).toBe(false);
+    expect(providerDisplaySchema.safeParse(
+      makeDisplay(["\uE000", "\u200b"])).success).toBe(false);
   });
 });
