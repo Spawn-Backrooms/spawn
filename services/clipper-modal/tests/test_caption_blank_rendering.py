@@ -36,6 +36,26 @@ class CaptionBlankRenderingTest(unittest.TestCase):
                     validate_caption_words(
                         [{"from_ms": 0, "to_ms": 1000, "text": text}], 1000)
 
+    def test_private_use_only_caption_and_word_are_refused(self):
+        # Private-use characters (category Co) have no standard glyph:
+        # a caption or word of only those burns a blank/tofu subtitle
+        # line, but they are not whitespace/Cf/blank fillers, so they
+        # passed has_visible_text.
+        for text in ("\ue000", "\uf8ff\U000f0000", " \ue000 "):
+            with self.subTest(text=text):
+                with self.assertRaises(PolicyError):
+                    validate_captions(
+                        [{"from_ms": 0, "to_ms": 1000, "text": text}], 1000)
+                with self.assertRaises(PolicyError):
+                    validate_caption_words(
+                        [{"from_ms": 0, "to_ms": 1000, "text": text}], 1000)
+
+    def test_visible_text_with_private_use_still_passes(self):
+        text = "Hi\ue000"
+        validate_captions([{"from_ms": 0, "to_ms": 1000, "text": text}], 1000)
+        validate_caption_words(
+            [{"from_ms": 0, "to_ms": 1000, "text": text}], 1000)
+
     def test_combining_marks_on_a_visible_base_still_pass(self):
         text = "cafe\u0301"
         validate_captions([{"from_ms": 0, "to_ms": 1000, "text": text}], 1000)
