@@ -804,7 +804,8 @@ export const historicalReportSchema = z.object({
       (!(summary.timing.length > 0 &&
         summary.timing.every(row => row.reason === "HISTORICAL_EXECUTION_FACT_UNAVAILABLE")) ||
         summary.final_exposures.length === 2 &&
-          summary.final_exposures.some(exposure => exposure.raw === "0")) &&
+          summary.final_exposures.filter(exposure => exposure.raw === "0").length === 1 &&
+          summary.final_exposures.some(exposure => BigInt(exposure.raw) > 0n)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
       summary.timing.length === summary.attempts &&
