@@ -25,9 +25,11 @@ export type WorkDecisionCapability = (typeof workDecisionCapabilities)[number];
 // trim().min(1) alone accepts text made only of blank-rendering fillers
 // (zero-width space, braille blank, format controls): an unmet requirement
 // or rationale that renders as nothing names no requirement and gives no
-// reason, so it must contain visible text.
+// reason, so it must contain visible text. Lone combining marks (Mn/Me
+// with no base letter) render as nothing too; a mark on a base letter
+// leaves the letter standing in the validation copy.
 const BLANK_RENDERING_ALL =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const visibleText = (max: number, message: string) =>
   z
     .string()

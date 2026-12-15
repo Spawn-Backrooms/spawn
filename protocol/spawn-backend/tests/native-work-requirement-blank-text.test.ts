@@ -10,8 +10,8 @@ const base = {
 
 // Values that render as nothing: empty, whitespace, zero-width space,
 // braille blank, NEL, BEL, interlinear annotation anchor, Egyptian
-// format control.
-const BLANKS = ["", "  ", "\u200b", "\u2800", "\u0085", "\u0007", "\uFFF9", "\u{13430}"];
+// format control, lone combining marks (Mn/Me with no base letter).
+const BLANKS = ["", "  ", "\u200b", "\u2800", "\u0085", "\u0007", "\uFFF9", "\u{13430}", "\u0301", "\u20dd"];
 
 describe("nativeWorkRequirementAnalysis blank-rendering text", () => {
   it("accepts visible unmet_requirements and rationale, caps kept", () => {
@@ -20,6 +20,13 @@ describe("nativeWorkRequirementAnalysis blank-rendering text", () => {
       nativeWorkRequirementAnalysis.safeParse({
         ...base,
         unmet_requirements: [],
+      }).success,
+    ).toBe(true);
+    // A combining mark on a base letter is visible text and stays accepted.
+    expect(
+      nativeWorkRequirementAnalysis.safeParse({
+        ...base,
+        rationale: "cafe\u0301 sources suffice",
       }).success,
     ).toBe(true);
     expect(
