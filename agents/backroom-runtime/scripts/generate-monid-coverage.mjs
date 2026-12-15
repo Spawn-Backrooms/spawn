@@ -77,7 +77,17 @@ export function roomStageRows(room) {
   }));
 }
 
+// Atlas text is authored data, not markdown: a pipe or backtick in a room
+// id, stage id or brief would break the generated table/code span, and a
+// newline would split the sample line, so escape them in rendered cells.
+const markdownText = (value) => String(value)
+  .replace(/\s*\r?\n\s*/g, ' ')
+  .replace(/\|/g, '\\|')
+  .replace(/`/g, '\\`');
+
 export function renderCoverageMarkdown(atlas) {
+  if (!Array.isArray(atlas?.rooms) || atlas.rooms.length === 0)
+    throw new Error('coverage atlas has no rooms');
   // Only the sample room's rows are rendered below, so validate every
   // stage's evidence kind and contributor up front: a typo anywhere in
   // the atlas must fail generation, not slip into the summary counts.
@@ -107,7 +117,7 @@ export function renderCoverageMarkdown(atlas) {
     '',
     '## Sample room-stage coverage row',
     '',
-    `Room \`${sample.id}\` — "${sample.input}" — has ${rows.length} ordered stages. `
+    `Room \`${markdownText(sample.id)}\` — "${markdownText(sample.input)}" — has ${rows.length} ordered stages. `
     + 'Availability is `unavailable` under the default Monid profile: a new room '
     + 'receives the default interface with no active provider credentials or budget, '
     + 'and truthfully reports unavailable capabilities until a qualified route is '
@@ -117,7 +127,7 @@ export function renderCoverageMarkdown(atlas) {
     '| --- | --- | --- | --- | --- | --- | --- |',
   ];
   for (const row of rows) {
-    lines.push(`| ${row.roomId} | ${row.stageId} | ${row.contributor} | ${row.evidence} | ${row.contribution} | ${row.requiredEffects.join(', ')} | ${row.availability} |`);
+    lines.push(`| ${markdownText(row.roomId)} | ${markdownText(row.stageId)} | ${markdownText(row.contributor)} | ${markdownText(row.evidence)} | ${markdownText(row.contribution)} | ${markdownText(row.requiredEffects.join(', '))} | ${markdownText(row.availability)} |`);
   }
   lines.push(
     '',

@@ -69,6 +69,18 @@ test('unknown evidence kinds and contributors fail instead of being silently rec
   assert.throws(() => renderCoverageMarkdown(mutated), /unknown evidence kind: vidio/);
 });
 
+test('atlas text cannot break the generated markdown, and an empty atlas is refused', () => {
+  const mutated = loadAtlas(atlas);
+  const sample = mutated.rooms.find((room) => room.id === 'FIELDNOTE-26');
+  sample.input = 'first line\nsecond | line with `code`';
+  sample.stages[0].id = 'step|01';
+  const rendered = renderCoverageMarkdown(mutated);
+  assert.match(rendered, /"first line second \\\| line with \\`code\\`"/);
+  assert.match(rendered, /\| FIELDNOTE-26 \| step\\\|01 \|/);
+  assert.throws(() => renderCoverageMarkdown({ version: 1, rooms: [] }), /coverage atlas has no rooms/);
+  assert.throws(() => renderCoverageMarkdown({ version: 1 }), /coverage atlas has no rooms/);
+});
+
 test('importing the generator from an inline caller does not regenerate the coverage doc', () => {
   const before = readFileSync(doc, 'utf8');
   const imported = spawnSync(process.execPath, ['--input-type=module', '-e',
