@@ -41,4 +41,8 @@ describe(" a comparable historical cell attempt must carry a positive balance", 
         attempt(1, { balances: zeroed })],
     })).success).toBe(false);
   });
+  it("keeps non-comparable attempts with zero balances", () => {
+    const incomparable = { comparable: false, period_return: null, balances: zeroed };
+    expect(historicalCellSchema.safeParse(cell({ state: "incomparable", reason: "HISTORICAL_INCOMPLETE_COMPARABILITY", balances: zeroed, attempts: [attempt(0, incomparable), attempt(1, incomparable)] })).success).toBe(true);
+  });
 });
