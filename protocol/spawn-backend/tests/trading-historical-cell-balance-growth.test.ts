@@ -43,4 +43,14 @@ describe("historical cell balance growth", () => {
       attempts: [attempt(0), attempt(1, { balances: grown })],
     })).success).toBe(false);
   });
+  it("keeps boundary growth of exactly one new asset", () => {
+    const three = [
+      { asset_id: "base", raw: "0" }, { asset_id: "native-a", raw: "-1" },
+      { asset_id: "quote", raw: "1000" },
+    ];
+    expect(historicalCellSchema.safeParse(cell({
+      balances: three,
+      attempts: [attempt(0), attempt(1, { balances: three })],
+    })).success).toBe(true);
+  });
 });
