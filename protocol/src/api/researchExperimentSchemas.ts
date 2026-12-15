@@ -947,7 +947,9 @@ export const researchExperimentRecord = z.object({
     // with no human_ms usage, coverage claiming "recorded" with no
     // recorded entry or "not_applicable" beside entries, and real
     // provider evidence while generation cost is declared
-    // not_applicable. A record parsed through the schema alone must not
+    // not_applicable, and native execution evidence whose started
+    // attempts are accounted only by generation entries recording
+    // zero amounts. A record parsed through the schema alone must not
     // accept any of those either; each issue is tagged with the domain
     // code so the parse boundary keeps the typed refusal.
     const attemptIdSet = new Set(attemptIds);
@@ -1042,6 +1044,69 @@ export const researchExperimentRecord = z.object({
         message:
           "Real provider evidence requires generation cost coverage",
         params: { researchCode: "RESEARCH_PROVIDER_COST_UNACCOUNTED" },
+      });
+    const nativeGenerationUnits = new Set([
+      "input_tokens",
+      "output_tokens",
+      "cpu_ms",
+      "gpu_ms",
+      "wall_ms",
+      "requests",
+    ]);
+    const nativePositiveAmount = (amount: string): boolean =>
+      /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
+    const nativeEntries = value.resources.entries.filter(
+      (item) =>
+        item.category === "generation" &&
+        item.scope === "experiment" &&
+        item.money.kind !== "internal_transfer" &&
+        item.money.kind !== "subsidy",
+    );
+    const nativeRecordsSubstance = (
+      item: (typeof nativeEntries)[number],
+    ): boolean =>
+      item.usage.some(
+        (usage) =>
+          nativeGenerationUnits.has(usage.unit) &&
+          nativePositiveAmount(usage.amount),
+      ) ||
+      (item.money.kind === "external_cost" &&
+        nativePositiveAmount(item.money.micro_usd)) ||
+      item.money.kind === "unknown";
+    const nativeRecordsPresence = (
+      item: (typeof nativeEntries)[number],
+    ): boolean =>
+      item.usage.length > 0 ||
+      item.money.kind === "external_cost" ||
+      item.money.kind === "unknown";
+    const nativeZeroAccounted = value.attempts.some(
+      (attempt) =>
+        attempt.started_at !== null &&
+        attempt.evidence_classes.includes("native_execution") &&
+        nativeEntries.some(
+          (item) =>
+            (item.attempt_id === null ||
+              item.attempt_id === attempt.attempt_id) &&
+            nativeRecordsPresence(item),
+        ) &&
+        !nativeEntries.some(
+          (item) =>
+            (item.attempt_id === null ||
+              item.attempt_id === attempt.attempt_id) &&
+            nativeRecordsSubstance(item),
+        ),
+    );
+    if (
+      generationIndex !== -1 &&
+      value.resources.coverage[generationIndex]!.status === "recorded" &&
+      nativeZeroAccounted
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["resources", "coverage", generationIndex, "status"],
+        message:
+          "Native execution evidence requires generation entries recording positive consumption or cost",
+        params: { researchCode: "RESEARCH_NATIVE_GENERATION_UNACCOUNTED" },
       });
     // An analysis is judged against the preregistration and the attempt
     // ledger: the domain validator refuses a closed record whose

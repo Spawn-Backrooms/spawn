@@ -84,6 +84,97 @@ describe("research experiment resource accounting refusals", () => {
     record.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
     expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
   });
+
+  it("refuses native execution evidence accounted only by zero-amount generation entries", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["native_execution"];
+    for (const entry of record.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment") {
+        entry.usage = [{ unit: "cpu_ms", amount: "0" }];
+        entry.money = { kind: "not_applicable", reason: "Native hardware; no external cost." };
+      }
+    expect(refusal(record)).toBe("RESEARCH_NATIVE_GENERATION_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_NATIVE_GENERATION_UNACCOUNTED");
+  });
+
+  it("refuses native execution evidence when one started attempt is accounted only by zero amounts", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["native_execution"];
+    record.resources.entries = record.resources.entries.filter((item) => item.entry_id !== "knowledge-production");
+    const zero = record.resources.entries.find((item) => item.entry_id === "generation-2")!;
+    zero.usage = [{ unit: "gpu_ms", amount: "0" }];
+    zero.money = { kind: "not_applicable", reason: "Native hardware; no external cost." };
+    expect(refusal(record)).toBe("RESEARCH_NATIVE_GENERATION_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses native execution evidence accounted only by a zero external amount", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["native_execution"];
+    for (const entry of record.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment") {
+        entry.usage = [];
+        entry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: entry.source };
+      }
+    expect(refusal(record)).toBe("RESEARCH_NATIVE_GENERATION_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("accepts native execution evidence with positive consumption, amount or unresolved money", () => {
+    const recorded = fixture();
+    recorded.evidence_mode = "observed";
+    for (const attempt of recorded.attempts) attempt.evidence_classes = ["native_execution"];
+    for (const entry of recorded.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment") {
+        entry.usage = [{ unit: "cpu_ms", amount: "1200" }];
+        entry.money = { kind: "not_applicable", reason: "Native hardware; no external cost." };
+      }
+    expect(refusal(recorded)).toBe("accepted");
+    expect(summarizeResearchExperiment(recorded).full_actual_external_micro_usd).toBe("1001000");
+    expect(summarizeResearchExperiment(recorded).usage.cpu_ms).toBe("4800");
+    const paid = fixture();
+    paid.evidence_mode = "observed";
+    for (const attempt of paid.attempts) attempt.evidence_classes = ["native_execution"];
+    for (const entry of paid.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment")
+        entry.usage = [{ unit: "cpu_ms", amount: "0" }];
+    expect(refusal(paid)).toBe("accepted");
+    const unresolved = fixture();
+    unresolved.evidence_mode = "observed";
+    for (const attempt of unresolved.attempts) attempt.evidence_classes = ["native_execution"];
+    for (const entry of unresolved.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment") {
+        entry.usage = [{ unit: "cpu_ms", amount: "0" }];
+        entry.money = { kind: "unknown", reason: "Native generation cost unresolved." };
+      }
+    expect(refusal(unresolved)).toBe("accepted");
+    expect(summarizeResearchExperiment(unresolved).full_actual_external_micro_usd).toBeNull();
+    const shared = fixture();
+    shared.evidence_mode = "observed";
+    for (const attempt of shared.attempts) attempt.evidence_classes = ["native_execution"];
+    for (const entry of shared.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment") {
+        entry.usage = [{ unit: "cpu_ms", amount: "0" }];
+        entry.money = { kind: "not_applicable", reason: "Native hardware; no external cost." };
+      }
+    const sharedEntry = shared.resources.entries.find((item) => item.entry_id === "generation-1")!;
+    sharedEntry.attempt_id = null;
+    sharedEntry.usage = [{ unit: "cpu_ms", amount: "5000" }];
+    expect(refusal(shared)).toBe("accepted");
+  });
+
+  it("keeps the provider refusal ahead of the native zero-amount refusal", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["real_provider", "native_execution"];
+    record.resources.entries = record.resources.entries.filter((item) => item.category !== "generation");
+    record.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
+    expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+  });
 });
 
 describe("research experiment attempt ledger refusals", () => {
