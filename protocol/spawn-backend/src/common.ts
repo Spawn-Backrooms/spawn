@@ -331,7 +331,11 @@ export function noSecrets(s: string): boolean {
     // GitHub PAT clause above refuses: Tavily prefixes keys tvly-
     // followed by a long alphanumeric body (some carry a dev-
     // segment). Short lookalikes and prose still pass.
-    !/\btvly-[A-Za-z0-9][A-Za-z0-9_-]{19,}/.test(s)
+    // No \b anchor: an underscore-glued label (prod_<token> or
+    // <token>_backup) has no word boundary, yet the full
+    // credential is present verbatim, so only a preceding
+    // alphanumeric (a longer identifier) blocks the match.
+    !/(?<![A-Za-z0-9])tvly-[A-Za-z0-9][A-Za-z0-9_-]{19,}/.test(s)
   );
 }
 
