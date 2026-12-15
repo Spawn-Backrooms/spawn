@@ -46,13 +46,15 @@ test('canonicalJson rejects non-enumerable object properties and symbol keys wit
   assert.equal(symCalled, false);
 });
 
-test('canonicalJson rejects negative zero instead of colliding it with zero', () => {
-  // JSON.stringify(-0) is "0", so a tool-call argument of -0 would share
-  // the canonical arguments, wire text and request_key of 0 even though
-  // the values differ (1 / -0 is -Infinity). The spawn-token canonicalizer
-  // already refuses -0 for the same reason; ordinary floats stay valid.
-  assert.throws(() => canonicalJson({ x: -0 }), /NATIVE_JSON_NUMBER/);
-  assert.throws(() => canonicalJson([-0]), /NATIVE_JSON_NUMBER/);
-  assert.equal(canonicalJson({ x: 0 }), '{"x":0}');
+test('canonicalJson normalises negative zero to zero', () => {
+  // JSON.stringify(-0) is "0": on the wire -0 and 0 are the same request,
+  // so they correctly share canonical arguments and request_key. Refusing
+  // -0 would instead break replay of model tool calls whose arguments
+  // contain -0 (JSON.parse('{"x":-0}')). Normalise it explicitly; ordinary
+  // floats stay valid and non-finite numbers still refuse.
+  assert.equal(canonicalJson({ x: -0 }), '{"x":0}');
+  assert.equal(canonicalJson([-0]), '[0]');
+  assert.equal(canonicalJson({ x: -0 }), canonicalJson({ x: 0 }));
   assert.equal(canonicalJson({ x: 0.5 }), '{"x":0.5}');
+  assert.throws(() => canonicalJson({ x: Number.NaN }), /NATIVE_JSON_NUMBER/);
 });

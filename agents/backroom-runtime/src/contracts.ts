@@ -299,11 +299,12 @@ export function canonicalJson(input: unknown): string {
     if (typeof value === 'string') charge(value.length);
     if (value === null || typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value);
     if (typeof value === 'number') {
-      // -0 stringifies as "0", so it would collide with 0 in canonical
-      // arguments, wire text and request keys; refuse it like the
-      // spawn-token canonicalizer does. Ordinary floats stay valid.
-      requireCondition(Number.isFinite(value) && !Object.is(value, -0), 'NATIVE_JSON_NUMBER');
-      return JSON.stringify(value);
+      requireCondition(Number.isFinite(value), 'NATIVE_JSON_NUMBER');
+      // -0 stringifies as "0", so on the wire it is the same request as 0
+      // and correctly shares canonical arguments and request_key.
+      // Normalise it explicitly instead of refusing: replayed model
+      // tool-call arguments can legitimately contain -0.
+      return JSON.stringify(Object.is(value, -0) ? 0 : value);
     }
     if (Array.isArray(value)) {
       requireCondition(Reflect.ownKeys(value).length === value.length + 1, 'NATIVE_JSON_OBJECT');
