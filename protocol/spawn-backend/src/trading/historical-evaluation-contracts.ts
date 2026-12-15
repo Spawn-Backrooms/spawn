@@ -424,6 +424,10 @@ export const historicalCellSchema = z.object({
       (cell.stress_id === "fee2-min-delay2000" ? 2000 : 500))))
     return false;
   const comparable = cell.attempts.filter(attempt => attempt.comparable).length;
+  // A completed valuation records positive after-equity over the attempt balances.
+  if (cell.attempts.some(attempt => attempt.valuation_complete &&
+    attempt.charges.some(charge => charge.kind === "native") && !attempt.balances.some(balance =>
+      /^[1-9][0-9]*$/.test(balance.raw)))) return false;
   // Balances carry forward keyed by asset and rows are never
   // dropped: each attempt keeps every asset the previous carried.
   if (!cell.attempts.every((attempt, index) => index === 0 ||
