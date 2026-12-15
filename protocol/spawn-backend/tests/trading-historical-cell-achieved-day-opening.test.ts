@@ -33,6 +33,23 @@ describe("historical cell achieved day opening", () => {
   it("keeps the producer-shaped record", () => {
     expect(historicalCellSchema.safeParse(cell()).success).toBe(true);
   });
+  it("keeps a later same-day achieved attempt reusing a null opening", () => {
+    // The first attempt that day can fail its opening
+    // valuation (null opening, no achieved weight) and
+    // the next attempt reuses that null opening while
+    // its own decision valuation succeeds.
+    const opening = { day_opening_equity: null,
+      day_opening_input_hash: null, comparable: false,
+      period_return: null };
+    expect(historicalCellSchema.safeParse(cell({
+      state: "incomparable",
+      reason: "HISTORICAL_INCOMPLETE_COMPARABILITY",
+      initial_equity: null,
+      attempts: [attempt(0, { ...opening,
+          achieved_base_weight_bps: null }),
+        attempt(1, opening)],
+    })).success).toBe(true);
+  });
   it("refuses the contradictory record", () => {
     expect(historicalCellSchema.safeParse(cell({
       cursor: 1, state: "incomparable",
