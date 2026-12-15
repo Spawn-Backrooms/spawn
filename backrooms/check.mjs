@@ -84,6 +84,8 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // Axiom API/personal/ingest tokens carry the xaat-/xapt-/xait- prefix and a long body (16+ characters); a bare one reaches the org data.
+  /\b(?:xaat|xapt|xait)-[A-Za-z0-9_-]{16,}\b/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
