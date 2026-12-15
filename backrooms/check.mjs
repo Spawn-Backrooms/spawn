@@ -84,6 +84,8 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A Klaviyo private API key starts pk_ plus a long alphanumeric body (never pk_live_/pk_test_, which are publishable shapes) and authenticates server-side API calls.
+  /\bpk_(?!(?:live|test)_)(?:[A-Za-z0-9]{6}_)?[A-Za-z0-9]{20,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
