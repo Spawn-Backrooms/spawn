@@ -919,6 +919,27 @@ function webp(bytes: Uint8Array): Measurement {
           ((type !== "ICCP" && type !== "ALPH") || !frame) &&
           !extended.has(type),
       );
+      if (type === "EXIF") {
+        // The EXIF chunk holds a TIFF header, as the PNG eXIf check
+        // requires: a byte order (II or MM), the 42 magic in that order,
+        // and a first IFD offset inside the chunk with room for its
+        // two-byte entry count. Bytes behind the VP8X flag that no
+        // metadata reader can parse are not an EXIF packet.
+        requireValue(length >= 8);
+        const little = bytes[start] === 0x49 && bytes[start + 1] === 0x49;
+        const big = bytes[start] === 0x4d && bytes[start + 1] === 0x4d;
+        requireValue(little || big);
+        const ifd = little
+          ? view.getUint32(start + 4, true)
+          : view.getUint32(start + 4);
+        requireValue(
+          (little
+            ? bytes[start + 2] === 42 && bytes[start + 3] === 0
+            : bytes[start + 2] === 0 && bytes[start + 3] === 42) &&
+            ifd >= 8 &&
+            ifd + 2 <= length,
+        );
+      }
       extended.add(type);
     }
     offset = end + (length & 1);

@@ -54,14 +54,14 @@ describe("WebP extended feature flags", () => {
         vp8x(ICC | EXIF | XMP),
         chunk("ICCP", [1, 2]),
         vp8l(false),
-        chunk("EXIF", [3, 4]),
+        chunk("EXIF", [0x49, 0x49, 42, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
         chunk("XMP ", [5, 6]),
       ),
       // Metadata may precede the frame (RFC 9649 section 2.7): only the
       // reconstruction and colour chunks have a mandatory order.
       webp(
         vp8x(EXIF | XMP),
-        chunk("EXIF", [3, 4]),
+        chunk("EXIF", [0x49, 0x49, 42, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
         chunk("XMP ", [5, 6]),
         vp8l(false),
       ),
@@ -93,7 +93,7 @@ describe("WebP extended feature flags", () => {
       webp(vp8x(ICC), vp8l(false)),
       webp(vp8x(0), chunk("ICCP", [1, 2]), vp8l(false)),
       webp(vp8x(EXIF), vp8l(false)),
-      webp(vp8x(0), vp8l(false), chunk("EXIF", [3, 4])),
+      webp(vp8x(0), vp8l(false), chunk("EXIF", [0x49, 0x49, 42, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0])),
       webp(vp8x(XMP), vp8l(false)),
       webp(vp8x(0), vp8l(false), chunk("XMP ", [5, 6])),
     ])
@@ -106,10 +106,10 @@ describe("WebP extended feature flags", () => {
       // metadata on either side of it is accepted above.
       webp(vp8x(ICC), vp8l(false), chunk("ICCP", [1, 2])),
       webp(vp8x(ALPHA), vp8(), chunk("ALPH", [0, 0])),
-      webp(vp8x(EXIF), vp8l(false), chunk("EXIF", [3, 4]), chunk("EXIF", [5, 6])),
+      webp(vp8x(EXIF), vp8l(false), chunk("EXIF", [0x49, 0x49, 42, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0]), chunk("EXIF", [0x49, 0x49, 42, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0])),
       // The simple format holds the frame chunk alone.
       webp(chunk("ICCP", [1, 2]), vp8l(false)),
-      webp(vp8l(false), chunk("EXIF", [3, 4])),
+      webp(vp8l(false), chunk("EXIF", [0x49, 0x49, 42, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0])),
     ])
       expect(() => inspectGeneratedMediaBytes(bytes)).toThrow(SocialMediaError);
   });

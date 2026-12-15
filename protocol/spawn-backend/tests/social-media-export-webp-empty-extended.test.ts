@@ -49,7 +49,7 @@ describe("WebP empty extended chunks", () => {
         vp8x(ICC | EXIF | XMP),
         chunk("ICCP", [1, 2]),
         vp8l(),
-        chunk("EXIF", [3, 4]),
+        chunk("EXIF", [0x49, 0x49, 42, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
         chunk("XMP ", [5, 6]),
       ),
     ])
