@@ -155,6 +155,87 @@ export function externalMcpChallenge(
     (scopes.length ? `, scope="${scopes.join(" ")}"` : "")
   );
 }
+const HTTP_TOKEN_CHAR = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]$/;
+const HTTP_FIELD_VALUE = /^[\t\x20-\x7e\x80-\xff]+$/;
+
+function hasInsufficientScopeParam(header: string): boolean {
+  if (!HTTP_FIELD_VALUE.test(header)) return false;
+  let i = 0;
+  const n = header.length;
+  const skipOws = () => {
+    while (i < n && (header[i] === " " || header[i] === "\t")) i++;
+  };
+  const readToken = () => {
+    const start = i;
+    while (i < n && HTTP_TOKEN_CHAR.test(header[i])) i++;
+    return header.slice(start, i);
+  };
+
+  let matched = false;
+  while (i < n) {
+    skipOws();
+    if (i < n && header[i] === ",") {
+      i++;
+      continue;
+    }
+    if (i >= n) break;
+
+    const first = readToken();
+    if (!first) return false;
+    skipOws();
+    if (i >= n || header[i] === ",") {
+      if (i < n) i++;
+      continue;
+    }
+
+    let name = first;
+    if (header[i] !== "=") {
+      name = readToken();
+      if (!name) return false;
+      skipOws();
+      if (i >= n || header[i] === ",") {
+        if (i < n) i++;
+        continue;
+      }
+      if (header[i] !== "=") return false;
+    }
+
+    i++; // consume '='
+    skipOws();
+
+    let value = "";
+    if (i < n && header[i] === '"') {
+      i++; // consume opening '"'
+      let closed = false;
+      while (i < n) {
+        const ch = header[i++];
+        if (ch === "\\") {
+          if (i >= n) return false;
+          value += header[i++];
+        } else if (ch === '"') {
+          closed = true;
+          break;
+        } else {
+          value += ch;
+        }
+      }
+      if (!closed) return false;
+    } else {
+      value = readToken();
+      if (!value) return false;
+    }
+
+    skipOws();
+    if (i < n && header[i] !== ",") return false;
+    if (i < n) i++;
+
+    if (name.toLowerCase() === "error" && value === "insufficient_scope") {
+      matched = true;
+    }
+  }
+  return matched;
+}
+
 /** The HTTP step-up header copied from a tool result's own auth metadata.
  * User-authored tool content is not searched: a note that mentions
  * insufficient_scope must not ask the client to re-authorize. */
@@ -163,7 +244,9 @@ export function insufficientScopeHeader(body: string): string | null {
   const push = (raw: string) => {
     if (!raw) return;
     try {
-      messages.push(JSON.parse(raw));
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed)) messages.push(...parsed);
+      else messages.push(parsed);
     } catch {
       // Not a JSON-RPC message.
     }
@@ -183,10 +266,7 @@ export function insufficientScopeHeader(body: string): string | null {
     ];
     if (!Array.isArray(list)) continue;
     for (const item of list) {
-      if (
-        typeof item === "string" &&
-        /(?:^|,\s*)error="insufficient_scope"(?:,|$)/.test(item)
-      )
+      if (typeof item === "string" && hasInsufficientScopeParam(item))
         return item;
     }
   }

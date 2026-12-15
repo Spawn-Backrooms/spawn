@@ -1,0 +1,143 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  externalMcpChallenge,
+  insufficientScopeHeader,
+} from "../src/external-work/mcp-auth";
+
+vi.mock("@cloudflare/workers-oauth-provider", () => ({
+  OAuthError: class extends Error {
+    constructor(readonly code: string) {
+      super(code);
+    }
+  },
+}));
+
+function wrapToolResult(wwwAuthenticate: unknown[]): string {
+  return JSON.stringify({
+    jsonrpc: "2.0",
+    id: 1,
+    result: {
+      content: [{ type: "text", text: "missing permission" }],
+      isError: true,
+      _meta: { "mcp/www_authenticate": wwwAuthenticate },
+    },
+  });
+}
+
+describe("insufficientScopeHeader", () => {
+  it("matches externalMcpChallenge step-up headers and ignores invalid_token", () => {
+    const stepUp = externalMcpChallenge(
+      "https://spawn.example",
+      "insufficient_scope",
+      ["rooms:manage_own"],
+    );
+    const invalidToken = externalMcpChallenge(
+      "https://spawn.example",
+      "invalid_token",
+    );
+
+    expect(insufficientScopeHeader(wrapToolResult([stepUp]))).toBe(stepUp);
+    expect(insufficientScopeHeader(wrapToolResult([invalidToken]))).toBeNull();
+  });
+
+  it("matches RFC 6750 scheme-first Bearer error=\"insufficient_scope\" challenges", () => {
+    const schemeFirst =
+      'Bearer error="insufficient_scope", error_description="Need scope", ' +
+      'resource_metadata="https://spawn.example/.well-known/oauth-protected-resource/api/v1/external-work", ' +
+      'scope="rooms:manage_own"';
+    const minimal = 'Bearer error="insufficient_scope"';
+    const withOws = 'Bearer error="insufficient_scope" , scope="rooms:manage_own"';
+    const unquoted = 'Bearer error=insufficient_scope, scope="rooms:manage_own"';
+    const caseInsensitiveParam = 'bearer ERROR="insufficient_scope", scope="rooms:manage_own"';
+    const multiChallenge =
+      'Basic realm="other", Bearer error="insufficient_scope", scope="rooms:manage_own"';
+
+    expect(insufficientScopeHeader(wrapToolResult([schemeFirst]))).toBe(schemeFirst);
+    expect(
+      insufficientScopeHeader(`event: message\ndata: ${wrapToolResult([schemeFirst])}\n\n`),
+    ).toBe(schemeFirst);
+    expect(insufficientScopeHeader(wrapToolResult([minimal]))).toBe(minimal);
+    expect(insufficientScopeHeader(wrapToolResult([withOws]))).toBe(withOws);
+    expect(insufficientScopeHeader(wrapToolResult([unquoted]))).toBe(unquoted);
+    expect(insufficientScopeHeader(wrapToolResult([caseInsensitiveParam]))).toBe(
+      caseInsensitiveParam,
+    );
+    expect(insufficientScopeHeader(wrapToolResult([multiChallenge]))).toBe(
+      multiChallenge,
+    );
+  });
+
+  it("extracts step-up challenges from JSON-RPC batch response arrays", () => {
+    const challenge =
+      'Bearer error="insufficient_scope", scope="commissions:request"';
+    const batch = JSON.stringify([
+      {
+        jsonrpc: "2.0",
+        id: 1,
+        result: { content: [{ type: "text", text: "ok" }] },
+      },
+      {
+        jsonrpc: "2.0",
+        id: 2,
+        result: {
+          content: [{ type: "text", text: "missing permission" }],
+          isError: true,
+          _meta: { "mcp/www_authenticate": [challenge] },
+        },
+      },
+    ]);
+
+    expect(insufficientScopeHeader(batch)).toBe(challenge);
+    expect(insufficientScopeHeader(`event: message\ndata: ${batch}\n\n`)).toBe(
+      challenge,
+    );
+  });
+
+  it("rejects challenge strings containing CR/LF or control characters and falls back to valid entries", () => {
+    const injected =
+      'Bearer resource_metadata="https://spawn.example", error="insufficient_scope",\r\nX-Injected: 1';
+    const withNull =
+      'Bearer resource_metadata="https://spawn.example", error="insufficient_scope"\u0000';
+    const withNonByteString =
+      'Bearer resource_metadata="https://spawn.example", error="insufficient_scope", error_description="bad\u2028line"';
+    const valid =
+      'Bearer error="insufficient_scope", scope="rooms:manage_own"';
+
+    expect(insufficientScopeHeader(wrapToolResult([injected]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([withNull]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([withNonByteString]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([injected, valid]))).toBe(valid);
+  });
+
+  it("does not match insufficient_scope inside another parameter's quoted value or malformed headers", () => {
+    const insideDescription =
+      'Bearer error="invalid_token", error_description="retry, error=\\"insufficient_scope\\""';
+    const wrongParamName =
+      'Bearer x_error="insufficient_scope", scope="rooms:manage_own"';
+    const wrongErrorValue =
+      'Bearer error="insufficient_scope_extra", scope="rooms:manage_own"';
+    const unterminatedQuote =
+      'Bearer resource_metadata="https://spawn.example", error="insufficient_scope", scope="rooms:manage_own';
+    const missingComma =
+      'Bearer resource_metadata="https://spawn.example", error="insufficient_scope" trailing="1"';
+    const userContentOnly = JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      result: {
+        content: [
+          {
+            type: "text",
+            text: 'Bearer error="insufficient_scope", scope="rooms:manage_own"',
+          },
+        ],
+      },
+    });
+
+    expect(insufficientScopeHeader(wrapToolResult([insideDescription]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([wrongParamName]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([wrongErrorValue]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([unterminatedQuote]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([missingComma]))).toBeNull();
+    expect(insufficientScopeHeader(userContentOnly)).toBeNull();
+  });
+});
