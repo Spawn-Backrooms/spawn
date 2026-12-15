@@ -13,6 +13,14 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects a bare Tailscale key", () => {
+    const key = `tskey-auth-${"a1B2".repeat(8)}`;
+    expect(noSecrets(`use ${key} here`)).toBe(false);
+    expect(noSecrets(`"${key}"`)).toBe(false);
+    expect(noSecrets("the tskey-auth- prefix marks a key")).toBe(true);
+    expect(noSecrets("tskey-auth-short captions")).toBe(true);
+  });
+
   it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
     // Basic credentials are base64 user:password; the Bearer alternative
     // refused that header shape while the same header with Basic passed.

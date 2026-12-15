@@ -26,6 +26,12 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Tailscale key is the same provider credential the api_key
+  // label below refuses, minus the label: Tailscale documents the
+  // tskey-api- (API access token), tskey-auth- (auth key) and
+  // tskey-client- (OAuth client secret) prefixes, so a long value
+  // under one is a credential shape, not prose. Short lookalikes pass.
+  /\btskey-(?:api|auth|client)-[A-Za-z0-9][A-Za-z0-9_-]{15,}[A-Za-z0-9]/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
