@@ -1034,7 +1034,7 @@ test('rejects a setup_command that never names the endpoint', () => {
     'example-agent mcp add spawn --url evil.example.com/mcp',
   ]) {
     assert.throws(
-      () => validateConnectorManifest(makeManifest({ setup_command })),
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
       /setup_command_endpoint_mismatch/,
       setup_command,
     );
