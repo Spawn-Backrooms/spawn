@@ -38,6 +38,8 @@ export class BullOriginalRecoverySource {
         typeof order.terminal.transaction_hash === "string" && order.terminal.transaction_hash.length > 0 &&
         typeof order.terminal.agreement_id === "string" && order.terminal.agreement_id.length > 0 &&
         order.terminal.agreement_id === order.lock.agreement_id && order.lock.transaction_hash === order.funding_tx &&
+        order.terminal.amount_micro === order.terms.amount_micro &&
+        order.terminal.token === order.terms.token && order.terminal.contract === order.terms.contract &&
         ((order.terminal.kind === "refund" && order.status === "refunded") ||
          (order.terminal.kind === "release" && (order.status === "released" ||
           (order.status === "released_unreviewed" && order.observed_settlement?.review_chronology === "unproven" &&
