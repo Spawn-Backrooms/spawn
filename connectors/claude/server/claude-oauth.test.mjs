@@ -743,6 +743,53 @@ test("the cache counts the Age header against the freshness lifetime", async () 
   assert.equal(await resolveTwice({ "cache-control": "max-age=600", age: "599" }, 2_000), 2);
 });
 
+test("the cache counts Expires against the default freshness lifetime", async () => {
+  // RFC 9111 §5.3: without max-age, Expires is the freshness lifetime.
+  // A document already past its Expires is stale on arrival and must be
+  // refetched, not trusted for the one-hour local default; an invalid
+  // date value (especially "0") reads as a time in the past. The clock
+  // starts at the epoch, so these Expires values are exact remainders.
+  const resolveTwice = async (headers, secondAt) => {
+    let clock = 0;
+    const calls = [];
+    const fetch = async (url) => {
+      calls.push(url);
+      return new Response(JSON.stringify(hostedDoc()), {
+        headers: { "content-type": "application/json", ...headers },
+      });
+    };
+    const oauth = createClaudeOAuth({ fetch, now: () => clock });
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    clock = secondAt;
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    return calls.length;
+  };
+  // Already stale on arrival, in each HTTP-date format and malformed.
+  assert.equal(await resolveTwice({ expires: "Thu, 01 Jan 1970 00:00:00 GMT" }, 0), 2);
+  assert.equal(await resolveTwice({ expires: "Thursday, 01-Jan-70 00:00:00 GMT" }, 0), 2);
+  assert.equal(await resolveTwice({ expires: "Thu Jan  1 00:00:00 1970" }, 0), 2);
+  for (const expires of ["0", "-1", "garbage", ""]) {
+    assert.equal(await resolveTwice({ expires }, 0), 2, expires);
+  }
+  // Ten minutes of freshness left means the entry expires after ten
+  // minutes, not after the one-hour default.
+  assert.equal(await resolveTwice({ expires: "Thu, 01 Jan 1970 00:10:00 GMT" }, 0), 1);
+  assert.equal(await resolveTwice({ expires: "Thu, 01 Jan 1970 00:10:00 GMT" }, 601_000), 2);
+  // A remaining lifetime below the minimum TTL is not floored up to it.
+  assert.equal(await resolveTwice({ expires: "Thu, 01 Jan 1970 00:00:30 GMT" }, 29_000), 1);
+  assert.equal(await resolveTwice({ expires: "Thu, 01 Jan 1970 00:00:30 GMT" }, 31_000), 2);
+  // A far-future Expires still gets only the one-hour local default.
+  assert.equal(await resolveTwice({ expires: "Fri, 02 Jan 1970 00:00:00 GMT" }, 3_601_000), 2);
+  // max-age overrides Expires when both are sent (RFC 9111 §5.3).
+  assert.equal(
+    await resolveTwice(
+      { "cache-control": "max-age=600", expires: "Thu, 01 Jan 1970 00:00:00 GMT" },
+      0,
+    ),
+    1,
+  );
+});
+
 test("the cache never outlives the shortest or a malformed max-age", async () => {
   // max-age is delta-seconds: bare digits (RFC 9111 §5.2.2.1). A regex
   // that reads the digit prefix of "86400junk", keeps the first of two

@@ -368,6 +368,23 @@ function parseAgeMs(age) {
   return Number(value) * 1000;
 }
 
+// Expires (RFC 9111 §5.3) is the freshness lifetime when no max-age is
+// present: a document whose Expires is already past is stale on arrival,
+// so caching it for the local default trusts a rotated redirect_uris
+// list past the lifetime the origin granted — the same staleness the
+// Age handling above refuses. An invalid date value (especially "0")
+// must be read as a time in the past, never handed to Date.parse, which
+// reads "0" as the year 2000. Only the three HTTP-date formats
+// (RFC 9110 §5.6.7) are a date at all here.
+const HTTP_DATE =
+  /^(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT|(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), \d{2}-(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-\d{2} \d{2}:\d{2}:\d{2} GMT|(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) [ \d]\d \d{2}:\d{2}:\d{2} \d{4})$/;
+function parseExpiresMs(expires) {
+  const value = expires.trim();
+  if (!HTTP_DATE.test(value)) return null;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 /**
  * @param {object} [config]
  * @param {string} [config.issuer]
@@ -719,10 +736,25 @@ export function createClaudeOAuth(config = {}) {
     // remainder of zero (already stale, or max-age=0/no-store/no-cache
     // above) caches nothing. When Age was counted, the remainder is the
     // exact freshness left, so the minimum TTL must not floor it back up
-    // past that lifetime; the bounds still apply when no Age was sent.
+    // past that lifetime; the bounds still apply when neither was sent.
     const ageHeader = response.headers.get("age");
-    const remaining = (maxAge ?? CIMD_TTL_DEFAULT_MS) - parseAgeMs(ageHeader);
-    const ttl = remaining <= 0 ? 0 : ageHeader === null ? Math.min(Math.max(remaining, CIMD_TTL_MIN_MS), CIMD_TTL_MAX_MS) : Math.min(remaining, CIMD_TTL_MAX_MS);
+    let remaining = (maxAge ?? CIMD_TTL_DEFAULT_MS) - parseAgeMs(ageHeader);
+    // max-age overrides Expires when both are sent (RFC 9111 §5.3), so
+    // Expires only bounds the local default. It is an absolute instant,
+    // so its remainder already reflects any time an intermediary held
+    // the response; taking the shorter remainder stays conservative.
+    // Like Age, a counted Expires is the exact freshness left, so the
+    // minimum TTL must not floor it back up past that lifetime.
+    let counted = ageHeader !== null;
+    if (maxAge === null) {
+      const expiresHeader = response.headers.get("expires");
+      if (expiresHeader !== null) {
+        counted = true;
+        const expiresAt = parseExpiresMs(expiresHeader);
+        remaining = expiresAt === null ? 0 : Math.min(remaining, expiresAt - now());
+      }
+    }
+    const ttl = remaining <= 0 ? 0 : counted ? Math.min(remaining, CIMD_TTL_MAX_MS) : Math.min(Math.max(remaining, CIMD_TTL_MIN_MS), CIMD_TTL_MAX_MS);
     return { doc, ttl };
   }
 
