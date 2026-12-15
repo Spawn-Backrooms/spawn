@@ -32,4 +32,7 @@ describe("a historical summary with filled and held timing rows only must carry 
   it("keeps the retained filled/depth/held summary shape with a data-only aggregate", () => {
     expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(20000, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL"), row(30000, "held", "HISTORICAL_NEUTRAL_HOLD")], [charge("data")], { filled: 1, turnover_value: ratio("25") })).success).toBe(true);
   });
+  it("keeps the retained all-filled report-cell shape with a data-only aggregate", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL")], [charge("data")], { filled: 1, turnover_value: ratio("25") })).success).toBe(true);
+  });
 });
