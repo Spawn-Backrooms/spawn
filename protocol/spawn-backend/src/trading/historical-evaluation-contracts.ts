@@ -243,6 +243,14 @@ export const historicalAttemptSchema = z.object({
       attempt.outcome !== "no_fill" && attempt.outcome !== "refused") ||
     ((charge.kind === "native" || charge.kind === "venue") &&
       attempt.outcome !== "filled"))) return false;
+  // This reason can be stamped by the scoring valuation, which
+  // leaves valuation incomplete; with valuation complete it was
+  // stamped before costs were charged and survived the execution/
+  // cost and scoring blocks, so chargeCosts recorded its charges.
+  if (attempt.reason === "HISTORICAL_LIABILITY_MARK_UNAVAILABLE" && attempt.valuation_complete &&
+    !["data", "model", "operating", "failed_attempt"].every(kind =>
+      attempt.charges.some(charge => charge.kind === kind)))
+    return false;
   // One attempt's charges are denominated in the base, quote or
   // that execution's native asset (cost assets are restricted to
   // those three; venue is quote, native is the native asset).
