@@ -35,4 +35,12 @@ describe("an all-filled historical summary must carry a positive final exposure"
     { decision_at_ms: 2000, actual_delay_ms: 500, outcome: "filled" as const, reason: "HISTORICAL_HYPOTHETICAL_FILL", input_hash: HASH },
   ] })).success).toBe(false);
   });
+  it("refuses a last-fill summary with earlier held attempts and zeroed exposures", () => {
+    expect(historicalCellSummarySchema.safeParse(summary({ attempts: 4, filled: 1, no_fills: 0, state: "partial", reason: "HISTORICAL_INCOMPLETE_COMPARABILITY", net_equity: null, net_return: null, maximum_drawdown: null, coverage_bps: 2500, mean_base_weight_bps: null, target_mismatch_bps: null, final_exposures: zeroed, timing: [
+      { decision_at_ms: 1000, actual_delay_ms: 500, outcome: "held" as const, reason: "HISTORICAL_NEUTRAL_HOLD", input_hash: HASH },
+      { decision_at_ms: 2000, actual_delay_ms: 500, outcome: "held" as const, reason: "HISTORICAL_NEUTRAL_HOLD", input_hash: HASH },
+      { decision_at_ms: 3000, actual_delay_ms: 500, outcome: "held" as const, reason: "HISTORICAL_NEUTRAL_HOLD", input_hash: HASH },
+      { decision_at_ms: 4000, actual_delay_ms: 500, outcome: "filled" as const, reason: "HISTORICAL_HYPOTHETICAL_FILL", input_hash: HASH },
+    ] })).success).toBe(false);
+  });
 });
