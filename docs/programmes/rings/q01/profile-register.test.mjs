@@ -138,6 +138,19 @@ function cases(register,schema,validate){
   ready(x);
   x.profiles[0].roles[0].binding = "unassigned\u00ad";
  }, false);
+ test("a private-use-only owner is not an assigned owner", x => {
+  ready(x);
+  x.profiles[0].implementation_owner = "\uE000";
+ }, false);
+ test("a private-use suffix cannot make the owner their own reviewer", x => {
+  ready(x);
+  x.profiles[0].reviewer = "implementer\uE000";
+  for (const e of x.evidence) e.reviewer = "implementer\uE000";
+ }, false);
+ test("a private-use suffix cannot disguise an unassigned role binding", x => {
+  ready(x);
+  x.profiles[0].roles[0].binding = "unassigned\u{F0000}";
+ }, false);
  test("a lone surrogate in register text is refused", x => {
   x.profiles[0].objective = "ship \ud800 it";
  }, false);
