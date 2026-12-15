@@ -13,6 +13,16 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects a bare Midtrans server key", () => {
+    const token = `SB-Mid-server-${"a1B2c3D4".repeat(4)}`;
+    const live = `Mid-server-${"a1B2c3D4".repeat(4)}`;
+    expect(noSecrets(`use ${token} here`)).toBe(false);
+    expect(noSecrets(`"${live}"`)).toBe(false);
+    expect(noSecrets(`key_${token}`)).toBe(false);
+    expect(noSecrets("the Mid-server- prefix marks a key")).toBe(true);
+    expect(noSecrets(`SB-Mid-client-${"a1B2c3D4".repeat(4)} is public`)).toBe(true);
+  });
+
   it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
     // Basic credentials are base64 user:password; the Bearer alternative
     // refused that header shape while the same header with Basic passed.

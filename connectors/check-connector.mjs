@@ -32,6 +32,11 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Midtrans server key is the same unlabeled credential
+  // mods/check.mjs and backrooms/check.mjs refuse in public text:
+  // (SB-)Mid-server- plus a long body; the alphanumeric lookbehind
+  // still catches an underscore-glued label. Mid-client- passes.
+  /(?<![A-Za-z0-9])(?:SB-)?Mid-server-[A-Za-z0-9][A-Za-z0-9_-]{15,}/,
   // Same AWS key-ID and api-key assignment shapes mods/check.mjs and
   // backrooms/check.mjs refuse in public text.
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,

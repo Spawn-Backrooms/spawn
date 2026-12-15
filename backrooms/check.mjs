@@ -84,6 +84,12 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Midtrans server key is the same unlabeled credential
+  // the GitHub PAT clause above refuses: Mid-server- (production)
+  // or SB-Mid-server- (sandbox) plus a long body. The alphanumeric
+  // lookbehind still catches an underscore-glued label; the
+  // Mid-client- public key and short lookalikes still pass.
+  /(?<![A-Za-z0-9])(?:SB-)?Mid-server-[A-Za-z0-9][A-Za-z0-9_-]{15,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
