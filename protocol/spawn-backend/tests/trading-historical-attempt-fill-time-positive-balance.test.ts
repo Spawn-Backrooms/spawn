@@ -32,4 +32,7 @@ describe("a fill-time historical attempt must carry a positive balance", () => {
   it("keeps a held attempt with zeroed balances", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ comparable: false, period_return: null, achieved_base_weight_bps: null, valuation_complete: false, net_equity: null, balances: zeroed })).success).toBe(true);
   });
+  it("refuses a zero-equity valuation-complete record", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({ outcome: "filled" as const, action: "target" as const, target_weight_bps: 5000, fill_at_ms: DAY + 500, fill_input_hash: HASH, reason: "HISTORICAL_HYPOTHETICAL_FILL", turnover_value: { numerator: "25", denominator: "1" }, balances: zeroed, net_equity: { numerator: "0", denominator: "1" } })).success).toBe(false);
+  });
 });
