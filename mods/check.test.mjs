@@ -455,6 +455,16 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
   }
 });
 
+test("rejects a bare Ably API key in manifest text", () => {
+  const token = "Ab1Cd2" + "." + "Ef3Gh4" + ":" + "Ij5Kl6Mn7Op8".repeat(2);
+  const manifest = structuredClone(validStyle);
+  manifest.description = `Use ${token}`;
+  assert.ok(checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"));
+  const clean = structuredClone(validStyle);
+  clean.description = "Ably API keys join an app id and key id to a secret value";
+  assert.deepEqual(checkManifest(clean), []);
+});
+
 test("CLI explicit-file mode rejects symlinked mod.json and non-mod.json filenames", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-explicit-"));
   try {
