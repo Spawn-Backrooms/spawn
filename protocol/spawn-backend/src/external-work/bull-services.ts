@@ -231,9 +231,13 @@ export class BullServiceRegistry {
     return this.tx(() => {
       const view = this.ownerView(owner, room, service);
       const desired = input.enabled ? input.provider_digest : null;
-      if (input.enabled)
-        assert(view.provider_digest === desired, "BULL_SERVICE_CHANGED", 409);
       const entry = this.enrollment(room, service);
+      // An exact replay of an installed change returns the installed state
+      // even if the provider has since republished or withdrawn: the view
+      // recomputes `enrolled` against the live digest, so it never claims
+      // an enrollment the live provider no longer matches. Checking the
+      // live digest first made enable retries fail 409 where disable
+      // retries already replayed.
       if (
         entry &&
         entry.generation === input.expected_generation + 1 &&
@@ -242,6 +246,8 @@ export class BullServiceRegistry {
         entry.project === owner.project_id
       )
         return view;
+      if (input.enabled)
+        assert(view.provider_digest === desired, "BULL_SERVICE_CHANGED", 409);
       assert(
         view.generation === input.expected_generation,
         "BULL_ENROLLMENT_CHANGED",
@@ -494,8 +500,14 @@ export class BullServiceRegistry {
         "BULL_ORIGIN_WORK_CHANGED",
         409,
       );
-      const { participant } = this.available(hire);
+      // Capacity and the current revision gate opening the conversation
+      // (and funding, in checkFunding), not recovering the one already
+      // opened: a lost resume response must still recover it after the
+      // provider fills up or withdraws the offer, as the funded replay
+      // above already returns without consulting availability. The
+      // origin-work check above still fences a changed work order.
       if (!hire.conversation_id) {
+        const { participant } = this.available(hire);
         hire.buyer_installation = buyer.installation_id;
         hire.conversation_id = conversations.openServiceHire(
           { ...buyer, bot_name: botName },

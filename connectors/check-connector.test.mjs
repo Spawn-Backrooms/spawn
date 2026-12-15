@@ -524,6 +524,32 @@ test('--all fails on a host folder it would otherwise skip without checking', ()
   assert.equal(JSON.parse(linkedFile.stdout).count, 1);
 });
 
+test('--all refuses an MCP contract with duplicate auth.scopes keys', () => {
+  // check-catalog.mjs parses this same contract with the duplicate-key
+  // guard; a plain JSON.parse here keeps only the last "scopes" list, so a
+  // contract naming the official scopes first and an extended list second
+  // would let a manifest request a scope the contract never granted.
+  const dupScopes = scanTree((connectors, root) => {
+    const contractPath = join(root, 'agents', 'mcp-contract', 'spawn-mcp-tools.v1.json');
+    const contract = JSON.parse(readFileSync(contractPath, 'utf8'));
+    const official = JSON.stringify(contract.auth.scopes);
+    const extended = JSON.stringify([...contract.auth.scopes, 'admin:all']);
+    writeFileSync(
+      contractPath,
+      JSON.stringify(contract).replace(
+        '"scopes":' + official,
+        '"scopes":' + official + ',"scopes":' + extended,
+      ),
+    );
+    writeFileSync(
+      join(connectors, 'example-agent', 'connector.json'),
+      JSON.stringify(makeManifest({ requested_scopes: ['admin:all'] })),
+    );
+  });
+  assert.equal(dupScopes.status, 1, dupScopes.stdout);
+  assert.match(dupScopes.stdout + dupScopes.stderr, /duplicate key/);
+});
+
 test('rejects non-canonical loopback http redirect URIs and accepts canonical ones', () => {
   for (const canonical of [
     'http://127.0.0.1:27950/callback',
@@ -640,6 +666,26 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
       `example-agent mcp add --callback-port="27950"junk spawn ${SPAWN_MCP_ENDPOINT}`,
       /setup_command_callback_port_mismatch/,
     ],
+    // Trailing punctuation is part of the shell argument the host receives,
+    // not prose around it: an endpoint spelled with a trailing dot, comma,
+    // or quoted semicolon is a different path than the registered endpoint,
+    // exactly like the trailing slash the scan already refuses.
+    [
+      `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT}.`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT},`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn --url "${SPAWN_MCP_ENDPOINT};"`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn --url "${SPAWN_MCP_ENDPOINT})"`,
+      /setup_command_endpoint_mismatch/,
+    ],
     [
       `example-agent mcp add --client-id attacker spawn ${SPAWN_MCP_ENDPOINT}`,
       /setup_command_client_id_mismatch/,
@@ -740,6 +786,57 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
     assert.equal(
       validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES).host_id,
       'example-agent',
+      setupCommand,
+    );
+  }
+});
+
+test('rejects unquoted expansion and comment spellings in setup_command', () => {
+  // The operator scan refuses chaining, substitution, and redirection,
+  // but expansion and comments rewrite the argument list too: a pathname
+  // pattern expands to the user's directory entries, a brace list to
+  // several arguments, a leading ~ to a home directory, and a # at the
+  // start of a word comments out the rest of the line, so the endpoint
+  // the scans read in the declared text never reaches the host.
+  for (const setupCommand of [
+    `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} *`,
+    `example-agent mcp add spawn --label config? ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --label [a-z]onfig ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --label {one,two} ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --config ~/spawn.json ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn # ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} # --client-id attacker`,
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES),
+      /setup_command_shell_operator_forbidden/,
+      setupCommand,
+    );
+  }
+  // Controls: the same characters quoted or escaped are inert literal
+  // text, and # or ~ inside a word starts neither a comment nor a
+  // tilde expansion.
+  for (const setupCommand of [
+    `example-agent mcp add spawn --label "*" ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --label '{one,two}' ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --label a#b~c ${SPAWN_MCP_ENDPOINT}`,
+    'example-agent mcp add spawn --label \\* ' + SPAWN_MCP_ENDPOINT,
+  ]) {
+    assert.equal(
+      validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES).host_id,
+      'example-agent',
+      setupCommand,
+    );
+  }
+  // Tab is IFS whitespace too: a tab before # or ~ is refused before the
+  // scan, as a control character, with setup_command_invalid.
+  for (const setupCommand of [
+    `example-agent mcp add spawn\t# ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --config\t~/spawn.json ${SPAWN_MCP_ENDPOINT}`,
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES),
+      /setup_command_invalid/,
       setupCommand,
     );
   }
@@ -960,6 +1057,8 @@ test('rejects bidi controls, C1 controls and lone surrogates in display_name but
     'Pay\u202Eyal',
     'A\u2066gent',
     'A\u0085gent',
+    'A\u2028gent',
+    'A\u2029gent',
     'A\ud800gent',
     'A\udc00gent',
     '\u200b',

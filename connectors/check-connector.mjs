@@ -84,6 +84,7 @@ function hasControlChars(s) {
     if (
       code < 0x20 || (code >= 0x7f && code <= 0x9f) ||
       (code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069) ||
+      code === 0x2028 || code === 0x2029 ||
       (code >= 0x2061 && code <= 0x2064) ||
       (code >= 0x206a && code <= 0x206f) ||
       (code >= 0xfff9 && code <= 0xfffb) ||
@@ -691,7 +692,17 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     // Operators inside single quotes are inert, and inside double quotes
     // only substitution still runs, so a quoted argument such as
     // --label "a;b" stays valid.
+  // Expansion and comments rewrite the words just as surely: an unquoted
+  // pathname pattern (`*`, `?`, `[...]`) expands to whatever files the
+  // user's directory holds, a brace list (`{a,b}`) expands to several
+  // arguments, a leading `~` expands to a home directory, and a `#` at
+  // the start of a word comments out the rest of the line -- so the
+  // endpoint, client id, or port the scans below read in the declared
+  // text may never reach the host, and undeclared arguments may. The
+  // shipped commands are plain words, so refuse those spellings
+  // unquoted too; quoted or escaped, they are inert literal text.
     let quote = null;
+    let atWordStart = true;
     for (let i = 0; i < setupCommand.length; i += 1) {
       const ch = setupCommand[i];
       if (quote === "'") {
@@ -699,6 +710,7 @@ export function validateConnectorManifest(manifest, allowedScopes) {
         continue;
       }
       if (ch === '\\' && quote !== "'") {
+            atWordStart = false;
         i += 1;
         continue;
       }
@@ -709,10 +721,17 @@ export function validateConnectorManifest(manifest, allowedScopes) {
         }
         continue;
       }
-      if (ch === "'" || ch === '"') quote = ch;
-      else if (';|&<>()`$'.includes(ch)) {
+        if (ch === "'" || ch === '"') {
+          quote = ch;
+          atWordStart = false;
+        } else if (
+          ';|&<>()`$*?[]{}'.includes(ch) ||
+          ((ch === '#' || ch === '~') && atWordStart)
+        ) {
         throw new Error('setup_command_shell_operator_forbidden');
-      }
+        } else {
+        atWordStart = ch === ' ' || ch === '\t' || ch === '\n';
+        }
     }
     if (quote !== null) throw new Error('setup_command_shell_operator_forbidden');
     // The endpoint/client/port scans below must see the words the shell
@@ -795,10 +814,12 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     // case-sensitive path must still match exactly.
       let namesEndpoint = false;
     for (const url of scanCommand.match(/https?:\/\/[^\s'"]+/gi) ?? []) {
-        const candidate = url
-          .replace(/[),.;]+$/, '')
-          .replace(/^https?:\/\/[^/?#]*/i, (authority) => authority.toLowerCase());
-        if (candidate === SPAWN_MCP_ENDPOINT) namesEndpoint = true;
+      // No trailing-punctuation strip: this is a shell argument, not prose,
+      // so a trailing dot/comma/semicolon/paren is part of the path the
+      // host receives and must mismatch like a trailing slash does.
+      const candidate = url
+        .replace(/^https?:\/\/[^/?#]*/i, (authority) => authority.toLowerCase());
+        namesEndpoint = true;
       if (candidate !== SPAWN_MCP_ENDPOINT) {
           throw new Error('setup_command_endpoint_mismatch');
         }
@@ -977,9 +998,14 @@ async function main() {
   const connectorsDir = dirname(fileURLToPath(import.meta.url));
   const contractBytes = await readFile(
     new URL('../agents/mcp-contract/spawn-mcp-tools.v1.json', import.meta.url),
-    'utf8',
   );
-  const contract = JSON.parse(contractBytes);
+  // Same duplicate-key guard check-catalog.mjs applies to this contract:
+  // plain JSON.parse keeps only the last "scopes" list, so a contract
+  // naming the official scopes first and an extended list second would
+  // grant scopes here that the catalog checker refuses to read at all.
+  const contract = parseManifestJson(
+    new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(contractBytes),
+  );
   const allowedScopes = contract?.auth?.scopes;
   if (!Array.isArray(allowedScopes) || allowedScopes.length === 0) {
     throw new Error('contract_scopes_unavailable');

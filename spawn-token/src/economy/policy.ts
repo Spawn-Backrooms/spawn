@@ -6,7 +6,10 @@ const actions=['report','propose_fee_claim','propose_fee_setup','propose_treasur
 export function onlyFields(value:object,fields:readonly string[],code:string):void{requireCondition(value!==null&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(key=>fields.includes(key)),code);}
 export function lamports(value:unknown):bigint {requireCondition(typeof value==='string'&&/^(0|[1-9][0-9]*)$/.test(value)&&value.length<=80,'INVALID_LAMPORT_AMOUNT');return BigInt(value);}
 export function amount(value:bigint):Lamports{return String(value) as Lamports;}
-export function publicKey(value:string):string {requireCondition(typeof value==='string','INVALID_PUBLIC_KEY');let key:PublicKey;try{key=new PublicKey(value);}catch{throw new LaunchError('INVALID_PUBLIC_KEY');}requireCondition(key.toBase58()===value&&!key.equals(PublicKey.default),'INVALID_PUBLIC_KEY');return value;}
+// A 32-byte public key is at most 44 base58 characters; refuse overlong
+// input by length before PublicKey base58-decodes it quadratically, as
+// assertValidSignature does for signatures in receipt.ts.
+export function publicKey(value:string):string {requireCondition(typeof value==='string'&&value.length<=44,'INVALID_PUBLIC_KEY');let key:PublicKey;try{key=new PublicKey(value);}catch{throw new LaunchError('INVALID_PUBLIC_KEY');}requireCondition(key.toBase58()===value&&!key.equals(PublicKey.default),'INVALID_PUBLIC_KEY');return value;}
 // Visit each object once, like isDeeplyFrozen below: structuredClone
 // preserves cycles and shared references, so a cyclic value reaching a
 // frozen verdict (for example a cyclic proposal agent_id, which evaluates
@@ -222,6 +225,17 @@ export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPol
  }
  const reserved=auditSnapshot.filter(item=>item.status==='eligible_human_review'&&item.proposal.economy_id===bindingSnapshot.economy_id&&item.proposal.policy_version===normalizedPolicy.version&&item.proposal.proposal_id!==proposalSnapshot.proposal_id).reduce((sum,item)=>sum+lamports(item.proposal.requested_lamports),0n);
  if(!reason&&reserved+requested>lamports(normalizedPolicy.max_reserved_lamports))reason='RESERVED_BUDGET_EXCEEDED';
+ // An eligible verdict is meant to be recorded, and recordEconomyProposal
+ // validates agent_id before appending. The binding's agent_id is the one
+ // identity field nothing here has validated (economy_id/owner_id are bound
+ // to the normalized policy, action to allowed_actions, policy_version to
+ // the policy version), so a proposal copying an unvalidated binding
+ // agent_id (control character, lone surrogate, over 160 bytes) evaluated
+ // as eligible_human_review and recording then refused that verdict. Fail
+ // closed with the recording error instead, keeping the 'stored' zero-width
+ // rule record applies so an economy stored before #1048 still evaluates
+ // and records. A mismatched agent_id stays a blocked verdict, as pinned.
+ if(!reason)validateText(proposalSnapshot.agent_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});
  return frozen({proposal:proposalSnapshot,status:reason?'blocked':'eligible_human_review',reason:reason??'HUMAN_REVIEW_REQUIRED',can_sign:false,can_execute:false});
 }
 // Any item that is not a stored entry falls through to the checks below with the codes they give.
