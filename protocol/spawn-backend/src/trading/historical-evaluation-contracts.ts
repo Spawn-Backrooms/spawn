@@ -440,6 +440,19 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // No fill or charge moved the balances on these attempts (the
+  // bytes-exhausted rewrite copies the prior balances), so the
+  // cell still holds the seeded pair: exactly one zero beside the
+  // positive initial quote. The standalone schema carries no
+  // registration asset ids/prices and balancesOf sorts by asset id,
+  // so exactly-one-zero plus positive is the strongest statable shape.
+  if (cell.attempts.length > 0 &&
+    cell.attempts.some(attempt => attempt.outcome === "failed") &&
+    cell.attempts.every(attempt => attempt.outcome === "failed" || ["HISTORICAL_EXECUTION_FACT_UNAVAILABLE", "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE", "HISTORICAL_NATIVE_ASSET_AMBIGUOUS", "HISTORICAL_COST_FACT_UNAVAILABLE", "HISTORICAL_COST_UNIT_UNAVAILABLE"].includes(attempt.reason)) &&
+    !(cell.balances.length === 2 &&
+      cell.balances.filter(balance => balance.raw === "0").length === 1 &&
+      cell.balances.some(balance => BigInt(balance.raw) > 0n)))
+    return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
