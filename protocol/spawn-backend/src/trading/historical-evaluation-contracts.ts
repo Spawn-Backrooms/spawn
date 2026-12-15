@@ -773,9 +773,12 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
-    // An opening refusal was decided off the first day opening, which is the initial equity.
+    // An opening refusal decided off the first day opening carries the initial equity; a refusal raised before the opening valuation computed (mark/leg/currency/multiplier unavailable) legitimately leaves it null.
     if (summary.timing.length > 0 &&
       summary.timing[0].outcome === "refused" &&
+      !["HISTORICAL_MARK_UNAVAILABLE", "HISTORICAL_LEG_UNAVAILABLE",
+        "HISTORICAL_MARK_STALE_OR_SKEWED", "HISTORICAL_MARK_CURRENCY_UNAVAILABLE",
+        "HISTORICAL_MULTIPLIER_UNAVAILABLE"].includes(summary.timing[0].reason) &&
       summary.initial_equity === null) return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
