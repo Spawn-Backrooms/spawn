@@ -62,6 +62,19 @@ describe("characterStatus succeeded workflow", () => {
     }
   });
 
+  it("rejects a succeeded workflow with no job", () => {
+    const result = characterStatus.safeParse(status("succeeded", null));
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues).toContainEqual(
+        expect.objectContaining({
+          path: ["job", "state"],
+          message: "succeeded character workflow requires a completed job",
+        }),
+      );
+    }
+  });
+
   it("accepts a succeeded workflow beside a completed job", () => {
     const result = characterStatus.safeParse(
       status("succeeded", {
