@@ -798,6 +798,12 @@ export const historicalReportSchema = z.object({
           summary.filled > 0) &&
         (charge.kind !== "failed_attempt" ||
           summary.no_fills + summary.refused > 0)) &&
+      // This refusal lands before any charge is recorded, so a
+      // summary whose every timing row carries it has the
+      // shape described in the test below.
+      (!(summary.timing.length > 0 &&
+        summary.timing.every(row => row.reason === "HISTORICAL_NATIVE_ASSET_AMBIGUOUS")) ||
+        summary.aggregate_charges.length === 0) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
       summary.timing.length === summary.attempts &&
