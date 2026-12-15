@@ -851,6 +851,34 @@ test("token endpoint: CIMD clients are public, need a verifier and a matching re
   await rejects(oauth.validateTokenClient({ ...base, resource: "https://elsewhere.example" }), "invalid_target");
 });
 
+test("token endpoint: a scope outside the client ceiling is refused", async () => {
+  // validateAuthorizeRequest refuses scopes outside the client ceiling,
+  // but the token step re-parses nothing: a refresh (RFC 6749 section 6)
+  // or code redemption carrying scope=markets:read -- or a present-but-
+  // empty scope -- passed validation untouched, leaving a host that
+  // re-parses the same body to mint a token for scopes this client was
+  // never granted. The resource parameter is already checked here for
+  // the same reason.
+  const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: hostedDoc() }) });
+  const refresh = { client_id: HOSTED_ID, grant_type: "refresh_token", refresh_token: "r" };
+  assert.equal((await oauth.validateTokenClient(refresh)).clientId, HOSTED_ID);
+  assert.equal(
+    (await oauth.validateTokenClient({ ...refresh, scope: "rooms:read_selected jobs:read_open" })).clientId,
+    HOSTED_ID,
+  );
+  for (const scope of ["markets:read", "rooms:read_selected markets:read", "commissions:request", "", "  ", "rooms:read_selected\tmarkets:read"]) {
+    await rejects(oauth.validateTokenClient({ ...refresh, scope }), "invalid_scope");
+  }
+  const code = {
+    client_id: HOSTED_ID,
+    grant_type: "authorization_code",
+    code: "c",
+    code_verifier: "a".repeat(43),
+    scope: "markets:read",
+  };
+  await rejects(oauth.validateTokenClient(code), "invalid_scope");
+});
+
 test("a CIMD client without refresh_token can't refresh", async () => {
   const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: hostedDoc({ grant_types: ["authorization_code"] }) }) });
   await rejects(oauth.validateTokenClient({ client_id: HOSTED_ID, grant_type: "refresh_token" }), "unauthorized_client");

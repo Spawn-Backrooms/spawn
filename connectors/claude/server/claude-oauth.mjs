@@ -842,6 +842,24 @@ export function createClaudeOAuth(config = {}) {
     if (resource != null && !isAcceptedResource(resource)) {
       throw new OAuthError("invalid_target", "resource is not this MCP server");
     }
+    // A scope on the token request (a refresh narrowing its grant, RFC
+    // 6749 section 6, or a code redemption repeating one) must stay
+    // inside the client's ceiling, the same check the authorize step
+    // makes: leaving it unparsed here would let a host re-parsing the
+    // same body mint a token for scopes this client was never granted
+    // (markets:read and friends). A present-but-empty scope declares
+    // no usable scope at all, as at authorize.
+    const scopeParam = params.get("scope");
+    if (scopeParam != null) {
+      const requested = parseScope(scopeParam);
+      if (requested.length === 0) {
+        throw new OAuthError("invalid_scope", "scope declares no scopes");
+      }
+      const outside = requested.filter((scope) => !client.scopes.includes(scope));
+      if (outside.length > 0) {
+        throw new OAuthError("invalid_scope", `Scopes not available to this client: ${outside.join(" ")}`);
+      }
+    }
     return client;
   }
 
