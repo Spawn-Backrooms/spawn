@@ -440,6 +440,13 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // Every first-attempt balance beyond the pending pair
+  // joined through a charge naming it.
+  if (cell.attempts.length &&
+    cell.attempts[0].balances.filter(balance =>
+      cell.attempts[0].charges.some(charge =>
+        charge.asset_id === balance.asset_id)).length <
+      cell.attempts[0].balances.length - 2) return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
