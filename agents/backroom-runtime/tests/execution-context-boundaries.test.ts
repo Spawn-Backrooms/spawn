@@ -52,3 +52,18 @@ test('interceptor and withNativeCallSite reject non-function callbacks with NATI
     }
   });
 });
+
+test('mutating the returned context cannot spoof a task call site or rewrite the live frame', async () => {
+  const instrumentation = nativeExecutionInstrumentation();
+  await instrumentation.interceptor({ type: 'model', turnId: 't1' } as never, validFlue, async () => {
+    const leaked = nativeExecutionContext();
+    leaked.callSite = 'root/tool:task:spoofed';
+    assert.equal(nativeExecutionContext().callSite, 'root');
+    await assert.rejects(
+      () => instrumentation.interceptor({ type: 'task' } as never, validFlue, async () => 'bypassed'),
+      /NATIVE_CALL_SITE_INVALID/,
+    );
+    const site = await withNativeCallSite('summary:0', async () => nativeExecutionContext().callSite);
+    assert.equal(site, 'root/summary:0');
+  });
+});

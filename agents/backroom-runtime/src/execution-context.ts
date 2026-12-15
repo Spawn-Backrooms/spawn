@@ -11,7 +11,12 @@ const context = new AsyncLocalStorage<NativeExecutionContext>();
 export function nativeExecutionContext(): NativeExecutionContext {
   const current = context.getStore();
   requireCondition(current, 'NATIVE_MODEL_CONTEXT_REQUIRED');
-  return current;
+  // Return a copy, not the AsyncLocalStorage store itself: a caller that
+  // rewrites `callSite` on the returned object must not rewrite the live
+  // frame (that would let any code inside a frame spoof the
+  // `.../tool:task:<id>` call site the interceptor checks before a task
+  // operation, or corrupt the prefix withNativeCallSite builds on).
+  return { ...current };
 }
 
 const CALL_SITE_SEGMENT = /^[a-z0-9_.:-]{1,100}$/;
