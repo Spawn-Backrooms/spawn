@@ -88,7 +88,7 @@ export const backroomSkillSchema = v.strictObject({
 });
 export type BackroomSkill = v.InferOutput<typeof backroomSkillSchema>;
 
-export const backroomManifestSchema = v.strictObject({
+const backroomManifestObject = v.strictObject({
   schema_version: v.literal(DUTY_MANIFEST_VERSION),
   room_id: v.pipe(v.string(), v.regex(/^(The Backrooms|[A-Z0-9]+-[0-9]{2})$/)),
   site: v.pipe(v.string(), v.regex(/^F01-(0[1-9]|1[01])-(0[1-9]|1[0-4])$/)),
@@ -114,6 +114,26 @@ export const backroomManifestSchema = v.strictObject({
   manifest_sha256: sha256Hex,
   source_manifest_sha256: sha256Hex,
 });
+
+// Cross-field coherence the protocol catalogue parser
+// (parseBackroomCatalogue) already refuses, so a manifest parsed or
+// executed through the duty runtime alone must not accept it either:
+// the site names its campus, native stages and a definition digest
+// belong to a blueprint source (a stageless blueprint would make the
+// runner invent a custodian-duty stage instead of the defined work),
+// and a video tool belongs to a video room.
+export const backroomManifestSchema = v.pipe(
+  backroomManifestObject,
+  v.check(
+    (manifest) =>
+      manifest.campus_id === 'C' + manifest.site.slice(4, 6) &&
+      (manifest.source_kind === 'blueprint') === (manifest.native_stages.length > 0) &&
+      (manifest.source_kind !== 'blueprint' || manifest.definition_sha256 !== null) &&
+      (manifest.video_tool === undefined || manifest.archetype === 'video'),
+    'Manifest identity and source fields are incoherent',
+  ),
+);
+
 export type BackroomManifest = v.InferOutput<typeof backroomManifestSchema>;
 
 export const backroomCatalogueSchema = v.strictObject({
