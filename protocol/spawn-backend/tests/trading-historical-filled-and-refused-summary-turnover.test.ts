@@ -32,4 +32,8 @@ describe("a historical summary with filled and refused timing rows must carry po
   it("keeps the retained filled/depth/held summary shape with zero turnover", () => {
     expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(20000, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL"), row(30000, "held", "HISTORICAL_NEUTRAL_HOLD")], [charge("data")], { filled: 1 })).success).toBe(true);
   });
+  it("refuses a malformed turnover ratio without throwing", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(20000, "refused", "HISTORICAL_EXECUTION_FACT_UNAVAILABLE", null)], [charge("data"), charge("model"), charge("native", "native"), charge("operating"), charge("venue")], { filled: 1, turnover_value: ratio("1.5") })).success).toBe(false);
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(20000, "refused", "HISTORICAL_EXECUTION_FACT_UNAVAILABLE", null)], [charge("data"), charge("model"), charge("native", "native"), charge("operating"), charge("venue")], { filled: 1, turnover_value: ratio("1e3") })).success).toBe(false);
+  });
 });
