@@ -871,6 +871,16 @@ export const workflow = z.object({
         message: "succeeded workflow steps must not carry an error_code",
       });
     }
+    // A draft workflow has not been executed yet, so no step in it can
+    // already have succeeded: that pairing claims finished work inside
+    // a workflow that has not started.
+    if (value.state === "draft" && step.state === "succeeded") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["steps", i, "state"],
+        message: "draft workflow steps must not already have succeeded",
+      });
+    }
     if (
       (value.state === "succeeded" ||
         value.state === "failed" ||
