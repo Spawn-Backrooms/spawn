@@ -39,4 +39,12 @@ describe("a historical summary ending in a fill with a venue charge must carry a
     { decision_at_ms: 4000, actual_delay_ms: 500, outcome: "filled" as const, reason: "HISTORICAL_HYPOTHETICAL_FILL", input_hash: HASH },
   ] })).success).toBe(false);
   });
+  it("refuses a last-fill summary with only a data aggregate and zeroed exposures", () => {
+    expect(historicalCellSummarySchema.safeParse(summary({ attempts: 4, filled: 3, no_fills: 1, state: "partial", reason: "HISTORICAL_INCOMPLETE_COMPARABILITY", net_equity: null, net_return: null, maximum_drawdown: null, mean_base_weight_bps: null, target_mismatch_bps: null, final_exposures: zeroed, timing: [
+      { decision_at_ms: 1000, actual_delay_ms: 500, outcome: "filled" as const, reason: "HISTORICAL_HYPOTHETICAL_FILL", input_hash: HASH },
+      { decision_at_ms: 2000, actual_delay_ms: 500, outcome: "filled" as const, reason: "HISTORICAL_HYPOTHETICAL_FILL", input_hash: HASH },
+      { decision_at_ms: 3000, actual_delay_ms: 500, outcome: "no_fill" as const, reason: "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL", input_hash: HASH },
+      { decision_at_ms: 4000, actual_delay_ms: 500, outcome: "filled" as const, reason: "HISTORICAL_HYPOTHETICAL_FILL", input_hash: HASH },
+    ] })).success).toBe(false);
+  });
 });
