@@ -619,9 +619,11 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
     rate = video_bitrate_kbps(max_bytes, duration_ms, bool(audio))
     height = 720 if rate >= 1500 else 480 if rate >= 450 else 360
     encoded = root / "encoded.mp4"
-    for attempt in (rate, int(rate * 0.8)):
-        if attempt < MIN_VIDEO_KBPS:
-            break
+    # The retry is 80% of the rate, floored at the minimum: for a rate of
+    # 121-149 kbps the plain 80% is below MIN_VIDEO_KBPS, and giving up
+    # there refuses an import the legal floor encode would have fitted.
+    attempts = (rate, max(MIN_VIDEO_KBPS, int(rate * 0.8)))
+    for attempt in dict.fromkeys(attempts):
         _ffmpeg(
             [
                 "-i", str(source), "-t", limit, *maps,
