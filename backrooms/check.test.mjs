@@ -277,6 +277,21 @@ test("template text must not contain lone surrogates", () => {
     assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
 });
 
+test("a bare ScrapeGraphAI API key is rejected in catalogue text", () => {
+  const token = "sgai-" + ["a1b2c3d4","e5f6","4a7b","8c9d","e".repeat(12)].join("-");
+  for (const description of [`Use ${token}`, `Use "${token}"`]) {
+    const template = researchTemplate(["Only one question?"]);
+    template.description = description;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  const template = researchTemplate(["Only one question?"]);
+  template.description = "ScrapeGraphAI keys use the sgai- prefix";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
 test("template text rejects control characters but keeps prose whitespace", () => {
   const template = researchTemplate(["Only one question?"]);
   template.name = "TEST\u0000-01";

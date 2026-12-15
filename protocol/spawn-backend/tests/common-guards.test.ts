@@ -29,6 +29,11 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare ScrapeGraphAI API key", () => {
+    expect(noSecrets(`use ${"sgai-" + ["a1b2c3d4","e5f6","4a7b","8c9d","e".repeat(12)].join("-")} here`)).toBe(false);
+    expect(noSecrets("ScrapeGraphAI keys use the sgai- prefix")).toBe(true);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.
