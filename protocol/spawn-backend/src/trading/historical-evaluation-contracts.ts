@@ -312,6 +312,11 @@ export const historicalAttemptSchema = z.object({
     : BigInt(attempt.turnover_value.numerator) !== 0n) return false;
   if (attempt.net_equity !== null &&
     BigInt(attempt.net_equity.numerator) <= 0n) return false;
+  // A hold action is only chosen by policy after
+  // features compute off the decision valuation,
+  // which sets the first day opening.
+  if (attempt.index === 0 && attempt.action === "hold" &&
+    attempt.day_opening_equity === null) return false;
   // actual_delay_ms is the execution fill time minus the decision,
   // and executionAt only accepts a fill strictly after the decision
   // and no later than the score time: a zero, negative-span, or
