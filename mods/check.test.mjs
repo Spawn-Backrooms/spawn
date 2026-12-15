@@ -619,7 +619,7 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
 
 test("rejects a bare Render API key in catalogue text", () => {
   const token = `rnd_${"a1B2c3D4".repeat(4)}`;
-  for (const description of [`Use ${token}`, `"${token}"`, `${token}.`]) {
+  for (const description of [`Use ${token}`, `"${token}"`, `${token}.`, `${token}_backup`, `prod_${token}`]) {
     const manifest = structuredClone(validStyle);
     manifest.description = description;
     assert.ok(

@@ -36,7 +36,11 @@ const FORBIDDEN_SECRET_PATTERNS = [
   // GitHub PAT clause above refuses: Render prefixes API keys
   // rnd_ followed by a long alphanumeric body. Short lookalikes
   // and prose still pass.
-  /\brnd_[A-Za-z0-9]{20,}/,
+  // No \b anchor: an underscore-glued label (prod_<token> or
+  // <token>_backup) has no word boundary, yet the full
+  // credential is present verbatim, so only a preceding
+  // alphanumeric (a longer identifier) blocks the match.
+  /(?<![A-Za-z0-9])rnd_[A-Za-z0-9]{20,}/,
   // Same AWS key-ID and api-key assignment shapes mods/check.mjs and
   // backrooms/check.mjs refuse in public text.
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,

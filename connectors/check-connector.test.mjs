@@ -886,6 +886,13 @@ test('rejects a bare Render API key in manifest text', () => {
     () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${token}` }), ALLOWED_SCOPES),
     /setup_command_contains_secret/,
   );
+  for (const glued of [`${token}_backup`, `prod_${token}`]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${glued}` }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+      glued,
+    );
+  }
   assert.doesNotThrow(() =>
     validateConnectorManifest(makeManifest({ display_name: 'Example rnd_short' }), ALLOWED_SCOPES),
   );
