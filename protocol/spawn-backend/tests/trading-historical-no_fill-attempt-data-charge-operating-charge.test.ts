@@ -36,4 +36,8 @@ describe("a costs-complete no_fill historical attempt with a data charge must ca
   it("keeps a costs-complete no_fill attempt without the data charge", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ outcome: "no_fill" as const, action: "target" as const, target_weight_bps: 5000, reason: "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL", charges: charges("model", "failed_attempt") })).success).toBe(true);
   });
+  it("pins the retained held boundary", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({ charges: charges("data") })).success).toBe(true);
+    expect(historicalAttemptSchema.safeParse(attempt({ charges: charges("data", "model") })).success).toBe(true);
+  });
 });
