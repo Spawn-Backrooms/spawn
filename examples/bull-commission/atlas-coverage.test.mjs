@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -149,6 +149,32 @@ test('export refuses to overwrite its input catalogue', t => {
     const result = run(command, '--export', input, output);
     assert.equal(result.status, 1, output);
     assert.match(result.stderr, /must not overwrite/);
+    assert.equal(readFileSync(definition, 'utf8'), definitionSource);
+  }
+  // A definition nested in a subdirectory of definitions/ is an input too.
+  const nestedDir = join(definitions, 'nested');
+  mkdirSync(nestedDir);
+  const nested = join(nestedDir, 'room-b.ts');
+  const nestedSource = definitionSource.replaceAll('room-a', 'room-b');
+  writeFileSync(nested, nestedSource);
+  writeFileSync(input,
+    'import { room } from "./definitions/nested/room-b.ts";\n' +
+    'export const discoveryRooms = [room];\nexport const nativeExchangeTargets = [];\n');
+  const nestedResult = run(command, '--export', input, nested);
+  assert.equal(nestedResult.status, 1, nestedResult.stderr);
+  assert.match(nestedResult.stderr, /must not overwrite/);
+  assert.equal(readFileSync(nested, 'utf8'), nestedSource);
+  // An executable-but-not-readable definitions/ still lets the catalogue
+  // import by known path, so a readdir permission error must fail closed
+  // instead of leaving the protection list empty. Root ignores the mode.
+  if (process.getuid?.() !== 0) {
+    writeFileSync(input,
+      'import { room } from "./definitions/room-a";\n' +
+      'export const discoveryRooms = [room];\nexport const nativeExchangeTargets = [];\n');
+    chmodSync(definitions, 0o111);
+    const denied = run(command, '--export', input, definition);
+    chmodSync(definitions, 0o755);
+    assert.equal(denied.status, 1, denied.stderr);
     assert.equal(readFileSync(definition, 'utf8'), definitionSource);
   }
 });
