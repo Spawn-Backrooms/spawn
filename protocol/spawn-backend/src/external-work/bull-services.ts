@@ -362,7 +362,9 @@ export class BullServiceRegistry {
   // order than its row is corrupt, however well-shaped, and must never
   // be read or saved over the other hire's row. The one legitimate
   // divergence is the cancelled slot rewrite in select(), which moves
-  // only the work_order column to "cancelled/<hire_id>".
+  // only the work_order column to "cancelled/<hire_id>" and only for a
+  // cancelled, unfunded hire: a live or funded body in that freed slot
+  // is the same disagreement, not the retained hire select() rewrote.
   private decodeRow(row: {
     id: string;
     owner: string;
@@ -376,7 +378,9 @@ export class BullServiceRegistry {
         hire.buyer_owner === row.owner &&
         hire.buyer_project === row.project &&
         (hire.work_order_id === row.work_order ||
-          row.work_order === "cancelled/" + hire.hire_id),
+          (row.work_order === "cancelled/" + hire.hire_id &&
+            hire.cancelled &&
+            !hire.funded_order_id)),
       "BULL_HIRE_CORRUPT",
       500,
     );

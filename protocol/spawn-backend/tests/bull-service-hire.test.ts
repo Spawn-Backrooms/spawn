@@ -637,6 +637,32 @@ it("reports a stored hire body that disagrees with its row columns as BULL_HIRE_
       .prepare("SELECT COUNT(*) n FROM bull_service_hires WHERE id=?")
       .get("bull_hire_other"),
   ).toMatchObject({ n: 0 });
+  // The cancelled-slot exception covers only the cancelled, unfunded
+  // body select() actually rewrites: a live body, or a cancelled but
+  // funded one, sitting in the freed slot is the same column/body
+  // disagreement and must refuse instead of reading as a normal hire
+  // whose slot may already have been re-selected.
+  sql.db
+    .prepare("UPDATE bull_service_hires SET work_order=? WHERE id=?")
+    .run("cancelled/" + hire.hire_id, hire.hire_id);
+  for (const patch of [
+    { cancelled: false, funded_order_id: null },
+    { cancelled: true, funded_order_id: "bull_order_funded" },
+    { cancelled: false, funded_order_id: "bull_order_funded" },
+  ]) {
+    sql.db
+      .prepare("UPDATE bull_service_hires SET body=? WHERE id=?")
+      .run(JSON.stringify({ ...valid, ...patch }), hire.hire_id);
+    expect(() => registry.read(requester, hire.hire_id)).toThrow(
+      expect.objectContaining({ code: "BULL_HIRE_CORRUPT", status: 500 }),
+    );
+    expect(() => registry.cancel(requester, hire.hire_id)).toThrow(
+      expect.objectContaining({ code: "BULL_HIRE_CORRUPT", status: 500 }),
+    );
+  }
+  sql.db
+    .prepare("UPDATE bull_service_hires SET work_order=? WHERE id=?")
+    .run("order1", hire.hire_id);
   // The exact retained body still reads (control), including after the
   // cancelled slot rewrite that moves only the work_order column.
   sql.db
