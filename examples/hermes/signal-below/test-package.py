@@ -51,9 +51,10 @@ with tempfile.TemporaryDirectory() as tmp:
         assert arp.read_bytes()==receipt_bytes
     # Checked-in build/test inputs must refuse as --output even when
     # candidate mode is given custom art/receipt inputs.
-    for name in ("CONTROLS.txt","test.mjs","test-runtime.mjs","package.json",
-                 "fixture-art.json","fixture-art-receipt.json",
-                 "fixture-qa-receipt.json"):
+    for name in ("CONTROLS.txt","README.md","VERIFICATION.md","test.mjs",
+                 "test-runtime.mjs","test-package.py","package.json",
+                 "package-lock.json","fixture-art.json",
+                 "fixture-art-receipt.json","fixture-qa-receipt.json"):
         refused=subprocess.run(["python3",str(root/"build.py"),"--mode","candidate",
             "--art",str(arp),"--art-receipt",str(arp),"--qa-receipt",str(qrp),
             "--output",str(root/name)],capture_output=True,text=True)
@@ -195,4 +196,15 @@ with tempfile.TemporaryDirectory() as tmp:
         assert b'@@ ' in diff and b'-<html>x</html>' in diff and b'+<html>x</html>' in diff
         if not before.endswith('\n') or not after.endswith('\n'):assert b'\\ No newline at end of file' in diff
         if '\r\n' in before:assert b'-<html>x</html>\r\n' in diff
+    # The 1 MiB input cap must bound the read itself, not just stat(): a
+    # symlink to /dev/zero stats as 0 bytes, so a stat-then-read_text
+    # load_json would stream it into memory without limit instead of
+    # refusing the supplied export.
+    zero_link=tmp/'zero-receipt.json';zero_link.symlink_to('/dev/zero')
+    try:builder.load_json(zero_link)
+    except ValueError:pass
+    else:raise AssertionError('unbounded /dev/zero export accepted by load_json')
+    try:builder.post_qa_evidence(zero_link,fix_path,source)
+    except ValueError:pass
+    else:raise AssertionError('unbounded /dev/zero reviewed source accepted')
 print('PASS exact final-source and explicit post-QA-fix packages, canonical ZIP, source hashes, retained two receipts, local final-byte tests and expanded provenance/argument rejection cases; no authenticity assertion')

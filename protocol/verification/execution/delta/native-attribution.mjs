@@ -60,18 +60,32 @@ function approved(policy, request, original, nativeSelectionDigest) {
 // supply those bytes from its content cache, including after the Git input goes offline.
 export function extractCertificate(bytes, change) {
   let snapshot;
+  let expectedAfterSha256;
   try {
+    if (change === null || typeof change !== 'object' || Array.isArray(change)) throw TypeError();
+    const bytesDesc = Object.getOwnPropertyDescriptor(change, 'bytes');
+    const afterDesc = Object.getOwnPropertyDescriptor(change, 'after_sha256');
+    if (!bytesDesc?.enumerable || !('value' in bytesDesc) || !afterDesc?.enumerable || !('value' in afterDesc)) {
+      throw TypeError();
+    }
+    const expectedBytes = bytesDesc.value;
+    expectedAfterSha256 = afterDesc.value;
     if (typedArrayTag.call(bytes) !== 'Uint8Array') throw TypeError();
     const length = typedArrayLength.call(bytes);
-    if (!Number.isSafeInteger(change?.bytes) || length !== change.bytes || length > 2 * 1024 * 1024) throw RangeError();
+    if (!Number.isSafeInteger(expectedBytes) || length !== expectedBytes || length > 2 * 1024 * 1024 || !hash(expectedAfterSha256)) {
+      throw RangeError();
+    }
     snapshot = Buffer.allocUnsafe(length);
     typedArraySet.call(snapshot, bytes);
   } catch {
     throw Error('Delta W6 attribution: changed Lean source bytes mismatch');
   }
-  requireValue(sha(snapshot) === change.after_sha256, 'changed Lean source bytes mismatch');
+  requireValue(sha(snapshot) === expectedAfterSha256, 'changed Lean source bytes mismatch');
   const prefix = '-- spawn.delta-w6-certificate.v1 ';
-  const lines = new TextDecoder('utf-8', { fatal: true }).decode(snapshot).split('\n').filter(line => line.startsWith(prefix));
+  // The selected change may carry CRLF line endings (its hash above is over
+  // those exact bytes); the carriage return is line ending, not part of the
+  // hex annotation, so split on either spelling.
+  const lines = new TextDecoder('utf-8', { fatal: true }).decode(snapshot).split(/\r?\n/).filter(line => line.startsWith(prefix));
   requireValue(lines.length === 1, 'expected one certificate annotation');
   const encoded = lines[0].slice(prefix.length);
   requireValue(/^(?:[0-9a-f]{2}){1,105}$/.test(encoded), 'invalid certificate annotation');

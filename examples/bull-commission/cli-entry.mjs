@@ -1,4 +1,4 @@
-import { realpathSync } from 'node:fs';
+import { realpathSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,7 +14,9 @@ export function isCliEntry(meta, entryArg = process.argv[1], execArgv = process.
   // Node drops empty URL delimiters when resolving module identity.
   const moduleUrl = new URL(meta.url);
   let entryPath = entryArg, entrySuffix = '';
-  if (entryArg.startsWith('file:')) {
+  // URL schemes are case-insensitive: Node accepts --entry-url FILE://...
+  // and keeps argv[1] as typed, so match the scheme case-insensitively.
+  if (/^file:/i.test(entryArg)) {
     try {
       const url = new URL(entryArg);
       entrySuffix = url.search + url.hash;
@@ -23,5 +25,12 @@ export function isCliEntry(meta, entryArg = process.argv[1], execArgv = process.
   }
   if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
   const self = fileURLToPath(moduleUrl), entry = resolve(entryPath);
-  try { return realpathSync(self) === realpathSync(entry); } catch { return self === entry; }
+  try {
+    if (realpathSync(self) === realpathSync(entry)) return true;
+    // A hard link is the same file under a second name, and a case-variant
+    // path names the same file on a case-insensitive filesystem; both keep
+    // distinct real paths, so compare file identity as well as the path.
+    const a = statSync(self, { bigint: true }), b = statSync(entry, { bigint: true });
+    return a.ino !== 0n && a.dev === b.dev && a.ino === b.ino;
+  } catch { return self === entry; }
 }
