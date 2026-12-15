@@ -31,6 +31,10 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{12,}/,
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
+// A Google OAuth client secret is the fixed GOCSPX- prefix plus
+// exactly 28 alphanumeric, underscore, or hyphen characters; a
+// shorter or longer tail is not that documented shape.
+/\bGOCSPX-[A-Za-z0-9_-]{28}(?![A-Za-z0-9_-])/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
   // Same AWS key-ID and api-key assignment shapes mods/check.mjs and
   // backrooms/check.mjs refuse in public text.
