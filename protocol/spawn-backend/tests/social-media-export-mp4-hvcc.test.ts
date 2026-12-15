@@ -155,6 +155,10 @@ describe("MP4 hvcC decoder configuration", () => {
       mp4("hvc1", mutated(17, 0x00)),
       mp4("hvc1", mutated(18, 0x00)),
       mp4("hvc1", mutated(23, 0xe0)),
+      // lengthSizeMinusOne of 2 (a reserved 3-byte NAL length prefix) in
+      // byte 21, for hvc1 and hev1 alike.
+      mp4("hvc1", mutated(21, 0x0e)),
+      mp4("hev1", mutated(21, 0x0e)),
       // The VPS array carries an SPS NAL unit, the SPS array a PPS.
       mp4("hvc1", mutated(28, 0x42)),
       mp4("hvc1", mutated(57, 0x44)),

@@ -1462,7 +1462,10 @@ class Mp4Inspection {
               (this.bytes[at + 15] & 0xfc) === 0xfc &&
               (this.bytes[at + 16] & 0xfc) === 0xfc &&
               (this.bytes[at + 17] & 0xf8) === 0xf8 &&
-              (this.bytes[at + 18] & 0xf8) === 0xf8,
+              (this.bytes[at + 18] & 0xf8) === 0xf8 &&
+              // Byte 21 ends in lengthSizeMinusOne: only 0, 1 and 3 name a
+              // NAL length prefix a decoder reads; 2 is reserved.
+              (this.bytes[at + 21] & 0x03) !== 2,
           );
           let cursor = at + 23;
           const parameterSets = new Set<number>();
