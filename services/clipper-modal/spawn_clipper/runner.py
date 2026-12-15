@@ -1252,7 +1252,17 @@ def _words_match_captions(captions: list, words: list, duration_ms: int) -> bool
         return False
     # casefold, like read_edit_manifest: a v2 manifest admitted there with
     # "STRASSE" captions over "straße" words must still render its karaoke.
-    normalize = lambda text: " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+    # Typographic punctuation folds too, for the same reason: a caption
+    # edited to "Don’t" or "well–known" is the same text as the ASR words
+    # "Don't" / "well-known", so the straight and curly spellings must
+    # compare equal or the render silently drops to sentence captions.
+    punctuation = str.maketrans({
+        "‘": "'", "’": "'", "‚": "'", "‛": "'", "′": "'",
+        "“": '"', "”": '"', "„": '"', "″": '"',
+        "–": "-", "—": "-", "―": "-",
+    })
+    normalize = lambda text: " ".join(
+        unicodedata.normalize("NFKC", text).casefold().translate(punctuation).split())
     # Captions may be listed out of order (admission allows it and
     # compares them in time order); words are sequential, so read the
     # captions in time order too or the match fails and karaoke is
