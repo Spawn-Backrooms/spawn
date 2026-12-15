@@ -349,6 +349,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
+      RESEARCH_NATIVE_GENERATION_UNACCOUNTED: [6, 2],
       RESEARCH_ANALYSIS_COVERAGE: [7, 0],
       RESEARCH_ANALYSIS_ENDPOINT: [8, 0],
       RESEARCH_ANALYSIS_DROPPED_ATTEMPT: [8, 1],
@@ -468,6 +469,25 @@ export function validateResearchExperimentRecord(
   if (record.attempts.some((item) => item.evidence_classes.includes("real_provider")))
     assert(record.resources.coverage.find((item) => item.category === "generation")?.status !== "not_applicable",
       "RESEARCH_PROVIDER_COST_UNACCOUNTED", 422);
+  if (record.attempts.some((item) => item.evidence_classes.includes("native_execution"))) {
+    // Native execution is generation performed on the native runtime:
+    // declaring generation not applicable, or leaving recorded
+    // generation coverage to inherited knowledge-production cost
+    // alone, would report a complete actual total excluding the
+    // generation the attempts' evidence claims executed. Native
+    // generation may carry no external cost, so an experiment-scope
+    // generation entry recording usage (or external/unknown money)
+    // accounts it; inherited cost accounts prior knowledge
+    // production, not these attempts.
+    const generationCoverage = record.resources.coverage.find((item) => item.category === "generation");
+    const generationAccounted = record.resources.entries.some((item) => item.category === "generation" &&
+      item.scope === "experiment" &&
+      item.money.kind !== "internal_transfer" && item.money.kind !== "subsidy" &&
+      (item.usage.length > 0 || item.money.kind === "external_cost" || item.money.kind === "unknown"));
+    assert(generationCoverage?.status !== "not_applicable" &&
+      (generationCoverage?.status !== "recorded" || generationAccounted),
+      "RESEARCH_NATIVE_GENERATION_UNACCOUNTED", 422);
+  }
   unique(record.analyses.map((item) => item.endpoint_id), "RESEARCH_DUPLICATE_ANALYSIS");
   if (record.record_status === "closed")
     assert(sameMembers(record.analyses.map((item) => item.endpoint_id), [...endpoints.keys()]),

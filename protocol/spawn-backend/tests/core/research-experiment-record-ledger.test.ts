@@ -84,6 +84,74 @@ describe("research experiment resource accounting refusals", () => {
     record.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
     expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
   });
+
+  it("refuses native execution evidence while generation is declared not applicable", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["native_execution"];
+    record.resources.entries = record.resources.entries.filter((item) => item.category !== "generation");
+    record.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
+    expect(refusal(record)).toBe("RESEARCH_NATIVE_GENERATION_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_NATIVE_GENERATION_UNACCOUNTED");
+  });
+
+  it("refuses native execution evidence when recorded generation rests on inherited cost alone", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["native_execution"];
+    record.resources.entries = record.resources.entries.filter(
+      (item) => !(item.category === "generation" && item.scope === "experiment"),
+    );
+    expect(refusal(record)).toBe("RESEARCH_NATIVE_GENERATION_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_NATIVE_GENERATION_UNACCOUNTED");
+  });
+
+  it("accepts native execution evidence with generation recorded or unresolved", () => {
+    const recorded = fixture();
+    recorded.evidence_mode = "observed";
+    for (const attempt of recorded.attempts) attempt.evidence_classes = ["native_execution"];
+    expect(refusal(recorded)).toBe("accepted");
+    expect(summarizeResearchExperiment(recorded).full_actual_external_micro_usd).toBe("1002000");
+    const nativeCost = fixture();
+    nativeCost.evidence_mode = "observed";
+    for (const attempt of nativeCost.attempts) attempt.evidence_classes = ["native_execution"];
+    for (const entry of nativeCost.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment") {
+        entry.money = { kind: "not_applicable", reason: "Native hardware; no external cost." };
+        entry.usage = [{ unit: "cpu_ms", amount: "1200" }];
+      }
+    expect(refusal(nativeCost)).toBe("accepted");
+    expect(summarizeResearchExperiment(nativeCost).full_actual_external_micro_usd).toBe("1001000");
+    expect(summarizeResearchExperiment(nativeCost).usage.cpu_ms).toBe("4800");
+    const unresolved = fixture();
+    unresolved.evidence_mode = "observed";
+    for (const attempt of unresolved.attempts) attempt.evidence_classes = ["native_execution"];
+    for (const entry of unresolved.resources.entries)
+      if (entry.category === "generation")
+        entry.money = { kind: "unknown", reason: "Native generation cost unresolved." };
+    expect(refusal(unresolved)).toBe("accepted");
+    expect(summarizeResearchExperiment(unresolved).full_actual_external_micro_usd).toBeNull();
+    expect(summarizeResearchExperiment(unresolved).usage.input_tokens).toBe("1400");
+  });
+
+  it("keeps provider and transfer refusals ahead of the native refusal", () => {
+    const both = fixture();
+    both.evidence_mode = "observed";
+    for (const attempt of both.attempts) attempt.evidence_classes = ["real_provider", "native_execution"];
+    both.resources.entries = both.resources.entries.filter((item) => item.category !== "generation");
+    both.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
+    expect(refusal(both)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+    const transfer = fixture();
+    transfer.evidence_mode = "observed";
+    for (const attempt of transfer.attempts) attempt.evidence_classes = ["native_execution"];
+    transfer.resources.entries = transfer.resources.entries.filter((item) => item.category !== "generation");
+    transfer.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
+    const coordination = transfer.resources.entries.find((item) => item.entry_id === "coordination")!;
+    coordination.money = { kind: "internal_transfer", micro_usd: "5000", evidence: coordination.source };
+    expect(refusal(transfer)).toBe("RESEARCH_TRANSFER_DUPLICATES_USAGE");
+  });
 });
 
 describe("research experiment attempt ledger refusals", () => {
