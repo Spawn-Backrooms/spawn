@@ -40,4 +40,8 @@ describe("a historical summary ending in a fill with an aggregate charge must ca
   it("keeps a partial summary ending in a hold with an aggregate charge and zeroed exposures", () => {
     expect(historicalCellSummarySchema.safeParse(summary({ state: "partial" as const, reason: "HISTORICAL_INCOMPLETE_COMPARABILITY", net_equity: null, net_return: null, maximum_drawdown: null, final_exposures: zeroed })).success).toBe(true);
   });
+  it("refuses a partial summary ending in a fill with zeroed exposures and a zero-equity complete one", () => {
+    expect(historicalCellSummarySchema.safeParse(summary({ ...endingFill, state: "partial" as const, reason: "HISTORICAL_INCOMPLETE_COMPARABILITY", net_equity: null, net_return: null, maximum_drawdown: null, final_exposures: zeroed })).success).toBe(false);
+    expect(historicalCellSummarySchema.safeParse(summary({ ...endingFill, net_equity: ratio("0"), final_exposures: zeroed })).success).toBe(false);
+  });
 });
