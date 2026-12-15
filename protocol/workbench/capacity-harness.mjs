@@ -72,6 +72,24 @@ const memory = () => { const m = process.memoryUsage(); return { rss: m.rss, hea
 const memoryDelta = (before, after) => ({ rss_bytes: after.rss - before.rss, heap_used_bytes: after.heap_used - before.heap_used });
 function codeOf(fn) { try { fn(); return 'ACCEPTED'; } catch (error) { return error?.message ?? String(error); } }
 
+/** Run fn in a disposable harness directory, always attempting both the
+ * registered close and the directory removal. A throwing close (the fixture
+ * host surfaces a workspace close failure) must not skip the removal and leak
+ * the directory, and a cleanup failure must not mask the workload's own
+ * failure: the first failure wins, later cleanup failures are dropped.
+ * Exported for the regression test. */
+export function withHarnessTempDir(dir, fn) {
+  let close = () => {};
+  let result, failure, failed = false;
+  try { result = fn(registerClose => { close = registerClose; }); }
+  catch (error) { failure = error; failed = true; }
+  try { close(); } catch (error) { if (!failed) { failure = error; failed = true; } }
+  try { rmSync(dir, { recursive: true, force: true }); }
+  catch (error) { if (!failed) { failure = error; failed = true; } }
+  if (failed) throw failure;
+  return result;
+}
+
 /** Generic, host-neutral conditions. No hostname, user, path or CPU model. */
 export function environment() {
   const probe = new DatabaseSync(':memory:');
@@ -95,14 +113,11 @@ export function environment() {
 
 function withHost(options, fn) {
   const dir = mkdtempSync(join(tmpdir(), 'spawn-capacity-harness-'));
-  let host;
-  try {
-    host = openFixtureWorkbench(dir, options);
+  return withHarnessTempDir(dir, registerClose => {
+    const host = openFixtureWorkbench(dir, options);
+    registerClose(() => host.close());
     return fn(host, dir);
-  } finally {
-    host?.close();
-    rmSync(dir, { recursive: true, force: true });
-  }
+  });
 }
 
 /** One complete conversation original: append at the source, receive at the
@@ -134,12 +149,11 @@ function coldOpen(m) {
   const rounds = Math.max(1, Math.min(m.samples, 50));
   for (let i = 0; i < rounds; i++) {
     const dir = mkdtempSync(join(tmpdir(), 'spawn-capacity-harness-'));
-    let host;
-    try {
+    withHarnessTempDir(dir, registerClose => {
       const t = time(() => openFixtureWorkbench(dir, { capacity: m.capacity }));
-      host = t.value; bootstrap.push(t.ms);
+      const host = t.value; registerClose(() => host.close()); bootstrap.push(t.ms);
       reopen.push(time(() => host.reopen()).ms);
-    } finally { host?.close(); rmSync(dir, { recursive: true, force: true }); }
+    });
   }
   return { bootstrap: summarize(bootstrap), reopen_empty: summarize(reopen), functional: { rounds } };
 }
@@ -252,8 +266,9 @@ function retainedScan(m) {
  * charged; admission only needs counts through the largest reserve. */
 function researchCapacityScan(rows) {
   const dir = mkdtempSync(join(tmpdir(), 'spawn-capacity-harness-'));
+  return withHarnessTempDir(dir, registerClose => {
   const db = new DatabaseSync(join(dir, 'research.sqlite'));
-  try {
+  registerClose(() => db.close());
     db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL');
     const sql = { exec: (q, ...p) => db.prepare(q).all(...p) };
     const scope = { project_ref: 'project-a', room_ref: 'room-a' }, ns = JSON.stringify([scope.project_ref, scope.room_ref]);
@@ -285,10 +300,7 @@ function researchCapacityScan(rows) {
       db_page_bytes: pageBytes(db),
       functional: { expected_count: expected, count: localResearchCapacity(sql, 'outbox', ns, 1000), conservative_during_backfill: conservative },
     };
-  } finally {
-    db.close();
-    rmSync(dir, { recursive: true, force: true });
-  }
+  });
 }
 
 function cancellation(m) {

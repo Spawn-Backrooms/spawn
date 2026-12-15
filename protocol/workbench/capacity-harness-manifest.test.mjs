@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runCapacityHarness } from './capacity-harness.mjs';
+import { existsSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { runCapacityHarness, withHarnessTempDir } from './capacity-harness.mjs';
 
 test('runCapacityHarness rejects sparse arrays in histories and researchRows', () => {
   // eslint-disable-next-line no-sparse-arrays
@@ -63,4 +66,28 @@ test('runCapacityHarness rejects histories whose cumulative admission probes exc
     () => runCapacityHarness({ samples: 100, histories: [1900, 1948], researchRows: [0] }),
     /HARNESS_MANIFEST/,
   );
+});
+
+test('withHarnessTempDir removes the directory even when close throws', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'spawn-capacity-harness-'));
+  assert.throws(
+    () => withHarnessTempDir(dir, registerClose => {
+      registerClose(() => { throw Error('close boom'); });
+      return 'done';
+    }),
+    /close boom/,
+  );
+  assert.equal(existsSync(dir), false);
+});
+
+test('withHarnessTempDir surfaces the workload failure, not the cleanup failure', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'spawn-capacity-harness-'));
+  assert.throws(
+    () => withHarnessTempDir(dir, registerClose => {
+      registerClose(() => { throw Error('close boom'); });
+      throw Error('body boom');
+    }),
+    /body boom/,
+  );
+  assert.equal(existsSync(dir), false);
 });
