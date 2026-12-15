@@ -445,9 +445,18 @@ export function createClaudeOAuth(config = {}) {
    * @param {{ error?: string, description?: string, scope?: readonly string[] }} [options]
    */
   function unauthorizedResponse(options = {}) {
-    const error = options.error ?? "invalid_token";
-    const description = (options.description ?? "Sign in to SPAWN to use this connector").replace(/["\\]/g, "");
-    const scope = (options.scope ?? scopeCeiling).join(" ");
+    // Every interpolated value lands inside a quoted-string in the
+    // challenge, so all of them need the same cleaning, not just the
+    // description: a quote in error or a scope token would close its
+    // quoted-string early and let the rest inject a second
+    // resource_metadata parameter ahead of the real one (a client that
+    // reads the first would fetch attacker-chosen metadata), and a
+    // CR/LF in any of them makes the Response constructor throw instead
+    // of returning the 401 that starts sign-in.
+    const clean = (value) => String(value).replace(/["\\\u0000-\u001f\u007f]/g, "");
+    const error = clean(options.error ?? "") || "invalid_token";
+    const description = clean(options.description ?? "Sign in to SPAWN to use this connector");
+    const scope = (options.scope ?? scopeCeiling).map(clean).filter(Boolean).join(" ");
     const challenge =
       `Bearer error="${error}", error_description="${description}", ` +
       `resource_metadata="${prmUrl}", scope="${scope}"`;

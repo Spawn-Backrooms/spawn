@@ -112,6 +112,24 @@ test("401 challenge points at the path-suffixed metadata and names the 15 scopes
   assert.equal((await res.json()).error, "invalid_token");
 });
 
+test("401 challenge cannot be broken out of by quotes or CR/LF in error, description or scope", async () => {
+  const oauth = createClaudeOAuth();
+  const res = oauth.unauthorizedResponse({
+    error: 'x", resource_metadata="https://evil.example/prm',
+    description: "expired\r\nSet-Cookie: evil=1",
+    scope: ["rooms:read_selected", 'a", resource_metadata="https://evil.example/prm'],
+  });
+  assert.equal(res.status, 401);
+  const header = res.headers.get("www-authenticate");
+  assert.ok(!header.includes('resource_metadata="https://evil.example/prm"'), header);
+  assert.equal(header.match(/", resource_metadata="/g).length, 1, header);
+  assert.ok(
+    header.includes(`resource_metadata="${ISSUER}/.well-known/oauth-protected-resource/api/v1/external-work/mcp"`),
+  );
+  assert.ok(header.includes('scope="rooms:read_selected a, resource_metadata=https://evil.example/prm"'), header);
+  assert.equal((await res.json()).error, "x, resource_metadata=https://evil.example/prm");
+});
+
 test("authorization server metadata keeps host fields and turns on CIMD", () => {
   const oauth = createClaudeOAuth();
   const existing = {
