@@ -23,6 +23,8 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A Mercury API token is mercury_production_ plus a type code, a long body and a _yrucrem tail; a bare one can read or move business-bank money.
+  /\bmercury_(?:production|sandbox)_[a-z]{3,6}_[A-Za-z0-9_]{20,}_yrucrem\b/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
