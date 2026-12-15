@@ -249,6 +249,13 @@ describe("common.ts guards", () => {
     expect(noSecrets("xoxb-short and xapp-1 ids")).toBe(true);
     expect(noSecrets("ordinary text about Slack bot tokens")).toBe(true);
   });
+
+  it("noSecrets refuses an unlabeled HashiCorp Vault token", () => {
+    expect(noSecrets(`use hvs.${"a1".repeat(12)} here`)).toBe(false);
+    expect(noSecrets(`use hvb.${"b2".repeat(12)} here`)).toBe(false);
+    expect(noSecrets(`use hvr.${"c3".repeat(12)} here`)).toBe(false);
+    expect(noSecrets("hvs.short and ordinary Vault token prose")).toBe(true);
+  });
 });
 
 
