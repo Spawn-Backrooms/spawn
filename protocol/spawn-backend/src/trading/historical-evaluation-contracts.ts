@@ -773,6 +773,10 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // A held first attempt ran policy off its decision
+    // valuation, and that valuation sets initial equity.
+    if (summary.timing[0]?.outcome === "held" &&
+      summary.initial_equity === null) return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
