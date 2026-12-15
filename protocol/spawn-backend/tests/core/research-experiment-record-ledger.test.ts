@@ -84,6 +84,47 @@ describe("research experiment resource accounting refusals", () => {
     record.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
     expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
   });
+
+  it("refuses human_ms usage filed outside the human category", () => {
+    const record = fixture();
+    // The fixture's human entry (60000 human_ms) is refiled as "other"
+    // and human coverage declared not applicable, so the record would
+    // report human_ms consumption beside a claim of no human effort.
+    record.resources.entries.find((item) => item.entry_id === "human")!.category = "other";
+    record.resources.coverage.find((item) => item.category === "human")!.status = "not_applicable";
+    record.resources.coverage.find((item) => item.category === "other")!.status = "recorded";
+    expect(refusal(record)).toBe("RESEARCH_HUMAN_EFFORT_MISFILED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_HUMAN_EFFORT_MISFILED");
+  });
+
+  it("refuses human_ms usage appended to a generation entry", () => {
+    const record = fixture();
+    record.resources.entries = record.resources.entries.filter((item) => item.entry_id !== "human");
+    record.resources.entries.find((item) => item.entry_id === "generation-1")!.usage
+      .push({ unit: "human_ms", amount: "60000" });
+    record.resources.coverage.find((item) => item.category === "human")!.status = "not_applicable";
+    expect(refusal(record)).toBe("RESEARCH_HUMAN_EFFORT_MISFILED");
+  });
+
+  it("accepts paid human effort recorded in the human entry", () => {
+    const record = fixture();
+    const human = record.resources.entries.find((item) => item.entry_id === "human")!;
+    human.money = { kind: "external_cost", micro_usd: "5000", basis: "observed", evidence: human.source };
+    expect(refusal(record)).toBe("accepted");
+    expect(summarizeResearchExperiment(record).full_actual_external_micro_usd).toBe("1007000");
+    expect(summarizeResearchExperiment(record).usage.human_ms).toBe("60000");
+  });
+
+  it("still refuses a transfer annotation carrying human_ms as duplicated usage", () => {
+    const record = fixture();
+    const human = record.resources.entries.find((item) => item.entry_id === "human")!;
+    human.category = "other";
+    human.money = { kind: "internal_transfer", micro_usd: "5000", evidence: human.source };
+    record.resources.coverage.find((item) => item.category === "human")!.status = "not_applicable";
+    record.resources.coverage.find((item) => item.category === "other")!.status = "recorded";
+    expect(refusal(record)).toBe("RESEARCH_TRANSFER_DUPLICATES_USAGE");
+  });
 });
 
 describe("research experiment attempt ledger refusals", () => {
