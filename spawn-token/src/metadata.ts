@@ -10,6 +10,12 @@ export function cloneStructured<T>(value: T, code: string): T {
 // TextEncoder, and so the on-chain borsh string, writes a lone surrogate as U+FFFD.
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+  // Private-use characters (category Co) have no agreed glyph: they need a
+  // separately agreed font mapping the token page and wallets do not carry,
+  // so a name carrying one renders blank or as a box there and distinct
+  // names collapse to the same display. Same rule mods/check.mjs applies
+  // to catalogue text. New writes only; 'stored' re-reads keep the old rule.
+  requireCondition(typeof value !== 'string' || zeroWidth === 'stored' || !/\p{Co}/u.test(value), code);
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -151,7 +157,7 @@ export function validatePublicMetadata(value: unknown): PublicMetadata {
   requireVisibleText(name,'INVALID_NAME'); requireVisibleText(symbol,'INVALID_SYMBOL');
   // Descriptions may contain tabs and newlines for ordinary multiline prose.
   requireCondition(typeof description === 'string' && !LONE_SURROGATE.test(description) && new TextEncoder().encode(description).length <= 2048
-    && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(description), 'INVALID_DESCRIPTION');
+    && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(description) && !/\p{Co}/u.test(description), 'INVALID_DESCRIPTION');
   requireVisibleText(description,'INVALID_DESCRIPTION');
   validatePublicHttps(image); validatePublicHttps(createdOn);
   if (website !== undefined) validatePublicHttps(website);
