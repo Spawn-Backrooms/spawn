@@ -214,7 +214,11 @@ for (const [tier, seconds, effective, account, guardrail, expected] of tierCases
   });
 }
 
-test('deny a sink edge that carries a credential reference', () => {
+// credential_ref is an opaque host-managed handle "where applicable"
+// (docs/disclosure-policy.md); the schema makes it nullable on every edge
+// and the host owns credential resolution, so neither a sink carrying one
+// nor an inference edge naming none is unqualified by itself.
+test('a sink edge may carry a credential reference', () => {
   const f = disclosureFixture();
   const edges = f.snapshot.plan.edges;
   const sink = edges.findIndex((e) => e.channel === 'sink');
@@ -222,12 +226,25 @@ test('deny a sink edge that carries a credential reference', () => {
   edge.credential_ref = 'credential-ref:' + '8'.repeat(32);
   f.snapshot.qualifications[sink].subject = structuredClone(edge);
   f.observed = structuredClone(f.snapshot.plan);
-  assert.deepEqual(check(f), { status: 'deny', reason: 'unqualified_destination' });
+  assert.deepEqual(check(f), { status: 'match' });
 });
 
-test('deny an inference edge that names no credential reference', () => {
+test('an inference edge may name no credential reference', () => {
   const f = disclosureFixture();
   f.snapshot.plan.edges[0].credential_ref = null;
   alignMainEdge(f);
-  assert.deepEqual(check(f), { status: 'deny', reason: 'unqualified_destination' });
+  assert.deepEqual(check(f), { status: 'match' });
 });
+test('an external inference edge may name no credential reference', () => {
+  const f = disclosureFixture();
+  f.context.mode = f.snapshot.plan.mode = 'external_host';
+  for (const q of f.snapshot.qualifications) q.scope.mode = 'external_host';
+  for (const [i, edge] of f.snapshot.plan.edges.entries()) {
+    if (edge.channel !== 'openrouter') continue;
+    edge.channel = 'external_inference'; edge.openrouter_group = null; edge.credential_ref = null;
+    f.snapshot.qualifications[i].subject = structuredClone(edge); f.snapshot.qualifications[i].openrouter = null;
+  }
+  f.observed = structuredClone(f.snapshot.plan);
+  assert.deepEqual(check(f), { status: 'match' });
+});
+
