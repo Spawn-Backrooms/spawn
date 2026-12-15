@@ -136,6 +136,25 @@ function validateRunRecord(
   };
 }
 
+function validateProposalRecord(
+  snapshot: Record<string, unknown>,
+  room: string,
+  id: string,
+): void {
+  // creatorProposal bodies carry proposal_id + room_id, while retention
+  // and readers key rows by the storage (kind, id, room). A body naming
+  // another proposal or room is a poison row under this slot: it is
+  // returned for this id/room while describing a different proposal.
+  // Missing fields stay accepted, as with a legacy run body without
+  // run_id; a present field must be this slot's identity.
+  assert(
+    (snapshot.proposal_id === undefined || snapshot.proposal_id === id) &&
+      (snapshot.room_id === undefined || snapshot.room_id === room),
+    "CREATOR_RECORD_INVALID",
+    422,
+  );
+}
+
 export class CreatorPipelineRecords {
   constructor(
     private readonly sql: SqlLike,
@@ -291,6 +310,7 @@ export class CreatorPipelineRecords {
     // the continuation reader already fails closed on those.
     const { body, snapshot, bodyHash } = serializeRecord(value, kind === "run");
     const runRecord = kind === "run" ? validateRunRecord(snapshot, id) : undefined;
+    if (kind === "proposal") validateProposalRecord(snapshot, room, id);
     this.assertSlot(kind, room, id);
     if (runRecord) {
       const indexed = rows<{ owner: string; project: string; room: string; pipeline: string }>(
@@ -529,6 +549,7 @@ export class CreatorPipelineRecords {
     const { body, snapshot, bodyHash } = serializeRecord(value, kind === "run");
     // Same guard as put(): an archived run body must remain a valid run record
     // matching both its storage id and its indexed pipeline.
+    if (kind === "proposal") validateProposalRecord(snapshot, room, id);
     if (kind === "run") {
       const runRecord = validateRunRecord(snapshot, id);
       assert(
