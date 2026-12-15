@@ -67,3 +67,13 @@ test('native admission lookup treats only a missing receipt as absence', async (
   await assert.rejects(existingAdmission(async () => { throw new Error('NATIVE_AUTHORITY_REVOKED'); }, 'NATIVE_ADMISSION_NOT_RECORDED'), /NATIVE_AUTHORITY_REVOKED/);
   await assert.rejects(existingAdmission(async () => ({ submissionId: 'incomplete' }), 'NATIVE_ADMISSION_NOT_RECORDED'));
 });
+
+test('read-only Flue lookup refuses a canonical-ready time before acceptance', async () => {
+  const f = await fixture();
+  try {
+    f.insert(f.input, Date.parse(acceptedAt) - 1);
+    await assert.rejects(recoverFlueAdmission(agent, f.sql, intent, f.info), /NATIVE_ADMISSION_RECOVERY_MISMATCH/);
+    f.insert();
+    assert.equal((await recoverFlueAdmission(agent, f.sql, intent, f.info))?.acceptedAt, acceptedAt);
+  } finally { f.db.close(); }
+});
