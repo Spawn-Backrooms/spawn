@@ -45,7 +45,7 @@ export const MONID_ADAPTER_VERSION = 'spawn.monid-http-adapter.v1' as const;
 /** Revision of this adapter + its pinned API snapshot. Bump on any change.
  * Digest recipe: docs/monid-http-adapter.md, "Adapter revision". */
 export const MONID_ADAPTER_REVISION =
-  'sha256:1c9c46ebd008306cf272dd6640484db3e8d12b55923689dd37cf5354051afd86' as const;
+  'sha256:33ce9b6703a04907c2c2c366b1b8a5020d2227ee3fbee194ed35f2ffaf8a123e' as const;
 export const MONID_KNOWN_ADAPTER_VERSIONS = [MONID_ADAPTER_VERSION] as const;
 
 /** Run lifecycle statuses, exactly as the Monid API returns them (case-sensitive). */
@@ -655,6 +655,12 @@ export class MonidHttpAdapter {
     // holds, no matter how small a limit the room asked for.
     if (json['items'].length > limit) {
       throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', 'Monid discover response has more items than the requested limit.');
+    }
+    // total counts every matching endpoint, so it cannot be smaller than
+    // the page already returned: {cards: 2, total: 0} would hand callers
+    // an impossible pagination state.
+    if (json['total'] < json['items'].length) {
+      throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', 'Monid discover total is smaller than the returned page.');
     }
     const cards: MonidDiscoveredEndpoint[] = [];
     for (const [index, rawCard] of json['items'].entries()) {
