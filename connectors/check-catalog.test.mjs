@@ -260,8 +260,7 @@ test('reports observed client ID without exposing it, rejects changed client', (
   assert.ok(r.clientIdObserved);
   assert.doesNotMatch(JSON.stringify(r), /fixture_client/);
   f.capture.after.client_id = 'changed';
-  // A non-enum room_access is refused at binding, before the authority compare.
-    assert.throws(() => run(f), key === 'room_access' ? /identity_binding_missing/ : /authority_changed/);
+    assert.throws(() => run(f), /authority_changed/);
 });
 
 test('rejects deeply nested input schemas with depth_exceeded', () => {
