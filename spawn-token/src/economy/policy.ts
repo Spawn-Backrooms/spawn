@@ -213,6 +213,18 @@ export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPol
  const proposalSnapshot=cloneStructured(proposal,'UNKNOWN_PROPOSAL_FIELD');
  onlyFields(proposalSnapshot,['proposal_id','agent_id','owner_id','economy_id','policy_version','action','requested_lamports','reason'],'UNKNOWN_PROPOSAL_FIELD');
  validateText(proposalSnapshot.proposal_id,160,'INVALID_PROPOSAL_ID');validateText(proposalSnapshot.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(proposalSnapshot.requested_lamports);
+ // A verdict is meant to be recorded, and recordEconomyProposal validates
+ // action (strict text) and policy_version (safe integer above zero)
+ // before appending. Nothing here validated either field, so an action
+ // holding a control or zero-width character, over 160 bytes, or not a
+ // string at all evaluated as blocked ACTION_NOT_PERMITTED, and a
+ // policy_version of 0, '1' or 1.5 as blocked POLICY_VERSION_MISMATCH,
+ // and recording then refused both verdicts with
+ // INVALID_EVALUATED_PROPOSAL. Fail closed with the recording error
+ // instead. A well-formed unknown action and a mismatched policy_version
+ // stay blocked and recordable, and an identity mismatch stays a blocked
+ // verdict as pinned, so the identity fields are not validated here.
+ validateText(proposalSnapshot.action,160,'INVALID_EVALUATED_PROPOSAL');requireCondition(Number.isSafeInteger(proposalSnapshot.policy_version)&&proposalSnapshot.policy_version>0,'INVALID_EVALUATED_PROPOSAL');
  let reason=policyBlockReason(bindingSnapshot,normalizedPolicy);
  if(!reason&&(proposalSnapshot.economy_id!==bindingSnapshot.economy_id||proposalSnapshot.agent_id!==bindingSnapshot.agent_id||proposalSnapshot.owner_id!==bindingSnapshot.owner_id))reason='PROPOSAL_IDENTITY_MISMATCH';
  if(!reason&&proposalSnapshot.policy_version!==normalizedPolicy.version)reason='POLICY_VERSION_MISMATCH';
