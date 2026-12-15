@@ -273,6 +273,24 @@ export const stockIssuerEvidenceSchema = z
   .refine(orderedTimes);
 export type StockIssuerEvidence = z.infer<typeof stockIssuerEvidenceSchema>;
 
+/** The multiplier is the Token-2022 ScaledUiAmountConfig value: a mint
+ * without that extension has an implicit multiplier of exactly 1 and no
+ * pending change can exist, so a schedule naming any other value would
+ * scale every quantity by a factor the chain never applied. A unit
+ * ratio need not be normalized (2/2 is still 1). */
+function multiplierMatchesExtensions(value: {
+  control_profile: { extensions: string[] };
+  multiplier: StockMultiplierSchedule;
+}): boolean {
+  if (value.control_profile.extensions.includes("ScaledUiAmountConfig"))
+    return true;
+  const unit = (ratio: ExactRatio) => ratio.numerator === ratio.denominator;
+  return (
+    unit(value.multiplier.active.value) &&
+    (value.multiplier.pending === null || unit(value.multiplier.pending.value))
+  );
+}
+
 /** Already decoded from a coherent finalized account batch by a trusted adapter. No RPC happens here. */
 export const stockMintEvidenceSchema = z
   .object({
@@ -289,7 +307,11 @@ export const stockMintEvidenceSchema = z
     ...chainObservation,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    multiplierMatchesExtensions,
+    "A non-unit multiplier requires the ScaledUiAmountConfig extension",
+  );
 export type StockMintEvidence = z.infer<typeof stockMintEvidenceSchema>;
 
 /** QuoteControl is conditional on the admission source, in evidence and in
@@ -368,7 +390,11 @@ const verifiedIdentityFields = {
 export const verifiedStockIdentitySchema = z
   .object(verifiedIdentityFields)
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    multiplierMatchesExtensions,
+    "A non-unit multiplier requires the ScaledUiAmountConfig extension",
+  );
 export type VerifiedStockIdentity = z.infer<typeof verifiedStockIdentitySchema>;
 export const stockInstrumentSnapshotSchema = z
   .object({
@@ -380,6 +406,10 @@ export const stockInstrumentSnapshotSchema = z
   .refine(
     (value) => value.pump_admission.observed_slot === value.observed_slot,
     "Mint and Pump admission must share a finalized slot",
+  )
+  .refine(
+    multiplierMatchesExtensions,
+    "A non-unit multiplier requires the ScaledUiAmountConfig extension",
   );
 export type StockInstrumentSnapshot = z.infer<
   typeof stockInstrumentSnapshotSchema
