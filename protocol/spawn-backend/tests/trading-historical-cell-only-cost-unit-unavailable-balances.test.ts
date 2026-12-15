@@ -35,6 +35,9 @@ describe("a historical cell with only cost-unit-unavailable attempts must carry 
   it("refuses both balances zero", () => {
     expect(historicalCellSchema.safeParse(cell([attempt(0, 10000, "refused", "HISTORICAL_COST_UNIT_UNAVAILABLE", 500), attempt(1, 20000, "refused", "HISTORICAL_COST_UNIT_UNAVAILABLE", 500, { balances: [{ asset_id: "base", raw: "0" }, { asset_id: "quote", raw: "0" }] })], [{ asset_id: "base", raw: "0" }, { asset_id: "quote", raw: "0" }])).success).toBe(false);
   });
+  it("keeps the swapped seeded pair", () => {
+    expect(historicalCellSchema.safeParse(cell([attempt(0, 10000, "refused", "HISTORICAL_COST_UNIT_UNAVAILABLE", 500), attempt(1, 20000, "refused", "HISTORICAL_COST_UNIT_UNAVAILABLE", 500, { balances: [{ asset_id: "base", raw: "1000" }, { asset_id: "quote", raw: "0" }] })], [{ asset_id: "base", raw: "1000" }, { asset_id: "quote", raw: "0" }])).success).toBe(true);
+  });
   it("keeps a mixed cell with a depth-or-minimum attempt", () => {
     expect(historicalCellSchema.safeParse(cell([attempt(0, 10000, "refused", "HISTORICAL_COST_UNIT_UNAVAILABLE", 500), attempt(1, 20000, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL", 500, { balances: [{ asset_id: "base", raw: "5" }, { asset_id: "native", raw: "5" }, { asset_id: "quote", raw: "1000" }] })], [{ asset_id: "base", raw: "5" }, { asset_id: "native", raw: "5" }, { asset_id: "quote", raw: "1000" }])).success).toBe(true);
   });

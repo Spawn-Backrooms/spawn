@@ -443,6 +443,12 @@ export const historicalCellSchema = z.object({
   // This refusal lands before any charge is recorded, so a cell
   // whose every attempt carries it still holds the seeded pair:
   // exactly one zero beside the positive initial quote.
+  // The standalone cell schema carries no registration asset ids or
+  // prices, initial_equity is valued equity rather than the raw quote
+  // amount, and balancesOf sorts by asset id, so the seeded pair's
+  // identity/amount and zero slot are not expressible here without
+  // false refusals; exactly-one-zero plus positive is the strongest
+  // shape it can state (the swapped pair is kept in the test).
   if (cell.attempts.length > 0 &&
     cell.attempts.every(attempt => attempt.reason === "HISTORICAL_COST_UNIT_UNAVAILABLE") &&
     !(cell.balances.length === 2 &&
