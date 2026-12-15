@@ -388,16 +388,37 @@ def _transcript_words(raw: object, start: int, end: int) -> list[dict]:
 
 
 def _frame(source: Path) -> dict | None:
+    """Stored frame size, or None when the probe cannot say.
+
+    The frame is optional metadata: callers already fall back to a centre
+    crop and square pixels without it. A capture backend that raises on
+    open/read/release, or reports a non-finite dimension, must therefore
+    read as "unknown" instead of failing a job whose transcript is done.
+    """
     try:
         import cv2
     except ImportError:
         return None
-    capture = cv2.VideoCapture(str(source))
+    capture = None
     try:
-        width = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
-        height = int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
+        capture = cv2.VideoCapture(str(source))
+        raw_width = capture.get(cv2.CAP_PROP_FRAME_WIDTH)
+        raw_height = capture.get(cv2.CAP_PROP_FRAME_HEIGHT)
+    except Exception:
+        return None
     finally:
-        capture.release()
+        if capture is not None:
+            try:
+                capture.release()
+            except Exception:
+                pass
+    try:
+        width = int(float(raw_width))
+        height = int(float(raw_height))
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(float(raw_width)) or not math.isfinite(float(raw_height)):
+        return None
     if width <= 0 or height <= 0:
         return None
     return {"width": width, "height": height}
@@ -421,7 +442,9 @@ def _sample_aspect_ratio(source: Path) -> float:
             ],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=False, timeout=30,
         )
-    except subprocess.TimeoutExpired:
+    except (OSError, subprocess.TimeoutExpired):
+        # ffprobe missing/unexecutable is the same "does not say" as a
+        # timeout: square pixels, not a failed job.
         return 1.0
     try:
         stream = json.loads(probe.stdout)["streams"][0]
