@@ -3,6 +3,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import type { RoomRoleName } from "../../api/roomTypes";
 import { researchConfigForWrite } from "../../api/roomSchemas";
+import { hasVisibleLabel } from "../../api/visibleText";
 import { modelUsable, utf8Bytes } from "../agents/validation";
 import type {
   ConfigurationExportGrant,
@@ -478,11 +479,17 @@ export function creationPlanDigest(
 
 /** Fresh reference requests add writer rules; retained packages and digests do not. */
 export function freshCreationStepInputValid(step: CreationStep): boolean {
-  return step.kind !== "room" ||
+  if (step.kind === "agent")
+    return hasVisibleLabel(step.input.name) &&
+      hasVisibleLabel(step.input.system_instructions);
+  if (step.kind !== "room") return true;
+  const token = step.input.token_identity;
+  return hasVisibleLabel(step.input.name) &&
+    (!token || (hasVisibleLabel(token.name) && hasVisibleLabel(token.symbol))) &&
+    (
     step.input.config?.kind !== "research" ||
-    researchConfigForWrite.safeParse(step.input.config).success;
+    researchConfigForWrite.safeParse(step.input.config).success);
 }
-
 export function buildCreationPlan(value: unknown, scope: string): CreationPlan {
   const draft = parseCreationDraft(value);
   check(ref.safeParse(scope).success, "INVALID_CREATION_SCOPE");
