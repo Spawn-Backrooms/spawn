@@ -5,7 +5,19 @@ import { boundedBytes, isJsonMediaType } from "./request-body";
 
 const origin = "https://www.bull.family";
 const key = z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/);
-const label = z.string().regex(/^[A-Za-z0-9 ._-]{1,64}$/);
+// The character class admits spaces and punctuation, so without this a
+// label of only those ("   ", "...", "---") names no chain or asset yet
+// is published verbatim, and a padded label ("Base ") evades the
+// exact-match duplicate registry-name check below. A label must carry
+// a letter or digit and no surrounding padding, like the blank-rendering
+// refusal the assets field already applies.
+const label = z
+  .string()
+  .regex(/^[A-Za-z0-9 ._-]{1,64}$/)
+  .refine(
+    (value) => /[A-Za-z0-9]/.test(value) && value === value.trim(),
+    "Must contain a letter or digit with no surrounding padding",
+  );
 // A cross-chain assets description of only blank rendering names no
 // asset a bridge pair carries, and trim() alone lets it through.
 const BLANK_RENDERING =
