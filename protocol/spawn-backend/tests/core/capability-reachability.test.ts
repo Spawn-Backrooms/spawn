@@ -266,4 +266,82 @@ describe("scoped capability exchange", () => {
       state: "committed",
     });
   });
+  it("fails closed with typed codes when retained rows are corrupt", async () => {
+    const { bus, enable, send, claims, sql, inbox } = fixture();
+    await enable(1);
+    await enable(2);
+    const receipt = await bus.run(claims[0].binding, send(0, 1));
+    const follow = (key: string) => ({
+      action: "send",
+      room_id: claims[1].pin.room_id,
+      key,
+      body: {
+        expected_revision: 1,
+        admission_revision: 1,
+        target_room_id: claims[2].pin.room_id,
+        service_id: claims[2].pin.services[0],
+        quoted_brief: "Follow on from the first inquiry",
+        parent_request_id: receipt.request_id,
+      },
+    });
+    await expect(bus.run(claims[1].binding, follow("follow"))).resolves.toMatchObject({
+      state: "committed",
+    });
+    // A corrupt or misshapen lineage chain is a parent-authority failure,
+    // never a raw parse error.
+    sql.exec(
+      "UPDATE capability_inbox SET chain='not-json' WHERE request=?",
+      receipt.request_id,
+    );
+    await expect(bus.run(claims[1].binding, follow("follow-2"))).rejects.toThrow(
+      "CAPABILITY_PARENT_DENIED",
+    );
+    sql.exec(
+      "UPDATE capability_inbox SET chain='[1,2]' WHERE request=?",
+      receipt.request_id,
+    );
+    await expect(bus.run(claims[1].binding, follow("follow-3"))).rejects.toThrow(
+      "CAPABILITY_PARENT_DENIED",
+    );
+    // A corrupt retained message fails the page closed instead of being
+    // dropped or leaking a SyntaxError.
+    sql.exec(
+      "UPDATE capability_inbox SET message='{' WHERE request=?",
+      receipt.request_id,
+    );
+    await expect(inbox(1)).rejects.toThrow("CAPABILITY_INBOX_CORRUPT");
+    sql.exec(
+      "UPDATE capability_inbox SET message='42' WHERE request=?",
+      receipt.request_id,
+    );
+    await expect(inbox(1)).rejects.toThrow("CAPABILITY_INBOX_CORRUPT");
+    // A corrupt receipt neither replays nor reports status, and corruption
+    // is never read as absence: the key stays closed and nothing redelivers.
+    sql.exec(
+      "UPDATE capability_receipts SET receipt='not-json' WHERE receipt LIKE '%request_id%'",
+    );
+    await expect(bus.run(claims[0].binding, send(0, 1))).rejects.toThrow(
+      "CAPABILITY_RECEIPT_CORRUPT",
+    );
+    await expect(
+      bus.run(claims[0].binding, {
+        action: "status",
+        room_id: "room_sender_0",
+        key: "one",
+      }),
+    ).rejects.toThrow("CAPABILITY_RECEIPT_CORRUPT");
+    sql.exec(
+      "UPDATE capability_receipts SET receipt='42' WHERE receipt='not-json'",
+    );
+    await expect(bus.run(claims[0].binding, send(0, 1))).rejects.toThrow(
+      "CAPABILITY_RECEIPT_CORRUPT",
+    );
+    expect(
+      rows(
+        sql,
+        "SELECT count(*) AS n FROM capability_inbox WHERE destination=?",
+        claims[1].pin.room_id,
+      ),
+    ).toEqual([{ n: 1 }]);
+  });
 });

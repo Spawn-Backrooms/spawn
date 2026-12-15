@@ -182,6 +182,29 @@ export function publicAdmissions(sql: SqlLike, raw: unknown) {
     .map((pin) => admitted(sql, pin));
 }
 
+// Retained rows are written only by this authority, so text that no longer
+// parses (or no longer has the written object shape) is corruption: fail
+// closed with a typed code instead of leaking a raw SyntaxError, and never
+// read corruption as absence.
+function retainedObject(text: string, code: string) {
+  let value: unknown = null;
+  let parsed = true;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    parsed = false;
+  }
+  assert(
+    parsed &&
+      value !== null &&
+      typeof value === "object" &&
+      !Array.isArray(value),
+    code,
+    503,
+  );
+  return value;
+}
+
 function prior(sql: SqlLike, original: string, command?: Write) {
   if (!table(sql, "capability_receipts")) return;
   const [r] = rows<{ request_hash: string; receipt: string }>(
@@ -192,7 +215,7 @@ function prior(sql: SqlLike, original: string, command?: Write) {
   if (!r) return;
   if (command)
     assert(r.request_hash === hash(command), "IDEMPOTENCY_CONFLICT", 409);
-  return JSON.parse(r.receipt);
+  return retainedObject(r.receipt, "CAPABILITY_RECEIPT_CORRUPT");
 }
 
 // This journal shares the session actor. Bound total retained originals,
@@ -248,7 +271,15 @@ function lineage(
     "CAPABILITY_PARENT_DENIED",
     403,
   );
-  const ids = z.array(room).min(2).max(16).parse(JSON.parse(row.chain));
+  let chain: unknown = null;
+  try {
+    chain = JSON.parse(row.chain);
+  } catch {
+    chain = null;
+  }
+  const parsed = z.array(room).min(2).max(16).safeParse(chain);
+  assert(parsed.success, "CAPABILITY_PARENT_DENIED", 403);
+  const ids = parsed.data;
   assert(
     ids.at(-1) === source && new Set(ids).size === ids.length,
     "CAPABILITY_PARENT_DENIED",
@@ -271,7 +302,9 @@ function inbox(sql: SqlLike, target: ReceiverPin, cursor: number) {
       )
     : [];
   return {
-    items: records.slice(0, 20).map((x) => JSON.parse(x.message)),
+    items: records
+      .slice(0, 20)
+      .map((x) => retainedObject(x.message, "CAPABILITY_INBOX_CORRUPT")),
     next_cursor: records.length > 20 ? String(cursor + 20) : null,
   };
 }
