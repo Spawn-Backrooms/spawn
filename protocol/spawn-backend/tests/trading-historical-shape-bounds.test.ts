@@ -30,7 +30,7 @@ describe("historical attempt charge shape bound", () => {
       fill_at_ms: DAY + 500, fill_input_hash: HASH,
       turnover_value: { numerator: "1", denominator: "1" },
       balances: ["base", "quote", "native-a", "native-b"]
-        .map(asset_id => ({ asset_id, raw: "0" })),
+        .map(asset_id => ({ asset_id, raw: asset_id === "quote" ? "1000" : "0" })),
       charges: ["data", "model", "operating", "native", "venue"]
         .map(kind => ({ kind, asset_id: "quote", amount_raw: "1" })),
     })).success).toBe(true);
