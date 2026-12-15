@@ -43,7 +43,18 @@ export class BullOriginalRecoverySource {
           (order.status === "released_unreviewed" && order.observed_settlement?.review_chronology === "unproven" &&
            order.observed_settlement.receipt?.agreement_id === order.terminal.agreement_id)))))
       return { orderId, disposition: "terminal" };
-    if (!order.funding_tx) return { orderId, disposition: "inactive" };
+    if (!order.funding_tx) {
+      // Inactive means genuinely unsubmitted: a funding intent with no
+      // lock, terminal, credit or settlement marker. A writer never
+      // clears funding_tx after that point, so any other status or
+      // marker without it is an inconsistent row. Reporting it inactive
+      // would present it as merely unsubmitted and keep it out of
+      // reconciliation while its capacity slot stays held.
+      const unsubmitted = order.status === "funding_intent" && !order.lock &&
+        !order.terminal && !order.deferred_credit && !order.settlement_intent &&
+        !order.observed_settlement && !order.settlement_check;
+      return { orderId, disposition: unsubmitted ? "inactive" : "corrupt" };
+    }
     const roomId = this.room(order);
     return roomId ? { orderId, roomId, disposition: "eligible" } : { orderId, disposition: "unbound" };
   }
