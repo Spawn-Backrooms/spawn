@@ -190,6 +190,20 @@ export const paperSnapshot = makePaperSnapshotSchema(
     message:
       "unavailable_reason must be null when a mark is present and must contain visible text otherwise",
   },
+).refine(
+  // A snapshot cannot carry a mark observed after the snapshot itself:
+  // the fixture producer stamps both at the same instant (the stale-mark
+  // scenario stamps the mark earlier), so a later mark is data from after
+  // the snapshot's own observation time riding under its earlier stamp.
+  // decide()/prepareDecision() only compare the mark against the decision
+  // time, so such a snapshot would still set last_mark, initialize the
+  // benchmark and trade. Historical re-reads keep the old rule below, so
+  // a retained attempt still settles.
+  (s) => s.mark === null || s.mark.observed_at_ms <= s.observed_at_ms,
+  {
+    path: ["mark", "observed_at_ms"],
+    message: "mark observed_at_ms must not follow snapshot observed_at_ms",
+  },
 );
 const historicalPaperSnapshot = makePaperSnapshotSchema(paperSessionBase);
 export type PaperSnapshot = z.infer<typeof paperSnapshot>;
