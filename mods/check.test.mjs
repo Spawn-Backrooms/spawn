@@ -178,6 +178,19 @@ test("rejects invisible mathematical operators in the name, not in prose", () =>
   assert.deepEqual(checkManifest(m), []);
 });
 
+test("rejects unassigned Buhid tail code points embedded in the name", () => {
+  const m = structuredClone(validStyle);
+  m.name = "Neon\u1754Karaoke";
+  const errors = checkManifest(m);
+  assert.ok(
+    errors.some((e) => e.includes(".name:") && e.includes("no unassigned Buhid tail")),
+    `expected an unassigned Buhid tail error, got: ${JSON.stringify(errors)}`,
+  );
+  const ok = structuredClone(validStyle);
+  ok.name = "Neon Karaoke";
+  assert.deepEqual(checkManifest(ok), []);
+});
+
 test("rejects invisible format characters embedded in the name", () => {
   // U+00AD, U+034F and U+180E render as nothing inside visible text, so
   // "Neon\u00adKaraoke" displays as a different catalogue name than the one
