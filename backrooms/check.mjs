@@ -84,6 +84,8 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A Mapbox secret token is sk. plus a JWT body (unlike the pk. public token); a bare one can create, change and delete account resources.
+  /\bsk\.eyJ[A-Za-z0-9_-]{16,}(?:\.[A-Za-z0-9_-]+)*/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
