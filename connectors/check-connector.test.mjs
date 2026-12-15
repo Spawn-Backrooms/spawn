@@ -789,6 +789,21 @@ test('setup_command compares the complete first shell token with host_id', () =>
   }
 });
 
+test('rejects a bare Dynatrace API token in manifest text', () => {
+  const key = `dt0c01.${"A1".repeat(12)}.${"B2".repeat(32)}`;
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${key}` }), ALLOWED_SCOPES),
+    /setup_command_contains_secret/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ docs_url: `https://example.com/${key}` }), ALLOWED_SCOPES),
+    /docs_url_contains_secret/,
+  );
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(makeManifest({ display_name: 'Example dt0c01.short captions' }), ALLOWED_SCOPES),
+  );
+});
+
 test('rejects secrets in redirect URIs, client_id, and host_id', () => {
   const fineGrainedPat =
     'github_pat_11ABCDEFG0aBcDeFgHiJkL_mNoPqRsTuVwXyZ1234567890abcd';

@@ -26,6 +26,13 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Dynatrace API token is the same provider credential the
+  // api_key label below refuses, minus the label: Dynatrace documents
+  // its tokens as dt0 plus a letter and two digits (dt0c01, dt0s16),
+  // a 24-character public part, and a 64-character secret part, and
+  // publishes that exact shape for automated prevention. Short
+  // lookalikes and prose still pass.
+  /\bdt0[a-zA-Z][0-9]{2}\.[A-Z0-9]{24}\.[A-Z0-9]{64}\b/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
