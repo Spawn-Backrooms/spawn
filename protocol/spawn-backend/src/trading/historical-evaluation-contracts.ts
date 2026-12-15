@@ -243,6 +243,14 @@ export const historicalAttemptSchema = z.object({
       attempt.outcome !== "no_fill" && attempt.outcome !== "refused") ||
     ((charge.kind === "native" || charge.kind === "venue") &&
       attempt.outcome !== "filled"))) return false;
+  // This reason is stamped inside fill() when the post-fill balance
+  // set would exceed the asset cap, before costs are charged, and
+  // is overwritten if the execution/cost or scoring block later
+  // refuses, so chargeCosts recorded its charges.
+  if (attempt.reason === "HISTORICAL_ASSET_LIMIT" &&
+    !["data", "model", "operating", "failed_attempt"].every(kind =>
+      attempt.charges.some(charge => charge.kind === kind)))
+    return false;
   // One attempt's charges are denominated in the base, quote or
   // that execution's native asset (cost assets are restricted to
   // those three; venue is quote, native is the native asset).
