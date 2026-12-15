@@ -49,4 +49,17 @@ describe("historical cell new balance charge", () => {
       attempts: [attempt(0), attempt(1, { balances: grown })],
     })).success).toBe(false);
   });
+  it("keeps a new balance asset named by a zero charge", () => {
+    const zeroed = [
+      { asset_id: "base", raw: "0" }, { asset_id: "native-a", raw: "0" },
+      { asset_id: "quote", raw: "1000" },
+    ];
+    expect(historicalCellSchema.safeParse(cell({
+      balances: zeroed,
+      attempts: [attempt(0), attempt(1, {
+        balances: zeroed,
+        charges: [{ kind: "data", asset_id: "native-a", amount_raw: "0" }],
+      })],
+    })).success).toBe(true);
+  });
 });
