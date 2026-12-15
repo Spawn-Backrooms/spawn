@@ -617,6 +617,17 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
   }
 });
 
+test("rejects a bare HashiCorp Vault token", () => {
+  for (const secret of [`hvs.${"a1".repeat(12)}`, `hvb.${"b2".repeat(12)}`, `hvr.${"c3".repeat(12)}`]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = `Use ${secret}`;
+    assert.ok(checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"), secret);
+  }
+  const clean = structuredClone(validStyle);
+  clean.description = "Ordinary hvs.short captions";
+  assert.deepEqual(checkManifest(clean), []);
+});
+
 test("rejects a bare JWT, the same credential it rejects after Bearer", () => {
   const jwt = `eyJ${"a1".repeat(10)}.${"b2".repeat(10)}.${"c3".repeat(10)}`;
   for (const description of [`Use ${jwt}`, `"${jwt}"`, `${jwt}.`]) {
