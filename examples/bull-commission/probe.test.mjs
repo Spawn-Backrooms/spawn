@@ -99,3 +99,9 @@ test('readQuoteJson refuses duplicate object keys in a quote response', async ()
     /duplicate key "name"/,
   );
 });
+
+test('readQuoteJson refuses a cap that can never trip', async () => {
+  for (const bad of [NaN, Infinity, -1, 1.5, '1024']) {
+    await assert.rejects(() => readQuoteJson(new Response('{}'), bad), /non-negative integer/);
+  }
+});

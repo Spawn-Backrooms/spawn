@@ -56,6 +56,9 @@ export function summarizeFixtureQuote(plan, quote, now = Date.now()) {
 // 256 KiB read bound: response.json() would buffer an arbitrarily large body
 // from the network before summarizeFixtureQuote ever sees it.
 export async function readQuoteJson(response, maxBytes = 256 * 1024) {
+  // A non-finite or fractional cap compares false against every chunk size,
+  // so the bound below would never trip and the body would be buffered whole.
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) throw new Error('Bull template planner response bound must be a non-negative integer');
   if (!response.body) throw new Error('Bull template planner returned no body');
   const reader = response.body.getReader();
   const chunks = [];
