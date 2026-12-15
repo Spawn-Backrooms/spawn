@@ -798,6 +798,16 @@ export const historicalReportSchema = z.object({
           summary.filled > 0) &&
         (charge.kind !== "failed_attempt" ||
           summary.no_fills + summary.refused > 0)) &&
+      // No fill or charge moved the balances on these rows (the
+      // bytes-exhausted rewrite copies the prior balances), so the
+      // final exposures are the seeded pair: exactly one zero
+      // beside the positive initial quote.
+      (!(summary.timing.length > 0 &&
+        summary.timing.some(row => row.outcome === "failed") &&
+        summary.timing.every(row => row.outcome === "failed" || ["HISTORICAL_EXECUTION_FACT_UNAVAILABLE", "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE", "HISTORICAL_NATIVE_ASSET_AMBIGUOUS", "HISTORICAL_COST_FACT_UNAVAILABLE", "HISTORICAL_COST_UNIT_UNAVAILABLE"].includes(row.reason))) ||
+        (summary.final_exposures.length === 2 &&
+          summary.final_exposures.filter(balance => balance.raw === "0").length === 1 &&
+          summary.final_exposures.some(balance => BigInt(balance.raw) > 0n))) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
       summary.timing.length === summary.attempts &&
