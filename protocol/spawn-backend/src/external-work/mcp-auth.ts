@@ -168,11 +168,29 @@ export function insufficientScopeHeader(body: string): string | null {
       // Not a JSON-RPC message.
     }
   };
-  push(body);
+  // An SSE stream may carry a leading BOM, which neither JSON.parse nor
+  // the data-field scan below would see past.
+  const text = body.startsWith("\uFEFF") ? body.slice(1) : body;
+  push(text);
   if (!messages.length) {
-    for (const line of body.split("\n")) {
-      if (line.startsWith("data:")) push(line.slice(5).trim());
+    // Parse the body as the event stream it is: lines end in CRLF, CR or
+    // LF, an event's data lines join with LF, and a blank line dispatches
+    // the event. Reading each data line as its own message misses a
+    // JSON-RPC result the sender split across data lines (and any event
+    // in a CR-terminated stream), so its step-up header was never copied.
+    let data: string[] = [];
+    const dispatch = () => {
+      if (data.length) push(data.join("\n"));
+      data = [];
+    };
+    for (const line of text.split(/\r\n|\r|\n/)) {
+      if (line === "") dispatch();
+      else if (line.startsWith("data:")) {
+        const value = line.slice(5);
+        data.push(value.startsWith(" ") ? value.slice(1) : value);
+      } else if (line === "data") data.push("");
     }
+    dispatch();
   }
   for (const message of messages) {
     if (!message || typeof message !== "object") continue;
