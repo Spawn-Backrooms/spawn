@@ -348,6 +348,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_HUMAN_EFFORT_MISSING: [4, 3],
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
+      RESEARCH_RECORDED_RESOURCE_ZERO: [5, 2],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
       RESEARCH_ANALYSIS_COVERAGE: [7, 0],
       RESEARCH_ANALYSIS_ENDPOINT: [8, 0],
@@ -464,6 +465,21 @@ export function validateResearchExperimentRecord(
       item.money.kind !== "not_applicable" || item.usage.length > 0);
     assert(coverage.status !== "recorded" || recordedEntries.length > 0, "RESEARCH_RECORDED_RESOURCE_MISSING", 422);
     assert(coverage.status !== "not_applicable" || entries.length === 0, "RESEARCH_RESOURCE_NOT_APPLICABLE", 422);
+    // Presence is not substance: usage and money amounts are canonical
+    // non-negative integer strings, so entries whose usage amounts are
+    // all zero and whose external amount (if any) is zero record no
+    // consumption and no cost. Alone they cannot back "recorded"
+    // coverage -- generation entries priced at zero with no usage
+    // would otherwise account provider, serving or native generation
+    // while the summary reports a complete actual total excluding it.
+    // Positive usage beside not_applicable money (honest zero-cost
+    // work) and a positive amount without usage rows remain recorded
+    // substance, and zero entries under unknown coverage stay
+    // accepted with no complete total.
+    assert(coverage.status !== "recorded" || entries.some((item) =>
+      item.usage.some((usage) => usage.amount !== "0") ||
+      (item.money.kind === "external_cost" && item.money.micro_usd !== "0")),
+      "RESEARCH_RECORDED_RESOURCE_ZERO", 422);
   }
   if (record.attempts.some((item) => item.evidence_classes.includes("real_provider")))
     assert(record.resources.coverage.find((item) => item.category === "generation")?.status !== "not_applicable",

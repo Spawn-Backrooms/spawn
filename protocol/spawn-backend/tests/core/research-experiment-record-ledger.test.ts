@@ -84,6 +84,83 @@ describe("research experiment resource accounting refusals", () => {
     record.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
     expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
   });
+
+  it("refuses provider generation accounted only by zero-amount entries with no usage", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["real_provider"];
+    // Every generation entry keeps an observed external_cost kind but
+    // records neither consumption nor an amount: presence alone must
+    // not account provider generation in a complete actual total.
+    for (const entry of record.resources.entries)
+      if (entry.category === "generation") {
+        entry.usage = [];
+        entry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: entry.source };
+      }
+    expect(refusal(record)).toBe("RESEARCH_RECORDED_RESOURCE_ZERO");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_RECORDED_RESOURCE_ZERO");
+  });
+
+  it("refuses recorded coverage backed only by zero usage", () => {
+    const storage = fixture();
+    const storageEntry = storage.resources.entries.find((item) => item.entry_id === "storage")!;
+    storageEntry.usage = [{ unit: "storage_byte_seconds", amount: "0" }];
+    storageEntry.money = { kind: "not_applicable", reason: "Storage measured at zero." };
+    expect(refusal(storage)).toBe("RESEARCH_RECORDED_RESOURCE_ZERO");
+    const human = fixture();
+    human.resources.entries.find((item) => item.entry_id === "human")!.usage =
+      [{ unit: "human_ms", amount: "0" }];
+    expect(refusal(human)).toBe("RESEARCH_RECORDED_RESOURCE_ZERO");
+  });
+
+  it("accepts recorded coverage with positive usage or a positive amount", () => {
+    // A zero provider price beside positive token usage is an honest
+    // free-tier filing: the usage is the recorded substance.
+    const freeTier = fixture();
+    freeTier.evidence_mode = "observed";
+    for (const attempt of freeTier.attempts) attempt.evidence_classes = ["real_provider"];
+    for (const entry of freeTier.resources.entries)
+      if (entry.category === "generation")
+        entry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: entry.source };
+    expect(refusal(freeTier)).toBe("accepted");
+    const summary = summarizeResearchExperiment(freeTier);
+    expect(summary.usage.input_tokens).toBe("1400");
+    expect(summary.full_actual_external_micro_usd).toBe("1000");
+    // A positive amount without usage rows is recorded substance too.
+    const amountOnly = fixture();
+    amountOnly.resources.entries.find((item) => item.entry_id === "storage")!.usage = [];
+    expect(refusal(amountOnly)).toBe("accepted");
+  });
+
+  it("accepts a zero entry under unknown coverage and beside a positive entry", () => {
+    const unknown = fixture();
+    const storageEntry = unknown.resources.entries.find((item) => item.entry_id === "storage")!;
+    storageEntry.usage = [{ unit: "storage_byte_seconds", amount: "0" }];
+    storageEntry.money = { kind: "not_applicable", reason: "Storage measured at zero." };
+    unknown.resources.coverage.find((item) => item.category === "storage")!.status = "unknown";
+    expect(refusal(unknown)).toBe("accepted");
+    expect(summarizeResearchExperiment(unknown).full_actual_external_micro_usd).toBeNull();
+    const beside = fixture();
+    beside.resources.coverage.find((item) => item.category === "proof")!.status = "recorded";
+    const zeroProof = structuredClone(beside.resources.entries[0]);
+    zeroProof.entry_id = "proof-zero-entry";
+    zeroProof.economic_fact_id = "proof-zero-fact";
+    zeroProof.attempt_id = null;
+    zeroProof.category = "proof";
+    zeroProof.scope = "experiment";
+    zeroProof.knowledge_artifact = null;
+    zeroProof.usage = [{ unit: "cpu_ms", amount: "0" }];
+    zeroProof.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: zeroProof.source };
+    beside.resources.entries.push(zeroProof);
+    expect(refusal(beside)).toBe("RESEARCH_RECORDED_RESOURCE_ZERO");
+    const positiveProof = structuredClone(zeroProof);
+    positiveProof.entry_id = "proof-positive-entry";
+    positiveProof.economic_fact_id = "proof-positive-fact";
+    positiveProof.usage = [{ unit: "cpu_ms", amount: "10" }];
+    beside.resources.entries.push(positiveProof);
+    expect(refusal(beside)).toBe("accepted");
+  });
 });
 
 describe("research experiment attempt ledger refusals", () => {

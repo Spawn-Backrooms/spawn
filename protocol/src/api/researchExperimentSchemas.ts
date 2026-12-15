@@ -945,7 +945,8 @@ export const researchExperimentRecord = z.object({
     // cost not bound to a knowledge artifact (or bound to an attempt), a
     // transfer/subsidy annotation that also carries usage, human effort
     // with no human_ms usage, coverage claiming "recorded" with no
-    // recorded entry or "not_applicable" beside entries, and real
+    // recorded entry or only zero-usage, zero-amount entries or
+    // "not_applicable" beside entries, and real
     // provider evidence while generation cost is declared
     // not_applicable. A record parsed through the schema alone must not
     // accept any of those either; each issue is tagged with the domain
@@ -1024,6 +1025,22 @@ export const researchExperimentRecord = z.object({
           path: ["resources", "coverage", i, "status"],
           message: "Not-applicable resource coverage must not carry entries",
           params: { researchCode: "RESEARCH_RESOURCE_NOT_APPLICABLE" },
+        });
+      if (
+        coverage.status === "recorded" &&
+        !entries.some(
+          (entry) =>
+            entry.usage.some((usage) => usage.amount !== "0") ||
+            (entry.money.kind === "external_cost" &&
+              entry.money.micro_usd !== "0"),
+        )
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "coverage", i, "status"],
+          message:
+            "Recorded resource coverage requires positive usage or a positive amount",
+          params: { researchCode: "RESEARCH_RECORDED_RESOURCE_ZERO" },
         });
     }
     const generationIndex = value.resources.coverage.findIndex(
