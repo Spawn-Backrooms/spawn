@@ -109,4 +109,17 @@ describe("portable Workspace portfolio authority", () => {
     expect(f.read()).toEqual([]);
     expect(rows(f.sql, "SELECT * FROM portfolio_consent_receipts")).toEqual([]);
   });
+  it("refuses evidence that is one artifact or digest spelled as two", async () => {
+    const f = fixture();
+    // Same hex suffix as the final artifact, different namespace prefix.
+    f.facts.specialist_contribution_id =
+      "room_artifact_" + f.facts.final_integrated_artifact_id.slice("artifact_".length);
+    await expect(f.record()).rejects.toThrow("PORTFOLIO_PROOF_INVALID");
+    f.facts.specialist_contribution_id = "contribution_" + "1".repeat(32);
+    // The artifact digest presented as its own verification receipt.
+    f.facts.artifact_digest_sha256 = f.facts.verification_receipt_sha256;
+    await expect(f.record()).rejects.toThrow("PORTFOLIO_PROOF_INVALID");
+    expect(rows(f.sql, "SELECT name FROM sqlite_master WHERE name='portfolio_entries'")).toEqual([]);
+  });
+
 });
