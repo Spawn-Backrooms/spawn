@@ -558,6 +558,13 @@ async function main() {
       checkIdentifierOperators(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       checkInvisibleFormatCharacters(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       check(errors, `${catalogueWhere}.catalogue_id`, hasVisibleText(catalogue.catalogue_id), "must contain visible text");
+      // Every other identifier here is length-capped (seed_id 64, name 400
+      // bytes, shot_id 160 characters, source.path 512 bytes); the catalogue
+      // id had no cap, so a megabyte-long id passed and would be rendered
+      // and stored as the catalogue's identity. 200 bytes matches the
+      // repository_label and output-section caps and is far above the
+      // seeded id.
+      check(errors, `${catalogueWhere}.catalogue_id`, bytes(catalogue.catalogue_id) <= 200, "must be at most 200 bytes");
       check(errors, `${catalogueWhere}.catalogue_id`, !hasTextControl(catalogue.catalogue_id), "must not contain control characters");
       check(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id.isWellFormed(), "must not contain lone surrogates");
       check(errors, `${catalogueWhere}.catalogue_id`, !SECRET.some((pattern) => pattern.test(catalogue.catalogue_id)), "looks like it contains a secret");
