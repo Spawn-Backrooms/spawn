@@ -118,10 +118,28 @@ export function nativeFundedProvider(authority: () => NativeAuthority): Provider
       // captured in the prepared request cannot describe the authorized
       // call, so its usage is not accounting evidence for it.
       let effectiveLimit: unknown;
-      try { effectiveLimit = JSON.parse(request.wire_text)?.max_tokens; } catch { effectiveLimit = undefined; }
+      let wire: { max_tokens?: unknown; tool_choice?: unknown; tools?: unknown } | undefined;
+      try { wire = JSON.parse(request.wire_text); } catch { wire = undefined; }
+      effectiveLimit = wire?.max_tokens;
       requireCondition(Number.isSafeInteger(effectiveLimit) && (effectiveLimit as number) > 0 &&
         (effectiveLimit as number) <= binding.max_output_tokens &&
         message.usage.output <= (effectiveLimit as number), 'NATIVE_USAGE_REQUIRED');
+      // The wire also names the tools offered on this call, and omits them
+      // entirely when none are offered. A recorded call to a tool the wire
+      // never offered (or any call under tool_choice "none") cannot describe
+      // the authorized call, so it must not reach the agent as a toolUse
+      // turn naming a registered tool this call never authorized.
+      const offered = new Set<string>();
+      if (Array.isArray(wire?.tools)) {
+        for (const tool of wire.tools) {
+          const name = (tool as { function?: { name?: unknown } } | null)?.function?.name;
+          if (typeof name === 'string') offered.add(name);
+        }
+      }
+      requireCondition(message.content.every(part =>
+        part.type !== 'toolCall' ||
+        (wire?.tool_choice !== 'none' && offered.has(part.name))),
+      'NATIVE_TOOL_CALL_NOT_OFFERED');
       // An OpenAI-shape context error carries no top-level id, and assistantFromResponse
       // leaves responseId unset for it. Only that error may omit the id; any id that is
       // present, and every completion, must match the recorded provider request.
