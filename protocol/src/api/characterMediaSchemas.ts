@@ -836,9 +836,8 @@ export const characterStatus = z
   // unfinished job next to it is a torn status, not a finished character.
   .refine(
     (value) =>
-      !value.job ||
       value.workflow.state !== "succeeded" ||
-      value.job.state === "completed",
+      value.job?.state === "completed",
     {
       path: ["job", "state"],
       message: "succeeded character workflow requires a completed job",
