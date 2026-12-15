@@ -64,4 +64,21 @@ describe('distribute_creator_fees validates observed sharing config shareholders
  ])('rejects a sharing config %s with %s',async(_name,sharing,code)=>{
   await expect(distribute(sharing)).rejects.toMatchObject({name:'LaunchError',code});
  });
+
+ it('plans distribution when the on-chain shareholders hold the policy allocation in another order',async()=>{
+  // A config created outside SPAWN can list the same address -> share_bps
+  // allocation in a different order, and with the admin revoked setup can
+  // never rewrite it into policy order. Order is not allocation identity:
+  // the plan must follow the on-chain order its instruction accounts use.
+  const reversed={...observed,admin_revoked:true,shareholders:[{address:WALLET,share_bps:8000},{address:PLATFORM,share_bps:2000}]};
+  const plan=await distribute(reversed);
+  expect(plan.action).toBe('distribute_creator_fees');
+  expect(plan.recipient_shares).toEqual(reversed.shareholders);
+  expect(plan.instructions).toHaveLength(1);
+ });
+
+ it('still refuses distribution when the on-chain allocation itself differs',async()=>{
+  const different={...observed,admin_revoked:true,shareholders:[{address:WALLET,share_bps:7000},{address:PLATFORM,share_bps:3000}]};
+  await expect(distribute(different)).rejects.toMatchObject({name:'LaunchError',code:'ONCHAIN_SHARE_POLICY_MISMATCH'});
+ });
 });
