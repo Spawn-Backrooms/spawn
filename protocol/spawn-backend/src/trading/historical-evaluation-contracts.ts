@@ -440,6 +440,12 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // A comparable attempt's net equity is positive
+  // at positive prices, so some balance it carries
+  // is positive.
+  if (cell.attempts.some(attempt => attempt.comparable &&
+    !attempt.balances.some(balance => /^[1-9][0-9]*$/.test(balance.raw))))
+    return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
