@@ -158,6 +158,19 @@ test('historical linked acceptance groups cannot disappear or lose a parent', ()
   rejects(incomplete, /linked_acceptance_groups: unexpected constant/);
 });
 
+test('one assignee cannot be listed twice on a pull request or a unit', () => {
+  // GitHub returns assignees as a set of case-insensitive logins, so a
+  // duplicated or case-respelled entry is a snapshot GitHub cannot produce.
+  const pr = copy(); pr.repositories[0].prs[0].assignees = ['alice', 'Alice'];
+  rejects(pr, /assignees: duplicate value/);
+  const unit = copy(); unit.units[0].github_assignees = ['bob', 'bob'];
+  rejects(unit, /assignees: duplicate value/);
+  const distinct = copy();
+  distinct.repositories[0].prs[0].assignees = ['alice', 'bob'];
+  distinct.units[0].github_assignees = ['carol'];
+  assert.deepEqual(validateProjection(distinct).errors, []);
+});
+
 test('public source references require an immutable commit path', () => {
   const data = copy();
   data.source_refs[0].url = data.source_refs[0].url.replace(/\/blob\/[a-f0-9]{40}\//, '/blob/main/');
