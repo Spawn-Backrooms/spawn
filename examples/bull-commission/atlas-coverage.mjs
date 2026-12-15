@@ -59,8 +59,17 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
     version: 1,
     rooms: rooms
       .map((room) => {
+        // Materialize each room's lists once, like rooms/targets above: a
+        // one-shot iterable (e.g. a generator) must feed both the duplicate
+        // validation and the projection, or validation would exhaust it and
+        // the projection would silently emit no stages or exchanges. The
+        // definition hash is taken over the materialized room so the same
+        // room hashes identically however its lists were supplied.
+        const workflow = [...room.workflow];
+        const exchanges = [...room.exchanges];
+        const residents = [...room.residents];
         const stageIds = new Set();
-        for (const step of room.workflow) {
+        for (const step of workflow) {
           if (stageIds.has(step.id))
             throw new Error(`Duplicate stage ${step.id} in room ${room.id}`);
           stageIds.add(step.id);
@@ -70,7 +79,7 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
         // instead of emitting an atlas assessBullRoomCoverage then rejects
         // with a generic duplicate-identity error.
         const exchangeTargets = new Set();
-        for (const edge of room.exchanges) {
+        for (const edge of exchanges) {
           if (exchangeTargets.has(edge.target))
             throw new Error(`Duplicate exchange target ${edge.target} in room ${room.id}`);
           exchangeTargets.add(edge.target);
@@ -78,18 +87,18 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
             throw new Error(`Unknown exchange target ${edge.target} in room ${room.id}`);
         }
         const roles = new Map();
-        for (const role of room.residents) {
+        for (const role of residents) {
           if (roles.has(role.id))
             throw new Error(`Duplicate resident ${role.id} in room ${room.id}`);
           roles.set(role.id, role.kind);
         }
         return {
           id: room.id,
-          definition_hash: hash(room),
+          definition_hash: hash({ ...room, workflow, exchanges, residents }),
           input: room.brief,
           deliverable: room.output,
           acceptance: room.acceptance,
-          stages: room.workflow.map((step) => {
+          stages: workflow.map((step) => {
             if (!roles.has(step.roleId))
               throw new Error(
                 `Unknown resident ${step.roleId} for stage ${step.id} in room ${room.id}`,
@@ -100,7 +109,7 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
             evidence: step.manualEvidence ?? "text",
             };
           }),
-          exchanges: room.exchanges.map((edge) => ({
+          exchanges: exchanges.map((edge) => ({
             target: edge.target,
             request: edge.description,
           })),
