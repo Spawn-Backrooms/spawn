@@ -440,6 +440,14 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // Achieved weight is read off the decision valuation,
+  // which sets the day opening for the first attempt of
+  // a risk day, so a null opening is only reused later.
+  if (cell.attempts.some((attempt, index) =>
+    attempt.achieved_base_weight_bps !== null &&
+    attempt.day_opening_equity === null &&
+    !cell.attempts.slice(0, index).some(value =>
+      value.risk_day === attempt.risk_day))) return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
