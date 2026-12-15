@@ -29,6 +29,11 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare Prefect Cloud API key", () => {
+    expect(noSecrets(`use ${"pnu_" + "A".repeat(32)} here`)).toBe(false);
+    expect(noSecrets("Prefect API keys start pnu_ in workspace settings")).toBe(true);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.
