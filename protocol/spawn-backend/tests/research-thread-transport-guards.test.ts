@@ -131,6 +131,31 @@ describe("research-thread-transport clock and delivery-id guards", () => {
     }
   });
 
+  it("refuses zero, throwing, and non-callable clocks with RESEARCH_EXPIRED", () => {
+    const zero = makeTransport(() => 0);
+    try {
+      expect(() => zero.transport.append(makeEnvelope(50_000), "sub")).toThrow("RESEARCH_EXPIRED");
+    } finally {
+      zero.db.close();
+    }
+
+    const throwing = makeTransport(() => {
+      throw new Error("clock boom");
+    });
+    try {
+      expect(() => throwing.transport.append(makeEnvelope(50_000), "sub")).toThrow("RESEARCH_EXPIRED");
+    } finally {
+      throwing.db.close();
+    }
+
+    const nonCallable = makeTransport(null as unknown as () => unknown);
+    try {
+      expect(() => nonCallable.transport.append(makeEnvelope(50_000), "sub")).toThrow("RESEARCH_EXPIRED");
+    } finally {
+      nonCallable.db.close();
+    }
+  });
+
   it("maps duplicate message_id in the same thread to RESEARCH_ORIGINAL_CONFLICT instead of a raw SQLite error", () => {
     const { db, transport } = makeTransport(() => 1000);
     try {

@@ -38,8 +38,11 @@ export class ResearchThreadTransport {
     sql.exec('CREATE INDEX IF NOT EXISTS research_inbox_thread_v1 ON research_inbox_v1(ns,coordinator,thread,seq)');
   }
   #clock() {
-    const t = this.#now();
-    require(Number.isSafeInteger(t) && t >= 0, 'RESEARCH_EXPIRED');
+    require(typeof this.#now === 'function', 'RESEARCH_EXPIRED');
+    let t;
+    try { t = this.#now(); }
+    catch { throw new Error('RESEARCH_EXPIRED'); }
+    require(Number.isSafeInteger(t) && t > 0, 'RESEARCH_EXPIRED');
     return t;
   }
   #one(q,...p) { return Array.from(this.#sql.exec(q,...p))[0] ?? null; }
