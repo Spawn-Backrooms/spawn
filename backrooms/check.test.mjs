@@ -1346,6 +1346,22 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
   }
 });
 
+test("a bare Flutterwave secret key is rejected in catalogue text", () => {
+  const token = `FLWSECK_TEST-${"a1b2c3d4".repeat(4)}-X`;
+  const live = `FLWSECK-${"a1b2c3d4".repeat(4)}-X`;
+  for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${live}"`, `Draw [reference]. key_${token}`]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.input_brief = brief;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.input_brief: looks like it contains a secret"),
+      brief,
+    );
+  }
+  const template = artTemplate(["art.image_generate"]);
+  template.description = `the FLWSECK prefix marks a key; FLWPUBK_TEST-${"a1b2c3d4".repeat(4)}-X is public.`;
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
 test("a bare JWT is rejected, the same credential rejected after Bearer", () => {
   const jwt = `eyJ${"a1".repeat(10)}.${"b2".repeat(10)}.${"c3".repeat(10)}`;
   for (const brief of [`Draw [reference]. ${jwt}`, `Draw [reference]. "${jwt}"`]) {
