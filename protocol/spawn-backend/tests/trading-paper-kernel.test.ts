@@ -503,6 +503,18 @@ describe("bounded observations and conservative fills", () => {
     expect(result.receipt.reason).toBe(reason);
     expect(result.state.cash_usdc_micros).toBe("10000000000");
   });
+  it("refuses a quote deviating from the mark by more than the all-in limit in the favorable direction", () => {
+    // A buy quoted at 1 micro against a 2.5bn-micro mark deviates ~100% from
+    // the mark; max_all_in_deviation_bps bounds the deviation itself, not
+    // only the adverse side, so corrupt observations cannot mint paper PnL.
+    const input = inputFor(initial());
+    for (const observation of input.quote_observations)
+      observation.gross_usdc_micros = "1";
+    const result = run(initial(), input);
+    expect(result.receipt.reason).toBe("QUOTE_ALL_IN_DEVIATION_LIMIT");
+    expect(result.state.cash_usdc_micros).toBe("10000000000");
+    expect(result.state.stock_raw_units).toBe("0");
+  });
   it("rejects a favorable future quote as pre-decision evidence and ignores pre-latency fills", () => {
     const future = inputFor(initial());
     future.quote_observations.shift();
@@ -656,5 +668,15 @@ describe("runtime offline paper admission and retained quote integrity", () => {
     const original = settleDecision(p.state,p.attempt);
     expect(original.receipt.status).toBe("filled");
     expect(original.receipt.simulated).toBe(true);
+  });
+  it("refuses a buy fill the portfolio cash cannot cover instead of overdrawing", () => {
+    const state = initial(), p = prepareDecision(state,"bound",inputFor(state));
+    expect(p.attempt.reservation!.cash_usdc_micros).not.toBe("0");
+    // Corrupt/foreign pairing: the reservation survives but the cash that
+    // backed it does not. The sell side already refuses to settle beyond
+    // owned inventory; the buy side must not settle into negative cash.
+    const drained = copy(p.state);
+    drained.cash_usdc_micros = "1";
+    expect(() => settleDecision(drained,p.attempt)).toThrow("INSUFFICIENT_UNRESERVED_PAPER_CASH");
   });
 });
