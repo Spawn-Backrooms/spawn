@@ -416,14 +416,23 @@ async function webpContainerOk(readAt, size, header) {
   if (header.length < 20 || header.toString("latin1", 0, 4) !== "RIFF" ||
       header.toString("latin1", 8, 12) !== "WEBP" || header.readUInt32LE(4) !== size - 8) return false;
   const first = header.toString("latin1", 12, 16), extended = first === "VP8X";
+  // RFC 9649 section 2.3: an odd-sized chunk is followed by a single
+  // padding byte, which MUST be 0. The walk below stepped over that byte
+  // without reading it, so a preview whose chunks carry nonzero padding
+  // passed here while the social media validator (which refuses a nonzero
+  // pad byte on every chunk) rejects the same file.
+  const padOk = async (end, length) => !(length & 1) || (await readAt(end, 1))[0] === 0;
   if (!extended) {
-    if (!webpImageChunkOk(first, header.subarray(20), header.readUInt32LE(16))) return false;
-    let at = 20 + header.readUInt32LE(16) + (header.readUInt32LE(16) & 1);
+    const firstLength = header.readUInt32LE(16);
+    if (!webpImageChunkOk(first, header.subarray(20), firstLength) ||
+        !await padOk(20 + firstLength, firstLength)) return false;
+    let at = 20 + firstLength + (firstLength & 1);
     // Unknown extension chunks are ignorable, but partial chunk headers,
     // truncated payloads and a second image are not additional image data.
     while (at < size) {
       const h = await readAt(at, Math.min(8, size - at));
       if (h.length !== 8 || ["VP8 ","VP8L","VP8X","ALPH","ICCP","EXIF","XMP ","ANIM","ANMF"].includes(h.toString("latin1",0,4))) return false;
+      if (!await padOk(at + 8 + h.readUInt32LE(4), h.readUInt32LE(4))) return false;
       at += 8 + h.readUInt32LE(4) + (h.readUInt32LE(4) & 1);
     }
     return at === size;
@@ -444,7 +453,7 @@ async function webpContainerOk(readAt, size, header) {
     const h = await readAt(at, Math.min(8, size - at));
     if (h.length !== 8) return false;
     const type = h.toString("latin1",0,4), length = h.readUInt32LE(4), end = at + 8 + length;
-    if (end + (length & 1) > size) return false;
+    if (end + (length & 1) > size || !await padOk(end, length)) return false;
     if (type === "VP8X") return false;
     if (Object.hasOwn(counts, type)) {
       // RFC 9649 permits readers to use the first ICCP/EXIF/XMP chunk
@@ -475,7 +484,7 @@ async function webpContainerOk(readAt, size, header) {
         const sh = await readAt(sub, Math.min(8, end - sub));
         if (sh.length !== 8) return false;
         const st = sh.toString("latin1",0,4), sl = sh.readUInt32LE(4);
-        if (sub + 8 + sl + (sl & 1) > end) return false;
+        if (sub + 8 + sl + (sl & 1) > end || !await padOk(sub + 8 + sl, sl)) return false;
         if (st === "ALPH") {
           if (frameAlpha || images || !await alphaOk(sub + 8, sl, width, height)) return false;
           frameAlpha = true;
