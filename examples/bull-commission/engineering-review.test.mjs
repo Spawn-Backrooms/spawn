@@ -81,6 +81,8 @@ test('different capture bytes, price, transcript, original draft or verdict cann
   const edited = JSON.parse(delivery);
   edited.comparison.overallMatch = true;
   assert.throws(() => verifyDelivery(capture, draft, Buffer.from(JSON.stringify(edited))), /delivery_mismatch/);
+  assert.throws(() => verifyDelivery(capture, draft, delivery.toString()), /delivery_mismatch/);
+  assert.throws(() => verifyDelivery(capture, draft, null), /delivery_mismatch/);
 });
 
 test('a malformed observation cannot obtain an engineering delivery', () => {

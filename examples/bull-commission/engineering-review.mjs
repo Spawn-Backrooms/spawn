@@ -82,7 +82,10 @@ export function reportBytes(captureBytes, draft) {
 }
 
 export function verifyDelivery(captureBytes, draft, received) {
-  if (!reportBytes(captureBytes, draft).equals(received)) throw new Error('delivery_mismatch');
+  const expected = reportBytes(captureBytes, draft);
+  // A delivery handed over as text (or any non-bytes value) is a mismatch
+  // to report, not a TypeError from Buffer.equals on the wrong type.
+  if (!(received instanceof Uint8Array) || !expected.equals(received)) throw new Error('delivery_mismatch');
   return { status: 'report_reproduced', draft_id: draft.draft_id, artifact_hash: digest(received) };
 }
 
