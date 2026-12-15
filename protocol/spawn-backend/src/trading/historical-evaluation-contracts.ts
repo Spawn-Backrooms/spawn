@@ -223,8 +223,6 @@ export const historicalAttemptSchema = z.object({
        (attempt.outcome === "failed" && attempt.action === "refuse" &&
         attempt.reason === "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED")) &&
       attempt.decision_input_hash !== null &&
-    (attempt.achieved_base_weight_bps !== null ||
-      attempt.period_return !== null) &&
       attempt.actual_delay_ms !== null && attempt.cost_input_hash !== null))
     return false;
   // causal_input_hash is the feature input when features were computed
@@ -447,6 +445,8 @@ export const historicalCellSchema = z.object({
   // the opening it produced.
   if (cell.attempts.some((attempt, index) =>
     attempt.decision_input_hash !== null &&
+    (attempt.achieved_base_weight_bps !== null ||
+      attempt.period_return !== null) &&
     attempt.day_opening_equity === null &&
     !cell.attempts.slice(0, index).some(value =>
       value.risk_day === attempt.risk_day))) return false;
