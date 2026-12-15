@@ -479,4 +479,66 @@ describe("creator-pipeline-records guards", () => {
     }
   });
 
+  it("archives a retained legacy settled/blocked run body carrying next_attempt_at", () => {
+    const { db, sql } = makeDb();
+    try {
+      const records = new CreatorPipelineRecords(sql, scope, 10_000);
+      // Legacy rows predate the fresh-write scheduling rules: a settled run
+      // (and a blocked automation) may retain a numeric next_attempt_at.
+      // read()/retentionRuns() keep such bodies readable, so retention must
+      // be able to archive the exact retained body; archiving deletes the
+      // continuation row and never schedules.
+      const legacy = [
+        {
+          run: {
+            run_id: "legacy-settled",
+            pipeline_id: "p1",
+            state: "completed",
+            automation: { state: "ready", next_attempt_at: 1_700_000_000_000 },
+          },
+        },
+        {
+          run: {
+            run_id: "legacy-blocked",
+            pipeline_id: "p1",
+            state: "running",
+            automation: { state: "blocked_review", next_attempt_at: 1_700_000_000_000 },
+          },
+        },
+      ];
+      for (const body of legacy) {
+        db.prepare("INSERT INTO creator_records VALUES(?,?,?,?,?,?,?)").run(
+          "run", body.run.run_id, scope.owner_id, scope.project_id, "room",
+          JSON.stringify(body), hash(body),
+        );
+        db.prepare(
+          "INSERT INTO creator_run_index(run_id,owner,project,room,pipeline,archived) VALUES(?,?,?,?,?,0)",
+        ).run(body.run.run_id, scope.owner_id, scope.project_id, "room", "p1");
+        db.prepare("INSERT INTO creator_run_continuations VALUES(?,?,?,?,?,?)").run(
+          body.run.run_id, scope.owner_id, scope.project_id, 1_700_000_000_000, 0, 0,
+        );
+        const retained = records.read<typeof body>("run", "room", body.run.run_id);
+        records.archive("run", "room", body.run.run_id, retained, "2026-12-02T00:00:00Z");
+        expect(records.read("run", "room", body.run.run_id)).toEqual(body);
+        expect(
+          db.prepare("SELECT run_id FROM creator_run_continuations WHERE run_id=?")
+            .all(body.run.run_id),
+        ).toEqual([]);
+      }
+      // Fresh writes still refuse to newly schedule a settled run.
+      expect(() =>
+        records.put("run", "room", "fresh-settled", {
+          run: {
+            run_id: "fresh-settled",
+            pipeline_id: "p1",
+            state: "completed",
+            automation: { state: "ready", next_attempt_at: 1_700_000_000_000 },
+          },
+        }),
+      ).toThrow(expect.objectContaining({ code: "CREATOR_RECORD_INVALID", status: 422 }));
+    } finally {
+      db.close();
+    }
+  });
+
 });
