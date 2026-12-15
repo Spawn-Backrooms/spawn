@@ -455,6 +455,16 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
   }
 });
 
+test("rejects a bare Nylas API key in manifest text", () => {
+  const token = "nyk_v0_" + "Ab3dEf6h".repeat(4);
+  const manifest = structuredClone(validStyle);
+  manifest.description = `Use ${token}`;
+  assert.ok(checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"));
+  const clean = structuredClone(validStyle);
+  clean.description = "Nylas keys start nyk_v0_ or nyk_v1_";
+  assert.deepEqual(checkManifest(clean), []);
+});
+
 test("CLI explicit-file mode rejects symlinked mod.json and non-mod.json filenames", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-explicit-"));
   try {
