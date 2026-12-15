@@ -919,6 +919,27 @@ function webp(bytes: Uint8Array): Measurement {
           ((type !== "ICCP" && type !== "ALPH") || !frame) &&
           !extended.has(type),
       );
+      if (type === "XMP ") {
+        // The chunk holds an XMP packet: UTF-8 XML whose serialization
+        // is an x:xmpmeta element, usually wrapped in xpacket
+        // processing instructions. Non-empty garbage satisfies the
+        // VP8X flag above while naming no metadata a reader could
+        // parse, the same gap an unreadable EXIF or ICCP chunk left.
+        let packet: string;
+        try {
+          packet = new TextDecoder("utf-8", { fatal: true })
+            .decode(bytes.subarray(start, end))
+            .trim();
+        } catch {
+          packet = "";
+        }
+        requireValue(
+          (packet.startsWith("<?xpacket") ||
+            packet.startsWith("<x:xmpmeta")) &&
+            packet.includes("<x:xmpmeta") &&
+            packet.includes("</x:xmpmeta>"),
+        );
+      }
       extended.add(type);
     }
     offset = end + (length & 1);

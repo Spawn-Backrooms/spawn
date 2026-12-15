@@ -50,7 +50,11 @@ describe("WebP empty extended chunks", () => {
         chunk("ICCP", [1, 2]),
         vp8l(),
         chunk("EXIF", [3, 4]),
-        chunk("XMP ", [5, 6]),
+        chunk("XMP ", ascii(
+          '<x:xmpmeta xmlns:x="adobe:ns:meta/">' +
+            '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/>' +
+            "</x:xmpmeta>",
+        )),
       ),
     ])
       expect(inspectGeneratedMediaBytes(bytes)).toMatchObject({

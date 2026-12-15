@@ -55,14 +55,22 @@ describe("WebP extended feature flags", () => {
         chunk("ICCP", [1, 2]),
         vp8l(false),
         chunk("EXIF", [3, 4]),
-        chunk("XMP ", [5, 6]),
+        chunk("XMP ", ascii(
+          '<x:xmpmeta xmlns:x="adobe:ns:meta/">' +
+            '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/>' +
+            "</x:xmpmeta>",
+        )),
       ),
       // Metadata may precede the frame (RFC 9649 section 2.7): only the
       // reconstruction and colour chunks have a mandatory order.
       webp(
         vp8x(EXIF | XMP),
         chunk("EXIF", [3, 4]),
-        chunk("XMP ", [5, 6]),
+        chunk("XMP ", ascii(
+          '<x:xmpmeta xmlns:x="adobe:ns:meta/">' +
+            '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/>' +
+            "</x:xmpmeta>",
+        )),
         vp8l(false),
       ),
     ])
@@ -95,7 +103,11 @@ describe("WebP extended feature flags", () => {
       webp(vp8x(EXIF), vp8l(false)),
       webp(vp8x(0), vp8l(false), chunk("EXIF", [3, 4])),
       webp(vp8x(XMP), vp8l(false)),
-      webp(vp8x(0), vp8l(false), chunk("XMP ", [5, 6])),
+      webp(vp8x(0), vp8l(false), chunk("XMP ", ascii(
+          '<x:xmpmeta xmlns:x="adobe:ns:meta/">' +
+            '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/>' +
+            "</x:xmpmeta>",
+        ))),
     ])
       expect(() => inspectGeneratedMediaBytes(bytes)).toThrow(SocialMediaError);
   });
