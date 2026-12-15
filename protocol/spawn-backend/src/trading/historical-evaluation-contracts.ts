@@ -802,16 +802,16 @@ export const historicalReportSchema = z.object({
       // (native on a fill beside the venue charge from fill()), and
       // summarizeCell aggregates every attempt charge by kind+asset,
       // so a venue aggregate row was recorded beside a native row on
-      // the same attempt and aggregates with it, unless that attempt
-      // is the filled cost-failure shape: fill() pushed the venue
+      // the same attempt and aggregates with it, unless every filled
+      // row is the cost-failure shape: fill() pushed the venue
       // charge, then chargeCosts refused (cost-fact/cost-unit)
-      // before recording the native row, stamping that reason on
-      // the filled timing row.
+      // before recording the native row, and the later valuation
+      // block can overwrite that stamp with a valuation code. Only
+      // a hypothetical-fill row proves chargeCosts returned.
       (!summary.aggregate_charges.some(charge => charge.kind === "venue") ||
         summary.aggregate_charges.some(charge => charge.kind === "native") ||
-        summary.timing.some(row => row.outcome === "filled" &&
-          (row.reason === "HISTORICAL_COST_FACT_UNAVAILABLE" ||
-            row.reason === "HISTORICAL_COST_UNIT_UNAVAILABLE"))) &&
+        !summary.timing.some(row => row.outcome === "filled" &&
+          row.reason === "HISTORICAL_HYPOTHETICAL_FILL")) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
       summary.timing.length === summary.attempts &&
