@@ -279,7 +279,25 @@ export function inspectComfyGraph(text: string): ComfyGraphInspection {
       );
     report.node_count = entries.length;
     const nodes = new Map<string, Node>();
-    const classes = new Map<string, number>();
+    // The report schema refuses two class entries whose class_type folds
+    // to one rendering (NFC, invisible format characters, whitespace
+    // runs), so group by that same fold: exact spellings that render as
+    // one class are one entry, never a report its own schema rejects.
+    const classKey = (value: string): string =>
+      value
+        .normalize("NFC")
+        .replace(/[\t\n\v\f\r\u0085]/gu, " ")
+        .replace(
+          /[\p{Default_Ignorable_Code_Point}\u2800\u0000-\u001f\u007f-\u009f\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+          "",
+        )
+        .replace(/\s+/gu, " ")
+        .trim()
+        .normalize("NFC");
+    const classes = new Map<
+      string,
+      { representative: string; spellings: Set<string>; count: number }
+    >();
     for (const [nodeId, item] of entries) {
       if (
         !hasVisibleText(nodeId) ||
@@ -328,14 +346,45 @@ export function inspectComfyGraph(text: string): ComfyGraphInspection {
             "A node has fields outside this inspector's API graph subset. Review them against the target runtime schema.",
         });
       nodes.set(nodeId, { classType: item.class_type, inputs: item.inputs });
-      classes.set(item.class_type, (classes.get(item.class_type) ?? 0) + 1);
+      const key = classKey(item.class_type);
+      const group = classes.get(key);
+      if (!group) {
+        classes.set(key, {
+          representative: item.class_type,
+          spellings: new Set([item.class_type]),
+          count: 1,
+        });
+      } else {
+        group.spellings.add(item.class_type);
+        group.count++;
+        // Prefer the spelling that is its own fold, so a known class
+        // keeps its reference signature instead of an invisible twin.
+        if (item.class_type === key) group.representative = item.class_type;
+      }
     }
-    report.classes = [...classes.keys()].sort().map((classType) => ({
-      class_type: classType,
-      node_count: classes.get(classType)!,
-      dependency_status: "unverified",
-      output_count: signatures.get(classType)?.outputs ?? null,
-    }));
+    report.classes = [...classes.values()]
+      .sort((a, b) =>
+        a.representative < b.representative
+          ? -1
+          : a.representative > b.representative
+            ? 1
+            : 0,
+      )
+      .map((group) => ({
+        class_type: group.representative,
+        node_count: group.count,
+        dependency_status: "unverified" as const,
+        output_count: signatures.get(group.representative)?.outputs ?? null,
+      }));
+    for (const group of classes.values()) {
+      if (group.spellings.size > 1)
+        issue({
+          severity: "error",
+          code: "DUPLICATE_CLASS_TYPE",
+          message:
+            "Multiple class_type spellings render as the same class. Use one exact class_type spelling per class.",
+        });
+    }
     for (const entry of report.classes) {
       if (entry.output_count === null)
         issue({
