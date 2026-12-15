@@ -773,6 +773,12 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // A mean weight needs every attempt's achieved weight,
+    // which needs completed costs off an accepted
+    // execution, so every timing row carries its delay.
+    if (summary.mean_base_weight_bps !== null &&
+      summary.timing.some(row => row.actual_delay_ms === null))
+      return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
