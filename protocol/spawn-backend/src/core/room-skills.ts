@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assert, bytes, noSecrets } from "../common";
+import { assert, bytes, hasVisibleLabel, noSecrets } from "../common";
 import type { RoomWorkspace } from "../room-contracts";
 import { sha256Hex, skillDependencyDigests, type BackroomManifest } from "./platform-room-seed-manifest";
 import type { ForkDependencies } from "./room-fork-manifest";
@@ -8,7 +8,11 @@ const identifier = z
   .string()
   .regex(/^[a-z0-9][a-z0-9._-]{0,95}$/)
   .refine(noSecrets);
-const instruction = z.string().min(1).max(4096).regex(/\S/).refine(noSecrets);
+// \S alone admits instructions made only of blank-rendering characters
+// (zero-width/format controls, the braille blank, a lone combining mark),
+// which display as nothing in the room definition. Require a visible base,
+// as the shared label rule does; marks on visible text stay allowed.
+const instruction = z.string().min(1).max(4096).refine(hasVisibleLabel).refine(noSecrets);
 const skillEdit = z.strictObject({ skill_id: identifier, instructions: instruction });
 export const roomSkillsBody = z
   .strictObject({
@@ -41,7 +45,16 @@ function manifest(
   stage_instructions: Record<string, string>,
   local_capability_tags: string[],
 ): RoomSkills {
-  const payload = { skills, stage_instructions, local_capability_tags };
+  // The returned manifest becomes the room's next retained revision, so it
+  // must not alias the current one: editSkills carries unedited skill
+  // objects (and an edited skill's dependency_digests) over from the room,
+  // and a caller mutating the result would otherwise rewrite the retained
+  // skills in place and break their verified hash.
+  const payload = {
+    skills: structuredClone(skills),
+    stage_instructions: { ...stage_instructions },
+    local_capability_tags: [...local_capability_tags],
+  };
   assert(
     skills.length <= 64 &&
       Object.keys(stage_instructions).length <= 64 &&
@@ -108,7 +121,8 @@ export function verifiedSkillsHash(room: RoomWorkspace) {
     skills &&
       stage_instructions &&
       local_capability_tags &&
-      skills_manifest_sha256 === sha256Hex({ skills, stage_instructions, local_capability_tags }),
+      skills_manifest_sha256 === sha256Hex({ skills, stage_instructions, local_capability_tags }) &&
+      new Set(skills.map((skill) => skill?.skill_id)).size === skills.length,
     "ROOM_SKILLS_CORRUPT",
     409,
   );

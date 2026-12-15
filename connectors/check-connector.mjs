@@ -28,6 +28,9 @@ const ALLOWED_KEYS = new Set([...REQUIRED_KEYS, ...OPTIONAL_KEYS]);
 const FORBIDDEN_SECRET_PATTERNS = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   /\bBearer\s+[A-Za-z0-9._-]{8,}/i,
+  // An Authorization Basic value is the same credential common.ts
+  // noSecrets refuses (exact redacted/placeholder markers still pass).
+  /\bAuthorization["']?\s*:\s*["']?Basic\s+(?!(?:redacted|placeholder|changeme|example)(?![A-Za-z0-9+/=_-]))[A-Za-z0-9+/=_-]{8,}/i,
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{12,}/,
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
@@ -81,7 +84,16 @@ function hasControlChars(s) {
     // tag characters U+E0001 and U+E0020-U+E007F: all default-ignorable
     // with no rendering role in a listing name. mods/check.mjs refuses
     // the same set in mod names.
+    // Private-use characters (U+E000-U+F8FF, U+F0000-U+FFFFD and
+    // U+100000-U+10FFFD) have no agreed glyph without a font mapping the
+    // listing does not carry: a name with one renders as a different,
+    // taken name or a box, and a name of only private-use characters
+    // displays nothing. mods/check.mjs already refuses them in mod
+    // display text.
     if (
+      (code >= 0xe000 && code <= 0xf8ff) ||
+      (code >= 0xf0000 && code <= 0xffffd) ||
+      (code >= 0x100000 && code <= 0x10fffd) ||
       code < 0x20 || (code >= 0x7f && code <= 0x9f) ||
       (code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069) ||
       code === 0x2028 || code === 0x2029 ||
@@ -563,7 +575,16 @@ export function validateConnectorManifest(manifest, allowedScopes) {
   if (schemaVersion !== CONNECTOR_SCHEMA_VERSION) throw new Error('schema_version_invalid');
 
   const hostId = readOwn(manifest, 'host_id', 'host_id_invalid');
-  if (typeof hostId !== 'string' || !/^[a-z0-9][a-z0-9-]{1,31}$/.test(hostId)) {
+  // host_id names the connectors/<host-id>/ folder and the setup_command
+  // binary, so it follows the same single-hyphen id shape mods/check.mjs
+  // and backrooms/check.mjs enforce: a trailing or doubled hyphen
+  // ("ab-", "a--b") is not a host name either of them would accept.
+  if (
+    typeof hostId !== 'string' ||
+    hostId.length < 2 ||
+    hostId.length > 32 ||
+    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(hostId)
+  ) {
     throw new Error('host_id_invalid');
   }
   assertNoSecrets(hostId, 'host_id_contains_secret');

@@ -1009,6 +1009,31 @@ test('rejects AWS access key IDs and api-key assignments like the sibling checke
   );
 });
 
+test('rejects an Authorization Basic credential in manifest text, like noSecrets', () => {
+  for (const setup_command of [
+    'example-agent mcp add spawn --header "Authorization: Basic dXNlcjpwYXNzd29yZA=="',
+    'example-agent mcp add spawn --header "authorization: basic dXNlcjpwYXNzd29yZA=="',
+    'example-agent mcp add spawn --header "Authorization: Basic redacted12345678"',
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+      setup_command,
+    );
+  }
+  for (const setup_command of [
+    'example-agent mcp add spawn --header "Authorization: Basic redacted"',
+    'example-agent mcp add spawn --header "Authorization: Basic example"',
+    'example-agent mcp add spawn --header "Authorization: Basic redacted."',
+    'example-agent mcp add spawn --header "(Authorization: Basic redacted)"',
+  ]) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      setup_command,
+    );
+  }
+});
+
 test('rejects a connection-string password in manifest text, like noSecrets', () => {
   // protocol common.ts noSecrets() refuses a password carried as URL
   // userinfo (#2155): it has no secret label or token shape, so the
@@ -1122,6 +1147,25 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
       validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
     );
   }
+});
+
+test('rejects private-use characters in display_name and verified_host_version', () => {
+  for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(display_name),
+    );
+  }
+  assert.throws(
+    () => validateConnectorManifest(
+      makeManifest({ status: 'verified', verified_host_version: '1.0\uE000' }), ALLOWED_SCOPES,
+    ),
+    /verified_host_version_invalid/,
+  );
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(makeManifest({ display_name: 'Example Agent' }), ALLOWED_SCOPES),
+  );
 });
 
 test('setup_command and verified_host_version must contain visible text', () => {
@@ -1607,5 +1651,18 @@ test('connector names reject annotation-only content while preserving meaningful
   }
   for (const display_name of ['Cafe\u0301 Agent', 'Weather \u2600\ufe0f Agent', 'می\u200cخواهم']) {
     assert.doesNotThrow(() => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES));
+  }
+});
+test('host_id refuses trailing or doubled hyphens like the other id validators', () => {
+  for (const host_id of ['ab-', 'a--b', '-ab', 'a', 'a'.repeat(33)]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ host_id }), ALLOWED_SCOPES),
+      /host_id_invalid/,
+    );
+  }
+  for (const host_id of ['ab', 'grok-bot', 'a1-b2']) {
+    const manifest = makeManifest({ host_id });
+    delete manifest.setup_command;
+    assert.equal(validateConnectorManifest(manifest, ALLOWED_SCOPES).host_id, host_id);
   }
 });
