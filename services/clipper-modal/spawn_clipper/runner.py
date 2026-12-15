@@ -855,15 +855,31 @@ def _words_match_captions(captions: list, words: list, duration_ms: int) -> bool
     # read_edit_manifest refuses caption words timed outside their
     # captions, and displaced legacy metadata would otherwise move the
     # reviewed caption to the word times instead of keeping sentence
-    # timing. Every word must sit inside one caption, as in the manifest.
-    bounds = [(_coerce_ms(caption.get("from_ms")), _coerce_ms(caption.get("to_ms")))
-              for caption in captions]
-    if any(start is None or end is None for start, end in bounds):
-        return False
-    return all(
-        any(start <= word["from_ms"] and word["to_ms"] <= end for start, end in bounds)
-        for word in words
-    )
+    # timing. Bind the words to the captions in order, consuming each
+    # caption's normalized words from the word list: a word inside some
+    # other caption (bunched into a later one) is still outside the
+    # caption it transcribes.
+    remaining = [normalize(word["text"]).split() for word in words]
+    index = 0
+    for caption in captions:
+        expected = normalize(str(caption.get("text") or "")).split()
+        if not expected:
+            continue
+        start = _coerce_ms(caption.get("from_ms"))
+        end = _coerce_ms(caption.get("to_ms"))
+        if start is None or end is None:
+            return False
+        while expected:
+            if index >= len(words):
+                return False
+            tokens = remaining[index]
+            if not tokens or tokens != expected[:len(tokens)]:
+                return False
+            if not (start <= words[index]["from_ms"] and words[index]["to_ms"] <= end):
+                return False
+            expected = expected[len(tokens):]
+            index += 1
+    return index == len(words)
 
 
 _CAPTION_FONTS = {

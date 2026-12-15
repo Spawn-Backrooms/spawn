@@ -295,6 +295,23 @@ class KaraokeAssTest(unittest.TestCase):
         self.assertIn(r"{\c&HA9FF4C&}HELLO", document)
         self.assertIn(r"{\c&HA9FF4C&}WORLD", document)
 
+    def test_words_bunched_into_a_later_caption_keep_sentence_timing(self):
+        # Each word lying inside *some* caption is not enough: words
+        # bunched into the second caption would render the first
+        # caption's reviewed words at the bunched times.
+        captions = [
+            {"from_ms": 0, "to_ms": 1000, "text": "Hello"},
+            {"from_ms": 1000, "to_ms": 2000, "text": "world"},
+        ]
+        words = [
+            {"from_ms": 1500, "to_ms": 1600, "text": "Hello"},
+            {"from_ms": 1700, "to_ms": 1800, "text": "world"},
+        ]
+        document = _ass(captions, words, duration_ms=4000)
+        dialogue = events(document)
+        self.assertEqual([(start, end) for start, end, _ in dialogue], [(0, 1), (1, 2)])
+        self.assertNotIn(r"{\c&HA9FF4C&}", document)
+
     def test_literal_text_cannot_inject_ass_commands(self):
         text = r"{\p1}unsafe\N\htext"
         document = _ass([{"from_ms": 0, "to_ms": 1000, "text": text}])
