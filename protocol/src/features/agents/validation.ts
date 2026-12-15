@@ -1,10 +1,17 @@
 import type { CreateAgentInput, ModelRoute } from "../../api/types";
 export const utf8Bytes = (text: string) =>
   new TextEncoder().encode(text).length;
+const tokenLimitUsable = (value: number) =>
+  Number.isSafeInteger(value) && value > 0;
 export function modelUsable(model: ModelRoute) {
   return (
     model.enabled &&
     model.purpose === "generation" &&
+    // A generation route that admits no input or can emit no output cannot
+    // run an agent, however priced/configured it claims to be: the route
+    // schema admits a zero limit (nonneg), so eligibility must exclude it.
+    tokenLimitUsable(model.input_token_limit) &&
+    tokenLimitUsable(model.output_token_limit) &&
     model.authorized !== false &&
     model.configured !== false &&
     model.available !== false &&
