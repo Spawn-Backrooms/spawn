@@ -242,6 +242,13 @@ export function isValidMonidEndpointPath(value: unknown): value is string {
   if (value.includes('?') || value.includes('#') || value.includes('\\')) return false;
   const segments = value.slice(1).split('/');
   if (segments.some((segment) => segment.length === 0 || segment === '.' || segment === '..')) return false;
+  // Braces are placeholder syntax, not literal path characters:
+  // monidPathPlaceholders only reads `{name}` with a word-character name,
+  // so `/users/{id`, `/users/{}`, `/users/{id-name}` or a stray `}` would
+  // pass here yet name no placeholder the run validator can fill, and a
+  // paid run would be sent to a path the provider cannot route. Refuse
+  // any brace that is not part of a well-formed `{name}` placeholder.
+  if (/[{}]/.test(value.replace(/\{[A-Za-z0-9_]+\}/g, ''))) return false;
   return segments.every((segment) => /^[A-Za-z0-9._~{}-]+$/.test(segment));
 }
 const endpointPath = v.pipe(
