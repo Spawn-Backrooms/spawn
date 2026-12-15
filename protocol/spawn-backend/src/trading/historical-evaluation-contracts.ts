@@ -243,6 +243,10 @@ export const historicalAttemptSchema = z.object({
       attempt.outcome !== "no_fill" && attempt.outcome !== "refused") ||
     ((charge.kind === "native" || charge.kind === "venue") &&
       attempt.outcome !== "filled"))) return false;
+  // This refusal lands before chargeCosts records anything, so
+  // costs never complete on an attempt still carrying it.
+  if (attempt.reason === "HISTORICAL_EXECUTION_FACT_UNAVAILABLE" && attempt.costs_complete)
+    return false;
   // One attempt's charges are denominated in the base, quote or
   // that execution's native asset (cost assets are restricted to
   // those three; venue is quote, native is the native asset).
