@@ -1462,6 +1462,48 @@ test('rejects https hosts whose final label cannot be a delegated TLD', () => {
   }
 });
 
+test('rejects https hosts with an xn-- label that is not a real A-label', () => {
+  // The label grammar accepts any xn-- label, but xn--a is not valid
+  // punycode for any U-label: the URL parser leaves it untouched, so it
+  // named a host that can never be registered or carry a publicly trusted
+  // certificate, in a subdomain and in the TLD position alike.
+  for (const uri of [
+    'https://xn--a.com/callback',
+    'https://example.xn--a/callback',
+    'https://xn--a90chb.com/callback',
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(
+        makeManifest({ loopback_port_mode: 'none', redirect_uris: [uri] }),
+        ALLOWED_SCOPES,
+      ),
+      /redirect_uri_https_host_invalid/,
+      uri,
+    );
+  }
+  assert.throws(
+    () => validateConnectorManifest(
+      makeManifest({ docs_url: 'https://xn--a.com/docs' }),
+      ALLOWED_SCOPES,
+    ),
+    /docs_url_invalid/,
+  );
+  // Real A-labels stay valid, in a subdomain and in the TLD position.
+  for (const uri of [
+    'https://xn--bcher-kva.com/callback',
+    'https://example.xn--p1ai/callback',
+  ]) {
+    assert.equal(
+      validateConnectorManifest(
+        makeManifest({ loopback_port_mode: 'none', redirect_uris: [uri] }),
+        ALLOWED_SCOPES,
+      ).redirect_count,
+      1,
+      uri,
+    );
+  }
+});
+
 test('importing check-connector.mjs from an inline caller does not run the validator', () => {
   const result = spawnSync(process.execPath, [
     '--input-type=module',
