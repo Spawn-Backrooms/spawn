@@ -45,7 +45,7 @@ export const MONID_ADAPTER_VERSION = 'spawn.monid-http-adapter.v1' as const;
 /** Revision of this adapter + its pinned API snapshot. Bump on any change.
  * Digest recipe: docs/monid-http-adapter.md, "Adapter revision". */
 export const MONID_ADAPTER_REVISION =
-  'sha256:1c9c46ebd008306cf272dd6640484db3e8d12b55923689dd37cf5354051afd86' as const;
+  'sha256:91372f245574c4ec4731732f182a9cfbfacf8011ac6d934c0ca3863de7ae847e' as const;
 export const MONID_KNOWN_ADAPTER_VERSIONS = [MONID_ADAPTER_VERSION] as const;
 
 /** Run lifecycle statuses, exactly as the Monid API returns them (case-sensitive). */
@@ -1269,7 +1269,10 @@ function extractRequiredFields(bodySchema: unknown): string[] {
 function retryAfterFrom(headers: Record<string, string>): number | undefined {
   const raw = headers['retry-after'];
   if (raw === undefined) return undefined;
-  const value = raw.trim();
+  // Only SP/HTAB is HTTP optional whitespace (RFC 9110 section 5.6.3).
+  // trim() also strips VT/FF/NBSP/BOM and friends, so a malformed
+  // "\v0" read as a zero-second wait instead of naming no wait at all.
+  const value = raw.replace(/^[ \t]+|[ \t]+$/g, '');
   // Delay-seconds is a bare non-negative integer (RFC 9110 section 10.2.3):
   // parseInt would also read "30abc" and "2.9" as a wait the server never sent.
   if (/^\d+$/.test(value)) {

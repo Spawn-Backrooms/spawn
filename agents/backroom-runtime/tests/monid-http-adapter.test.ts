@@ -272,6 +272,20 @@ test('run maps transport errors to typed codes', async () => {
     () => new MonidHttpAdapter(transportFor('run-rate-limited', { headers: { 'retry-after': '30abc' } }).transport).run({ provider: 'exa', endpoint: '/search', input: { body: { query: 'spawn' } } }),
     (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_RATE_LIMITED' && error.retryAfterSeconds === undefined,
   );
+  // Only SP/HTAB is HTTP optional whitespace (RFC 9110 section 5.6.3):
+  // trim() also strips VT/FF/NBSP/BOM, so a malformed "\v0" read as a
+  // zero-second wait instead of naming no wait at all, like "30abc".
+  for (const header of ['\v0', '\f0', '\u00a00', '\ufeff0', '0\v', '\v30']) {
+    await assert.rejects(
+      () => new MonidHttpAdapter(transportFor('run-rate-limited', { headers: { 'retry-after': header } }).transport).run({ provider: 'exa', endpoint: '/search', input: { body: { query: 'spawn' } } }),
+      (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_RATE_LIMITED' && error.retryAfterSeconds === undefined,
+      JSON.stringify(header),
+    );
+  }
+  await assert.rejects(
+    () => new MonidHttpAdapter(transportFor('run-rate-limited', { headers: { 'retry-after': '\t30\t' } }).transport).run({ provider: 'exa', endpoint: '/search', input: { body: { query: 'spawn' } } }),
+    (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_RATE_LIMITED' && error.retryAfterSeconds === 30,
+  );
   const retryDate = new Date(Date.now() + 90_000).toUTCString();
   await assert.rejects(
     () => new MonidHttpAdapter(transportFor('run-rate-limited', { headers: { 'retry-after': retryDate } }).transport).run({ provider: 'exa', endpoint: '/search', input: { body: { query: 'spawn' } } }),
