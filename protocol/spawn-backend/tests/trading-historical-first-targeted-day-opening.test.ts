@@ -29,4 +29,9 @@ describe(" a targeted first historical attempt must carry its day opening", () =
   it("refuses the contradictory record", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ outcome: "no_fill", action: "target", target_weight_bps: 5000, reason: "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL", ...NO_OPENING })).success).toBe(false);
   });
+  it("keeps and refuses the reduce record", () => {
+    const reduce = { outcome: "no_fill" as const, action: "reduce" as const, target_weight_bps: 0, reason: "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL" };
+    expect(historicalAttemptSchema.safeParse(attempt(reduce)).success).toBe(true);
+    expect(historicalAttemptSchema.safeParse(attempt({ ...reduce, ...NO_OPENING })).success).toBe(false);
+  });
 });
