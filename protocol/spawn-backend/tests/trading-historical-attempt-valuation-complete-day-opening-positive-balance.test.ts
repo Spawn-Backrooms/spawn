@@ -35,4 +35,7 @@ describe("a valuation-complete day-opening-bearing historical attempt must carry
   it("keeps a valuation-complete attempt without the day-opening-bearing evidence and zeroed balances", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ day_opening_equity: null, day_opening_input_hash: null, balances: zeroed })).success).toBe(true);
   });
+  it("refuses a zero-equity valuation-complete record", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({ balances: zeroed, net_equity: { numerator: "0", denominator: "1" } })).success).toBe(false);
+  });
 });
