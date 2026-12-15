@@ -83,6 +83,10 @@ const SECRET = [
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}/,
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
+  // A Google OAuth client secret is the fixed GOCSPX- prefix plus
+  // exactly 28 alphanumeric, underscore, or hyphen characters; a
+  // shorter or longer tail is not that documented shape.
+  /\bGOCSPX-[A-Za-z0-9_-]{28}(?![A-Za-z0-9_-])/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
