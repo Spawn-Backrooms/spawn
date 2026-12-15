@@ -774,6 +774,11 @@ export const historicalReportSchema = z.object({
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
     // A last fill with this evidence records positive after-fill equity over the final exposures.
+    // The total-loss shape (net_equity 0, net_return -1, all-zero exposures) is not a producer
+    // shape: net_return is recorded only for a complete cell, whose net_equity is the last
+    // attempt's positive after-equity (advanceCell requires it positive; summarizeCell copies
+    // it only when complete), and all-zero exposures value to zero at positive prices. The
+    // netReturnExact positivity clause above already refuses that shape; the test pins it.
     if (summary.timing.length > 0 &&
       summary.timing[summary.timing.length - 1].outcome === "filled" &&
       summary.net_return !== null &&

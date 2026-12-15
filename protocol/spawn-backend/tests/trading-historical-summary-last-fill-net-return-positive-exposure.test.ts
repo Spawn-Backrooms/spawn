@@ -34,6 +34,9 @@ describe("a historical summary ending in a fill with a net return must carry a p
   it("refuses the contradictory record", () => {
     expect(historicalCellSummarySchema.safeParse(summary({ ...endingFill, final_exposures: zeroed })).success).toBe(false);
   });
+  it("refuses the total-loss shape the producer never emits", () => {
+    expect(historicalCellSummarySchema.safeParse(summary({ ...endingFill, net_equity: ratio("0"), net_return: ratio("-1"), final_exposures: zeroed })).success).toBe(false);
+  });
   it("keeps a net-return summary ending in a hold with zeroed exposures", () => {
     expect(historicalCellSummarySchema.safeParse(summary({ final_exposures: zeroed })).success).toBe(true);
   });
