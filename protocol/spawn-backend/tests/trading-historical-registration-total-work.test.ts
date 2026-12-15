@@ -71,4 +71,16 @@ describe("historical registration total work", () => {
       trailing_offsets_ms: [1000],
     })).success).toBe(false);
   });
+  it("keeps the nearest total-work boundary below the work limit", () => {
+    expect(historicalRegistrationSchema.safeParse(registration({
+      partition_record_counts: [71, 15, 15],
+      splits: splits([1, 1, 20]),
+      trailing_offsets_ms: [1000],
+    })).success).toBe(true);
+    expect(historicalRegistrationSchema.safeParse(registration({
+      partition_record_counts: [72, 15, 15],
+      splits: splits([1, 1, 20]),
+      trailing_offsets_ms: [1000],
+    })).success).toBe(false);
+  });
 });
