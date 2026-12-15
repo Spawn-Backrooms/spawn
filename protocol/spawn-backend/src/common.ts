@@ -274,7 +274,10 @@ function hasCredentialUserinfo(value: string): boolean {
     const rawPassword = userinfo.slice(colon + 1);
     let password = rawPassword;
     try { password = decodeURIComponent(password); } catch { /* Keep malformed escapes literal. */ }
-    if (rawPassword.length >= 8 && !/^(?:redacted|placeholder|changeme|example)$/i.test(password)) return true;
+    // Measure the decoded password, like the placeholder check: the same
+    // short password must not become a credential only because its
+    // percent-encoding is longer than the threshold.
+    if (password.length >= 8 && !/^(?:redacted|placeholder|changeme|example)$/i.test(password)) return true;
   }
   return false;
 }
