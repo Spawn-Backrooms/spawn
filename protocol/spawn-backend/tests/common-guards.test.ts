@@ -29,6 +29,11 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare Cartesia API key", () => {
+    expect(noSecrets(`use ${"sk_car_" + "Ab3_".repeat(8)} here`)).toBe(false);
+    expect(noSecrets("sk_car_ keys are configured in Cartesia, not pasted here")).toBe(true);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.
