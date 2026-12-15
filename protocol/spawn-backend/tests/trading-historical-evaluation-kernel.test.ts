@@ -649,6 +649,29 @@ describe("superseded revision availability", () => {
   });
 });
 
+describe("research resolution isolation", () => {
+  it("mutating a resolution does not rewrite the dataset or records it came from", () => {
+    const fixture = pureFixture();
+    const records = fixture.records.get("train")!;
+    const result = resolveResearchRecords(fixture.dataset, records,
+      TRUSTED_RESEARCH_FIXTURE_TIME);
+    expect(result.status).toBe("resolved");
+    const assetId = fixture.dataset.assets[0].asset_id;
+    const multiplier = result.legs[0].multiplier;
+    expect(multiplier).not.toBeNull();
+    const numerator = multiplier!.numerator;
+    result.legs[0].asset.asset_id = "rewritten-asset";
+    multiplier!.numerator = "999";
+    result.records[0].record_hash = "0".repeat(64);
+    expect(fixture.dataset.assets[0].asset_id).toBe(assetId);
+    const again = resolveResearchRecords(fixture.dataset, records,
+      TRUSTED_RESEARCH_FIXTURE_TIME);
+    expect(again.status).toBe("resolved");
+    expect(again.input_hash).toBe(result.input_hash);
+    expect(again.legs[0].multiplier?.numerator).toBe(numerator);
+  });
+});
+
 describe("issuer evidence agreement", () => {
   it("requires ordinary issuer evidence to agree with the asset terms", () => {
     const fixture = pureFixture(part => {
