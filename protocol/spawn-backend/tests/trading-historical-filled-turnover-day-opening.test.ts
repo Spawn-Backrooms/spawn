@@ -35,5 +35,9 @@ describe("historical filled turnover day opening", () => {
     expect(historicalAttemptSchema.safeParse(filled({
       turnover_value: { numerator: "1001", denominator: "1" },
     })).success).toBe(false);
+    expect(historicalAttemptSchema.safeParse(filled({
+      day_opening_equity: null, day_opening_input_hash: null,
+      turnover_value: { numerator: "999999", denominator: "1" },
+    })).success).toBe(false);
   });
 });

@@ -312,16 +312,18 @@ export const historicalAttemptSchema = z.object({
     : BigInt(attempt.turnover_value.numerator) !== 0n) return false;
   if (attempt.net_equity !== null &&
     BigInt(attempt.net_equity.numerator) <= 0n) return false;
-  // fill() caps same-day turnover at the day opening,
-  // so a filled attempt's own turnover never exceeds it.
+  // fill() requires a positive day opening and caps
+  // same-day turnover at it, so a filled attempt always
+  // carries its opening and never turns over past it.
   if (attempt.outcome === "filled" &&
-    attempt.day_opening_equity !== null &&
-    ratioLexical(attempt.turnover_value) &&
-    ratioLexical(attempt.day_opening_equity) &&
-    BigInt(attempt.turnover_value.numerator) *
-      BigInt(attempt.day_opening_equity.denominator) >
-    BigInt(attempt.day_opening_equity.numerator) *
-      BigInt(attempt.turnover_value.denominator)) return false;
+    (attempt.day_opening_equity === null ||
+      (ratioLexical(attempt.turnover_value) &&
+        ratioLexical(attempt.day_opening_equity) &&
+        BigInt(attempt.turnover_value.numerator) *
+          BigInt(attempt.day_opening_equity.denominator) >
+        BigInt(attempt.day_opening_equity.numerator) *
+          BigInt(attempt.turnover_value.denominator))))
+    return false;
   // actual_delay_ms is the execution fill time minus the decision,
   // and executionAt only accepts a fill strictly after the decision
   // and no later than the score time: a zero, negative-span, or
