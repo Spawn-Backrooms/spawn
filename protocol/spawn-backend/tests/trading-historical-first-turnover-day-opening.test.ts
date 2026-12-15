@@ -29,4 +29,7 @@ describe("a first historical attempt with turnover must carry its day opening", 
   it("refuses the contradictory record", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ outcome: "filled", action: "target", target_weight_bps: 5000, fill_at_ms: DAY + 500, fill_input_hash: HASH, reason: "HISTORICAL_HYPOTHETICAL_FILL", turnover_value: { numerator: "25", denominator: "1" }, ...NO_OPENING })).success).toBe(false);
   });
+  it("refuses a later-index attempt with turnover and no day opening", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({ index: 3, outcome: "filled", action: "target", target_weight_bps: 5000, fill_at_ms: DAY + 500, fill_input_hash: HASH, reason: "HISTORICAL_HYPOTHETICAL_FILL", turnover_value: { numerator: "25", denominator: "1" }, ...NO_OPENING })).success).toBe(false);
+  });
 });

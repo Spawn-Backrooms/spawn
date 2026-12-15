@@ -193,8 +193,8 @@ export const historicalAttemptSchema = z.object({
   // failed-attempt kind replaces, never adds). Balances stay at the
   // asset cap: successive native fee assets can each join them.
   if (attempt.charges.length > 5) return false;
-  // Turnover is set only by a fill, and fill() requires the day opening.
-  if (attempt.index === 0 && ratioLexical(attempt.turnover_value) && BigInt(attempt.turnover_value.numerator) > 0n &&
+  // Turnover is set only by a fill, and fill() requires a positive day opening on every risk day, first or later.
+  if (ratioLexical(attempt.turnover_value) && BigInt(attempt.turnover_value.numerator) > 0n &&
     attempt.day_opening_equity === null) return false;
   if (new Set(attempt.balances.map(balance => balance.asset_id)).size !==
     attempt.balances.length) return false;
