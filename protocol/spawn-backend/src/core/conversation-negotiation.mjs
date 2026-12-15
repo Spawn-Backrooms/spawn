@@ -92,6 +92,7 @@ function foldCriterion(criterion) {
   return criterion
     .replace(/[\uFF01-\uFF5E]/gu, char => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
     .replace(/[\u2800\u115f\u1160\u3164\uffa0\u200b]/gu, ' ')
+    .replace(/[\u034f\u200c\u200d\ufe0e\ufe0f]/gu, '')
     .replace(/[\p{White_Space}\p{Cc}]+/gu, ' ')
     .trim();
 }

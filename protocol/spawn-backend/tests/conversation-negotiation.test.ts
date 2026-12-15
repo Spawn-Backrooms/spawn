@@ -398,6 +398,10 @@ describe("conversation negotiation conformance", () => {
         ["Tests pass", "  Tests pass  "],
         ["Tests pass", "Tests\u200bpass"],
         ["Tests pass", "\uff34ests pass"],
+        ["Tests pass", "Tests\u200d pass"],
+        ["Tests pass", "Tests\u200c pass"],
+        ["Tests pass", "Tests\u034f pass"],
+        ["Tests pass", "Tests pass\ufe0f"],
       ];
       dupes.forEach((acceptance_criteria, i) => {
         expect(errorOf(() => conv.draftProposal({ conversation_id: id, idempotency_key: `d-dup-${i}`, transcript_hash: m.transcript_hash, proposal: { title: "T", summary: "s", deliverable: "d", acceptance_criteria } }, sa))).toBe("CONVERSATION_INVALID");
