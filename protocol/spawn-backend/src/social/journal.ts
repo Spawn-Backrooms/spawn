@@ -249,6 +249,25 @@ function storedReview(body: string): SocialReview {
     throw new SocialJournalError("SOCIAL_REVIEW_INTEGRITY_FAILED", 503);
   return value as SocialReview;
 }
+// The row columns are the lookup identity; a body naming another review,
+// scope, or post is corrupt even when it parses, as referenceState()
+// already treats it. Callers must not approve/link/observe it as the
+// review they asked for.
+function storedReviewFor(
+  body: string,
+  scope: SocialScope,
+  expected: { id: string; post_id: string | undefined },
+): SocialReview {
+  const review = storedReview(body);
+  if (
+    review.id !== expected.id ||
+    review.post_id !== expected.post_id ||
+    review.scope?.owner_id !== scope.owner_id ||
+    review.scope?.project_id !== scope.project_id
+  )
+    throw new SocialJournalError("SOCIAL_REVIEW_INTEGRITY_FAILED", 503);
+  return review;
+}
 /** Workspace SQLite transaction journal. Review survives reloads and uncertain API results. */
 export class SocialJournal implements SocialJournalPort {
   readonly exports: SocialExportLedger;
@@ -272,6 +291,27 @@ export class SocialJournal implements SocialJournalPort {
   }
   create(review: SocialReview): void {
     this.transaction(() => {
+      // A create that committed but whose response was lost is retried
+      // identically, as approve/link replays already allow: the stored
+      // review (including later approval/post link) stays authoritative,
+      // and only the same id carrying a different request conflicts.
+      const existing = rows<{ body: string }>(
+        this.sql,
+        "SELECT body FROM social_publish_reviews WHERE id=?",
+        review.id,
+      );
+      if (existing.length) {
+        const stored = storedReview(existing[0].body);
+        if (
+          stored.scope?.owner_id !== review.scope.owner_id ||
+          stored.scope?.project_id !== review.scope.project_id ||
+          stored.request_hash !== review.request_hash ||
+          stored.idempotency_key !== review.idempotency_key
+        )
+          throw new SocialJournalError("SOCIAL_REVIEW_CONFLICT", 409);
+        this.exports.attach(stored);
+        return;
+      }
       this.sql.exec(
         "INSERT INTO social_publish_reviews(id,owner_id,project_id,body) VALUES(?,?,?,?)",
         review.id,
@@ -283,14 +323,19 @@ export class SocialJournal implements SocialJournalPort {
     });
   }
   get(scope: SocialScope, id: string): SocialReview | null {
-    const found = rows<{ body: string }>(
+    const found = rows<{ id: string; post_id: string | null; body: string }>(
       this.sql,
-      "SELECT body FROM social_publish_reviews WHERE id=? AND owner_id=? AND project_id=?",
+      "SELECT id,post_id,body FROM social_publish_reviews WHERE id=? AND owner_id=? AND project_id=?",
       id,
       scope.owner_id,
       scope.project_id,
     );
-    return found.length ? storedReview(found[0].body) : null;
+    return found.length
+      ? storedReviewFor(found[0].body, scope, {
+          id: found[0].id,
+          post_id: found[0].post_id ?? undefined,
+        })
+      : null;
   }
   private readClock(): number | null {
     if (typeof this.now !== "function") return null;
@@ -335,7 +380,7 @@ export class SocialJournal implements SocialJournalPort {
       if (!label(postId))
         throw new SocialJournalError("SOCIAL_POST_ID_INVALID", 422);
       const review = this.get(scope, id);
-      if (!review?.approved || (review.post_id && review.post_id !== postId))
+      if (review?.approved !== true || (review.post_id && review.post_id !== postId))
         throw new SocialJournalError("SOCIAL_REVIEW_CONFLICT", 409);
       // One review per publisher post, as one post per review above: post()
       // resolves a post ID to a single review.
@@ -362,14 +407,19 @@ export class SocialJournal implements SocialJournalPort {
     });
   }
   post(scope: SocialScope, postId: string): SocialReview | null {
-    const found = rows<{ body: string }>(
+    const found = rows<{ id: string; post_id: string | null; body: string }>(
       this.sql,
-      "SELECT body FROM social_publish_reviews WHERE post_id=? AND owner_id=? AND project_id=?",
+      "SELECT id,post_id,body FROM social_publish_reviews WHERE post_id=? AND owner_id=? AND project_id=?",
       postId,
       scope.owner_id,
       scope.project_id,
     );
-    return found.length ? storedReview(found[0].body) : null;
+    return found.length
+      ? storedReviewFor(found[0].body, scope, {
+          id: found[0].id,
+          post_id: found[0].post_id ?? undefined,
+        })
+      : null;
   }
   private observation(
     scope: SocialScope,
@@ -428,7 +478,7 @@ export class SocialJournal implements SocialJournalPort {
   beginObservation(scope: SocialScope, reviewId: string): number {
     return this.transaction(() => {
       const review = this.get(scope, reviewId);
-      if (!review?.approved)
+      if (review?.approved !== true)
         throw new SocialJournalError("SOCIAL_REVIEW_NOT_FOUND", 404);
       const prior = this.observation(scope, reviewId);
       const revision = (prior?.revision ?? 0) + 1;
@@ -461,7 +511,7 @@ export class SocialJournal implements SocialJournalPort {
       const review = this.get(scope, reviewId),
         prior = this.observation(scope, reviewId);
       if (
-        !review?.approved ||
+        review?.approved !== true ||
         !prior ||
         prior.revision !== revision ||
         prior.request_hash !== review.request_hash

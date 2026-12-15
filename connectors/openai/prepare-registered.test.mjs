@@ -98,6 +98,13 @@ test("isOutsideTemplate honors both POSIX and Windows path separators", () => {
     isOutsideTemplate("/repo/caf\u00e9/spawn", "/repo/cafe\u0301/spawn/nested", posix),
     false,
   );
+  // toLowerCase() is not simple case folding: word-final sigma (ς), the
+  // micro sign (µ) and long s (ſ) keep their own lowercase forms, yet a
+  // case-insensitive filesystem uppercases them onto Σ, Μ and S, so these
+  // spellings name the template directory there too.
+  assert.equal(isOutsideTemplate("C:\\\u03a3\\repo\\spawn", "C:\\\u03c2\\repo\\spawn\\pkg", win32), false);
+  assert.equal(isOutsideTemplate("C:\\\u039c\\repo\\spawn", "C:\\\u00b5\\repo\\spawn\\pkg", win32), false);
+  assert.equal(isOutsideTemplate("C:\\S\\repo\\spawn", "C:\\\u017f\\repo\\spawn\\pkg", win32), false);
   // A genuinely different sibling still counts as outside.
   assert.equal(isOutsideTemplate("/repo/spawn", "/REPO/spawn2/pkg", posix), true);
 });
@@ -193,4 +200,32 @@ test("CLI does not run when imported by an inline caller, but still runs preload
   assert.equal(entryUrl.status, 1);
   // --entry-url prints an ExperimentalWarning to stderr before the usage.
   assert.match(entryUrl.stderr, /(^|\n)Usage: node connectors\/openai\/prepare-registered\.mjs /);
+});
+
+test("CLI runs once when a suffixed instance is preloaded alongside the plain entry", async () => {
+  // A suffixed instance (prepare-registered.mjs?v=2) is a different module
+  // from the plain entry instance; without a suffix comparison both ran the
+  // CLI body, so the second run failed EEXIST and the process exited 1
+  // even though packaging had succeeded.
+  const script = join(HERE, "prepare-registered.mjs");
+  const dir = await mkdtemp(join(tmpdir(), "spawn-prepare-suffixed-"));
+  try {
+    const out = join(dir, "packaged");
+    const result = spawnSync(
+      process.execPath,
+      ["--import", `${pathToFileURL(script).href}?v=2`, script, DISPLAYED, out],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, "");
+    assert.deepEqual(JSON.parse(result.stdout), {
+      status: "packaged_not_installed",
+      format: "codex-compatibility",
+      installed: false,
+    });
+    const mapping = JSON.parse(await readFile(join(out, ".app.json"), "utf8"));
+    assert.deepEqual(mapping, { apps: { spawn: { id: BARE } } });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
