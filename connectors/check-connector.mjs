@@ -37,13 +37,14 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
   // A bare Databricks personal access token is the same unlabeled
   // credential the GitHub PAT clause above refuses: personal access tokens are prefixed dapi followed by
-  // 32 lowercase hexadecimal characters (some carry a -<digit> suffix).
+  // 32 or more lowercase hexadecimal characters (some carry a -<digit> suffix);
+  // no trailing boundary, so an extra hex character cannot slip the token past.
   // Short lookalikes and prose still pass.
   // No \b anchor: an underscore-glued label (prod_<token> or
   // <token>_backup) has no word boundary, yet the full
   // credential is present verbatim, so only a preceding
   // alphanumeric (a longer identifier) blocks the match.
-  /(?<![A-Za-z0-9])dapi[0-9a-f]{32}(?![0-9a-f])/,
+  /(?<![A-Za-z0-9])dapi[0-9a-f]{32,}/,
   // Same AWS key-ID and api-key assignment shapes mods/check.mjs and
   // backrooms/check.mjs refuse in public text.
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,

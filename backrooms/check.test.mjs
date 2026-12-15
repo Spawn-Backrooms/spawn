@@ -1437,7 +1437,7 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
 
 test("a bare Databricks personal access token is rejected in catalogue text", () => {
   const token = `dapi${"a1b2c3d4".repeat(4)}`;
-  for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`, `Draw [reference]. ${token}_backup`, `Draw [reference]. prod_${token}`]) {
+  for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`, `Draw [reference]. ${token}_backup`, `Draw [reference]. prod_${token}`, `Draw [reference]. ${token}a`]) {
     const template = artTemplate(["art.image_generate"]);
     template.input_brief = brief;
     assert.ok(

@@ -19,6 +19,7 @@ describe("common.ts guards", () => {
     expect(noSecrets(`"${token}"`)).toBe(false);
     expect(noSecrets(`${token}_backup`)).toBe(false);
     expect(noSecrets(`prod_${token}`)).toBe(false);
+    expect(noSecrets(`${token}a`)).toBe(false);
     expect(noSecrets("the dapi prefix marks a personal access token; dapi-short is not a credential.")).toBe(true);
   });
 

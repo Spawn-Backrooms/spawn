@@ -979,7 +979,7 @@ test('rejects fine-grained GitHub PATs and secrets in display fields', () => {
 
 test('rejects a bare Databricks personal access token in manifest text', () => {
   const token = `dapi${"a1b2c3d4".repeat(4)}`;
-  for (const glued of [token, `${token}_backup`, `prod_${token}`]) {
+  for (const glued of [token, `${token}_backup`, `prod_${token}`, `${token}a`]) {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${glued}` }), ALLOWED_SCOPES),
       /setup_command_contains_secret/,

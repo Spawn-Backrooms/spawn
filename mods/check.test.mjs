@@ -619,7 +619,7 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
 
 test("rejects a bare Databricks personal access token in catalogue text", () => {
   const token = `dapi${"a1b2c3d4".repeat(4)}`;
-  for (const description of [`Use ${token}`, `"${token}"`, `${token}.`, `${token}_backup`, `prod_${token}`]) {
+  for (const description of [`Use ${token}`, `"${token}"`, `${token}.`, `${token}_backup`, `prod_${token}`, `${token}a`]) {
     const manifest = structuredClone(validStyle);
     manifest.description = description;
     assert.ok(
