@@ -40,4 +40,7 @@ describe("a complete historical summary ending in a hold must carry a positive f
   it("keeps a complete summary ending in a fill with zeroed exposures", () => {
     expect(historicalCellSummarySchema.safeParse(summary({ ...endingFill, final_exposures: zeroed })).success).toBe(true);
   });
+  it("refuses a zero-equity complete summary ending in a hold", () => {
+    expect(historicalCellSummarySchema.safeParse(summary({ net_equity: ratio("0"), final_exposures: zeroed })).success).toBe(false);
+  });
 });
