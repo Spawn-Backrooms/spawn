@@ -62,6 +62,27 @@ class EditManifestTest(unittest.TestCase):
             with self.subTest(text=text), self.assertRaises(PolicyError):
                 read_edit_manifest(with_word(text))
 
+    def test_cue_text_rejects_lone_surrogate(self):
+        # canonical_json carries the surrogate as a "\ud800" escape, so the
+        # envelope bytes and hash are valid ASCII; the refusal must come
+        # from the cue text itself, like validate_captions on the legacy
+        # path, instead of crashing the UTF-8 ASS write at render time.
+        def with_word(text):
+            plan = read_edit_manifest(fixture())
+            plan["caption_words"][0]["text"] = text
+            plan["captions"] = [{
+                "from_ms": plan["caption_words"][0]["from_ms"],
+                "to_ms": plan["caption_words"][-1]["to_ms"],
+                "text": " ".join(word["text"] for word in plan["caption_words"]),
+            }]
+            encoded = json.dumps(plan, separators=(",", ":"), sort_keys=True)
+            return {"version": "spawn.clip-edit.v2", "canonical_json": encoded,
+                    "sha256": hashlib.sha256(encoded.encode()).hexdigest()}
+
+        for text in ("pay\ud800evil", "pay\udfffevil"):
+            with self.subTest(text=text), self.assertRaises(PolicyError):
+                read_edit_manifest(with_word(text))
+
     def test_rejects_changed_original_source_and_conflicting_outer_values(self):
         manifest = fixture()
         with self.assertRaises(PolicyError):

@@ -149,6 +149,14 @@ def _cues(values: object, duration: int, words: bool = False) -> None:
         ):
             _invalid()
         try:
+            # The manifest path skips policy.validate_captions, whose
+            # _utf8_text refuses a lone surrogate (a JSON "\ud800" escape
+            # in canonical_json) because the renderer writes captions to a
+            # UTF-8 ASS file. UTF-16-LE encodes a lone surrogate happily,
+            # so without this check the manifest is admitted and
+            # write_text(encoding="utf-8") crashes the render instead of
+            # a clean RENDER_EDIT_MANIFEST_INVALID refusal.
+            text.encode("utf-8")
             if len(text.encode("utf-16-le")) // 2 > (MAX_CAPTION_WORD_TEXT if words else 240):
                 _invalid()
         except UnicodeError as error:
