@@ -132,9 +132,18 @@ export function createCells(registration: HistoricalRegistration, dataset: Resea
 
 function assertCell(registration: HistoricalRegistration, value: HistoricalCell): HistoricalCell {
   const cell = historicalCellSchema.parse(value), split = registration.splits.find(p => p.partition === cell.partition)!;
+  // createCells seeds the registration base/quote pair and fills/charges only
+  // add the native fee asset, so every balance set a real cell carries names
+  // both registration assets. A set of distinct foreign assets was never
+  // created for this registration and must not be valued or filled against.
+  const carriesPair = (balances: readonly HistoricalBalance[]) => {
+    const ids = new Set(balances.map(b => b.asset_id));
+    return ids.size === balances.length &&
+      registration.assets.every(asset => ids.has(asset.asset_id));
+  };
   assert(cell.registration_hash === hash(registration) && cell.dataset_hash === registration.dataset_hash &&
     cell.id === cellId(registration, cell.partition, cell.stress_id, cell.arm) && cell.cursor === cell.attempts.length &&
-    cell.cursor <= split.decisions.length && new Set(cell.balances.map(b => b.asset_id)).size === cell.balances.length,
+    cell.cursor <= split.decisions.length && carriesPair(cell.balances),
     "HISTORICAL_CELL_CORRUPT", 500);
   assert((cell.state !== "pending" || cell.cursor === 0) && (cell.state !== "running" || cell.cursor < split.decisions.length) &&
     (!["complete", "partial", "incomparable"].includes(cell.state) || cell.cursor === split.decisions.length) &&
@@ -143,6 +152,7 @@ function assertCell(registration: HistoricalRegistration, value: HistoricalCell)
   for (const [index, attempt] of cell.attempts.entries()) {
     const { attempt_hash, ...body } = attempt;
     assert(attempt.index === index && attempt.decision_at_ms === split.decisions[index] && attempt_hash === hash(body) &&
+      carriesPair(attempt.balances) &&
       attempt.decision_id === hash({ cell: cell.id, index, at: attempt.decision_at_ms }) &&
       attempt.score_at_ms === attempt.decision_at_ms + registration.label_horizon_ms && attempt.feature_at_ms <= attempt.decision_at_ms &&
       attempt.risk_day === Math.floor(attempt.decision_at_ms / 86400000) &&
