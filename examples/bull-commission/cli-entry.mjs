@@ -14,7 +14,9 @@ export function isCliEntry(meta, entryArg = process.argv[1], execArgv = process.
   // Node drops empty URL delimiters when resolving module identity.
   const moduleUrl = new URL(meta.url);
   let entryPath = entryArg, entrySuffix = '';
-  if (entryArg.startsWith('file:')) {
+  // URL schemes are case-insensitive and Node accepts FILE:// as the same
+  // module, so the scheme gate must not be case-sensitive either.
+  if (/^file:/i.test(entryArg)) {
     try {
       const url = new URL(entryArg);
       entrySuffix = url.search + url.hash;
