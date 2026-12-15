@@ -47,7 +47,13 @@ export async function crossWorkspaceResearchExchange(authority, binding, raw) {
     sql.exec("CREATE INDEX IF NOT EXISTS research_cross_active_expiry_v1 ON research_cross_exchanges_v1(json_extract(body,'$.spec.expires_at_ms')) WHERE json_extract(body,'$.state')='active'");
     sql.exec('CREATE TABLE IF NOT EXISTS research_cross_messages_v1 (exchange_id TEXT NOT NULL, ref TEXT NOT NULL, decision TEXT NOT NULL, delivery_id TEXT, body TEXT NOT NULL, PRIMARY KEY(exchange_id,ref), UNIQUE(exchange_id,decision), UNIQUE(exchange_id,delivery_id))');
   }
-  const clock = () => { const t = now(); require(nat(t), 'RESEARCH_CROSS_OBSERVATION_EXPIRED'); return t; };
+  const clock = () => {
+    require(typeof now === 'function', 'RESEARCH_CROSS_OBSERVATION_EXPIRED');
+    let t;
+    try { t = now(); } catch { require(false, 'RESEARCH_CROSS_OBSERVATION_EXPIRED'); }
+    require(nat(t) && t > 0, 'RESEARCH_CROSS_OBSERVATION_EXPIRED');
+    return t;
+  };
   const parseStored = body => {
     let parsed;
     try { parsed = JSON.parse(body); } catch { throw Error('RESEARCH_CROSS_CORRUPT'); }
