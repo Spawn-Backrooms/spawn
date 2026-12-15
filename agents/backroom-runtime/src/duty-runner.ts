@@ -96,7 +96,9 @@ export async function verifyManifestDigest(manifest: BackroomManifest): Promise<
 
 export function resolveEffectiveStages(manifest: BackroomManifest): DutyStage[] {
   if (manifest.native_stages.length > 0) {
-    return manifest.native_stages;
+    // A copy, not the manifest's own list: mutating the resolved stages
+    // must not rewrite the digest-checked manifest they came from.
+    return structuredClone(manifest.native_stages);
   }
   return [
     {
@@ -124,8 +126,42 @@ function selectVisiblePriorReceipts(
   return completed.filter((receipt) => allowed.has(receipt.stage_id));
 }
 
+// selectVisiblePriorReceipts only filters the receipts that already exist,
+// so a stage whose declared inputStepIds name a missing, later, or repeated
+// stage (or itself) would silently run without that input and could still
+// complete and verify. A duplicated stage id is the same defect from the
+// other side: receipts and journal entries are keyed by stage id, so the
+// second stage would be indistinguishable from the first. Refuse a stage
+// graph that is not a sequence of distinct stages each naming only distinct
+// earlier stages, before the lifecycle fence or any provider effect.
+function validateStageGraph(stages: readonly DutyStage[]): void {
+  const earlier = new Set<string>();
+  for (const stage of stages) {
+    if (earlier.has(stage.id)) {
+      throw new DutyRuntimeError('DUTY_STAGE_GRAPH_INVALID', 422);
+    }
+    const inputs = stage.inputStepIds ?? [];
+    if (
+      new Set(inputs).size !== inputs.length ||
+      inputs.some((inputId) => !earlier.has(inputId))
+    ) {
+      throw new DutyRuntimeError('DUTY_STAGE_GRAPH_INVALID', 422);
+    }
+    earlier.add(stage.id);
+  }
+}
+
 function validateNonEmptyInput(value: string): string {
-  if (typeof value !== 'string' || !/\S/.test(value)) {
+  // \S alone admits a brief, materials note or request id made only of
+  // blank-rendering characters (zero-width/format controls, the braille
+  // blank, lone combining marks): trim() keeps them, so the provider would
+  // execute a duty whose brief displays as nothing. Require visible text,
+  // the same blank-rendering set work-preference.ts applies; visible text
+  // containing such characters (ZWJ emoji, marks on a base) still passes.
+  if (
+    typeof value !== 'string' ||
+    value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, '').length === 0
+  ) {
     throw new DutyRuntimeError('DUTY_INPUT_INVALID', 422);
   }
   return value.trim();
@@ -187,20 +223,11 @@ async function manualReceipt(
     submitted_by: submission.submitted_by,
     output,
   };
-  // slice() counts UTF-16 code units, so an astral character straddling
-  // the 120-unit summary cap would leave a lone high surrogate in the
-  // receipt summary: not well-formed UTF-16, and a UTF-8 round trip
-  // rewrites it to U+FFFD. Drop the split character whole; the full
-  // content stays in the evidence output and its digest stays unchanged.
-  const truncated = submission.content.slice(0, 120);
-  const summaryText = /[\uD800-\uDBFF]$/.test(truncated)
-    ? truncated.slice(0, -1)
-    : truncated;
   return {
     ...evidence,
     role_name: stage.roleName,
     input_stage_ids: inputStageIds,
-    summary: `[human] ${roomId}/${stage.id}: ${summaryText}`,
+    summary: humanSummary(roomId, stage.id, submission.content),
     artifact_sha256: await sha256Hex(evidence),
     checks_passed: true,
   };
@@ -244,6 +271,104 @@ async function agentReceipt(
   };
 }
 
+function humanSummary(roomId: string, stageId: string, content: string): string {
+  // slice() counts UTF-16 code units, so an astral character straddling
+  // the 120-unit summary cap would leave a lone high surrogate in the
+  // receipt summary: not well-formed UTF-16, and a UTF-8 round trip
+  // rewrites it to U+FFFD. Drop the split character whole; the full
+  // content stays in the evidence output and its digest stays unchanged.
+  const truncated = content.slice(0, 120);
+  const summaryText = /[\uD800-\uDBFF]$/.test(truncated)
+    ? truncated.slice(0, -1)
+    : truncated;
+  return `[human] ${roomId}/${stageId}: ${summaryText}`;
+}
+
+function plainRecord(value: unknown): value is Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+function exactKeys(value: Record<string, unknown>, keys: string[]): boolean {
+  const actual = Object.keys(value).sort();
+  return actual.length === keys.length &&
+    actual.every((key, index) => key === [...keys].sort()[index]);
+}
+
+/**
+ * A retained journal receipt is recovered work, not new authority: it must
+ * still be the receipt manualReceipt/agentReceipt would have minted for this
+ * stage. Binding fields alone let a corrupt row keep checks_passed while
+ * replacing the output, summary or artifact digest, and verification then
+ * completes on evidence that was never produced. Recompute the evidence
+ * digest from the receipt's own fields and refuse any mismatch.
+ */
+async function retainedReceiptValid(
+  stage: DutyStage,
+  roomId: string,
+  inputStageIds: string[],
+  manual: boolean,
+  receipt: DutyStageReceipt,
+): Promise<boolean> {
+  try {
+    if (!plainRecord(receipt) || !plainRecord(receipt.output)) return false;
+    const baseKeys = [
+      'stage_id', 'contributor', 'role_id', 'role_name', 'evidence_kind',
+      'input_stage_ids', 'summary', 'output', 'artifact_sha256', 'checks_passed',
+    ];
+    if (!exactKeys(receipt, manual ? [...baseKeys, 'submitted_by'] : baseKeys)) return false;
+    if (
+      receipt.stage_id !== stage.id ||
+      receipt.role_id !== stage.roleId ||
+      receipt.role_name !== stage.roleName ||
+      receipt.contributor !== (manual ? 'human' : 'agent') ||
+      receipt.evidence_kind !== (stage.manualEvidence ?? stage.evidence) ||
+      canonicalJson(receipt.input_stage_ids) !== canonicalJson(inputStageIds) ||
+      typeof receipt.summary !== 'string' || !receipt.summary.trim() ||
+      typeof receipt.checks_passed !== 'boolean' ||
+      typeof receipt.artifact_sha256 !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(receipt.artifact_sha256)
+    ) return false;
+    let evidence: Record<string, unknown>;
+    if (manual) {
+      const output = receipt.output;
+      if (
+        receipt.checks_passed !== true ||
+        typeof receipt.submitted_by !== 'string' || !/\S/.test(receipt.submitted_by) ||
+        !exactKeys(output, ['content', 'submitted_at', 'artifact_ref', 'input_stage_ids']) ||
+        typeof output.content !== 'string' || !/\S/.test(output.content) ||
+        typeof output.artifact_ref !== 'string' || !/\S/.test(output.artifact_ref) ||
+        typeof output.submitted_at !== 'string' ||
+        !Number.isFinite(Date.parse(output.submitted_at)) ||
+        canonicalJson(output.input_stage_ids) !== canonicalJson(inputStageIds) ||
+        receipt.summary !== humanSummary(roomId, stage.id, output.content)
+      ) return false;
+      evidence = {
+        stage_id: receipt.stage_id,
+        contributor: 'human',
+        role_id: receipt.role_id,
+        evidence_kind: receipt.evidence_kind,
+        submitted_by: receipt.submitted_by,
+        output,
+      };
+    } else {
+      if (receipt.checks_passed && Object.keys(receipt.output).length === 0) return false;
+      evidence = {
+        stage_id: receipt.stage_id,
+        contributor: 'agent',
+        role_id: receipt.role_id,
+        evidence_kind: receipt.evidence_kind,
+        summary: receipt.summary,
+        output: receipt.output,
+      };
+    }
+    return receipt.artifact_sha256 === await sha256Hex(evidence);
+  } catch {
+    return false;
+  }
+}
+
 export async function executeBackroomDuty(
   rawManifest: BackroomManifest,
   request: DutyExecutionRequest,
@@ -277,9 +402,10 @@ export async function executeBackroomDuty(
   const provider = options.provider;
   const expectedLease = request.expected_lease_generation;
   await verifyManifestDigest(manifest);
+  const stages = resolveEffectiveStages(manifest);
+  validateStageGraph(stages);
   const initialLease = await options.lifecycleFence.assertRunning(runtimeRoomId, expectedLease);
 
-  const stages = resolveEffectiveStages(manifest);
   const stageReceipts: DutyStageReceipt[] = [];
   let pendingHumanStage: PendingHumanStage | null = null;
   let activeLease = initialLease;
@@ -294,13 +420,7 @@ export async function executeBackroomDuty(
 
     if (work?.kind === 'completed') {
       receipt = work.receipt;
-      if (
-        receipt.stage_id !== stage.id ||
-        receipt.role_id !== stage.roleId ||
-        receipt.contributor !== (manual ? 'human' : 'agent') ||
-        receipt.evidence_kind !== (stage.manualEvidence ?? stage.evidence) ||
-        canonicalJson(receipt.input_stage_ids) !== canonicalJson(inputStageIds)
-      )
+      if (!await retainedReceiptValid(stage, manifest.room_id, inputStageIds, manual, receipt))
         throw new DutyRuntimeError('DUTY_STAGE_BINDING_CHANGED');
     } else if (manual && (!work || work.kind === 'wait')) {
       pendingHumanStage = {

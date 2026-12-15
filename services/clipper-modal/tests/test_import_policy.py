@@ -36,6 +36,9 @@ class ImportPolicyTest(unittest.TestCase):
         cases = {
             "https://www.youtube.com/watch?v=abc": ("youtube", ("youtube",)),
             "https://youtu.be/abc": ("youtube", ("youtube",)),
+            "https://music.youtube.com/watch?v=abc": ("youtube", ("youtube",)),
+            "https://youtube-nocookie.com/embed/abc": ("youtube", ("youtube",)),
+            "https://www.youtube-nocookie.com/embed/abc": ("youtube", ("youtube",)),
             "https://www.twitch.tv/videos/123": ("twitch", ("twitch:vod", "twitch:clips")),
             "https://clips.twitch.tv/SomeClip": ("twitch", ("twitch:clips",)),
             "https://x.com/user/status/1": ("x", ("twitter",)),
@@ -234,7 +237,7 @@ class ImportPolicyTest(unittest.TestCase):
             "format": {"duration": "10.0"},
             "streams": [
                 {"index": 0, "codec_type": "video", "codec_name": "mjpeg", "disposition": {"attached_pic": 1}},
-                {"index": 1, "codec_type": "video", "codec_name": "h264", "pix_fmt": "yuv420p", "disposition": {"attached_pic": 0}},
+                {"index": 1, "codec_type": "video", "codec_name": "h264", "profile": "High", "pix_fmt": "yuv420p", "disposition": {"attached_pic": 0}},
                 {"index": 2, "codec_type": "audio", "codec_name": "aac"},
             ],
         }
@@ -338,6 +341,18 @@ class ImporterHelpersTest(unittest.TestCase):
         # 2.007000 * 1000 lands a hair above 2007 and would ceil to 2008,
         # refusing a file a 2007ms cap allows.
         self.assertEqual(_duration_ms({"format": {"duration": "2.007000"}}), 2_007)
+
+    def test_platform_duration_exactly_on_the_cap_is_not_too_long(self):
+        from spawn_clipper.importer import check_platform_info
+
+        # 2.007 * 1000 is 2007.0000000000002 in binary float; exactly on
+        # a 2007ms cap is legal, anything past it is still too long.
+        check_platform_info({"duration": 2.007}, 2007)
+        for duration in (2.007001, 2.008):
+            with self.subTest(duration=duration):
+                with self.assertRaises(PolicyError) as caught:
+                    check_platform_info({"duration": duration}, 2007)
+                self.assertEqual(caught.exception.code, "IMPORT_TOO_LONG")
 
     def test_huge_probe_and_platform_durations_are_policy_errors(self):
         from spawn_clipper.importer import _duration_ms, check_platform_info

@@ -86,11 +86,41 @@ test('projection rejects duplicate room, stage and native-target ids and unknown
     [[room({ exchanges: [{ target: 'nowhere', description: 'hi' }] })], [], /Unknown exchange target nowhere/],
     [[room({ exchanges: [{ target: 'target-1', description: 'hi' }, { target: 'target-1', description: 'again' }] })],
       [['target-1', 'native-1']], /Duplicate exchange target target-1/],
+    // The coverage schema refuses a room exchanging with itself (a peer
+    // direction no peer can receipt); the projection must refuse it here
+    // instead of emitting an atlas assessBullRoomCoverage then rejects.
+    [[room({ exchanges: [{ target: 'room-1', description: 'hi' }] })], [],
+      /Exchange target is the room itself room-1/],
   ];
   for (const [rooms, targets, pattern] of cases) {
     writeFileSync(importer,
       `const { projectBullCatalogue } = await import(${JSON.stringify(new URL('./atlas-coverage.mjs', import.meta.url).href)});\n` +
       `projectBullCatalogue(${JSON.stringify(rooms)}, ${JSON.stringify(targets)});\n`);
+    const result = run(importer);
+    assert.equal(result.status, 1, pattern.source);
+    assert.match(result.stderr, pattern);
+  }
+});
+
+test('projection rejects an empty catalogue and a room with no stages', t => {
+  // The coverage schema requires rooms.min(1) and stages.min(1), so an
+  // empty projection is an atlas assessBullRoomCoverage then rejects
+  // with a generic catalogue error instead of naming the empty input.
+  const home = mkdtempSync(join(tmpdir(), 'bull-atlas-empty-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const importer = join(home, 'importer.mjs');
+  const room = {
+    id: 'room-1', residents: [{ id: 'resident-1', kind: 'agent' }],
+    brief: 'brief', output: 'output', acceptance: 'acceptance',
+    workflow: [], exchanges: [],
+  };
+  for (const [rooms, pattern] of [
+    [[], /at least one room/],
+    [[room], /at least one stage in room room-1/],
+  ]) {
+    writeFileSync(importer,
+      `const { projectBullCatalogue } = await import(${JSON.stringify(new URL('./atlas-coverage.mjs', import.meta.url).href)});\n` +
+      `projectBullCatalogue(${JSON.stringify(rooms)}, []);\n`);
     const result = run(importer);
     assert.equal(result.status, 1, pattern.source);
     assert.match(result.stderr, pattern);
@@ -117,6 +147,28 @@ test('projection keeps native targets from a one-shot iterable', t => {
     { id: 'target-1', room_id: 'room-1' },
     { id: 'target-2', room_id: 'room-1' },
   ]);
+});
+
+test('projection refuses a native target that is not an [id, room_id] pair', t => {
+  const home = mkdtempSync(join(tmpdir(), 'bull-atlas-target-pair-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const importer = join(home, 'importer.mjs');
+  const room = {
+    id: 'room-1', residents: [{ id: 'resident-1', kind: 'agent' }],
+    brief: 'brief', output: 'output', acceptance: 'acceptance',
+    workflow: [{ id: 'stage-1', roleId: 'resident-1' }], exchanges: [],
+  };
+  // A bare string destructures into its first two characters, so
+  // 'target-2' used to project as { id: 't', room_id: 'a' } and pass
+  // the coverage schema instead of naming the authoring mistake.
+  for (const targets of [['target-2'], [['target-2']], [['target-2', 'room-1', 'extra']]]) {
+    writeFileSync(importer,
+      `const { projectBullCatalogue } = await import(${JSON.stringify(new URL('./atlas-coverage.mjs', import.meta.url).href)});\n` +
+      `projectBullCatalogue([${JSON.stringify(room)}], ${JSON.stringify(targets)});\n`);
+    const result = run(importer);
+    assert.equal(result.status, 1, JSON.stringify(targets));
+    assert.match(result.stderr, /Native target must be an \[id, room_id\] pair/);
+  }
 });
 
 test('projection keeps rooms from a one-shot iterable', t => {
@@ -153,6 +205,32 @@ test('export refuses to overwrite its input catalogue', t => {
     assert.equal(result.status, 1, output);
     assert.match(result.stderr, /must not overwrite the input catalogue/);
     assert.equal(readFileSync(input, 'utf8'), source);
+  }
+});
+
+test('export refuses to overwrite the exporter sources', t => {
+  const home = mkdtempSync(join(tmpdir(), 'bull-atlas-source-overwrite-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const input = join(home, 'catalog.ts');
+  // One valid room, so the export reaches the write: an empty catalogue is
+  // refused by the coverage assessment before any output is written.
+  const room = {
+    id: 'room-1', brief: 'brief', output: 'output', acceptance: 'acceptance',
+    workflow: [{ id: 'stage-1', roleId: 'resident-1' }], exchanges: [],
+    residents: [{ id: 'resident-1', kind: 'agent' }],
+  };
+  writeFileSync(input,
+    `export const discoveryRooms = [${JSON.stringify(room)}];\n` +
+    'export const nativeExchangeTargets = [];\n');
+  const alias = join(home, 'alias.mjs');
+  symlinkSync(command, alias);
+  const plan = fileURLToPath(new URL('./plan.mjs', import.meta.url));
+  for (const output of [command, alias, plan]) {
+    const before = readFileSync(output, 'utf8');
+    const result = run(command, '--export', input, output);
+    assert.equal(result.status, 1, output);
+    assert.match(result.stderr, /must not overwrite a source file/);
+    assert.equal(readFileSync(output, 'utf8'), before);
   }
 });
 

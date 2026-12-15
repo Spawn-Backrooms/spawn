@@ -12,6 +12,7 @@ import {
 import {
   executeBackroomDuty,
   requiresHumanEvidence,
+  resolveEffectiveStages,
   verifyManifestDigest,
   type DutyStageJournal,
 } from '../src/duty-runner.ts';
@@ -101,6 +102,32 @@ test('retained journal receipts recover identical work without another provider 
   assert.equal(f.counts().commits, 1);
 });
 
+test('a corrupt retained journal receipt is a binding mismatch, not verified work', async () => {
+  const f = fixture();
+  const first = await f.run();
+  assert.equal(first.status, 'completed');
+  for (const corrupt of [
+    (receipt: DutyStageReceipt) => { receipt.artifact_sha256 = '0'.repeat(64); },
+    (receipt: DutyStageReceipt) => { receipt.output = {}; },
+    (receipt: DutyStageReceipt) => { receipt.summary = 'Forged summary.'; },
+    (receipt: DutyStageReceipt) => { receipt.role_name = 'Forged role'; },
+  ]) {
+    const journal: DutyStageJournal = {
+      acquire(stage) {
+        const work = f.journal.acquire(stage);
+        if (work.kind === 'completed') corrupt(work.receipt);
+        return work;
+      },
+      commit(stage, work, receipt) { f.journal.commit(stage, work, receipt); },
+    };
+    await assert.rejects(
+      () => executeBackroomDuty(f.manifest, f.request, { ...f, journal }),
+      /DUTY_STAGE_BINDING_CHANGED/,
+    );
+  }
+  assert.equal(f.counts().issued, 1, 'corrupt receipts never trigger another provider execution');
+});
+
 test('an uncertain original uses reconciliation instead of issuing another attempt', async () => {
   const f = fixture();
   f.reconcile();
@@ -151,4 +178,15 @@ test('automatic work, caller supplied resume and missing journals fail before pr
     provider: f.provider, lifecycleFence: f.lifecycleFence,
   }), /DUTY_JOURNAL_REQUIRED/);
   assert.equal(f.counts().issued, 0);
+});
+
+test('resolving effective stages does not hand out the manifest stage list', () => {
+  const f = fixture('SIDECAR-08');
+  const originalLength = f.manifest.native_stages.length;
+  const originalId = f.manifest.native_stages[0].id;
+  const stages = resolveEffectiveStages(f.manifest);
+  stages[0].id = 'rewritten-stage';
+  stages.push({ ...stages[0], id: 'injected-stage' });
+  assert.equal(f.manifest.native_stages.length, originalLength);
+  assert.equal(f.manifest.native_stages[0].id, originalId);
 });
