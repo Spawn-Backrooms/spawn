@@ -120,3 +120,28 @@ test('a stage naming an earlier stage as its input still completes with that inp
   assert.deepEqual(result.stage_receipts[1].input_stage_ids, [f.manifest.native_stages[0].id]);
   assert.equal(f.counts().issued, 2);
 });
+
+test('a verification predicate naming a missing stage is refused before any provider effect', async () => {
+  const f = fixture((manifest) => {
+    manifest.services[0].verification_predicate.required_stage_ids.push('missing-stage');
+  });
+  await assert.rejects(() => f.run(), /DUTY_STAGE_GRAPH_INVALID/);
+  assert.deepEqual(f.counts(), { issued: 0, fenceChecks: 0 });
+});
+
+test('a verification predicate naming no stage is refused before any provider effect', async () => {
+  const f = fixture((manifest) => {
+    manifest.services[0].verification_predicate.required_stage_ids = [];
+  });
+  await assert.rejects(() => f.run(), /DUTY_STAGE_GRAPH_INVALID/);
+  assert.deepEqual(f.counts(), { issued: 0, fenceChecks: 0 });
+});
+
+test('a required stage with no native stages is refused instead of completing as the custodian', async () => {
+  const f = fixture((manifest) => {
+    manifest.native_stages = [];
+    manifest.services[0].verification_predicate.required_stage_ids = ['review-stage'];
+  });
+  await assert.rejects(() => f.run(), /DUTY_STAGE_GRAPH_INVALID/);
+  assert.deepEqual(f.counts(), { issued: 0, fenceChecks: 0 });
+});
