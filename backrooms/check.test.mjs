@@ -1346,6 +1346,21 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
   }
 });
 
+test("a bare PlanetScale credential is rejected in catalogue text", () => {
+  const token = `pscale_tkn_${"a1B2".repeat(10)}`;
+  for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.input_brief = brief;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.input_brief: looks like it contains a secret"),
+      brief,
+    );
+  }
+  const template = artTemplate(["art.image_generate"]);
+  template.description = "the pscale_tkn_ prefix marks a token; pscale_tkn_short is not a credential.";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
 test("a bare JWT is rejected, the same credential rejected after Bearer", () => {
   const jwt = `eyJ${"a1".repeat(10)}.${"b2".repeat(10)}.${"c3".repeat(10)}`;
   for (const brief of [`Draw [reference]. ${jwt}`, `Draw [reference]. "${jwt}"`]) {

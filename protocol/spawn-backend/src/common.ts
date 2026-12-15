@@ -326,7 +326,13 @@ export function noSecrets(s: string): boolean {
     // xwfp workflow, and the xoxe/xoxe.xoxb rotating forms) name the
     // credential class, so a long hyphenated value under one is refused
     // like the shapes above; short suffixes and prose still pass.
-    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s)
+    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s) &&
+    // A bare PlanetScale credential pasted on its own has no
+    // secret label either: the pscale_tkn_, pscale_oauth_ and
+    // pscale_pw_ prefixes plus a long token body name the
+    // credential class, so it is refused like the GitHub PAT
+    // shapes above; short lookalikes and prose still pass.
+    !/\bpscale_(?:tkn|oauth|pw)_[A-Za-z0-9][A-Za-z0-9_=-]{31,}/.test(s)
   );
 }
 

@@ -26,6 +26,12 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare PlanetScale credential is the same unlabeled secret the
+  // GitHub PAT clause above refuses: service tokens, OAuth tokens
+  // and database passwords carry the pscale_tkn_, pscale_oauth_
+  // or pscale_pw_ prefix plus a long token body. Short lookalikes
+  // and prose still pass.
+  /\bpscale_(?:tkn|oauth|pw)_[A-Za-z0-9][A-Za-z0-9_=-]{31,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
