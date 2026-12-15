@@ -42,6 +42,16 @@ import {
 } from "./paper-input-boundary.mjs";
 
 export const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+// Events and receipts attest definition_hash as strategy_hash, so it must
+// actually cover the definition being traded on; a swapped definition in
+// stored state must not keep trading under the original hash.
+function assertStrategyHash(strategy: PaperStrategy): void {
+  assert(
+    hash(strategy.definition) === strategy.definition_hash,
+    "TRADING_STRATEGY_HASH_MISMATCH",
+    409,
+  );
+}
 export function ledgerEvent(
   state: PaperPortfolio,
   kind: string,
@@ -67,6 +77,7 @@ export function createPortfolio(strategy: PaperStrategy): {
 } {
   assertPaperStrategyBoundary(strategy);
   parsePaper(paperStrategyDefinition, strategy.definition);
+  assertStrategyHash(strategy);
   const state: PaperPortfolio = {
     version: PAPER_VERSION,
     accounting_version: ACCOUNTING_VERSION,
@@ -138,6 +149,7 @@ export function prepareDecision(
   assertPaperAttemptId(attemptId);
   assertPaperReplayBoundary(input);
   parsePaper(paperStrategyDefinition, original.strategy.definition);
+  assertStrategyHash(original.strategy);
   parsePaper(paperReplayCommand, input);
   assert(!Object.hasOwn(original.reservations, attemptId), "TRADING_ATTEMPT_ALREADY_RESERVED", 409);
   const state = copy(original),
@@ -276,7 +288,9 @@ export function settleDecision(
   assertPaperPortfolioBoundary(original);
   assertPaperAttemptBoundary(originalAttempt);
   parsePaper(paperStrategyDefinition, original.strategy.definition);
+  assertStrategyHash(original.strategy);
   parsePaper(paperStrategyDefinition, originalAttempt.strategy.definition);
+  assertStrategyHash(originalAttempt.strategy);
   parsePaper(historicalPaperReplayCommand, originalAttempt.input);
   assert(originalAttempt.input.expected_strategy_version === originalAttempt.strategy.version,
     "TRADING_ATTEMPT_STRATEGY_MISMATCH", 409);
@@ -470,6 +484,7 @@ export function cashFlow(
   assertPaperPortfolioBoundary(original);
   assertPaperData(input);
   parsePaper(paperStrategyDefinition, original.strategy.definition);
+  assertStrategyHash(original.strategy);
   parsePaper(paperCashFlowCommand, input);
   const state = copy(original),
     amount = BigInt(input.amount_usdc_micros);

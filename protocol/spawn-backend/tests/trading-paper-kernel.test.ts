@@ -559,6 +559,7 @@ describe("bounded observations and conservative fills", () => {
   it("refuses before consuming exhausted data calls, costs, retries or refresh allowance", () => {
     const state = initial();
     state.strategy.definition.data_budget.max_calls = 1;
+    state.strategy.definition_hash = hash(state.strategy.definition);
     const first = run(state, inputFor(state)).state;
     const calls = run(first, inputFor(first, OPEN + HALF_HOUR));
     expect(calls.receipt.reason).toBe("DATA_CALL_BUDGET_EXHAUSTED");
