@@ -26,6 +26,24 @@ describe("historical summary exposure charge count", () => {
     expect(historicalCellSummarySchema.safeParse(
       summary()).success).toBe(true);
   });
+  it("keeps charges naming two of four exposures", () => {
+    // Balances/exposures are sorted and the registration
+    // pair is not identified in this schema, so the
+    // counted form is the identity-free bound: the two
+    // charged exposures may be the pair itself.
+    expect(historicalCellSummarySchema.safeParse(summary({
+      final_exposures: [
+        { asset_id: "base", raw: "0" },
+        { asset_id: "native-a", raw: "0" },
+        { asset_id: "native-b", raw: "0" },
+        { asset_id: "quote", raw: "1100" },
+      ],
+      aggregate_charges: [
+        { kind: "data" as const, asset_id: "base", amount_raw: "1" },
+        { kind: "model" as const, asset_id: "quote", amount_raw: "5" },
+      ],
+    })).success).toBe(true);
+  });
   it("refuses the contradictory record", () => {
     expect(historicalCellSummarySchema.safeParse(summary({
       final_exposures: [
