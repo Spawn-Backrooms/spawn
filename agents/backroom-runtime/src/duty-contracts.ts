@@ -109,7 +109,15 @@ export const backroomManifestSchema = v.strictObject({
   }),
   services: v.pipe(v.array(backroomServiceOfferSchema), v.minLength(1)),
   skills: v.pipe(v.array(backroomSkillSchema), v.minLength(1)),
-  native_stages: v.array(dutyStageSchema),
+  // Stage ids key receipts, journal work and required-stage checks, so a
+  // repeated id would let one stage's receipt stand in for another's.
+  native_stages: v.pipe(
+    v.array(dutyStageSchema),
+    v.check(
+      (stages) => new Set(stages.map((stage) => stage.id)).size === stages.length,
+      'Native stage ids must be unique',
+    ),
+  ),
   declared_capabilities: v.pipe(v.array(capabilitySchema), v.minLength(1)),
   manifest_sha256: sha256Hex,
   source_manifest_sha256: sha256Hex,
