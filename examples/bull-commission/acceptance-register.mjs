@@ -126,8 +126,10 @@ function contextsFromAtlas(o,atlas){
   contexts.push({key:'room:'+room.id,kind:'room',room:room.id,definition_hash:room.definition_hash});
   const stageIds=new Set();
   for(const stage of room.stages){
-   check(validId(stage.id)&&!stageIds.has(stage.id)&&['agent','human'].includes(stage.contributor)&&
-    ['text','record','video','image','audio','file','code','proof','decision'].includes(stage.evidence),'stage '+room.id);
+  // Only the evidence kinds the coverage schema accepts; a wider list here
+  // would publish stage contexts no coverage reader can take.
+  check(validId(stage.id)&&!stageIds.has(stage.id)&&['agent','human'].includes(stage.contributor)&&
+    ['text','record','video','image'].includes(stage.evidence),'stage '+room.id);
    stageIds.add(stage.id);stages++;
    contexts.push({key:'stage:'+room.id+':'+stage.id,kind:'stage',room:room.id,
     definition_hash:room.definition_hash,stage:stage.id,contributor:stage.contributor,evidence_kind:stage.evidence});
