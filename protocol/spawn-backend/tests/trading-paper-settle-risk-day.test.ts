@@ -108,3 +108,42 @@ describe("settleDecision risk day binding", () => {
     expect(settled.receipt.risk_day.day).toBe("2026-10-30");
   });
 });
+
+describe("settleDecision portfolio binding", () => {
+  function refusedAttempt(state: ReturnType<typeof initial>, attemptId: string) {
+    const input = indexFixtureInput(state, "buy");
+    input.decision_at_ms = OPEN;
+    input.snapshot.snapshot_id = "snapshot_" + OPEN;
+    input.snapshot.observed_at_ms = OPEN;
+    input.snapshot.issuer_evidence_expires_at_ms = OPEN;
+    input.snapshot.session.opens_at_ms = OPEN;
+    input.snapshot.session.closes_at_ms = OPEN + 23_400_000;
+    input.snapshot.mark!.observed_at_ms = OPEN;
+    input.snapshot.mark!.valid_until_ms = OPEN + 60_000;
+    input.quote_observations = [];
+    return prepareDecision(state, attemptId, input);
+  }
+
+  it("refuses to settle an attempt into another strategy's portfolio", () => {
+    const prepared = refusedAttempt(initial(), "attempt_foreign");
+    const definition = indexAllocationDefinition(INDEX_FIXTURE_INSTRUMENT);
+    const foreign = createPortfolio({
+      strategy_id: "strategy_2",
+      version: 1,
+      definition_hash: hash(definition),
+      definition,
+    }).state;
+    // The foreign portfolio carries the same risk day, so only the portfolio
+    // identity can refuse this pairing.
+    const foreignPrepared = refusedAttempt(foreign, "attempt_foreign_own");
+    let thrown: unknown;
+    try {
+      settleDecision(foreignPrepared.state, prepared.attempt);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(DomainError);
+    expect((thrown as DomainError).code).toBe("TRADING_ATTEMPT_PORTFOLIO_MISMATCH");
+    expect(settleDecision(prepared.state, prepared.attempt).receipt.status).toBe("refused");
+  });
+});
