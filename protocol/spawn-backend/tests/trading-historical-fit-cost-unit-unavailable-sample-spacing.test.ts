@@ -28,4 +28,8 @@ describe("a historical fit with a cost-unit-unavailable sample must space its sa
   it("keeps a single cost-unit-unavailable sample fit", () => {
     expect(historicalFitSchema.safeParse(fit([sample(10000, 1500, "refused", "HISTORICAL_COST_UNIT_UNAVAILABLE")])).success).toBe(true);
   });
+  it("pins the label-horizon boundary at 2000ms", () => {
+    expect(historicalFitSchema.safeParse(fit([sample(10000, 1000, "refused", "HISTORICAL_COST_UNIT_UNAVAILABLE"), sample(12000, 2000, "held", "HISTORICAL_NEUTRAL_HOLD")])).success).toBe(false);
+    expect(historicalFitSchema.safeParse(fit([sample(10000, 1000, "refused", "HISTORICAL_COST_UNIT_UNAVAILABLE"), sample(12001, 2000, "held", "HISTORICAL_NEUTRAL_HOLD")])).success).toBe(true);
+  });
 });
