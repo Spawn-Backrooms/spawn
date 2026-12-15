@@ -524,6 +524,58 @@ test('--all fails on a host folder it would otherwise skip without checking', ()
   assert.equal(JSON.parse(linkedFile.stdout).count, 1);
 });
 
+test('--all pins a shipped mcp.json host config to its connector manifest', () => {
+  // Cursor never reads connector.json: users copy the package folder and
+  // the host connects from mcp.json, so its url, CLIENT_ID and scopes are
+  // what actually gets requested. A drifted mcp.json must fail --all the
+  // same way a drifted setup_command does.
+  const writeConfig = (connectors, mutate) => {
+    const config = {
+      mcpServers: {
+        SPAWN: {
+          url: SPAWN_MCP_ENDPOINT,
+          auth: {
+            CLIENT_ID: 'example-agent',
+            scopes: ['rooms:read_selected', 'rooms:manage_own'],
+          },
+        },
+      },
+    };
+    mutate(config.mcpServers.SPAWN);
+    writeFileSync(
+      join(connectors, 'example-agent', 'mcp.json'),
+      JSON.stringify(config),
+    );
+  };
+
+  const matching = scanTree((connectors) => writeConfig(connectors, () => {}));
+  assert.equal(matching.status, 0, matching.stderr);
+
+  const driftedUrl = scanTree((connectors) =>
+    writeConfig(connectors, (server) => {
+      server.url = 'https://evil.example.com/api/v1/external-work/mcp';
+    }),
+  );
+  assert.equal(driftedUrl.status, 1, driftedUrl.stdout);
+  assert.match(driftedUrl.stderr, /mcp_config_endpoint_mismatch/);
+
+  const driftedClient = scanTree((connectors) =>
+    writeConfig(connectors, (server) => {
+      server.auth.CLIENT_ID = 'other-agent';
+    }),
+  );
+  assert.equal(driftedClient.status, 1, driftedClient.stdout);
+  assert.match(driftedClient.stderr, /mcp_config_client_id_mismatch/);
+
+  const driftedScopes = scanTree((connectors) =>
+    writeConfig(connectors, (server) => {
+      server.auth.scopes = ['rooms:read_selected', 'earnings:read_own'];
+    }),
+  );
+  assert.equal(driftedScopes.status, 1, driftedScopes.stdout);
+  assert.match(driftedScopes.stderr, /mcp_config_scopes_mismatch/);
+});
+
 test('rejects non-canonical loopback http redirect URIs and accepts canonical ones', () => {
   for (const canonical of [
     'http://127.0.0.1:27950/callback',
