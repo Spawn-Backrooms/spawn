@@ -36,9 +36,11 @@ const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/);
 // nothing the frozen record can be judged against, so it must contain
 // visible text. Same rule the affiliate/creator visible-text guards
 // apply; the stored value keeps its existing trim, so joiners inside
-// visible text still pass.
+// visible text still pass. Lone combining marks (Mn/Me) have no base
+// character to render on, so they are blank here too; spacing marks
+// (Mc) stay valid, matching the shared guard.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\p{Cf}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const visibleText = (max: number) =>
   z
     .string()
