@@ -440,6 +440,11 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // Balances start from the pending pair and each attempt
+  // adds at most its one native asset, so attempt index
+  // i carries at most i + 3 balance rows.
+  if (cell.attempts.some(attempt =>
+    attempt.balances.length > attempt.index + 3)) return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
