@@ -440,6 +440,12 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // A refused attempt retaining feature evidence reached policy off the day-opening valuation, so one first that day carries the opening (a later same-day attempt may reuse a null opening).
+  if (cell.attempts.some((attempt, index) =>
+    attempt.outcome === "refused" && attempt.feature_hash !== null &&
+    attempt.day_opening_equity === null &&
+    !cell.attempts.slice(0, index).some(value =>
+      value.risk_day === attempt.risk_day))) return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
