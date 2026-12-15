@@ -945,7 +945,9 @@ export const researchExperimentRecord = z.object({
     // cost not bound to a knowledge artifact (or bound to an attempt), a
     // transfer/subsidy annotation that also carries usage, human effort
     // with no human_ms usage, coverage claiming "recorded" with no
-    // recorded entry or "not_applicable" beside entries, and real
+    // recorded entry, "not_applicable" beside entries, generation
+    // declared not_applicable while an entry records positive token
+    // usage, and real
     // provider evidence while generation cost is declared
     // not_applicable. A record parsed through the schema alone must not
     // accept any of those either; each issue is tagged with the domain
@@ -1000,6 +1002,13 @@ export const researchExperimentRecord = z.object({
           params: { researchCode: "RESEARCH_HUMAN_EFFORT_MISSING" },
         });
     }
+    // Numeric positivity, matching the domain validator: a
+    // non-canonical zero ("00", "0.0") is not consumption. The
+    // amount schema already admits only canonical integers, so
+    // this keeps the two copies of the check in agreement even
+    // if that schema ever loosens.
+    const positiveAmount = (amount: string): boolean =>
+      /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
     for (let i = 0; i < value.resources.coverage.length; i++) {
       const coverage = value.resources.coverage[i]!;
       const entries = value.resources.entries.filter(
@@ -1024,6 +1033,25 @@ export const researchExperimentRecord = z.object({
           path: ["resources", "coverage", i, "status"],
           message: "Not-applicable resource coverage must not carry entries",
           params: { researchCode: "RESEARCH_RESOURCE_NOT_APPLICABLE" },
+        });
+      if (
+        coverage.category === "generation" &&
+        coverage.status === "not_applicable" &&
+        value.resources.entries.some((entry) =>
+          entry.usage.some(
+            (usage) =>
+              (usage.unit === "input_tokens" ||
+                usage.unit === "output_tokens") &&
+              positiveAmount(usage.amount),
+          ),
+        )
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "coverage", i, "status"],
+          message:
+            "Generation declared not applicable must not record token usage",
+          params: { researchCode: "RESEARCH_GENERATION_COVERAGE_CONTRADICTED" },
         });
     }
     const generationIndex = value.resources.coverage.findIndex(

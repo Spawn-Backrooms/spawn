@@ -76,6 +76,75 @@ describe("research experiment resource accounting refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_RESOURCE_NOT_APPLICABLE");
   });
 
+  it("refuses generation declared not applicable while another category records token usage", () => {
+    const record = fixture();
+    // The generation entries are dropped and generation coverage
+    // declared not applicable, but the coordination entry records
+    // input tokens: the record would report token consumption beside
+    // a complete actual total while claiming no generation was
+    // involved. The fixture attempts are synthetic, so no evidence
+    // based refusal covers this shape.
+    record.resources.entries = record.resources.entries.filter((item) => item.category !== "generation");
+    record.resources.entries.find((item) => item.entry_id === "coordination")!.usage
+      .push({ unit: "input_tokens", amount: "100" });
+    record.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
+    expect(refusal(record)).toBe("RESEARCH_GENERATION_COVERAGE_CONTRADICTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_GENERATION_COVERAGE_CONTRADICTED");
+  });
+
+  it("refuses generation declared not applicable while a storage entry records output tokens", () => {
+    const record = fixture();
+    record.resources.entries = record.resources.entries.filter((item) => item.category !== "generation");
+    record.resources.entries.find((item) => item.entry_id === "storage")!.usage
+      .push({ unit: "output_tokens", amount: "250" });
+    record.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
+    expect(refusal(record)).toBe("RESEARCH_GENERATION_COVERAGE_CONTRADICTED");
+  });
+
+  it("accepts token usage filed under another category beside recorded or unknown generation coverage", () => {
+    // An entry may record several dimensions at once: token usage on
+    // a coordination entry beside recorded generation coverage stays
+    // accepted and sums into the reported usage.
+    const beside = fixture();
+    beside.resources.entries.find((item) => item.entry_id === "coordination")!.usage
+      .push({ unit: "input_tokens", amount: "100" });
+    expect(refusal(beside)).toBe("accepted");
+    const summary = summarizeResearchExperiment(beside);
+    expect(summary.usage.input_tokens).toBe("1500");
+    expect(summary.full_actual_external_micro_usd).toBe("1002000");
+    // The same shape under honest unknown generation coverage stays
+    // accepted with no complete total.
+    const unknown = fixture();
+    unknown.resources.entries = unknown.resources.entries.filter((item) => item.category !== "generation");
+    unknown.resources.entries.find((item) => item.entry_id === "coordination")!.usage
+      .push({ unit: "input_tokens", amount: "100" });
+    unknown.resources.coverage.find((item) => item.category === "generation")!.status = "unknown";
+    expect(refusal(unknown)).toBe("accepted");
+    expect(summarizeResearchExperiment(unknown).full_actual_external_micro_usd).toBeNull();
+    // A zero token row records no consumption, and compute units can
+    // belong to coordination work: neither contradicts a
+    // not-applicable generation declaration.
+    const zero = fixture();
+    zero.resources.entries = zero.resources.entries.filter((item) => item.category !== "generation");
+    zero.resources.entries.find((item) => item.entry_id === "coordination")!.usage
+      .push({ unit: "input_tokens", amount: "0" });
+    zero.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
+    expect(refusal(zero)).toBe("accepted");
+    const compute = fixture();
+    compute.resources.entries = compute.resources.entries.filter((item) => item.category !== "generation");
+    compute.resources.entries.find((item) => item.entry_id === "coordination")!.usage
+      .push({ unit: "cpu_ms", amount: "9000" });
+    compute.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
+    expect(refusal(compute)).toBe("accepted");
+    // A not-applicable declaration with no token usage anywhere
+    // stays accepted.
+    const absent = fixture();
+    absent.resources.entries = absent.resources.entries.filter((item) => item.category !== "generation");
+    absent.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
+    expect(refusal(absent)).toBe("accepted");
+  });
+
   it("refuses real provider evidence while generation cost is declared not applicable", () => {
     const record = fixture();
     record.evidence_mode = "observed";
