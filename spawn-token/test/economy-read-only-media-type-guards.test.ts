@@ -69,6 +69,11 @@ describe('createEconomyReadOnlyService media type and content-encoding guards', 
       'application/json; charset=utf-8; CHARSET=UTF-8',
       'application/json; note="unterminated',
       'application/json; charset=utf-8 junk',
+      // Only SP/HTAB is HTTP optional whitespace (RFC 9110 5.6.3);
+      // trim() also strips VT/NBSP, reading these as JSON UTF-8.
+      '\vapplication/json',
+      'application/json; charset=\vutf-8',
+      'application/json;\u00a0charset=utf-8',
     ]) {
       const res = await f.service.fetch(labelledRequest({ 'content-type': contentType }));
       expect(res.status).toBe(422);

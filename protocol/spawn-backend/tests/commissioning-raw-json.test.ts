@@ -103,6 +103,11 @@ describe("commissioning raw-json guards", () => {
       "application/json;\u00a0; charset=utf-8",
       "application/json; charset\u00a0=utf-8",
       "application/json; charset=\u00a0utf-8",
+      // Only SP/HTAB is HTTP optional whitespace (RFC 9110 5.6.3);
+      // trim() also strips VT/NBSP, reading these as JSON UTF-8.
+      "\vapplication/json",
+      "application/json; charset=\vutf-8",
+      "application/json;\u00a0charset=utf-8",
     ]) {
       const req = new Request("https://fixture.invalid/commission", {
         method: "POST",

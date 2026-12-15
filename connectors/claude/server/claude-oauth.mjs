@@ -147,6 +147,12 @@ function parseMetadataJson(text) {
 const PARAM_TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 const PARAM_QUOTED = /^"(?:[\t !#-\[\]-~\u0080-\u00ff]|\\[\t !-~\u0080-\u00ff])*"$/;
 
+// Only SP/HTAB is HTTP optional whitespace (RFC 9110 section 5.6.3).
+// trim() also strips VT/FF/NBSP/BOM and other Unicode spaces, so a label
+// padded with those read as plain JSON UTF-8 here while a strict HTTP
+// parser in the path does not see a JSON label at all.
+const trimOws = (value) => value.replace(/^[ \t]+|[ \t]+$/g, "");
+
 function isJsonMetadataContentType(header) {
   if (!header) return false;
   const parts = [];
@@ -170,15 +176,15 @@ function isJsonMetadataContentType(header) {
   if (inQuotes) return false;
   parts.push(current);
   const [mediaType, ...params] = parts;
-  if (!/^application\/([a-z0-9][\w.-]*\+)?json$/.test(mediaType.trim().toLowerCase())) return false;
+  if (!/^application\/([a-z0-9][\w.-]*\+)?json$/.test(trimOws(mediaType).toLowerCase())) return false;
   const seenParams = new Set();
   for (const param of params) {
-    const trimmed = param.trim();
+    const trimmed = trimOws(param);
     if (!trimmed) continue;
     const eq = trimmed.indexOf("=");
     if (eq === -1) return false;
-    const key = trimmed.slice(0, eq).trim().toLowerCase();
-    const rawValue = trimmed.slice(eq + 1).trim();
+    const key = trimOws(trimmed.slice(0, eq)).toLowerCase();
+    const rawValue = trimOws(trimmed.slice(eq + 1));
     if (!PARAM_TOKEN.test(key) || seenParams.has(key)) return false;
     seenParams.add(key);
     if (!PARAM_TOKEN.test(rawValue) && !PARAM_QUOTED.test(rawValue)) return false;
@@ -345,7 +351,7 @@ function parseMaxAge(cacheControl) {
     // so "s-maxage=86400, max-age=120" is two minutes, not a day.
     if (name === "no-store" || name === "no-cache") return 0;
     if (name !== "max-age") continue;
-    const value = eq === -1 ? "" : trimmed.slice(eq + 1).trim();
+    const value = eq === -1 ? "" : trimOws(trimmed.slice(eq + 1));
     // max-age is delta-seconds, bare digits: reading the digit prefix
     // of "86400junk" or "86400.5" would cache for a day the origin
     // never granted, so a malformed value caches nothing.
