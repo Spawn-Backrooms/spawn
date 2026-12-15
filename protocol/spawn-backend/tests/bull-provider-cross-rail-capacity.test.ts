@@ -182,3 +182,20 @@ it("requires a mounted shared capacity index and keeps per-original reads availa
   indexOpenBullOrders(f.sql);
   assert.equal(activeBullOrders(f.sql, "seller"), 0);
 }));
+
+it("holds an open slot for every seller named by a duplicate-key row", () => fixture(f => {
+  f.open("healthy", 1);
+  f.open("duplicate-seller", 2);
+  f.open("nested-meta", 3, "other");
+  // SQLite JSON1 extracts the first duplicate member, JSON.parse the last:
+  // this row parses as "seller" but is indexed under "other".
+  const row = f.original("duplicate-seller").r;
+  f.sql.exec("UPDATE bull_funded_orders SET body=? WHERE order_id='duplicate-seller'",
+    row.body.replace('"seller_installation":"seller"',
+      '"seller_installation":"other","seller_installation":"seller"'));
+  f.sql.exec("UPDATE bull_funded_orders SET body=json_set(body,'$.terms.meta',json(?)) WHERE order_id='nested-meta'",
+    JSON.stringify({ seller_installation: "seller" }));
+  assert.equal(activeBullOrders(f.sql, "seller"), 2);
+  assert.equal(activeBullOrders(f.sql, "other"), 2);
+  assert.equal(activeBullOrders(f.sql, "unrelated"), 0);
+}));
