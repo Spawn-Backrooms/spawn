@@ -179,10 +179,11 @@ export function checkManifest(m, at = "mod.json") {
   text(errors, `${at}.name`, m.name, 60);
   if (typeof m.name === "string" && /\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(m.name))
     errors.push(`${at}.name: no blank fillers`);
-  // U+16B46-U+16B4F are unassigned code points in the Pahawh Hmong
-  // block: no glyph of their own, so distinct manifests could
-  // collide on one displayed listing.
-  if (typeof m.name === "string" && /[\u{16b46}-\u{16b4f}]/u.test(m.name))
+  // U+16B46-U+16B4F, U+16B5A, U+16B62 and U+16B78-U+16B7C are the
+  // unassigned code points in the Pahawh Hmong block: no glyph of
+  // their own, so distinct manifests could collide on one displayed
+  // listing.
+  if (typeof m.name === "string" && /[\u{16b46}-\u{16b4f}\u{16b5a}\u{16b62}\u{16b78}-\u{16b7c}]/u.test(m.name))
     errors.push(`${at}.name: no unassigned Pahawh Hmong tail`);
   // U+2061-U+2064 carry meaning in mathematical prose but render invisibly
   // in a catalogue name, so "Neon\u2061Karaoke" would display as a different
