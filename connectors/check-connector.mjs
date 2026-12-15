@@ -32,6 +32,8 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // Same bare Dropbox access token shape the other fences refuse.
+  /\bsl\.[A-Za-z0-9_-]{40,}/,
   /client_secret/i,
 ];
 
