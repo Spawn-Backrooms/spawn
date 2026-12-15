@@ -91,6 +91,7 @@ test('preloading a CLI module itself does not suppress its intended invocation',
     const url = pathToFileURL(join(here, script)).href;
     for (const [preload, entry] of [
       [join(here, script), url],
+      [join(here, script), url.replace(/^file:/, 'FILE:')],
       [join(here, script), url + '?v=2'], [join(here, script), url + '#v2'],
       [url + '?v=1', url + '?v=2'], [url + '?v=2', url + '?v=2'],
       [url + '#v2', url + '#v2'], [url + '#v1', url + '#v2'],
