@@ -26,6 +26,12 @@ describe("capability quoted_brief visible text", () => {
       "Review \u2066evidence\u2069",
       "Review\u0085evidence",
       "Review \ud800evidence",
+        "Review \u200eevidence",
+        "Review \u200fevidence",
+        "Review \u061cevidence",
+        "Review \u206aevidence",
+        "Review \u{e0065}evidence",
+        "Review \u{e0100}evidence",
     ]) {
       expect(capabilityCommand.safeParse(send(brief)).success).toBe(false);
     }
