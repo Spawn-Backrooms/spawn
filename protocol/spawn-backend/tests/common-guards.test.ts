@@ -29,6 +29,11 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare turbopuffer API key", () => {
+    expect(noSecrets(`use ${"tpuf_" + "aB3".repeat(10) + "cD"} here`)).toBe(false);
+    expect(noSecrets("turbopuffer API keys start with tpuf_")).toBe(true);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.
