@@ -34,9 +34,10 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
   // A bare 1Password service account token is the same unlabeled
   // credential mods/check.mjs and backrooms/check.mjs refuse in
-  // public text: ops_eyJ plus a several-hundred-character
-  // base64url payload. Short lookalikes and prose still pass.
-  /\bops_eyJ[A-Za-z0-9_+\/=-]{100,}/,
+  // public text: ops_eyJ plus a dot-segmented base64url JWT
+  // totalling 100+ characters; no leading word boundary, so a
+  // glued label still counts. Short lookalikes still pass.
+  /ops_eyJ(?=[A-Za-z0-9_+\/.=-]{100,})[A-Za-z0-9_+\/=-]+(?:\.[A-Za-z0-9_+\/=-]+)*/,
   // Same AWS key-ID and api-key assignment shapes mods/check.mjs and
   // backrooms/check.mjs refuse in public text.
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,

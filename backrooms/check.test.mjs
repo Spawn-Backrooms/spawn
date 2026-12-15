@@ -1348,7 +1348,8 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
 
 test("a bare 1Password service account token is rejected in catalogue text", () => {
   const token = `ops_eyJ${"a1B2c3D4".repeat(20)}`;
-  for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`]) {
+  const dotted = `ops_eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.${"a1B2c3D4".repeat(10)}.${"e5F6g7H8".repeat(10)}`;
+  for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`, `Draw [reference]. ${dotted}`, `Draw [reference]. key_${dotted}`]) {
     const template = artTemplate(["art.image_generate"]);
     template.input_brief = brief;
     assert.ok(

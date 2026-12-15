@@ -15,8 +15,11 @@ describe("common.ts guards", () => {
 
   it("noSecrets rejects a bare 1Password service account token", () => {
     const token = `ops_eyJ${"a1B2c3D4".repeat(20)}`;
+    const dotted = `ops_eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.${"a1B2c3D4".repeat(10)}.${"e5F6g7H8".repeat(10)}`;
     expect(noSecrets(`use ${token} here`)).toBe(false);
     expect(noSecrets(`"${token}"`)).toBe(false);
+    expect(noSecrets(`use ${dotted} here`)).toBe(false);
+    expect(noSecrets(`key_${dotted}`)).toBe(false);
     expect(noSecrets("the ops_ prefix marks a token")).toBe(true);
     expect(noSecrets("ops_short is not a credential")).toBe(true);
   });

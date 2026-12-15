@@ -882,10 +882,17 @@ test('rejects fine-grained GitHub PATs and secrets in display fields', () => {
 
 test('rejects a bare 1Password service account token in manifest text', () => {
   const token = `ops_eyJ${"a1B2c3D4".repeat(20)}`;
-  assert.throws(
-    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${token}` }), ALLOWED_SCOPES),
-    /setup_command_contains_secret/,
-  );
+  const dotted = `ops_eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.${"a1B2c3D4".repeat(10)}.${"e5F6g7H8".repeat(10)}`;
+  for (const setup_command of [
+    `example-agent mcp add spawn --token ${token}`,
+    `example-agent mcp add spawn --token ${dotted}`,
+    `example-agent mcp add spawn --token key_${dotted}`,
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+    );
+  }
   assert.doesNotThrow(() =>
     validateConnectorManifest(makeManifest({ display_name: 'Example ops_short' }), ALLOWED_SCOPES),
   );

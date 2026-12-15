@@ -329,9 +329,10 @@ export function noSecrets(s: string): boolean {
     !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s) &&
     // A bare 1Password service account token is the same unlabeled
     // credential the GitHub PAT shapes above refuse: ops_eyJ plus
-    // a several-hundred-character base64url payload. Short
+    // a dot-segmented base64url JWT totalling 100+ characters; no
+    // leading word boundary, so a glued label still counts. Short
     // lookalikes and prose still pass.
-    !/\bops_eyJ[A-Za-z0-9_+\/=-]{100,}/.test(s)
+    !/ops_eyJ(?=[A-Za-z0-9_+\/.=-]{100,})[A-Za-z0-9_+\/=-]+(?:\.[A-Za-z0-9_+\/=-]+)*/.test(s)
   );
 }
 

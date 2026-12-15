@@ -619,7 +619,8 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
 
 test("rejects a bare 1Password service account token in catalogue text", () => {
   const token = `ops_eyJ${"a1B2c3D4".repeat(20)}`;
-  for (const description of [`Use ${token}`, `"${token}"`, `${token}.`]) {
+  const dotted = `ops_eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.${"a1B2c3D4".repeat(10)}.${"e5F6g7H8".repeat(10)}`;
+  for (const description of [`Use ${token}`, `"${token}"`, `${token}.`, `Use ${dotted}`, `key_${dotted}`]) {
     const manifest = structuredClone(validStyle);
     manifest.description = description;
     assert.ok(
