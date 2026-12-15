@@ -29,6 +29,9 @@ describe("a historical attempt with an execution-fact-unavailable reason must ca
   it("keeps the producer-shaped record", () => {
     expect(historicalAttemptSchema.safeParse(attempt(0, 10000, "refused", "HISTORICAL_EXECUTION_FACT_UNAVAILABLE", null)).success).toBe(true);
   });
+  // The refused variant carries a delay because costs_complete with a
+  // null delay is already refused by the completeness-evidence clause;
+  // with delay and cost hash present, only this guard refuses it.
   it("refuses complete costs", () => {
     expect(historicalAttemptSchema.safeParse(attempt(0, 10000, "refused", "HISTORICAL_EXECUTION_FACT_UNAVAILABLE", 500, { costs_complete: true })).success).toBe(false);
   });

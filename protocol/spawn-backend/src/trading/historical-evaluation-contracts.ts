@@ -243,7 +243,9 @@ export const historicalAttemptSchema = z.object({
       attempt.outcome !== "no_fill" && attempt.outcome !== "refused") ||
     ((charge.kind === "native" || charge.kind === "venue") &&
       attempt.outcome !== "filled"))) return false;
-  // This refusal lands before chargeCosts records anything, so
+  // Producer order in advanceCell: executionAt finds no single execution record, before the native-asset checks, any fill attempt, and chargeCosts.
+  // costs_complete is set only after chargeCosts returns, and the
+  // scoring block overwrites this reason if it later refuses, so
   // costs never complete on an attempt still carrying it.
   if (attempt.reason === "HISTORICAL_EXECUTION_FACT_UNAVAILABLE" && attempt.costs_complete)
     return false;
