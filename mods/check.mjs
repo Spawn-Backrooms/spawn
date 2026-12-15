@@ -184,6 +184,13 @@ export function checkManifest(m, at = "mod.json") {
   text(errors, `${at}.name`, m.name, 60);
   if (typeof m.name === "string" && /\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(m.name))
     errors.push(`${at}.name: no blank fillers`);
+  // U+0B80-U+0B81, U+0B84, U+0B8B-U+0B8D, U+0B91, U+0B96-U+0B98, U+0B9B,
+  // U+0B9D, U+0BA0-U+0BA2, U+0BA5-U+0BA7, U+0BAB-U+0BAD, U+0BBA-U+0BBD,
+  // U+0BC3-U+0BC5, U+0BC9, U+0BCE-U+0BCF, U+0BD1-U+0BD6, U+0BD8-U+0BE5 and
+  // U+0BFB-U+0BFF are unassigned code points in the Tamil block: no glyph of their own, so distinct manifests
+  // could collide on one displayed listing.
+  if (typeof m.name === "string" && /[\u0b80-\u0b81\u0b84\u0b8b-\u0b8d\u0b91\u0b96-\u0b98\u0b9b\u0b9d\u0ba0-\u0ba2\u0ba5-\u0ba7\u0bab-\u0bad\u0bba-\u0bbd\u0bc3-\u0bc5\u0bc9\u0bce-\u0bcf\u0bd1-\u0bd6\u0bd8-\u0be5\u0bfb-\u0bff]/u.test(m.name))
+    errors.push(`${at}.name: no unassigned Tamil code points`);
   // U+2061-U+2064 carry meaning in mathematical prose but render invisibly
   // in a catalogue name, so "Neon\u2061Karaoke" would display as a different
   // name than the one validated. backrooms/check.mjs refuses them in room
