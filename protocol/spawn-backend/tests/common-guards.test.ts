@@ -13,6 +13,15 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects a bare Atlassian API token", () => {
+    const token = `ATATT3xFfGF0${"A1b2C3d4".repeat(8)}`;
+    expect(noSecrets(`use ${token} here`)).toBe(false);
+    expect(noSecrets(`"${token}"`)).toBe(false);
+    expect(noSecrets(`${token}_backup`)).toBe(false);
+    expect(noSecrets(`prod_${token}`)).toBe(false);
+    expect(noSecrets("the ATATT3 prefix marks an API token; ATATT3-short is not a credential.")).toBe(true);
+  });
+
   it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
     // Basic credentials are base64 user:password; the Bearer alternative
     // refused that header shape while the same header with Basic passed.

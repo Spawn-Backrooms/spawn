@@ -26,6 +26,15 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Atlassian API token is the same unlabeled
+  // credential the GitHub PAT clause above refuses: current API tokens start with the fixed prefix ATATT3
+  // (commonly ATATT3xFfGF0) followed by a long run of token characters.
+  // Short lookalikes and prose still pass.
+  // No \b anchor: an underscore-glued label (prod_<token> or
+  // <token>_backup) has no word boundary, yet the full
+  // credential is present verbatim, so only a preceding
+  // alphanumeric (a longer identifier) blocks the match.
+  /(?<![A-Za-z0-9])ATATT3[A-Za-z0-9_=-]{50,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,

@@ -326,7 +326,16 @@ export function noSecrets(s: string): boolean {
     // xwfp workflow, and the xoxe/xoxe.xoxb rotating forms) name the
     // credential class, so a long hyphenated value under one is refused
     // like the shapes above; short suffixes and prose still pass.
-    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s)
+    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s) &&
+    // A bare Atlassian API token is the same unlabeled
+    // credential the GitHub PAT clause above refuses: current API tokens start with the fixed prefix ATATT3
+    // (commonly ATATT3xFfGF0) followed by a long run of token characters.
+    // Short lookalikes and prose still pass.
+    // No \b anchor: an underscore-glued label (prod_<token> or
+    // <token>_backup) has no word boundary, yet the full
+    // credential is present verbatim, so only a preceding
+    // alphanumeric (a longer identifier) blocks the match.
+    !/(?<![A-Za-z0-9])ATATT3[A-Za-z0-9_=-]{50,}/.test(s)
   );
 }
 
