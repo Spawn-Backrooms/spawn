@@ -533,10 +533,16 @@ async function main() {
     check(errors, catalogueWhere, !!catalogue && typeof catalogue === "object" && !Array.isArray(catalogue), "must be an object") &&
     // The catalogue is the seeded platform rooms (six in v1): an emptied
     // or truncated templates list must fail here, not pass as a valid
-    // catalogue of zero rooms and seed nothing.
+    // catalogue of zero rooms and seed nothing. Bound the other end too,
+    // before the per-template pass below: the 8 MiB file cap still admits
+    // ~1.6M null entries, and validating each one produced one error per
+    // entry, joined into a ~100 MB report from one catalogue file (the
+    // same amplification the capability-list length gate refuses).
+    // 1024 rooms is far above the v1 catalogue and any plausible seed set.
     check(errors, `${catalogueWhere} templates`,
-      Array.isArray(catalogue.templates) && catalogue.templates.length >= 1,
-      "must be a list of at least one room")
+      Array.isArray(catalogue.templates) && catalogue.templates.length >= 1 &&
+        catalogue.templates.length <= 1024,
+      "must be a list of 1-1024 rooms")
   ) {
     check(errors, `${catalogueWhere}.schema_version`, catalogue.schema_version === "spawn.platform-room-seeds.v1",
       'must be "spawn.platform-room-seeds.v1"');
