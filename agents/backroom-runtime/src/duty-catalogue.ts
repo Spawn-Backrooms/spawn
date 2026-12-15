@@ -6,6 +6,13 @@ import {
   type BackroomManifest,
 } from './duty-contracts.ts';
 
+function deepFreeze<T>(value: T, seen = new Set<object>()): T {
+  if (value === null || typeof value !== 'object' || seen.has(value)) return value;
+  seen.add(value);
+  for (const nested of Object.values(value)) deepFreeze(nested, seen);
+  return Object.freeze(value);
+}
+
 let cachedCatalogue: BackroomCatalogue | undefined;
 let cachedIndex: ReadonlyMap<string, BackroomManifest> | undefined;
 
@@ -19,7 +26,7 @@ export function loadBackroomCatalogue(): BackroomCatalogue {
       }
       byId.set(manifest.room_id, manifest);
     }
-    cachedCatalogue = parsed;
+    cachedCatalogue = deepFreeze(parsed);
     cachedIndex = byId;
   }
   return cachedCatalogue;
