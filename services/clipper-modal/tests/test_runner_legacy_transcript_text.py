@@ -73,6 +73,14 @@ class LegacyTranscriptTextTest(unittest.TestCase):
                 result = _transcript({"language": language, "segments": []}, 30_000)
                 self.assertEqual(result["language"], "unknown")
 
+    def test_noncharacter_language_falls_back_to_unknown(self):
+        # Mirror of the v2 guard: noncharacters (category Cn) are not
+        # visible label text and never valid interchange characters.
+        for language in ("\ufffe", "\ufdd0", "en\uffff", "e\U0001fffex"):
+            with self.subTest(language=language):
+                result = _transcript({"language": language, "segments": []}, 30_000)
+                self.assertEqual(result["language"], "unknown")
+
     def test_zwnj_zwj_language_label_is_retained(self):
         # ZWNJ/ZWJ stay allowed, exactly as in the v2 guard: real
         # scripts need them inside a visible label.
