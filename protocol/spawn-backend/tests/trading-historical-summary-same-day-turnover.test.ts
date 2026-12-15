@@ -26,6 +26,13 @@ describe("historical summary same-day turnover", () => {
     expect(historicalCellSummarySchema.safeParse(
       summary()).success).toBe(true);
   });
+  it("keeps a null-initial summary as retained fixtures do", () => {
+    expect(historicalCellSummarySchema.safeParse(summary({
+      state: "partial", reason: "HISTORICAL_INCOMPLETE_COMPARABILITY",
+      initial_equity: null, net_equity: null, net_return: null,
+      maximum_drawdown: null,
+    })).success).toBe(true);
+  });
   it("refuses the contradictory record", () => {
     expect(historicalCellSummarySchema.safeParse(summary({
       turnover_value: ratio("1001"),
