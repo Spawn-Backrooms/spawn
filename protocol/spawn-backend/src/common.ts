@@ -331,7 +331,7 @@ export function noSecrets(s: string): boolean {
     // either: its documented prefix names the credential class, so a long
     // value under it is refused like the shapes above; short lookalikes
     // and prose still pass.
-    !/\baccess-(?:sandbox|production)-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/.test(s)
+    !/\baccess-(?:sandbox|development|production)-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/.test(s)
   );
 }
 

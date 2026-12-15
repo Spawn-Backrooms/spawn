@@ -619,7 +619,8 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
 
 test("rejects a bare Plaid access token in catalogue text", () => {
   const key = `access-production-${"a1b2c3d4"}-${"e5f6"}-${"4a7b"}-${"8c9d"}-${"e0f1a2b3c4d5"}`;
-  for (const description of [`Use ${key}`, `"${key}"`, `${key}.`]) {
+  const devKey = key.replace("access-production-", "access-development-");
+  for (const description of [`Use ${key}`, `"${key}"`, `${key}.`, `Use ${devKey}`]) {
     const manifest = structuredClone(validStyle);
     manifest.description = description;
     assert.ok(

@@ -17,6 +17,7 @@ describe("common.ts guards", () => {
     const key = `access-production-${"a1b2c3d4"}-${"e5f6"}-${"4a7b"}-${"8c9d"}-${"e0f1a2b3c4d5"}`;
     expect(noSecrets(`use ${key} here`)).toBe(false);
     expect(noSecrets(`"${key}"`)).toBe(false);
+    expect(noSecrets(`use ${key.replace("access-production-", "access-development-")} here`)).toBe(false);
     expect(noSecrets("the access-production- prefix marks a token")).toBe(true);
     expect(noSecrets("access-production-short captions")).toBe(true);
   });

@@ -34,7 +34,7 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
   // Same bare Plaid access token shape mods/check.mjs and
   // backrooms/check.mjs refuse in public text.
-  /\baccess-(?:sandbox|production)-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/,
+  /\baccess-(?:sandbox|development|production)-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/,
   // Same AWS key-ID and api-key assignment shapes mods/check.mjs and
   // backrooms/check.mjs refuse in public text.
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,

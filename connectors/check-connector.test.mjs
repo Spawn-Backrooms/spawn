@@ -834,6 +834,11 @@ test('rejects a bare Plaid access token in manifest text', () => {
     () => validateConnectorManifest(makeManifest({ display_name: `Example ${key}` }), ALLOWED_SCOPES),
     /display_name_contains_secret/,
   );
+  const devKey = key.replace('access-production-', 'access-development-');
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ display_name: `Example ${devKey}` }), ALLOWED_SCOPES),
+    /display_name_contains_secret/,
+  );
   assert.doesNotThrow(() =>
     validateConnectorManifest(makeManifest({ display_name: 'Example access-production-short' }), ALLOWED_SCOPES),
   );

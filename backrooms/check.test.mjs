@@ -1348,7 +1348,8 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
 
 test("a bare Plaid access token is rejected in catalogue text", () => {
   const key = `access-production-${"a1b2c3d4"}-${"e5f6"}-${"4a7b"}-${"8c9d"}-${"e0f1a2b3c4d5"}`;
-  for (const brief of [`Draw [reference]. ${key}`, `Draw [reference]. "${key}"`]) {
+  const devKey = key.replace("access-production-", "access-development-");
+  for (const brief of [`Draw [reference]. ${key}`, `Draw [reference]. "${key}"`, `Draw [reference]. ${devKey}`]) {
     const template = artTemplate(["art.image_generate"]);
     template.input_brief = brief;
     assert.ok(
