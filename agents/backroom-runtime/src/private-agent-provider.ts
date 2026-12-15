@@ -29,6 +29,31 @@ import {
   privateAgentReceiptSchema,
 } from './private-agent-schemas.ts';
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+const DATE_LABEL_PATTERN = /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) ([1-9][0-9]?), ([0-9]{4})$/;
+
+// The sealed prompt's date must be a real calendar date with a matching
+// weekday, the same rule research-wire.ts and research-contracts.ts apply
+// to their date labels. A shape-only check accepted "Xyz, Abc 99, 9999",
+// "Mon, Feb 30, 2026" and a wrong weekday as the private room's date.
+// Date.UTC reads years 0-99 as 1900-1999; setUTCFullYear keeps the year
+// as written.
+function isValidCalendarDateLabel(value: string): boolean {
+  const match = DATE_LABEL_PATTERN.exec(value);
+  if (!match) return false;
+  const [, weekday, month, dayText, yearText] = match;
+  const monthIndex = MONTHS.indexOf(month as typeof MONTHS[number]);
+  const day = Number(dayText);
+  const year = Number(yearText);
+  const date = new Date(0);
+  date.setUTCFullYear(year, monthIndex, day);
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === monthIndex &&
+    date.getUTCDate() === day &&
+    WEEKDAYS[date.getUTCDay()] === weekday;
+}
+
 export function privateAgentProvider(
   authority: () => PrivateAgentAuthority,
 ): Provider {
@@ -76,9 +101,7 @@ export function privateAgentProvider(
       requireCondition(
         typeof system === 'string' &&
           system.startsWith(prefix) &&
-          /^[A-Za-z]{3}, [A-Za-z]{3} [0-9]{1,2}, [0-9]{4}$/.test(
-            system.slice(prefix.length),
-          ),
+          isValidCalendarDateLabel(system.slice(prefix.length)),
         'PRIVATE_ROOM_RUNTIME_PROMPT_CHANGED',
       );
       const messages = context.messages.filter(
