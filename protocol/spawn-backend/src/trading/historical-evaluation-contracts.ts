@@ -193,6 +193,9 @@ export const historicalAttemptSchema = z.object({
   // failed-attempt kind replaces, never adds). Balances stay at the
   // asset cap: successive native fee assets can each join them.
   if (attempt.charges.length > 5) return false;
+  // A refused donor attempt computed features off the day-opening valuation.
+  if (attempt.index === 0 && attempt.outcome === "refused" && attempt.donor_at_ms !== null &&
+    attempt.day_opening_equity === null) return false;
   if (new Set(attempt.balances.map(balance => balance.asset_id)).size !==
     attempt.balances.length) return false;
   if (new Set(attempt.charges.map(charge => charge.kind)).size !==
