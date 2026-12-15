@@ -4,7 +4,19 @@ export const DUTY_RECEIPT_VERSION = 'spawn.backroom-duty-receipt.v1' as const;
 export const DUTY_MANIFEST_VERSION = 'spawn.public-backroom-manifest.v1' as const;
 export const DUTY_CATALOGUE_VERSION = 'spawn.public-backroom-manifests.v1' as const;
 
-const nonEmptyText = v.pipe(v.string(), v.minLength(1), v.regex(/\S/));
+// /\S/ alone accepts text made only of blank-rendering characters
+// (zero-width space/joiner, variation selectors, Hangul fillers, the
+// Braille blank): none of them is JavaScript \s, yet they render as
+// nothing, so invisible human evidence would pass as a checked receipt.
+// Mirror the blank-rendering set in protocol/src/api/visibleText.ts;
+// this inspects a copy and never rewrites the stored text.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Cf}\u2800]/gu;
+export function hasVisibleDutyText(value: string): boolean {
+  return value.replace(BLANK_RENDERING, '').length > 0;
+}
+
+const nonEmptyText = v.pipe(v.string(), v.minLength(1), v.check(hasVisibleDutyText));
 const sha256Hex = v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/));
 const identifier = v.pipe(v.string(), v.regex(/^[a-z0-9][a-z0-9._-]*$/));
 
