@@ -11,6 +11,7 @@ describe("credential-bearing URL authority", () => {
       "example%40actual-password",
       "%65xample%40actual-password",
       "%61ctual-password",
+      "%73hort123",
       "actual%ZZpassword",
     ]) {
       for (const prefix of ["https:", "ssh:", ""]) {
@@ -32,6 +33,7 @@ describe("credential-bearing URL authority", () => {
       "%65xample",
       "%72edacted",
       "short12",
+      "%73hort12",
     ]) {
       expect(
         noSecrets(`https://user:${password}@host.invalid/path`),
