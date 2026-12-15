@@ -285,6 +285,28 @@ export const run = z
           message: "run.state must match the latest attempt state",
         });
       }
+      // A terminal run claims the work is over, so with the complete
+      // attempt history in hand its latest attempt cannot still be
+      // queued, running or awaiting input: that attempt is outstanding
+      // work the run state says no longer exists. A truncated history
+      // (attempt_count above the listed attempts) may omit the finished
+      // attempt, so it stays readable above.
+      if (
+        attempt &&
+        (value.state === "succeeded" ||
+          value.state === "failed" ||
+          value.state === "cancelled") &&
+        (attempt.state === "queued" ||
+          attempt.state === "running" ||
+          attempt.state === "awaiting_input")
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["state"],
+          message:
+            "run.state must not be terminal while the latest attempt is unfinished",
+        });
+      }
     }
     const error =
       value.error ??
