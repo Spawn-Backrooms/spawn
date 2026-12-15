@@ -26,6 +26,12 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Deno Deploy access token is the same provider credential
+  // the api_key label below refuses, minus the label: Deno Deploy
+  // personal tokens carry the ddp_ prefix and organization tokens
+  // ddo_, each followed by 36 letters or digits, so that shape is a
+  // credential, not prose. Short lookalikes still pass.
+  /\bdd[po]_[A-Za-z0-9]{36}\b/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,

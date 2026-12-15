@@ -789,6 +789,21 @@ test('setup_command compares the complete first shell token with host_id', () =>
   }
 });
 
+test('rejects a bare Deno Deploy access token in manifest text', () => {
+  const key = `ddp_${"a1".repeat(18)}`;
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${key}` }), ALLOWED_SCOPES),
+    /setup_command_contains_secret/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ display_name: `Example ${key}` }), ALLOWED_SCOPES),
+    /display_name_contains_secret/,
+  );
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(makeManifest({ display_name: 'Example ddp_short captions' }), ALLOWED_SCOPES),
+  );
+});
+
 test('rejects secrets in redirect URIs, client_id, and host_id', () => {
   const fineGrainedPat =
     'github_pat_11ABCDEFG0aBcDeFgHiJkL_mNoPqRsTuVwXyZ1234567890abcd';
