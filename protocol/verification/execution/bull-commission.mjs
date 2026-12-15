@@ -52,13 +52,26 @@ export function proofCriterion(request, profile) {
   // larger input would commit criteria no prepare/replay/verify call can
   // ever accept, and the buyer would only learn that after funding.
   const inputPolicy = peer.selected_input_policy;
+  // The peer schema (bullPeerSelectedInputPolicy) is strict: exact schema and
+  // media_type, and max_bytes at least byte_length (both positive, at most
+  // 16 MiB). A pin minted for a policy that schema refuses commits criteria
+  // whose input can never be released as declared.
+  const policyKeys = inputPolicy && typeof inputPolicy === 'object' && !Array.isArray(inputPolicy)
+    ? Object.keys(inputPolicy).sort() : [];
   check(validId(peer.stage_id) && Number.isSafeInteger(peer.stage_revision) &&
     peer.stage_revision > 0 && peer.selected_input?.classification === 'public' &&
     validDigest(peer.selected_input.content_hash) &&
     Number.isSafeInteger(peer.selected_input.revision) && peer.selected_input.revision > 0 &&
     !peer.selected_output_policy &&
-    (!inputPolicy || (Number.isSafeInteger(inputPolicy.byte_length) &&
-      inputPolicy.byte_length >= 1 && inputPolicy.byte_length <= 4096)),
+    (!inputPolicy || (policyKeys.join(',') === 'byte_length,max_bytes,media_type,schema' &&
+      inputPolicy.schema === 'bull_peer_selected_input.v1' &&
+      ['text/plain', 'application/json', 'image/png', 'image/jpeg', 'image/webp',
+        'video/mp4', 'application/octet-stream'].includes(inputPolicy.media_type) &&
+      Number.isSafeInteger(inputPolicy.byte_length) &&
+      inputPolicy.byte_length >= 1 && inputPolicy.byte_length <= 4096 &&
+      Number.isSafeInteger(inputPolicy.max_bytes) &&
+      inputPolicy.max_bytes >= inputPolicy.byte_length &&
+      inputPolicy.max_bytes <= 16 * 1024 * 1024)),
     'BULL_PROOF_INPUT_UNSUPPORTED');
   return prefix + canonicalJson({
     schema: 'spawn.bull-proof-criterion.v1', profile, rule: RULE,
@@ -119,6 +132,11 @@ async function inspect({ order, request, criteria, receiverProfile, delivery, in
   const selectedArtifact = snapshotBytes(artifact, 4, 4, 'BULL_PROOF_BYTE_LIMIT');
   check(digest(selectedInput) === binding.input_sha256 &&
     digest(selectedArtifact) === binding.artifact_sha256, 'BULL_PROOF_BYTES_CHANGED');
+  // A declared selected-input policy commits the exact input size, not only
+  // its hash: bytes of a different length are not the policy-selected input
+  // even when they hash to the selected content and fit the proof cap.
+  check(!peer.selected_input_policy ||
+    selectedInput.length === peer.selected_input_policy.byte_length, 'BULL_PROOF_BYTES_CHANGED');
   const { envelope, envelope_sha256 } = await verifyRetainedEnvelope(snapshot(delivery), hash);
   const candidate = envelope.payload.candidate;
   // This public example uses exact synthetic endpoint aliases. A real host must
