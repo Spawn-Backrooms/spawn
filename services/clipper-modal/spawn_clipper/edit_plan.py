@@ -233,7 +233,16 @@ def read_edit_manifest(envelope: object, *, source_sha256: str | None = None,
         _cues(plan["caption_words"], plan["duration_ms"], True)
         # casefold, not lower: caseless matching must equate "STRASSE" with
         # "straße" and final sigma with sigma, or valid manifests are rejected.
-        comparable = lambda text: " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+        # Typographic punctuation folds too: a caption edited to "Don’t" or
+        # "well–known" is the same text as the ASR words "Don't" / "well-known",
+        # so the straight and curly spellings must compare equal.
+        punctuation = str.maketrans({
+            "‘": "'", "’": "'", "‚": "'", "‛": "'", "′": "'",
+            "“": '"', "”": '"', "„": '"', "″": '"',
+            "–": "-", "—": "-", "―": "-",
+        })
+        comparable = lambda text: " ".join(
+            unicodedata.normalize("NFKC", text).casefold().translate(punctuation).split())
         # Captions may be listed out of order (see _cues); words are sequential.
         # Compare both in time order, not listing order.
         ordered_captions = sorted(plan["captions"], key=lambda cue: (cue["from_ms"], cue["to_ms"]))
