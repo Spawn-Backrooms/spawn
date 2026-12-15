@@ -158,6 +158,10 @@ export function checkManifest(m, at = "mod.json") {
   if (!exact(errors, at, m, ["schema_version", "id", "version", "kind", "name", "description", "author", "license", "content"])) return errors;
   if (m.schema_version !== "spawn.mod.v1") errors.push(`${at}.schema_version: must be "spawn.mod.v1"`);
   if (typeof m.id !== "string" || !ID.test(m.id) || m.id.length > 64) errors.push(`${at}.id: lowercase letters, digits and single hyphens, at most 64 characters`);
+  // The id is slug-shaped, but a credential can be slug-shaped too (a Slack
+  // token is lowercase letters, digits and single hyphens), so the SECRET
+  // scan covers the id as it covers text fields.
+  if (typeof m.id === "string" && SECRET.some((pattern) => pattern.test(m.id))) errors.push(`${at}.id: looks like it contains a secret`);
   if (!int(m.version, 1, 10000)) errors.push(`${at}.version: a whole number from 1 to 10000`);
   if (!KINDS.includes(m.kind)) errors.push(`${at}.kind: one of ${KINDS.join(", ")}`);
   text(errors, `${at}.name`, m.name, 60);

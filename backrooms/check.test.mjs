@@ -36,6 +36,12 @@ test("an unlabeled Slack token is rejected, the shape common.ts noSecrets refuse
   assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
 });
 
+test("a Slack-token-shaped seed_id is rejected, which is slug-shaped too", () => {
+  const template = artTemplate(["art.image_generate"]);
+  template.seed_id = `xoxb-${"1".repeat(12)}-${"a1".repeat(12)}`;
+  assert.ok(checkTemplate(template, "test", "proposed").includes("test.seed_id: looks like it contains a secret"));
+});
+
 test("room names that differ only in internal whitespace share a key", () => {
   assert.equal(roomNameKey("Neon  Room"), roomNameKey("Neon Room"));
   assert.equal(roomNameKey("Neon\tRoom"), roomNameKey("Neon Room"));

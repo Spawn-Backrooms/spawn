@@ -64,6 +64,12 @@ test("rejects an unlabeled Slack token, the shape common.ts noSecrets refuses", 
   }
 });
 
+test("rejects a Slack-token-shaped mod id, which is slug-shaped too", () => {
+  const manifest = structuredClone(validStyle);
+  manifest.id = `xoxb-${"1".repeat(12)}-${"a1".repeat(12)}`;
+  assert.ok(checkManifest(manifest).includes("mod.json.id: looks like it contains a secret"));
+});
+
 test("accepts a single-hyphen GitHub handle", () => {
   const m = structuredClone(validStyle);
   m.author = "octo-cat";

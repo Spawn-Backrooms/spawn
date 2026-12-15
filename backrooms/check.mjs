@@ -289,6 +289,10 @@ export function checkTemplate(template, where, status) {
   if (!exactKeys(errors, where, template, TEMPLATE_KEYS)) return errors;
   check(errors, where + ".seed_id", typeof template.seed_id === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(template.seed_id) && template.seed_id.length <= 64,
     "must be lowercase letters, digits and single hyphens, at most 64 characters (for example \"spool-21\")");
+  // The seed_id is slug-shaped, but a credential can be slug-shaped too (a
+  // Slack token is lowercase letters, digits and single hyphens), so the
+  // SECRET scan covers it as it covers shot_id and catalogue_id.
+  check(errors, where + ".seed_id", !(typeof template.seed_id === "string" && SECRET.some((pattern) => pattern.test(template.seed_id))), "looks like it contains a secret");
   // A version past the safe-integer range cannot name one revision: JSON
   // 9007199254740993 parses to 9007199254740992, so two distinct template
   // versions would validate as the same one.
