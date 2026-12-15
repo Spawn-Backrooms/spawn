@@ -1348,7 +1348,7 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
 
 test("a bare SonarQube token is rejected in catalogue text", () => {
   const token = `squ_${"a1b2c3d4e5".repeat(4)}`;
-  for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`]) {
+  for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`, `Draw [reference]. key_${token}`]) {
     const template = artTemplate(["art.image_generate"]);
     template.input_brief = brief;
     assert.ok(

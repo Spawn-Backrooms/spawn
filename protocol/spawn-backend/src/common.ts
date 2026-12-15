@@ -329,8 +329,10 @@ export function noSecrets(s: string): boolean {
     !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s) &&
     // A bare SonarQube token is the same unlabeled credential the
     // GitHub PAT shapes above refuse: squ_/sqa_/sqp_ plus a
-    // 40-character lowercase body. Short lookalikes still pass.
-    !/\bsq[uap]_[0-9a-z]{40,}/.test(s)
+    // 40-character lowercase body; no leading word boundary, so a
+    // label glued before the prefix still counts as a leak. Short
+    // lookalikes still pass.
+    !/sq[uap]_[0-9a-z]{40,}/.test(s)
   );
 }
 

@@ -17,6 +17,7 @@ describe("common.ts guards", () => {
     const token = `squ_${"a1b2c3d4e5".repeat(4)}`;
     expect(noSecrets(`use ${token} here`)).toBe(false);
     expect(noSecrets(`"${token}"`)).toBe(false);
+    expect(noSecrets(`key_${token}`)).toBe(false);
     expect(noSecrets("the squ_ prefix marks a token")).toBe(true);
     expect(noSecrets("squ-short is not a credential")).toBe(true);
   });
