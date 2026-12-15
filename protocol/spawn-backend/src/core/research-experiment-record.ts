@@ -343,9 +343,10 @@ export function validateResearchExperimentRecord(
       RESEARCH_ATTEMPT_OUTSIDE_REGISTRATION: [3, 9],
       RESEARCH_ATTEMPT_TIME_ORDER: [3, 10],
       RESEARCH_RESOURCE_ATTEMPT: [4, 0],
-      RESEARCH_INHERITED_COST_BINDING: [4, 1],
-      RESEARCH_TRANSFER_DUPLICATES_USAGE: [4, 2],
-      RESEARCH_HUMAN_EFFORT_MISSING: [4, 3],
+      RESEARCH_UNSTARTED_RESOURCE_USAGE: [4, 1],
+      RESEARCH_INHERITED_COST_BINDING: [4, 2],
+      RESEARCH_TRANSFER_DUPLICATES_USAGE: [4, 3],
+      RESEARCH_HUMAN_EFFORT_MISSING: [4, 4],
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
@@ -448,6 +449,17 @@ export function validateResearchExperimentRecord(
   unique(record.resources.entries.map((item) => item.economic_fact_id), "RESEARCH_DUPLICATE_ECONOMIC_FACT");
   for (const entry of record.resources.entries) {
     assert(entry.attempt_id === null || attempts.has(entry.attempt_id), "RESEARCH_RESOURCE_ATTEMPT", 422);
+    // Usage is consumption by the bound attempt: an attempt that never
+    // started consumed nothing, so usage bound to it would book phantom
+    // consumption (and its observed cost) into the complete actual
+    // total. Shared or preparatory consumption belongs on a null
+    // attempt_id entry; money-only entries (for example a no-show fee)
+    // and usage on unknown attempts (dispatch may have happened) stay
+    // accepted.
+    const boundAttempt = entry.attempt_id === null ? undefined : attempts.get(entry.attempt_id);
+    assert(boundAttempt === undefined ||
+      !((boundAttempt.status === "planned" || boundAttempt.status === "not_started") && entry.usage.length > 0),
+      "RESEARCH_UNSTARTED_RESOURCE_USAGE", 422);
     assert(entry.scope !== "inherited_knowledge_production" ||
       (entry.knowledge_artifact !== null && entry.attempt_id === null), "RESEARCH_INHERITED_COST_BINDING", 422);
     unique(entry.usage.map((item) => item.unit), "RESEARCH_DUPLICATE_USAGE_UNIT");

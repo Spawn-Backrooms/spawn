@@ -941,7 +941,8 @@ export const researchExperimentRecord = z.object({
         });
     }
     // Resource accounting is a ledger too: the domain validator refuses
-    // an entry naming an attempt outside the record, inherited-knowledge
+    // an entry naming an attempt outside the record, usage bound to an
+    // attempt that never started, inherited-knowledge
     // cost not bound to a knowledge artifact (or bound to an attempt), a
     // transfer/subsidy annotation that also carries usage, human effort
     // with no human_ms usage, coverage claiming "recorded" with no
@@ -951,6 +952,9 @@ export const researchExperimentRecord = z.object({
     // accept any of those either; each issue is tagged with the domain
     // code so the parse boundary keeps the typed refusal.
     const attemptIdSet = new Set(attemptIds);
+    const attemptStatusById = new Map(
+      value.attempts.map((attempt) => [attempt.attempt_id, attempt.status]),
+    );
     for (let i = 0; i < value.resources.entries.length; i++) {
       const entry = value.resources.entries[i]!;
       if (entry.attempt_id !== null && !attemptIdSet.has(entry.attempt_id))
@@ -959,6 +963,20 @@ export const researchExperimentRecord = z.object({
           path: ["resources", "entries", i, "attempt_id"],
           message: "resource entry attempt_id must reference a record attempt",
           params: { researchCode: "RESEARCH_RESOURCE_ATTEMPT" },
+        });
+      const boundStatus =
+        entry.attempt_id === null
+          ? undefined
+          : attemptStatusById.get(entry.attempt_id);
+      if (
+        (boundStatus === "planned" || boundStatus === "not_started") &&
+        entry.usage.length > 0
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "entries", i, "usage"],
+          message: "An attempt that never started must not carry resource usage",
+          params: { researchCode: "RESEARCH_UNSTARTED_RESOURCE_USAGE" },
         });
       if (
         entry.scope === "inherited_knowledge_production" &&

@@ -84,6 +84,48 @@ describe("research experiment resource accounting refusals", () => {
     record.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
     expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
   });
+
+  // Attempt-4 becomes an attempt that never started: no timestamps,
+  // missing measurements, excluded from the analysis. Its generation
+  // entry (100 input tokens, observed cost) is left bound to it unless
+  // a case rebinds or empties it.
+  function unstartedRecord(status: "not_started" | "unknown"): ResearchExperimentRecord {
+    const record = fixture();
+    const attempt = record.attempts[3];
+    attempt.status = status;
+    attempt.started_at = null;
+    attempt.ended_at = null;
+    attempt.measurements = attempt.measurements.map((item) => ({
+      endpoint_id: item.endpoint_id,
+      observation: { status: "missing" as const, reason: "attempt did not run" },
+    }));
+    const analysis = record.analyses[0];
+    analysis.included_attempt_ids = analysis.included_attempt_ids.filter((id) => id !== attempt.attempt_id);
+    analysis.excluded_attempts.push({ attempt_id: attempt.attempt_id, reason: "attempt did not run" });
+    return record;
+  }
+
+  it("refuses resource usage bound to an attempt that never started", () => {
+    const record = unstartedRecord("not_started");
+    expect(refusal(record)).toBe("RESEARCH_UNSTARTED_RESOURCE_USAGE");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_UNSTARTED_RESOURCE_USAGE");
+  });
+
+  it("accepts the same consumption as a shared entry or a money-only entry", () => {
+    const shared = unstartedRecord("not_started");
+    shared.resources.entries.find((item) => item.entry_id === "generation-4")!.attempt_id = null;
+    expect(refusal(shared)).toBe("accepted");
+    expect(summarizeResearchExperiment(shared).full_actual_external_micro_usd)
+      .toBe(summarizeResearchExperiment(fixture()).full_actual_external_micro_usd);
+    const moneyOnly = unstartedRecord("not_started");
+    moneyOnly.resources.entries.find((item) => item.entry_id === "generation-4")!.usage = [];
+    expect(refusal(moneyOnly)).toBe("accepted");
+  });
+
+  it("accepts resource usage bound to an unknown attempt, whose dispatch may have happened", () => {
+    expect(refusal(unstartedRecord("unknown"))).toBe("accepted");
+  });
 });
 
 describe("research experiment attempt ledger refusals", () => {
