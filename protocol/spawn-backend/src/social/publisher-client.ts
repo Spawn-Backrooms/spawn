@@ -290,7 +290,15 @@ export class PublisherClient {
       throw new PublisherFailure("SOCIAL_TIMEOUT_INVALID", 500);
     if (
       typeof path !== "string" ||
-      /[\t\r\n]/.test(path) ||
+      // Raw space/control/DEL/C1 bytes are refused whole-route, as the
+      // lifecycle and Circle route guards refuse them: in the pathname the
+      // URL parser percent-encodes them (so the pathname check below
+      // already refused them), but in the query it dispatched the encoded
+      // spelling silently -- "?cursor=a b" went out as "?cursor=a%20b",
+      // a different query than the caller named, like the tab/CR/LF and
+      // lone-surrogate rewrites refused here. Encoded query values the
+      // caller spelled deliberately (%20, %09) are untouched.
+      /[\x00-\x20\x7f-\x9f]/.test(path) ||
       LONE_SURROGATE.test(path) ||
       !path.startsWith("/v1/") ||
       path.includes("#") ||
