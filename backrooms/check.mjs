@@ -84,6 +84,9 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // Grafana service account tokens carry the glsa_ prefix, 32
+  // alphanumeric characters, an underscore and an 8-hex checksum.
+  /\bglsa_[A-Za-z0-9]{32}_[0-9a-fA-F]{8}\b/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,

@@ -29,6 +29,11 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare Grafana service account token", () => {
+    expect(noSecrets(`use ${`glsa_${"a1B2".repeat(8)}_${"c3".repeat(4)}`} here`)).toBe(false);
+    expect(noSecrets("the glsa_ prefix marks a token; glsa_short is not a credential.")).toBe(true);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.
