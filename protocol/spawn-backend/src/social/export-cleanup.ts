@@ -365,12 +365,18 @@ function validReview(review: SocialReview, scope: SocialScope): boolean {
 
 /** The publisher will never fetch the export again: every target published,
  * or the whole post cancelled (the publisher moves no target out of
- * "cancelled"). A failed target can still be retried, so it is not finished. */
+ * "cancelled"). A failed target can still be retried, so it is not finished.
+ * The post evidence must be as well-formed as the journal's qualifiedPost
+ * requires before it confirms the same post: a valid version, distinct
+ * target ids and a known platform per target. A malformed publisher
+ * response confers no deletion authority. */
 function finished(review: SocialReview, post: PublisherPost): boolean {
   const cancelled = post?.status === "cancelled";
   if (
     post?.id !== review.post_id ||
     (post.status !== "published" && !cancelled) ||
+    !Number.isSafeInteger(post.version) ||
+    post.version < 1 ||
     !Array.isArray(post.targets) ||
     !Array.isArray(review.targets) ||
     review.targets.length < 1 ||
@@ -384,8 +390,12 @@ function finished(review: SocialReview, post: PublisherPost): boolean {
     new Set(accounts).size === accounts.length &&
     new Set(post.targets.map((target) => target.account_id)).size ===
       accounts.length &&
+    new Set(post.targets.map((target) => target.id)).size ===
+      accounts.length &&
     post.targets.every(
       (target) =>
+        identity(target.id) &&
+        ["x", "instagram", "tiktok"].includes(target.platform) &&
         accounts.includes(target.account_id) &&
         (cancelled
           ? target.status === "cancelled"
