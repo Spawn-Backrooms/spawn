@@ -23,7 +23,8 @@ function knownManifest(m) {
   shape(m, ["schema_version", "room_id", "site", "campus_id", "source_kind", "native_target_room_id",
     "definition_sha256", "registry_room_sha256", "archetype", "visibility_default", "automatic_runs",
     "custodian", "services", "skills", "native_stages", "declared_capabilities", "manifest_sha256"], ["video_tool"]);
-  requireValue(m.schema_version === "spawn.backroom-manifest.v1" && digest.test(m.manifest_sha256), "Invalid source manifest profile");
+  requireValue(m.schema_version === "spawn.backroom-manifest.v1" && digest.test(m.manifest_sha256) &&
+    m.automatic_runs === false, "Invalid source manifest profile");
   const { manifest_sha256, ...body } = m;
   requireValue(catalogueDigest(body) === manifest_sha256, "Source manifest digest mismatch");
   shape(m.custodian, ["name", "persona", "duties"]);
