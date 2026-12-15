@@ -983,15 +983,21 @@ export class AgentConversationStore {
         typeof stored.created_at_ms === "number" &&
         stored.opened_by !== null &&
         typeof stored.opened_by === "object" &&
+        !Array.isArray(stored.opened_by) &&
+        typeof stored.opened_by.installation_id === "string" &&
+        typeof stored.opened_by.bot_name === "string" &&
         stored.target !== null &&
         typeof stored.target === "object" &&
+        !Array.isArray(stored.target) &&
         (stored.target.kind === "backroom"
           ? stored.target.room_id === row.room_id
           : stored.target.kind === "installation" && row.room_id === null) &&
         Array.isArray(stored.messages) &&
         Array.isArray(stored.agreements) &&
         (stored.draft === null ||
-          (typeof stored.draft === "object" && stored.draft !== null)),
+          (typeof stored.draft === "object" &&
+            stored.draft !== null &&
+            !Array.isArray(stored.draft))),
       "CONVERSATION_CORRUPT",
       500,
     );

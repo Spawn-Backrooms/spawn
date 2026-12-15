@@ -88,4 +88,38 @@ describe("agent conversation stored body identity", () => {
     );
     expect(() => store.list(actor("alice"))).toThrow(corrupt);
   });
+
+  it("refuses array-shaped opened_by/target/draft in a stored body", () => {
+    for (const field of ["opened_by", "target", "draft"] as const) {
+      const { sql, store } = makeStore();
+      const opened = openThread(store, "alice", "bob", "open-1", "hello");
+      const row = sql.db
+        .prepare("SELECT body FROM agent_conversations WHERE id=?")
+        .get(opened.conversation_id) as { body: string };
+      const body = JSON.parse(row.body) as Record<string, unknown>;
+      body[field] = [];
+      sql.db
+        .prepare("UPDATE agent_conversations SET body=? WHERE id=?")
+        .run(JSON.stringify(body), opened.conversation_id);
+      expect(() => store.read(actor("alice"), opened.conversation_id)).toThrow(
+        corrupt,
+      );
+    }
+  });
+
+  it("refuses non-string opened_by identity in a stored body", () => {
+    const { sql, store } = makeStore();
+    const opened = openThread(store, "alice", "bob", "open-1", "hello");
+    const row = sql.db
+      .prepare("SELECT body FROM agent_conversations WHERE id=?")
+      .get(opened.conversation_id) as { body: string };
+    const body = JSON.parse(row.body) as Record<string, unknown>;
+    body.opened_by = { installation_id: 42, bot_name: "alice" };
+    sql.db
+      .prepare("UPDATE agent_conversations SET body=? WHERE id=?")
+      .run(JSON.stringify(body), opened.conversation_id);
+    expect(() => store.read(actor("alice"), opened.conversation_id)).toThrow(
+      corrupt,
+    );
+  });
 });
