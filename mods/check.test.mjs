@@ -199,6 +199,18 @@ test("rejects invisible format characters embedded in the name", () => {
   assert.deepEqual(checkManifest(m), []);
 });
 
+test("rejects the unassigned Vai tail embedded in the name", () => {
+  const m = structuredClone(validStyle);
+  m.name = "Neon\ua62cKaraoke";
+  const errors = checkManifest(m);
+  assert.ok(
+    errors.some((e) => e.includes(".name:") && e.includes("no unassigned Vai tail")),
+    `expected an unassigned-Vai-tail error, got: ${JSON.stringify(errors)}`,
+  );
+  const ok = structuredClone(validStyle);
+  assert.deepEqual(checkManifest(ok), []);
+});
+
 test("rejects invisible format characters embedded in the description", () => {
   // Same characters as the name test above: in prose they have no shaping
   // or bidi role either, so an embedded one would display as a different
