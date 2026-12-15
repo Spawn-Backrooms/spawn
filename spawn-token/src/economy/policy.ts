@@ -3,6 +3,10 @@ import {LaunchError,cloneStructured,canonicalJson,requireCondition,validateText}
 import type {VerifiedReceipt,Lamports} from '../types.js';
 import type {EconomyAssociationInput,EconomyBinding,EconomyPolicyInput,EconomyPolicy,EconomyProposal,EvaluatedEconomyProposal,FeeRecipient} from './types.js';
 const actions=['report','propose_fee_claim','propose_fee_setup','propose_treasury_spend'];
+// Every reason evaluateEconomyProposal pairs with status 'blocked'. An
+// eligible entry carrying one of these codes contradicts its own status;
+// a free-text legacy reason is not a code and stays readable as before.
+const blockReasons=['POLICY_IDENTITY_MISMATCH','POLICY_REVOKED','OWNER_APPROVAL_REQUIRED','FEE_BASIS_CONFIRMATION_REQUIRED','UNSUPPORTED_FEE_BASIS','PROPOSAL_IDENTITY_MISMATCH','POLICY_VERSION_MISMATCH','ACTION_NOT_PERMITTED','REPORT_CANNOT_REQUEST_SPEND','PROPOSAL_BUDGET_EXCEEDED','PROPOSAL_CONFLICT','RESERVED_BUDGET_EXCEEDED'];
 export function onlyFields(value:object,fields:readonly string[],code:string):void{requireCondition(value!==null&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(key=>fields.includes(key)),code);}
 export function lamports(value:unknown):bigint {requireCondition(typeof value==='string'&&/^(0|[1-9][0-9]*)$/.test(value)&&value.length<=80,'INVALID_LAMPORT_AMOUNT');return BigInt(value);}
 export function amount(value:bigint):Lamports{return String(value) as Lamports;}
@@ -142,6 +146,7 @@ export function requireStoredAuditEntry(item:unknown,context?:{binding:EconomyBi
  validateText(entry.reason,160,'INVALID_PROPOSAL_AUDIT',{zeroWidth:'stored',allowLoneSurrogate:true});
  requireCondition(entry.proposal!==null&&typeof entry.proposal==='object'&&!Array.isArray(entry.proposal),'INVALID_PROPOSAL_AUDIT');
  if(entry.status!=='eligible_human_review')return;
+ requireCondition(!blockReasons.includes(entry.reason),'INVALID_PROPOSAL_AUDIT');
  onlyFields(entry.proposal,['proposal_id','agent_id','owner_id','economy_id','policy_version','action','requested_lamports','reason'],'INVALID_PROPOSAL_AUDIT');
  for(const field of ['proposal_id','agent_id','owner_id','economy_id','action'] as const)validateText(entry.proposal[field],160,'INVALID_PROPOSAL_AUDIT',{zeroWidth:'stored',allowLoneSurrogate:true});
  requireCondition(Number.isSafeInteger(entry.proposal.policy_version)&&entry.proposal.policy_version>0,'INVALID_PROPOSAL_AUDIT');
@@ -250,6 +255,7 @@ export function recordEconomyProposal(audit:readonly EvaluatedEconomyProposal[],
  onlyFields(itemSnapshot.proposal,['proposal_id','agent_id','owner_id','economy_id','policy_version','action','requested_lamports','reason'],'UNKNOWN_PROPOSAL_FIELD');
  validateText(itemSnapshot.proposal.proposal_id,160,'INVALID_PROPOSAL_ID');validateText(itemSnapshot.proposal.agent_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});validateText(itemSnapshot.proposal.owner_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});validateText(itemSnapshot.proposal.economy_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});requireCondition(Number.isSafeInteger(itemSnapshot.proposal.policy_version)&&itemSnapshot.proposal.policy_version>0,'INVALID_EVALUATED_PROPOSAL');validateText(itemSnapshot.proposal.action,160,'INVALID_EVALUATED_PROPOSAL');validateText(itemSnapshot.proposal.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(itemSnapshot.proposal.requested_lamports);
  if(itemSnapshot.status==='eligible_human_review'){
+  requireCondition(!blockReasons.includes(itemSnapshot.reason),'INVALID_EVALUATED_PROPOSAL');
   requireCondition(actions.includes(itemSnapshot.proposal.action),'INVALID_EVALUATED_PROPOSAL');
   requireCondition(itemSnapshot.proposal.action!=='report'||requested===0n,'INVALID_EVALUATED_PROPOSAL');
  }
