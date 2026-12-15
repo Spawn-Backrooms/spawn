@@ -43,6 +43,10 @@ test("rejects new private fields and corrupt source hashes before projection", (
   assert.throws(() => projectBackroomCatalogue(nested), /fields changed/);
   const corrupt = nativeFixture(); corrupt.manifests[0].custodian.persona += " changed";
   assert.throws(() => projectBackroomCatalogue(corrupt), /digest mismatch/);
+  const automatic = nativeFixture(); automatic.manifests[0].automatic_runs = true;
+  const { manifest_sha256: stale, ...automaticBody } = automatic.manifests[0];
+  automatic.manifests[0].manifest_sha256 = catalogueDigest(automaticBody);
+  assert.throws(() => projectBackroomCatalogue(automatic), /Invalid source manifest profile/);
 });
 
 test("CLI check fails when native source changed and never rewrites the retained public file", () => {
