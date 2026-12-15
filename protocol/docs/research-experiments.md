@@ -51,6 +51,8 @@ The frozen manifest binds assignment identity, lineage, condition and planned ta
 
 Every analysis partitions the full ledger into included and explicitly excluded attempts. Included measurements must be observed and belong to eligible assignments. Confirmatory included tasks must be frozen held-out tasks with unexposed status. A repaired or exposed holdout cannot remain confirmatory evidence under that plan.
 
+A decisive finding must not be contradicted by its own point estimate. Read through the endpoint direction, a positive finding requires the estimate not to lie strictly on the unfavorable side of zero and a negative finding requires it not to lie strictly on the favorable side; an estimate pointing the other way refuses the record even when the uncertainty interval straddles zero. An estimate of exactly zero points neither way and stays accepted, because whether a straddling interval is decisive is the prespecified decision rule's call, inconclusive findings are untouched, and the validator still does not recompute the estimate or the interval from measurements.
+
 Zero eligible cohorts are valid data. Their finding is `not_evaluated`, with no estimate or invented uncertainty interval. A negative result remains negative. A research record cannot activate a capability merely because its analysis is complete.
 
 ## Account for the complete cost

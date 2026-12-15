@@ -1060,8 +1060,10 @@ export const researchExperimentRecord = z.object({
     // not represent every attempt exactly once, an included attempt that
     // is ineligible, belongs to a condition outside the comparison, has
     // no observed measurement for the endpoint, or (confirmatory) ran a
-    // practice task or was exposed to the holdout, and a decisive
-    // finding without a complete comparison or the frozen sample size.
+    // practice task or was exposed to the holdout, a decisive
+    // finding without a complete comparison or the frozen sample size,
+    // or a decisive finding whose own point estimate lies strictly on
+    // the side opposite the claim for the endpoint direction.
     // A record parsed through the schema alone must not accept any of
     // those either; each issue is tagged with the domain code so the
     // parse boundary keeps the typed refusal.
@@ -1185,6 +1187,37 @@ export const researchExperimentRecord = z.object({
               "A decisive confirmatory finding requires the frozen sample size",
             params: { researchCode: "RESEARCH_CONFIRMATORY_SAMPLE_INCOMPLETE" },
           });
+        if (analysis.estimate !== null) {
+          // Mirror the domain validator's decisive-estimate
+          // contradiction refusal: a positive finding requires the
+          // point estimate not to lie strictly on the unfavorable side
+          // of zero for the endpoint direction, and a negative finding
+          // requires it not to lie strictly on the favorable side. An
+          // estimate of exactly zero points neither way and stays
+          // accepted.
+          const estimateFavorable =
+            endpoint.direction === "higher_is_better"
+              ? analysis.estimate > 0
+              : analysis.estimate < 0;
+          const estimateUnfavorable =
+            endpoint.direction === "higher_is_better"
+              ? analysis.estimate < 0
+              : analysis.estimate > 0;
+          if (
+            analysis.finding === "positive"
+              ? estimateUnfavorable
+              : estimateFavorable
+          )
+            ctx.addIssue({
+              code: "custom",
+              path: ["analyses", i, "finding"],
+              message:
+                "A decisive finding must not be contradicted by its own point estimate",
+              params: {
+                researchCode: "RESEARCH_DECISIVE_ESTIMATE_CONTRADICTED",
+              },
+            });
+        }
       }
     }
   });

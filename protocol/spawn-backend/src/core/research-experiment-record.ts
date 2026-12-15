@@ -358,6 +358,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_CONFIRMATORY_HOLDOUT_INVALID: [8, 5],
       RESEARCH_COMPARISON_INCOMPLETE: [8, 6],
       RESEARCH_CONFIRMATORY_SAMPLE_INCOMPLETE: [8, 7],
+      RESEARCH_DECISIVE_ESTIMATE_CONTRADICTED: [8, 8],
     };
     const tagged = parsed.error.issues.map((issue) => {
       const params = (
@@ -524,6 +525,31 @@ export function validateResearchExperimentRecord(
       assert(analysis.uncertainty.lower <= analysis.uncertainty.upper && analysis.estimate !== null &&
         analysis.uncertainty.lower <= analysis.estimate && analysis.estimate <= analysis.uncertainty.upper,
       "RESEARCH_UNCERTAINTY_INTERVAL", 422);
+    if ((analysis.finding === "positive" || analysis.finding === "negative") &&
+      analysis.estimate !== null) {
+      // A decisive finding claims the comparison landed on one side of
+      // no effect, read through the endpoint direction, and the point
+      // estimate is the record's own central value for that comparison.
+      // When the estimate itself lies strictly on the opposite side --
+      // a positive finding with a negative estimate under
+      // higher_is_better, or a positive estimate under lower_is_better,
+      // and the mirror for a negative finding -- the estimate
+      // contradicts the finding on the record's own terms, even when
+      // the interval straddles zero and reaches the claimed side, and
+      // the summary would still report the decisive finding. An
+      // estimate of exactly zero points neither way and stays accepted:
+      // whether a straddling interval is decisive remains the
+      // prespecified decision rule's call, inconclusive findings are
+      // untouched, and no estimate is recomputed from measurements.
+      const estimateFavorable = endpoint.direction === "higher_is_better"
+        ? analysis.estimate > 0
+        : analysis.estimate < 0;
+      const estimateUnfavorable = endpoint.direction === "higher_is_better"
+        ? analysis.estimate < 0
+        : analysis.estimate > 0;
+      assert(analysis.finding === "positive" ? !estimateUnfavorable : !estimateFavorable,
+        "RESEARCH_DECISIVE_ESTIMATE_CONTRADICTED", 422);
+    }
   }
   return record;
 }
