@@ -19,4 +19,14 @@ describe("modelSettlementSchema identity visibility", () => {
       expect(modelSettlementSchema.safeParse({ ...valid, pricing_version: blank }).success).toBe(false);
     }
   });
+  it("rejects a settlement identity of only combining marks", () => {
+    // A nonspacing/enclosing mark has no base character to render on, so
+    // an identity of only marks displays blank like the format-only
+    // identities above; a mark attached to visible text stays valid.
+    for (const blank of ["\u0301", "\u20D0", "\u0301\u20D0"]) {
+      expect(modelSettlementSchema.safeParse({ ...valid, provider_model: blank }).success).toBe(false);
+      expect(modelSettlementSchema.safeParse({ ...valid, pricing_version: blank }).success).toBe(false);
+    }
+    expect(modelSettlementSchema.safeParse({ ...valid, provider_model: "cafe\u0301-model" }).success).toBe(true);
+  });
 });
