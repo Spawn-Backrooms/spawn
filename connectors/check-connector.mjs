@@ -725,21 +725,23 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     // inside double quotes it only escapes $ ` " \ and newline, and
     // inside single quotes it is literal. Quote characters themselves
     // join their neighbours and drop out.
-    // Retain the first word as its own token while scanning: the flattened
-    // text discards the original boundaries, so splitting it afterwards
-    // would read "example-agent" out of `'example-agent ' ...`,
+    // Retain every word as its own token while scanning: flattened text
+    // discards the original boundaries, so splitting it afterwards would
+    // read "example-agent" out of `'example-agent ' ...`,
     // `example-agent\ mcp ...` or `'' example-agent ...`, none of which
-    // runs the host binary. Only an unquoted space separates words (tab
-    // and newline are already refused as control characters, and other
-    // Unicode spaces are ordinary characters to the shell); a quoted or
-    // escaped space is part of the token, and an empty quoted string is
-    // a complete, empty first token.
-    let scanCommand = '';
-    let firstWord = null;
-    let firstWordDone = false;
+    // runs the host binary — and the endpoint/client/port scans below
+    // would likewise stop at a separator the shell never made, reading
+    // the declared value out of `<endpoint>\u00a0evil`,
+    // `--client-id <client>" evil"` or `--callback-port 27950\ evil`,
+    // each of which reaches the host as one different argument. Only an
+    // unquoted space separates words (tab and newline are already refused
+    // as control characters, and other Unicode spaces are ordinary
+    // characters to the shell); a quoted or escaped space is part of the
+    // token, and an empty quoted string is a complete, empty token.
+    const scanTokens = [];
+    let scanToken = null;
     const appendScan = (text) => {
-      scanCommand += text;
-      if (!firstWordDone) firstWord = (firstWord ?? '') + text;
+      scanToken = (scanToken ?? '') + text;
     };
     quote = null;
     for (let i = 0; i < setupCommand.length; i += 1) {
@@ -760,17 +762,21 @@ export function validateConnectorManifest(manifest, allowedScopes) {
         else if (quote === null) {
           quote = ch;
           // Opening a quote starts the token even if it stays empty.
-          if (!firstWordDone && firstWord === null) firstWord = '';
+          if (scanToken === null) scanToken = '';
         } else appendScan(ch);
         continue;
       }
       if (ch === ' ' && quote === null) {
-        scanCommand += ch;
-        if (firstWord !== null) firstWordDone = true;
+        if (scanToken !== null) {
+          scanTokens.push(scanToken);
+          scanToken = null;
+        }
         continue;
       }
       appendScan(ch);
     }
+    if (scanToken !== null) scanTokens.push(scanToken);
+    const firstWord = scanTokens[0] ?? null;
     // The command word is part of that path too: every shipped
     // setup_command starts with the host's own binary, named by host_id.
     // An env-assignment prefix (LD_PRELOAD=...), a path-qualified binary
@@ -793,27 +799,47 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     // Lowercase only the scheme and authority before comparing, so the
     // declared endpoint in uppercase spelling stays accepted while the
     // case-sensitive path must still match exactly.
-    for (const url of scanCommand.match(/https?:\/\/[^\s'"]+/gi) ?? []) {
-      const candidate = url
-        .replace(/[),.;]+$/, '')
-        .replace(/^https?:\/\/[^/?#]*/i, (authority) => authority.toLowerCase());
-      if (candidate !== SPAWN_MCP_ENDPOINT) {
-        throw new Error('setup_command_endpoint_mismatch');
+    // Scan token by token, never across a boundary the shell did not
+    // make: a URL runs to the end of its token, and a flag value is the
+    // rest of its token after `=` or the whole next token. The tokens
+    // are already unquoted, so a quoted value compares as the value the
+    // host will use, whole — not as a declared prefix of it. Trailing
+    // punctuation stays part of that word (".../mcp." is a different
+    // path, and a quoted ";" or ")" is argument text, not shell
+    // syntax), so nothing is stripped before comparing.
+    for (const token of scanTokens) {
+      for (const url of token.match(/https?:\/\/[\s\S]+/gi) ?? []) {
+        const candidate = url.replace(
+          /^https?:\/\/[^/?#]*/i,
+          (authority) => authority.toLowerCase(),
+        );
+        if (candidate !== SPAWN_MCP_ENDPOINT) {
+          throw new Error('setup_command_endpoint_mismatch');
+        }
       }
     }
-    for (const match of scanCommand.matchAll(/--(?:oauth-)?client-id(?:=|\s+)(\S+)/g)) {
-      if (match[1].replace(/^['"]|['"]$/g, '') !== clientId) {
+    for (let i = 0; i < scanTokens.length; i += 1) {
+      // A flag spelling embedded in a larger token is still refused when
+      // its value drifts, as the flattened scan refused it; only the
+      // value boundary changes, to the end of the token.
+      const client =
+        /--(?:oauth-)?client-id(?:=| )([\s\S]*)/.exec(scanTokens[i]) ??
+        (/^--(?:oauth-)?client-id$/.test(scanTokens[i])
+          ? [null, scanTokens[i + 1]]
+          : null);
+      if (client && client[1] !== undefined && client[1] !== clientId) {
         throw new Error('setup_command_client_id_mismatch');
       }
-    }
-    for (const match of scanCommand.matchAll(
-      /--callback-port(?:=|\s+)("[^"]*"|'[^']*'|\S+)/g,
-    )) {
-      // The shell strips quotes, so a quoted port is still the port the
-      // host will use; require the whole value to be that port, not a
-      // digit prefix of some other argument.
-      const port = match[1].replace(/^['"]|['"]$/g, '');
-      if (!/^\d+$/.test(port) || !loopbackPorts.has(Number(port))) {
+      const callback =
+        /--callback-port(?:=| )([\s\S]*)/.exec(scanTokens[i]) ??
+        (/^--callback-port$/.test(scanTokens[i])
+          ? [null, scanTokens[i + 1]]
+          : null);
+      if (
+        callback &&
+        callback[1] !== undefined &&
+        (!/^\d+$/.test(callback[1]) || !loopbackPorts.has(Number(callback[1])))
+      ) {
         throw new Error('setup_command_callback_port_mismatch');
       }
     }
