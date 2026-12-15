@@ -13,6 +13,14 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects a bare 1Password service account token", () => {
+    const token = `ops_eyJ${"a1B2c3D4".repeat(20)}`;
+    expect(noSecrets(`use ${token} here`)).toBe(false);
+    expect(noSecrets(`"${token}"`)).toBe(false);
+    expect(noSecrets("the ops_ prefix marks a token")).toBe(true);
+    expect(noSecrets("ops_short is not a credential")).toBe(true);
+  });
+
   it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
     // Basic credentials are base64 user:password; the Bearer alternative
     // refused that header shape while the same header with Basic passed.

@@ -26,6 +26,12 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare 1Password service account token is the same unlabeled
+  // credential the GitHub PAT clause above refuses: 1Password
+  // prefixes them ops_ so scanners can spot them, followed by a
+  // base64url payload opening eyJ and running several hundred
+  // characters. Short lookalikes and prose still pass.
+  /\bops_eyJ[A-Za-z0-9_+\/=-]{100,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
