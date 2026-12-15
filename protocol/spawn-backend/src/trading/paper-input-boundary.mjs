@@ -90,14 +90,20 @@ export function assertPaperAttemptBoundary(value) {
 
 // A single ordering for all hosts, independent of locale/ICU collation.
 function compareId(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
-export function selectPaperAdmissionQuote(input, decision) {
+export function selectPaperAdmissionQuote(input, decision, maxAgeMs) {
   // A quote that has already expired by the decision time can never be
   // admitted (quoteFailure refuses valid_until_ms < decision time), so it
   // must not shadow an earlier quote that is still valid: selection takes
-  // the latest available quote that is still live at the decision.
+  // the latest available quote that is still live at the decision. The
+  // same holds for a quote delivered last but observed long before the
+  // decision: quoteFailure refuses an observation older than the
+  // strategy's quote_max_age_ms, so when the caller supplies that bound a
+  // stale-observed quote must not shadow an earlier-delivered quote whose
+  // observation is still fresh at the decision.
   return input.quote_observations.filter(q =>
     q.available_at_ms <= input.decision_at_ms && q.observed_at_ms <= input.decision_at_ms &&
     !(q.valid_until_ms < input.decision_at_ms) &&
+    !(maxAgeMs !== undefined && input.decision_at_ms - q.observed_at_ms > maxAgeMs) &&
     q.snapshot_id === input.snapshot.snapshot_id && q.side === decision.action &&
     q.stock_raw_units === decision.stock_raw_units
   ).sort((a,b) => b.available_at_ms - a.available_at_ms || compareId(a.quote_id,b.quote_id))[0] ?? null;
