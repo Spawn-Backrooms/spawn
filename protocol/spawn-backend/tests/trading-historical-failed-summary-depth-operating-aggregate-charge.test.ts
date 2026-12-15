@@ -32,4 +32,7 @@ describe("a failed historical summary with a depth-or-minimum timing row must ca
   it("keeps an all-failed summary with no aggregate charges", () => {
     expect(historicalCellSummarySchema.safeParse(summary([row(30000, "failed", "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED")], [], { ...{ state: "failed" as const, reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED", coverage_bps: 0, mean_base_weight_bps: null, target_mismatch_bps: null, turnover_value: ratio("25") }, turnover_value: ratio("0") })).success).toBe(true);
   });
+  it("keeps the retained filled/depth/held summary shape with a data-only aggregate", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(20000, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL"), row(30000, "held", "HISTORICAL_NEUTRAL_HOLD")], [charge("data")], { filled: 1, turnover_value: ratio("25") })).success).toBe(true);
+  });
 });
