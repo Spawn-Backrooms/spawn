@@ -32,6 +32,8 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // Same bare Neon database password shape the other fences refuse.
+  /\bnpg_[A-Za-z0-9]{12,}\b/,
   /client_secret/i,
 ];
 
