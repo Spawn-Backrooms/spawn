@@ -35,4 +35,7 @@ describe("a valuation-complete reduce-action historical attempt must carry a pos
   it("keeps a valuation-complete attempt without the reduce-action evidence and zeroed balances", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ balances: zeroed })).success).toBe(true);
   });
+  it("refuses a zero-equity valuation-complete record", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({ action: "reduce" as const, target_weight_bps: 0, outcome: "no_fill" as const, reason: "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL", balances: zeroed, net_equity: { numerator: "0", denominator: "1" } })).success).toBe(false);
+  });
 });
