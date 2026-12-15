@@ -33,6 +33,20 @@ describe("historical cell decision day opening", () => {
   it("keeps the producer-shaped record", () => {
     expect(historicalCellSchema.safeParse(cell()).success).toBe(true);
   });
+  it("keeps a later same-day decision attempt reusing a null opening", () => {
+    const opening = { day_opening_equity: null,
+      day_opening_input_hash: null, comparable: false,
+      period_return: null };
+    expect(historicalCellSchema.safeParse(cell({
+      state: "incomparable",
+      reason: "HISTORICAL_INCOMPLETE_COMPARABILITY",
+      initial_equity: null,
+      attempts: [attempt(0, { ...opening,
+          decision_input_hash: null, feature_hash: null,
+          causal_input_hash: null, achieved_base_weight_bps: null }),
+        attempt(1, opening)],
+    })).success).toBe(true);
+  });
   it("refuses the contradictory record", () => {
     expect(historicalCellSchema.safeParse(cell({
       cursor: 1, state: "incomparable",
