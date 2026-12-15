@@ -179,6 +179,11 @@ export function checkManifest(m, at = "mod.json") {
   text(errors, `${at}.name`, m.name, 60);
   if (typeof m.name === "string" && /\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(m.name))
     errors.push(`${at}.name: no blank fillers`);
+  // U+2D68-U+2D6E and U+2D71-U+2D7E are unassigned code
+  // points in the Tifinagh block: no glyph of their own, so distinct manifests
+  // could collide on one displayed listing.
+  if (typeof m.name === "string" && /[\u2d68-\u2d6e\u2d71-\u2d7e]/u.test(m.name))
+    errors.push(`${at}.name: no unassigned Tifinagh code points`);
   // U+2061-U+2064 carry meaning in mathematical prose but render invisibly
   // in a catalogue name, so "Neon\u2061Karaoke" would display as a different
   // name than the one validated. backrooms/check.mjs refuses them in room
