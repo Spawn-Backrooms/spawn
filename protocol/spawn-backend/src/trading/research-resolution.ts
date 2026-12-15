@@ -101,10 +101,14 @@ export function resolveResearchRecords(dataset: ResearchDataset, records: readon
           p.state !== "ordinary_inapplicable" : p.state !== "open")) reason = "RESEARCH_ASSET_SESSION_UNAVAILABLE";
       }
       const multiplier = one("multiplier")[0]?.payload;
-      legs.push({ asset_id: asset.asset_id, asset, multiplier: multiplier?.kind === "multiplier" ? multiplier.ratio : null, constituent_hashes: required.filter(r =>
+      // The resolution is an evidence snapshot identified by its hashes:
+      // hand out copies, so editing a leg or a returned record cannot
+      // rewrite the caller's dataset or records (and with them the very
+      // manifest/record hashes this resolution was checked against).
+      legs.push({ asset_id: asset.asset_id, asset: copy(asset), multiplier: multiplier?.kind === "multiplier" ? copy(multiplier.ratio) : null, constituent_hashes: required.filter(r =>
         ["identity", "controls", "issuer", "venue", "eligibility", "multiplier", "session"].includes(r.payload.kind)).map(r => r.record_hash) });
     }
     return { status: reason ? "refused" : "resolved", reason, qualification: copy(RESEARCH_FIXTURE_QUALIFICATION),
       at_ms: atMs, dataset_hash: dataset.manifest_hash!, input_hash: hash(values.map(r => r.record_hash)),
-      records: values, legs, historical_authentication: "unqualified_fixture", live_execution_available: false };
+      records: copy(values), legs, historical_authentication: "unqualified_fixture", live_execution_available: false };
 }
