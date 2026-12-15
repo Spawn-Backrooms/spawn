@@ -85,6 +85,20 @@ describe("BullPeerCommissions stored receipt identity", () => {
         settlement_tx: "0x" + "f".repeat(64),
       },
       {
+        outcome: "refunded",
+        child_order_id: "child-1",
+        order_digest: hash("digest"),
+        principal_micro_usdc: "abc",
+        settlement_tx: "0x" + "f".repeat(64),
+      },
+      {
+        outcome: "released_unreviewed",
+        child_order_id: "child-1",
+        order_digest: hash("digest"),
+        principal_micro_usdc: "-5",
+        settlement_tx: "0x" + "f".repeat(64),
+      },
+      {
         outcome: "returned",
         child_order_id: "child-1",
         order_digest: hash("digest"),

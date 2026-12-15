@@ -394,7 +394,8 @@ export class BullPeerCommissions {
           text(receipt.review_receipt_id)
         : (receipt.outcome === "refunded" ||
             receipt.outcome === "released_unreviewed") &&
-          text(receipt.principal_micro_usdc));
+          typeof receipt.principal_micro_usdc === "string" &&
+          /^[0-9]{1,19}$/.test(receipt.principal_micro_usdc));
     if (!sound) throw new DomainError("BULL_PEER_RECEIPT_CORRUPT", 500);
     return receipt as PeerOutcome;
   }
