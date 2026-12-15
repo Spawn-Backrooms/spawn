@@ -277,3 +277,43 @@ it("confirms the exact persisted decision instead of relying on a connection's p
     ),
   ).toBe(true);
 });
+
+it("refuses a corrupt or twice-spelled retained journal body as a typed mismatch", async () => {
+  const malformed = await queued();
+  malformed.sql.exec(
+    "UPDATE owner_outsource_v1 SET body=? WHERE id=?",
+    "{not json",
+    malformed.receipt.proposal_id,
+  );
+  await expect(malformed.open().run(malformed.status)).rejects.toThrow(
+    "OUTSOURCE_JOURNAL_MISMATCH",
+  );
+
+  const duplicated = await queued();
+  const [stored] = rows<{ body: string }>(
+    duplicated.sql,
+    "SELECT body FROM owner_outsource_v1 WHERE id=?",
+    duplicated.receipt.proposal_id,
+  );
+  // The last-wins reading is the original approval_required record, so its
+  // hash still matches body_hash; only the duplicate member is corrupt.
+  duplicated.sql.exec(
+    "UPDATE owner_outsource_v1 SET body=? WHERE id=?",
+    '{"status":"cancelled",' + stored.body.slice(1),
+    duplicated.receipt.proposal_id,
+  );
+  await expect(duplicated.open().run(duplicated.status)).rejects.toThrow(
+    "OUTSOURCE_JOURNAL_MISMATCH",
+  );
+
+  const shapeless = await queued();
+  shapeless.sql.exec(
+    "UPDATE owner_outsource_v1 SET body=?,body_hash=? WHERE id=?",
+    "null",
+    hash(null),
+    shapeless.receipt.proposal_id,
+  );
+  await expect(shapeless.open().run(shapeless.status)).rejects.toThrow(
+    "OUTSOURCE_JOURNAL_MISMATCH",
+  );
+});
