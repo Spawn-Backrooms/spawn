@@ -326,7 +326,12 @@ export function noSecrets(s: string): boolean {
     // xwfp workflow, and the xoxe/xoxe.xoxb rotating forms) name the
     // credential class, so a long hyphenated value under one is refused
     // like the shapes above; short suffixes and prose still pass.
-    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s)
+    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s) &&
+    // A bare Trello API token is the same unlabeled credential
+    // the GitHub PAT shapes above refuse: ATTA plus a long hex
+    // body; the alphanumeric lookbehind still catches an
+    // underscore-glued label. Short lookalikes still pass.
+    !/(?<![A-Za-z0-9])ATTA[0-9A-Fa-f]{64,}/.test(s)
   );
 }
 

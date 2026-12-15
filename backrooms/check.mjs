@@ -84,6 +84,12 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Trello API token is the same unlabeled credential
+  // the GitHub PAT clause above refuses: newer Trello tokens
+  // open ATTA plus a long hex body. The alphanumeric lookbehind
+  // still catches an underscore-glued label (key_ATTA...);
+  // short lookalikes and prose still pass.
+  /(?<![A-Za-z0-9])ATTA[0-9A-Fa-f]{64,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
