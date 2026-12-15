@@ -1039,10 +1039,6 @@ def _encode_vertical(source: Path, output: Path, clip: dict, width: int, height:
         clip = compiled_render_clip(clip)
     framing = clip.get("framing", "manual")
     crop = clip.get("crop") or {"x": 0.3, "y": 0, "width": 0.4, "height": 1}
-    x = max(0, min(width - 2, int(crop["x"] * width)))
-    y = max(0, min(height - 2, int(crop["y"] * height)))
-    w = max(2, min(width - x, int(crop["width"] * width)))
-    h = max(2, min(height - y, int(crop["height"] * height)))
     captions = Path(output).with_suffix(".ass")
     captions.write_text(_ass(
         clip.get("captions") or [], clip.get("caption_words"),
@@ -1090,11 +1086,25 @@ def _encode_vertical(source: Path, output: Path, clip: dict, width: int, height:
     # picture fills a true 9:16 frame even when the source stores wide pixels.
     # Map the stream _probe_size measured and the first audio stream, as the
     # contain path does, rather than ffmpeg's own picks.
+    # Express the crop as shares of in_w/in_h, not fixed pixels from the
+    # first frame _probe_size measured: a source whose resolution changes
+    # mid-clip (a splice or screen-recording resize the importer copy path
+    # stores as-is) shrank below the fixed rectangle and ffmpeg refused
+    # the whole encode, while the contain path's per-frame expression
+    # rendered it. float() keeps only numbers in the filter string.
+    cx, cy = float(crop["x"]), float(crop["y"])
+    cw, ch = float(crop["width"]), float(crop["height"])
+    crop_filter = (
+        f"crop=w='max(2,min(in_w,trunc(in_w*{cw!r})))'"
+        f":h='max(2,min(in_h,trunc(in_h*{ch!r})))'"
+        f":x='max(0,min(in_w-out_w,trunc(in_w*{cx!r})))'"
+        f":y='max(0,min(in_h-out_h,trunc(in_h*{cy!r})))'"
+    )
     subprocess.run(
         [
             "ffmpeg", "-y", "-ss", f"{start:.3f}", "-to", f"{end:.3f}", "-protocol_whitelist", "file,pipe", "-i", str(source),
             "-map", "0:v:0", "-map", "0:a:0?", "-map_metadata", "-1", "-map_chapters", "-1",
-            "-vf", f"crop={w}:{h}:{x}:{y},scale=720:1280,setsar=1,subtitles={captions}",
+            "-vf", f"{crop_filter},scale=720:1280,setsar=1,subtitles={captions}",
             "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-c:a", "aac",
             # Like the auto/contain deliverable: moov up front, so playback
             # can start before the whole clip has downloaded.
