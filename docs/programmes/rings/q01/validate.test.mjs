@@ -300,6 +300,7 @@ test('UTC timestamps in years 0000-0099 are read as written, not as 1900-1999', 
     const data = copy();
     data.observed_window.started_at = started;
     data.observed_window.ended_at = ended;
+    for (const repository of data.repositories) for (const pr of repository.prs) pr.updated_at = started;
     assert.deepEqual(validateProjection(data).errors, []);
   }
 
