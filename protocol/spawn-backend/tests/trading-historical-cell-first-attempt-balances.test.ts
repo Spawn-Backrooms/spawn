@@ -44,4 +44,15 @@ describe("historical cell first attempt balances", () => {
         attempt(1, { balances: grown })],
     })).success).toBe(false);
   });
+  it("keeps a legitimate three-balance first attempt", () => {
+    const three = [
+      { asset_id: "base", raw: "0" }, { asset_id: "native-a", raw: "-1" },
+      { asset_id: "quote", raw: "1000" },
+    ];
+    expect(historicalCellSchema.safeParse(cell({
+      balances: three,
+      attempts: [attempt(0, { balances: three }),
+        attempt(1, { balances: three })],
+    })).success).toBe(true);
+  });
 });
