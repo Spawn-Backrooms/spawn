@@ -793,15 +793,20 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     // Lowercase only the scheme and authority before comparing, so the
     // declared endpoint in uppercase spelling stays accepted while the
     // case-sensitive path must still match exactly.
-    for (const url of scanCommand.match(/https?:\/\/[^\s'"]+/gi) ?? []) {
+    let namesEndpoint = false;
+  for (const url of scanCommand.match(/https?:\/\/[^\s'"]+/gi) ?? []) {
       const candidate = url
         .replace(/[),.;]+$/, '')
         .replace(/^https?:\/\/[^/?#]*/i, (authority) => authority.toLowerCase());
-      if (candidate !== SPAWN_MCP_ENDPOINT) {
+      if (candidate === SPAWN_MCP_ENDPOINT) namesEndpoint = true;
+    if (candidate !== SPAWN_MCP_ENDPOINT) {
         throw new Error('setup_command_endpoint_mismatch');
       }
     }
-    for (const match of scanCommand.matchAll(/--(?:oauth-)?client-id(?:=|\s+)(\S+)/g)) {
+    if (!namesEndpoint) {
+    throw new Error('setup_command_endpoint_mismatch');
+  }
+  for (const match of scanCommand.matchAll(/--(?:oauth-)?client-id(?:=|\s+)(\S+)/g)) {
       if (match[1].replace(/^['"]|['"]$/g, '') !== clientId) {
         throw new Error('setup_command_client_id_mismatch');
       }
