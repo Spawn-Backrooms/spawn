@@ -117,7 +117,7 @@ describe("modelCatalogue executionRoute and outputPriceSummary", () => {
         links: { next: null },
         models: [model],
       };
-      for (const dimension of ["_", "__"]) {
+      for (const dimension of ["_", "__", "\uE000"]) {
         const row = {
           dimension,
           unit: null as string | null,
