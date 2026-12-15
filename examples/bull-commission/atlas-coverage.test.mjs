@@ -54,11 +54,18 @@ test('the coverage register refuses a snapshot naming rooms twice', t => {
   symlinkSync(fileURLToPath(new URL('../../protocol/node_modules', import.meta.url)),
     join(home, 'protocol', 'node_modules'), 'dir');
   symlinkSync(fileURLToPath(new URL('../../connectors', import.meta.url)), join(home, 'connectors'), 'dir');
-  writeFileSync(join(home, 'backrooms', 'catalogue', 'bull-atlas.v1.json'),
-    '{"version":1,"rooms":[],"rooms":[],"native_targets":[]}\n');
-  const result = run(join(bull, 'atlas-coverage.mjs'));
-  assert.equal(result.status, 1, result.stdout);
-  assert.match(result.stderr, /duplicate key "rooms"/);
+  for (const [snapshotText, key] of [
+    ['{"version":1,"rooms":[],"rooms":[],"native_targets":[]}\n', 'rooms'],
+    // A duplicated key nested inside a room object is refused too: the
+    // any-depth claim in atlas-coverage.mjs is pinned here, not just the
+    // top-level rooms key.
+    ['{"version":1,"rooms":[{"id":"room-1","id":"room-2"}],"native_targets":[]}\n', 'id'],
+  ]) {
+    writeFileSync(join(home, 'backrooms', 'catalogue', 'bull-atlas.v1.json'), snapshotText);
+    const result = run(join(bull, 'atlas-coverage.mjs'));
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, new RegExp(`duplicate key "${key}"`));
+  }
 });
 
 test('projection rejects duplicate residents and unknown stage roles', t => {
