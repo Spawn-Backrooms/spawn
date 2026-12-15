@@ -314,8 +314,15 @@ export const historicalAttemptSchema = z.object({
     BigInt(attempt.net_equity.numerator) <= 0n) return false;
   // A first attempt starts from the pending pair; a
   // third balance asset joins only through a charge.
+  // The pair is not identified in this schema (balances
+  // are sorted), so at most the pair may sit nonzero
+  // outside the charges naming them.
   if (attempt.index === 0 && attempt.balances.length > 2 &&
-    attempt.charges.length === 0) return false;
+    (attempt.charges.length === 0 ||
+      attempt.balances.filter(balance => balance.raw !== "0" &&
+        !attempt.charges.some(charge =>
+          charge.asset_id === balance.asset_id)).length > 2))
+    return false;
   // actual_delay_ms is the execution fill time minus the decision,
   // and executionAt only accepts a fill strictly after the decision
   // and no later than the score time: a zero, negative-span, or

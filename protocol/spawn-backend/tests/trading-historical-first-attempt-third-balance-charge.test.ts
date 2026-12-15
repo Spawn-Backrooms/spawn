@@ -43,5 +43,22 @@ describe("historical first attempt third balance charge", () => {
     expect(historicalAttemptSchema.safeParse(attempt({
       balances: grown,
     })).success).toBe(false);
+    const crowded = [
+      { asset_id: "base", raw: "10" },
+      { asset_id: "native-a", raw: "-1" },
+      { asset_id: "native-b", raw: "-2" },
+      { asset_id: "quote", raw: "1000" },
+    ];
+    expect(historicalAttemptSchema.safeParse(attempt({
+      balances: crowded,
+      charges: [{ kind: "data", asset_id: "quote", amount_raw: "1" }],
+    })).success).toBe(false);
+    expect(historicalAttemptSchema.safeParse(attempt({
+      balances: crowded,
+      charges: [
+        { kind: "data", asset_id: "native-a", amount_raw: "1" },
+        { kind: "model", asset_id: "native-b", amount_raw: "2" },
+      ],
+    })).success).toBe(true);
   });
 });
