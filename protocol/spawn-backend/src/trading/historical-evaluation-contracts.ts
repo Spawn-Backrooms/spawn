@@ -866,6 +866,17 @@ export const historicalReportSchema = z.object({
     if (finished.some(cell => cell.attempts !== finished[0].attempts))
       return false;
   }
+  // A mean weight only averages over the planned
+  // decisions, so a failed cell carrying one ran every
+  // planned attempt its finished partition peers ran.
+  for (const partition of ["train", "calibration", "final"]) {
+    const finished = report.cells.find(cell =>
+      cell.partition === partition && cell.state !== "failed");
+    if (finished && report.cells.some(cell =>
+      cell.partition === partition && cell.state === "failed" &&
+      cell.mean_base_weight_bps !== null &&
+      cell.attempts !== finished.attempts)) return false;
+  }
   const familyComplete = report.inference.state === "complete" &&
     report.cells.every(cell => cell.state === "complete" &&
       cell.coverage_bps >= 10000);
