@@ -89,7 +89,25 @@ export class PrivateAgentBridge {
       canonicalJson(binding.selector) === canonicalJson(selector),
       'PRIVATE_ROOM_RUNTIME_SCOPE_CHANGED',
     );
-    await this.native.stop(selector);
-    await this.conversation(binding.conversation_id).abort();
+    // Both effects are attempted, as in the sibling bridges: a failing
+    // native stop must not skip the conversation abort, or the live
+    // conversation keeps running. The first failure surfaces.
+    let failure: unknown;
+    let failed = false;
+    try {
+      await this.native.stop(selector);
+    } catch (error) {
+      failure = error;
+      failed = true;
+    }
+    try {
+      await this.conversation(binding.conversation_id).abort();
+    } catch (error) {
+      if (!failed) {
+        failure = error;
+        failed = true;
+      }
+    }
+    if (failed) throw failure;
   }
 }
