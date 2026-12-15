@@ -455,6 +455,16 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
   }
 });
 
+test("rejects a bare Porkbun secret API key in manifest text", () => {
+  const token = "sk1_" + "A".repeat(32);
+  const manifest = structuredClone(validStyle);
+  manifest.description = `Use ${token}`;
+  assert.ok(checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"));
+  const clean = structuredClone(validStyle);
+  clean.description = "Porkbun secret API keys start sk1_ in account settings";
+  assert.deepEqual(checkManifest(clean), []);
+});
+
 test("CLI explicit-file mode rejects symlinked mod.json and non-mod.json filenames", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-explicit-"));
   try {
