@@ -37,6 +37,11 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
   /client_secret/i,
+  // A bare Supabase personal access token pasted on its own has no secret label
+  // either: its documented sbp_ prefix names the
+  // credential class, so a long value under it is refused like the
+  // shapes above; short lookalikes and prose still pass.
+  /\bsbp_[A-Za-z0-9_-]{20,}\b/,
 ];
 
 function isPlainObject(v) {
