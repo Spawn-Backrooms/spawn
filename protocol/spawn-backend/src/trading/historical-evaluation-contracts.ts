@@ -773,6 +773,11 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // A mean weight needs the first attempt's achieved
+    // weight, which needs its decision valuation, and
+    // that valuation sets the cell's initial equity.
+    if (summary.mean_base_weight_bps !== null &&
+      summary.initial_equity === null) return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
