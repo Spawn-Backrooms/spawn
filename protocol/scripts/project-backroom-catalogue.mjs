@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { realpathSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -83,6 +84,17 @@ async function main() {
   console.log("Verified 111 public descriptors against source " + catalogueDigest(source));
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Node resolves symlinks for import.meta.url but keeps process.argv[1] as
+// typed, so invoking this script through a symlinked path or a checkout
+// reached through a directory alias compared unequal here and the CLI
+// exited 0 without validating anything -- a vacuous --check pass. Compare
+// real paths instead, like backrooms/check.mjs and mods/check.mjs do.
+function isCliEntry(entryArg = process.argv[1]) {
+  if (!entryArg) return false;
+  const self = fileURLToPath(import.meta.url);
+  const entry = resolve(entryArg);
+  try { return realpathSync(self) === realpathSync(entry); } catch { return self === entry; }
+}
+if (isCliEntry()) {
   main().catch((error) => { console.error(error.message); process.exitCode = 1; });
 }
