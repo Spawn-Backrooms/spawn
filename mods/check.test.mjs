@@ -617,6 +617,22 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
   }
 });
 
+test("rejects a bare Paddle API key in catalogue text", () => {
+  const token = `pdl_live_apikey_${"a1".repeat(13)}_${"b2C3".repeat(5)}d4_AQO`;
+  const extra = `pdl_sdbx_apikey_${"a1".repeat(13)}_${"b2C3".repeat(5)}d4_AQO`;
+  for (const description of [`Use ${token}`, `"${token}"`, `${token}.`, `key_${token}`, `Use ${extra}`]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = description;
+    assert.ok(
+      checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  const manifest = structuredClone(validStyle);
+  manifest.description = "the pdl_live_apikey_ prefix marks a key; pdl_live_apikey_short is truncated.";
+  assert.deepEqual(checkManifest(manifest), []);
+});
+
 test("rejects a bare JWT, the same credential it rejects after Bearer", () => {
   const jwt = `eyJ${"a1".repeat(10)}.${"b2".repeat(10)}.${"c3".repeat(10)}`;
   for (const description of [`Use ${jwt}`, `"${jwt}"`, `${jwt}.`]) {

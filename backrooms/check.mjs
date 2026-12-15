@@ -84,6 +84,13 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Paddle API key is the same unlabeled credential the
+  // GitHub PAT clause above refuses: Paddle documents the exact
+  // pdl_live_apikey_ / pdl_sdbx_apikey_ shape (26-char id, 22-char
+  // secret, 3-char version/checksum) for secret scanning. The
+  // alphanumeric lookbehind still catches an underscore-glued
+  // label; short or truncated values still pass.
+  /(?<![A-Za-z0-9])pdl_(?:live|sdbx)_apikey_[a-z0-9]{26}_[A-Za-z0-9]{22}_[A-Za-z0-9]{3}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,

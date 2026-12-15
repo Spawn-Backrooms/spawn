@@ -13,6 +13,16 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects a bare Paddle API key", () => {
+    const token = `pdl_live_apikey_${"a1".repeat(13)}_${"b2C3".repeat(5)}d4_AQO`;
+    const extra = `pdl_sdbx_apikey_${"a1".repeat(13)}_${"b2C3".repeat(5)}d4_AQO`;
+    expect(noSecrets(`use ${token} here`)).toBe(false);
+    expect(noSecrets(`"${token}"`)).toBe(false);
+    expect(noSecrets(`key_${token}`)).toBe(false);
+    expect(noSecrets(`use ${extra} here`)).toBe(false);
+    expect(noSecrets("the pdl_live_apikey_ prefix marks a key; pdl_live_apikey_short is truncated.")).toBe(true);
+  });
+
   it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
     // Basic credentials are base64 user:password; the Bearer alternative
     // refused that header shape while the same header with Basic passed.

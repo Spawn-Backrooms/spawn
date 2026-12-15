@@ -326,7 +326,14 @@ export function noSecrets(s: string): boolean {
     // xwfp workflow, and the xoxe/xoxe.xoxb rotating forms) name the
     // credential class, so a long hyphenated value under one is refused
     // like the shapes above; short suffixes and prose still pass.
-    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s)
+    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s) &&
+    // A bare Paddle API key is the same unlabeled credential the
+    // GitHub PAT clause above refuses: Paddle documents the exact
+    // pdl_live_apikey_ / pdl_sdbx_apikey_ shape (26-char id, 22-char
+    // secret, 3-char version/checksum) for secret scanning. The
+    // alphanumeric lookbehind still catches an underscore-glued
+    // label; short or truncated values still pass.
+    !/(?<![A-Za-z0-9])pdl_(?:live|sdbx)_apikey_[a-z0-9]{26}_[A-Za-z0-9]{22}_[A-Za-z0-9]{3}/.test(s)
   );
 }
 
