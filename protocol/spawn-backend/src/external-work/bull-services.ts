@@ -32,7 +32,10 @@ const provider = z
     arbiter: wallet,
     chain: z.literal("base"),
     currency: z.literal("USDC"),
-    price_micro_usdc: moneySchema.refine((v) => BigInt(v) > 0n),
+    // Zod runs this refine even after the money regex failed; never hand
+    // BigInt non-digits, or safeParse leaks a raw SyntaxError instead of
+    // the typed BULL_SERVICE_SOURCE_MISMATCH the caller asserts.
+    price_micro_usdc: moneySchema.refine((v) => /^[1-9][0-9]{0,18}$/.test(v)),
     turnaround_ms: z.number().int().positive(),
     reviewer_id: idSchema,
     qualification_evidence_hash: evidenceHash,
@@ -128,6 +131,23 @@ export class BullServiceRegistry {
     );
   }
 
+  private nowMs(code: string, status: number): number {
+    let now: unknown;
+    try {
+      assert(typeof this.now === "function", code, status);
+      now = this.now();
+    } catch (error) {
+      if (error instanceof DomainError) throw error;
+      throw new DomainError(code, status);
+    }
+    assert(
+      typeof now === "number" && Number.isSafeInteger(now) && now > 0,
+      code,
+      status,
+    );
+    return now;
+  }
+
   private enrollment(room: string, service: string) {
     const row = rows<unknown>(
       this.sql,
@@ -163,7 +183,8 @@ export class BullServiceRegistry {
     if (
       p.card.availability !== "available" ||
       !Number.isSafeInteger(source.grant_expires_at_ms) ||
-      source.grant_expires_at_ms <= this.now()
+      source.grant_expires_at_ms <=
+        this.nowMs("BULL_SERVICE_SOURCE_MISMATCH", 409)
     )
       return null;
     assert(
@@ -213,9 +234,13 @@ export class BullServiceRegistry {
     return this.tx(() => {
       const view = this.ownerView(owner, room, service);
       const desired = input.enabled ? input.provider_digest : null;
-      if (input.enabled)
-        assert(view.provider_digest === desired, "BULL_SERVICE_CHANGED", 409);
       const entry = this.enrollment(room, service);
+      // An exact replay of an installed change returns the installed state
+      // even if the provider has since republished or withdrawn: the view
+      // recomputes `enrolled` against the live digest, so it never claims
+      // an enrollment the live provider no longer matches. Checking the
+      // live digest first made enable retries fail 409 where disable
+      // retries already replayed.
       if (
         entry &&
         entry.generation === input.expected_generation + 1 &&
@@ -224,6 +249,8 @@ export class BullServiceRegistry {
         entry.project === owner.project_id
       )
         return view;
+      if (input.enabled)
+        assert(view.provider_digest === desired, "BULL_SERVICE_CHANGED", 409);
       assert(
         view.generation === input.expected_generation,
         "BULL_ENROLLMENT_CHANGED",
@@ -330,13 +357,45 @@ export class BullServiceRegistry {
     return parsed as Hire;
   }
 
+  // The indexed columns are the selection slot and the address save()
+  // upserts by: a retained body naming a different hire, buyer, or work
+  // order than its row is corrupt, however well-shaped, and must never
+  // be read or saved over the other hire's row. The one legitimate
+  // divergence is the cancelled slot rewrite in select(), which moves
+  // only the work_order column to "cancelled/<hire_id>".
+  private decodeRow(row: {
+    id: string;
+    owner: string;
+    project: string;
+    work_order: string;
+    body: string;
+  }) {
+    const hire = this.decode(row.body);
+    assert(
+      hire.hire_id === row.id &&
+        hire.buyer_owner === row.owner &&
+        hire.buyer_project === row.project &&
+        (hire.work_order_id === row.work_order ||
+          row.work_order === "cancelled/" + hire.hire_id),
+      "BULL_HIRE_CORRUPT",
+      500,
+    );
+    return hire;
+  }
+
   private lookup(id: string) {
-    const row = rows<{ body: string }>(
+    const row = rows<{
+      id: string;
+      owner: string;
+      project: string;
+      work_order: string;
+      body: string;
+    }>(
       this.sql,
-      "SELECT body FROM bull_service_hires WHERE id=?",
+      "SELECT id,owner,project,work_order,body FROM bull_service_hires WHERE id=?",
       id,
     )[0];
-    return row ? this.decode(row.body) : null;
+    return row ? this.decodeRow(row) : null;
   }
   private save(hire: Hire) {
     this.sql.exec(
@@ -351,15 +410,21 @@ export class BullServiceRegistry {
   select(buyer: BullBuyer, selection: Selection) {
     return this.tx(() => {
       const requested = this.authorizeOrigin(buyer, selection);
-      const prior = rows<{ body: string }>(
+      const prior = rows<{
+        id: string;
+        owner: string;
+        project: string;
+        work_order: string;
+        body: string;
+      }>(
         this.sql,
-        "SELECT body FROM bull_service_hires WHERE owner=? AND project=? AND work_order=?",
+        "SELECT id,owner,project,work_order,body FROM bull_service_hires WHERE owner=? AND project=? AND work_order=?",
         buyer.owner_id,
         buyer.project_id,
         selection.work_order_id,
       )[0];
       if (prior) {
-        const hire = this.decode(prior.body);
+        const hire = this.decodeRow(prior);
         assert(
           hire.origin_room_id === selection.origin_room_id,
           "BULL_HIRE_SELECTION_CONFLICT",
@@ -462,7 +527,7 @@ export class BullServiceRegistry {
       const hire = this.owned(buyer, id);
       assert(!hire.cancelled, "BULL_HIRE_CANCELLED", 409);
       assert(
-        buyer.expires_at_ms > this.now() &&
+        buyer.expires_at_ms > this.nowMs("BULL_HIRE_ORIGIN_DENIED", 403) &&
           buyer.room_ids.includes(hire.origin_room_id) &&
           ["conversations:write", "commissions:request"].every((scope) =>
             buyer.scopes.includes(scope),
@@ -476,8 +541,14 @@ export class BullServiceRegistry {
         "BULL_ORIGIN_WORK_CHANGED",
         409,
       );
-      const { participant } = this.available(hire);
+      // Capacity and the current revision gate opening the conversation
+      // (and funding, in checkFunding), not recovering the one already
+      // opened: a lost resume response must still recover it after the
+      // provider fills up or withdraws the offer, as the funded replay
+      // above already returns without consulting availability. The
+      // origin-work check above still fences a changed work order.
       if (!hire.conversation_id) {
+        const { participant } = this.available(hire);
         hire.buyer_installation = buyer.installation_id;
         hire.conversation_id = conversations.openServiceHire(
           { ...buyer, bot_name: botName },
@@ -541,7 +612,7 @@ export class BullServiceRegistry {
       hire &&
         order.terms.order_id === hire.funded_order_id &&
         hash(order.terms) === hire.funded_terms_digest &&
-        principal.expires_at_ms > this.now() &&
+        principal.expires_at_ms > this.nowMs("BULL_ORDER_NOT_FOUND", 404) &&
         principal.scopes.includes("conversations:read"),
       "BULL_ORDER_NOT_FOUND",
       404,
@@ -570,7 +641,7 @@ export class BullServiceRegistry {
   ) {
     const hire = this.owned(buyer, id);
     assert(
-      buyer.expires_at_ms > this.now() &&
+      buyer.expires_at_ms > this.nowMs("BULL_HIRE_ORIGIN_DENIED", 403) &&
         buyer.room_ids.includes(hire.origin_room_id) &&
         buyer.scopes.includes("commissions:request"),
       "BULL_HIRE_ORIGIN_DENIED",

@@ -423,6 +423,23 @@ it("retains the exact work order across connection, cancellation, access denial 
   );
   await expect(resume(one.hire_id)).rejects.toThrow("BULL_ORIGIN_WORK_CHANGED");
 });
+it("recovers the opened conversation after capacity fills and the offer is withdrawn", async () => {
+  await enroll();
+  const connected = await resume((await select()).hire_id);
+  expect(connected.status).toBe("in_conversation");
+  // The bilateral conversation already exists: recovering it after a lost
+  // response must not need a fresh provider slot, or the still-current
+  // offer. Capacity and revision gate opening a conversation and funding
+  // (checkFunding), not recovering the one already opened.
+  source!.available_slots = 0;
+  const atCapacity = await resume(connected.hire_id);
+  expect(atCapacity.conversation_id).toBe(connected.conversation_id);
+  expect(atCapacity.status).toBe("at_capacity");
+  await call(enrolledPath, { enabled: false, expected_generation: 1 });
+  const withdrawn = await resume(connected.hire_id);
+  expect(withdrawn.conversation_id).toBe(connected.conversation_id);
+  expect(withdrawn.status).toBe("service_changed");
+});
 it("reports invalid stored hire JSON on read and repeated selection", async () => {
   await enroll();
   const hire = await select();
@@ -468,6 +485,57 @@ it("reports a valid-JSON wrong-shape stored hire as BULL_HIRE_CORRUPT", async ()
   }
 });
 
+
+it("reports a stored hire body that disagrees with its row columns as BULL_HIRE_CORRUPT", async () => {
+  await enroll();
+  const hire = await select();
+  const stored = sql.db
+    .prepare("SELECT body FROM bull_service_hires WHERE id=?")
+    .get(hire.hire_id) as { body: string };
+  const valid = JSON.parse(stored.body);
+  const selection = {
+    origin_room_id: "origin",
+    work_order_id: "order1",
+    room_id: "engineering",
+    service_id: "service.review",
+    service_revision: hire.service_revision,
+  };
+  // A body naming another hire id must not be read, cancelled, or saved
+  // over that other hire's row: save() upserts by the body's hire_id.
+  for (const patch of [
+    { hire_id: "bull_hire_other" },
+    { buyer_owner: "other-owner" },
+    { buyer_project: "other-project" },
+    { work_order_id: "order2" },
+  ]) {
+    sql.db
+      .prepare("UPDATE bull_service_hires SET body=? WHERE id=?")
+      .run(JSON.stringify({ ...valid, ...patch }), hire.hire_id);
+    expect(() => registry.read(requester, hire.hire_id)).toThrow(
+      expect.objectContaining({ code: "BULL_HIRE_CORRUPT", status: 500 }),
+    );
+    expect(() => registry.cancel(requester, hire.hire_id)).toThrow(
+      expect.objectContaining({ code: "BULL_HIRE_CORRUPT", status: 500 }),
+    );
+    expect(() => registry.select(requester, selection)).toThrow(
+      expect.objectContaining({ code: "BULL_HIRE_CORRUPT", status: 500 }),
+    );
+  }
+  expect(
+    sql.db
+      .prepare("SELECT COUNT(*) n FROM bull_service_hires WHERE id=?")
+      .get("bull_hire_other"),
+  ).toMatchObject({ n: 0 });
+  // The exact retained body still reads (control), including after the
+  // cancelled slot rewrite that moves only the work_order column.
+  sql.db
+    .prepare("UPDATE bull_service_hires SET body=? WHERE id=?")
+    .run(stored.body, hire.hire_id);
+  expect(registry.read(requester, hire.hire_id).hire_id).toBe(hire.hire_id);
+  expect(registry.cancel(requester, hire.hire_id).status).toBe("cancelled");
+  expect(registry.select(requester, selection).hire_id).not.toBe(hire.hire_id);
+  expect(registry.read(requester, hire.hire_id).status).toBe("cancelled");
+});
 
 it("binds original terms at reserve, rechecks changes during approval, and recovers once after restart", async () => {
   await enroll();
@@ -913,7 +981,11 @@ it("bounds offer and sample work and preserves explicit owner withdrawal", async
   let samples = 0;
   const reader: BullCoverageReader = {
     bindings: async () => ["engineering"],
-    page: async () => ({ offers: [listed, listed], next_cursor: null }),
+    // Distinct candidates consume separate sample work; repeated pages of
+    // one exact candidate are deduplicated before sample admission.
+    page: async () => ({ offers: [listed,
+      { ...listed, card: { ...listed.card, service_id: listed.card.service_id + ".second" } },
+    ], next_cursor: null }),
     acceptedQualification: async () => { samples++; return null; },
   };
   const cappedOffers = await assessBullRoomCoverage(catalogue, reader, { maxOffers: 1 });
@@ -933,6 +1005,24 @@ it("bounds offer and sample work and preserves explicit owner withdrawal", async
   const cappedBindings = await assessBullRoomCoverage(catalogue, reader, { maxBindingReads: 0 });
   expect(cappedBindings.rooms[0].status).toBe("census_incomplete");
   await expect(assessBullRoomCoverage(catalogue, reader, { maxPages: -1 })).rejects.toThrow("budget");
+});
+
+it("does not charge duplicate room bindings against the binding budget", async () => {
+  const blueprint = { ...atlas.rooms[0], exchanges: [] };
+  const catalogue = { version: 1, rooms: [blueprint], native_targets: [] };
+  const scanned: string[] = [];
+  const reader: BullCoverageReader = {
+    bindings: async () => ["engineering", "engineering", "other"],
+    page: async (room_id) => {
+      scanned.push(room_id);
+      return { offers: [], next_cursor: null };
+    },
+    acceptedQualification: async () => { throw Error("no candidate"); },
+  };
+  const report = await assessBullRoomCoverage(catalogue, reader, { maxBindings: 2 });
+  expect(scanned).toEqual(["engineering", "other"]);
+  expect(report.rooms[0].status).toBe("no_available_offer");
+  expect(report.census).toMatchObject({ complete: true, used: { maxBindings: 2 } });
 });
 
 it("distinguishes full and unknown hosted capacity and permits exact budget completion", async () => {
