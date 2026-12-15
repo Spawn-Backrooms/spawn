@@ -78,6 +78,29 @@ describe("affiliate creative text must be visible", () => {
     ).toBe(false);
   });
 
+  it("rejects noncharacters, alone or embedded in visible text", () => {
+    // A noncharacter (U+FDD0-U+FDEF, U+xFFFE/U+xFFFF on every plane) has
+    // no glyph: alone it renders as an empty disclosure, embedded it
+    // makes distinct stored text display identically.
+    for (const disclosure of [
+      "\uFDD0",
+      "\uFFFE",
+      "Sponsored\uFDEF partner creative",
+      "Sponsored\u{1FFFE} partner creative",
+    ]) {
+      expect(
+        affiliateCreativeCommand.safeParse({ ...validCommand, disclosure })
+          .success,
+      ).toBe(false);
+    }
+    expect(
+      affiliateCreativeCommand.safeParse({
+        ...validCommand,
+        creative: { ...validCommand.creative, name: "Launch\u{10FFFF}clip" },
+      }).success,
+    ).toBe(false);
+  });
+
   it("accepts ordinary prose whitespace in visible text", () => {
     const parsed = affiliateCreativeCommand.safeParse({
       ...validCommand,
