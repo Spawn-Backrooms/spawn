@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { assert, DomainError, hash, id, rows, type SqlLike } from "../common";
+import {
+  assert,
+  DomainError,
+  hash,
+  id,
+  parseCommissioningJson,
+  rows,
+  type SqlLike,
+} from "../common";
 import { retainedServiceCardSchema } from "../commissioning/contracts";
 import { evidenceHash, identifier } from "../compute-credit-contracts";
 import { idSchema, moneySchema, type ExternalPrincipal } from "./contracts";
@@ -32,7 +40,10 @@ const provider = z
     arbiter: wallet,
     chain: z.literal("base"),
     currency: z.literal("USDC"),
-    price_micro_usdc: moneySchema.refine((v) => BigInt(v) > 0n),
+    // Zod runs this refine even after the money regex failed; never hand
+    // BigInt non-digits, or safeParse leaks a raw SyntaxError instead of
+    // the typed BULL_SERVICE_SOURCE_MISMATCH the caller asserts.
+    price_micro_usdc: moneySchema.refine((v) => /^[1-9][0-9]{0,18}$/.test(v)),
     turnaround_ms: z.number().int().positive(),
     reviewer_id: idSchema,
     qualification_evidence_hash: evidenceHash,
@@ -92,18 +103,25 @@ const enrollmentRow = z
   })
   .strict();
 type Enrollment = z.infer<typeof enrollmentRow>;
-type Hire = Selection & {
-  requirements: BullHireRequirements;
-  hire_id: string;
-  buyer_owner: string;
-  buyer_project: string;
-  buyer_installation: string | null;
-  seller_project: string;
-  conversation_id: string | null;
-  funded_order_id: string | null;
-  funded_terms_digest: string | null;
-  cancelled: boolean;
-};
+// The stored hire body is re-read from shared storage, so decode()
+// validates it against the exact shape save() writes, like the
+// enrollment row above; a wrong-schema object must surface as
+// BULL_HIRE_CORRUPT, not be cast and read as not-found/conflict.
+const hireRow = serviceSelection
+  .extend({
+    requirements,
+    hire_id: idSchema,
+    buyer_owner: idSchema,
+    buyer_project: idSchema,
+    buyer_installation: idSchema.nullable(),
+    seller_project: idSchema,
+    conversation_id: idSchema.nullable(),
+    funded_order_id: idSchema.nullable(),
+    funded_terms_digest: evidenceHash.nullable(),
+    cancelled: z.boolean(),
+  })
+  .strict();
+type Hire = z.infer<typeof hireRow>;
 
 export class BullServiceRegistry {
   constructor(
@@ -231,9 +249,13 @@ export class BullServiceRegistry {
     return this.tx(() => {
       const view = this.ownerView(owner, room, service);
       const desired = input.enabled ? input.provider_digest : null;
-      if (input.enabled)
-        assert(view.provider_digest === desired, "BULL_SERVICE_CHANGED", 409);
       const entry = this.enrollment(room, service);
+      // An exact replay of an installed change returns the installed state
+      // even if the provider has since republished or withdrawn: the view
+      // recomputes `enrolled` against the live digest, so it never claims
+      // an enrollment the live provider no longer matches. Checking the
+      // live digest first made enable retries fail 409 where disable
+      // retries already replayed.
       if (
         entry &&
         entry.generation === input.expected_generation + 1 &&
@@ -242,6 +264,8 @@ export class BullServiceRegistry {
         entry.project === owner.project_id
       )
         return view;
+      if (input.enabled)
+        assert(view.provider_digest === desired, "BULL_SERVICE_CHANGED", 409);
       assert(
         view.generation === input.expected_generation,
         "BULL_ENROLLMENT_CHANGED",
@@ -338,14 +362,16 @@ export class BullServiceRegistry {
   private decode(body: string): Hire {
     let parsed: unknown;
     try {
-      parsed = JSON.parse(body);
+      // Duplicate keys must refuse, not collapse last-wins: a body with
+      // two buyer_owner values could disagree with the owner column the
+      // selection slot is keyed by.
+      parsed = parseCommissioningJson(body);
     } catch {
       throw new DomainError("BULL_HIRE_CORRUPT", 500);
     }
-    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-      throw new DomainError("BULL_HIRE_CORRUPT", 500);
-    }
-    return parsed as Hire;
+    const hire = hireRow.safeParse(parsed);
+    if (!hire.success) throw new DomainError("BULL_HIRE_CORRUPT", 500);
+    return hire.data;
   }
 
   private lookup(id: string) {
@@ -494,8 +520,14 @@ export class BullServiceRegistry {
         "BULL_ORIGIN_WORK_CHANGED",
         409,
       );
-      const { participant } = this.available(hire);
+      // Capacity and the current revision gate opening the conversation
+      // (and funding, in checkFunding), not recovering the one already
+      // opened: a lost resume response must still recover it after the
+      // provider fills up or withdraws the offer, as the funded replay
+      // above already returns without consulting availability. The
+      // origin-work check above still fences a changed work order.
       if (!hire.conversation_id) {
+        const { participant } = this.available(hire);
         hire.buyer_installation = buyer.installation_id;
         hire.conversation_id = conversations.openServiceHire(
           { ...buyer, bot_name: botName },

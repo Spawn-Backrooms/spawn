@@ -74,13 +74,15 @@ const keySchema = z.string().regex(/^[\x21-\x7e]{1,160}$/);
 // Chars that render as nothing but are not whitespace, so trim() does not
 // strip them: Default_Ignorable_Code_Point covers the Hangul fillers
 // (U+115F/U+1160/U+3164/U+FFA0) and the joiners (U+200C/U+200D); U+2800
-// (Braille blank) is not in that property and is listed explicitly, and
-// \p{White_Space} covers U+0085, which trim() also leaves behind. The
+// (Braille blank) is not in that property and is listed explicitly,
+// \p{White_Space} covers U+0085, which trim() also leaves behind, and
+// \p{Mn}/\p{Me} cover lone combining marks with no base to render on
+// (marks attached to visible text survive via their base). The
 // visibility rule is enforced when a message is created, not in the input
 // schemas: an exact idempotent retry of a message accepted before this
 // rule (blank-rendering body) must still replay, on the HTTP entry point
 // too, so schema parsing must let it through to the replay check.
-const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const text = z.string().trim().min(1).max(CONVERSATION_LIMITS.max_body);
 function assertVisibleText(value: string) {
   assert(
@@ -518,11 +520,20 @@ export class AgentConversationStore {
     for (let at = 0; at < ids.length; at += 96)
       chunks.push(ids.slice(at, at + 96));
     if (!chunks.length) chunks.push([]);
-    const byId = new Map<string, { id: string; updated: number; body: string }>();
+    const byId = new Map<
+      string,
+      { id: string; pair_key: string; room_id: string | null; updated: number; body: string }
+    >();
     for (const chunk of chunks) {
-      for (const row of rows<{ id: string; updated: number; body: string }>(
+      for (const row of rows<{
+        id: string;
+        pair_key: string;
+        room_id: string | null;
+        updated: number;
+        body: string;
+      }>(
         this.sql,
-        `SELECT id,updated,body FROM agent_conversations WHERE (updated<? OR (updated=? AND id<?)) AND (id IN (SELECT conversation_id FROM agent_conversation_members WHERE installation=?)${chunk.length ? ` OR room_id IN (${chunk.map(() => "?").join(",")})` : ""}) ORDER BY updated DESC,id DESC LIMIT 51`,
+        `SELECT id,pair_key,room_id,updated,body FROM agent_conversations WHERE (updated<? OR (updated=? AND id<?)) AND (id IN (SELECT conversation_id FROM agent_conversation_members WHERE installation=?)${chunk.length ? ` OR room_id IN (${chunk.map(() => "?").join(",")})` : ""}) ORDER BY updated DESC,id DESC LIMIT 51`,
         beforeUpdated,
         beforeUpdated,
         beforeId,
@@ -536,7 +547,7 @@ export class AgentConversationStore {
       .slice(0, 51);
     const page = membership
       .slice(0, 50)
-      .map((row) => this.decode(row.body));
+      .map((row) => this.decode(row));
     const last = page[page.length - 1];
     return {
       conversations: page.map((conversation) => ({
@@ -1006,26 +1017,71 @@ export class AgentConversationStore {
     );
   }
 
-  private decode(body: string): Stored {
+  private decode(row: {
+    id: string;
+    pair_key: string;
+    room_id: string | null;
+    updated: number;
+    body: string;
+  }): Stored {
     let parsed: unknown;
     try {
-      parsed = JSON.parse(body);
+      parsed = JSON.parse(row.body);
     } catch {
       throw new DomainError("CONVERSATION_CORRUPT", 500);
     }
     if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
       throw new DomainError("CONVERSATION_CORRUPT", 500);
     }
-    return parsed as Stored;
+    const stored = parsed as Partial<Stored>;
+    // The row columns are what every lookup keys on (id, pair, room,
+    // membership, idempotency), so the body must be that row's body: a
+    // body swapped in from another conversation would otherwise be
+    // returned to this row's members and key holders as their thread.
+    // save() always writes the columns from the body, so a legitimately
+    // stored row always agrees with itself.
+    assert(
+      stored.schema_version === "spawn.agent-conversation.v1" &&
+        stored.conversation_id === row.id &&
+        stored.pair_key === row.pair_key &&
+        stored.updated_at_ms === row.updated &&
+        typeof stored.created_at_ms === "number" &&
+        stored.opened_by !== null &&
+        typeof stored.opened_by === "object" &&
+        !Array.isArray(stored.opened_by) &&
+        typeof stored.opened_by.installation_id === "string" &&
+        typeof stored.opened_by.bot_name === "string" &&
+        stored.target !== null &&
+        typeof stored.target === "object" &&
+        !Array.isArray(stored.target) &&
+        (stored.target.kind === "backroom"
+          ? stored.target.room_id === row.room_id
+          : stored.target.kind === "installation" && row.room_id === null) &&
+        Array.isArray(stored.messages) &&
+        Array.isArray(stored.agreements) &&
+        (stored.draft === null ||
+          (typeof stored.draft === "object" &&
+            stored.draft !== null &&
+            !Array.isArray(stored.draft))),
+      "CONVERSATION_CORRUPT",
+      500,
+    );
+    return stored as Stored;
   }
 
   private load(conversationId: string): Stored | null {
-    const row = rows<{ body: string }>(
+    const row = rows<{
+      id: string;
+      pair_key: string;
+      room_id: string | null;
+      updated: number;
+      body: string;
+    }>(
       this.sql,
-      "SELECT body FROM agent_conversations WHERE id=?",
+      "SELECT id,pair_key,room_id,updated,body FROM agent_conversations WHERE id=?",
       conversationId,
     )[0];
-    return row ? this.decode(row.body) : null;
+    return row ? this.decode(row) : null;
   }
 
   private must(conversationId: string) {
