@@ -806,22 +806,22 @@ export function validateConnectorManifest(manifest, allowedScopes) {
       if (!namesEndpoint) {
       throw new Error('setup_command_endpoint_mismatch');
     }
-  for (const match of scanCommand.matchAll(/--(?:oauth-)?client-id(?:=|\s+)(\S+)/g)) {
-      if (match[1].replace(/^['"]|['"]$/g, '') !== clientId) {
-        throw new Error('setup_command_client_id_mismatch');
+    for (const match of scanCommand.matchAll(/--(?:oauth-)?client-id(?:=|\s+)(\S+)/g)) {
+        if (match[1].replace(/^['"]|['"]$/g, '') !== clientId) {
+          throw new Error('setup_command_client_id_mismatch');
+        }
       }
-    }
-    for (const match of scanCommand.matchAll(
-      /--callback-port(?:=|\s+)("[^"]*"|'[^']*'|\S+)/g,
-    )) {
-      // The shell strips quotes, so a quoted port is still the port the
-      // host will use; require the whole value to be that port, not a
-      // digit prefix of some other argument.
-      const port = match[1].replace(/^['"]|['"]$/g, '');
-      if (!/^\d+$/.test(port) || !loopbackPorts.has(Number(port))) {
-        throw new Error('setup_command_callback_port_mismatch');
+      for (const match of scanCommand.matchAll(
+        /--callback-port(?:=|\s+)("[^"]*"|'[^']*'|\S+)/g,
+      )) {
+        // The shell strips quotes, so a quoted port is still the port the
+        // host will use; require the whole value to be that port, not a
+        // digit prefix of some other argument.
+        const port = match[1].replace(/^['"]|['"]$/g, '');
+        if (!/^\d+$/.test(port) || !loopbackPorts.has(Number(port))) {
+          throw new Error('setup_command_callback_port_mismatch');
+        }
       }
-    }
   }
 
   const docsUrlRaw = assertBoundedString(
