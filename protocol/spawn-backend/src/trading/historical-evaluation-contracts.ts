@@ -440,6 +440,12 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // Each attempt's charges name the base, quote or its
+  // one native asset, so distinct charge assets are the
+  // pending pair plus at most one per attempt.
+  if (new Set(cell.attempts.flatMap(attempt =>
+      attempt.charges.map(charge => charge.asset_id))).size >
+    cell.attempts.length + 2) return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
