@@ -29,4 +29,7 @@ describe(" an achieved-weight first historical attempt must carry its day openin
   it("refuses the contradictory record", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ ...NO_OPENING })).success).toBe(false);
   });
+  it("keeps an achieved-weight-null first attempt with no opening", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({ ...NO_OPENING, achieved_base_weight_bps: null })).success).toBe(true);
+  });
 });
