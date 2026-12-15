@@ -29,4 +29,7 @@ describe("historical summary final exposures sorted", () => {
   it("refuses the contradictory record", () => {
     expect(historicalCellSummarySchema.safeParse(summary({ final_exposures: [{ asset_id: "quote", raw: "1100" }, { asset_id: "base", raw: "0" }] })).success).toBe(false);
   });
+  it("keeps a failed summary in seed balance order", () => {
+    expect(historicalCellSummarySchema.safeParse(summary({ state: "failed" as const, reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED", attempts: 1, filled: 0, no_fills: 0, failed: 1, coverage_bps: 0, net_equity: null, net_return: null, maximum_drawdown: null, turnover_value: ratio("0"), mean_base_weight_bps: null, target_mismatch_bps: null, final_exposures: [{ asset_id: "wbtc", raw: "0" }, { asset_id: "usdc", raw: "1100" }], timing: [{ decision_at_ms: 1000, actual_delay_ms: null, outcome: "failed" as const, reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED", input_hash: HASH }] })).success).toBe(true);
+  });
 });
