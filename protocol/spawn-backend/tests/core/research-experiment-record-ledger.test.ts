@@ -76,6 +76,53 @@ describe("research experiment resource accounting refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_RESOURCE_NOT_APPLICABLE");
   });
 
+  it("refuses recorded coverage backed only by an entry recording neither usage nor an amount", () => {
+    const record = fixture();
+    record.resources.coverage.find((item) => item.category === "proof")!.status = "recorded";
+    const hollowEntry = structuredClone(record.resources.entries[0]);
+    hollowEntry.entry_id = "proof-hollow-entry";
+    hollowEntry.economic_fact_id = "proof-hollow-fact";
+    hollowEntry.attempt_id = null;
+    hollowEntry.category = "proof";
+    hollowEntry.scope = "experiment";
+    hollowEntry.knowledge_artifact = null;
+    hollowEntry.usage = [];
+    hollowEntry.money = { kind: "unknown", reason: "Proof cost unresolved." };
+    record.resources.entries.push(hollowEntry);
+    expect(refusal(record)).toBe("RESEARCH_RECORDED_RESOURCE_MISSING");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_RECORDED_RESOURCE_MISSING");
+  });
+
+  it("accepts unknown money beside recorded usage with no complete total", () => {
+    const record = fixture();
+    record.resources.entries.find((entry) => entry.category === "storage")!.money =
+      { kind: "unknown", reason: "Storage bill unresolved." };
+    expect(refusal(record)).toBe("accepted");
+    const summary = summarizeResearchExperiment(record);
+    expect(summary.unknown_money_entries).toBe(1);
+    expect(summary.full_actual_external_micro_usd).toBeNull();
+  });
+
+  it("accepts an external cost entry with no usage rows because it records an amount", () => {
+    const record = fixture();
+    record.resources.entries.find((entry) => entry.category === "storage")!.usage = [];
+    expect(refusal(record)).toBe("accepted");
+    expect(summarizeResearchExperiment(record).full_actual_external_micro_usd).toBe("1002000");
+  });
+
+  it("accepts the hollow entry under honest unknown coverage", () => {
+    const record = fixture();
+    const storage = record.resources.entries.find((entry) => entry.category === "storage")!;
+    storage.usage = [];
+    storage.money = { kind: "unknown", reason: "Storage bill unresolved." };
+    record.resources.coverage.find((item) => item.category === "storage")!.status = "unknown";
+    expect(refusal(record)).toBe("accepted");
+    const summary = summarizeResearchExperiment(record);
+    expect(summary.unknown_resource_categories).toEqual(["storage"]);
+    expect(summary.full_actual_external_micro_usd).toBeNull();
+  });
+
   it("refuses real provider evidence while generation cost is declared not applicable", () => {
     const record = fixture();
     record.evidence_mode = "observed";
@@ -83,6 +130,18 @@ describe("research experiment resource accounting refusals", () => {
     record.resources.entries = record.resources.entries.filter((item) => item.category !== "generation");
     record.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
     expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+  });
+
+  it("refuses real provider evidence when every generation entry declares its money not applicable", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["real_provider"];
+    for (const entry of record.resources.entries)
+      if (entry.category === "generation")
+        entry.money = { kind: "not_applicable", reason: "Provider cost declared not applicable." };
+    expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_PROVIDER_COST_UNACCOUNTED");
   });
 
   it("refuses real provider evidence when only inherited cost accounts generation", () => {
@@ -140,6 +199,25 @@ describe("research experiment resource accounting refusals", () => {
         entry.money = { kind: "not_applicable", reason: "Local generation; no external cost." };
     expect(refusal(local)).toBe("accepted");
     expect(summarizeResearchExperiment(local).full_actual_external_micro_usd).toBe("1001000");
+  });
+
+  it("accepts real provider evidence with unresolved generation money and no complete total", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["real_provider"];
+    for (const entry of record.resources.entries)
+      if (entry.category === "generation")
+        entry.money = { kind: "unknown", reason: "Provider bill unresolved." };
+    expect(refusal(record)).toBe("accepted");
+    expect(summarizeResearchExperiment(record).full_actual_external_micro_usd).toBeNull();
+  });
+
+  it("accepts not applicable generation money without real provider evidence", () => {
+    const record = fixture();
+    for (const entry of record.resources.entries)
+      if (entry.category === "generation")
+        entry.money = { kind: "not_applicable", reason: "Local generation; no external cost." };
+    expect(refusal(record)).toBe("accepted");
   });
 });
 
