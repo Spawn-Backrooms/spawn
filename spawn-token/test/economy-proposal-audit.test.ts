@@ -105,6 +105,12 @@ describe('evaluateEconomyProposal audit ledger shape', () => {
   // proposals. A free-text legacy reason is not a code and stays readable.
   expect(evaluate([{...item,reason:'POLICY_REVOKED'}])).toThrow('INVALID_PROPOSAL_AUDIT');
   expect(evaluate([{...item,reason:'RESERVED_BUDGET_EXCEEDED'}])).toThrow('INVALID_PROPOSAL_AUDIT');
+  // Stored-mode text may carry invisible format characters, so a block
+  // code padded with them renders as the code and must not evade the
+  // exact-match check.
+  expect(evaluate([{...item,reason:'POLICY_REVOKED\u200B'}])).toThrow('INVALID_PROPOSAL_AUDIT');
+  expect(evaluate([{...item,reason:'POLICY_\u200BREVOKED'}])).toThrow('INVALID_PROPOSAL_AUDIT');
+  expect(evaluate([{...item,reason:'POLICY_REVOKED\u2060'}])).toThrow('INVALID_PROPOSAL_AUDIT');
   expect(evaluateEconomyProposal(binding,policy,{...proposal,requested_lamports:'0'},[{...item,reason:'Held for review'}]).status).toBe('eligible_human_review');
  });
 
@@ -164,6 +170,8 @@ describe('recordEconomyProposal stored audit ledger shape', () => {
   const item=storedAudit('p1')[0]!;
   expect(record([{...item,reason:'POLICY_REVOKED'}])).toThrow('INVALID_PROPOSAL_AUDIT');
   expect(()=>recordEconomyProposal([],{...item,reason:'POLICY_REVOKED'})).toThrow('INVALID_EVALUATED_PROPOSAL');
+  expect(record([{...item,reason:'POLICY_REVOKED\u200B'}])).toThrow('INVALID_PROPOSAL_AUDIT');
+  expect(()=>recordEconomyProposal([],{...item,reason:'POLICY\u0600_REVOKED'})).toThrow('INVALID_EVALUATED_PROPOSAL');
  });
 
  it('still appends to a ledger with well-formed entries and pre-#165 blocked entries',()=>{
