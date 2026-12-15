@@ -773,6 +773,8 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // A no_fill first attempt ran policy off the opening valuation, which is the summary initial equity.
+    if (summary.timing[0]?.outcome === "no_fill" && summary.initial_equity === null) return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
