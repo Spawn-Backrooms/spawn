@@ -29,4 +29,7 @@ describe("summary mean positive exposure", () => {
   it("refuses the contradictory record", () => {
     expect(historicalCellSummarySchema.safeParse(summary({ state: "partial", reason: "HISTORICAL_INCOMPLETE_COMPARABILITY", net_equity: null, net_return: null, maximum_drawdown: null, final_exposures: zeroed })).success).toBe(false);
   });
+  it("keeps a mean-weight-null summary with zeroed exposures", () => {
+    expect(historicalCellSummarySchema.safeParse(summary({ state: "partial", reason: "HISTORICAL_INCOMPLETE_COMPARABILITY", net_equity: null, net_return: null, maximum_drawdown: null, mean_base_weight_bps: null, target_mismatch_bps: null, final_exposures: zeroed })).success).toBe(true);
+  });
 });
