@@ -773,6 +773,14 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // Aggregate rows are one per kind and asset: data,
+    // model and operating rows at most one per attempt,
+    // native rows at most one per fill, failed-attempt
+    // rows at most one per refused/no_fill attempt, and
+    // the venue row is the single quote row.
+    if (summary.aggregate_charges.length >
+      3 * summary.attempts + summary.filled + summary.no_fills +
+        summary.refused + 1) return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
