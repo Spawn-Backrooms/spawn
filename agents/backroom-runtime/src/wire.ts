@@ -451,7 +451,13 @@ export async function prepareModelRequest(binding: NativeWorkBinding, bindingHas
       if (error instanceof Error && /^NATIVE_JSON_[A-Z_]+$/.test(error.message)) throw error;
       throw new Error('NATIVE_TOOL_PARAMETERS_INVALID');
     }
-    budget.charge(name.length + description.length + canonicalParameters.length + 64);
+    // Charge UTF-8 wire bytes, not UTF-16 units: canonicalJson keeps
+    // multibyte characters unescaped, so a schema padded with "é" costs
+    // twice its .length on the wire and charging units would let later
+    // declarations be read before the budget trips.
+    const encoder = new TextEncoder();
+    budget.charge(encoder.encode(name).byteLength + encoder.encode(description).byteLength +
+      encoder.encode(canonicalParameters).byteLength + 64);
     return { type: 'function',
       function: { name, description, parameters: JSON.parse(canonicalParameters) as unknown } };
   });

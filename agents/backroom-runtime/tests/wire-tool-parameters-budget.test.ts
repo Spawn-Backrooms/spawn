@@ -53,6 +53,27 @@ test('prepareModelRequest charges tool parameters against the wire budget as eac
   assert.deepEqual(reads, [1, 1, 0]);
 });
 
+test('prepareModelRequest charges multibyte tool parameters by wire bytes, not UTF-16 units', async () => {
+  const { binding, hash } = await makeBinding();
+  const reads = [0, 0, 0];
+  const tools = reads.map((_, index) => ({
+    name: `tool_${index}`,
+    description: 'A tool.',
+    get parameters() {
+      reads[index]++;
+      // 50,000 "é" is 50,057 UTF-16 units but 100,057 UTF-8 wire bytes:
+      // two such schemas already exceed the 131,072-byte wire cap, so the
+      // third declaration must never be read, exactly as with the ASCII
+      // 100k pad above. Charging .length would undercharge each schema
+      // by ~50k and let the third getter run.
+      return { type: 'object', properties: { pad: { description: 'é'.repeat(50_000) } } };
+    },
+  })) as unknown as Tool[];
+  await assert.rejects(prepareModelRequest(binding, hash, 'root', model, contextWith(tools)),
+    /NATIVE_REQUEST_TOO_LARGE/);
+  assert.deepEqual(reads, [1, 1, 0]);
+});
+
 test('prepareModelRequest keeps canonicalJson refusals for non-canonical tool parameters', async () => {
   const { binding, hash } = await makeBinding();
   const cyclic: Record<string, unknown> = { type: 'object' };
