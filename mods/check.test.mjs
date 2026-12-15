@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { deflateSync } from "node:zlib";
+import { crc32, deflateSync } from "node:zlib";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -2339,4 +2339,50 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
     ["alpha after image", encodedWebpFile([alpha[0],alpha[2],alpha[1]]),1],
   );
   checkEncodedPreviews(cases,"webp");
+});
+
+test("CLI rejects a preview PNG whose decoded scanlines exceed the checker bound", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mods-check-preview-decoded-"));
+  try {
+    const modDir = join(dir, validStyle.id);
+    mkdirSync(modDir);
+    writeFileSync(join(modDir, "mod.json"), JSON.stringify(validStyle));
+    const chunk = (type, data) => {
+      const out = Buffer.alloc(12 + data.length);
+      out.writeUInt32BE(data.length, 0);
+      out.write(type, 4, "ascii");
+      data.copy(out, 8);
+      out.writeUInt32BE(crc32(out.subarray(4, 8 + data.length)) >>> 0, 8 + data.length);
+      return out;
+    };
+    // Grayscale 1-bit: each row is one filter byte plus width/8 packed
+    // pixels, all zero, so the IDAT compresses to almost nothing while the
+    // checker must inflate every decoded byte to validate it.
+    const png = (width, height) => {
+      const ihdr = Buffer.alloc(13);
+      ihdr.writeUInt32BE(width, 0);
+      ihdr.writeUInt32BE(height, 4);
+      ihdr[8] = 1; // bit depth; color type 0 (grayscale) and the rest stay 0
+      const raw = Buffer.alloc(height * (1 + Math.ceil(width / 8)));
+      return Buffer.concat([
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        chunk("IHDR", ihdr),
+        chunk("IDAT", deflateSync(raw)),
+        chunk("IEND", Buffer.alloc(0)),
+      ]);
+    };
+    const run = () => spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], { encoding: "utf8" });
+    // 8000x8000 decodes to about 8 MB of scanlines: a large but ordinary
+    // catalogue preview still passes.
+    writeFileSync(join(modDir, "preview.png"), png(8000, 8000));
+    assert.equal(run().status, 0);
+    // 100000x6000 decodes to about 75 MB from a tiny IDAT: past the bound,
+    // the checker refuses it instead of inflating without limit.
+    writeFileSync(join(modDir, "preview.png"), png(100000, 6000));
+    const bomb = run();
+    assert.equal(bomb.status, 1, bomb.stdout);
+    assert.match(bomb.stderr, /preview\.png: preview image must be a PNG file/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
