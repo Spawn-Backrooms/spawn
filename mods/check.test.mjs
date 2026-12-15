@@ -617,6 +617,22 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
   }
 });
 
+test("rejects a bare Brevo API or SMTP key in catalogue text", () => {
+  const token = `xkeysib-${"a1b2c3d4".repeat(8)}-${"e5F6g7H8".repeat(2)}`;
+  const extra = `xsmtpsib-${"a1b2c3d4".repeat(8)}-${"e5F6g7H8".repeat(2)}`;
+  for (const description of [`Use ${token}`, `"${token}"`, `${token}.`, `key_${token}`, `Use ${extra}`]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = description;
+    assert.ok(
+      checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  const manifest = structuredClone(validStyle);
+  manifest.description = "the xkeysib- prefix marks a Brevo key; xkeysib-short is truncated.";
+  assert.deepEqual(checkManifest(manifest), []);
+});
+
 test("rejects a bare JWT, the same credential it rejects after Bearer", () => {
   const jwt = `eyJ${"a1".repeat(10)}.${"b2".repeat(10)}.${"c3".repeat(10)}`;
   for (const description of [`Use ${jwt}`, `"${jwt}"`, `${jwt}.`]) {

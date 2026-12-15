@@ -326,7 +326,13 @@ export function noSecrets(s: string): boolean {
     // xwfp workflow, and the xoxe/xoxe.xoxb rotating forms) name the
     // credential class, so a long hyphenated value under one is refused
     // like the shapes above; short suffixes and prose still pass.
-    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s)
+    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s) &&
+    // A bare Brevo API key (xkeysib-) or SMTP key (xsmtpsib-) is the
+    // same unlabeled credential the GitHub PAT clause above refuses:
+    // the documented prefix, a long body, a hyphen, and a short tail.
+    // The alphanumeric lookbehind still catches an underscore-glued
+    // label; short or truncated values still pass.
+    !/(?<![A-Za-z0-9])x(?:key|smtp)sib-[A-Za-z0-9]{32,}-[A-Za-z0-9]{8,}/.test(s)
   );
 }
 

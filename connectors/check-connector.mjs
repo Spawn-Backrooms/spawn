@@ -32,6 +32,12 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Brevo API key (xkeysib-) or SMTP key (xsmtpsib-) is the
+  // same unlabeled credential the GitHub PAT clause above refuses:
+  // the documented prefix, a long body, a hyphen, and a short tail.
+  // The alphanumeric lookbehind still catches an underscore-glued
+  // label; short or truncated values still pass.
+  /(?<![A-Za-z0-9])x(?:key|smtp)sib-[A-Za-z0-9]{32,}-[A-Za-z0-9]{8,}/,
   // Same AWS key-ID and api-key assignment shapes mods/check.mjs and
   // backrooms/check.mjs refuse in public text.
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,

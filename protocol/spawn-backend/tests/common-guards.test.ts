@@ -13,6 +13,16 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects a bare Brevo API or SMTP key", () => {
+    const token = `xkeysib-${"a1b2c3d4".repeat(8)}-${"e5F6g7H8".repeat(2)}`;
+    const extra = `xsmtpsib-${"a1b2c3d4".repeat(8)}-${"e5F6g7H8".repeat(2)}`;
+    expect(noSecrets(`use ${token} here`)).toBe(false);
+    expect(noSecrets(`"${token}"`)).toBe(false);
+    expect(noSecrets(`key_${token}`)).toBe(false);
+    expect(noSecrets(`use ${extra} here`)).toBe(false);
+    expect(noSecrets("the xkeysib- prefix marks a Brevo key; xkeysib-short is truncated.")).toBe(true);
+  });
+
   it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
     // Basic credentials are base64 user:password; the Bearer alternative
     // refused that header shape while the same header with Basic passed.
