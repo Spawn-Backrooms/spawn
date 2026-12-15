@@ -942,6 +942,10 @@ def _render(source: Path, clips: list[dict], job: dict, work: str) -> None:
         aspect = 9 / 16 if job["aspect"] == "9:16" else 16 / 9
         main.process_video_to_vertical(str(cut), str(rendered), aspect_ratio=aspect, watermark=False)
         body = _read_render(rendered)
+        # Probe before uploading, as render_chosen does: ffmpeg exits 0
+        # with an empty MP4 when the cut starts past the source end, and
+        # a short render must be refused, not delivered as a success.
+        _assert_render_output(rendered, clip["out_ms"] - clip["in_ms"])
         _put(urls[index], body, "video/mp4")
         clip["rendered_object"] = {"bytes": len(body), "sha256": hashlib.sha256(body).hexdigest()}
 

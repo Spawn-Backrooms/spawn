@@ -66,9 +66,13 @@ class FfmpegOutputDiscardedTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             job = {"clip_put_urls": ["https://example.invalid/put"], "aspect": "9:16"}
             clips = [{"in_ms": 0, "out_ms": 1000}]
+            # The ffprobe duration probe keeps its parsed stdout; it is not
+            # an encode, so it is stubbed out of this discarded-output check.
             with mock.patch.object(runner.subprocess, "run") as run, mock.patch.object(
                 runner, "_put"
-            ), mock.patch.dict(sys.modules, {"main": fake_main}):
+            ), mock.patch.object(runner, "_assert_render_output"), mock.patch.dict(
+                sys.modules, {"main": fake_main}
+            ):
                 runner._render(Path(work) / "source.mp4", clips, job, work)
         self.assert_discarded(run)
 
