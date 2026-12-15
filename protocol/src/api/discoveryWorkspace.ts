@@ -63,16 +63,25 @@ export const discoveryWorkspace = z
     (plan) => {
       const roles = new Set(plan.agentRoles.map((role) => role.id));
       const prior = new Set<string>();
+      // A task belongs to one step: listing it twice, or claiming it
+      // from a second step, leaves which step its attempt inputs and
+      // evidence belong to ambiguous. Likewise one attempt pins each
+      // input artifact once; the same artifact at two revisions or
+      // hashes names two different inputs under one identity.
+      const seenTaskIds = new Set<string>();
       let unfinished = false;
       for (const step of plan.steps) {
         if (
           prior.has(step.id) ||
           !roles.has(step.roleId) ||
           step.inputStepIds.some((id) => !prior.has(id)) ||
-          (step.attemptInputs && (step.attemptInputs.some((attempt) => !step.taskIds.includes(attempt.taskId)) || new Set(step.attemptInputs.map((attempt) => attempt.taskId)).size !== step.attemptInputs.length)) ||
+          step.taskIds.some((taskId) => seenTaskIds.has(taskId)) ||
+          new Set(step.taskIds).size !== step.taskIds.length ||
+          (step.attemptInputs && (step.attemptInputs.some((attempt) => !step.taskIds.includes(attempt.taskId) || new Set(attempt.inputs.map((input) => input.artifactId)).size !== attempt.inputs.length) || new Set(step.attemptInputs.map((attempt) => attempt.taskId)).size !== step.attemptInputs.length)) ||
           (unfinished && (step.accepted || step.taskIds.length > 0))
         )
           return false;
+        for (const taskId of step.taskIds) seenTaskIds.add(taskId);
         prior.add(step.id);
         if (!step.accepted) unfinished = true;
       }
