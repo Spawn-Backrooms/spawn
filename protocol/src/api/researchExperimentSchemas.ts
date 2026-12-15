@@ -947,7 +947,11 @@ export const researchExperimentRecord = z.object({
     // with no human_ms usage, coverage claiming "recorded" with no
     // recorded entry or "not_applicable" beside entries, and real
     // provider evidence while generation cost is declared
-    // not_applicable. A record parsed through the schema alone must not
+    // not_applicable, at coverage level or, beside recorded
+    // coverage, entry by entry in experiment scope while inherited
+    // knowledge-production cost alone carries generation money --
+    // the same scope exclusion for production serving evidence. A
+    // record parsed through the schema alone must not
     // accept any of those either; each issue is tagged with the domain
     // code so the parse boundary keeps the typed refusal.
     const attemptIdSet = new Set(attemptIds);
@@ -1029,6 +1033,12 @@ export const researchExperimentRecord = z.object({
     const generationIndex = value.resources.coverage.findIndex(
       (item) => item.category === "generation",
     );
+    const experimentGenerationAccounted = value.resources.entries.some(
+      (item) =>
+        item.category === "generation" &&
+        item.scope === "experiment" &&
+        (item.money.kind === "external_cost" || item.money.kind === "unknown"),
+    );
     if (
       generationIndex !== -1 &&
       value.resources.coverage[generationIndex]!.status === "not_applicable" &&
@@ -1042,6 +1052,36 @@ export const researchExperimentRecord = z.object({
         message:
           "Real provider evidence requires generation cost coverage",
         params: { researchCode: "RESEARCH_PROVIDER_COST_UNACCOUNTED" },
+      });
+    if (
+      generationIndex !== -1 &&
+      value.resources.coverage[generationIndex]!.status === "recorded" &&
+      !experimentGenerationAccounted &&
+      value.attempts.some((item) =>
+        item.evidence_classes.includes("real_provider"),
+      )
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["resources", "coverage", generationIndex, "status"],
+        message:
+          "Real provider evidence requires accounted experiment generation cost",
+        params: { researchCode: "RESEARCH_PROVIDER_COST_UNACCOUNTED" },
+      });
+    if (
+      generationIndex !== -1 &&
+      value.resources.coverage[generationIndex]!.status === "recorded" &&
+      !experimentGenerationAccounted &&
+      value.attempts.some((item) =>
+        item.evidence_classes.includes("production_serving"),
+      )
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["resources", "coverage", generationIndex, "status"],
+        message:
+          "Production serving evidence requires accounted experiment generation cost",
+        params: { researchCode: "RESEARCH_SERVING_COST_UNACCOUNTED" },
       });
     // An analysis is judged against the preregistration and the attempt
     // ledger: the domain validator refuses a closed record whose

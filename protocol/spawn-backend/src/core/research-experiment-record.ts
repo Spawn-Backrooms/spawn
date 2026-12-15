@@ -349,6 +349,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
+      RESEARCH_SERVING_COST_UNACCOUNTED: [6, 1],
       RESEARCH_ANALYSIS_COVERAGE: [7, 0],
       RESEARCH_ANALYSIS_ENDPOINT: [8, 0],
       RESEARCH_ANALYSIS_DROPPED_ATTEMPT: [8, 1],
@@ -468,6 +469,25 @@ export function validateResearchExperimentRecord(
   if (record.attempts.some((item) => item.evidence_classes.includes("real_provider")))
     assert(record.resources.coverage.find((item) => item.category === "generation")?.status !== "not_applicable",
       "RESEARCH_PROVIDER_COST_UNACCOUNTED", 422);
+  // Inherited knowledge-production cost accounts prior knowledge
+  // production, bound to a knowledge artifact and no attempt; it
+  // cannot account generation these attempts performed. Recorded
+  // generation coverage beside real provider or production serving
+  // evidence therefore needs an experiment-scope generation entry
+  // carrying external or unknown money, or declaring the
+  // experiment's own generation not applicable entry by entry would
+  // report a complete actual total excluding that generation cost
+  // while the inherited payment keeps the total looking accounted.
+  const experimentGenerationAccounted = record.resources.entries.some((item) => item.category === "generation" &&
+    item.scope === "experiment" &&
+    (item.money.kind === "external_cost" || item.money.kind === "unknown"));
+  const generationRecorded = record.resources.coverage.find((item) => item.category === "generation")?.status === "recorded";
+  if (record.attempts.some((item) => item.evidence_classes.includes("real_provider")))
+    assert(!generationRecorded || experimentGenerationAccounted,
+      "RESEARCH_PROVIDER_COST_UNACCOUNTED", 422);
+  if (record.attempts.some((item) => item.evidence_classes.includes("production_serving")))
+    assert(!generationRecorded || experimentGenerationAccounted,
+      "RESEARCH_SERVING_COST_UNACCOUNTED", 422);
   unique(record.analyses.map((item) => item.endpoint_id), "RESEARCH_DUPLICATE_ANALYSIS");
   if (record.record_status === "closed")
     assert(sameMembers(record.analyses.map((item) => item.endpoint_id), [...endpoints.keys()]),

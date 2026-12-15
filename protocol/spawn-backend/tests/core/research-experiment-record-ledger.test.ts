@@ -84,6 +84,63 @@ describe("research experiment resource accounting refusals", () => {
     record.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
     expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
   });
+
+  it("refuses real provider evidence when only inherited cost accounts generation", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["real_provider"];
+    for (const entry of record.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment")
+        entry.money = { kind: "not_applicable", reason: "Provider cost declared not applicable." };
+    expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+  });
+
+  it("refuses real provider evidence when recorded generation rests on inherited cost alone", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["real_provider"];
+    record.resources.entries = record.resources.entries.filter(
+      (item) => !(item.category === "generation" && item.scope === "experiment"),
+    );
+    expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses production serving evidence when only inherited cost accounts generation", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["production_serving"];
+    for (const entry of record.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment")
+        entry.money = { kind: "not_applicable", reason: "Serving cost declared not applicable." };
+    expect(refusal(record)).toBe("RESEARCH_SERVING_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_SERVING_COST_UNACCOUNTED");
+  });
+
+  it("accepts provider and serving evidence with experiment generation recorded or unresolved", () => {
+    const provider = fixture();
+    provider.evidence_mode = "observed";
+    for (const attempt of provider.attempts) attempt.evidence_classes = ["real_provider"];
+    expect(refusal(provider)).toBe("accepted");
+    expect(summarizeResearchExperiment(provider).full_actual_external_micro_usd).toBe("1002000");
+    const unresolved = fixture();
+    unresolved.evidence_mode = "observed";
+    for (const attempt of unresolved.attempts) attempt.evidence_classes = ["production_serving"];
+    for (const entry of unresolved.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment")
+        entry.money = { kind: "unknown", reason: "Serving bill unresolved." };
+    expect(refusal(unresolved)).toBe("accepted");
+    expect(summarizeResearchExperiment(unresolved).full_actual_external_micro_usd).toBeNull();
+    const local = fixture();
+    for (const entry of local.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment")
+        entry.money = { kind: "not_applicable", reason: "Local generation; no external cost." };
+    expect(refusal(local)).toBe("accepted");
+    expect(summarizeResearchExperiment(local).full_actual_external_micro_usd).toBe("1001000");
+  });
 });
 
 describe("research experiment attempt ledger refusals", () => {
