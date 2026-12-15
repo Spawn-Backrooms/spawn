@@ -7,7 +7,11 @@ import * as wire from '../spawn-backend/src/core/research-exchange.mjs';
 
 // Demo-only identity issuer. Use a new scratch directory; no application
 // credentials, network authority, actual signed grants or billing are loaded.
-export const A={project_ref:'project-a',room_ref:'room-a'},B={project_ref:'project-b',room_ref:'room-b'},C={project_ref:'project-c',room_ref:'room-c'};
+// Frozen like conversation-host's PARTICIPANTS: these objects are the
+// fixture scopes themselves, keyed by endpointKey into the identity and
+// workspace maps, so rewriting one export's refs (say A into B's scope)
+// before open would collapse two participants into one identity/workspace.
+export const A=Object.freeze({project_ref:'project-a',room_ref:'room-a'}),B=Object.freeze({project_ref:'project-b',room_ref:'room-b'}),C=Object.freeze({project_ref:'project-c',room_ref:'room-c'});
 const same=(a,b)=>endpointKey(a)===endpointKey(b);
 // Explicit local fixture identities, no bearer token or real host permission.
 // Each subject is an opaque object; identity is resolved by the host closure.
