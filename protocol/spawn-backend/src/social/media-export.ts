@@ -245,7 +245,7 @@ function jpeg(bytes: Uint8Array): Measurement {
   let markers = 0;
   let jfif = false;
   let iccCount = 0;
-  const iccChunks = new Set<number>();
+  const iccChunks = new Map<number, Uint8Array>();
   while (offset < bytes.length) {
     requireValue(++markers <= 4096 && bytes[offset++] === 0xff);
     while (offset < bytes.length && bytes[offset] === 0xff) offset++;
@@ -258,6 +258,32 @@ function jpeg(bytes: Uint8Array): Measurement {
           offset === bytes.length &&
           iccChunks.size === iccCount,
       );
+      if (iccCount > 0) {
+        // Tiling the sequence is not enough: the assembled bytes must
+        // be a readable ICC profile, a 128-byte header whose first
+        // word is the profile size and which carries the "acsp"
+        // signature at offset 36, as the WebP ICCP check requires.
+        // Chunks may arrive out of order and split the header, so
+        // read the header fields across the sequence order.
+        let total = 0;
+        const header: number[] = [];
+        for (let sequence = 1; sequence <= iccCount; sequence++) {
+          const chunk = iccChunks.get(sequence)!;
+          total += chunk.length;
+          for (const byte of chunk)
+            if (header.length < 40) header.push(byte);
+        }
+        requireValue(
+          total >= 128 &&
+            ((header[0] << 24) |
+              (header[1] << 16) |
+              (header[2] << 8) |
+              header[3]) >>>
+              0 ===
+              total &&
+            ascii(Uint8Array.from(header), 36, 4) === "acsp",
+        );
+      }
       return { mime_type: "image/jpeg", ...imageDimensions(width, height) };
     }
     requireValue(
@@ -450,7 +476,7 @@ function jpeg(bytes: Uint8Array): Measurement {
           !iccChunks.has(sequence),
       );
       iccCount = count;
-      iccChunks.add(sequence);
+      iccChunks.set(sequence, bytes.subarray(payload + 14, offset + length));
     }
     offset += length;
     if (marker === 0xda) {

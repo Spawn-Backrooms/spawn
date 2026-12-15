@@ -31,6 +31,13 @@ const jfif = (overrides: Record<number, number> = {}, extra: number[] = []) => {
 };
 const icc = (sequence: number, count: number, data: number[]) =>
   segment(0xe2, [...ascii("ICC_PROFILE\0"), sequence, count, ...data]);
+// A readable 128-byte ICC profile header: size word, then "acsp" at 36.
+const profile = (() => {
+  const bytes = new Array(128).fill(0);
+  bytes[3] = 128;
+  bytes.splice(36, 4, ...ascii("acsp"));
+  return bytes;
+})();
 
 describe("JPEG JFIF APP0 and ICC APP2 segments", () => {
   it("accepts a well-formed JFIF header, JFXX extension and ICC profile", () => {
@@ -39,7 +46,12 @@ describe("JPEG JFIF APP0 and ICC APP2 segments", () => {
     ]);
     expect(
       inspectGeneratedMediaBytes(
-        jpeg(jfif(), jfxx, icc(1, 2, [1, 2]), icc(2, 2, [3])),
+        jpeg(
+          jfif(),
+          jfxx,
+          icc(1, 2, profile.slice(0, 64)),
+          icc(2, 2, profile.slice(64)),
+        ),
       ),
     ).toMatchObject({ mime_type: "image/jpeg", width: 1, height: 1 });
     // A 1x1 JFIF thumbnail is three bytes after the fixed header.
