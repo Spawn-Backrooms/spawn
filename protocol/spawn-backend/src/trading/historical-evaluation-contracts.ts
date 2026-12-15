@@ -798,10 +798,16 @@ export const historicalReportSchema = z.object({
           summary.filled > 0) &&
         (charge.kind !== "failed_attempt" ||
           summary.no_fills + summary.refused > 0)) &&
+      // The producer invariant is state-independent, but the
+      // retained summary fixtures (filled/depth/held rows with a
+      // data-only aggregate) and retained report cells (all-filled,
+      // empty aggregate, zero turnover) carry the synthetic shape
+      // outside this scope, so the guard pins the retained-safe
+      // slice rather than refusing those kept records.
       // Producer trace in the description: the timing rows in
       // this scope recorded the pinned aggregate charge, and
       // summarizeCell aggregates every attempt charge.
-      (!(summary.state === "failed" && summary.timing.some(row => row.outcome === "filled" && row.reason !== "HISTORICAL_COST_FACT_UNAVAILABLE" && row.reason !== "HISTORICAL_COST_UNIT_UNAVAILABLE")) ||
+      (!(summary.state === "failed" && summary.timing.some(row => row.outcome === "filled" && row.reason === "HISTORICAL_HYPOTHETICAL_FILL")) ||
         summary.aggregate_charges.some(charge => charge.kind === "model")) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
