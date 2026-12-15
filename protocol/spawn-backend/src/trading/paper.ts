@@ -61,12 +61,25 @@ export function ledgerEvent(
   state.ledger_hash = event.event_hash;
   return event;
 }
+function assertStrategyBinding(
+  strategy: PaperStrategy,
+  instrument?: PaperPortfolio["instrument"],
+): void {
+  assert(
+    instrument === undefined
+      ? strategy.definition_hash === hash(strategy.definition)
+      : hash(instrument) === hash(strategy.definition.instrument),
+    "TRADING_STRATEGY_MISMATCH",
+    409,
+  );
+}
 export function createPortfolio(strategy: PaperStrategy): {
   state: PaperPortfolio;
   event: PaperLedgerEvent;
 } {
   assertPaperStrategyBoundary(strategy);
   parsePaper(paperStrategyDefinition, strategy.definition);
+  assertStrategyBinding(strategy);
   const state: PaperPortfolio = {
     version: PAPER_VERSION,
     accounting_version: ACCOUNTING_VERSION,
@@ -138,6 +151,7 @@ export function prepareDecision(
   assertPaperAttemptId(attemptId);
   assertPaperReplayBoundary(input);
   parsePaper(paperStrategyDefinition, original.strategy.definition);
+  assertStrategyBinding(original.strategy, original.instrument);
   parsePaper(paperReplayCommand, input);
   assert(!Object.hasOwn(original.reservations, attemptId), "TRADING_ATTEMPT_ALREADY_RESERVED", 409);
   const state = copy(original),
