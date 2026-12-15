@@ -15,6 +15,27 @@ test("room names compare case-insensitively after trimming", () => {
   assert.equal(roomNameKey("VESPER-04"), roomNameKey("VESPER-04  "));
 });
 
+test("an unlabeled Slack token is rejected, the shape common.ts noSecrets refuses", () => {
+  for (const token of [
+    `xoxb-${"1".repeat(12)}-${"a1".repeat(12)}`,
+    `xoxp-${"2".repeat(12)}-${"b2".repeat(12)}`,
+    `xapp-1-${"A1".repeat(6)}-${"3".repeat(12)}-${"c3".repeat(16)}`,
+    `xoxe.xoxb-1-${"d4".repeat(16)}`,
+    `xoxe-1-${"e5".repeat(16)}`,
+  ]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.input_brief = `Draw [reference]. ${token}`;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.input_brief: looks like it contains a secret"),
+      token,
+    );
+  }
+  // Short suffixes and prose mentioning a prefix are not a credential shape.
+  const template = artTemplate(["art.image_generate"]);
+  template.description = "xoxb-short and xapp-1 ids; ordinary text about Slack bot tokens.";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
 test("room names that differ only in internal whitespace share a key", () => {
   assert.equal(roomNameKey("Neon  Room"), roomNameKey("Neon Room"));
   assert.equal(roomNameKey("Neon\tRoom"), roomNameKey("Neon Room"));

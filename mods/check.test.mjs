@@ -41,6 +41,29 @@ test("accepts valid color strings in all three fields", () => {
   assert.deepEqual(checkManifest(structuredClone(validStyle)), []);
 });
 
+test("rejects an unlabeled Slack token, the shape common.ts noSecrets refuses", () => {
+  for (const token of [
+    `xoxb-${"1".repeat(12)}-${"a1".repeat(12)}`,
+    `xoxp-${"2".repeat(12)}-${"b2".repeat(12)}`,
+    `xapp-1-${"A1".repeat(6)}-${"3".repeat(12)}-${"c3".repeat(16)}`,
+    `xoxe.xoxb-1-${"d4".repeat(16)}`,
+    `xoxe-1-${"e5".repeat(16)}`,
+  ]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = `Use ${token}`;
+    assert.ok(
+      checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"),
+      token,
+    );
+  }
+  // Short suffixes and prose mentioning a prefix are not a credential shape.
+  for (const prose of ["xoxb-short and xapp-1 ids", "ordinary text about Slack bot tokens"]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = prose;
+    assert.deepEqual(checkManifest(manifest), [], prose);
+  }
+});
+
 test("accepts a single-hyphen GitHub handle", () => {
   const m = structuredClone(validStyle);
   m.author = "octo-cat";

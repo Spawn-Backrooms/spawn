@@ -21,6 +21,12 @@ const SECRET = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}/,
   /\bsk-[A-Za-z0-9_-]{20,}/,
+  // An unlabeled Slack token has no secret label either: its documented
+  // prefixes (xoxb/xoxp/xoxa/xoxr/xoxs/xoxc, xapp app-level, xwfp workflow,
+  // and the xoxe/xoxe.xoxb rotating forms) name the credential class, so a
+  // long hyphenated value under one is refused like the shapes above (the
+  // shape common.ts noSecrets refuses); short suffixes and prose still pass.
+  /\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
