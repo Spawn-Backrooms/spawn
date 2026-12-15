@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -17,9 +17,10 @@ test('without import.meta.main the entry check follows argv[1] through links and
   const script = join(home, 'cli.mjs');
   writeFileSync(script, '');
   symlinkSync(script, join(home, 'link.mjs'));
+  linkSync(script, join(home, 'hardlink.mjs'));
   const meta = { url: pathToFileURL(script).href };
 
-  for (const entry of [script, join(home, 'alias', 'cli.mjs'), join(home, 'link.mjs')]) {
+  for (const entry of [script, join(home, 'alias', 'cli.mjs'), join(home, 'link.mjs'), join(home, 'hardlink.mjs')]) {
     assert.equal(isCliEntry(meta, entry, []), true, entry);
   }
   assert.equal(isCliEntry(meta, join(home, 'other.mjs'), []), false);
@@ -45,6 +46,13 @@ test('without import.meta.main the entry check follows argv[1] through links and
   assert.equal(isCliEntry({ url: url + '?v=2', main: false }, script, []), false);
   assert.equal(isCliEntry({ url: url + '#v2', main: false }, url + '#v2', []), true);
   assert.equal(isCliEntry({ url: url + '#v1', main: false }, url + '#v2', []), false);
+
+  // URL schemes are case-insensitive and Node accepts --entry-url with an
+  // uppercase FILE: scheme, keeping argv[1] as typed; the fallback must
+  // still recognise that entry instead of silently doing nothing.
+  const upper = 'FILE://' + url.slice('file://'.length);
+  assert.equal(isCliEntry({ ...meta, main: false }, upper, []), true);
+  assert.equal(isCliEntry({ ...meta, main: false }, 'File://' + join(home, 'other.mjs'), []), false);
 });
 
 test('a preloaded command still runs when Node then starts it as the entry point', t => {

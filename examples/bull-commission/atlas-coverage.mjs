@@ -36,6 +36,13 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
   // projection, or validation would exhaust it and the projection would
   // fail on rooms.map instead of emitting the catalogue.
   const rooms = [...roomsInput];
+  // The coverage schema requires at least one room and one stage per
+  // room (rooms.min(1), stages.min(1) in bull-room-coverage.ts), so an
+  // empty catalogue or workflow is an atlas assessBullRoomCoverage
+  // then rejects with a generic catalogue error. Refuse both here,
+  // like the duplicate identities below, instead of emitting it.
+  if (rooms.length === 0)
+    throw new Error("Atlas projection requires at least one room");
   // Room, stage and native-target ids key the projected catalogue (the
   // acceptance register requires their union to be unique), and an exchange
   // must name one of them. Duplicate residents already throw below; hold the
@@ -50,7 +57,17 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
   // projection would silently emit an empty native_targets list.
   const targets = [...nativeTargets];
   const targetIds = new Set();
-  for (const [id] of targets) {
+  for (const target of targets) {
+    // A bare string destructures into its first two characters, so an
+    // authoring slip like 'target-2' would project as
+    // { id: 't', room_id: 'a' } and pass the coverage schema instead
+    // of naming the mistake. Refuse anything but an [id, room_id] pair.
+    if (!Array.isArray(target) || target.length !== 2 ||
+        typeof target[0] !== "string" || typeof target[1] !== "string")
+      throw new Error(
+        `Native target must be an [id, room_id] pair: ${JSON.stringify(target)}`,
+      );
+    const [id] = target;
     if (targetIds.has(id) || roomIds.has(id))
       throw new Error(`Duplicate native target ${id}`);
     targetIds.add(id);
@@ -59,6 +76,10 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
     version: 1,
     rooms: rooms
       .map((room) => {
+        if (room.workflow.length === 0)
+          throw new Error(
+            `Atlas projection requires at least one stage in room ${room.id}`,
+          );
         const stageIds = new Set();
         for (const step of room.workflow) {
           if (stageIds.has(step.id))
@@ -76,6 +97,11 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
           exchangeTargets.add(edge.target);
           if (!roomIds.has(edge.target) && !targetIds.has(edge.target))
             throw new Error(`Unknown exchange target ${edge.target} in room ${room.id}`);
+          // An exchange direction is a peer direction: a room naming
+          // itself is not a peer, and the coverage schema refuses it, so
+          // refuse it here instead of emitting an atlas it then rejects.
+          if (edge.target === room.id)
+            throw new Error(`Exchange target is the room itself ${room.id}`);
         }
         const roles = new Map();
         for (const role of room.residents) {
@@ -140,6 +166,16 @@ async function main(args) {
   };
   if (samePath(args[1], args[2]))
     throw new Error('Export output must not overwrite the input catalogue');
+  // The same loss applies to the sources this CLI itself runs from: naming
+  // atlas-coverage.mjs (or plan.mjs / cli-entry.mjs, the package modules it
+  // imports), directly or through a symlink/hard-link alias, as the output
+  // would replace the exporter with its own JSON after a successful-looking
+  // run, the same source loss the Signal Below build refuses. The atlas
+  // snapshot stays a valid output: regenerating it is the export's purpose.
+  const ownSources = ['./atlas-coverage.mjs', './plan.mjs', './cli-entry.mjs']
+    .map(name => fileURLToPath(new URL(name, import.meta.url)));
+  if (ownSources.some(sourcePath => samePath(sourcePath, args[2])))
+    throw new Error('Export output must not overwrite a source file');
   const catalogue = pathToFileURL(resolve(args[1]));
   const root = new URL("./", catalogue);
   const hook = registerHooks({
