@@ -66,6 +66,22 @@ describe("offline-workbench guards", () => {
       } finally {
         store.close();
       }
+
+      const zeroClock = new SqliteWorkbenchStore(join(dir, "zero-clock.sqlite"), A, () => 0);
+      try {
+        expect(() => zeroClock.now()).toThrow("OFFLINE_CLOCK");
+      } finally {
+        zeroClock.close();
+      }
+
+      const throwingClock = new SqliteWorkbenchStore(join(dir, "throw-clock.sqlite"), A, () => {
+        throw new Error("clock boom");
+      });
+      try {
+        expect(() => throwingClock.now()).toThrow("OFFLINE_CLOCK");
+      } finally {
+        throwingClock.close();
+      }
     });
   });
 
