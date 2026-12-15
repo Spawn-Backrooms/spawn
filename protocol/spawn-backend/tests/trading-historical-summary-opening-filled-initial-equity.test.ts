@@ -20,7 +20,6 @@ const summary = (overrides: Record<string, unknown> = {}) => ({
   ],
   attempts_hash: HASH, partition_input_hash: HASH, ...overrides,
 });
-const zeroed = [{ asset_id: "base", raw: "0" }, { asset_id: "quote", raw: "0" }];
 
 describe("a historical summary opening with a filled attempt must carry initial equity", () => {
   it("keeps the producer-shaped record", () => {
