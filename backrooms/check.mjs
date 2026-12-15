@@ -87,6 +87,10 @@ const SECRET = [
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
+  // A HashiCorp Vault token (hvs. service, hvb. batch, hvr. recovery,
+  // each followed by 24+ random characters) is a credential with no
+  // secret label or other shape above to catch it.
+  /\bhv[sbr]\.[A-Za-z0-9_-]{24,}/,
   // A bare JWT is the same session credential the Bearer clause above
   // refuses, minus the label (the shape common.ts noSecrets refuses):
   // the header segment of a JSON JOSE header always opens "eyJ" ({"), so
