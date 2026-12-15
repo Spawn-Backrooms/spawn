@@ -978,3 +978,25 @@ test('identity validation requires a base character but preserves accents and pr
     assert.equal(checkCatalog(next, contract).overallMatch, true);
   }
 });
+
+test('CLI runs exactly once when a suffixed instance is preloaded or entered', () => {
+  const entryUrl = pathToFileURL(CLI_PATH).href;
+  const cases = [
+    ['--import', entryUrl + '?v=2', CLI_PATH],
+    ['--import', entryUrl + '#v2', CLI_PATH],
+    ['--import', CLI_PATH, '--entry-url', entryUrl + '?v=2'],
+    ['--import', CLI_PATH, '--entry-url', entryUrl + '#v2'],
+    ['--import', entryUrl + '?', CLI_PATH],
+    ['--import', CLI_PATH, '--entry-url', entryUrl + '#'],
+    // URL schemes are case-insensitive: an uppercase FILE: entry-url names
+    // the same suffixed instance and must still be counted exactly once.
+    ['--import', CLI_PATH, '--entry-url', entryUrl.replace('file:', 'FILE:')],
+    ['--import', CLI_PATH, '--entry-url', entryUrl.replace('file:', 'FILE:') + '?v=2'],
+  ];
+  for (const args of cases) {
+    const result = spawnSync(process.execPath, args, { encoding: 'utf8', env: { ...process.env, NODE_NO_WARNINGS: '1' } });
+    assert.equal(result.status, 2, args.join(' '));
+    assert.equal(result.stdout, '', args.join(' '));
+    assert.deepEqual(result.stderr.trim().split('\n'), ['{"status":"comparison_refused","reason":"usage_error"}'], args.join(' '));
+  }
+});
