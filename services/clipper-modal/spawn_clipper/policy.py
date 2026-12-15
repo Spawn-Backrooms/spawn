@@ -565,6 +565,12 @@ def windows_from_transcript(
 
     This is not a virality score. OpenShorts still supplies the transcript.
     """
+    # A non-positive cap asks for no clips. Without this, the final
+    # clips[:max_clips] slice read a negative cap as "all but the
+    # last" and suggested clips nobody asked for; _from_shorts
+    # already refuses a non-positive cap the same way.
+    if max_clips <= 0:
+        return []
     clips: list[dict] = []
     start = None
     last_end = None
