@@ -798,10 +798,16 @@ export const historicalReportSchema = z.object({
           summary.filled > 0) &&
         (charge.kind !== "failed_attempt" ||
           summary.no_fills + summary.refused > 0)) &&
-      // chargeCosts records a data charge on this shape and
-      // summarizeCell aggregates it; the retained summary
-      // fixtures carry a data-only aggregate, so this pins that row.
+      // chargeCosts records a data charge on a filled attempt whose
+      // costs complete and summarizeCell aggregates it; the retained
+      // summary fixtures carry a data-only aggregate, so this pins
+      // that row. A filled row stamped with a cost-fact/cost-unit
+      // reason is exempt: fill() succeeded and pushed the venue
+      // charge, then chargeCosts refused before recording any cost
+      // row, so the aggregate legitimately has no data row.
       summary.timing.every(row => !(row.outcome === "filled") ||
+        row.reason === "HISTORICAL_COST_FACT_UNAVAILABLE" ||
+        row.reason === "HISTORICAL_COST_UNIT_UNAVAILABLE" ||
         summary.aggregate_charges.some(charge => charge.kind === "data")) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
