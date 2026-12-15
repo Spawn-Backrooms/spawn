@@ -30,8 +30,12 @@ const SECRET = [
   // the GitHub PAT clause above refuses: personal (CCIPAT_) and
   // project (CCIPRJ_) tokens carry a 22-character block, an
   // underscore, then exactly 40 hex characters.
-  // Short lookalikes and prose still pass.
-  /\bCCIP(?:AT|RJ)_[A-Za-z0-9]{22}_[0-9a-f]{40}\b/i,
+  // No \b anchors: a label glued on with an underscore (filename,
+  // slug, env shape) still carries the full token verbatim, and \b
+  // cannot match next to an underscore. The non-hex lookahead keeps
+  // a longer hex run from partially matching. Short lookalikes and
+  // prose still pass.
+  /CCIP(?:AT|RJ)_[A-Za-z0-9]{22}_[0-9a-f]{40}(?![0-9a-f])/i,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,

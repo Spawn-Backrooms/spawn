@@ -619,7 +619,7 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
 
 test("rejects a bare CircleCI API token in catalogue text", () => {
   const token = `CCIPAT_${"a1B2c3D4e5F6g7H8i9J0k1"}_${"a1b2c3d4e5".repeat(4)}`;
-  for (const description of [`Use ${token}`, `"${token}"`, `${token}.`]) {
+  for (const description of [`Use ${token}`, `"${token}"`, `${token}.`, `${token}_prod`, `prod_${token}`]) {
     const manifest = structuredClone(validStyle);
     manifest.description = description;
     assert.ok(

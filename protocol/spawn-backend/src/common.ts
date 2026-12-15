@@ -331,8 +331,12 @@ export function noSecrets(s: string): boolean {
   // the GitHub PAT shapes above refuse: personal (CCIPAT_) and
   // project (CCIPRJ_) tokens carry a 22-character block, an
   // underscore, then exactly 40 hex characters.
-  // Short lookalikes and prose still pass.
-    !/\bCCIP(?:AT|RJ)_[A-Za-z0-9]{22}_[0-9a-f]{40}\b/i.test(s)
+  // No \b anchors: a label glued on with an underscore (filename,
+  // slug, env shape) still carries the full token verbatim, and \b
+  // cannot match next to an underscore. The non-hex lookahead keeps
+  // a longer hex run from partially matching. Short lookalikes and
+  // prose still pass.
+    !/CCIP(?:AT|RJ)_[A-Za-z0-9]{22}_[0-9a-f]{40}(?![0-9a-f])/i.test(s)
   );
 }
 

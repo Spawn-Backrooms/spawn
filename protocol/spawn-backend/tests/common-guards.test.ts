@@ -17,6 +17,12 @@ describe("common.ts guards", () => {
     const token = `CCIPAT_${"a1B2c3D4e5F6g7H8i9J0k1"}_${"a1b2c3d4e5".repeat(4)}`;
     expect(noSecrets(`use ${token} here`)).toBe(false);
     expect(noSecrets(`"${token}"`)).toBe(false);
+    // A label glued to the token with an underscore (filename/slug/env
+    // shape) still carries the full credential verbatim.
+    expect(noSecrets(`${token}_prod`)).toBe(false);
+    expect(noSecrets(`prod_${token}`)).toBe(false);
+    // A longer hex run is not the exact 40-hex token shape.
+    expect(noSecrets(`${token}a`)).toBe(true);
     expect(noSecrets("the CCIPAT_ prefix marks a token")).toBe(true);
     expect(noSecrets("CCIPAT_short is not a credential")).toBe(true);
   });

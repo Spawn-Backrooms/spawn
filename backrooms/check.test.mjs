@@ -1348,7 +1348,7 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
 
 test("a bare CircleCI API token is rejected in catalogue text", () => {
   const token = `CCIPAT_${"a1B2c3D4e5F6g7H8i9J0k1"}_${"a1b2c3d4e5".repeat(4)}`;
-  for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`]) {
+  for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`, `Draw [reference]. ${token}_prod`, `Draw [reference]. prod_${token}`]) {
     const template = artTemplate(["art.image_generate"]);
     template.input_brief = brief;
     assert.ok(

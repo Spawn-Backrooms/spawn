@@ -882,10 +882,17 @@ test('rejects fine-grained GitHub PATs and secrets in display fields', () => {
 
 test('rejects a bare CircleCI API token in manifest text', () => {
   const token = `CCIPAT_${"a1B2c3D4e5F6g7H8i9J0k1"}_${"a1b2c3d4e5".repeat(4)}`;
-  assert.throws(
-    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${token}` }), ALLOWED_SCOPES),
-    /setup_command_contains_secret/,
-  );
+  for (const setup_command of [
+    `example-agent mcp add spawn --token ${token}`,
+    `example-agent mcp add spawn --token ${token}_prod`,
+    `example-agent mcp add spawn --token prod_${token}`,
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+      setup_command,
+    );
+  }
   assert.doesNotThrow(() =>
     validateConnectorManifest(makeManifest({ display_name: 'Example CCIPAT_short' }), ALLOWED_SCOPES),
   );
