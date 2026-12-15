@@ -1200,7 +1200,37 @@ def _words_match_captions(captions: list, words: list, duration_ms: int) -> bool
     # "STRASSE" captions over "straße" words must still render its karaoke.
     normalize = lambda text: " ".join(unicodedata.normalize("NFKC", text).casefold().split())
     caption_text = " ".join(str(caption.get("text") or "") for caption in captions)
-    return normalize(caption_text) == normalize(" ".join(word["text"] for word in words))
+    if normalize(caption_text) != normalize(" ".join(word["text"] for word in words)):
+        return False
+    # Text alone does not bind the words to the captions they transcribe:
+    # read_edit_manifest refuses caption words timed outside their
+    # captions, and displaced legacy metadata would otherwise move the
+    # reviewed caption to the word times instead of keeping sentence
+    # timing. Bind the words to the captions in order, consuming each
+    # caption's normalized words from the word list: a word inside some
+    # other caption (bunched into a later one) is still outside the
+    # caption it transcribes.
+    remaining = [normalize(word["text"]).split() for word in words]
+    index = 0
+    for caption in captions:
+        expected = normalize(str(caption.get("text") or "")).split()
+        if not expected:
+            continue
+        start = _coerce_ms(caption.get("from_ms"))
+        end = _coerce_ms(caption.get("to_ms"))
+        if start is None or end is None:
+            return False
+        while expected:
+            if index >= len(words):
+                return False
+            tokens = remaining[index]
+            if not tokens or tokens != expected[:len(tokens)]:
+                return False
+            if not (start <= words[index]["from_ms"] and words[index]["to_ms"] <= end):
+                return False
+            expected = expected[len(tokens):]
+            index += 1
+    return index == len(words)
 
 
 _CAPTION_FONTS = {
