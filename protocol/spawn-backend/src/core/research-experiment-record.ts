@@ -474,7 +474,12 @@ export function validateResearchExperimentRecord(
     // declaring generation not applicable, at coverage level or entry
     // by entry through not_applicable money beside recorded usage,
     // would report a complete actual total excluding the serving
-    // generation the attempts' evidence claims happened.
+    // generation the attempts' evidence claims happened. The per-entry
+    // money check is deliberately stricter than the real_provider rule
+    // above: a serving entry is the generation being served, so its own
+    // money must account it, while provider cost is accounted at
+    // coverage level against the provider bill. A self-hosted serving
+    // setup with no external spend records external_cost 0 or unknown.
     const generationCoverage = record.resources.coverage.find((item) => item.category === "generation");
     const generationAccounted = record.resources.entries.some((item) => item.category === "generation" &&
       (item.money.kind === "external_cost" || item.money.kind === "unknown"));
