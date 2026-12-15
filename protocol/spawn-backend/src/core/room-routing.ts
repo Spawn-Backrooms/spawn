@@ -96,8 +96,19 @@ export function selectRoomRoutes(
   );
   const candidates = rooms
     .flatMap((room) => {
+      if (request.exclude_room_ids.includes(room.room_id)) return [];
       const service = room.public_service;
-      const variants = (service.native_text_services ?? []).map((raw) => {
+      const capabilities = supportedRoomCapabilities(room);
+      // A pixel-grid variant is only a candidate for a pixel-grid request
+      // from a research room. Validating every variant up front let one
+      // excluded (or otherwise ineligible) room's forged variant fail
+      // routing for every other room, including plain research requests
+      // that never touch the variant.
+      const variants = (request.required_capabilities.includes("art.pixel_grid") &&
+      capabilities.includes("research.cited_findings")
+        ? service.native_text_services ?? []
+        : []
+      ).map((raw) => {
         const value = validatePixelGridService(raw);
         assert(
           value.source_service_id === service.service_id &&
@@ -110,8 +121,6 @@ export function selectRoomRoutes(
         serviceIds.add(value.service_id);
         return value;
       });
-      if (request.exclude_room_ids.includes(room.room_id)) return [];
-      const capabilities = supportedRoomCapabilities(room);
       const pixelCandidates = variants
         .filter(
           (value) =>
