@@ -35,6 +35,11 @@ const SECRET = [
   // three long base64url segments are a credential shape, not prose.
   // Short or two-segment dotted strings still pass.
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}={0,2}(?![A-Za-z0-9_-])/,
+  // A bare Figma personal access token pasted on its own has no secret label
+  // either: its documented figd_ (personal) and figu_ (OAuth) prefixes name the
+  // credential class, so a long value under it is refused like the
+  // shapes above; short lookalikes and prose still pass.
+  /\bfig[du]_[A-Za-z0-9_-]{20,}\b/,
 ];
 
 function exact(errors, at, value, keys) {
