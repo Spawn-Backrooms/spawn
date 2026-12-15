@@ -29,6 +29,11 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare Mailchimp API key", () => {
+    expect(noSecrets(`use ${"a1b2c3d4".repeat(4) + "-us6"} here`)).toBe(false);
+    expect(noSecrets("Mailchimp API keys end with a datacenter suffix")).toBe(true);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.
