@@ -2272,6 +2272,10 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
   const profile = encodedWebpChunk("ICCP",Buffer.from("AAACTGxjbXMEQAAAbW50clJHQiBYWVogB+oADAAOAAgAAwA2YWNzcEFQUEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1sY21zAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALZGVzYwAAAQgAAAA2Y3BydAAAAUAAAABMd3RwdAAAAYwAAAAUY2hhZAAAAaAAAAAsclhZWgAAAcwAAAAUYlhZWgAAAeAAAAAUZ1hZWgAAAfQAAAAUclRSQwAAAggAAAAgZ1RSQwAAAggAAAAgYlRSQwAAAggAAAAgY2hybQAAAigAAAAkbWx1YwAAAAAAAAABAAAADGVuVVMAAAAaAAAAHABzAFIARwBCACAAYgB1AGkAbAB0AC0AaQBuAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAADAAAAAcAE4AbwAgAGMAbwBwAHkAcgBpAGcAaAB0ACwAIAB1AHMAZQAgAGYAcgBlAGUAbAB5WFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDEIAAAXe///zJQAAB5MAAP2Q///7of///aIAAAPcAADAblhZWiAAAAAAAABvoAAAOPUAAAOQWFlaIAAAAAAAACSfAAAPhAAAtsNYWVogAAAAAAAAYpcAALeHAAAY2XBhcmEAAAAAAAMAAAACZmYAAPKnAAANWQAAE9AAAApbY2hybQAAAAAAAwAAAACj1wAAVHsAAEzNAACZmgAAJmYAAA9c","base64"));
   const alpha = webpChunks(decoded.alpha);
   const badAlpha = Buffer.from(alpha[1]); badAlpha[8] = (badAlpha[8]&~3)|2;
+  // RFC 9649: the pad byte after an odd-sized chunk MUST be 0.
+  const badPad = encodedWebpChunk("JUNK",Buffer.from([1])); badPad[badPad.length-1] = 1;
+  const badFramePad = Buffer.from(extendedFrame);
+  badFramePad[8 + badFramePad.readUInt32LE(4) - 1] = 1; // the JUNK pad inside ANMF
   const reservedAlpha = Buffer.from(alpha[1]); reservedAlpha[8] |= 0xc0;
   const cases = Object.entries(decoded).map(([name,bytes]) => [name,bytes,0]);
   cases.push(
@@ -2282,6 +2286,9 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
     ["reader ignores reserved flags", reserved,0],
     ["trailing partial chunk", encodedWebpFile([...frames,Buffer.from([1,2,3])]),1],
     ["simple image unknown extension", encodedWebpFile([image,encodedWebpChunk("JUNK",Buffer.from([1]))]),0],
+    ["nonzero RIFF pad byte", encodedWebpFile([image,badPad]),1],
+    ["nonzero RIFF pad byte in extended file", extended(0,image,badPad),1],
+    ["nonzero RIFF pad byte inside ANMF", replace(frames.length-1,badFramePad),1],
     ["simple image partial extension", encodedWebpFile([image,Buffer.from([1,2,3])]),1],
     ["metadata after image", extended(12,image,exif,xmp),0],
     ["unflagged metadata after image", extended(0,image,exif),1],
