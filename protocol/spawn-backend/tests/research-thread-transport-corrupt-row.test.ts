@@ -120,6 +120,50 @@ describe("research-thread-transport stored rows", () => {
     }
   });
 
+  it("refuses a stored packet carrying two values for one field", () => {
+    for (const mutate of [
+      // Nested duplicate: SQL json_extract reads the first kind, JSON.parse the last.
+      (packet: string) => packet.replace('"kind":"request"', '"kind":"cancel","kind":"request"'),
+      // Escaped duplicate of the top-level delivery id, foreign value first.
+      (packet: string) =>
+        packet.replace(
+          '"delivery_id":"',
+          `"delivery_id":"${sha256("foreign")}","\\u0064elivery_id":"`,
+        ),
+    ]) {
+      const { db, transport } = makeTransport();
+      try {
+        const receipt = transport.append(request(), "sub");
+        const row = db.prepare("SELECT packet FROM research_outbox_v1").get() as { packet: string };
+        const damaged = mutate(row.packet);
+        expect(damaged).not.toBe(row.packet);
+        db.prepare("UPDATE research_outbox_v1 SET packet=?").run(damaged);
+        expect(() => transport.status(receipt.delivery_id, "sub")).toThrow("RESEARCH_PACKET");
+        expect(() => transport.next("sub")).toThrow("RESEARCH_PACKET");
+      } finally {
+        db.close();
+      }
+    }
+  });
+
+  it("does not lease a cancelled request again when the thread row names two states", () => {
+    const { db, transport, advance } = makeTransport();
+    try {
+      const sent = transport.append(request(), "sub");
+      expect(transport.next("sub")?.delivery_id).toBe(sent.delivery_id);
+      transport.append(cancel(), "sub");
+      const row = db.prepare("SELECT body FROM research_thread_v1").get() as { body: string };
+      const damaged = row.body.replace('"state":"cancel"', '"state":"cancel","state":"requested"');
+      expect(damaged).not.toBe(row.body);
+      db.prepare("UPDATE research_thread_v1 SET body=?").run(damaged);
+      advance(30_001);
+      expect(() => transport.next("sub")).toThrow("RESEARCH_THREAD_CORRUPT");
+      expect(transport.status(sent.delivery_id, "sub")).toMatchObject({ state: "leased", attempts: 1 });
+    } finally {
+      db.close();
+    }
+  });
+
   it("still blocks the cancelled request when the thread row is sound", () => {
     const { db, transport, advance } = makeTransport();
     try {

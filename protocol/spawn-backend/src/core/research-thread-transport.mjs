@@ -89,6 +89,10 @@ export class ResearchThreadTransport {
   #stored(text) {
     let raw;
     try { raw=JSON.parse(text); } catch { throw new Error('RESEARCH_PACKET'); }
+    // Rows are written with JSON.stringify only. A body that does not round-trip
+    // exactly carries a duplicate (or respelled) member JSON.parse collapsed
+    // last-wins, while SQL json_extract reads the first value for the same field.
+    require(JSON.stringify(raw)===text,'RESEARCH_PACKET');
     return this.#packet(raw);
   }
   #receipt(p) { return {delivery_id:p.delivery_id,envelope_sha256:p.envelope_sha256}; }
@@ -97,7 +101,7 @@ export class ResearchThreadTransport {
     if(!r) return null;
     let t;
     try { t=JSON.parse(r.body); } catch { throw new Error('RESEARCH_THREAD_CORRUPT'); }
-    require(t!==null && typeof t==='object' && !Array.isArray(t),'RESEARCH_THREAD_CORRUPT');
+    require(t!==null && typeof t==='object' && !Array.isArray(t) && JSON.stringify(t)===r.body,'RESEARCH_THREAD_CORRUPT');
     return t;
   }
   append(raw,subject) {
