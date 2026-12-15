@@ -261,11 +261,23 @@ function jpeg(bytes: Uint8Array): Measurement {
       );
       return { mime_type: "image/jpeg", ...imageDimensions(width, height) };
     }
+    // Only the markers this inspector measures may carry a length it
+    // skips by. RES (0x02-0xbf), JPG (0xc8) and JPGn (0xf0-0xfd) are
+    // reserved with no parameters defined (ITU-T T.81 Table B.1), so
+    // treating the next two bytes as a segment length invents a shape
+    // no decoder agrees on. DHP (0xde) and EXP (0xdf) belong to the
+    // hierarchical process, whose differential frames expand to
+    // dimensions the single SOF here does not state; like the
+    // unsupported SOF markers below, they are refused rather than
+    // measured as a plain frame.
     requireValue(
-      marker !== 0 &&
+      marker >= 0xc0 &&
+        marker !== 0xc8 &&
         marker !== 0xd8 &&
-        marker !== 0x01 &&
+        marker !== 0xde &&
+        marker !== 0xdf &&
         !(marker >= 0xd0 && marker <= 0xd7) &&
+        !(marker >= 0xf0 && marker <= 0xfd) &&
         offset + 2 <= bytes.length,
     );
     const length = view.getUint16(offset);
