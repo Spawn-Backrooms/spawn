@@ -84,6 +84,8 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A Radar secret key starts prj_live_sk_ or prj_test_sk_ plus a long body and reads/writes project location data from the backend; publishable prj_*_pk_ keys are client-safe and not refused.
+  /\bprj_(?:live|test)_sk_[A-Za-z0-9_-]{20,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
