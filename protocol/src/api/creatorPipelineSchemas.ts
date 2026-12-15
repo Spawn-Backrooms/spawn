@@ -655,7 +655,16 @@ export const creatorRunPage = z
       .max(80)
       .nullable(),
   })
-  .strict();
+  .strict()
+  // The history producer only emits a cursor when it found more rows
+  // than the page limit, so the page carrying one is never empty: an
+  // empty page with a next_cursor is an impossible pagination state
+  // that would send a reader paging past the end of the history. An
+  // empty final page (next_cursor null) stays valid.
+  .refine((value) => value.runs.length > 0 || value.next_cursor === null, {
+    path: ["next_cursor"],
+    message: "creatorRunPage.next_cursor requires a non-empty runs page",
+  });
 export type CreatorRunPage = z.infer<typeof creatorRunPage>;
 // Fresh write admission, as opposed to the shared read schema above: a
 // settled run never gets a next attempt (see
