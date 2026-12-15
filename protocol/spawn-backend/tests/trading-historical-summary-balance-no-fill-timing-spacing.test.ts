@@ -36,4 +36,11 @@ describe("a historical cell summary with a balance-no-fill timing row must space
   it("keeps a single balance-no-fill timing row summary", () => {
     expect(historicalCellSummarySchema.safeParse(summary([row(10000, "no_fill", "HISTORICAL_BALANCE_NO_FILL")], { coverage_bps: 0 })).success).toBe(true);
   });
+  it("refuses a tight held pair before the balance-no-fill row", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "held", "HISTORICAL_NEUTRAL_HOLD"), row(11000, "held", "HISTORICAL_NEUTRAL_HOLD"), row(30000, "no_fill", "HISTORICAL_BALANCE_NO_FILL")])).success).toBe(false);
+  });
+  it("pins the label-horizon boundary at 2000ms", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "no_fill", "HISTORICAL_BALANCE_NO_FILL"), row(12000, "held", "HISTORICAL_NEUTRAL_HOLD")])).success).toBe(false);
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "no_fill", "HISTORICAL_BALANCE_NO_FILL"), row(12001, "held", "HISTORICAL_NEUTRAL_HOLD")])).success).toBe(true);
+  });
 });
