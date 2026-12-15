@@ -36,4 +36,10 @@ describe("a costs-complete held historical attempt with a operating charge must 
   it("keeps a costs-complete held attempt without the operating charge", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ charges: charges("model") })).success).toBe(true);
   });
+  it("refuses filled and refused attempts carrying operating without data", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({ outcome: "filled" as const, action: "target" as const, target_weight_bps: 5000, fill_at_ms: DAY + 500, fill_input_hash: HASH, reason: "HISTORICAL_HYPOTHETICAL_FILL", turnover_value: { numerator: "25", denominator: "1" }, charges: charges("venue", "model", "operating", "native") })).success).toBe(false);
+    expect(historicalAttemptSchema.safeParse(attempt({ outcome: "refused" as const, action: "refuse" as const, reason: "HISTORICAL_FEATURE_UNAVAILABLE", charges: charges("model", "operating", "failed_attempt") })).success).toBe(false);
+    expect(historicalAttemptSchema.safeParse(attempt({ outcome: "filled" as const, action: "target" as const, target_weight_bps: 5000, fill_at_ms: DAY + 500, fill_input_hash: HASH, reason: "HISTORICAL_HYPOTHETICAL_FILL", turnover_value: { numerator: "25", denominator: "1" }, charges: charges("venue", "data", "model", "operating", "native") })).success).toBe(true);
+    expect(historicalAttemptSchema.safeParse(attempt({ outcome: "refused" as const, action: "refuse" as const, reason: "HISTORICAL_FEATURE_UNAVAILABLE", charges: charges("data", "model", "operating", "failed_attempt") })).success).toBe(true);
+  });
 });
