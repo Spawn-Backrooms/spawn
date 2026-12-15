@@ -2300,3 +2300,11 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
   );
   checkEncodedPreviews(cases,"webp");
 });
+
+test("naming the same manifest twice checks one mod, not a duplicate id", () => {
+  const manifest = join(here, "neon-karaoke", "mod.json");
+  const respelled = join(here, "neon-karaoke", "..", "neon-karaoke", "mod.json");
+  const run = spawnSync(process.execPath, [join(here, "check.mjs"), manifest, respelled, manifest], { encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /1 mod\(s\) are valid/);
+});
