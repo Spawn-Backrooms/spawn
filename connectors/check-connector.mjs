@@ -32,6 +32,8 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // Same bare Brave Search API key shape the other fences refuse.
+  /\b(?:BSA[A-Za-z0-9_-]{27,}|bsk_live_[A-Za-z0-9_-]{16,})/,
   /client_secret/i,
 ];
 
