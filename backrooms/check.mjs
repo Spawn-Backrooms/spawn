@@ -6,7 +6,7 @@
 //
 // The rules mirror what SPAWN's room store accepts when a room is created,
 // so a proposal that passes here can be provisioned without reshaping.
-import { realpathSync } from "node:fs";
+import { constants, realpathSync } from "node:fs";
 import { lstat, open, readdir } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -84,7 +84,12 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
-  /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
+  // HTTP auth scheme names are case-insensitive (RFC 9110 section 11.1),
+  // so a lowercase bearer token is the same credential, and an
+  // Authorization Basic value is the credential common.ts noSecrets
+  // already refuses (exact redacted/placeholder markers still pass).
+  /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/i,
+  /\bAuthorization["']?\s*:\s*["']?Basic\s+(?!(?:redacted|placeholder|changeme|example)(?![A-Za-z0-9+/=_-]))[A-Za-z0-9+/=_-]{8,}/i,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
   // A bare JWT is the same session credential the Bearer clause above
@@ -255,6 +260,13 @@ function text(errors, where, value, max, { required = true, allowWordBreak = fal
   // would collide on the same replacement character. Same guard
   // mods/check.mjs applies to mod display text.
   check(errors, where, value.isWellFormed(), "must not contain lone surrogates");
+  // Private-use characters (category Co) have no agreed glyph: they need a
+  // separately agreed font mapping, which the portable catalogue does not
+  // carry, so "Neon\uE003Room" renders as the taken name "NeonRoom" (or
+  // with a box) while roomNameKey keeps them distinct, and a name of only
+  // private-use characters displays as nothing. Same rule mods/check.mjs
+  // applies to mod display text.
+  check(errors, where, !/\p{Co}/u.test(value), "must not contain private-use characters");
   check(errors, where, !hasTextControl(value, allowWordBreak), "must not contain control characters");
   check(errors, where, !SECRET.some((pattern) => pattern.test(value)), "looks like it contains a secret");
 }
@@ -457,8 +469,20 @@ async function json(path) {
   let bytes;
   let handle;
   try {
-    handle = await open(path, "r");
+    // Scanned proposals and explicitly named paths reject symlinks, but the
+    // catalogue reaches json() by path alone: open no-follow (the sibling
+    // checkers' pattern) so a symlinked catalogue cannot seed rooms from a
+    // file outside catalogue/, and refuse non-regular files on the opened
+    // handle, closing the lstat-to-open race for explicit paths too.
+    // O_NONBLOCK is what lets that refusal happen for a FIFO: a plain
+    // O_RDONLY open of a FIFO blocks until a writer appears, so isFile()
+    // would never run. It is a no-op for regular files.
+    handle = await open(
+      path,
+      constants.O_RDONLY | (constants.O_NOFOLLOW || 0) | (constants.O_NONBLOCK || 0),
+    );
     const info = await handle.stat();
+    if (!info.isFile()) throw new Error("must be a regular file, not a symlink or special file");
     if (info.size > MAX_JSON_BYTES) throw new Error(`must be at most ${MAX_JSON_BYTES} bytes`);
     const buf = Buffer.allocUnsafe(MAX_JSON_BYTES + 1);
     let offset = 0;
@@ -471,6 +495,8 @@ async function json(path) {
     bytes = buf.subarray(0, offset);
   } catch (error) {
     if (error.message === `must be at most ${MAX_JSON_BYTES} bytes`) throw error;
+    if (error.code === "ELOOP") throw new Error("symlinks are not allowed");
+    if (error.message === "must be a regular file, not a symlink or special file") throw error;
     throw new Error(`not valid JSON (${error.message})`);
   } finally {
     await handle?.close();
@@ -522,6 +548,11 @@ async function main() {
   let catalogue;
   let catalogueParsed = false;
   try {
+    // O_NOFOLLOW in json() covers only the final component, so a catalogue/
+    // directory replaced by a symlink would still seed rooms from the
+    // outside directory it points at; refuse the linked directory itself.
+    if ((await lstat(join(here, "catalogue"))).isSymbolicLink())
+      throw new Error("symlinks are not allowed");
     catalogue = await json(join(here, catalogueWhere));
     catalogueParsed = true;
   } catch (error) {

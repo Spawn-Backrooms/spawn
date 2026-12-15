@@ -50,9 +50,8 @@ MAX_RENDER_BYTES = 64 * 1024 * 1024
 def _read_render(path: Path) -> bytes:
     """Read a finished render, refusing an oversized one from its file size.
 
-    The manual encode path sets no maxrate, so a noisy 60-second clip can
-    encode well past the cap; measuring it with read_bytes() first would
-    load the whole oversized file into memory just to reject it.
+    Measuring an oversized render with read_bytes() first would load the
+    whole file into memory just to reject it.
     """
     if path.stat().st_size > MAX_RENDER_BYTES:
         raise PolicyError("RENDER_TOO_LARGE")
@@ -77,9 +76,36 @@ def _assert_render_output(path: Path, expected_ms: int) -> None:
             for stream in document["streams"]
             if stream.get("codec_type") == "video"
         ]
+        # The reviewed range is the whole authority for this upload, so
+        # an output running past it carries source the owner never
+        # chose: the auto/contain second encode takes the reframed
+        # file whole (no -t), and an audio track can outlive the
+        # picture. The too-short check below needs its mirror, holding
+        # every reported duration -- each stream and the format
+        # duration already probed above -- to the same 250 ms
+        # tolerance frame/AAC padding gets on the short side.
+        reported = [
+            float(stream["duration"]) * 1000
+            for stream in document["streams"]
+        ]
+        format_duration = document.get("format", {}).get("duration")
+        if format_duration is not None:
+            reported.append(float(format_duration) * 1000)
     except (OSError, subprocess.TimeoutExpired, ValueError, TypeError, KeyError, AttributeError) as error:
         raise PolicyError("RENDER_FAILED") from error
-    if probe.returncode != 0 or len(durations) != 1 or not math.isfinite(durations[0]) or durations[0] <= 0 or durations[0] < expected_ms - 250:
+    if (
+        probe.returncode != 0
+        or len(durations) != 1
+        or not math.isfinite(durations[0])
+        or durations[0] <= 0
+        or durations[0] < expected_ms - 250
+        or any(
+            not math.isfinite(duration)
+            or duration <= 0
+            or duration > expected_ms + 250
+            for duration in reported
+        )
+    ):
         raise PolicyError("RENDER_FAILED")
 
 
@@ -359,7 +385,18 @@ def _transcript(raw: object, duration_ms: int) -> dict:
     # otherwise blank-rendering) label displays as nothing in the v1
     # suggestion document, so it takes the same "unknown" fallback as
     # an empty label, matching the v2 language guard in transcript.py.
-    language = str(payload.get("language") or "unknown").strip()[:32]
+    # A non-string language is not a label: stringifying it retained a
+    # Python repr ("['en']", "True", "123") as the suggestion's language
+    # instead of the "unknown" fallback, like the non-string title the
+    # picked-short path already refuses to stringify. The retained label
+    # is also capped at 32 UTF-16 units, as the v2 guard caps it, not 32
+    # code points (17 astral characters are 34 units).
+    raw_language = payload.get("language")
+    language = (
+        truncate_caption_text(raw_language.strip(), 32)
+        if isinstance(raw_language, str)
+        else "unknown"
+    )
     if not language or not has_visible_text(language) or _refused_language_label(language):
         language = "unknown"
     return {"language": language, "segments": segments[:512]}
@@ -789,6 +826,19 @@ def _attach_face_tracks(source: Path, clips: list[dict], frame: dict | None, sam
                 image = _face_sample(capture, cv2, clip["in_ms"], clip["out_ms"])
                 if image is None:
                     continue
+                # The detector box is in the sampled image's pixels, so
+                # clamp and normalize against that image's own size: a
+                # source whose resolution changes mid-file (a splice or a
+                # screen-recording resize, stored as-is by the importer
+                # copy path) samples a frame of a different size than the
+                # one probed at open, and the first frame's dimensions
+                # dragged the crop off the face -- or clamped a face past
+                # its edge to an empty intersection and dropped it.
+                shape = getattr(image, "shape", None)
+                if shape is not None and len(shape) >= 2 and shape[0] > 0 and shape[1] > 0:
+                    height, width = shape[0], shape[1]
+                else:
+                    width, height = frame["width"], frame["height"]
                 candidates = main.detect_face_candidates(image) or []
                 # One malformed candidate must not cost the clip its face
                 # track: a non-dict row, a missing or non-finite box, or a
@@ -1095,7 +1145,11 @@ def _encode_vertical(source: Path, output: Path, clip: dict, width: int, height:
             "ffmpeg", "-y", "-ss", f"{start:.3f}", "-to", f"{end:.3f}", "-protocol_whitelist", "file,pipe", "-i", str(source),
             "-map", "0:v:0", "-map", "0:a:0?", "-map_metadata", "-1", "-map_chapters", "-1",
             "-vf", f"crop={w}:{h}:{x}:{y},scale=720:1280,setsar=1,subtitles={captions}",
-            "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-c:a", "aac",
+            "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+            # Bound the deliverable like the auto/contain encode: without a
+            # maxrate a noisy 60-second clip encodes far past the 64 MiB
+            # render cap and is only refused after the full encode.
+            "-maxrate", "6M", "-bufsize", "12M", "-c:a", "aac",
             # Like the auto/contain deliverable: moov up front, so playback
             # can start before the whole clip has downloaded.
             "-movflags", "+faststart", str(output),
@@ -1199,7 +1253,17 @@ def _words_match_captions(captions: list, words: list, duration_ms: int) -> bool
     # casefold, like read_edit_manifest: a v2 manifest admitted there with
     # "STRASSE" captions over "straße" words must still render its karaoke.
     normalize = lambda text: " ".join(unicodedata.normalize("NFKC", text).casefold().split())
-    caption_text = " ".join(str(caption.get("text") or "") for caption in captions)
+    # Captions may be listed out of order (admission allows it and
+    # compares them in time order); words are sequential, so read the
+    # captions in time order too or the match fails and karaoke is
+    # silently dropped to the sentence fallback.
+    def caption_order(caption: dict) -> tuple:
+        start = _coerce_ms(caption.get("from_ms"))
+        end = _coerce_ms(caption.get("to_ms"))
+        return (start is None, start or 0, end is None, end or 0)
+    caption_text = " ".join(
+        str(caption.get("text") or "") for caption in sorted(captions, key=caption_order)
+    )
     return normalize(caption_text) == normalize(" ".join(word["text"] for word in words))
 
 

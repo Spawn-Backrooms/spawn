@@ -461,14 +461,27 @@ export function validateResearchExperimentRecord(
   for (const coverage of record.resources.coverage) {
     const entries = record.resources.entries.filter((item) => item.category === coverage.category &&
       item.money.kind !== "internal_transfer" && item.money.kind !== "subsidy");
+    // An entry records a resource only when it carries usage or an
+    // amount: an entry with empty usage and unknown money records
+    // neither, so it cannot satisfy "recorded" coverage (unresolved
+    // accounting remains unknown).
     const recordedEntries = entries.filter((item) =>
-      item.money.kind !== "not_applicable" || item.usage.length > 0);
+      item.usage.length > 0 || item.money.kind === "external_cost");
     assert(coverage.status !== "recorded" || recordedEntries.length > 0, "RESEARCH_RECORDED_RESOURCE_MISSING", 422);
     assert(coverage.status !== "not_applicable" || entries.length === 0, "RESEARCH_RESOURCE_NOT_APPLICABLE", 422);
   }
-  if (record.attempts.some((item) => item.evidence_classes.includes("real_provider")))
-    assert(record.resources.coverage.find((item) => item.category === "generation")?.status !== "not_applicable",
+  if (record.attempts.some((item) => item.evidence_classes.includes("real_provider"))) {
+    // Real provider generation cannot be declared away entry by entry:
+    // recorded generation coverage needs an external_cost or unknown money
+    // entry, not only not_applicable money beside recorded usage, or the
+    // summary would report a complete actual total excluding provider cost.
+    const generationCoverage = record.resources.coverage.find((item) => item.category === "generation");
+    const generationAccounted = record.resources.entries.some((item) => item.category === "generation" &&
+      (item.money.kind === "external_cost" || item.money.kind === "unknown"));
+    assert(generationCoverage?.status !== "not_applicable" &&
+      (generationCoverage?.status !== "recorded" || generationAccounted),
       "RESEARCH_PROVIDER_COST_UNACCOUNTED", 422);
+  }
   if (record.attempts.some((item) => item.evidence_classes.includes("native_execution"))) {
     // Native execution is generation performed on the native runtime:
     // declaring generation not applicable, or leaving recorded
