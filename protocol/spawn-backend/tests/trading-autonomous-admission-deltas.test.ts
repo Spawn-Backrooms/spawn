@@ -96,4 +96,42 @@ describe("autonomous admission asset deltas", () => {
     value.expires_at_ms = value.admitted_at_ms - 1;
     expect(autonomousAdmissionSchema.safeParse(value).success).toBe(false);
   });
+
+  it("rejects buy deltas that do not bound the admitted base and quote amounts", () => {
+    const weakBaseCredit = admission();
+    weakBaseCredit.asset_deltas[0] = { ...weakBaseCredit.asset_deltas[0], min_credit_raw: "9" };
+    expect(autonomousAdmissionSchema.safeParse(weakBaseCredit).success).toBe(false);
+
+    const excessQuoteDebit = admission();
+    excessQuoteDebit.asset_deltas[1] = { ...excessQuoteDebit.asset_deltas[1], max_debit_raw: "22" };
+    expect(autonomousAdmissionSchema.safeParse(excessQuoteDebit).success).toBe(false);
+  });
+
+  it("accepts sell deltas bounding base debit and net quote credit", () => {
+    const value = admission();
+    value.side = "sell";
+    value.asset_deltas = [
+      { asset_id: base.asset_id, max_debit_raw: "10", min_credit_raw: "0" },
+      { asset_id: quote.asset_id, max_debit_raw: "0", min_credit_raw: "19" },
+    ];
+    expect(autonomousAdmissionSchema.safeParse(value).success).toBe(true);
+  });
+
+  it("rejects sell deltas that exceed the admitted base or weaken net quote credit", () => {
+    const excessBaseDebit = admission();
+    excessBaseDebit.side = "sell";
+    excessBaseDebit.asset_deltas = [
+      { asset_id: base.asset_id, max_debit_raw: "11", min_credit_raw: "0" },
+      { asset_id: quote.asset_id, max_debit_raw: "0", min_credit_raw: "19" },
+    ];
+    expect(autonomousAdmissionSchema.safeParse(excessBaseDebit).success).toBe(false);
+
+    const weakQuoteCredit = admission();
+    weakQuoteCredit.side = "sell";
+    weakQuoteCredit.asset_deltas = [
+      { asset_id: base.asset_id, max_debit_raw: "10", min_credit_raw: "0" },
+      { asset_id: quote.asset_id, max_debit_raw: "0", min_credit_raw: "18" },
+    ];
+    expect(autonomousAdmissionSchema.safeParse(weakQuoteCredit).success).toBe(false);
+  });
 });
