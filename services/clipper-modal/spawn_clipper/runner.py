@@ -1181,7 +1181,12 @@ def _ass(captions: list, caption_words: list | None = None, *, duration_ms: int 
         lines.extend(_karaoke_events(caption_words, style, duration_ms=duration_ms))
         return "\n".join(lines) + "\n"
     sentence_captions = []
-    for caption in captions[:32]:
+    # The 32-row cap is on the rendered track, so count it after the
+    # rows this loop skips (non-dict, blank, unusable timing, or wholly
+    # outside the clip): capping the raw rows first let one skipped row
+    # consume a slot and dropped the 32nd renderable caption, the same
+    # cap-after-filtering rule _captions_between applies after merging.
+    for caption in captions:
         if not isinstance(caption, dict):
             continue
         text = _ass_literal(str(caption.get("text") or "")[:240])
@@ -1196,6 +1201,8 @@ def _ass(captions: list, caption_words: list | None = None, *, duration_ms: int 
         if end <= start:
             continue
         sentence_captions.append((text, start, end))
+        if len(sentence_captions) >= 32:
+            break
     # Adjacent sentence captions can overlap after centisecond
     # rounding/clamping just like karaoke intervals, so resolve
     # non-overlapping captions together. Captions that overlap in ms
