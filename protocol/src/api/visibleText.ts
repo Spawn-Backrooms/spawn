@@ -6,8 +6,9 @@ const BLANK_RENDERING =
 export function hasVisibleText(value: string): boolean {
   return value.replace(BLANK_RENDERING, "").length > 0;
 }
-// Labels need content beyond isolated nonspacing/enclosing marks. Combining
+// Labels need content beyond isolated nonspacing/enclosing marks and emoji
+// modifiers (a lone skin-tone modifier has no base to modify). Combining
 // marks attached to text remain untouched, and spacing marks (Mc) remain valid.
 export function hasVisibleLabel(value: string): boolean {
-  return hasVisibleText(value.replace(/[\p{Mn}\p{Me}]/gu, ""));
+  return hasVisibleText(value.replace(/[\p{Mn}\p{Me}\p{Emoji_Modifier}]/gu, ""));
 }
