@@ -35,4 +35,8 @@ describe("a valuation-complete targeted historical attempt must carry a positive
   it("keeps a valuation-complete attempt without the targeted evidence and zeroed balances", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ balances: zeroed })).success).toBe(true);
   });
+  it("refuses a zero target weight and a zero-equity valuation", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({ action: "target" as const, target_weight_bps: 0, outcome: "no_fill" as const, reason: "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL", balances: zeroed })).success).toBe(false);
+    expect(historicalAttemptSchema.safeParse(attempt({ action: "target" as const, target_weight_bps: 5000, outcome: "no_fill" as const, reason: "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL", balances: zeroed, net_equity: { numerator: "0", denominator: "1" } })).success).toBe(false);
+  });
 });
