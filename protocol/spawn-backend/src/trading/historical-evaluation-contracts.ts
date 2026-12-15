@@ -243,6 +243,13 @@ export const historicalAttemptSchema = z.object({
       attempt.outcome !== "no_fill" && attempt.outcome !== "refused") ||
     ((charge.kind === "native" || charge.kind === "venue") &&
       attempt.outcome !== "filled"))) return false;
+  // With valuation complete this reason was not stamped by the
+  // scoring valuation; it survived chargeCosts (see the producer
+  // trace in the test below), so its charges were recorded.
+  if (attempt.reason === "HISTORICAL_RATIONAL_LIMIT" && attempt.valuation_complete &&
+    !["data", "model", "operating", "failed_attempt"].every(kind =>
+      attempt.charges.some(charge => charge.kind === kind)))
+    return false;
   // One attempt's charges are denominated in the base, quote or
   // that execution's native asset (cost assets are restricted to
   // those three; venue is quote, native is the native asset).
