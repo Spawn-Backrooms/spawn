@@ -175,7 +175,19 @@ export class PortfolioLedger {
       )[0];
     let row = read();
     assert(row, "PORTFOLIO_NOT_RECORDED", 409);
-    const record = retained.parse(JSON.parse(row.body));
+    // The retained body is authority for consent below. A corrupt or
+    // schema-invalid stored body is a proof failure like every other
+    // mismatch here, not a raw SyntaxError/ZodError escaping to the route
+    // as an internal error (readVerifiedPortfolio already skips such rows).
+    let parsedBody: unknown;
+    try {
+      parsedBody = JSON.parse(row.body);
+    } catch {
+      assert(false, "PORTFOLIO_PROOF_INVALID", 409);
+    }
+    const retainedRecord = retained.safeParse(parsedBody);
+    assert(retainedRecord.success, "PORTFOLIO_PROOF_INVALID", 409);
+    const record = retainedRecord.data;
     const { seller_hash, customer_hash, ...item } = record;
     const key = entryHash(record),
       who = partyHash(actor);
