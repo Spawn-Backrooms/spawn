@@ -21,7 +21,9 @@ const publicCapabilityPage = z.strictObject({
   schema_version: z.literal("spawn.public-capabilities.v1"),
   items: z.array(z.strictObject({
     room_id: custodianRoomId,
-    name: z.string().min(1).max(200),
+    // capabilityItem publishes a name of at most 100 characters; 200
+    // UTF-16 units is that cap only when every character is astral.
+    name: z.string().min(1).max(200).refine((name) => Array.from(name).length <= 100),
     manifest_sha256: manifest.manifest_sha256.nullable(),
     campus_id: manifest.campus_id.nullable(),
     archetype: manifest.archetype.nullable(),
