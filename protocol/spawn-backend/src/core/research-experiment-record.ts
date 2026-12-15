@@ -349,6 +349,8 @@ export function validateResearchExperimentRecord(
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
+      RESEARCH_SERVING_COST_UNACCOUNTED: [6, 1],
+      RESEARCH_NATIVE_GENERATION_UNACCOUNTED: [6, 2],
       RESEARCH_ANALYSIS_COVERAGE: [7, 0],
       RESEARCH_ANALYSIS_ENDPOINT: [8, 0],
       RESEARCH_ANALYSIS_DROPPED_ATTEMPT: [8, 1],
@@ -468,6 +470,48 @@ export function validateResearchExperimentRecord(
   if (record.attempts.some((item) => item.evidence_classes.includes("real_provider")))
     assert(record.resources.coverage.find((item) => item.category === "generation")?.status !== "not_applicable",
       "RESEARCH_PROVIDER_COST_UNACCOUNTED", 422);
+  // Generation accounting binds per attempt once an entry names its
+  // attempt: shared entries use a null attempt_id, so an entry bound
+  // to one attempt accounts that attempt's generation, not another
+  // attempt's. Beside recorded generation coverage, every started
+  // attempt carrying real provider, production serving or native
+  // execution evidence therefore needs an experiment-scope generation
+  // entry bound to it or shared accounting its generation -- external
+  // or unknown money for provider and serving, recorded usage or
+  // external/unknown money for native execution, which may carry no
+  // external cost. Without that binding, deleting one provider
+  // attempt's generation entry, or binding the only accounted entry
+  // to an attempt that never started, leaves recorded coverage
+  // looking accounted by the other attempts' entries while the
+  // summary reports a complete actual total excluding that attempt's
+  // generation cost. The asserts fire only once a record-level
+  // accounted entry exists, so the gap refused here is the binding
+  // itself, not the record-level accounting the sibling refusals own.
+  const experimentGenerationEntries = record.resources.entries.filter((item) =>
+    item.category === "generation" && item.scope === "experiment");
+  if (record.resources.coverage.find((item) => item.category === "generation")?.status === "recorded") {
+    const moneyAccountedFor = (attemptId: string) => experimentGenerationEntries.some((item) =>
+      (item.attempt_id === null || item.attempt_id === attemptId) &&
+      (item.money.kind === "external_cost" || item.money.kind === "unknown"));
+    const nativeAccountedFor = (attemptId: string) => experimentGenerationEntries.some((item) =>
+      (item.attempt_id === null || item.attempt_id === attemptId) &&
+      item.money.kind !== "internal_transfer" && item.money.kind !== "subsidy" &&
+      (item.usage.length > 0 || item.money.kind === "external_cost" || item.money.kind === "unknown"));
+    const startedWith = (evidenceClass: "real_provider" | "production_serving" | "native_execution") =>
+      record.attempts.filter((item) => item.started_at !== null && item.evidence_classes.includes(evidenceClass));
+    if (experimentGenerationEntries.some((item) =>
+      item.money.kind === "external_cost" || item.money.kind === "unknown")) {
+      assert(startedWith("real_provider").every((item) => moneyAccountedFor(item.attempt_id)),
+        "RESEARCH_PROVIDER_COST_UNACCOUNTED", 422);
+      assert(startedWith("production_serving").every((item) => moneyAccountedFor(item.attempt_id)),
+        "RESEARCH_SERVING_COST_UNACCOUNTED", 422);
+    }
+    if (experimentGenerationEntries.some((item) =>
+      item.money.kind !== "internal_transfer" && item.money.kind !== "subsidy" &&
+      (item.usage.length > 0 || item.money.kind === "external_cost" || item.money.kind === "unknown")))
+      assert(startedWith("native_execution").every((item) => nativeAccountedFor(item.attempt_id)),
+        "RESEARCH_NATIVE_GENERATION_UNACCOUNTED", 422);
+  }
   unique(record.analyses.map((item) => item.endpoint_id), "RESEARCH_DUPLICATE_ANALYSIS");
   if (record.record_status === "closed")
     assert(sameMembers(record.analyses.map((item) => item.endpoint_id), [...endpoints.keys()]),

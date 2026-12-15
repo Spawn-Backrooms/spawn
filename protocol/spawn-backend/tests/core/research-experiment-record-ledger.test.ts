@@ -76,6 +76,118 @@ describe("research experiment resource accounting refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_RESOURCE_NOT_APPLICABLE");
   });
 
+  it("refuses a provider attempt whose generation entry is missing beside other attempts' entries", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["real_provider"];
+    record.resources.entries = record.resources.entries.filter(
+      (item) => !(item.category === "generation" && item.attempt_id === "attempt-4"),
+    );
+    expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+    const parsed = researchExperimentRecord.safeParse(record);
+    expect(parsed.success).toBe(false);
+    if (!parsed.success)
+      expect(parsed.error.issues.some((issue) =>
+        (issue as { params?: { researchCode?: unknown } }).params?.researchCode ===
+          "RESEARCH_PROVIDER_COST_UNACCOUNTED")).toBe(true);
+  });
+
+  it("refuses a serving attempt whose generation money is declared not applicable", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["production_serving"];
+    record.resources.entries.find(
+      (item) => item.category === "generation" && item.attempt_id === "attempt-4",
+    )!.money = { kind: "not_applicable", reason: "declared away" };
+    expect(refusal(record)).toBe("RESEARCH_SERVING_COST_UNACCOUNTED");
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_SERVING_COST_UNACCOUNTED");
+  });
+
+  it("refuses native attempts left to another attempt's generation usage entry", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["native_execution"];
+    record.resources.entries = record.resources.entries.filter(
+      (item) => !(item.category === "generation" && item.scope === "experiment" && item.attempt_id !== "attempt-1"),
+    );
+    record.resources.entries.find(
+      (item) => item.category === "generation" && item.attempt_id === "attempt-1",
+    )!.money = { kind: "not_applicable", reason: "native generation carries no external cost" };
+    expect(refusal(record)).toBe("RESEARCH_NATIVE_GENERATION_UNACCOUNTED");
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_NATIVE_GENERATION_UNACCOUNTED");
+  });
+
+  it("refuses provider attempts accounted only by an entry bound to an attempt that never started", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts.slice(0, 3)) attempt.evidence_classes = ["real_provider"];
+    const unstarted = record.attempts[3];
+    unstarted.status = "not_started";
+    unstarted.started_at = null;
+    unstarted.ended_at = null;
+    unstarted.evidence_classes = [];
+    unstarted.evidence = [];
+    for (const measurement of unstarted.measurements)
+      measurement.observation = { status: "missing", reason: "never started" };
+    for (const analysis of record.analyses) {
+      analysis.included_attempt_ids = analysis.included_attempt_ids.filter((item) => item !== "attempt-4");
+      analysis.excluded_attempts.push({ attempt_id: "attempt-4", reason: "never started" });
+    }
+    for (const entry of record.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment" && entry.attempt_id !== "attempt-4")
+        entry.money = { kind: "not_applicable", reason: "declared away" };
+    record.resources.entries.find(
+      (item) => item.category === "generation" && item.attempt_id === "attempt-4",
+    )!.usage = [];
+    expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+  });
+
+  it("accepts shared generation entries and attempts that never started", () => {
+    const shared = fixture();
+    shared.evidence_mode = "observed";
+    for (const attempt of shared.attempts) attempt.evidence_classes = ["real_provider"];
+    shared.resources.entries = shared.resources.entries.filter(
+      (item) => !(item.category === "generation" && item.scope === "experiment" && item.attempt_id !== "attempt-1"),
+    );
+    const sharedEntry = shared.resources.entries.find(
+      (item) => item.category === "generation" && item.attempt_id === "attempt-1",
+    )!;
+    sharedEntry.attempt_id = null;
+    if (sharedEntry.money.kind === "external_cost") sharedEntry.money.micro_usd = "1000";
+    expect(refusal(shared)).toBe("accepted");
+    expect(summarizeResearchExperiment(shared).full_actual_external_micro_usd).toBe("1002000");
+
+    const unresolved = fixture();
+    unresolved.evidence_mode = "observed";
+    for (const attempt of unresolved.attempts) attempt.evidence_classes = ["real_provider"];
+    unresolved.resources.entries.find(
+      (item) => item.category === "generation" && item.attempt_id === "attempt-4",
+    )!.money = { kind: "unknown", reason: "provider bill unresolved" };
+    expect(refusal(unresolved)).toBe("accepted");
+    expect(summarizeResearchExperiment(unresolved).full_actual_external_micro_usd).toBeNull();
+
+    const unstarted = fixture();
+    unstarted.evidence_mode = "observed";
+    for (const attempt of unstarted.attempts.slice(0, 3)) attempt.evidence_classes = ["real_provider"];
+    const idle = unstarted.attempts[3];
+    idle.status = "not_started";
+    idle.started_at = null;
+    idle.ended_at = null;
+    idle.evidence_classes = [];
+    idle.evidence = [];
+    for (const measurement of idle.measurements)
+      measurement.observation = { status: "missing", reason: "never started" };
+    for (const analysis of unstarted.analyses) {
+      analysis.included_attempt_ids = analysis.included_attempt_ids.filter((item) => item !== "attempt-4");
+      analysis.excluded_attempts.push({ attempt_id: "attempt-4", reason: "never started" });
+    }
+    unstarted.resources.entries = unstarted.resources.entries.filter(
+      (item) => !(item.category === "generation" && item.attempt_id === "attempt-4"),
+    );
+    expect(refusal(unstarted)).toBe("accepted");
+  });
+
   it("refuses real provider evidence while generation cost is declared not applicable", () => {
     const record = fixture();
     record.evidence_mode = "observed";
