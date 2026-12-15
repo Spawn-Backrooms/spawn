@@ -4,6 +4,15 @@ export function success(
   status = 200,
   headers: HeadersInit = {},
 ): Response {
+  // 204/205/304 are null-body statuses: Response.json with a body throws
+  // TypeError, so a handler answering success(data, 204) crashed instead
+  // of returning the no-content response it asked for.
+  if (status === 204 || status === 205 || status === 304) {
+    return new Response(null, {
+      status,
+      headers: { "cache-control": "no-store", ...headers },
+    });
+  }
   return Response.json(
     { data, request_id: id("request") },
     { status, headers: { "cache-control": "no-store", ...headers } },
