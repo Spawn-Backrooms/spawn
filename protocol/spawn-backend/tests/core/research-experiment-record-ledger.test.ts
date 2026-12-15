@@ -110,6 +110,23 @@ describe("research experiment resource accounting refusals", () => {
     ];
     humanEntry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: humanEntry.source };
     expect(refusal(requests)).toBe("RESEARCH_RECORDED_DIMENSION_MISSING");
+    // Non-canonical zero spellings are still zero substance: the
+    // positivity check is numeric, so "00" (and a "0.0" the amount
+    // schema refuses at parse) cannot credit recorded coverage.
+    for (const zero of ["00", "0.0"]) {
+      const spelled = fixture();
+      spelled.resources.entries.find((item) => item.entry_id === "human")!.usage = [
+        { unit: "human_ms", amount: zero },
+        { unit: "cpu_ms", amount: "5000" },
+      ];
+      expect(refusal(spelled)).toBe("RESEARCH_RECORDED_DIMENSION_MISSING");
+      expect(researchExperimentRecord.safeParse(spelled).success).toBe(false);
+    }
+    const zeroFee = fixture();
+    const zeroFeeEntry = zeroFee.resources.entries.find((item) => item.entry_id === "human")!;
+    zeroFeeEntry.usage = [{ unit: "human_ms", amount: "0" }];
+    zeroFeeEntry.money = { kind: "external_cost", micro_usd: "00", basis: "observed", evidence: zeroFeeEntry.source };
+    expect(refusal(zeroFee)).toBe("RESEARCH_RECORDED_DIMENSION_MISSING");
   });
 
   it("accepts recorded human and storage coverage with dimension or amount substance", () => {

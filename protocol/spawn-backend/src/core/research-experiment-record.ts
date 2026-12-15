@@ -458,6 +458,13 @@ export function validateResearchExperimentRecord(
     if (entry.category === "human" && !financialAnnotation) assert(entry.usage.some((item) => item.unit === "human_ms"),
       "RESEARCH_HUMAN_EFFORT_MISSING", 422);
   }
+  // Positivity is numeric, not string inequality: a non-canonical
+  // zero spelling ("00", "0.0") is still zero substance. The amount
+  // schema admits only canonical integers, but this validator also
+  // runs on records that reach it without that parse, so the check
+  // reads the digits themselves.
+  const positiveAmount = (amount: string): boolean =>
+    /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
   for (const coverage of record.resources.coverage) {
     const entries = record.resources.entries.filter((item) => item.category === coverage.category &&
       item.money.kind !== "internal_transfer" && item.money.kind !== "subsidy");
@@ -483,8 +490,8 @@ export function validateResearchExperimentRecord(
     const dimensionUnit = coverage.category === "human" ? "human_ms"
       : coverage.category === "storage" ? "storage_byte_seconds" : null;
     assert(coverage.status !== "recorded" || dimensionUnit === null || entries.some((item) =>
-      item.usage.some((usage) => usage.unit === dimensionUnit && usage.amount !== "0") ||
-      (item.money.kind === "external_cost" && item.money.micro_usd !== "0")),
+      item.usage.some((usage) => usage.unit === dimensionUnit && positiveAmount(usage.amount)) ||
+      (item.money.kind === "external_cost" && positiveAmount(item.money.micro_usd))),
       "RESEARCH_RECORDED_DIMENSION_MISSING", 422);
   }
   if (record.attempts.some((item) => item.evidence_classes.includes("real_provider")))

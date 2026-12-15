@@ -1029,15 +1029,22 @@ export const researchExperimentRecord = z.object({
         });
       const dimensionUnit = coverage.category === "human" ? "human_ms"
         : coverage.category === "storage" ? "storage_byte_seconds" : null;
+      // Numeric positivity, matching the domain validator: a
+      // non-canonical zero ("00", "0.0") is not substance. The
+      // amount schema already admits only canonical integers, so
+      // this keeps the two copies of the check in agreement even
+      // if that schema ever loosens.
+      const positiveAmount = (amount: string): boolean =>
+        /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
       if (
         coverage.status === "recorded" &&
         dimensionUnit !== null &&
         !entries.some(
           (entry) =>
             entry.usage.some(
-              (usage) => usage.unit === dimensionUnit && usage.amount !== "0",
+              (usage) => usage.unit === dimensionUnit && positiveAmount(usage.amount),
             ) ||
-            (entry.money.kind === "external_cost" && entry.money.micro_usd !== "0"),
+            (entry.money.kind === "external_cost" && positiveAmount(entry.money.micro_usd)),
         )
       )
         ctx.addIssue({
