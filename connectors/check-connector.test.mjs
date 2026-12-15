@@ -86,6 +86,17 @@ test('the Codex README pins the manifest scopes in its config example and login 
   assert.deepEqual(new Set(loginScopes), new Set(manifest.requested_scopes));
 });
 
+test('rejects a bare Razorpay API key in manifest text', () => {
+  const token = `rzp_live_${"a1B2".repeat(3)}c3`;
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${token}` }), ALLOWED_SCOPES),
+    /setup_command_contains_secret/,
+  );
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(makeManifest({ display_name: 'the rzp_live_ prefix marks a key; rzp_live_short is not a credential.' }), ALLOWED_SCOPES),
+  );
+});
+
 test('rejects unknown scopes, wildcards, non-loopback HTTP, query/hash/userinfo, and endpoint drift', () => {
   assert.throws(
     () => validateConnectorManifest(makeManifest({ requested_scopes: ['admin:all'] }), ALLOWED_SCOPES),

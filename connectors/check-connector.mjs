@@ -32,6 +32,8 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // Same bare Razorpay API key shape the other fences refuse.
+  /\brzp_(?:live|test)_[A-Za-z0-9]{14}\b/,
   /client_secret/i,
 ];
 
