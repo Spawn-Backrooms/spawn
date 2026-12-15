@@ -76,6 +76,66 @@ describe("research experiment resource accounting refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_RESOURCE_NOT_APPLICABLE");
   });
 
+  it("refuses storage declared not applicable while another category records storage usage", () => {
+    const record = fixture();
+    // The fixture's storage entry is refiled as "other" and storage
+    // coverage declared not applicable, so the record would report
+    // storage_byte_seconds consumption beside a complete actual total
+    // while claiming no storage was involved.
+    record.resources.entries.find((item) => item.entry_id === "storage")!.category = "other";
+    record.resources.coverage.find((item) => item.category === "storage")!.status = "not_applicable";
+    record.resources.coverage.find((item) => item.category === "other")!.status = "recorded";
+    expect(refusal(record)).toBe("RESEARCH_STORAGE_COVERAGE_CONTRADICTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_STORAGE_COVERAGE_CONTRADICTED");
+  });
+
+  it("refuses storage declared not applicable while a generation entry records storage usage", () => {
+    const record = fixture();
+    record.resources.entries = record.resources.entries.filter((item) => item.entry_id !== "storage");
+    record.resources.entries.find((item) => item.entry_id === "generation-1")!.usage
+      .push({ unit: "storage_byte_seconds", amount: "5000" });
+    record.resources.coverage.find((item) => item.category === "storage")!.status = "not_applicable";
+    expect(refusal(record)).toBe("RESEARCH_STORAGE_COVERAGE_CONTRADICTED");
+  });
+
+  it("accepts storage usage filed under another category beside recorded or unknown storage coverage", () => {
+    // An entry may record several dimensions at once: storage usage
+    // on a generation entry beside recorded storage coverage stays
+    // accepted and sums into the reported usage.
+    const beside = fixture();
+    beside.resources.entries.find((item) => item.entry_id === "generation-1")!.usage
+      .push({ unit: "storage_byte_seconds", amount: "5000" });
+    expect(refusal(beside)).toBe("accepted");
+    const summary = summarizeResearchExperiment(beside);
+    expect(summary.usage.storage_byte_seconds).toBe("5001");
+    expect(summary.full_actual_external_micro_usd).toBe("1002000");
+    // The refiled shape under honest unknown storage coverage stays
+    // accepted with no complete total.
+    const unknown = fixture();
+    unknown.resources.entries.find((item) => item.entry_id === "storage")!.category = "other";
+    unknown.resources.coverage.find((item) => item.category === "storage")!.status = "unknown";
+    unknown.resources.coverage.find((item) => item.category === "other")!.status = "recorded";
+    expect(refusal(unknown)).toBe("accepted");
+    expect(summarizeResearchExperiment(unknown).full_actual_external_micro_usd).toBeNull();
+    // A zero storage row records no consumption and stays
+    // consistent with a not-applicable declaration.
+    const zero = fixture();
+    zero.resources.entries = zero.resources.entries.filter((item) => item.entry_id !== "storage");
+    zero.resources.entries.find((item) => item.entry_id === "generation-1")!.usage
+      .push({ unit: "storage_byte_seconds", amount: "0" });
+    zero.resources.coverage.find((item) => item.category === "storage")!.status = "not_applicable";
+    expect(refusal(zero)).toBe("accepted");
+    expect(summarizeResearchExperiment(zero).usage.storage_byte_seconds).toBe("0");
+    // Storage declared not applicable with no storage usage anywhere
+    // stays accepted.
+    const absent = fixture();
+    absent.resources.entries = absent.resources.entries.filter((item) => item.entry_id !== "storage");
+    absent.resources.coverage.find((item) => item.category === "storage")!.status = "not_applicable";
+    expect(refusal(absent)).toBe("accepted");
+    expect(summarizeResearchExperiment(absent).full_actual_external_micro_usd).toBe("1001900");
+  });
+
   it("refuses real provider evidence while generation cost is declared not applicable", () => {
     const record = fixture();
     record.evidence_mode = "observed";

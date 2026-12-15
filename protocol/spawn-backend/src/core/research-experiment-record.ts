@@ -348,6 +348,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_HUMAN_EFFORT_MISSING: [4, 3],
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
+      RESEARCH_STORAGE_COVERAGE_CONTRADICTED: [5, 5],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
       RESEARCH_ANALYSIS_COVERAGE: [7, 0],
       RESEARCH_ANALYSIS_ENDPOINT: [8, 0],
@@ -457,6 +458,13 @@ export function validateResearchExperimentRecord(
     if (entry.category === "human" && !financialAnnotation) assert(entry.usage.some((item) => item.unit === "human_ms"),
       "RESEARCH_HUMAN_EFFORT_MISSING", 422);
   }
+  // Positivity is numeric, not string inequality: a non-canonical
+  // zero spelling ("00", "0.0") is still zero consumption. The amount
+  // schema admits only canonical integers, but this validator also
+  // runs on records that reach it without that parse, so the check
+  // reads the digits themselves.
+  const positiveAmount = (amount: string): boolean =>
+    /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
   for (const coverage of record.resources.coverage) {
     const entries = record.resources.entries.filter((item) => item.category === coverage.category &&
       item.money.kind !== "internal_transfer" && item.money.kind !== "subsidy");
@@ -464,6 +472,20 @@ export function validateResearchExperimentRecord(
       item.money.kind !== "not_applicable" || item.usage.length > 0);
     assert(coverage.status !== "recorded" || recordedEntries.length > 0, "RESEARCH_RECORDED_RESOURCE_MISSING", 422);
     assert(coverage.status !== "not_applicable" || entries.length === 0, "RESEARCH_RESOURCE_NOT_APPLICABLE", 422);
+    // storage_byte_seconds is storage's defining dimension, and an
+    // entry may record several dimensions at once, so storage usage
+    // filed under another category is legitimate beside recorded or
+    // unknown storage coverage. It contradicts only a storage
+    // declaration of not_applicable: the summary would report the
+    // storage consumption beside a complete actual total while the
+    // coverage claims no storage was involved. A zero storage row
+    // records no consumption and stays consistent with the
+    // declaration, as does honest unknown coverage, which already
+    // withholds the complete total.
+    assert(coverage.category !== "storage" || coverage.status !== "not_applicable" ||
+      !record.resources.entries.some((item) => item.usage.some((usage) =>
+        usage.unit === "storage_byte_seconds" && positiveAmount(usage.amount))),
+      "RESEARCH_STORAGE_COVERAGE_CONTRADICTED", 422);
   }
   if (record.attempts.some((item) => item.evidence_classes.includes("real_provider")))
     assert(record.resources.coverage.find((item) => item.category === "generation")?.status !== "not_applicable",
