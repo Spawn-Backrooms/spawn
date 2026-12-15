@@ -35,4 +35,7 @@ describe("a valuation-complete decision-bearing historical attempt must carry a 
   it("keeps a valuation-complete attempt without the decision-bearing evidence and zeroed balances", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ decision_input_hash: null, feature_hash: null, causal_input_hash: null, achieved_base_weight_bps: null, comparable: false, period_return: null, balances: zeroed })).success).toBe(true);
   });
+  it("refuses a zero-equity valuation-complete record", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({ balances: zeroed, net_equity: { numerator: "0", denominator: "1" } })).success).toBe(false);
+  });
 });
