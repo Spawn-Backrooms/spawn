@@ -261,6 +261,8 @@ export const historicalAttemptSchema = z.object({
   // and features only compute after that valuation succeeds, so a
   // causal hash always implies decision evidence.
   if (attempt.causal_input_hash !== null &&
+    (attempt.achieved_base_weight_bps !== null ||
+      attempt.period_return !== null) &&
     attempt.decision_input_hash === null) return false;
   // Achieved weight is read off the decision valuation and
   // cluster ids come from its resolution (and later features), so

@@ -39,8 +39,20 @@ describe("historical cell causal day opening", () => {
       reason: "HISTORICAL_INCOMPLETE_COMPARABILITY", initial_equity: null,
       attempts: [attempt(0, {
         day_opening_equity: null, day_opening_input_hash: null,
-        comparable: false, period_return: null, achieved_base_weight_bps: null, feature_hash: null,
+        comparable: false, period_return: null, feature_hash: null,
       })],
     })).success).toBe(false);
+  });
+  it("keeps a first-of-day refused attempt whose opening equity refused", () => {
+    expect(historicalCellSchema.safeParse(cell({
+      cursor: 1, state: "incomparable",
+      reason: "HISTORICAL_INCOMPLETE_COMPARABILITY", initial_equity: null,
+      attempts: [attempt(0, {
+        day_opening_equity: null, day_opening_input_hash: null,
+        outcome: "refused", reason: "HISTORICAL_LIABILITY_MARK_UNAVAILABLE",
+        action: "refuse", comparable: false, period_return: null,
+        achieved_base_weight_bps: null, feature_hash: null,
+      })],
+    })).success).toBe(true);
   });
 });
