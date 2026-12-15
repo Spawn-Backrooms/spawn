@@ -774,6 +774,8 @@ export const historicalReportSchema = z.object({
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
     return summary.attempts >= 1 &&
+    // An all-filled summary ends in a fill, whose after-fill equity was positive over the final exposures.
+    if (summary.attempts > 0 && summary.filled === summary.attempts && !summary.final_exposures.some(balance => /^[1-9][0-9]*$/.test(balance.raw))) return false;
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
           BigInt(summary.initial_equity.numerator) > 0n)) &&
