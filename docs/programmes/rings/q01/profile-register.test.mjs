@@ -35,6 +35,8 @@ function cases(register,schema,validate){
  test("one receipt cannot impersonate two stages",x=>{ready(x);x.evidence.find(e=>e.class==="activation").ref=x.evidence.find(e=>e.class==="serving").ref;},false);
  test("public source cannot substitute for native source verdict",x=>{ready(x);const s=x.profiles[0].stages.source;s.state="observed";const e=x.evidence.find(e=>e.class==="native_source");e.class="public_source";e.ref="https://github.com/Spawn-Backrooms/spawn/commit/"+x.baseline.commit;},false);
  test("public source reference revision mismatch",x=>{observed(x);x.evidence[0].ref="https://github.com/Spawn-Backrooms/spawn/commit/"+"0".repeat(40);},false);
+ test("synthetic evidence reference revision mismatch",x=>{synthetic(x);x.evidence.find(e=>e.class==="synthetic").ref="https://github.com/Spawn-Backrooms/spawn/commit/"+"0".repeat(40);},false);
+ test("synthetic evidence pins its matching public revision",x=>{synthetic(x);x.evidence.find(e=>e.class==="synthetic").ref="https://github.com/Spawn-Backrooms/spawn/commit/"+x.baseline.commit;},true);
  test("native qualification reviewer must match",x=>{ready(x);x.evidence.find(e=>e.class==="native_qualification").reviewer="other";},false);
  test("native revision must be exact opaque release identity",x=>{ready(x);for(const e of x.evidence)e.revision="main";for(const s of Object.values(x.profiles[0].stages))s.revision="main";},false);
  test("self-review cannot enable",x=>{ready(x);x.profiles[0].reviewer=x.profiles[0].implementation_owner;},false);
