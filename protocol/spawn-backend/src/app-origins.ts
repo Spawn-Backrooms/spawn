@@ -18,6 +18,12 @@ export function canonicalAppOrigin(env: AppOriginEnvironment): string {
         ["localhost", "127.0.0.1"].includes(url.hostname)),
     "INVALID_ORIGIN_CONFIG", 503,
   );
+  // Port 0 is reserved and can never be connected to (RFC 6335), so an
+  // origin naming it is a configuration no request can ever match and no
+  // retained resource URL can ever reach; refuse it at startup like the
+  // connector redirect validator refuses an https port 0. A non-default
+  // connectable port (e.g. 8443) stays valid.
+  assert(url.port !== "0", "INVALID_ORIGIN_CONFIG", 503);
   assert(url.origin === env.APP_ORIGIN, "INVALID_ORIGIN_CONFIG", 503);
   return url.origin;
 }
