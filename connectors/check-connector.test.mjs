@@ -880,6 +880,17 @@ test('rejects fine-grained GitHub PATs and secrets in display fields', () => {
   );
 });
 
+test('rejects a bare Pulumi access token in manifest text', () => {
+  const token = `pul-${"a1b2c3d4e5".repeat(4)}`;
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${token}` }), ALLOWED_SCOPES),
+    /setup_command_contains_secret/,
+  );
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(makeManifest({ display_name: 'Example pul-short' }), ALLOWED_SCOPES),
+  );
+});
+
 test('rejects AWS access key IDs and api-key assignments like the sibling checkers', () => {
   // mods/check.mjs and backrooms/check.mjs both refuse AKIA/ASIA key IDs and
   // api-key= assignments in public text; the connector manifest is likewise
