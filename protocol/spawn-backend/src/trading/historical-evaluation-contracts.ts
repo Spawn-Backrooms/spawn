@@ -193,6 +193,9 @@ export const historicalAttemptSchema = z.object({
   // failed-attempt kind replaces, never adds). Balances stay at the
   // asset cap: successive native fee assets can each join them.
   if (attempt.charges.length > 5) return false;
+  // Policy only sets a target weight after features compute off the day-opening valuation.
+  if (attempt.index === 0 && attempt.target_weight_bps !== null &&
+    attempt.day_opening_equity === null) return false;
   if (new Set(attempt.balances.map(balance => balance.asset_id)).size !==
     attempt.balances.length) return false;
   if (new Set(attempt.charges.map(charge => charge.kind)).size !==
