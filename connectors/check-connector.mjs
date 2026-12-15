@@ -32,6 +32,8 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // Same bare New Relic user API key shape the other fences refuse.
+  /\bNRAK-[A-Z0-9]{27}\b/,
   /client_secret/i,
 ];
 
