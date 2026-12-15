@@ -29,6 +29,11 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare WooCommerce consumer secret", () => {
+    expect(noSecrets(`use ${"cs_" + "a1".repeat(20)} here`)).toBe(false);
+    expect(noSecrets("WooCommerce consumer secrets start cs_ in REST API settings")).toBe(true);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.
