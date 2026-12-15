@@ -43,4 +43,8 @@ describe("a valuation-complete cluster-bearing historical cell attempt must carr
   it("keeps a valuation-complete cell attempt without the cluster-bearing evidence and zeroed balances", () => {
     expect(historicalCellSchema.safeParse(cell({ balances: zeroed, attempts: [attempt(0, { balances: zeroed })] })).success).toBe(true);
   });
+  it("refuses zero equity and keeps a single positive raw unit", () => {
+    expect(historicalCellSchema.safeParse(cell({ balances: zeroed, attempts: [attempt(0, { cluster_ids: ["cluster-a"], balances: zeroed, net_equity: { numerator: "0", denominator: "1" } })] })).success).toBe(false);
+    expect(historicalCellSchema.safeParse(cell({ balances: [{ asset_id: "base", raw: "0" }, { asset_id: "quote", raw: "1" }], attempts: [attempt(0, { cluster_ids: ["cluster-a"], balances: [{ asset_id: "base", raw: "0" }, { asset_id: "quote", raw: "1" }] })] })).success).toBe(true);
+  });
 });
