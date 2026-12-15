@@ -35,4 +35,7 @@ describe("a valuation-complete feature-bearing historical attempt must carry a p
   it("keeps a valuation-complete attempt without the feature-bearing evidence and zeroed balances", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ feature_hash: null, balances: zeroed })).success).toBe(true);
   });
+  it("refuses a zero-equity valuation-complete record", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({ balances: zeroed, net_equity: { numerator: "0", denominator: "1" } })).success).toBe(false);
+  });
 });
