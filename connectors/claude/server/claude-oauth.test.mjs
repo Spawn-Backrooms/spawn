@@ -750,6 +750,43 @@ test("the cache never outlives the shortest or a malformed max-age", async () =>
   assert.equal(await resolveTwice('private="Set-Cookie, max-age=86400', 0), 2);
 });
 
+test("the cache honours Expires when no max-age is sent", async () => {
+  // RFC 9111 section 5.3: without max-age, Expires gives the freshness
+  // lifetime, and an invalid Expires date is already expired. Ignoring it
+  // caches a document the origin already retired (redirect_uris included)
+  // for the one-hour local default.
+  const resolveTwice = async (headers, secondAt) => {
+    let clock = Date.parse("Wed, 01 Jan 2025 00:00:00 GMT");
+    const calls = [];
+    const fetch = async (url) => {
+      calls.push(url);
+      return new Response(JSON.stringify(hostedDoc()), {
+        headers: { "content-type": "application/json", ...headers },
+      });
+    };
+    const oauth = createClaudeOAuth({ fetch, now: () => clock });
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    clock += secondAt;
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    return calls.length;
+  };
+  // Already expired, and invalid dates, are refetched at once.
+  assert.equal(await resolveTwice({ expires: "Wed, 01 Jan 2025 00:00:00 GMT" }, 0), 2);
+  assert.equal(await resolveTwice({ expires: "Tue, 31 Dec 2024 23:59:00 GMT" }, 0), 2);
+  assert.equal(await resolveTwice({ expires: "0" }, 0), 2);
+  assert.equal(await resolveTwice({ expires: "not a date" }, 0), 2);
+  // A near Expires caps the default, below the minimum TTL too.
+  assert.equal(await resolveTwice({ expires: "Wed, 01 Jan 2025 00:02:00 GMT" }, 60_000), 1);
+  assert.equal(await resolveTwice({ expires: "Wed, 01 Jan 2025 00:02:00 GMT" }, 121_000), 2);
+  assert.equal(await resolveTwice({ expires: "Wed, 01 Jan 2025 00:00:30 GMT" }, 31_000), 2);
+  // max-age overrides Expires (RFC 9111 section 5.3), so a stale Expires
+  // alongside a fresh max-age still caches for the max-age.
+  assert.equal(
+    await resolveTwice({ "cache-control": "max-age=600", expires: "Tue, 31 Dec 2024 23:59:00 GMT" }, 60_000),
+    1,
+  );
+});
+
 test("concurrent resolutions share one in-flight metadata fetch", async () => {
   // The authorize and token endpoints are reachable without a session, and
   // resolving a CIMD client_id fetches claude.ai. Without single-flight, a
