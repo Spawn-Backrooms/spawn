@@ -184,6 +184,13 @@ export function checkManifest(m, at = "mod.json") {
   text(errors, `${at}.name`, m.name, 60);
   if (typeof m.name === "string" && /\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(m.name))
     errors.push(`${at}.name: no blank fillers`);
+  // U+0984, U+098D-U+098E, U+0991-U+0992, U+09A9, U+09B1,
+  // U+09B3-U+09B5, U+09BA-U+09BB, U+09C5-U+09C6, U+09C9-U+09CA, U+09CF-U+09D6,
+  // U+09D8-U+09DB, U+09DE, U+09E4-U+09E5 and U+09FF are unassigned
+  // code points in the Bengali block: no glyph of their own, so distinct manifests
+  // could collide on one displayed listing.
+  if (typeof m.name === "string" && /[\u0984\u098d-\u098e\u0991-\u0992\u09a9\u09b1\u09b3-\u09b5\u09ba-\u09bb\u09c5-\u09c6\u09c9-\u09ca\u09cf-\u09d6\u09d8-\u09db\u09de\u09e4-\u09e5\u09ff]/u.test(m.name))
+    errors.push(`${at}.name: no unassigned Bengali code points`);
   // U+2061-U+2064 carry meaning in mathematical prose but render invisibly
   // in a catalogue name, so "Neon\u2061Karaoke" would display as a different
   // name than the one validated. backrooms/check.mjs refuses them in room
