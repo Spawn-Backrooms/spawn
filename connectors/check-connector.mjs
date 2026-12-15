@@ -32,6 +32,12 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Xendit secret key is the same unlabeled credential
+  // mods/check.mjs and backrooms/check.mjs refuse in public text:
+  // xnd_production_/xnd_development_ plus a long base64 body; no
+  // leading word boundary, so a glued label still counts.
+  // xnd_public_ public keys and short lookalikes still pass.
+  /xnd_(?:production|development)_[A-Za-z0-9+\/]{40,}={0,2}/,
   // Same AWS key-ID and api-key assignment shapes mods/check.mjs and
   // backrooms/check.mjs refuse in public text.
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
