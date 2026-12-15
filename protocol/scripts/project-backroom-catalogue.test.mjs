@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { readFileSync, mkdtempSync, writeFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -57,5 +57,19 @@ test("CLI check fails when native source changed and never rewrites the retained
     source.registry_sha256 = "b".repeat(64); writeFileSync(input, JSON.stringify(source));
     const stale = run(); assert.equal(stale.status, 1); assert.match(stale.stderr, /stale/);
     assert.equal(readFileSync(output, "utf8"), encoded);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
+test("CLI invoked through a symlink still runs instead of exiting 0 silently", () => {
+  const directory = mkdtempSync(join(tmpdir(), "spawn-catalogue-projection-link-"));
+  try {
+    const source = nativeFixture(), input = join(directory, "source.json"), output = join(directory, "public.json");
+    writeFileSync(input, JSON.stringify(source)); writeFileSync(output, "stale\n");
+    const command = fileURLToPath(new URL("./project-backroom-catalogue.mjs", import.meta.url));
+    const link = join(directory, "project-backroom-catalogue.mjs");
+    symlinkSync(command, link);
+    const stale = spawnSync(process.execPath, [link, input, output, "--check"], { encoding: "utf8" });
+    assert.equal(stale.status, 1);
+    assert.match(stale.stderr, /stale/);
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
