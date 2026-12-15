@@ -243,6 +243,15 @@ export const historicalAttemptSchema = z.object({
       attempt.outcome !== "no_fill" && attempt.outcome !== "refused") ||
     ((charge.kind === "native" || charge.kind === "venue") &&
       attempt.outcome !== "filled"))) return false;
+  // chargeCosts records the data/model/operating rows together
+  // (plus failed-attempt for refused/no_fill, native/venue on a
+  // fill) and costs_complete is set only after it returns, so a
+  // costs-complete no_fill attempt carrying a operating charge
+  // also carries the model row it was recorded beside.
+  if (attempt.outcome === "no_fill" && attempt.costs_complete &&
+    attempt.charges.some(charge => charge.kind === "operating") &&
+    !attempt.charges.some(charge => charge.kind === "model"))
+    return false;
   // One attempt's charges are denominated in the base, quote or
   // that execution's native asset (cost assets are restricted to
   // those three; venue is quote, native is the native asset).
