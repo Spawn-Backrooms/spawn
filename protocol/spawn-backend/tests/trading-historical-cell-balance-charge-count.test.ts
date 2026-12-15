@@ -43,6 +43,25 @@ describe("historical cell balance charge count", () => {
         attempt(1, { balances: grown, charges: charge })],
     })).success).toBe(true);
   });
+  it("keeps charges naming two of four balances", () => {
+    // Balances are sorted and the registration pair is
+    // not identified in this schema, so the counted form
+    // is the identity-free bound.
+    const grown = [
+      { asset_id: "base", raw: "0" },
+      { asset_id: "native-a", raw: "0" },
+      { asset_id: "native-b", raw: "0" },
+      { asset_id: "quote", raw: "1000" },
+    ];
+    expect(historicalCellSchema.safeParse(cell({
+      balances: grown,
+      attempts: [attempt(0, { balances: grown }),
+        attempt(1, { balances: grown, charges: [
+          { kind: "data", asset_id: "base", amount_raw: "1" },
+          { kind: "model", asset_id: "quote", amount_raw: "1" },
+        ] })],
+    })).success).toBe(true);
+  });
   it("refuses the contradictory record", () => {
     const grown = [
       { asset_id: "base", raw: "0" },
