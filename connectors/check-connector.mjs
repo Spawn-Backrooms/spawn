@@ -32,6 +32,12 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Asana personal access token is the same unlabeled
+  // credential the GitHub PAT clause above refuses: a 0/, 1/
+  // or 2/ generation digit, the numeric account id, a colon,
+  // and a 32-character body. Fractions, ratios and short
+  // lookalikes still pass.
+  /(?<![A-Za-z0-9])[0-2]\/\d{10,}:[A-Za-z0-9]{32}(?![A-Za-z0-9])/,
   // Same AWS key-ID and api-key assignment shapes mods/check.mjs and
   // backrooms/check.mjs refuse in public text.
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
