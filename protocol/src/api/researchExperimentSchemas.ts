@@ -949,8 +949,9 @@ export const researchExperimentRecord = z.object({
     // recorded entry or "not_applicable" beside entries, and real
     // provider evidence while generation cost is declared
     // not_applicable, at coverage level or entry by entry through
-    // not_applicable money beside recorded usage. A record parsed
-    // through the schema alone must not
+    // not_applicable money beside recorded usage, and provider or
+    // serving generation accounted only by zero amounts and zero
+    // consumption. A record parsed through the schema alone must not
     // accept any of those either; each issue is tagged with the domain
     // code so the parse boundary keeps the typed refusal.
     const attemptIdSet = new Set(attemptIds);
@@ -1052,6 +1053,74 @@ export const researchExperimentRecord = z.object({
         message:
           "Real provider evidence requires generation cost coverage",
         params: { researchCode: "RESEARCH_PROVIDER_COST_UNACCOUNTED" },
+      });
+    // Mirror the domain validator's provider and serving substance
+    // refusals: money accounting for a started provider or serving
+    // attempt that records only zero amounts and zero consumption
+    // accounts presence without generation, so schema-alone parsing
+    // must not accept it either. A zero amount beside positive
+    // generation-dimension usage stays an accounted zero bill.
+    const generationUnits = new Set([
+      "input_tokens", "output_tokens", "cpu_ms", "gpu_ms", "wall_ms", "requests",
+    ]);
+    const positiveAmount = (amount: string): boolean =>
+      /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
+    const generationEntries = value.resources.entries.filter(
+      (item) =>
+        item.category === "generation" &&
+        item.scope === "experiment" &&
+        item.money.kind !== "internal_transfer" &&
+        item.money.kind !== "subsidy",
+    );
+    const zeroAccounted = (evidenceClass: string): boolean =>
+      value.attempts.some(
+        (attempt) =>
+          attempt.started_at !== null &&
+          attempt.evidence_classes.some((item) => item === evidenceClass) &&
+          generationEntries.some(
+            (item) =>
+              (item.attempt_id === null ||
+                item.attempt_id === attempt.attempt_id) &&
+              (item.money.kind === "external_cost" ||
+                item.money.kind === "unknown"),
+          ) &&
+          !generationEntries.some(
+            (item) =>
+              (item.attempt_id === null ||
+                item.attempt_id === attempt.attempt_id) &&
+              (item.usage.some(
+                (usage) =>
+                  generationUnits.has(usage.unit) &&
+                  positiveAmount(usage.amount),
+              ) ||
+                (item.money.kind === "external_cost" &&
+                  positiveAmount(item.money.micro_usd)) ||
+                item.money.kind === "unknown"),
+          ),
+      );
+    if (
+      generationIndex !== -1 &&
+      value.resources.coverage[generationIndex]!.status === "recorded" &&
+      zeroAccounted("real_provider")
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["resources", "coverage", generationIndex, "status"],
+        message:
+          "Real provider generation accounted only by zero amounts records no consumption",
+        params: { researchCode: "RESEARCH_PROVIDER_COST_UNACCOUNTED" },
+      });
+    if (
+      generationIndex !== -1 &&
+      value.resources.coverage[generationIndex]!.status === "recorded" &&
+      zeroAccounted("production_serving")
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["resources", "coverage", generationIndex, "status"],
+        message:
+          "Production serving generation accounted only by zero amounts records no consumption",
+        params: { researchCode: "RESEARCH_SERVING_COST_UNACCOUNTED" },
       });
     // An analysis is judged against the preregistration and the attempt
     // ledger: the domain validator refuses a closed record whose
