@@ -18,10 +18,17 @@ MAX_TEXT_BYTES = 256 * 1024
 
 
 def _forbidden_text_characters(text: str) -> bool:
+    # Lone surrogates (reachable via JSON "\ud800" escapes) are category
+    # Cs, so has_visible_text counts them as visible, yet they cannot be
+    # encoded as UTF-8: retained segment text reached the text_bytes
+    # accounting below and raised an uncaught UnicodeEncodeError instead
+    # of the typed PolicyError every other refused text gets, and a word
+    # carrying one was retained for a caption that can never be encoded.
     return any((ord(char) < 0x20 and char not in "\t\n\r")
                or 0x7F <= ord(char) <= 0x9F
                or 0x202A <= ord(char) <= 0x202E
-               or 0x2066 <= ord(char) <= 0x2069 for char in text)
+               or 0x2066 <= ord(char) <= 0x2069
+               or 0xD800 <= ord(char) <= 0xDFFF for char in text)
 
 
 def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict:
@@ -113,6 +120,7 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
     if any(
         ord(char) < 0x20
         or 0x7F <= ord(char) <= 0x9F
+        or 0xD800 <= ord(char) <= 0xDFFF
         or char in "\u2028\u2029\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0\u034f"
         or (unicodedata.category(char) == "Cf" and char not in "\u200c\u200d")
         for char in language
