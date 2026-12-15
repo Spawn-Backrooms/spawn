@@ -831,6 +831,17 @@ export const characterStatus = z
       path: ["job", "state"],
       message: "character workflow and job must not end opposite ways",
     },
+  )
+  // A succeeded workflow is only readable beside a completed job; an
+  // unfinished job next to it is a torn status, not a finished character.
+  .refine(
+    (value) =>
+      value.workflow.state !== "succeeded" ||
+      value.job?.state === "completed",
+    {
+      path: ["job", "state"],
+      message: "succeeded character workflow requires a completed job",
+    },
   );
 export const characterReview = z
   .object({
