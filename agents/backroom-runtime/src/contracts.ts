@@ -70,10 +70,13 @@ export const bindingSchema = v.strictObject({
   // nothing remains once default-ignorable code points, white space, C0/C1
   // controls, the braille blank U+2800, and the invisible format controls
   // outside Default_Ignorable (interlinear annotation anchors
-  // U+FFF9-U+FFFB, Egyptian format controls U+13430-U+1343F) are removed.
+  // U+FFF9-U+FFFB, Egyptian format controls U+13430-U+1343F), lone Mn/Me
+  // combining marks (no base to render on, as the preference path already
+  // refuses), and private-use code points (no assigned glyph, so a command
+  // of only private-use characters renders as no readable task) are removed.
   message: v.pipe(v.string(), v.minLength(1), v.maxLength(32_768),
     v.check(value => value.isWellFormed() &&
-      value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, '').length > 0)),
+      value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}\p{Co}]/gu, '').length > 0)),
   work_preference: v.optional(workPreferenceSchema),
 });
 export type NativeWorkBinding = v.InferOutput<typeof bindingSchema>;
