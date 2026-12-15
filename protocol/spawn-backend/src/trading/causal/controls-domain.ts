@@ -71,6 +71,33 @@ export const controlsRegistrationSchema = registrationObjectSchema
         (r.fitting === "training-only-static-exposure.v1") &&
       r.fixed_register_hash === digest(FIXED_REGISTER)
     );
+  })
+  .refine((r) => {
+    // The controls schema is built from the unrefined registration object
+    // (for omit/extend), so it must restate the schedule refine the base
+    // registrationSchema carries: validate() refuses splits out of
+    // train/calibration/test order, inverted or embargo-overlapping
+    // splits, decisions outside their split or its horizon tail or
+    // unordered, duplicated trailing offsets, and the same asset as both
+    // legs; a serialized controls registration must be refused the same.
+    const names = ["train", "calibration", "test"];
+    return (
+      JSON.stringify(r.assets[0]) !== JSON.stringify(r.assets[1]) &&
+      new Set(r.trailing_offsets_ms).size === r.trailing_offsets_ms.length &&
+      r.splits.every(
+        (s, i) =>
+          s.name === names[i] &&
+          s.start_ms < s.end_ms &&
+          (i === 0 ||
+            s.start_ms >= r.splits[i - 1].end_ms + r.embargo_ms + r.horizon_ms) &&
+          s.decisions.every(
+            (at, j) =>
+              at >= s.start_ms &&
+              at + r.horizon_ms < s.end_ms &&
+              (j === 0 || at > s.decisions[j - 1]),
+          ),
+      )
+    );
   });
 export type ControlsRegistration = z.infer<typeof controlsRegistrationSchema>;
 export type ControlsArm = ControlsRegistration["arms"][number];
