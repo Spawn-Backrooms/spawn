@@ -239,7 +239,7 @@ export function prepareDecision(
     receipt_id: null,
   };
   if (decision.action === "buy" || decision.action === "sell") {
-    const quote = selectPaperAdmissionQuote(input, decision);
+    const quote = selectPaperAdmissionQuote(input, decision, state.strategy.definition.quote_max_age_ms);
     const failure = quote && admissionFailure(state, input, decision, quote);
     if (quote && !failure) {
       attempt.accepted_quote = copy(quote);
@@ -301,7 +301,7 @@ export function settleDecision(
   let fill: PaperReceipt["fill_observation"] = null;
   if (attempt.accepted_quote && attempt.reservation) {
     parsePaper(paperQuoteObservation, attempt.accepted_quote);
-    const originalQuote = selectPaperAdmissionQuote(input, decision);
+    const originalQuote = selectPaperAdmissionQuote(input, decision, s.quote_max_age_ms);
     assert(originalQuote && input.snapshot.mark &&
       hash(originalQuote) === hash(attempt.accepted_quote),
       "TRADING_ACCEPTED_QUOTE_MISMATCH", 409);
