@@ -62,6 +62,11 @@ function serializeRecord(
 function validateRunRecord(
   snapshot: Record<string, unknown>,
   id: string,
+  // Scheduling asserts below are fresh-write admission for put(), which
+  // schedules purely from next_attempt_at. archive() moves a retained body
+  // and deletes its continuation row, so it validates shape only: a legacy
+  // settled/blocked body carrying a timestamp stays archivable verbatim.
+  freshWrite = true,
 ): { pipeline_id: string; automation?: { next_attempt_at?: number | null } } {
   const candidate = snapshot.run;
   assert(
@@ -102,13 +107,14 @@ function validateRunRecord(
   // here -- read() and the continuation repair preserve them while
   // removing the due row. A pending cancellation's retry stays schedulable.
   assert(
-    !(
-      (run.state === "completed" ||
-        run.state === "failed" ||
-        run.state === "cancelled") &&
-      run.cancellation_pending !== true &&
-      typeof next === "number"
-    ),
+    !freshWrite ||
+      !(
+        (run.state === "completed" ||
+          run.state === "failed" ||
+          run.state === "cancelled") &&
+        run.cancellation_pending !== true &&
+        typeof next === "number"
+      ),
     "CREATOR_RECORD_INVALID",
     422,
   );
@@ -120,13 +126,14 @@ function validateRunRecord(
   // of those states with a timestamp would resurrect due work the
   // automation state says must not run. Retained bodies stay readable.
   assert(
-    !(
-      typeof next === "number" &&
-      (run.automation?.state === "blocked_authority" ||
-        run.automation?.state === "blocked_review" ||
-        run.automation?.state === "outcome_unknown" ||
-        run.automation?.state === "finished")
-    ),
+    !freshWrite ||
+      !(
+        typeof next === "number" &&
+        (run.automation?.state === "blocked_authority" ||
+          run.automation?.state === "blocked_review" ||
+          run.automation?.state === "outcome_unknown" ||
+          run.automation?.state === "finished")
+      ),
     "CREATOR_RECORD_INVALID",
     422,
   );
@@ -527,10 +534,12 @@ export class CreatorPipelineRecords {
     )[0];
     assert(live, "NOT_FOUND", 404);
     const { body, snapshot, bodyHash } = serializeRecord(value, kind === "run");
-    // Same guard as put(): an archived run body must remain a valid run record
-    // matching both its storage id and its indexed pipeline.
+    // Shape guard as in put(), minus fresh-write scheduling admission: an
+    // archived run body must remain a valid run record matching both its
+    // storage id and its indexed pipeline, but a retained legacy body is
+    // archived verbatim and its continuation row is deleted below.
     if (kind === "run") {
-      const runRecord = validateRunRecord(snapshot, id);
+      const runRecord = validateRunRecord(snapshot, id, false);
       assert(
         runRecord.pipeline_id === indexedPipeline,
         "CREATOR_RECORD_SCOPE_CONFLICT",
