@@ -798,6 +798,11 @@ export const historicalReportSchema = z.object({
           summary.filled > 0) &&
         (charge.kind !== "failed_attempt" ||
           summary.no_fills + summary.refused > 0)) &&
+      // Every attempt refused before any charge was recorded, so
+      // summarizeCell aggregates no attempt charges at all.
+      (!(summary.timing.length > 0 &&
+        summary.timing.every(row => ["HISTORICAL_EXECUTION_FACT_UNAVAILABLE", "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE", "HISTORICAL_NATIVE_ASSET_AMBIGUOUS", "HISTORICAL_COST_FACT_UNAVAILABLE", "HISTORICAL_COST_UNIT_UNAVAILABLE"].includes(row.reason))) ||
+        summary.aggregate_charges.length === 0) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
       summary.timing.length === summary.attempts &&
