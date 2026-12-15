@@ -798,6 +798,13 @@ export const historicalReportSchema = z.object({
           summary.filled > 0) &&
         (charge.kind !== "failed_attempt" ||
           summary.no_fills + summary.refused > 0)) &&
+      // chargeCosts records the data/model/operating rows together
+      // (native on a fill beside the venue charge from fill()), and
+      // summarizeCell aggregates every attempt charge by kind+asset,
+      // so a operating aggregate row was recorded beside a
+      // model row on the same attempt and aggregates with it.
+      (!summary.aggregate_charges.some(charge => charge.kind === "operating") ||
+        summary.aggregate_charges.some(charge => charge.kind === "model")) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
       summary.timing.length === summary.attempts &&
