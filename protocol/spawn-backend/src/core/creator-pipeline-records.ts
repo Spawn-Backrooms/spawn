@@ -13,7 +13,7 @@ export const CREATOR_RETENTION = {
 // trim() removes none of U+2800/U+200B/U+115F/U+0085, so a pipeline_id of
 // only those characters names no pipeline a reader can see.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const hasVisibleContent = (value: string): boolean =>
   value.replace(BLANK_RENDERING, "").trim().length > 0;
 
@@ -46,22 +46,36 @@ function serializeRecord(
     throw new DomainError("CREATOR_RECORD_INVALID", 422);
   }
   assert(typeof body === "string", "CREATOR_RECORD_INVALID", 422);
+  // A body past the canonical-JSON budget in common.ts (2_097_152) can
+  // never be hashed; reject it typed instead of letting hash() leak a
+  // raw TypeError, and before paying for the parse.
+  assert(body.length <= 2_097_152, "CREATOR_RECORD_INVALID", 422);
   const snapshot = JSON.parse(body) as unknown;
   assert(
     snapshot !== null && typeof snapshot === "object" && !Array.isArray(snapshot),
     "CREATOR_RECORD_INVALID",
     422,
   );
+  let bodyHash: string;
+  try {
+    bodyHash = hash(snapshot);
+  } catch (error) {
+    // Canonical escaping can overflow the budget even under the body cap.
+    if (error instanceof TypeError)
+      throw new DomainError("CREATOR_RECORD_INVALID", 422);
+    throw error;
+  }
   return {
     body,
     snapshot: snapshot as Record<string, unknown>,
-    bodyHash: hash(snapshot),
+    bodyHash,
   };
 }
 
 function validateRunRecord(
   snapshot: Record<string, unknown>,
   id: string,
+  room: string,
 ): { pipeline_id: string; automation?: { next_attempt_at?: number | null } } {
   const candidate = snapshot.run;
   assert(
@@ -73,6 +87,7 @@ function validateRunRecord(
   );
   const run = candidate as {
     run_id?: unknown;
+    room_id?: unknown;
     pipeline_id?: unknown;
     state?: unknown;
     cancellation_pending?: unknown;
@@ -80,6 +95,16 @@ function validateRunRecord(
   };
   assert(
     run.run_id === undefined || run.run_id === id,
+    "CREATOR_RECORD_INVALID",
+    422,
+  );
+  // Same binding for the room: the record and its continuation schedule
+  // row are keyed by the storage room, and the continuation reader fails
+  // closed when the body names a different room -- admitting such a body
+  // here would schedule a poison row that blocks the whole due batch.
+  // A missing room_id stays accepted, like a missing run_id above.
+  assert(
+    run.room_id === undefined || run.room_id === room,
     "CREATOR_RECORD_INVALID",
     422,
   );
@@ -290,7 +315,7 @@ export class CreatorPipelineRecords {
     // A missing run_id stays accepted: legacy rows predate the field, and
     // the continuation reader already fails closed on those.
     const { body, snapshot, bodyHash } = serializeRecord(value, kind === "run");
-    const runRecord = kind === "run" ? validateRunRecord(snapshot, id) : undefined;
+    const runRecord = kind === "run" ? validateRunRecord(snapshot, id, room) : undefined;
     this.assertSlot(kind, room, id);
     if (runRecord) {
       const indexed = rows<{ owner: string; project: string; room: string; pipeline: string }>(
@@ -459,7 +484,7 @@ export class CreatorPipelineRecords {
 
   pruneReviews(room: string, now: number) {
     assert(
-      Number.isSafeInteger(now) && now >= 0,
+      Number.isSafeInteger(now) && now > 0,
       "CREATOR_RETENTION_INVALID",
       422,
     );
@@ -530,7 +555,7 @@ export class CreatorPipelineRecords {
     // Same guard as put(): an archived run body must remain a valid run record
     // matching both its storage id and its indexed pipeline.
     if (kind === "run") {
-      const runRecord = validateRunRecord(snapshot, id);
+      const runRecord = validateRunRecord(snapshot, id, room);
       assert(
         runRecord.pipeline_id === indexedPipeline,
         "CREATOR_RECORD_SCOPE_CONFLICT",

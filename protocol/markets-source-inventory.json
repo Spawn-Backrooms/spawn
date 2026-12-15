@@ -56,7 +56,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/offline-boundary.mjs",
-      "git_blob_sha1": "46b3fb69f7564aacd6f593071d6d948fd3473f1b"
+      "git_blob_sha1": "96cc94003c8c44e7978c8d084f830f9d92b8033e"
     },
     {
       "path": "protocol/spawn-backend/src/trading/paper-input-boundary.d.mts",
@@ -96,7 +96,7 @@
     },
     {
       "path": "protocol/spawn-backend/tests/markets-offline-boundary.test.ts",
-      "git_blob_sha1": "9148def4b8acb78f79e48513bd23ee0323c87037"
+      "git_blob_sha1": "8e3f064f7a3fcbcd4db18f81a7a2367722cd5394"
     },
     {
       "path": "protocol/spawn-backend/tests/paper-input-boundary.test.mjs",
@@ -164,7 +164,7 @@
     }
   ],
   "shared_common": {
-    "public_blob": "9847a0e00829aa1e1e6a9dacf7e4aa1ceae5e392",
+    "public_blob": "a12a359d00a1d5f36388bc480820bdf886625216",
     "native_blob": "50d60de17a7b7b8d3502191630246b71e0ee3e27",
     "note": "Public common.ts is retained at the recorded blob. Native canonical-hash parity is a separate review gate."
   },
