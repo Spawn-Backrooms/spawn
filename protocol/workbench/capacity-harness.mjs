@@ -31,7 +31,9 @@ export const DEFAULT_MANIFEST = Object.freeze({
 // research transport's retained outbox limit (research-thread-transport.mjs).
 const MAX_CAPACITY = 512, RETENTION = 2048, RESEARCH_MAX_MESSAGES = 512, RESEARCH_MAX_COUNT = 2048;
 
-const round = x => Math.round(x * 1000) / 1000;
+// Rounding to microseconds must not overflow a large finite sample to
+// Infinity: past 1e12 the fractional part is far below float resolution.
+const round = x => Math.abs(x) < 1e12 ? Math.round(x * 1000) / 1000 : x;
 function time(fn) {
   const start = process.hrtime.bigint();
   const value = fn();
@@ -47,14 +49,21 @@ export function summarize(samples) {
   return {
     n, unit: 'ms', min: round(s[0]), p50: round(rank(0.5)),
     p95: n >= 20 ? round(rank(0.95)) : null, p99: n >= 100 ? round(rank(0.99)) : null,
-    max: round(s[n - 1]), mean: round(s.reduce((x, y) => x + y, 0) / n),
+    max: round(s[n - 1]), mean: round(s.reduce((x, y) => x + y / n, 0)),
   };
 }
 
 /** Jain's fairness index over per-project service counts (1 = equal). */
 export function jain(values) {
-  const sum = values.reduce((x, y) => x + y, 0), squares = values.reduce((x, y) => x + y * y, 0);
-  return values.length && squares ? round((sum * sum) / (values.length * squares)) : 1;
+  // Scale by the largest magnitude first: squaring large finite counts
+  // (or summing them) overflowed to Infinity and the index came back NaN
+  // for perfectly equal service.
+  const finite = values.filter(Number.isFinite);
+  const scale = finite.reduce((max, y) => Math.max(max, Math.abs(y)), 0);
+  if (!finite.length || scale === 0) return 1;
+  const scaled = finite.map(y => y / scale);
+  const sum = scaled.reduce((x, y) => x + y, 0), squares = scaled.reduce((x, y) => x + y * y, 0);
+  return squares ? round((sum * sum) / (scaled.length * squares)) : 1;
 }
 
 function dirBytes(dir) {
