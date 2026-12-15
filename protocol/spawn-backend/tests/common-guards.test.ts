@@ -29,6 +29,11 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare Buildkite API token", () => {
+    expect(noSecrets(`use ${"bkua_" + "aB3".repeat(14)} here`)).toBe(false);
+    expect(noSecrets("the bkua_ prefix is short")).toBe(true);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.
