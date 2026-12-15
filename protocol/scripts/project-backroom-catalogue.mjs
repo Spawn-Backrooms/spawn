@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
+import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -83,6 +84,23 @@ async function main() {
   console.log("Verified 111 public descriptors against source " + catalogueDigest(source));
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Node resolves symlinks for import.meta.url but keeps process.argv[1] as
+// typed, so invoking this script through a symlinked path compared unequal
+// here and the projection exited 0 without checking or writing anything --
+// a stale public catalogue would pass --check. Compare real paths instead,
+// like backrooms/check.mjs and generate-monid-coverage.mjs do.
+function isCliEntry(entryArg) {
+  if (import.meta.main === true) return true;
+  if (!entryArg || process.execArgv.some((arg) => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
+  let entryPath = entryArg;
+  if (entryPath.startsWith("file:")) {
+    try { entryPath = fileURLToPath(entryPath); } catch { return false; }
+  }
+  const self = fileURLToPath(import.meta.url);
+  const entry = resolve(entryPath);
+  try { return realpathSync(self) === realpathSync(entry); }
+  catch { return self === entry; }
+}
+if (isCliEntry(process.argv[1])) {
   main().catch((error) => { console.error(error.message); process.exitCode = 1; });
 }
