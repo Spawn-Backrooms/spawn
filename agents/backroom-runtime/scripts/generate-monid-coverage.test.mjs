@@ -79,3 +79,8 @@ test('importing the generator from an inline caller does not regenerate the cove
   assert.equal(imported.stderr, '');
   assert.equal(readFileSync(doc, 'utf8'), before);
 });
+
+test('an atlas with no rooms fails with a named error, not a TypeError', () => {
+  assert.throws(() => renderCoverageMarkdown({ version: 1, rooms: [] }), /atlas has no rooms/);
+  assert.throws(() => renderCoverageMarkdown({ version: 1 }), /atlas has no rooms/);
+});
