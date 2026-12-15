@@ -125,6 +125,73 @@ test("clean catalogue still passes", () => {
   assert.match(result.stdout, /6 rooms/);
 });
 
+test("a symlinked catalogue fails like a symlinked proposal", () => {
+  // Scanned proposals and explicitly named paths both reject symlinks, but
+  // the catalogue was opened by path with no lstat, so replacing it with a
+  // symlink to a valid catalogue outside catalogue/ passed CI while the
+  // seeded rooms came from a file the checker never vouched for.
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    const catalogue = join(dir, "catalogue", "platform-rooms.v1.json");
+    const outside = join(dir, "outside-catalogue.json");
+    writeFileSync(outside, readFileSync(catalogue, "utf8"));
+    rmSync(catalogue);
+    symlinkSync(outside, catalogue);
+    const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /catalogue\/platform-rooms\.v1\.json/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a catalogue reached through a symlinked directory fails", () => {
+  // O_NOFOLLOW covers only the final path component: replacing the
+  // catalogue/ directory itself with a symlink to an outside directory
+  // holding a valid catalogue seeded rooms from that outside file.
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
+  const outside = mkdtempSync(join(tmpdir(), "backrooms-outside-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    writeFileSync(
+      join(outside, "platform-rooms.v1.json"),
+      readFileSync(join(dir, "catalogue", "platform-rooms.v1.json"), "utf8"),
+    );
+    rmSync(join(dir, "catalogue"), { recursive: true, force: true });
+    symlinkSync(outside, join(dir, "catalogue"));
+    const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /catalogue\/platform-rooms\.v1\.json/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test("a FIFO catalogue is refused instead of blocking the checker", () => {
+  // open(O_RDONLY) on a FIFO blocks until a writer appears, so the
+  // isFile() refusal on the opened handle never ran and CI hung instead
+  // of failing; the open must be non-blocking for the check to happen.
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    const catalogue = join(dir, "catalogue", "platform-rooms.v1.json");
+    rmSync(catalogue);
+    const made = spawnSync("mkfifo", [catalogue], { encoding: "utf8" });
+    if (made.status !== 0) return; // no mkfifo on this platform
+    const result = spawnSync(process.execPath, ["check.mjs"], {
+      cwd: dir,
+      encoding: "utf8",
+      timeout: 10_000,
+    });
+    assert.equal(result.status, 1, String(result.stdout) + String(result.stderr) + String(result.error ?? ""));
+    assert.match(result.stderr, /catalogue\/platform-rooms\.v1\.json/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("catalogue with no rooms fails", () => {
   // The catalogue seeds the platform rooms; a truncated templates list
   // used to pass as a valid catalogue of zero rooms.
@@ -501,6 +568,28 @@ test("template text rejects zero-width format characters", () => {
   template.description = "\u200B\u200B";
   assert.deepEqual(checkTemplate(template, "test", "proposed"),
     ["test.description: must contain visible text"]);
+});
+
+test("template text rejects private-use characters", () => {
+  // Private-use characters (category Co) have no agreed glyph: they need a
+  // separately agreed font mapping the catalogue does not carry, so
+  // "Neon\uE003Room" renders as the taken name "NeonRoom" (or with a box)
+  // while roomNameKey keeps them distinct — only the U+E000-U+E002 marks
+  // the key itself uses are stripped. A name of only private-use characters
+  // displays as nothing. Same rule mods/check.mjs applies to mod text.
+  const template = researchTemplate(["Only one question?"]);
+  template.name = "Neon\uE003Room";
+  template.description = "A test\uF8FF room.";
+  template.purpose = "Answer\u{F0000} questions.";
+  const errors = checkTemplate(template, "test", "proposed");
+  assert.equal(errors.filter((error) => error.includes("must not contain private-use characters")).length, 3);
+  template.name = "\uE003\uE004";
+  template.description = "A test room.";
+  template.purpose = "Answer questions.";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"),
+    ["test.name: must not contain private-use characters"]);
+  template.name = "Neon Room";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
 });
 
 test("research rooms need at least one question", () => {
@@ -1360,6 +1449,38 @@ test("a bare JWT is rejected, the same credential rejected after Bearer", () => 
   const template = artTemplate(["art.image_generate"]);
   template.description = "Ordinary dotted.text.here and eyJ alone.";
   assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
+test("Authorization Basic credentials and any-case Bearer scheme are rejected", () => {
+  for (const secret of [
+    "Authorization: Basic dXNlcjpwYXNzd29yZA==",
+    "authorization: basic dXNlcjpwYXNzd29yZA==",
+    // A credential merely prefixed by a marker word is still a credential.
+    "Authorization: Basic redacted12345678",
+    "Authorization: bearer abcdef1234567890XYZ",
+    "Authorization: BEARER abcdef1234567890XYZ",
+  ]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.input_brief = `Draw [reference]. ${secret}`;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.input_brief: looks like it contains a secret"),
+      secret,
+    );
+  }
+  for (const prose of [
+    "Basic cooking lessons for the old guild.",
+    "Authorization: Basic redacted",
+    "Authorization: Basic example",
+    // Sentence punctuation after an exact marker does not turn the
+    // marker itself into a credential.
+    "Authorization: Basic redacted.",
+    "(Authorization: Basic redacted)",
+    "Authorization: Basic placeholder.",
+  ]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.description = prose;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"), [], prose);
+  }
 });
 
 test("catalogue with a flipped safety policy fails", () => {

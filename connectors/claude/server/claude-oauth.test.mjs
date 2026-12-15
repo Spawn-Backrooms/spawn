@@ -112,6 +112,25 @@ test("401 challenge points at the path-suffixed metadata and names the 15 scopes
   assert.equal((await res.json()).error, "invalid_token");
 });
 
+test("401 challenge sanitizes host-supplied header values", async () => {
+  const oauth = createClaudeOAuth();
+  const res = oauth.unauthorizedResponse({
+    error: 'invalid_token"\r\nInjected: yes',
+    description: 'Expired"\r\nInjected: yes',
+    scope: ["rooms:read_selected\r\nInjected: yes", "jobs:read_own"],
+  });
+  assert.equal(res.status, 401);
+  const header = res.headers.get("www-authenticate");
+  assert.doesNotMatch(header, /[\r\n]/);
+  assert.ok(header.includes('error="invalid_tokenInjected: yes"'));
+  assert.ok(header.includes('error_description="ExpiredInjected: yes"'));
+  assert.ok(header.includes('scope="rooms:read_selectedInjected: yes jobs:read_own"'));
+  assert.equal(res.headers.get("injected"), null);
+  const body = await res.json();
+  assert.equal(body.error, 'invalid_token"\r\nInjected: yes');
+  assert.equal(body.error_description, "Expired\r\nInjected: yes");
+});
+
 test("authorization server metadata keeps host fields and turns on CIMD", () => {
   const oauth = createClaudeOAuth();
   const existing = {
@@ -640,6 +659,43 @@ test("a no-cache metadata document is refetched instead of reused", async () => 
   }
 });
 
+test("a Vary: * metadata document is refetched instead of reused", async () => {
+  // RFC 9111 §4.1: Vary: * means the selected representation depends on
+  // request aspects beyond any listed field, so a cache must not reuse it
+  // for a later request without successful validation. This cache keeps
+  // no validator and cannot revalidate, so — like no-cache — the only
+  // compliant reuse is none, whatever max-age (or the local default)
+  // says. A named Vary field is not a problem: this fetch always sends
+  // the same request headers, so Vary: Accept can keep caching.
+  const resolveTwice = async (headers, secondAt) => {
+    let clock = 0;
+    const calls = [];
+    const fetch = async (url) => {
+      calls.push(url);
+      return new Response(JSON.stringify(hostedDoc()), {
+        headers: { "content-type": "application/json", ...headers },
+      });
+    };
+    const oauth = createClaudeOAuth({ fetch, now: () => clock });
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    clock = secondAt;
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    return calls.length;
+  };
+  // The star forbids reuse even alongside a generous max-age, mixed
+  // with named fields, and against the one-hour default.
+  assert.equal(await resolveTwice({ "cache-control": "max-age=600", vary: "*" }, 0), 2);
+  assert.equal(await resolveTwice({ "cache-control": "max-age=600", vary: "Accept, *" }, 0), 2);
+  assert.equal(await resolveTwice({ vary: "*" }, 0), 2);
+  // A malformed Vary member cannot be matched against the request, so
+  // it cannot be shown reusable either.
+  assert.equal(await resolveTwice({ "cache-control": "max-age=600", vary: '"*"' }, 0), 2);
+  // Named fields keep caching for the stated lifetime.
+  assert.equal(await resolveTwice({ "cache-control": "max-age=600", vary: "Accept" }, 0), 1);
+  assert.equal(await resolveTwice({ "cache-control": "max-age=600", vary: "Accept" }, 601_000), 2);
+  assert.equal(await resolveTwice({ "cache-control": "max-age=600", vary: "Accept-Encoding, Accept-Language" }, 0), 1);
+});
+
 test("the cache ignores s-maxage and honours the max-age directive", async () => {
   const doc = hostedDoc();
   for (const [cacheControl, refetchAt] of [
@@ -825,6 +881,36 @@ test("redirectUriMatches only relaxes the port for loopback hosts", () => {
   assert.ok(!redirectUriMatches("not a url", "http://127.0.0.1/cb"));
 });
 
+test("a loopback callback on port 0 is refused, not matched port-agnostically", async () => {
+  // Port 0 is reserved (RFC 6335): no listener can ever receive the
+  // authorization response there, so the RFC 8252 port relaxation must not
+  // extend to it — neither as the requested callback nor as the registered
+  // one, and not via the exact-match shortcut either.
+  assert.ok(!redirectUriMatches("http://127.0.0.1/callback", "http://127.0.0.1:0/callback"));
+  assert.ok(!redirectUriMatches("http://localhost:0/callback", "http://localhost:0/callback"));
+  assert.ok(!redirectUriMatches("http://[::1]:0/callback", "http://[::1]:51234/callback"));
+  const doc = {
+    client_id: CODE_ID,
+    client_name: "Claude Code",
+    redirect_uris: ["http://localhost/callback"],
+    grant_types: ["authorization_code", "refresh_token"],
+    response_types: ["code"],
+    token_endpoint_auth_method: "none",
+  };
+  const oauth = createClaudeOAuth({ fetch: fakeFetch({ [CODE_ID]: doc }) });
+  const err = await oauth
+    .validateAuthorizeRequest(authorizeParams({ client_id: CODE_ID, redirect_uri: "http://localhost:0/callback" }))
+    .catch((e) => e);
+  assert.equal(err.code, "invalid_request");
+  assert.equal(err.redirectable, false);
+  // A document whose only loopback callback names port 0 registers no
+  // usable callback at all.
+  const portZeroDoc = createClaudeOAuth({
+    fetch: fakeFetch({ [CODE_ID]: { ...doc, redirect_uris: ["http://localhost:0/callback"] } }),
+  });
+  await rejects(portZeroDoc.resolveMetadataClient(CODE_ID), "invalid_client");
+});
+
 test("token endpoint: CIMD clients are public, need a verifier and a matching resource", async () => {
   const oauth = createClaudeOAuth({ fetch: fakeFetch({ [HOSTED_ID]: hostedDoc() }) });
   const base = { client_id: HOSTED_ID, grant_type: "authorization_code", code: "c", code_verifier: "a".repeat(43), redirect_uri: CLAUDE_HOSTED_CALLBACK };
@@ -849,6 +935,16 @@ test("token endpoint: CIMD clients are public, need a verifier and a matching re
   }
   await rejects(oauth.validateTokenClient({ ...base, grant_type: "client_credentials" }), "unauthorized_client");
   await rejects(oauth.validateTokenClient({ ...base, resource: "https://elsewhere.example" }), "invalid_target");
+  // The scope ceiling authorize enforces (README: markets, bull and
+  // commission scopes are refused with invalid_scope) must also hold at
+  // the token endpoint: a refresh naming an out-of-ceiling scope, an
+  // empty scope declaration, or a tab-joined token must not pass the
+  // gate the host relies on before checking the refresh token.
+  const refresh = { client_id: HOSTED_ID, grant_type: "refresh_token", refresh_token: "r" };
+  await rejects(oauth.validateTokenClient({ ...refresh, scope: "markets:read" }), "invalid_scope");
+  await rejects(oauth.validateTokenClient({ ...refresh, scope: "" }), "invalid_scope");
+  await rejects(oauth.validateTokenClient({ ...refresh, scope: "jobs:read_open\tmarkets:read" }), "invalid_scope");
+  assert.equal((await oauth.validateTokenClient({ ...refresh, scope: "jobs:read_open" })).clientId, HOSTED_ID);
 });
 
 test("a CIMD client without refresh_token can't refresh", async () => {
@@ -938,4 +1034,18 @@ test("token: duplicated parameters are rejected in either order (RFC 6749 §3.1)
   });
   dupClient.append("client_id", HOSTED_ID);
   await rejects(oauth.validateTokenClient(dupClient), "invalid_request");
+});
+
+test("401 challenge strips non-ASCII header values instead of throwing", async () => {
+  const oauth = createClaudeOAuth();
+  const res = oauth.unauthorizedResponse({
+    error: "invalid_token\u20ac",
+    description: "caf\u00e9 \u20ac bad",
+    scope: ["read\u20ac", "write"],
+  });
+  assert.equal(res.status, 401);
+  const header = res.headers.get("www-authenticate");
+  assert.ok(header.includes('error="invalid_token"'));
+  assert.ok(header.includes('error_description="caf  bad"'));
+  assert.ok(header.includes('scope="read write"'));
 });
