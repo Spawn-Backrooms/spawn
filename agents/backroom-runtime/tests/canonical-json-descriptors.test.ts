@@ -45,3 +45,14 @@ test('canonicalJson rejects non-enumerable object properties and symbol keys wit
   assert.throws(() => canonicalJson(withSymbol), /NATIVE_JSON_OBJECT/);
   assert.equal(symCalled, false);
 });
+
+test('canonicalJson rejects negative zero instead of colliding it with zero', () => {
+  // JSON.stringify(-0) is "0", so a tool-call argument of -0 would share
+  // the canonical arguments, wire text and request_key of 0 even though
+  // the values differ (1 / -0 is -Infinity). The spawn-token canonicalizer
+  // already refuses -0 for the same reason; ordinary floats stay valid.
+  assert.throws(() => canonicalJson({ x: -0 }), /NATIVE_JSON_NUMBER/);
+  assert.throws(() => canonicalJson([-0]), /NATIVE_JSON_NUMBER/);
+  assert.equal(canonicalJson({ x: 0 }), '{"x":0}');
+  assert.equal(canonicalJson({ x: 0.5 }), '{"x":0.5}');
+});
