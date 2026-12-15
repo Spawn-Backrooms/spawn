@@ -804,8 +804,9 @@ export const historicalReportSchema = z.object({
       // chargeCosts: data/model/operating plus failed-attempt
       // for this outcome, aggregated by summarizeCell.
       summary.timing.every(row => row.reason !== "HISTORICAL_TRAINING_FIT_UNAVAILABLE" ||
-        ["data", "model", "operating", "failed_attempt"].every(kind =>
-          summary.aggregate_charges.some(charge => charge.kind === kind))) &&
+        (summary.arm === "training-average-exposure" &&
+          ["data", "model", "operating", "failed_attempt"].every(kind =>
+            summary.aggregate_charges.some(charge => charge.kind === kind)))) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
       summary.timing.length === summary.attempts &&
