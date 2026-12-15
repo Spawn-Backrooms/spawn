@@ -326,7 +326,13 @@ export function noSecrets(s: string): boolean {
     // xwfp workflow, and the xoxe/xoxe.xoxb rotating forms) name the
     // credential class, so a long hyphenated value under one is refused
     // like the shapes above; short suffixes and prose still pass.
-    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s)
+    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s) &&
+    // A bare Postman API key pasted on its own has no secret
+    // label either: the PMAK- prefix, 24 hex characters, a
+    // hyphen and 34 more hex characters name the credential
+    // class, so it is refused like the GitHub PAT shapes
+    // above; short lookalikes and prose still pass.
+    !/\bPMAK-[0-9a-fA-F]{24}-[0-9a-fA-F]{34}\b/.test(s)
   );
 }
 

@@ -880,6 +880,17 @@ test('rejects fine-grained GitHub PATs and secrets in display fields', () => {
   );
 });
 
+test('rejects a bare Postman credential in manifest text', () => {
+  const token = `PMAK-${"a1".repeat(12)}-${"b2".repeat(17)}`;
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${token}` }), ALLOWED_SCOPES),
+    /setup_command_contains_secret/,
+  );
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(makeManifest({ display_name: 'Example PMAK-short is not a credential' }), ALLOWED_SCOPES),
+  );
+});
+
 test('rejects AWS access key IDs and api-key assignments like the sibling checkers', () => {
   // mods/check.mjs and backrooms/check.mjs both refuse AKIA/ASIA key IDs and
   // api-key= assignments in public text; the connector manifest is likewise
