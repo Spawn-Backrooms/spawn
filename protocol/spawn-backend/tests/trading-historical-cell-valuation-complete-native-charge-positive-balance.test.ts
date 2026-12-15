@@ -43,4 +43,8 @@ describe("a valuation-complete native-charge historical cell attempt must carry 
   it("keeps a valuation-complete cell attempt without the native-charge evidence and zeroed balances", () => {
     expect(historicalCellSchema.safeParse(cell({ balances: zeroed, attempts: [attempt(0, { outcome: "filled" as const, action: "target" as const, target_weight_bps: 5000, fill_at_ms: DAY + 500, fill_input_hash: HASH, reason: "HISTORICAL_HYPOTHETICAL_FILL", turnover_value: { numerator: "25", denominator: "1" }, balances: zeroed })] })).success).toBe(true);
   });
+  it("keeps a positive native balance row and refuses zero equity", () => {
+    expect(historicalCellSchema.safeParse(cell({ balances: [{ asset_id: "base", raw: "0" }, { asset_id: "quote", raw: "0" }, { asset_id: "native", raw: "1" }], attempts: [attempt(0, { outcome: "filled" as const, action: "target" as const, target_weight_bps: 5000, fill_at_ms: DAY + 500, fill_input_hash: HASH, reason: "HISTORICAL_HYPOTHETICAL_FILL", turnover_value: { numerator: "25", denominator: "1" }, charges: [{ kind: "native" as const, asset_id: "native", amount_raw: "5" }], balances: [{ asset_id: "base", raw: "0" }, { asset_id: "quote", raw: "0" }, { asset_id: "native", raw: "1" }] })] })).success).toBe(true);
+    expect(historicalCellSchema.safeParse(cell({ balances: zeroed, attempts: [attempt(0, { outcome: "filled" as const, action: "target" as const, target_weight_bps: 5000, fill_at_ms: DAY + 500, fill_input_hash: HASH, reason: "HISTORICAL_HYPOTHETICAL_FILL", turnover_value: { numerator: "25", denominator: "1" }, charges: [{ kind: "native" as const, asset_id: "native", amount_raw: "5" }], balances: zeroed, net_equity: { numerator: "0", denominator: "1" } })] })).success).toBe(false);
+  });
 });
