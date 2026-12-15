@@ -28,7 +28,7 @@ describe("historical attempt delay horizon", () => {
       actual_delay_ms: 2000,
     })).success).toBe(true);
     expect(historicalAttemptSchema.safeParse(attempt({
-      actual_delay_ms: null, cost_input_hash: null,
+      actual_delay_ms: null, cost_input_hash: null, achieved_base_weight_bps: null,
       comparable: false, costs_complete: false, period_return: null,
     })).success).toBe(true);
   });

@@ -33,6 +33,7 @@ const cell = (overrides: Record<string, unknown> = {}) => ({
 describe("historical cell comparable prefix", () => {
   const incomparable = (index: number) => attempt(index, {
     comparable: false, costs_complete: false, period_return: null,
+    achieved_base_weight_bps: null,
   });
 
   it("keeps comparable attempts as a prefix", () => {

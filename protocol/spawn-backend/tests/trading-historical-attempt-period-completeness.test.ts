@@ -26,6 +26,7 @@ describe("historical attempt period return completeness", () => {
     expect(historicalAttemptSchema.safeParse(attempt()).success).toBe(true);
     expect(historicalAttemptSchema.safeParse(attempt({
       comparable: false, costs_complete: false, period_return: null,
+      achieved_base_weight_bps: null,
     })).success).toBe(true);
   });
 
