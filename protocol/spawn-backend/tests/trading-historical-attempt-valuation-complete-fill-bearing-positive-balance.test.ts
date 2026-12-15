@@ -35,4 +35,7 @@ describe("a valuation-complete fill-bearing historical attempt must carry a posi
   it("keeps a valuation-complete attempt without the fill-bearing evidence and zeroed balances", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ action: "target" as const, target_weight_bps: 5000, outcome: "no_fill" as const, reason: "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL", balances: zeroed })).success).toBe(true);
   });
+  it("refuses a zero-equity valuation-complete record", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({ action: "target" as const, target_weight_bps: 5000, outcome: "no_fill" as const, reason: "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL", fill_input_hash: HASH, balances: zeroed, net_equity: { numerator: "0", denominator: "1" } })).success).toBe(false);
+  });
 });
