@@ -824,6 +824,17 @@ test('rejects secrets in redirect URIs, client_id, and host_id', () => {
   );
 });
 
+test('rejects a bare Bitbucket access token in manifest text', () => {
+  const key = `ATCTT3xFfGN0${"A1b2C3d4".repeat(8)}`;
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${key}` }), ALLOWED_SCOPES),
+    /setup_command_contains_secret/,
+  );
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(makeManifest({ display_name: 'Example ATCTT3-short captions' }), ALLOWED_SCOPES),
+  );
+});
+
 test('rejects fine-grained GitHub PATs and secrets in display fields', () => {
   const fineGrainedPat =
     'github_pat_11ABCDEFG0aBcDeFgHiJkL_mNoPqRsTuVwXyZ1234567890abcd';
