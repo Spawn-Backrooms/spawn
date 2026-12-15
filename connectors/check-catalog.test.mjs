@@ -929,6 +929,30 @@ test('interlinear annotation and Egyptian format controls do not bind an identit
   }
 });
 
+test('private-use characters do not bind an identity', () => {
+  // Private-use characters need a separately agreed font mapping the
+  // capture does not carry: a PUA-only owner_id binds a capture whose
+  // authority was never identified, and "fixture<U+E000>owner" binds as a
+  // distinct owner that renders as the plain identity. mods/check.mjs
+  // refuses \p{Co} in catalogue text for the same reason. Covers the BMP
+  // and both supplementary private-use planes.
+  const { contract, capture } = fixture();
+  for (const blank of ['\uE000', '\uF8FF', '\u{F0000}', '\u{10FFFD}']) {
+    const blankOwner = structuredClone(capture);
+    blankOwner.before.owner_id = blank;
+    blankOwner.after = structuredClone(blankOwner.before);
+    assert.throws(() => checkCatalog(blankOwner, contract), /identity_binding_missing/, JSON.stringify(blank));
+    const blankRoom = structuredClone(capture);
+    blankRoom.before.room_ids = [blank];
+    blankRoom.after = structuredClone(blankRoom.before);
+    assert.throws(() => checkCatalog(blankRoom, contract), /identity_sets_invalid/, JSON.stringify(blank));
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${blank}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(blank));
+  }
+});
+
 test('embedded invisible or control characters do not bind an identity', () => {
   // visibleString only refused values made *only* of blank-rendering
   // characters. Embedded in visible text, the purely invisible format
