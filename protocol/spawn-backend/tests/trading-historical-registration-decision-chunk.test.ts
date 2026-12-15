@@ -71,4 +71,16 @@ describe("historical registration decision chunk", () => {
         (_, index) => 1000 * (index + 1)),
     })).success).toBe(false);
   });
+  it("keeps the exact chunk-work boundary and refuses one offset over", () => {
+    expect(historicalRegistrationSchema.safeParse(registration({
+      partition_record_counts: [48, 48, 48],
+      splits: splits([16, 16, 16]),
+      trailing_offsets_ms: [1000],
+    })).success).toBe(true);
+    expect(historicalRegistrationSchema.safeParse(registration({
+      partition_record_counts: [48, 48, 48],
+      splits: splits([16, 16, 16]),
+      trailing_offsets_ms: [1000, 2000],
+    })).success).toBe(false);
+  });
 });
