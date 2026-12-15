@@ -25,4 +25,8 @@ describe("a historical fit with a filled sample must space its samples past the 
   it("keeps a single filled sample fit", () => {
     expect(historicalFitSchema.safeParse(fit([sample(10000, 1500, "filled", "HISTORICAL_HYPOTHETICAL_FILL")])).success).toBe(true);
   });
+  it("pins the label-horizon boundary at 2000ms", () => {
+    expect(historicalFitSchema.safeParse(fit([sample(10000, 1000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), sample(12000, 2000, "held", "HISTORICAL_NEUTRAL_HOLD")])).success).toBe(false);
+    expect(historicalFitSchema.safeParse(fit([sample(10000, 1000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), sample(12001, 2000, "held", "HISTORICAL_NEUTRAL_HOLD")])).success).toBe(true);
+  });
 });
