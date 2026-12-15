@@ -36,4 +36,11 @@ describe("a historical cell summary with a native-asset-ambiguous timing row mus
   it("keeps a single native-asset-ambiguous timing row summary", () => {
     expect(historicalCellSummarySchema.safeParse(summary([row(10000, "refused", "HISTORICAL_NATIVE_ASSET_AMBIGUOUS")], { coverage_bps: 0 })).success).toBe(true);
   });
+  it("refuses a tight held pair before the native-asset-ambiguous row", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "held", "HISTORICAL_NEUTRAL_HOLD"), row(11000, "held", "HISTORICAL_NEUTRAL_HOLD"), row(30000, "refused", "HISTORICAL_NATIVE_ASSET_AMBIGUOUS")])).success).toBe(false);
+  });
+  it("pins the label-horizon boundary at 2000ms", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "refused", "HISTORICAL_NATIVE_ASSET_AMBIGUOUS"), row(12000, "held", "HISTORICAL_NEUTRAL_HOLD")])).success).toBe(false);
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "refused", "HISTORICAL_NATIVE_ASSET_AMBIGUOUS"), row(12001, "held", "HISTORICAL_NEUTRAL_HOLD")])).success).toBe(true);
+  });
 });
