@@ -440,6 +440,13 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // A donor is only selected inside features, computed
+  // after the day-opening valuation succeeds.
+  if (cell.attempts.some((attempt, index) =>
+    attempt.donor_at_ms !== null &&
+    attempt.day_opening_equity === null &&
+    !cell.attempts.slice(0, index).some(value =>
+      value.risk_day === attempt.risk_day))) return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
