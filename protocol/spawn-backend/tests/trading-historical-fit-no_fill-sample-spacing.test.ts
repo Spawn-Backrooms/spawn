@@ -25,4 +25,8 @@ describe("a historical fit with a no_fill sample must space its samples past the
   it("keeps a single no_fill sample fit", () => {
     expect(historicalFitSchema.safeParse(fit([sample(10000, 1500, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL")])).success).toBe(true);
   });
+  it("pins the label-horizon boundary at 2000ms", () => {
+    expect(historicalFitSchema.safeParse(fit([sample(10000, 1000, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL"), sample(12000, 2000, "held", "HISTORICAL_NEUTRAL_HOLD")])).success).toBe(false);
+    expect(historicalFitSchema.safeParse(fit([sample(10000, 1000, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL"), sample(12001, 2000, "held", "HISTORICAL_NEUTRAL_HOLD")])).success).toBe(true);
+  });
 });
