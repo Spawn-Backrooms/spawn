@@ -197,7 +197,7 @@ export const historicalAttemptSchema = z.object({
   // from fill() on a fill, native only on a fill, failed-attempt
   // only on no_fill/refused), so a costs-complete attempt carrying
   // the data kind always carries the failed-attempt kind beside it.
-  if (attempt.outcome === "no_fill" && attempt.costs_complete &&
+  if ((attempt.outcome === "no_fill" || attempt.outcome === "refused") && attempt.costs_complete &&
     attempt.charges.some(charge => charge.kind === "data") &&
     !attempt.charges.some(charge => charge.kind === "failed_attempt")) return false;
   if (new Set(attempt.balances.map(balance => balance.asset_id)).size !==

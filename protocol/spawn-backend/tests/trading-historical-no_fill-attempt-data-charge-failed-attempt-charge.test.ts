@@ -36,4 +36,8 @@ describe("a costs-complete no_fill historical attempt with a data charge must ca
   it("keeps a costs-complete no_fill attempt without the data charge", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ outcome: "no_fill" as const, action: "target" as const, target_weight_bps: 5000, reason: "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL", charges: charges("model", "operating") })).success).toBe(true);
   });
+  it("also refuses a costs-complete refused attempt without a failed-attempt charge", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({ outcome: "refused" as const, action: "refuse" as const, reason: "HISTORICAL_FEATURE_UNAVAILABLE", charges: charges("data", "model", "operating") })).success).toBe(false);
+    expect(historicalAttemptSchema.safeParse(attempt({ outcome: "refused" as const, action: "refuse" as const, reason: "HISTORICAL_FEATURE_UNAVAILABLE", charges: charges("data", "model", "operating", "failed_attempt") })).success).toBe(true);
+  });
 });
