@@ -697,6 +697,23 @@ export const creatorRunWrite = creatorRun.superRefine((value, ctx) => {
       message:
         "Blocked, outcome-unknown or finished automation must not carry automation.next_attempt_at",
     });
+  // A completed run claims every definition node produced its output:
+  // generation nodes finish as "completed" and clip nodes as
+  // "local_output". A fresh write pairing "completed" with a waiting,
+  // live, failed or cancelled node would settle the run while one of
+  // its nodes still has no output. Retained records stay readable
+  // through creatorRun above.
+  if (value.state === "completed") {
+    value.nodes.forEach((node, index) => {
+      if (node.state !== "completed" && node.state !== "local_output")
+        ctx.addIssue({
+          code: "custom",
+          path: ["nodes", index, "state"],
+          message:
+            "Completed creator run nodes must be completed or local_output",
+        });
+    });
+  }
 });
 export const creatorProposal = z
   .object({
