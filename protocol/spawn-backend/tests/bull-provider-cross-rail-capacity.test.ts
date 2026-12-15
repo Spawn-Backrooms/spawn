@@ -182,3 +182,15 @@ it("requires a mounted shared capacity index and keeps per-original reads availa
   indexOpenBullOrders(f.sql);
   assert.equal(activeBullOrders(f.sql, "seller"), 0);
 }));
+
+it("holds a terminal slot whose parsed seller disagrees with the indexed seller", () => fixture(f => {
+  f.terminal("duplicate-seller", 1); f.terminal("healthy", 2); f.shared();
+  // SQLite JSON1 extracts the first duplicate member, JSON.parse the last:
+  // the row is indexed under "seller" but parses as another seller, so its
+  // terminal release must not free the indexed seller's slot.
+  const body = f.original("duplicate-seller").r.body;
+  f.sql.exec("UPDATE bull_funded_orders SET body=? WHERE order_id='duplicate-seller'",
+    body.replace('"seller_installation":"seller"', '"seller_installation":"seller","seller_installation":"other"'));
+  assert.equal(activeBullOrders(f.sql, "seller"), 1);
+  assert.equal(activeBullOrders(f.sql, "other"), 0);
+}));
