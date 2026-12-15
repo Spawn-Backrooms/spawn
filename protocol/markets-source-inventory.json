@@ -44,7 +44,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/historical-evaluation-contracts.ts",
-      "git_blob_sha1": "f2eaeeaf606d5e82088cbd69d685506da7609fb3"
+      "git_blob_sha1": "224edadbe93f624c1d46f97d97eb96ccd40a4126"
     },
     {
       "path": "protocol/spawn-backend/src/trading/historical-evaluation-kernel.ts",
