@@ -34,6 +34,12 @@ describe("a filled historical attempt must carry a data charge", () => {
   it("refuses the attempt without a data charge", () => {
     expect(historicalAttemptSchema.safeParse(attempt(0, 10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL", 500, { fill_at_ms: 10500, fill_input_hash: HASH, costs_complete: true, valuation_complete: true, comparable: true, achieved_base_weight_bps: 0, net_equity: ratio("1000"), period_return: ratio("0"), turnover_value: ratio("25") })).success).toBe(false);
   });
+  it("keeps a filled cost-fact attempt with a venue-only charge set", () => {
+    expect(historicalAttemptSchema.safeParse(attempt(0, 10000, "filled", "HISTORICAL_COST_FACT_UNAVAILABLE", 500, { fill_at_ms: 10500, fill_input_hash: HASH, turnover_value: ratio("25"), charges: [charge("venue")] })).success).toBe(true);
+  });
+  it("keeps a filled cost-unit attempt with a venue-only charge set", () => {
+    expect(historicalAttemptSchema.safeParse(attempt(0, 10000, "filled", "HISTORICAL_COST_UNIT_UNAVAILABLE", 500, { fill_at_ms: 10500, fill_input_hash: HASH, turnover_value: ratio("25"), charges: [charge("venue")] })).success).toBe(true);
+  });
   it("keeps a refused execution-fact attempt with no charges", () => {
     expect(historicalAttemptSchema.safeParse(attempt(0, 10000, "refused", "HISTORICAL_EXECUTION_FACT_UNAVAILABLE", null)).success).toBe(true);
   });

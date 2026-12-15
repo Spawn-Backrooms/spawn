@@ -243,10 +243,15 @@ export const historicalAttemptSchema = z.object({
       attempt.outcome !== "no_fill" && attempt.outcome !== "refused") ||
     ((charge.kind === "native" || charge.kind === "venue") &&
       attempt.outcome !== "filled"))) return false;
-  // chargeCosts records a data charge on this shape (see the
-  // producer trace in the test below); the retained attempt
-  // fixtures carry data-only charges, so this pins the data row.
+  // chargeCosts records a data charge on a filled attempt whose
+  // costs complete (see the producer trace in the test below); the
+  // retained attempt fixtures carry data-only charges, so this pins
+  // the data row. A filled attempt stamped with a cost-fact/
+  // cost-unit reason is exempt: fill() pushed the venue charge,
+  // then chargeCosts refused before recording any cost row.
   if (attempt.outcome === "filled" &&
+    attempt.reason !== "HISTORICAL_COST_FACT_UNAVAILABLE" &&
+    attempt.reason !== "HISTORICAL_COST_UNIT_UNAVAILABLE" &&
     !attempt.charges.some(charge => charge.kind === "data"))
     return false;
   // One attempt's charges are denominated in the base, quote or
