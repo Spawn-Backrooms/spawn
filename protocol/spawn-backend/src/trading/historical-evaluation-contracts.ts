@@ -773,6 +773,11 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // This ending evidence records positive equity over the final exposures.
+    if (summary.timing.length > 0 &&
+      summary.timing[summary.timing.length - 1].outcome === "filled" &&
+      summary.aggregate_charges.length > 0 &&
+      !summary.final_exposures.some(balance => /^[1-9][0-9]*$/.test(balance.raw))) return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
