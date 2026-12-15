@@ -16,6 +16,8 @@ describe("generated native and reference-host MCP catalogue", () => {
     expect(native.tools).toHaveLength(82);
     const result = composePublishedMcpCatalogue(native);
     expect(result.tools).toHaveLength(85);
+    const names = result.tools.map(tool => tool.name);
+    expect(names).toEqual([...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
     const text = JSON.stringify(result, null, 2) + "\n";
     if (process.env.SPAWN_WRITE_MCP_CONTRACT === "1") writeFileSync(contractPath, text);
     expect(readFileSync(contractPath, "utf8")).toBe(text);
