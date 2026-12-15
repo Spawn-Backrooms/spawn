@@ -256,6 +256,17 @@ export const diagnosticSchema = z
           value.provider_request_id_hash !== null ||
           value.settlement !== undefined))
     );
+  })
+  // projectContentFormat writes the three content facts from one value:
+  // a byte count and a wrapper other than non_string exactly when the
+  // content type is string. Every fact present must agree on that.
+  .refine((value) => {
+    const isString = [
+      value.response_content_type === undefined ? undefined : value.response_content_type === "string",
+      value.response_content_utf8_bytes === undefined ? undefined : value.response_content_utf8_bytes !== null,
+      value.response_content_wrapper === undefined ? undefined : value.response_content_wrapper !== "non_string",
+    ].filter((fact) => fact !== undefined);
+    return isString.every((fact) => fact === isString[0]);
   });
 export type ModelDiagnostic = z.infer<typeof diagnosticSchema>;
 export type DiagnosticUpdate = Partial<ModelDiagnostic>;
