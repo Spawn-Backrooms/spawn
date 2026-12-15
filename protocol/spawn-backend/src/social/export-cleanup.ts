@@ -379,9 +379,18 @@ function finished(review: SocialReview, post: PublisherPost): boolean {
   )
     return false;
   const accounts = review.targets.map((target) => target.account_id);
+  // A remote post belongs to one account on its platform: two published
+  // targets on one platform naming the same remote_id leave the second
+  // target's publication unproven, so the publisher may still fetch the
+  // export for it. Remote IDs are platform-scoped, so the same spelling
+  // on different platforms is two different posts and stays finished.
+  const remotePosts = post.targets.map(
+    (target) => `${target.platform}\u0000${target.remote_id}`,
+  );
   return (
     accounts.every(identity) &&
     new Set(accounts).size === accounts.length &&
+    (cancelled || new Set(remotePosts).size === accounts.length) &&
     new Set(post.targets.map((target) => target.account_id)).size ===
       accounts.length &&
     post.targets.every(
