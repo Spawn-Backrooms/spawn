@@ -798,6 +798,12 @@ export const historicalReportSchema = z.object({
           summary.filled > 0) &&
         (charge.kind !== "failed_attempt" ||
           summary.no_fills + summary.refused > 0)) &&
+      // This reason is stamped inside fill() before costs are
+      // charged and is overwritten if the execution/cost or scoring
+      // block later refuses, so summarizeCell aggregates its charges.
+      summary.timing.every(row => row.reason !== "HISTORICAL_ASSET_LIMIT" ||
+        ["data", "model", "operating", "failed_attempt"].every(kind =>
+          summary.aggregate_charges.some(charge => charge.kind === kind))) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
       summary.timing.length === summary.attempts &&
