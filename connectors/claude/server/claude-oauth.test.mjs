@@ -835,6 +835,10 @@ test("token endpoint: CIMD clients are public, need a verifier and a matching re
   );
   await rejects(oauth.validateTokenClient({ ...base, client_secret: "s" }), "invalid_client");
   await rejects(oauth.validateTokenClient(base, new Headers({ authorization: "Basic eDp5" })), "invalid_client");
+  await rejects(oauth.validateTokenClient({ ...base, client_assertion: "eyJhbGciOiJSUzI1NiJ9.e30.signature", client_assertion_type: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer" }), "invalid_client");
+  await rejects(oauth.validateTokenClient({ ...base, client_assertion: "" }), "invalid_client");
+  await rejects(oauth.validateTokenClient({ ...base, client_assertion_type: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer" }), "invalid_client");
+  await rejects(oauth.validateTokenClient(base, new Headers({ authorization: "Basic" })), "invalid_client");
   await rejects(oauth.validateTokenClient({ ...base, code_verifier: "" }), "invalid_grant");
   // RFC 7636 section 4.1: a verifier is 43-128 unreserved characters. A
   // shorter one can still hash to the canonical S256 challenge the
