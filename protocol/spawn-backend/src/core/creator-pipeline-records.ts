@@ -291,6 +291,22 @@ export class CreatorPipelineRecords {
     // the continuation reader already fails closed on those.
     const { body, snapshot, bodyHash } = serializeRecord(value, kind === "run");
     const runRecord = kind === "run" ? validateRunRecord(snapshot, id) : undefined;
+    if (kind === "review") {
+      // pruneReviews() deletes by json_extract(body,'$.expires_at')<=now:
+      // a text, null, missing, or fractional expiry never satisfies that
+      // comparison against an integer now in SQLite, so admitting one
+      // stores a review retention can never prune. Refuse it at write
+      // admission, like the run/proposal identity guards; retained rows
+      // stay readable.
+      const expiresAt = snapshot.expires_at;
+      assert(
+        typeof expiresAt === "number" &&
+          Number.isSafeInteger(expiresAt) &&
+          expiresAt > 0,
+        "CREATOR_RECORD_INVALID",
+        422,
+      );
+    }
     this.assertSlot(kind, room, id);
     if (runRecord) {
       const indexed = rows<{ owner: string; project: string; room: string; pipeline: string }>(
