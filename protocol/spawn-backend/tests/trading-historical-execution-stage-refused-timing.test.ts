@@ -29,7 +29,7 @@ const withRow = (index: number, row: Record<string, unknown>,
 
 describe("historical execution-stage refused timing row", () => {
   it("keeps the producer-shaped record", () => {
-    expect(historicalCellSummarySchema.safeParse(withRow(2, { outcome: "refused", reason: "HISTORICAL_NATIVE_ASSET_AMBIGUOUS" }, { no_fills: 0, refused: 1 })).success).toBe(true);
+    expect(historicalCellSummarySchema.safeParse(withRow(2, { outcome: "refused", reason: "HISTORICAL_NATIVE_ASSET_AMBIGUOUS" }, { no_fills: 0, refused: 1, mean_base_weight_bps: null, target_mismatch_bps: null, state: "partial" as const, reason: "HISTORICAL_INCOMPLETE_COMPARABILITY", net_equity: null, net_return: null, maximum_drawdown: null, coverage_bps: 5000 })).success).toBe(true);
   });
   it("refuses the contradictory record", () => {
     expect(historicalCellSummarySchema.safeParse(withRow(2, { reason: "HISTORICAL_NATIVE_ASSET_AMBIGUOUS" })).success).toBe(false);
