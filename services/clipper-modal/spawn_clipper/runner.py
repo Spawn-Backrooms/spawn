@@ -368,7 +368,14 @@ def _transcript(raw: object, duration_ms: int) -> dict:
         end = _seconds_to_ms(segment.get("end", 0))
         if start is None or end is None:
             continue
-        text = str(segment.get("text") or "").strip()[:500]
+        # Segment text is speech, not an arbitrary value: a non-string
+        # text was stringified ("123", "{'x': 1}", "True") and retained
+        # as a caption, like the non-string title and language label
+        # the sibling paths already refuse to stringify. Skip the row.
+        raw_text = segment.get("text")
+        if not isinstance(raw_text, str):
+            continue
+        text = raw_text.strip()[:500]
         # Visibility is tested on the 500 characters actually retained:
         # visible text past the cut cannot rescue a blank stored caption.
         if text and has_visible_text(text) and not _refused_transcript_text(text) and 0 <= start < end <= duration_ms:
