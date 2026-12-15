@@ -75,7 +75,13 @@ export class ResearchFileHandoff {
     require(id(namespace));this.#sql=sql;this.#atomic=atomic;this.#ns=namespace;this.#wire=wire;this.#hash=hash;this.#ports=ports;this.#files=files;this.#now=now;
     sql.exec('CREATE TABLE IF NOT EXISTS research_file_candidates_v1 (ns TEXT NOT NULL, scope TEXT NOT NULL, digest TEXT NOT NULL, candidate TEXT NOT NULL, revision INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY(ns,scope,digest), UNIQUE(ns,scope,candidate,revision))');
   }
-  #clock(){const t=this.#now();require(nat(t));return t;}
+  #clock(){
+    require(typeof this.#now==='function');
+    let t;
+    try{t=this.#now();}catch{require(false);}
+    require(nat(t)&&t>0);
+    return t;
+  }
   #eq(a,b){return this.#wire.canonicalJson(a)===this.#wire.canonicalJson(b);}
   #scope(a){return this.#hash(this.#wire.canonicalJson(a));}
   #one(q,...args){return Array.from(this.#sql.exec(q,...args))[0]??null;}
