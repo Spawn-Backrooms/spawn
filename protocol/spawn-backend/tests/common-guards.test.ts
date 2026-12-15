@@ -13,6 +13,16 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects a bare Google OAuth client secret shape", () => {
+    const secret = `GOCSPX-${"a1B2-_".repeat(4)}c3d4`;
+    expect(noSecrets(`use ${secret} here`)).toBe(false);
+    expect(noSecrets(`"${secret}"`)).toBe(false);
+    // A shorter or longer tail, or the prefix alone, is not that shape.
+    expect(noSecrets(`use ${secret.slice(0, -1)} here`)).toBe(true);
+    expect(noSecrets("mention GOCSPX- alone here")).toBe(true);
+    expect(noSecrets(`use ${secret}x here`)).toBe(true);
+  });
+
   it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
     // Basic credentials are base64 user:password; the Bearer alternative
     // refused that header shape while the same header with Basic passed.
