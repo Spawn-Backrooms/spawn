@@ -256,6 +256,19 @@ class KaraokeAssTest(unittest.TestCase):
         self.assertIn("nowhere", document)
         self.assertNotIn(r"{\c&HA9FF4C&}", document)
 
+    def test_out_of_order_captions_keep_their_karaoke_highlight(self):
+        # Admission allows out-of-order non-overlapping caption listings
+        # and read_edit_manifest compares them in time order; the ASS
+        # generator must too, or the words stop matching and the karaoke
+        # highlight silently falls back to sentence captions.
+        captions = [
+            {"from_ms": 1300, "to_ms": 2900, "text": "from SPAWN"},
+            {"from_ms": 300, "to_ms": 1200, "text": "Hello world"},
+        ]
+        document = _ass(captions, timed_words(), duration_ms=4000)
+        self.assertIn(r"{\c&HA9FF4C&}" + "HELLO", document)
+        self.assertIn(r"{\c&HA9FF4C&}" + "SPAWN", document)
+
     def test_literal_text_cannot_inject_ass_commands(self):
         text = r"{\p1}unsafe\N\htext"
         document = _ass([{"from_ms": 0, "to_ms": 1000, "text": text}])
