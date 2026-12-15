@@ -404,7 +404,18 @@ export const runDiagnostics = z.object({
               settled_micro_usd: str.regex(/^(0|[1-9][0-9]*)$/).max(30),
             })
             .optional(),
-        }),
+        }).refine(
+          // The coordinator writes action schema issues only beside a
+          // "schema" rejection: raw JSON and contract rejections name none.
+          (diagnostic) =>
+            diagnostic.action_schema_issues === undefined ||
+            diagnostic.structured_output_rejection === "schema",
+          {
+            path: ["action_schema_issues"],
+            message:
+              "runDiagnostics action_schema_issues need a schema structured_output_rejection",
+          },
+        ),
       }).refine(
         (call) =>
           call.spent_micro_usd === null ||
