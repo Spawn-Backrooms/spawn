@@ -327,6 +327,12 @@ describe("public capabilities", () => {
     });
   });
 
+  it("rejects a continuation sentinel that repeats a room from the current page", async () => {
+    await expect(
+      capabilityPage(query("limit=2"), [id, "room_other", id], async () => source),
+    ).rejects.toThrow("INVALID_CAPABILITY_DIRECTORY");
+  });
+
   it("rejects unknown fields, ambiguous selectors, oversized windows and noncanonical amounts", () => {
     for (const s of [
       "limit=0",
