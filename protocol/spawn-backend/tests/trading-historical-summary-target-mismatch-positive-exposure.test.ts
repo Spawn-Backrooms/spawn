@@ -29,4 +29,7 @@ describe("a historical summary with a target mismatch must carry a positive fina
   it("refuses the contradictory record", () => {
     expect(historicalCellSummarySchema.safeParse(summary({ state: "partial" as const, reason: "HISTORICAL_INCOMPLETE_COMPARABILITY", net_equity: null, net_return: null, maximum_drawdown: null, final_exposures: zeroed })).success).toBe(false);
   });
+  it("refuses a mean-weight summary with null mismatch and zeroed exposures", () => {
+    expect(historicalCellSummarySchema.safeParse(summary({ arm: "training-average-exposure" as const, target_mismatch_bps: null, final_exposures: zeroed })).success).toBe(false);
+  });
 });
