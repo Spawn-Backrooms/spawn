@@ -86,7 +86,13 @@ function compatible(order: BullOrder, exposure: BullOperationalExposure) {
     case "unsubmitted": return order.status === "funding_intent" && !order.funding_tx && !order.lock && !order.terminal && !order.deferred_credit;
     case "effect_unknown": return !!order.funding_tx && !(order.terminal && order.settlement_check === "confirmed");
     case "locked": return originalLock && !order.terminal && !order.deferred_credit;
-    case "deferred_credit": return originalLock && !!order.deferred_credit && !order.terminal && order.settlement_check === "credit_unclaimed";
+    case "deferred_credit": {
+      const receipt = order.deferred_credit?.receipt;
+      return originalLock && !!receipt && !order.terminal && order.settlement_check === "credit_unclaimed" &&
+        receipt.agreement_id === order.lock?.agreement_id &&
+        receipt.amount_micro === order.terms.amount_micro &&
+        receipt.token === order.terms.token && receipt.contract === order.terms.contract;
+    }
     case "released":
     case "refunded":
       return order.settlement_check === "confirmed" && originalLock && !!order.lock && !!order.terminal &&
