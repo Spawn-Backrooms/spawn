@@ -159,3 +159,24 @@ describe("research-experiment-record single-pass snapshot and option guards", ()
     }
   });
 });
+
+describe("research preregistration visible-text guard", () => {
+  it("rejects a question made only of format characters, like the shared visible-text guard", () => {
+    const plan = fixture().preregistration;
+    // U+0600 ARABIC NUMBER SIGN, U+06DD ARABIC END OF AYAH, U+070F SYRIAC
+    // ABBREVIATION MARK and U+08E2 are format characters (Cf) outside
+    // Default_Ignorable_Code_Point; the affiliate/creator guard strips
+    // \p{Cf}, this schema's copy of the rule did not, so a question
+    // stating nothing was frozen.
+    for (const question of ["\u0600", "\u06DD", "\u070F", "\u08E2", "\u0600\u06DD", "\u0301", "\u20E3", "\u0301\u0302"]) {
+      expect(() => validateResearchPreregistration({ ...plan, question })).toThrowError(
+        expect.objectContaining({ code: "RESEARCH_PREREGISTRATION_INVALID" }),
+      );
+    }
+    // Visible text carrying a joiner still passes and is stored unchanged.
+    // A base character carrying a combining mark is visible and passes.
+    expect(validateResearchPreregistration({ ...plan, question: "Cafe\u0301 conditions?" }).question).toBe("Cafe\u0301 conditions?");
+    const joined = "Compare\u200Cconditions";
+    expect(validateResearchPreregistration({ ...plan, question: joined }).question).toBe(joined);
+  });
+});
