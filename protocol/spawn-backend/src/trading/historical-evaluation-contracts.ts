@@ -804,6 +804,12 @@ export const historicalReportSchema = z.object({
       summary.timing.every((row, index) =>
         index === 0 || row.decision_at_ms >
           summary.timing[index - 1].decision_at_ms) &&
+      // summarizeCell copies timing from the cell attempts, whose
+      // registration decisions sit past the previous decision plus
+      // the label horizon (at least 2000ms in every registration).
+      !(summary.timing.some(row => row.reason === "HISTORICAL_CONTRADICTORY_SEMANTIC") &&
+        summary.timing.some((row, index) => index > 0 &&
+          row.decision_at_ms - summary.timing[index - 1].decision_at_ms <= 2000)) &&
       summary.filled === timingCounts("filled") &&
       summary.no_fills === timingCounts("no_fill") &&
       summary.refused === timingCounts("refused") &&
