@@ -122,11 +122,19 @@ export function validateProjection(data, { requireReconciled = false } = {}) {
   check(data.handoffs.length === schema.$defs.handoffId.enum.length && schema.$defs.handoffId.enum.every((id) => handoffs.has(id)), 'handoffs: incomplete mandatory set');
   unique(data.repositories.map((repository) => repository.repository), 'repositories');
   check(data.repositories.length === 2, 'repositories: incomplete or unexpected set');
+  const startedAt = parseUtcTimestamp(data.observed_window.started_at);
+  const endedAt = parseUtcTimestamp(data.observed_window.ended_at);
+  check(startedAt !== null && endedAt !== null, 'observation window: invalid timestamp');
+  if (startedAt !== null && endedAt !== null) check(startedAt <= endedAt, 'observation window: invalid ordering');
   for (const repository of data.repositories) {
     unique(repository.prs.map((pr) => pr.number), `${repository.repository} pull requests`);
     for (const pr of repository.prs) {
       check(pr.url === `https://github.com/${repository.repository}/pull/${pr.number}`, `${repository.repository}#${pr.number}: pull request URL mismatch`);
-      check(parseUtcTimestamp(pr.updated_at) !== null, `${repository.repository}#${pr.number}: invalid updated_at timestamp`);
+      const updatedAt = parseUtcTimestamp(pr.updated_at);
+      check(updatedAt !== null, `${repository.repository}#${pr.number}: invalid updated_at timestamp`);
+      // A pull request updated after the observation window closed was not
+      // observed inside it; exactly at the end (or before the window) is fine.
+      if (updatedAt !== null && endedAt !== null) check(updatedAt <= endedAt, `${repository.repository}#${pr.number}: updated_at after observation window`);
       unique(pr.files, `${repository.repository}#${pr.number} changed files`);
     }
   }
@@ -134,10 +142,6 @@ export function validateProjection(data, { requireReconciled = false } = {}) {
   check(data.source_refs.some((source) => source.id === data.room_kinds.source_ref), 'room kinds: unknown source reference');
   unique(data.room_kinds.declared, 'room kinds');
   check(data.room_kinds.declared.length === 6, 'room kinds: declared kind set differs');
-  const startedAt = parseUtcTimestamp(data.observed_window.started_at);
-  const endedAt = parseUtcTimestamp(data.observed_window.ended_at);
-  check(startedAt !== null && endedAt !== null, 'observation window: invalid timestamp');
-  if (startedAt !== null && endedAt !== null) check(startedAt <= endedAt, 'observation window: invalid ordering');
   const ownerValid = (owner, name) => check(owner.state === 'assigned' ? typeof owner.identity === 'string' && owner.identity.trim().length > 0 : owner.identity === null, `${name}: owner state and identity disagree`);
   for (const unit of data.units) {
     check(new RegExp(`^https://github\\.com/${unit.repository}/issues/[1-9]\\d*$`).test(unit.issue_url), `${unit.id}: canonical issue repository mismatch`);

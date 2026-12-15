@@ -300,6 +300,9 @@ test('UTC timestamps in years 0000-0099 are read as written, not as 1900-1999', 
     const data = copy();
     data.observed_window.started_at = started;
     data.observed_window.ended_at = ended;
+    // Keep pull requests inside the moved window; this test is about how the
+    // years parse, and a 2026 update would now be after the window end.
+    for (const repository of data.repositories) for (const pr of repository.prs) pr.updated_at = started;
     assert.deepEqual(validateProjection(data).errors, []);
   }
 
@@ -314,6 +317,20 @@ test('UTC timestamps in years 0000-0099 are read as written, not as 1900-1999', 
   assert.deepEqual(validateProjection(prTime).errors, []);
   repoWithPr.prs[0].updated_at = '0001-02-29T00:00:00Z';
   rejects(prTime, /invalid updated_at timestamp/);
+});
+
+test('a pull request updated after the observation window ended is rejected', () => {
+  const data = copy();
+  const repoWithPr = data.repositories.find((r) => r.prs.length > 0);
+  // Baseline window ends 2026-11-23T12:43:27Z; one second past it is invalid.
+  repoWithPr.prs[0].updated_at = '2026-11-23T12:43:28Z';
+  rejects(data, /updated_at after observation window/);
+
+  // Exactly at the window end, and before the window, stay valid.
+  repoWithPr.prs[0].updated_at = data.observed_window.ended_at;
+  assert.deepEqual(validateProjection(data).errors, []);
+  repoWithPr.prs[0].updated_at = '2026-11-22T00:00:00Z';
+  assert.deepEqual(validateProjection(data).errors, []);
 });
 
 test('duplicate handoff_ids inside a first_wave entry are rejected', () => {
