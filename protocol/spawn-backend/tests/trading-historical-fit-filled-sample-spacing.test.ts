@@ -19,8 +19,8 @@ describe("a historical fit with a filled sample must space its samples past the 
   it("refuses the contradictory record", () => {
     expect(historicalFitSchema.safeParse(fit([sample(10000, 1000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), sample(11000, 2000, "held", "HISTORICAL_NEUTRAL_HOLD")])).success).toBe(false);
   });
-  it("keeps a held-only fit inside the label horizon", () => {
-    expect(historicalFitSchema.safeParse(fit([sample(10000, 1000, "held", "HISTORICAL_NEUTRAL_HOLD"), sample(11000, 2000, "held", "HISTORICAL_NEUTRAL_HOLD")])).success).toBe(true);
+  it("refuses a held-only fit inside the label horizon", () => {
+    expect(historicalFitSchema.safeParse(fit([sample(10000, 1000, "held", "HISTORICAL_NEUTRAL_HOLD"), sample(11000, 2000, "held", "HISTORICAL_NEUTRAL_HOLD")])).success).toBe(false);
   });
   it("keeps a single filled sample fit", () => {
     expect(historicalFitSchema.safeParse(fit([sample(10000, 1500, "filled", "HISTORICAL_HYPOTHETICAL_FILL")])).success).toBe(true);

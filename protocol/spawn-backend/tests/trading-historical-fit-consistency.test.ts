@@ -10,7 +10,7 @@ const fit = (overrides: Record<string, unknown> = {}) => ({
   version: "spawn.historical-fit.v1" as const, registration_hash: HASH,
   rule: "training-post-attempt-mean-base-weight.v1" as const,
   status: "frozen" as const, reason: null, training_input_hash: HASH,
-  canonical_cell_id: HASH, samples: [sample(1000), sample(2001, 2)],
+  canonical_cell_id: HASH, samples: [sample(1000), sample(2001, 10000)],
   target_weight_bps: 1500,
   scope: "static-training-average-not-dynamic-matching" as const,
   fit_hash: HASH, ...overrides,
@@ -29,7 +29,7 @@ describe("historical fit status consistency", () => {
     expect(historicalFitSchema.safeParse(fit({ target_weight_bps: 10000 })).success).toBe(false);
     expect(historicalFitSchema.safeParse(fit({ target_weight_bps: null })).success).toBe(false);
     expect(historicalFitSchema.safeParse(fit({
-      samples: [sample(1000), sample(null, 2)], target_weight_bps: 1000,
+      samples: [sample(1000), sample(null, 10000)], target_weight_bps: 1000,
     })).success).toBe(false);
     expect(historicalFitSchema.safeParse(fit({ reason: "HISTORICAL_X" })).success).toBe(false);
   });
