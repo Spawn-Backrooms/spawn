@@ -47,4 +47,7 @@ describe("a historical cell summary with a daily-opening-unavailable timing row 
   it("keeps a depth-or-minimum no-fill summary with a data-only aggregate", () => {
     expect(historicalCellSummarySchema.safeParse(summary([row(10000, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL"), row(20000, "held", "HISTORICAL_NEUTRAL_HOLD")], [charge("data")])).success).toBe(true);
   });
+  it("refuses a filled daily-opening-unavailable row with the full aggregate", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_DAILY_OPENING_UNAVAILABLE"), row(20000, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL")], full, { filled: 1 })).success).toBe(false);
+  });
 });
