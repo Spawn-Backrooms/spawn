@@ -29,6 +29,11 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare LaunchDarkly server-side SDK key", () => {
+    expect(noSecrets(`use ${('sdk-' + '01234567-89ab-cdef-0123-456789abcdef')} here`)).toBe(false);
+    expect(noSecrets("sdk- keys are configured in LaunchDarkly, not pasted here")).toBe(true);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.
