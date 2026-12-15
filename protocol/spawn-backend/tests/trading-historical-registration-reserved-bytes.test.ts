@@ -69,4 +69,9 @@ describe("historical registration reserved bytes", () => {
       splits: splits([9, 9, 9]),
     })).success).toBe(false);
   });
+  it("keeps the nearest reserved-bytes boundary below the slot limit", () => {
+    expect(historicalRegistrationSchema.safeParse(registration({
+      splits: splits([9, 9, 8]),
+    })).success).toBe(true);
+  });
 });
