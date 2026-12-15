@@ -145,9 +145,14 @@ export function editSkills(room: RoomWorkspace, input: z.infer<typeof roomSkills
     );
   const tags = input.local_capability_tags ?? room.local_capability_tags ?? [];
   assert(new Set(tags).size === tags.length, "INVALID_BODY", 422);
+  // Retained instructions for a stage the room no longer has are not
+  // carried into the next manifest: only current stages keep theirs.
+  const retained = stages?.length
+    ? Object.fromEntries(Object.entries(room.stage_instructions ?? {}).filter(([id]) => stages.some((step) => step.id === id)))
+    : room.stage_instructions;
   return manifest(
     [...skills.values()],
-    { ...room.stage_instructions, ...input.stage_instructions },
+    { ...retained, ...input.stage_instructions },
     [...tags].sort(),
   );
 }
