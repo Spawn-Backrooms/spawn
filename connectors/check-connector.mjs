@@ -707,11 +707,13 @@ export function validateConnectorManifest(manifest, allowedScopes) {
       const ch = setupCommand[i];
       if (quote === "'") {
         if (ch === "'") quote = null;
+        atWordStart = false;
         continue;
       }
       if (ch === '\\' && quote !== "'") {
             atWordStart = false;
         i += 1;
+        atWordStart = false;
         continue;
       }
       if (quote === '"') {
@@ -719,6 +721,7 @@ export function validateConnectorManifest(manifest, allowedScopes) {
         else if (ch === '`' || ch === '$') {
           throw new Error('setup_command_shell_operator_forbidden');
         }
+        atWordStart = false;
         continue;
       }
         if (ch === "'" || ch === '"') {
@@ -756,6 +759,10 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     let scanCommand = '';
     let firstWord = null;
     let firstWordDone = false;
+    // Reset for the endpoint scan: a # starts a comment only at the
+    // start of a word, so an escaped space before a # (a\ #x) does
+    // not hide a following endpoint from this scan either.
+    atWordStart = true;
     const appendScan = (text) => {
       scanCommand += text;
       if (!firstWordDone) firstWord = (firstWord ?? '') + text;
@@ -786,13 +793,14 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     // An unquoted # at the start of a word begins a shell comment:
     // text after it is never executed, so it must not satisfy the
     // endpoint check. A # inside quotes or mid-word is not a comment.
-    if (ch === '#' && quote === null && (i === 0 || setupCommand[i - 1] === ' ')) break;
+    if (ch === '#' && quote === null && atWordStart) break;
       if (ch === ' ' && quote === null) {
         scanCommand += ch;
         if (firstWord !== null) firstWordDone = true;
         continue;
       }
       appendScan(ch);
+      atWordStart = ch === ' ' && quote === null;
     }
     // The command word is part of that path too: every shipped
     // setup_command starts with the host's own binary, named by host_id.

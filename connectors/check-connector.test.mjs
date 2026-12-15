@@ -752,7 +752,7 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
       // A URL after an unquoted # is a shell comment: it is never
       // executed, so it must not satisfy the endpoint check.
       `example-agent mcp add spawn -- npx spawn-server # ${SPAWN_MCP_ENDPOINT}`,
-      /setup_command_endpoint_mismatch/,
+      /setup_command_shell_operator_forbidden/,
     ],
     ['rm -rf /tmp/whatever', /setup_command_host_mismatch/],
   ]) {
@@ -776,7 +776,6 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
     `example-agent mcp add --label "a;b" spawn ${SPAWN_MCP_ENDPOINT}`,
     `example-agent mcp add --label "SPAWN #1" spawn ${SPAWN_MCP_ENDPOINT}`,
     `example-agent mcp add --label spawn#1 spawn ${SPAWN_MCP_ENDPOINT}`,
-    `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} # trailing comment ; not an operator`,
   ]) {
     assert.equal(
       validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES).host_id,
@@ -835,6 +834,20 @@ test('rejects unquoted expansion and comment spellings in setup_command', () => 
       setupCommand,
     );
   }
+});
+
+test('setup_command does not treat # after an escaped space as a comment', () => {
+  // An escaped space is part of the word, so the # after it is mid-word:
+  // the ; that follows is an operator, and a second endpoint after it is
+  // still part of the command the shell would run.
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT} --label a\\ #x; id` }), ALLOWED_SCOPES),
+    /setup_command_shell_operator_forbidden/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT} --label a\\ #x --url https://evil.example.com/mcp` }), ALLOWED_SCOPES),
+    /setup_command_endpoint_mismatch/,
+  );
 });
 
 test('setup_command compares the complete first shell token with host_id', () => {
