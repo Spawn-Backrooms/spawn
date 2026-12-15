@@ -440,6 +440,11 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // Completed valuation is read off positive after-equity over the attempt balances.
+  if (cell.attempts.some(attempt =>
+    attempt.outcome === "filled" &&
+    attempt.valuation_complete && !attempt.balances.some(balance =>
+      /^[1-9][0-9]*$/.test(balance.raw)))) return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
