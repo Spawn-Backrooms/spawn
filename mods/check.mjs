@@ -179,11 +179,11 @@ export function checkManifest(m, at = "mod.json") {
   text(errors, `${at}.name`, m.name, 60);
   if (typeof m.name === "string" && /\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(m.name))
     errors.push(`${at}.name: no blank fillers`);
-  // U+105BD-U+105BF are unassigned code points in the Vithkuqi block:
-  // no glyph of their own, so distinct manifests could collide on
-  // one displayed listing.
-  if (typeof m.name === "string" && /[\u{105bd}-\u{105bf}]/u.test(m.name))
-    errors.push(`${at}.name: no unassigned Vithkuqi tail`);
+  // The unassigned code points in the Vithkuqi block (the interior
+  // gaps and the U+105BD-U+105BF tail) have no glyph of their own, so
+  // distinct manifests could collide on one displayed listing.
+  if (typeof m.name === "string" && /[\u{1057b}\u{1058b}\u{10593}\u{10596}\u{105a2}\u{105b2}\u{105ba}\u{105bd}-\u{105bf}]/u.test(m.name))
+    errors.push(`${at}.name: no unassigned Vithkuqi code points`);
   // U+2061-U+2064 carry meaning in mathematical prose but render invisibly
   // in a catalogue name, so "Neon\u2061Karaoke" would display as a different
   // name than the one validated. backrooms/check.mjs refuses them in room
