@@ -84,6 +84,46 @@ describe("research experiment resource accounting refusals", () => {
     record.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
     expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
   });
+
+  it("refuses token usage filed in the human entry while generation is declared not applicable", () => {
+    const record = fixture();
+    // The human entry also carries the experiment's token consumption
+    // and every generation entry is removed, so the record would
+    // report input_tokens usage beside a claim that generation does
+    // not apply.
+    record.resources.entries.find((item) => item.entry_id === "human")!.usage
+      .push({ unit: "input_tokens", amount: "400" });
+    record.resources.entries = record.resources.entries.filter((item) => item.category !== "generation");
+    record.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
+    expect(refusal(record)).toBe("RESEARCH_GENERATION_USAGE_MISFILED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_GENERATION_USAGE_MISFILED");
+  });
+
+  it("refuses output token usage appended to a coordination entry", () => {
+    const record = fixture();
+    record.resources.entries.find((item) => item.entry_id === "coordination")!.usage
+      .push({ unit: "output_tokens", amount: "50" });
+    expect(refusal(record)).toBe("RESEARCH_GENERATION_USAGE_MISFILED");
+  });
+
+  it("accepts a record with no generation usage and generation declared not applicable", () => {
+    const record = fixture();
+    record.resources.entries = record.resources.entries.filter((item) => item.category !== "generation");
+    record.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
+    expect(refusal(record)).toBe("accepted");
+    const summary = summarizeResearchExperiment(record);
+    expect(summary.usage.input_tokens).toBeUndefined();
+    expect(summary.full_actual_external_micro_usd).toBe("1000");
+  });
+
+  it("still refuses a transfer annotation carrying token usage as duplicated usage", () => {
+    const record = fixture();
+    const coordination = record.resources.entries.find((item) => item.entry_id === "coordination")!;
+    coordination.money = { kind: "internal_transfer", micro_usd: "5000", evidence: coordination.source };
+    coordination.usage = [{ unit: "input_tokens", amount: "10" }];
+    expect(refusal(record)).toBe("RESEARCH_TRANSFER_DUPLICATES_USAGE");
+  });
 });
 
 describe("research experiment attempt ledger refusals", () => {
