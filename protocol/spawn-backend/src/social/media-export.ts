@@ -659,6 +659,67 @@ function png(bytes: Uint8Array): Measurement {
         // PNG3 section 11.3.1.1 requires decoders to mask unused high
         // sample bits. They do not make the image structurally invalid.
         transparency = true;
+      } else if (type === "sCAL") {
+        // sCAL (PNG Extensions 1.2) declares the physical scale: a unit
+        // specifier (1 = metre, 2 = radian), then the positive ASCII
+        // floating-point pixel width and height separated by a null byte.
+        // It appears at most once and precedes IDAT, as mods/check.mjs
+        // already requires of a preview PNG. Treating it as generic
+        // ancillary let a zero, negative or non-numeric scale, a bad
+        // unit, a duplicate, or one placed after IDAT measure as a
+        // valid PNG. The numbers are checked as text, never rounded
+        // through Number, so 1e-999 stays positive and 1e999 stays a
+        // number instead of under/overflowing.
+        requireValue(!singletons.has(type) && !dataStarted);
+        singletons.add(type);
+        const separator = bytes.indexOf(0, start + 1);
+        const positiveFloat = (from: number, to: number) => {
+          let state = "start";
+          let digits = false;
+          let nonzero = false;
+          let negative = false;
+          for (let at = from; at < to; at++) {
+            const byte = bytes[at];
+            if (byte >= 48 && byte <= 57) {
+              if (state === "exponent" || state === "exponent-sign")
+                state = "exponent-digits";
+              else if (state !== "exponent-digits") {
+                digits = true;
+                nonzero ||= byte !== 48;
+                if (state === "start" || state === "sign") state = "integer";
+              }
+            } else if ((byte === 43 || byte === 45) && state === "start") {
+              negative = byte === 45;
+              state = "sign";
+            } else if ((byte === 43 || byte === 45) && state === "exponent")
+              state = "exponent-sign";
+            else if (
+              byte === 46 &&
+              ["start", "sign", "integer"].includes(state)
+            )
+              state = "fraction";
+            else if (
+              (byte === 69 || byte === 101) &&
+              digits &&
+              ["integer", "fraction"].includes(state)
+            )
+              state = "exponent";
+            else return false;
+          }
+          return (
+            digits &&
+            ["integer", "fraction", "exponent-digits"].includes(state) &&
+            !negative &&
+            nonzero
+          );
+        };
+        requireValue(
+          (bytes[start] === 1 || bytes[start] === 2) &&
+            separator > start + 1 &&
+            separator < end &&
+            positiveFloat(start + 1, separator) &&
+            positiveFloat(separator + 1, end),
+        );
       } else if (
         ["gAMA", "cHRM", "sRGB", "iCCP", "sBIT", "bKGD", "hIST", "pHYs", "tIME"].includes(type)
       ) {
