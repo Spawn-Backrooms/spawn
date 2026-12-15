@@ -798,6 +798,11 @@ export const historicalReportSchema = z.object({
           summary.filled > 0) &&
         (charge.kind !== "failed_attempt" ||
           summary.no_fills + summary.refused > 0)) &&
+      // Producer trace in the description: the timing rows in
+      // this scope recorded the pinned aggregate charge, and
+      // summarizeCell aggregates every attempt charge.
+      (!(summary.state === "failed" && summary.timing.some(row => row.outcome === "filled" && row.reason !== "HISTORICAL_COST_FACT_UNAVAILABLE" && row.reason !== "HISTORICAL_COST_UNIT_UNAVAILABLE")) ||
+        summary.aggregate_charges.some(charge => charge.kind === "native")) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
       summary.timing.length === summary.attempts &&
