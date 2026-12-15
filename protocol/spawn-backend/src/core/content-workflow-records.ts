@@ -9,7 +9,14 @@ import {
   type ContentWorkflowEvaluation,
 } from "../../../src/api/contentWorkflowSchemas";
 import type { CreatorDefinition } from "../../../src/api/creatorPipelineSchemas";
-import { assert, bytes, hash, rows, type SqlLike } from "../common";
+import {
+  assert,
+  bytes,
+  hash,
+  parseCommissioningJson,
+  rows,
+  type SqlLike,
+} from "../common";
 
 type Scope = { owner_id: string; project_id: string };
 type RecordRow = {
@@ -64,7 +71,16 @@ export class ContentWorkflowRecords {
     );
     let value: unknown;
     try {
-      value = JSON.parse(row.body);
+      // JSON.parse alone discards duplicate members (last value wins) and
+      // body_hash hashes the collapsed value, so a stored body naming
+      // another workflow first would still pass the hash and identity
+      // checks below as the second value. Read the raw body with the
+      // strict parser the other stored-row boundaries use, at this
+      // store's own record cap.
+      value = parseCommissioningJson(
+        row.body,
+        CONTENT_WORKFLOW_LIMITS.recordBytes,
+      );
     } catch {
       assert(false, code, status);
     }
@@ -245,6 +261,26 @@ export class ContentWorkflowRecords {
       id,
     )[0];
     if (!stored) return false;
+    // A replay is only the stored record if its raw body still reads as
+    // that record under the same strict parse decode() enforces: a
+    // duplicate-member body collapses to the claimed hash under
+    // JSON.parse, so trusting the column alone would answer success for
+    // a row get/list refuse as corrupt.
+    assert(
+      typeof stored.body === "string" &&
+        bytes(stored.body) <= CONTENT_WORKFLOW_LIMITS.recordBytes,
+      ...CORRUPT,
+    );
+    let replayValue: unknown;
+    try {
+      replayValue = parseCommissioningJson(
+        stored.body,
+        CONTENT_WORKFLOW_LIMITS.recordBytes,
+      );
+    } catch {
+      assert(false, ...CORRUPT);
+    }
+    assert(hash(replayValue) === stored.body_hash, ...CORRUPT);
     assert(
       stored.workflow === workflow && stored.body_hash === bodyHash,
       "CONTENT_WORKFLOW_RECORD_CONFLICT",

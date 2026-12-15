@@ -39,7 +39,7 @@ function store() {
     try { const result = fn(); db.exec("COMMIT"); return result; }
     catch (error) { db.exec("ROLLBACK"); throw error; }
   };
-  return { atomic, knowledge: new ContentWorkflowRecords(sql, scope) };
+  return { atomic, db, knowledge: new ContentWorkflowRecords(sql, scope) };
 }
 // The same synthetic workflow and evaluation as content-continuation-local.test.ts.
 function library(workflowId = "procedure") {
@@ -93,5 +93,28 @@ describe("ContentWorkflowRecords replay of an existing ID", () => {
       expect.objectContaining({ code: "CONTENT_WORKFLOW_LIBRARY_FULL", status: 409 }));
     expect(() => local.atomic(() => local.knowledge.add(structuredClone(entry)))).not.toThrow();
     expect(() => local.atomic(() => local.knowledge.add({ ...entry, name: "Changed" }))).toThrowError(conflict);
+  });
+
+  it("refuses a stored body carrying two values for one field", () => {
+    // JSON.parse is last-wins and body_hash hashes the collapsed value, so
+    // a row whose raw body names another workflow first (or respells the
+    // key with an escape, or duplicates a nested field) still passed the
+    // hash and identity checks as the second value, while a first-wins
+    // reader of the same stored bytes sees a different record.
+    const corrupt = expect.objectContaining({ code: "CONTENT_WORKFLOW_RECORD_CORRUPT", status: 500 });
+    const local = store(), { entry } = library();
+    local.atomic(() => local.knowledge.add(entry));
+    const body = (local.db.prepare("SELECT body FROM content_workflow_records WHERE kind='workflow'").get() as { body: string }).body;
+    for (const damaged of [
+      '{"workflow_id":"other-procedure",' + body.slice(1),
+      '{"\\u0077orkflow_id":"other-procedure",' + body.slice(1),
+      body.replace('"name":"Fixture crop"', '"name":"Other crop","name":"Fixture crop"'),
+    ]) {
+      local.db.prepare("UPDATE content_workflow_records SET body=? WHERE kind='workflow'").run(damaged);
+      expect(() => local.knowledge.get(room, "procedure")).toThrowError(corrupt);
+      expect(() => local.atomic(() => local.knowledge.add(structuredClone(entry)))).toThrowError(corrupt);
+    }
+    local.db.prepare("UPDATE content_workflow_records SET body=? WHERE kind='workflow'").run(body);
+    expect(local.knowledge.get(room, "procedure")).toEqual(entry);
   });
 });
