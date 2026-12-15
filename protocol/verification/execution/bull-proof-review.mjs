@@ -8,6 +8,17 @@ const snapshot = value => JSON.parse(canonicalJson(value));
 const check = (ok, code) => { if (!ok) throw Error(code); };
 const ref = value => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/.test(value);
 const hashRef = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
+function ownData(obj, key, code) {
+  let desc;
+  try {
+    if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) throw TypeError();
+    desc = Object.getOwnPropertyDescriptor(obj, key);
+  } catch {
+    throw Error(code);
+  }
+  check(desc && desc.enumerable && 'value' in desc, code);
+  return desc.value;
+}
 const typedArrayPrototype = Object.getPrototypeOf(Uint8Array.prototype);
 const typedArrayTag = Object.getOwnPropertyDescriptor(typedArrayPrototype, Symbol.toStringTag).get;
 const typedArrayLength = Object.getOwnPropertyDescriptor(typedArrayPrototype, 'length').get;
@@ -52,38 +63,54 @@ export class BullProofReviews {
         order.delivery && ['delivered','reviewed'].includes(order.status),
         'BULL_PROOF_ORIGINAL_MISMATCH');
       const host = this.resolveReview(subject, snapshot(order));
-      check(host && ref(host.authority_fence) && hashRef(host.delivery_id) &&
-        host.review?.decision === 'accept' && host.review.order_digest === order.order_digest &&
-        host.review.arbiter === order.terms.arbiter &&
-        host.review.owner_id !== order.approvals.buyer.owner_id &&
-        host.review.owner_id !== order.approvals.seller.owner_id &&
-        H(host.review.delivery) === H(order.delivery) &&
-        (!order.review || H(host.review) === H(order.review)),
+      const authorityFence = ownData(host, 'authority_fence', 'BULL_PROOF_REVIEW_AUTHORITY_REQUIRED');
+      const deliveryId = ownData(host, 'delivery_id', 'BULL_PROOF_REVIEW_AUTHORITY_REQUIRED');
+      const receiverProfile = ownData(host, 'receiverProfile', 'BULL_PROOF_REVIEW_AUTHORITY_REQUIRED');
+      const rawReview = ownData(host, 'review', 'BULL_PROOF_REVIEW_AUTHORITY_REQUIRED');
+      const rawInput = ownData(host, 'input', 'BULL_PROOF_REVIEW_AUTHORITY_REQUIRED');
+      const rawArtifact = ownData(host, 'artifact', 'BULL_PROOF_REVIEW_AUTHORITY_REQUIRED');
+      const rawRequest = ownData(host, 'request', 'BULL_PROOF_REVIEW_AUTHORITY_REQUIRED');
+      const rawCriteria = ownData(host, 'criteria', 'BULL_PROOF_REVIEW_AUTHORITY_REQUIRED');
+      let review;
+      try {
+        check(rawReview !== null && typeof rawReview === 'object' && !Array.isArray(rawReview),
+          'BULL_PROOF_REVIEW_AUTHORITY_REQUIRED');
+        review = snapshot(rawReview);
+      } catch {
+        throw Error('BULL_PROOF_REVIEW_AUTHORITY_REQUIRED');
+      }
+      check(ref(authorityFence) && hashRef(deliveryId) &&
+        review?.decision === 'accept' && review.order_digest === order.order_digest &&
+        review.arbiter === order.terms.arbiter &&
+        review.owner_id !== order.approvals.buyer.owner_id &&
+        review.owner_id !== order.approvals.seller.owner_id &&
+        H(review.delivery) === H(order.delivery) &&
+        (!order.review || H(review) === H(order.review)),
         'BULL_PROOF_REVIEW_AUTHORITY_REQUIRED');
-      const input = snapshotBytes(host.input, 0, 4096, 'BULL_PROOF_BYTE_LIMIT');
-      const artifact = snapshotBytes(host.artifact, 4, 4, 'BULL_PROOF_BYTE_LIMIT');
-      const request = snapshot(host.request), criteria = snapshot(host.criteria), review = snapshot(host.review);
+      const input = snapshotBytes(rawInput, 0, 4096, 'BULL_PROOF_BYTE_LIMIT');
+      const artifact = snapshotBytes(rawArtifact, 4, 4, 'BULL_PROOF_BYTE_LIMIT');
+      const request = snapshot(rawRequest), criteria = snapshot(rawCriteria);
       const stage = request.stage_id;
       // Read the receiver's authorized retained envelope, not supplied proof JSON.
-      const delivery = this.evidence.queue.transport.read(host.delivery_id, subject);
-      const retained = this.evidence.read(subject, host.delivery_id, stage);
+      const delivery = this.evidence.queue.transport.read(deliveryId, subject);
+      const retained = this.evidence.read(subject, deliveryId, stage);
       check(retained, 'BULL_PROOF_RETAINED_RECEIPT_REQUIRED');
-      const fence = this.evidence.historicalFence(subject, host.delivery_id, stage);
+      const fence = this.evidence.historicalFence(subject, deliveryId, stage);
       check(fence.requirement === 'independent_receipt' &&
         fence.record_sha256 === H(retained.record) &&
         fence.input_sha256 === digest(input) && fence.artifact_sha256 === digest(artifact) &&
-        fence.profile === host.receiverProfile && fence.receipt_sha256 === digest(retained.proof),
+        fence.profile === receiverProfile && fence.receipt_sha256 === digest(retained.proof),
         'BULL_PROOF_SELECTION_CHANGED');
-      const policy = H(proofPolicy(host.receiverProfile));
+      const policy = H(proofPolicy(receiverProfile));
       const identity = H({
-        order, request, criteria, review, delivery, delivery_id: host.delivery_id,
-        profile: host.receiverProfile, policy, authority_fence: host.authority_fence,
+        order, request, criteria, review, delivery, delivery_id: deliveryId,
+        profile: receiverProfile, policy, authority_fence: authorityFence,
         input_sha256: digest(input), artifact_sha256: digest(artifact), proof_fence: fence,
       });
       return {
         identity, order: snapshot(order), review, policy, fence: snapshot(fence), stage,
-        deliveryId: host.delivery_id, retained: snapshot(retained.record),
-        work: { order: snapshot(order), request, criteria, receiverProfile: host.receiverProfile,
+        deliveryId, retained: snapshot(retained.record),
+        work: { order: snapshot(order), request, criteria, receiverProfile,
           delivery: snapshot(delivery), input, artifact },
       };
     });
