@@ -76,6 +76,115 @@ describe("research experiment resource accounting refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_RESOURCE_NOT_APPLICABLE");
   });
 
+  it("refuses recorded coordination coverage backed only by token usage", () => {
+    const record = fixture();
+    // The coordination entry records only input tokens beside
+    // not_applicable money: token consumption is generation, so no
+    // coordination quantity is recorded, yet presence alone credits
+    // recorded coverage while the summary reports a complete actual
+    // total.
+    const coordination = record.resources.entries.find((item) => item.entry_id === "coordination")!;
+    coordination.usage = [{ unit: "input_tokens", amount: "100" }];
+    coordination.money = { kind: "not_applicable", reason: "Tokens only." };
+    expect(refusal(record)).toBe("RESEARCH_RECORDED_WORK_SUBSTANCE_MISSING");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_RECORDED_WORK_SUBSTANCE_MISSING");
+  });
+
+  it("refuses recorded retrieval coverage backed only by storage usage beside a zero amount", () => {
+    const record = fixture();
+    const retrieval = record.resources.entries.find((item) => item.entry_id === "retrieval")!;
+    retrieval.usage = [{ unit: "storage_byte_seconds", amount: "5000" }];
+    retrieval.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: retrieval.source };
+    expect(refusal(record)).toBe("RESEARCH_RECORDED_WORK_SUBSTANCE_MISSING");
+  });
+
+  it("refuses recorded proof coverage backed only by storage usage beside zero wall time", () => {
+    const record = fixture();
+    record.resources.coverage.find((item) => item.category === "proof")!.status = "recorded";
+    const proofEntry = structuredClone(record.resources.entries[0]);
+    proofEntry.entry_id = "proof-storage-entry";
+    proofEntry.economic_fact_id = "proof-storage-fact";
+    proofEntry.attempt_id = null;
+    proofEntry.category = "proof";
+    proofEntry.scope = "experiment";
+    proofEntry.knowledge_artifact = null;
+    proofEntry.usage = [
+      { unit: "storage_byte_seconds", amount: "5000" },
+      { unit: "wall_ms", amount: "0" },
+    ];
+    proofEntry.money = { kind: "not_applicable", reason: "Storage only." };
+    record.resources.entries.push(proofEntry);
+    expect(refusal(record)).toBe("RESEARCH_RECORDED_WORK_SUBSTANCE_MISSING");
+  });
+
+  it("accepts recorded work coverage with work-dimension, amount or unknown-money substance", () => {
+    // Token usage beside positive requests is multi-dimension
+    // recording: the requests are coordination substance and the
+    // tokens sum into the reported usage.
+    const beside = fixture();
+    const besideCoordination = beside.resources.entries.find((item) => item.entry_id === "coordination")!;
+    besideCoordination.usage = [
+      { unit: "requests", amount: "1" },
+      { unit: "input_tokens", amount: "100" },
+    ];
+    besideCoordination.money = { kind: "not_applicable", reason: "Free coordination." };
+    expect(refusal(beside)).toBe("accepted");
+    const summary = summarizeResearchExperiment(beside);
+    expect(summary.usage.input_tokens).toBe("1500");
+    expect(summary.full_actual_external_micro_usd).toBe("1001800");
+    // A positive external amount is recorded substance even when the
+    // usage rows carry only another category's dimension.
+    const paid = fixture();
+    paid.resources.entries.find((item) => item.entry_id === "coordination")!.usage =
+      [{ unit: "input_tokens", amount: "100" }];
+    expect(refusal(paid)).toBe("accepted");
+    expect(summarizeResearchExperiment(paid).full_actual_external_micro_usd).toBe("1002000");
+    // Unknown money stays substance: the summary reports no
+    // complete total beside it.
+    const unresolved = fixture();
+    const unresolvedCoordination = unresolved.resources.entries.find((item) => item.entry_id === "coordination")!;
+    unresolvedCoordination.usage = [{ unit: "input_tokens", amount: "100" }];
+    unresolvedCoordination.money = { kind: "unknown", reason: "Coordination bill unresolved." };
+    expect(refusal(unresolved)).toBe("accepted");
+    expect(summarizeResearchExperiment(unresolved).full_actual_external_micro_usd).toBeNull();
+    // The token-only shape under honest unknown coordination
+    // coverage stays accepted with no complete total.
+    const unknown = fixture();
+    const unknownCoordination = unknown.resources.entries.find((item) => item.entry_id === "coordination")!;
+    unknownCoordination.usage = [{ unit: "input_tokens", amount: "100" }];
+    unknownCoordination.money = { kind: "not_applicable", reason: "Tokens only." };
+    unknown.resources.coverage.find((item) => item.category === "coordination")!.status = "unknown";
+    expect(refusal(unknown)).toBe("accepted");
+    expect(summarizeResearchExperiment(unknown).full_actual_external_micro_usd).toBeNull();
+    // Generic compute alone is work substance (free local
+    // coordination).
+    const local = fixture();
+    const localCoordination = local.resources.entries.find((item) => item.entry_id === "coordination")!;
+    localCoordination.usage = [{ unit: "cpu_ms", amount: "9000" }];
+    localCoordination.money = { kind: "not_applicable", reason: "Local coordination." };
+    expect(refusal(local)).toBe("accepted");
+    expect(summarizeResearchExperiment(local).full_actual_external_micro_usd).toBe("1001800");
+    // "Other" is the catch-all category: storage usage recorded
+    // there beside recorded storage coverage stays accepted and
+    // sums into the reported usage.
+    const other = fixture();
+    other.resources.coverage.find((item) => item.category === "other")!.status = "recorded";
+    const otherEntry = structuredClone(other.resources.entries[0]);
+    otherEntry.entry_id = "other-storage-entry";
+    otherEntry.economic_fact_id = "other-storage-fact";
+    otherEntry.attempt_id = null;
+    otherEntry.category = "other";
+    otherEntry.scope = "experiment";
+    otherEntry.knowledge_artifact = null;
+    otherEntry.usage = [{ unit: "storage_byte_seconds", amount: "5000" }];
+    otherEntry.money = { kind: "not_applicable", reason: "Storage only." };
+    other.resources.entries.push(otherEntry);
+    expect(refusal(other)).toBe("accepted");
+    expect(summarizeResearchExperiment(other).usage.storage_byte_seconds).toBe("5001");
+    expect(summarizeResearchExperiment(other).full_actual_external_micro_usd).toBe("1002000");
+  });
+
   it("refuses real provider evidence while generation cost is declared not applicable", () => {
     const record = fixture();
     record.evidence_mode = "observed";

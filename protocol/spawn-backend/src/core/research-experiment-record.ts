@@ -348,6 +348,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_HUMAN_EFFORT_MISSING: [4, 3],
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
+      RESEARCH_RECORDED_WORK_SUBSTANCE_MISSING: [5, 7],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
       RESEARCH_ANALYSIS_COVERAGE: [7, 0],
       RESEARCH_ANALYSIS_ENDPOINT: [8, 0],
@@ -457,6 +458,28 @@ export function validateResearchExperimentRecord(
     if (entry.category === "human" && !financialAnnotation) assert(entry.usage.some((item) => item.unit === "human_ms"),
       "RESEARCH_HUMAN_EFFORT_MISSING", 422);
   }
+  // Positivity is numeric, not string inequality: a non-canonical
+  // zero spelling ("00", "0.0") is still zero substance. The amount
+  // schema admits only canonical integers, but this validator also
+  // runs on records that reach it without that parse, so the check
+  // reads the digits themselves.
+  const positiveAmount = (amount: string): boolean =>
+    /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
+  // Coordination, review, retrieval and proof are work categories
+  // with no exclusive usage dimension of their own: their work is
+  // recorded in the generic units (cpu_ms, gpu_ms, wall_ms,
+  // requests). Token, storage and human_ms usage each record
+  // another category's consumption, so an entry carrying only those
+  // dimensions beside not_applicable money records no work of its
+  // own category, yet presence alone credits recorded coverage
+  // while the summary reports a complete actual total. Recorded
+  // work coverage therefore needs a positive generic amount, a
+  // positive external amount, or unknown money, which already
+  // withholds the complete total. Generation, human and storage
+  // carry their own defining dimensions, and "other" is the
+  // catch-all category, so none of them is held to this check.
+  const workCategories = new Set(["coordination", "review", "retrieval", "proof"]);
+  const workUnits = new Set(["cpu_ms", "gpu_ms", "wall_ms", "requests"]);
   for (const coverage of record.resources.coverage) {
     const entries = record.resources.entries.filter((item) => item.category === coverage.category &&
       item.money.kind !== "internal_transfer" && item.money.kind !== "subsidy");
@@ -464,6 +487,11 @@ export function validateResearchExperimentRecord(
       item.money.kind !== "not_applicable" || item.usage.length > 0);
     assert(coverage.status !== "recorded" || recordedEntries.length > 0, "RESEARCH_RECORDED_RESOURCE_MISSING", 422);
     assert(coverage.status !== "not_applicable" || entries.length === 0, "RESEARCH_RESOURCE_NOT_APPLICABLE", 422);
+    assert(coverage.status !== "recorded" || !workCategories.has(coverage.category) || entries.some((item) =>
+      item.usage.some((usage) => workUnits.has(usage.unit) && positiveAmount(usage.amount)) ||
+      (item.money.kind === "external_cost" && positiveAmount(item.money.micro_usd)) ||
+      item.money.kind === "unknown"),
+      "RESEARCH_RECORDED_WORK_SUBSTANCE_MISSING", 422);
   }
   if (record.attempts.some((item) => item.evidence_classes.includes("real_provider")))
     assert(record.resources.coverage.find((item) => item.category === "generation")?.status !== "not_applicable",

@@ -945,7 +945,9 @@ export const researchExperimentRecord = z.object({
     // cost not bound to a knowledge artifact (or bound to an attempt), a
     // transfer/subsidy annotation that also carries usage, human effort
     // with no human_ms usage, coverage claiming "recorded" with no
-    // recorded entry or "not_applicable" beside entries, and real
+    // recorded entry, "not_applicable" beside entries, recorded
+    // work coverage (coordination, review, retrieval, proof) with
+    // no work-dimension, amount or unknown-money substance, and real
     // provider evidence while generation cost is declared
     // not_applicable. A record parsed through the schema alone must not
     // accept any of those either; each issue is tagged with the domain
@@ -1000,6 +1002,20 @@ export const researchExperimentRecord = z.object({
           params: { researchCode: "RESEARCH_HUMAN_EFFORT_MISSING" },
         });
     }
+    // Numeric positivity, matching the domain validator: a
+    // non-canonical zero ("00", "0.0") is not substance. The
+    // amount schema already admits only canonical integers, so
+    // this keeps the two copies of the check in agreement even
+    // if that schema ever loosens.
+    const positiveAmount = (amount: string): boolean =>
+      /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
+    const workCategories = new Set([
+      "coordination",
+      "review",
+      "retrieval",
+      "proof",
+    ]);
+    const workUnits = new Set(["cpu_ms", "gpu_ms", "wall_ms", "requests"]);
     for (let i = 0; i < value.resources.coverage.length; i++) {
       const coverage = value.resources.coverage[i]!;
       const entries = value.resources.entries.filter(
@@ -1024,6 +1040,27 @@ export const researchExperimentRecord = z.object({
           path: ["resources", "coverage", i, "status"],
           message: "Not-applicable resource coverage must not carry entries",
           params: { researchCode: "RESEARCH_RESOURCE_NOT_APPLICABLE" },
+        });
+      if (
+        coverage.status === "recorded" &&
+        workCategories.has(coverage.category) &&
+        !entries.some(
+          (entry) =>
+            entry.usage.some(
+              (usage) =>
+                workUnits.has(usage.unit) && positiveAmount(usage.amount),
+            ) ||
+            (entry.money.kind === "external_cost" &&
+              positiveAmount(entry.money.micro_usd)) ||
+            entry.money.kind === "unknown",
+        )
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "coverage", i, "status"],
+          message:
+            "Recorded work coverage requires work-dimension, amount or unknown-money substance",
+          params: { researchCode: "RESEARCH_RECORDED_WORK_SUBSTANCE_MISSING" },
         });
     }
     const generationIndex = value.resources.coverage.findIndex(
