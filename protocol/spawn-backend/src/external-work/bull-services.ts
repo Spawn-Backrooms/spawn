@@ -344,26 +344,58 @@ export class BullServiceRegistry {
     assert(parsed.success, "BULL_HIRE_ORIGIN_DENIED", 403);
     return parsed.data;
   }
-  private decode(body: string): Hire {
+  private decode(row: {
+    id: string;
+    owner: string;
+    project: string;
+    work_order: string;
+    body: string;
+  }): Hire {
     let parsed: unknown;
     try {
-      parsed = JSON.parse(body);
+      parsed = JSON.parse(row.body);
     } catch {
       throw new DomainError("BULL_HIRE_CORRUPT", 500);
     }
     if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
       throw new DomainError("BULL_HIRE_CORRUPT", 500);
     }
-    return parsed as Hire;
+    const hire = parsed as Hire;
+    // The body must be this row's hire: a body swapped in from another
+    // hire, buyer, or work order would otherwise be returned, resumed,
+    // and funded under this row's id and selection slot. select() frees
+    // a cancelled hire's slot by rewriting work_order to
+    // "cancelled/<hire_id>", which stays bound to the same body. That
+    // slot is only written for a cancelled, unfunded hire, so the
+    // exemption requires those body facts too: a not-cancelled (or
+    // funded) body under cancelled/<id> must not resurrect the hire.
+    if (
+      hire.hire_id !== row.id ||
+      hire.buyer_owner !== row.owner ||
+      hire.buyer_project !== row.project ||
+      (row.work_order !== hire.work_order_id &&
+        !(row.work_order === "cancelled/" + hire.hire_id &&
+          hire.cancelled === true &&
+          !hire.funded_order_id))
+    ) {
+      throw new DomainError("BULL_HIRE_CORRUPT", 500);
+    }
+    return hire;
   }
 
   private lookup(id: string) {
-    const row = rows<{ body: string }>(
+    const row = rows<{
+      id: string;
+      owner: string;
+      project: string;
+      work_order: string;
+      body: string;
+    }>(
       this.sql,
-      "SELECT body FROM bull_service_hires WHERE id=?",
+      "SELECT id,owner,project,work_order,body FROM bull_service_hires WHERE id=?",
       id,
     )[0];
-    return row ? this.decode(row.body) : null;
+    return row ? this.decode(row) : null;
   }
   private save(hire: Hire) {
     this.sql.exec(
@@ -378,15 +410,21 @@ export class BullServiceRegistry {
   select(buyer: BullBuyer, selection: Selection) {
     return this.tx(() => {
       const requested = this.authorizeOrigin(buyer, selection);
-      const prior = rows<{ body: string }>(
+      const prior = rows<{
+        id: string;
+        owner: string;
+        project: string;
+        work_order: string;
+        body: string;
+      }>(
         this.sql,
-        "SELECT body FROM bull_service_hires WHERE owner=? AND project=? AND work_order=?",
+        "SELECT id,owner,project,work_order,body FROM bull_service_hires WHERE owner=? AND project=? AND work_order=?",
         buyer.owner_id,
         buyer.project_id,
         selection.work_order_id,
       )[0];
       if (prior) {
-        const hire = this.decode(prior.body);
+        const hire = this.decode(prior);
         assert(
           hire.origin_room_id === selection.origin_room_id,
           "BULL_HIRE_SELECTION_CONFLICT",
