@@ -173,19 +173,24 @@ export function prepareDecision(
       ) {
         const allocation = BigInt(state.benchmark.cash_usdc_micros) / 2n;
         const raw = rawForNotional(allocation, snapshot.mark);
-        state.benchmark.stock_raw_units = raw;
-        state.benchmark.cash_usdc_micros = add(
-          state.benchmark.cash_usdc_micros,
-          -ceilRatio(markedValue(raw, snapshot.mark)),
-        );
-        state.benchmark.initialized_at_ms = at;
+        const cost = ceilRatio(markedValue(raw, snapshot.mark));
         if (
           BigInt(raw) === 0n ||
-          (BigInt(raw) === MAX_STOCK_RAW_UNITS &&
-            ceilRatio(markedValue(raw, snapshot.mark)) < allocation)
+          (BigInt(raw) === MAX_STOCK_RAW_UNITS && cost < allocation)
         ) {
-          state.benchmark.initialized_at_ms = null;
+          // Withheld means uninitialized: committing the capped holding
+          // and its cash cost first left a phantom benchmark position in
+          // the state (stock at the u64 cap, cash already spent) behind
+          // the unavailable reason, where later deposits and withdrawals
+          // kept accounting against it.
           state.benchmark.unavailable_reason = "BENCHMARK_RAW_CAPACITY";
+        } else {
+          state.benchmark.stock_raw_units = raw;
+          state.benchmark.cash_usdc_micros = add(
+            state.benchmark.cash_usdc_micros,
+            -cost,
+          );
+          state.benchmark.initialized_at_ms = at;
         }
       }
     }
