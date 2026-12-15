@@ -312,6 +312,11 @@ export const historicalAttemptSchema = z.object({
     : BigInt(attempt.turnover_value.numerator) !== 0n) return false;
   if (attempt.net_equity !== null &&
     BigInt(attempt.net_equity.numerator) <= 0n) return false;
+  // Cluster ids are read from the decision
+  // valuation's resolution and later features,
+  // after the first day opening is set.
+  if (attempt.index === 0 && attempt.cluster_ids.length > 0 &&
+    attempt.day_opening_equity === null) return false;
   // actual_delay_ms is the execution fill time minus the decision,
   // and executionAt only accepts a fill strictly after the decision
   // and no later than the score time: a zero, negative-span, or
