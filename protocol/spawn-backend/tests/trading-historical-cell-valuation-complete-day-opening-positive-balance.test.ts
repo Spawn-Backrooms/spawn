@@ -43,4 +43,8 @@ describe("a valuation-complete day-opening-bearing historical cell attempt must 
   it("keeps a valuation-complete cell attempt without the day-opening-bearing evidence and zeroed balances", () => {
     expect(historicalCellSchema.safeParse(cell({ state: "running" as const, initial_equity: null, balances: zeroed, attempts: [attempt(0, { day_opening_equity: null, day_opening_input_hash: null, comparable: false, period_return: null, balances: zeroed })] })).success).toBe(true);
   });
+  it("refuses zero equity and keeps a single positive raw unit", () => {
+    expect(historicalCellSchema.safeParse(cell({ balances: zeroed, attempts: [attempt(0, { balances: zeroed, net_equity: { numerator: "0", denominator: "1" } })] })).success).toBe(false);
+    expect(historicalCellSchema.safeParse(cell({ balances: [{ asset_id: "base", raw: "0" }, { asset_id: "quote", raw: "1" }], attempts: [attempt(0, { balances: [{ asset_id: "base", raw: "0" }, { asset_id: "quote", raw: "1" }] })] })).success).toBe(true);
+  });
 });
