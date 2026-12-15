@@ -45,7 +45,7 @@ export const MONID_ADAPTER_VERSION = 'spawn.monid-http-adapter.v1' as const;
 /** Revision of this adapter + its pinned API snapshot. Bump on any change.
  * Digest recipe: docs/monid-http-adapter.md, "Adapter revision". */
 export const MONID_ADAPTER_REVISION =
-  'sha256:1c9c46ebd008306cf272dd6640484db3e8d12b55923689dd37cf5354051afd86' as const;
+  'sha256:42c222f631614ddda23c5ca9e53345e3306083f6ad5151ec29850d821cce4624' as const;
 export const MONID_KNOWN_ADAPTER_VERSIONS = [MONID_ADAPTER_VERSION] as const;
 
 /** Run lifecycle statuses, exactly as the Monid API returns them (case-sensitive). */
@@ -453,7 +453,10 @@ export const monidRunResultSchema = v.variant('kind', [
     output: v.optional(v.unknown()),
     costMinor: v.optional(moneyMinor),
     currency: v.optional(v.literal('USD')),
-    billedUnits: v.optional(v.pipe(v.number(), v.minValue(0))),
+    // Billed units are a finite quantity: a provider body of 1e999 parses
+    // to Infinity, which passes minValue(0) and would serialize back to
+    // null, so require finiteness like the discover score above.
+    billedUnits: v.optional(v.pipe(v.number(), v.minValue(0), v.check((value: number) => Number.isFinite(value), 'INVALID_MONID_BILLED_UNITS'))),
     resultCount: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
     stoppable: v.literal(false),
     rawRun: v.unknown(),
