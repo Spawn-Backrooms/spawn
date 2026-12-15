@@ -244,6 +244,25 @@ function storedReview(body: string): SocialReview {
     throw new SocialJournalError("SOCIAL_REVIEW_INTEGRITY_FAILED", 503);
   return value as SocialReview;
 }
+// The row columns are the lookup identity; a body naming another review,
+// scope, or post is corrupt even when it parses, as referenceState()
+// already treats it. Callers must not approve/link/observe it as the
+// review they asked for.
+function storedReviewFor(
+  body: string,
+  scope: SocialScope,
+  expected: { id?: string; post_id?: string },
+): SocialReview {
+  const review = storedReview(body);
+  if (
+    (expected.id !== undefined && review.id !== expected.id) ||
+    (expected.post_id !== undefined && review.post_id !== expected.post_id) ||
+    review.scope?.owner_id !== scope.owner_id ||
+    review.scope?.project_id !== scope.project_id
+  )
+    throw new SocialJournalError("SOCIAL_REVIEW_INTEGRITY_FAILED", 503);
+  return review;
+}
 /** Workspace SQLite transaction journal. Review survives reloads and uncertain API results. */
 export class SocialJournal implements SocialJournalPort {
   readonly exports: SocialExportLedger;
@@ -285,7 +304,7 @@ export class SocialJournal implements SocialJournalPort {
       scope.owner_id,
       scope.project_id,
     );
-    return found.length ? storedReview(found[0].body) : null;
+    return found.length ? storedReviewFor(found[0].body, scope, { id }) : null;
   }
   approve(scope: SocialScope, id: string, hash: string): SocialReview {
     return this.transaction(() => {
@@ -355,7 +374,7 @@ export class SocialJournal implements SocialJournalPort {
       scope.owner_id,
       scope.project_id,
     );
-    return found.length ? storedReview(found[0].body) : null;
+    return found.length ? storedReviewFor(found[0].body, scope, { post_id: postId }) : null;
   }
   private observation(
     scope: SocialScope,
