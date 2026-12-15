@@ -329,7 +329,8 @@ function isTranslatedNonPublicIpv4(host) {
     isSpecialUseIpv4(first, second, low >> 8, low & 0xff);
 }
 
-// An ISATAP interface identifier (0000:5efe:a.b.c.d, RFC 5214) embeds its
+// An ISATAP interface identifier (0000:5efe:a.b.c.d or 0200:5efe:a.b.c.d
+// with the u-bit set, RFC 5214) embeds its
 // IPv4 address in the last 32 bits under any unicast prefix, so a global
 // prefix does not make the address public when the embedded address is
 // not: [2001:4860::5efe:7f00:1] names 127.0.0.1 through an ISATAP router,
@@ -356,7 +357,7 @@ function isIsatapEmbeddedNonPublicIpv4(host) {
     parts = [...headParts, ...Array(missing).fill('0'), ...tailParts];
   }
   const n = parts.map((h) => Number.parseInt(h, 16));
-  if (n[4] !== 0 || n[5] !== 0x5efe) return false;
+  if ((n[4] & 0xfdff) !== 0 || n[5] !== 0x5efe) return false;
   const first = n[6] >> 8, second = n[6] & 0xff;
   return first === 0 || first === 127 || isPrivateIpv4(first, second) ||
     isSpecialUseIpv4(first, second, n[7] >> 8, n[7] & 0xff);
