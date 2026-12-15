@@ -277,6 +277,21 @@ test("template text must not contain lone surrogates", () => {
     assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
 });
 
+test("a bare Apify API token is rejected in catalogue text", () => {
+  const token = "apify_api_" + "Ab3x".repeat(6);
+  for (const description of [`Use ${token}`, `Use "${token}"`]) {
+    const template = researchTemplate(["Only one question?"]);
+    template.description = description;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  const template = researchTemplate(["Only one question?"]);
+  template.description = "Set the apify_api_ token in the environment.";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
 test("template text rejects control characters but keeps prose whitespace", () => {
   const template = researchTemplate(["Only one question?"]);
   template.name = "TEST\u0000-01";
