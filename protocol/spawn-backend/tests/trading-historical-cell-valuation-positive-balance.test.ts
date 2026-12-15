@@ -41,4 +41,8 @@ describe(" a valuation-complete historical cell attempt must carry a positive ba
         attempt(1, { balances: zeroed })],
     })).success).toBe(false);
   });
+  it("keeps valuation-incomplete attempts with zero balances", () => {
+    const incomplete = { comparable: false, period_return: null, valuation_complete: false, net_equity: null, balances: zeroed };
+    expect(historicalCellSchema.safeParse(cell({ state: "incomparable", reason: "HISTORICAL_INCOMPLETE_COMPARABILITY", balances: zeroed, attempts: [attempt(0, incomplete), attempt(1, incomplete)] })).success).toBe(true);
+  });
 });
