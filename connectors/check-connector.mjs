@@ -32,6 +32,8 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // Same bare Replicate API token shape the other fences refuse.
+  /\br8_[A-Za-z0-9_-]{37}(?![A-Za-z0-9_-])/,
   /client_secret/i,
 ];
 

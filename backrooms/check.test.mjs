@@ -277,6 +277,21 @@ test("template text must not contain lone surrogates", () => {
     assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
 });
 
+test("a bare Replicate API token is rejected in catalogue text", () => {
+  const token = "r8_" + "Ab3".repeat(12) + "x";
+  for (const description of [`Use ${token}`, `Use "${token}"`]) {
+    const template = researchTemplate(["Only one question?"]);
+    template.description = description;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  const template = researchTemplate(["Only one question?"]);
+  template.description = "the r8_ prefix marks a token; r8_short is not a credential.";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
 test("template text rejects control characters but keeps prose whitespace", () => {
   const template = researchTemplate(["Only one question?"]);
   template.name = "TEST\u0000-01";
