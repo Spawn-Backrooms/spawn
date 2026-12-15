@@ -73,14 +73,20 @@ export function validate(data,schema,at=new Date().toISOString()){
   }
   const receipt = e.ref.startsWith("receipt:sha256:");
   if (receipt) receiptRefs.push(e.ref);
+  const sourceRevision = receipt ? undefined
+   : /^\/Spawn-Backrooms\/(?:spawn|backroom-rings)\/(?:blob|commit)\/([a-f0-9]{40})(?:\/|$)/.exec(new URL(e.ref).pathname)?.[1];
   if (e.class === "public_source") {
-   const sourcePath = receipt ? "" : new URL(e.ref).pathname;
-   const sourceRevision = /^\/Spawn-Backrooms\/(?:spawn|backroom-rings)\/(?:blob|commit)\/([a-f0-9]{40})(?:\/|$)/.exec(sourcePath)?.[1];
    if (sourceRevision !== e.revision) {
     fail(e.id, "public evidence must pin its source revision");
    }
   } else if (e.class === "synthetic") {
    if (!/^[a-f0-9]{40}$/.test(e.revision)) fail(e.id, "synthetic evidence requires a public source revision");
+   // A synthetic record may carry a receipt instead of a public ref, but a
+   // GitHub ref names the commit the synthetic run actually exercised: it
+   // must be the revision the record claims, as for public_source above,
+   // or the stage can claim a synthetic pass at one revision while its
+   // evidence points at another.
+   else if (!receipt && sourceRevision !== e.revision) fail(e.id, "synthetic evidence must pin its source revision");
   } else {
    if (e.expires_at === null) fail(e.id, "current native evidence needs expiry");
    if (!receipt) fail(e.id, "requires release-cleared native verdict");
