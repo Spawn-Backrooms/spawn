@@ -169,3 +169,28 @@ test('self-preloading the atlas still prints one register and an inline import p
   assert.equal(imported.status, 0, imported.stderr);
   assert.equal(imported.stdout, 'function');
 });
+
+test('projection retains stages and exchanges from one-shot iterables', t => {
+  const home = mkdtempSync(join(tmpdir(), 'bull-atlas-generators-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const importer = join(home, 'importer.mjs');
+  writeFileSync(importer,
+    `const { projectBullCatalogue } = await import(${JSON.stringify(new URL('./atlas-coverage.mjs', import.meta.url).href)});\n` +
+    `function* once(items) { yield* items; }\n` +
+    `const room = { id: 'room-1', brief: 'brief', output: 'output', acceptance: 'acceptance',` +
+    ` residents: once([{ id: 'resident-1', kind: 'agent' }]),` +
+    ` workflow: once([{ id: 'stage-1', roleId: 'resident-1' }]),` +
+    ` exchanges: once([{ target: 'target-1', description: 'hi' }]) };\n` +
+    `const plain = { ...room, residents: [{ id: 'resident-1', kind: 'agent' }],` +
+    ` workflow: [{ id: 'stage-1', roleId: 'resident-1' }],` +
+    ` exchanges: [{ target: 'target-1', description: 'hi' }] };\n` +
+    `const projected = projectBullCatalogue([room], [['target-1', 'room-1']]);\n` +
+    `const fromArrays = projectBullCatalogue([plain], [['target-1', 'room-1']]);\n` +
+    `process.stdout.write(JSON.stringify({ projected, same: JSON.stringify(projected) === JSON.stringify(fromArrays) }));\n`);
+  const result = run(importer);
+  assert.equal(result.status, 0, result.stderr);
+  const { projected, same } = JSON.parse(result.stdout);
+  assert.deepEqual(projected.rooms[0].stages, [{ id: 'stage-1', contributor: 'agent', evidence: 'text' }]);
+  assert.deepEqual(projected.rooms[0].exchanges, [{ target: 'target-1', request: 'hi' }]);
+  assert.equal(same, true);
+});
