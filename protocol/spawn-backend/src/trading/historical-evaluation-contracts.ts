@@ -773,6 +773,12 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // A fill implies a positive opening for its risk day; on the first attempt's day that opening is the initial equity.
+    if (summary.timing.length > 0 &&
+      summary.timing[summary.timing.length - 1].outcome === "filled" &&
+      Math.floor(summary.timing[summary.timing.length - 1].decision_at_ms / 86400000) ===
+        Math.floor(summary.timing[0].decision_at_ms / 86400000) &&
+      summary.initial_equity === null) return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
