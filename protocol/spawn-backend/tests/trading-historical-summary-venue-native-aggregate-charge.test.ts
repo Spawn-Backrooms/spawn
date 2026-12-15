@@ -29,6 +29,9 @@ describe("a historical cell summary with a venue aggregate charge must carry a n
   it("refuses the summary without a native aggregate charge", () => {
     expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(20000, "held", "HISTORICAL_NEUTRAL_HOLD")], [charge("data"), charge("model"), charge("operating"), charge("venue")], { filled: 1, turnover_value: ratio("25") })).success).toBe(false);
   });
+  it("keeps a filled cost-fact summary with a venue-only aggregate", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_COST_FACT_UNAVAILABLE")], [charge("venue")], { filled: 1, turnover_value: ratio("25"), coverage_bps: 0 })).success).toBe(true);
+  });
   it("keeps the retained failed/native/venue aggregate shape", () => {
     expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(20000, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL"), row(30000, "held", "HISTORICAL_NEUTRAL_HOLD")], [charge("failed_attempt"), charge("native"), charge("venue")], { filled: 1, turnover_value: ratio("25") })).success).toBe(true);
   });
