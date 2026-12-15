@@ -348,6 +348,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_HUMAN_EFFORT_MISSING: [4, 3],
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
+      RESEARCH_GENERATION_SUBSTANCE_MISSING: [5, 4],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
       RESEARCH_ANALYSIS_COVERAGE: [7, 0],
       RESEARCH_ANALYSIS_ENDPOINT: [8, 0],
@@ -464,6 +465,26 @@ export function validateResearchExperimentRecord(
       item.money.kind !== "not_applicable" || item.usage.length > 0);
     assert(coverage.status !== "recorded" || recordedEntries.length > 0, "RESEARCH_RECORDED_RESOURCE_MISSING", 422);
     assert(coverage.status !== "not_applicable" || entries.length === 0, "RESEARCH_RESOURCE_NOT_APPLICABLE", 422);
+    // Generation substance is dimensioned: recorded generation
+    // coverage needs a positive generation-dimension amount
+    // (input_tokens, output_tokens, cpu_ms, gpu_ms, wall_ms or
+    // requests), a positive external amount, or unknown money.
+    // Positive usage in another category's dimension alone -- a
+    // generation entry carrying only storage_byte_seconds beside
+    // not_applicable money -- records no generation at all, yet
+    // presence alone credits recorded coverage while the summary
+    // reports a complete actual total. Positivity is numeric, not
+    // string inequality, matching the sibling dimension refusals.
+    // Unknown money stays substance: the summary reports no
+    // complete total beside it.
+    const positiveAmount = (amount: string): boolean =>
+      /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
+    const generationUnits = new Set(["input_tokens", "output_tokens", "cpu_ms", "gpu_ms", "wall_ms", "requests"]);
+    assert(coverage.category !== "generation" || coverage.status !== "recorded" || entries.some((item) =>
+      item.usage.some((usage) => generationUnits.has(usage.unit) && positiveAmount(usage.amount)) ||
+      (item.money.kind === "external_cost" && positiveAmount(item.money.micro_usd)) ||
+      item.money.kind === "unknown"),
+      "RESEARCH_GENERATION_SUBSTANCE_MISSING", 422);
   }
   if (record.attempts.some((item) => item.evidence_classes.includes("real_provider")))
     assert(record.resources.coverage.find((item) => item.category === "generation")?.status !== "not_applicable",

@@ -84,6 +84,88 @@ describe("research experiment resource accounting refusals", () => {
     record.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
     expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
   });
+
+  it("refuses recorded generation coverage backed only by storage-dimension usage", () => {
+    const record = fixture();
+    // Every generation entry records only storage consumption beside
+    // not_applicable money: no generation quantity is recorded, yet
+    // presence alone credits recorded coverage on the base validator
+    // while the summary reports a complete actual total.
+    for (const entry of record.resources.entries)
+      if (entry.category === "generation") {
+        entry.usage = [{ unit: "storage_byte_seconds", amount: "5000" }];
+        entry.money = { kind: "not_applicable", reason: "Storage only." };
+      }
+    expect(refusal(record)).toBe("RESEARCH_GENERATION_SUBSTANCE_MISSING");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_GENERATION_SUBSTANCE_MISSING");
+  });
+
+  it("refuses recorded generation coverage with storage usage beside zero generation usage and a zero amount", () => {
+    const record = fixture();
+    for (const entry of record.resources.entries)
+      if (entry.category === "generation") {
+        entry.usage = [
+          { unit: "storage_byte_seconds", amount: "5000" },
+          { unit: "cpu_ms", amount: "0" },
+        ];
+        entry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: entry.source };
+      }
+    expect(refusal(record)).toBe("RESEARCH_GENERATION_SUBSTANCE_MISSING");
+  });
+
+  it("accepts recorded generation coverage with generation-dimension, amount or unknown-money substance", () => {
+    // Positive generation-dimension usage beside not_applicable money
+    // is recorded substance (free local generation).
+    const native = fixture();
+    for (const entry of native.resources.entries)
+      if (entry.category === "generation") {
+        entry.usage = [{ unit: "cpu_ms", amount: "9000" }];
+        entry.money = { kind: "not_applicable", reason: "Local generation." };
+      }
+    expect(refusal(native)).toBe("accepted");
+    // A positive external amount is recorded substance even when the
+    // usage rows carry only another dimension.
+    const paid = fixture();
+    for (const entry of paid.resources.entries)
+      if (entry.category === "generation") {
+        entry.usage = [{ unit: "storage_byte_seconds", amount: "5000" }];
+        entry.money = { kind: "external_cost", micro_usd: "5000", basis: "observed", evidence: entry.source };
+      }
+    expect(refusal(paid)).toBe("accepted");
+    // Unknown money stays accepted: the summary reports no complete
+    // total beside it.
+    const unresolved = fixture();
+    for (const entry of unresolved.resources.entries)
+      if (entry.category === "generation") {
+        entry.usage = [{ unit: "storage_byte_seconds", amount: "5000" }];
+        entry.money = { kind: "unknown", reason: "provider bill unresolved" };
+      }
+    expect(refusal(unresolved)).toBe("accepted");
+    expect(summarizeResearchExperiment(unresolved).full_actual_external_micro_usd).toBeNull();
+    // Storage-dimension usage under unknown coverage stays accepted.
+    const unknown = fixture();
+    for (const entry of unknown.resources.entries)
+      if (entry.category === "generation") {
+        entry.usage = [{ unit: "storage_byte_seconds", amount: "5000" }];
+        entry.money = { kind: "not_applicable", reason: "Storage only." };
+      }
+    unknown.resources.coverage.find((item) => item.category === "generation")!.status = "unknown";
+    expect(refusal(unknown)).toBe("accepted");
+    expect(summarizeResearchExperiment(unknown).full_actual_external_micro_usd).toBeNull();
+    // A storage-dimension generation entry beside entries recording
+    // generation stays accepted.
+    const beside = fixture();
+    beside.resources.entries.push({
+      ...beside.resources.entries.find((item) => item.entry_id === "generation-1")!,
+      entry_id: "generation-storage",
+      economic_fact_id: "fact-generation-storage",
+      attempt_id: null,
+      usage: [{ unit: "storage_byte_seconds", amount: "5000" }],
+      money: { kind: "not_applicable", reason: "Storage only." },
+    });
+    expect(refusal(beside)).toBe("accepted");
+  });
 });
 
 describe("research experiment attempt ledger refusals", () => {

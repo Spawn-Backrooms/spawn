@@ -945,7 +945,9 @@ export const researchExperimentRecord = z.object({
     // cost not bound to a knowledge artifact (or bound to an attempt), a
     // transfer/subsidy annotation that also carries usage, human effort
     // with no human_ms usage, coverage claiming "recorded" with no
-    // recorded entry or "not_applicable" beside entries, and real
+    // recorded entry, recorded generation coverage with no positive
+    // generation-dimension amount, positive external amount or
+    // unknown money, or "not_applicable" beside entries, and real
     // provider evidence while generation cost is declared
     // not_applicable. A record parsed through the schema alone must not
     // accept any of those either; each issue is tagged with the domain
@@ -1024,6 +1026,33 @@ export const researchExperimentRecord = z.object({
           path: ["resources", "coverage", i, "status"],
           message: "Not-applicable resource coverage must not carry entries",
           params: { researchCode: "RESEARCH_RESOURCE_NOT_APPLICABLE" },
+        });
+      // Generation substance is dimensioned, matching the domain
+      // validator: recorded generation coverage needs a positive
+      // generation-dimension amount, a positive external amount, or
+      // unknown money. Positive storage-dimension usage alone in a
+      // generation entry records no generation.
+      const positiveAmount = (amount: string): boolean =>
+        /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
+      const generationUnits = new Set(["input_tokens", "output_tokens", "cpu_ms", "gpu_ms", "wall_ms", "requests"]);
+      if (
+        coverage.category === "generation" &&
+        coverage.status === "recorded" &&
+        !entries.some(
+          (entry) =>
+            entry.usage.some(
+              (usage) => generationUnits.has(usage.unit) && positiveAmount(usage.amount),
+            ) ||
+            (entry.money.kind === "external_cost" && positiveAmount(entry.money.micro_usd)) ||
+            entry.money.kind === "unknown",
+        )
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "coverage", i, "status"],
+          message:
+            "Recorded generation coverage requires a positive generation-dimension amount, a positive external amount, or unknown money",
+          params: { researchCode: "RESEARCH_GENERATION_SUBSTANCE_MISSING" },
         });
     }
     const generationIndex = value.resources.coverage.findIndex(
