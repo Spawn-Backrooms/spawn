@@ -13,6 +13,15 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects a bare Sentry auth token", () => {
+    const org = `sntrys_eyJ${"a1".repeat(30)}_${"b2".repeat(22)}`;
+    const user = `sntryu_${"a1".repeat(32)}`;
+    expect(noSecrets(`use ${org} here`)).toBe(false);
+    expect(noSecrets(`"${user}"`)).toBe(false);
+    expect(noSecrets("the sntrys_ prefix marks an org token")).toBe(true);
+    expect(noSecrets("sntryu_short is not a credential")).toBe(true);
+  });
+
   it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
     // Basic credentials are base64 user:password; the Bearer alternative
     // refused that header shape while the same header with Basic passed.

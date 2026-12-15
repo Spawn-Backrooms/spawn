@@ -326,7 +326,13 @@ export function noSecrets(s: string): boolean {
     // xwfp workflow, and the xoxe/xoxe.xoxb rotating forms) name the
     // credential class, so a long hyphenated value under one is refused
     // like the shapes above; short suffixes and prose still pass.
-    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s)
+    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s) &&
+    // A bare Sentry auth token pasted on its own has no secret
+    // label either: Sentry documents the sntrys_ organisation and
+    // sntryu_ personal prefixes, each followed by a long payload,
+    // so it is refused like the GitHub PAT shapes above; short
+    // lookalikes and prose still pass.
+    !/\bsntry[su]_[A-Za-z0-9_=-]{40,}/.test(s)
   );
 }
 

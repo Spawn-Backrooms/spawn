@@ -1346,6 +1346,23 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
   }
 });
 
+test("a bare Sentry auth token is rejected in catalogue text", () => {
+  const tokens = [`sntrys_eyJ${"a1".repeat(30)}_${"b2".repeat(22)}`, `sntryu_${"a1".repeat(32)}`];
+  for (const token of tokens) {
+    for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`]) {
+      const template = artTemplate(["art.image_generate"]);
+      template.input_brief = brief;
+      assert.ok(
+        checkTemplate(template, "test", "proposed").includes("test.input_brief: looks like it contains a secret"),
+        brief,
+      );
+    }
+  }
+  const template = artTemplate(["art.image_generate"]);
+  template.description = "The sntrys_ prefix marks an org token; sntryu_short is not one.";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
 test("a bare JWT is rejected, the same credential rejected after Bearer", () => {
   const jwt = `eyJ${"a1".repeat(10)}.${"b2".repeat(10)}.${"c3".repeat(10)}`;
   for (const brief of [`Draw [reference]. ${jwt}`, `Draw [reference]. "${jwt}"`]) {
