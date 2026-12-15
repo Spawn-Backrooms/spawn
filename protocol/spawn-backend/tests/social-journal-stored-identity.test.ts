@@ -105,6 +105,31 @@ describe("SocialJournal stored review identity", () => {
       body.post_id = "post-other";
     });
     integrityFailure(() => j.post(SCOPE, "post-1"));
+    // Reading by id must bind the row's post_id column too, not only the
+    // lookup key, so beginObservation cannot record the foreign post.
+    integrityFailure(() => j.get(SCOPE, review.id));
+    integrityFailure(() => j.beginObservation(SCOPE, review.id));
+  });
+
+  it("refuses a swapped id when read by post, and an unlinked body claiming a post", () => {
+    const swapped = linkedJournal((body) => {
+      body.id = "rev-other";
+    });
+    integrityFailure(() => swapped.post(SCOPE, "post-1"));
+    const { sql, journal: j } = journal();
+    j.create(review);
+    const found = [...sql.exec<{ body: string }>(
+      "SELECT body FROM social_publish_reviews WHERE id=?",
+      review.id,
+    )];
+    const body = JSON.parse(found[0].body) as Record<string, unknown>;
+    body.post_id = "post-claimed";
+    sql.exec(
+      "UPDATE social_publish_reviews SET body=? WHERE id=?",
+      JSON.stringify(body),
+      review.id,
+    );
+    integrityFailure(() => j.get(SCOPE, review.id));
   });
 
   it("still reads a sound linked row by id and by post", () => {
