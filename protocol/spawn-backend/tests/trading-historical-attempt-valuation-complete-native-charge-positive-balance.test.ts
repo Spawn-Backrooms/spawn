@@ -35,4 +35,7 @@ describe("a valuation-complete native-charge historical attempt must carry a pos
   it("keeps a valuation-complete attempt without the native-charge evidence and zeroed balances", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ outcome: "filled" as const, action: "target" as const, target_weight_bps: 5000, fill_at_ms: DAY + 500, fill_input_hash: HASH, reason: "HISTORICAL_HYPOTHETICAL_FILL", turnover_value: { numerator: "25", denominator: "1" }, balances: zeroed })).success).toBe(true);
   });
+  it("refuses a zero-equity valuation-complete record", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({ outcome: "filled" as const, action: "target" as const, target_weight_bps: 5000, fill_at_ms: DAY + 500, fill_input_hash: HASH, reason: "HISTORICAL_HYPOTHETICAL_FILL", turnover_value: { numerator: "25", denominator: "1" }, charges: [{ kind: "native" as const, asset_id: "native", amount_raw: "5" }], balances: zeroed, net_equity: { numerator: "0", denominator: "1" } })).success).toBe(false);
+  });
 });
