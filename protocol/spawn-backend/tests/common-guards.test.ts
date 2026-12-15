@@ -29,6 +29,11 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare Cloudflare API credential", () => {
+    expect(noSecrets(`use ${('cfat_' + 'Ab1'.repeat(16))} here`)).toBe(false);
+    expect(noSecrets("cfat_ tokens are configured in Cloudflare, not pasted here")).toBe(true);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.
