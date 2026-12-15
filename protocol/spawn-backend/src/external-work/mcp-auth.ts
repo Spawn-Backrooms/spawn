@@ -157,6 +157,7 @@ export function externalMcpChallenge(
 }
 const HTTP_TOKEN_CHAR = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]$/;
 const HTTP_FIELD_VALUE = /^[\t\x20-\x7e\x80-\xff]+$/;
+const TOKEN68_PREFIX = /^[A-Za-z0-9._~+/-]+=*(?=[ \t]*(?:,|$))/;
 
 function hasInsufficientScopeParam(header: string): boolean {
   if (!HTTP_FIELD_VALUE.test(header)) return false;
@@ -190,6 +191,13 @@ function hasInsufficientScopeParam(header: string): boolean {
 
     let name = first;
     if (header[i] !== "=") {
+      const token68 = TOKEN68_PREFIX.exec(header.slice(i));
+      if (token68) {
+        i += token68[0].length;
+        skipOws();
+        if (i < n) i++;
+        continue;
+      }
       name = readToken();
       if (!name) return false;
       skipOws();

@@ -51,6 +51,12 @@ describe("insufficientScopeHeader", () => {
     const caseInsensitiveParam = 'bearer ERROR="insufficient_scope", scope="rooms:manage_own"';
     const multiChallenge =
       'Basic realm="other", Bearer error="insufficient_scope", scope="rooms:manage_own"';
+    const basicToken68Prefix =
+      'Basic YWI6Y2Q=, Bearer error="insufficient_scope", scope="rooms:manage_own"';
+    const negotiateToken68Prefix =
+      'Negotiate YII/b+c==, Bearer error="insufficient_scope", scope="rooms:manage_own"';
+    const token68Suffix =
+      'Bearer error="insufficient_scope", Basic YWI6Y2Q=';
 
     expect(insufficientScopeHeader(wrapToolResult([schemeFirst]))).toBe(schemeFirst);
     expect(
@@ -64,6 +70,15 @@ describe("insufficientScopeHeader", () => {
     );
     expect(insufficientScopeHeader(wrapToolResult([multiChallenge]))).toBe(
       multiChallenge,
+    );
+    expect(insufficientScopeHeader(wrapToolResult([basicToken68Prefix]))).toBe(
+      basicToken68Prefix,
+    );
+    expect(insufficientScopeHeader(wrapToolResult([negotiateToken68Prefix]))).toBe(
+      negotiateToken68Prefix,
+    );
+    expect(insufficientScopeHeader(wrapToolResult([token68Suffix]))).toBe(
+      token68Suffix,
     );
   });
 
@@ -120,6 +135,8 @@ describe("insufficientScopeHeader", () => {
       'Bearer resource_metadata="https://spawn.example", error="insufficient_scope", scope="rooms:manage_own';
     const missingComma =
       'Bearer resource_metadata="https://spawn.example", error="insufficient_scope" trailing="1"';
+    const token68Only = "Basic YWI6Y2Q=";
+    const negotiateToken68Only = "Negotiate YII/b+c==";
     const userContentOnly = JSON.stringify({
       jsonrpc: "2.0",
       id: 1,
@@ -138,6 +155,8 @@ describe("insufficientScopeHeader", () => {
     expect(insufficientScopeHeader(wrapToolResult([wrongErrorValue]))).toBeNull();
     expect(insufficientScopeHeader(wrapToolResult([unterminatedQuote]))).toBeNull();
     expect(insufficientScopeHeader(wrapToolResult([missingComma]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([token68Only]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([negotiateToken68Only]))).toBeNull();
     expect(insufficientScopeHeader(userContentOnly)).toBeNull();
   });
 });
