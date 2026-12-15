@@ -36,4 +36,11 @@ describe("a historical cell summary with a rational-limit timing row must space 
   it("keeps a single rational-limit timing row summary", () => {
     expect(historicalCellSummarySchema.safeParse(summary([row(10000, "refused", "HISTORICAL_RATIONAL_LIMIT")], { coverage_bps: 0 })).success).toBe(true);
   });
+  it("refuses a tight held pair before the rational-limit row", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "held", "HISTORICAL_NEUTRAL_HOLD"), row(11000, "held", "HISTORICAL_NEUTRAL_HOLD"), row(30000, "refused", "HISTORICAL_RATIONAL_LIMIT")])).success).toBe(false);
+  });
+  it("pins the label-horizon boundary at 2000ms", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "refused", "HISTORICAL_RATIONAL_LIMIT"), row(12000, "held", "HISTORICAL_NEUTRAL_HOLD")])).success).toBe(false);
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "refused", "HISTORICAL_RATIONAL_LIMIT"), row(12001, "held", "HISTORICAL_NEUTRAL_HOLD")])).success).toBe(true);
+  });
 });
