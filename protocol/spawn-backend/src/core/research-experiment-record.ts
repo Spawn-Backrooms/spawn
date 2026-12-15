@@ -348,6 +348,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_HUMAN_EFFORT_MISSING: [4, 3],
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
+      RESEARCH_RECORDED_DIMENSION_MISSING: [5, 3],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
       RESEARCH_ANALYSIS_COVERAGE: [7, 0],
       RESEARCH_ANALYSIS_ENDPOINT: [8, 0],
@@ -464,6 +465,27 @@ export function validateResearchExperimentRecord(
       item.money.kind !== "not_applicable" || item.usage.length > 0);
     assert(coverage.status !== "recorded" || recordedEntries.length > 0, "RESEARCH_RECORDED_RESOURCE_MISSING", 422);
     assert(coverage.status !== "not_applicable" || entries.length === 0, "RESEARCH_RESOURCE_NOT_APPLICABLE", 422);
+    // Two categories have a single defining usage dimension: human
+    // effort is recorded in human_ms and storage in
+    // storage_byte_seconds (the misfiled-unit refusals already keep
+    // those units out of every other category). Recorded coverage for
+    // either category therefore needs substance in that dimension -- a
+    // positive defining-unit amount, or a positive external amount as
+    // the recorded cost. Generic compute or request usage alone (a
+    // storage entry carrying only cpu_ms beside not_applicable money,
+    // a human entry with human_ms "0" beside cpu_ms) leaves the
+    // category's own quantity unrecorded while the summary reports a
+    // complete actual total with no storage_byte_seconds or a zero
+    // human_ms. A positive amount without the defining unit stays
+    // recorded substance (a paid storage bill, a human fee), as do
+    // generic-unit entries beside an entry that records the
+    // dimension, and generic-unit entries under unknown coverage.
+    const dimensionUnit = coverage.category === "human" ? "human_ms"
+      : coverage.category === "storage" ? "storage_byte_seconds" : null;
+    assert(coverage.status !== "recorded" || dimensionUnit === null || entries.some((item) =>
+      item.usage.some((usage) => usage.unit === dimensionUnit && usage.amount !== "0") ||
+      (item.money.kind === "external_cost" && item.money.micro_usd !== "0")),
+      "RESEARCH_RECORDED_DIMENSION_MISSING", 422);
   }
   if (record.attempts.some((item) => item.evidence_classes.includes("real_provider")))
     assert(record.resources.coverage.find((item) => item.category === "generation")?.status !== "not_applicable",

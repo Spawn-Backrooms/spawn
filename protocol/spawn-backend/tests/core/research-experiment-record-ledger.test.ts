@@ -84,6 +84,84 @@ describe("research experiment resource accounting refusals", () => {
     record.resources.coverage.find((item) => item.category === "generation")!.status = "not_applicable";
     expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
   });
+
+  it("refuses recorded storage coverage backed only by generic compute usage", () => {
+    const record = fixture();
+    const storageEntry = record.resources.entries.find((item) => item.entry_id === "storage")!;
+    storageEntry.usage = [{ unit: "cpu_ms", amount: "5000" }];
+    storageEntry.money = { kind: "not_applicable", reason: "Local storage." };
+    expect(refusal(record)).toBe("RESEARCH_RECORDED_DIMENSION_MISSING");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_RECORDED_DIMENSION_MISSING");
+  });
+
+  it("refuses recorded human coverage backed only by zero human_ms beside generic usage", () => {
+    const record = fixture();
+    record.resources.entries.find((item) => item.entry_id === "human")!.usage = [
+      { unit: "human_ms", amount: "0" },
+      { unit: "cpu_ms", amount: "5000" },
+    ];
+    expect(refusal(record)).toBe("RESEARCH_RECORDED_DIMENSION_MISSING");
+    const requests = fixture();
+    const humanEntry = requests.resources.entries.find((item) => item.entry_id === "human")!;
+    humanEntry.usage = [
+      { unit: "human_ms", amount: "0" },
+      { unit: "requests", amount: "2" },
+    ];
+    humanEntry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: humanEntry.source };
+    expect(refusal(requests)).toBe("RESEARCH_RECORDED_DIMENSION_MISSING");
+  });
+
+  it("accepts recorded human and storage coverage with dimension or amount substance", () => {
+    // A positive external amount is recorded substance without the
+    // defining unit: a paid storage bill and a human fee both stay
+    // accepted, as does positive defining-unit usage beside
+    // not_applicable money (zero-cost storage, unpaid human effort).
+    const paidStorage = fixture();
+    paidStorage.resources.entries.find((item) => item.entry_id === "storage")!.usage =
+      [{ unit: "cpu_ms", amount: "5000" }];
+    expect(refusal(paidStorage)).toBe("accepted");
+    const fee = fixture();
+    const humanEntry = fee.resources.entries.find((item) => item.entry_id === "human")!;
+    humanEntry.usage = [{ unit: "human_ms", amount: "0" }];
+    humanEntry.money = { kind: "external_cost", micro_usd: "5000", basis: "observed", evidence: humanEntry.source };
+    expect(refusal(fee)).toBe("accepted");
+    expect(summarizeResearchExperiment(fee).full_actual_external_micro_usd).toBe("1007000");
+    const freeStorage = fixture();
+    freeStorage.resources.entries.find((item) => item.entry_id === "storage")!.money =
+      { kind: "not_applicable", reason: "Local storage." };
+    expect(refusal(freeStorage)).toBe("accepted");
+  });
+
+  it("accepts generic-unit entries under unknown coverage and beside a dimension entry", () => {
+    const unknown = fixture();
+    const storageEntry = unknown.resources.entries.find((item) => item.entry_id === "storage")!;
+    storageEntry.usage = [{ unit: "cpu_ms", amount: "5000" }];
+    storageEntry.money = { kind: "not_applicable", reason: "Local storage." };
+    unknown.resources.coverage.find((item) => item.category === "storage")!.status = "unknown";
+    expect(refusal(unknown)).toBe("accepted");
+    expect(summarizeResearchExperiment(unknown).full_actual_external_micro_usd).toBeNull();
+    const beside = fixture();
+    beside.resources.entries.push({
+      ...beside.resources.entries.find((item) => item.entry_id === "human")!,
+      entry_id: "human-compute",
+      economic_fact_id: "fact-human-compute",
+      usage: [
+        { unit: "human_ms", amount: "0" },
+        { unit: "cpu_ms", amount: "5000" },
+      ],
+    });
+    expect(refusal(beside)).toBe("accepted");
+    // Generation has no single defining unit: cpu-only native
+    // generation beside not_applicable money stays recorded.
+    const native = fixture();
+    for (const entry of native.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment") {
+        entry.usage = [{ unit: "cpu_ms", amount: "9000" }];
+        entry.money = { kind: "not_applicable", reason: "Local generation." };
+      }
+    expect(refusal(native)).toBe("accepted");
+  });
 });
 
 describe("research experiment attempt ledger refusals", () => {
