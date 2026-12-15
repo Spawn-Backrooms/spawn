@@ -84,6 +84,8 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // Trigger.dev secret/API keys carry tr_dev_/tr_stg_/tr_prod_/tr_preview_ (named keys add sk_), PATs tr_pat_ and org tokens tr_oat_, plus a long alphanumeric body; a bare one reaches the environment.
+  /\btr_(?:dev|stg|prod|preview|pat|oat)_(?:sk_)?[A-Za-z0-9]{16,}\b/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,

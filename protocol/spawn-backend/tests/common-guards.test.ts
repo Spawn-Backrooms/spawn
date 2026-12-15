@@ -29,6 +29,11 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare Trigger.dev secret key", () => {
+    expect(noSecrets(`use ${('tr_prod_' + 'Ab1'.repeat(10))} here`)).toBe(false);
+    expect(noSecrets("tr_prod_ keys are configured in Trigger.dev, not pasted here")).toBe(true);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.
