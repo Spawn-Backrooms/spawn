@@ -182,6 +182,13 @@ export class ResearchThreadTransport {
     });
   }
   /** Lease the original delivery. Never creates a second operation on timeout. */
+  // A stop can only dispatch after its predecessor is delivered, so a queued
+  // stop whose previous_delivery_id is this row is waiting on this row alone;
+  // any other later row (or a thread closed from the other side) is not.
+  #stopQueuedBehind(id,thread){
+    return Array.from(this.#sql.exec("SELECT packet FROM research_outbox_v1 WHERE ns=? AND thread=? AND state='queued'",this.#ns,thread))
+      .some(row=>{const q=this.#stored(row.packet);return q.previous_delivery_id===id&&stopsWork(q.envelope.payload.kind);});
+  }
   next(subject,id=null) {
     require(id===null||validDigest(id),'RESEARCH_NOT_AUTHORIZED');
     return this.#atomic(()=>{
@@ -208,8 +215,15 @@ export class ResearchThreadTransport {
           }
         }
         const t=this.#getThread(p.envelope.thread_id);
+        // The retry() extension for a stop queued behind this predecessor
+        // would be undone here if dispatch re-blocked the requeued row: the
+        // thread state is the stop's kind, so the first next() after retry
+        // marked it blocked again and the stop stayed wedged. A row carrying
+        // the manual attempt budget, already dispatched once, with that
+        // queued stop linked to it, continues its original delivery instead.
+        const retriedStopPredecessor=r.max_attempts===MAX_MANUAL_ATTEMPTS&&r.attempts>0&&stopsWork(t?.state)&&p.envelope.payload.kind!==t.state&&this.#stopQueuedBehind(p.delivery_id,p.envelope.thread_id);
         if(r.attempts>=r.max_attempts || p.envelope.expires_at_ms<=this.#clock() ||
-          (stopsWork(t?.state) && p.envelope.payload.kind!==t.state)){
+          (stopsWork(t?.state) && p.envelope.payload.kind!==t.state && !retriedStopPredecessor)){
           this.#sql.exec("UPDATE research_outbox_v1 SET state='blocked' WHERE ns=? AND id=?",this.#ns,p.delivery_id);continue;
         }
         this.#sql.exec("UPDATE research_outbox_v1 SET state='leased',attempts=?,due=? WHERE ns=? AND id=?",r.attempts+1,this.#clock()+Math.min(300000,LEASE_MS*2**r.attempts),this.#ns,p.delivery_id);
@@ -234,8 +248,7 @@ export class ResearchThreadTransport {
       // Retrying the predecessor continues its original delivery; the stop
       // still follows it in chain order. A never-dispatched row (attempts=0)
       // was already stopped_local at stop append and stays refused.
-      const stopBehind=stopsWork(state)&&p.envelope.payload.kind!==state&&r.attempts>0&&
-        this.#one('SELECT 1 AS x FROM research_outbox_v1 WHERE ns=? AND thread=? AND seq>?',this.#ns,p.envelope.thread_id,r.seq);
+      const stopBehind=stopsWork(state)&&p.envelope.payload.kind!==state&&r.attempts>0&&this.#stopQueuedBehind(id,p.envelope.thread_id);
       require(!stopsWork(state)||p.envelope.payload.kind===state||stopBehind,'RESEARCH_THREAD_CLOSED');
       require(p.envelope.expires_at_ms>this.#clock(),'RESEARCH_EXPIRED');
       this.#sql.exec("UPDATE research_outbox_v1 SET state='queued',max_attempts=?,due=? WHERE ns=? AND id=?",MAX_MANUAL_ATTEMPTS,this.#clock(),this.#ns,id);
