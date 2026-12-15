@@ -56,13 +56,28 @@ export async function recoverFlueAdmission(
   requireCondition(row.kind === 'dispatch', 'NATIVE_ADMISSION_RECOVERY_MISMATCH');
   // Flue has not issued a receipt before the original conversation is materialized.
   if (row.canonical_ready_at === null) return null;
-  const input = JSON.parse(row.payload);
+  // A ready stamp that is not a finite time at or after acceptance is a
+  // corrupt row, not a materialized admission: a text/NaN stamp slipped
+  // past the null check and minted a receipt for a conversation that may
+  // never have materialized.
+  requireCondition(typeof row.accepted_at === 'number' && Number.isFinite(row.accepted_at) &&
+    typeof row.canonical_ready_at === 'number' && Number.isFinite(row.canonical_ready_at) &&
+    row.canonical_ready_at >= row.accepted_at, 'NATIVE_ADMISSION_RECOVERY_MISMATCH');
+  let input: { kind?: unknown; submissionId?: unknown; agent?: unknown; id?: unknown;
+    initialData?: { binding_ref?: unknown; binding_hash?: unknown }; acceptedAt?: string } | null;
+  try {
+    input = JSON.parse(row.payload);
+  } catch {
+    // A corrupt stored payload is a recovery mismatch like every other
+    // crossed-identity row, not a bare SyntaxError callers cannot classify.
+    requireCondition(false, 'NATIVE_ADMISSION_RECOVERY_MISMATCH');
+  }
   requireCondition(input?.kind === 'dispatch' && input.submissionId === submissionId &&
     input.agent === agent && input.id === intent.conversation_id &&
     input.initialData?.binding_ref === intent.binding_ref &&
     input.initialData?.binding_hash === intent.binding_hash &&
-    Date.parse(input.acceptedAt) === row.accepted_at, 'NATIVE_ADMISSION_RECOVERY_MISMATCH');
+    typeof input.acceptedAt === 'string' && Date.parse(input.acceptedAt) === row.accepted_at, 'NATIVE_ADMISSION_RECOVERY_MISMATCH');
   const instance = await instanceInfo();
   requireCondition(instance.exists === true, 'NATIVE_ADMISSION_RECOVERY_MISMATCH');
-  return v.parse(receiptSchema, { submissionId, acceptedAt: input.acceptedAt, uid: instance.uid, deduplicated: true });
+  return v.parse(receiptSchema, { submissionId, acceptedAt: input.acceptedAt as string, uid: instance.uid, deduplicated: true });
 }
