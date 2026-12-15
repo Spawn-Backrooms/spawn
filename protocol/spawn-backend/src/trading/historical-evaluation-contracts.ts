@@ -773,6 +773,8 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // Net equity is positive at positive prices over the final exposures, so some final exposure is positive.
+    if (summary.net_equity !== null && !summary.final_exposures.some(balance => /^[1-9][0-9]*$/.test(balance.raw))) return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
