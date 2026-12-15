@@ -370,6 +370,37 @@ export const autonomousAdmissionSchema = z
       );
     },
     "Admission deltas must name each pinned market leg once, with one fee reserve per asset",
+  )
+  .refine(
+    (v) => {
+      // Naming the legs is not enough: the bounds themselves must be the
+      // admitted trade. A buy credits exactly base_raw and debits at most
+      // quote_gross_raw + fee_quote_raw; a sell debits exactly base_raw
+      // and credits at least quote_gross_raw - fee_quote_raw. Weaker
+      // credits, larger debits, or an opposite-direction bound would let
+      // the admission authorize a different trade from the one it names.
+      const base = v.asset_deltas.find(
+        (delta) => delta.asset_id === v.market_pin.base_asset.asset_id,
+      );
+      const quote = v.asset_deltas.find(
+        (delta) => delta.asset_id === v.market_pin.quote_asset.asset_id,
+      );
+      if (!base || !quote) return true;
+      const baseRaw = BigInt(v.base_raw);
+      const quoteGross = BigInt(v.quote_gross_raw);
+      const fee = BigInt(v.fee_quote_raw);
+      return v.side === "buy"
+        ? BigInt(base.max_debit_raw) === 0n &&
+            BigInt(base.min_credit_raw) === baseRaw &&
+            BigInt(quote.max_debit_raw) === quoteGross + fee &&
+            BigInt(quote.min_credit_raw) === 0n
+        : BigInt(base.max_debit_raw) === baseRaw &&
+            BigInt(base.min_credit_raw) === 0n &&
+            BigInt(quote.max_debit_raw) === 0n &&
+            fee <= quoteGross &&
+            BigInt(quote.min_credit_raw) === quoteGross - fee;
+    },
+    "Admission delta bounds must match the admitted side, base, quote gross, and fee amounts",
   );
 export type AutonomousAdmission = z.infer<typeof autonomousAdmissionSchema>;
 
