@@ -350,6 +350,117 @@ it("requires affirmative owner enrollment and keeps reenrollment, withdrawal and
   source!.provider.grant_epoch++;
   expect((await call(servicePath)).offers).toEqual([]);
 });
+it("replays an installed enable after the provider republishes or withdraws", async () => {
+  const view = await enroll();
+  const replay = {
+    enabled: true,
+    expected_generation: 0,
+    provider_digest: view.provider_digest,
+  };
+  // The provider republishes (new digest) before the enable response is
+  // retried: the exact replay returns the installed generation instead of
+  // failing BULL_SERVICE_CHANGED, and enrolled is recomputed against the
+  // live digest so it does not claim the stale enrollment still matches.
+  source!.provider.grant_epoch++;
+  const republished = await call(enrolledPath, replay);
+  expect(republished.generation).toBe(1);
+  expect(republished.enrolled).toBe(false);
+  expect(republished.provider_digest).not.toBe(view.provider_digest);
+  // A non-replay enable naming the stale digest is still refused.
+  await expect(
+    call(enrolledPath, { ...replay, expected_generation: 1 }),
+  ).rejects.toThrow("BULL_SERVICE_CHANGED");
+  // The same exact replay also returns the installed state after the
+  // provider withdraws entirely.
+  source = null;
+  expect(await call(enrolledPath, replay)).toMatchObject({
+    generation: 1,
+    enrolled: false,
+    provider_digest: null,
+    provider: null,
+  });
+});
+it("refuses a broken clock with the call site's typed error", async () => {
+  await enroll();
+  const hire = await select();
+  const withClock = (clock: unknown) =>
+    new BullServiceRegistry(
+      sql,
+      (fn) => sql.transaction(fn),
+      () => source,
+      () => ({
+        deliverable_digest: hash(request.deliverable),
+        criteria_digest: hash(request.criteria),
+      }),
+      clock as () => number,
+    );
+  // Non-finite, non-integer, non-positive, unsafe, non-number, throwing,
+  // and non-function clocks all surface as the typed source-mismatch
+  // error on the provider read, never as a raw clock exception or a
+  // silently expired grant.
+  for (const clock of [
+    () => Number.NaN,
+    () => Number.POSITIVE_INFINITY,
+    () => 0,
+    () => -1,
+    () => 1.5,
+    () => Number.MAX_SAFE_INTEGER + 1,
+    () => "now",
+    () => {
+      throw Error("clock exploded");
+    },
+    "not-a-function",
+  ])
+    expect(() =>
+      withClock(clock).ownerView(seller, "engineering", "service.review"),
+    ).toThrow(
+      expect.objectContaining({
+        code: "BULL_SERVICE_SOURCE_MISMATCH",
+        status: 409,
+      }),
+    );
+  // The same validation maps to the resume call site's own error.
+  for (const clock of [
+    () => Number.NaN,
+    () => {
+      throw Error("clock exploded");
+    },
+  ])
+    expect(() =>
+      withClock(clock).resume(buyer, "Buyer", hire.hire_id, conversations),
+    ).toThrow(
+      expect.objectContaining({ code: "BULL_HIRE_ORIGIN_DENIED", status: 403 }),
+    );
+  // A valid clock still reads the provider (control).
+  expect(
+    withClock(() => now).ownerView(seller, "engineering", "service.review")
+      .enrolled,
+  ).toBe(true);
+});
+it("refuses a malformed provider price as a typed mismatch, not a raw parse error", () => {
+  // The refine must never hand non-digits to BigInt: every malformed or
+  // non-positive price is the typed BULL_SERVICE_SOURCE_MISMATCH the
+  // caller asserts, including values the money regex already rejected.
+  for (const price of ["abc", "1.25", "1e6", "-5", " 1", "", "0", "01"]) {
+    source!.provider.price_micro_usdc = price;
+    expect(() =>
+      registry.ownerView(seller, "engineering", "service.review"),
+    ).toThrow(
+      expect.objectContaining({
+        code: "BULL_SERVICE_SOURCE_MISMATCH",
+        status: 409,
+      }),
+    );
+  }
+  // Positive prices at both ends of the accepted range still read.
+  for (const price of ["1", "25000000", "9999999999999999999"]) {
+    source!.provider.price_micro_usdc = price;
+    expect(
+      registry.ownerView(seller, "engineering", "service.review").provider
+        ?.price_micro_usdc,
+    ).toBe(price);
+  }
+});
 it.each(["same", "re-enrolled"])(
   "selects the %s offer after cancellation and restart while retaining the old hire",
   async (offer) => {
