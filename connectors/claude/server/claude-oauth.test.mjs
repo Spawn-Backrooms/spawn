@@ -939,3 +939,26 @@ test("token: duplicated parameters are rejected in either order (RFC 6749 §3.1)
   dupClient.append("client_id", HOSTED_ID);
   await rejects(oauth.validateTokenClient(dupClient), "invalid_request");
 });
+
+test("the cache expiry is anchored at the fetch start, not its completion", async () => {
+  // max-age is the freshness the origin granted; a fetch that itself takes
+  // 30s of a 120s lifetime leaves 90s, not another full 120s from when the
+  // body finished arriving.
+  let clock = 0;
+  const calls = [];
+  const fetch = async (url) => {
+    calls.push(url);
+    clock += 30_000;
+    return new Response(JSON.stringify(hostedDoc()), {
+      headers: { "content-type": "application/json", "cache-control": "max-age=120" },
+    });
+  };
+  const oauth = createClaudeOAuth({ fetch, now: () => clock });
+  await oauth.resolveMetadataClient(HOSTED_ID);
+  clock = 119_000;
+  await oauth.resolveMetadataClient(HOSTED_ID);
+  assert.equal(calls.length, 1);
+  clock = 121_000;
+  await oauth.resolveMetadataClient(HOSTED_ID);
+  assert.equal(calls.length, 2);
+});

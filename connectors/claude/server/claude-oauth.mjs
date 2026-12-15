@@ -718,9 +718,17 @@ export function createClaudeOAuth(config = {}) {
     if (pending) return pending;
     const resolution = (async () => {
       try {
+        // Anchor the cache expiry at the fetch start, not its completion:
+        // max-age (and the Age remainder computed from it) is the freshness
+        // the origin granted the response, so time spent fetching/reading
+        // the document is already spent lifetime. Anchoring at completion
+        // kept a slow document (up to the fetch timeout, plus body read)
+        // trusted that much past the lifetime the origin granted — the same
+        // overstay the Age handling above refuses.
+        const fetchStartedAt = now();
         const { doc, ttl } = await fetchMetadataDocument(url);
         const client = checkMetadataDocument(clientId, doc);
-        if (ttl > 0) cache.set(clientId, { client, expires: now() + ttl });
+        if (ttl > 0) cache.set(clientId, { client, expires: fetchStartedAt + ttl });
         else cache.delete(clientId);
         return client;
       } finally {
