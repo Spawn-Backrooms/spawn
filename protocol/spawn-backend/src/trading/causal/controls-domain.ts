@@ -80,9 +80,12 @@ export const controlsRegistrationSchema = registrationObjectSchema
     // splits, decisions outside their split or its horizon tail or
     // unordered, duplicated trailing offsets, and the same asset as both
     // legs; a serialized controls registration must be refused the same.
+    // validate() identifies an asset by its chain:mint key
+    // (ASSET_AMBIGUITY), so one mint at two scales is still one asset.
     const names = ["train", "calibration", "test"];
     return (
-      JSON.stringify(r.assets[0]) !== JSON.stringify(r.assets[1]) &&
+      (r.assets[0].chain !== r.assets[1].chain ||
+        r.assets[0].mint !== r.assets[1].mint) &&
       new Set(r.trailing_offsets_ms).size === r.trailing_offsets_ms.length &&
       r.splits.every(
         (s, i) =>

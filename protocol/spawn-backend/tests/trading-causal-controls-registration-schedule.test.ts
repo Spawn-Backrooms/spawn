@@ -74,5 +74,14 @@ describe("causal controls registration schedule", () => {
     const sameAsset = clone();
     sameAsset.assets = [asset("mint-base"), asset("mint-base")] as never;
     expect(parse(sameAsset)).toBe(false);
+
+    // validate() identifies an asset by chain:mint (ASSET_AMBIGUITY), so
+    // the same mint at a different scale is still one asset as both legs.
+    const sameMintOtherScale = clone();
+    sameMintOtherScale.assets = [
+      asset("mint-base"),
+      { ...asset("mint-base"), decimals: 18 },
+    ] as never;
+    expect(parse(sameMintOtherScale)).toBe(false);
   });
 });
