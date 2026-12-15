@@ -11,11 +11,13 @@ import { canonicalJson, requireCondition, type AcceptedWorkPreference } from './
 // stripped too: a lone mark has no base character to render on, so a value
 // of only combining marks is blank even though they are not
 // Default_Ignorable -- the same lone-mark rule the conversation-negotiation
-// visible-text check applies. Visible text containing such characters (ZWJ
-// emoji, newlines, marks on a base) still passes; only an all-invisible
+// visible-text check applies. Private-use code points (\p{Co}) are stripped
+// too: they have no assigned glyph, so a task or preference of only
+// private-use characters renders as no readable text. Visible text
+// containing such characters (ZWJ emoji, newlines, marks on a base) still passes; only an all-invisible
 // string is refused.
 const visibleText = (value: string) =>
-  value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, '').length > 0;
+  value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}\p{Co}]/gu, '').length > 0;
 
 /** Validate the known task before any authority side-effect records intent. */
 export function assertPreferenceTask(task: string): void {
