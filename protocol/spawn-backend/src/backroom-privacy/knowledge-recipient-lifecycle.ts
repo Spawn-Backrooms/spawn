@@ -265,7 +265,16 @@ function transition(state: RecipientState, c: RecipientCommand): RecipientTransi
   const blocked = union(state.blocked,[c.target]);
   const active = state.accepted?.sources ?? state.initialSources;
   const newlyAffected = !intersects(state.blocked,[c.target]) && (intersects(active,[c.target]) || !!state.pending && intersects(state.pending.sources,[c.target]));
-  if (newlyAffected && state.epoch === Number.MAX_SAFE_INTEGER) throw Error("RECIPIENT_EPOCH_EXHAUSTED");
+  // A supersede can also arrive after its target already left an emptied
+  // genesis (retracted first, superseded second). Its replacement is then the
+  // only reviewable source left, so it amends the genesis below and fences
+  // like any other genesis-changing correction; without this the guard would
+  // demand the empty source set forever and brick the recipient.
+  const replacementBlocked = c.correction === "superseded" && !!c.replacement && intersects(state.blocked,[c.replacement]);
+  const rescuesGenesis = !state.accepted && state.initialSources.length === 0 &&
+    c.correction === "superseded" && !!c.replacement && !replacementBlocked;
+  const affected = newlyAffected || rescuesGenesis;
+  if (affected && state.epoch === Number.MAX_SAFE_INTEGER) throw Error("RECIPIENT_EPOCH_EXHAUSTED");
   // A pre-acceptance correction amends the genesis the guard above enforces: a superseded
   // genesis source is replaced by its authorized replacement, a retracted one is dropped.
   // Without this, the amended genesis could never be reviewed (the guard would demand the
@@ -286,12 +295,21 @@ function transition(state: RecipientState, c: RecipientCommand): RecipientTransi
       initialSources = state.initialSources.filter((pin) => pinKey(pin) !== pinKey(c.target));
     }
   }
+  if (!state.accepted && c.correction === "superseded" && c.replacement) {
+    if (replacementBlocked) {
+      // A replacement that is already blocked (retracted earlier) is never
+      // installed: the genesis empties instead of naming a pin no review can use.
+      initialSources = initialSources.filter((pin) => pinKey(pin) !== pinKey(c.replacement!));
+    } else if (rescuesGenesis) {
+      initialSources = [c.replacement];
+    }
+  }
   // Before acceptance, a correction that affects the genesis or the pending review makes
   // the candidates built from those sources stale: the rebuilt candidate must differ.
-  const retiredCandidates = !state.accepted && newlyAffected
+  const retiredCandidates = !state.accepted && affected
     ? [...new Set([...retired(state), state.initialCandidate, ...(state.pending ? [state.pending.candidate] : [])])].sort()
     : state.retiredCandidates;
-  const next = { ...state, blocked, initialSources, known, epoch: state.epoch + (newlyAffected ? 1 : 0), pending: newlyAffected ? null : state.pending,
+  const next = { ...state, blocked, initialSources, known, epoch: state.epoch + (affected ? 1 : 0), pending: affected ? null : state.pending,
     ...(retiredCandidates ? { retiredCandidates } : {}) };
   return { next, reply: { state: "correction_recorded", quarantined: recipientLocalReuse(next) === null } };
 }
