@@ -617,6 +617,23 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
   }
 });
 
+test("rejects a bare Plaid access token in catalogue text", () => {
+  const key = `access-production-${"a1b2c3d4"}-${"e5f6"}-${"4a7b"}-${"8c9d"}-${"e0f1a2b3c4d5"}`;
+  for (const description of [`Use ${key}`, `"${key}"`, `${key}.`]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = description;
+    assert.ok(
+      checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  for (const prose of ["the access-production- prefix marks a token", "access-production-short captions", "access notes and production tokens"]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = prose;
+    assert.deepEqual(checkManifest(manifest), [], prose);
+  }
+});
+
 test("rejects a bare JWT, the same credential it rejects after Bearer", () => {
   const jwt = `eyJ${"a1".repeat(10)}.${"b2".repeat(10)}.${"c3".repeat(10)}`;
   for (const description of [`Use ${jwt}`, `"${jwt}"`, `${jwt}.`]) {

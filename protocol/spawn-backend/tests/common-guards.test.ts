@@ -13,6 +13,14 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects a bare Plaid access token", () => {
+    const key = `access-production-${"a1b2c3d4"}-${"e5f6"}-${"4a7b"}-${"8c9d"}-${"e0f1a2b3c4d5"}`;
+    expect(noSecrets(`use ${key} here`)).toBe(false);
+    expect(noSecrets(`"${key}"`)).toBe(false);
+    expect(noSecrets("the access-production- prefix marks a token")).toBe(true);
+    expect(noSecrets("access-production-short captions")).toBe(true);
+  });
+
   it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
     // Basic credentials are base64 user:password; the Bearer alternative
     // refused that header shape while the same header with Basic passed.
