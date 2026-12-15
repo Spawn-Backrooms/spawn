@@ -243,6 +243,12 @@ export const historicalAttemptSchema = z.object({
       attempt.outcome !== "no_fill" && attempt.outcome !== "refused") ||
     ((charge.kind === "native" || charge.kind === "venue") &&
       attempt.outcome !== "filled"))) return false;
+  // chargeCosts records a data charge on this shape (see the
+  // producer trace in the test below); the retained attempt
+  // fixtures carry data-only charges, so this pins the data row.
+  if (attempt.outcome === "held" &&
+    !attempt.charges.some(charge => charge.kind === "data"))
+    return false;
   // One attempt's charges are denominated in the base, quote or
   // that execution's native asset (cost assets are restricted to
   // those three; venue is quote, native is the native asset).
