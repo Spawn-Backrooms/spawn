@@ -110,11 +110,19 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
     # U+17B4/U+17B5 / braille pattern blank render
     # blank without being Cf, and the combining grapheme joiner U+034F
     # is default-ignorable with no use in an identifier-like label.
+    # Unicode noncharacters (U+FDD0-U+FDEF and the U+FFFE/U+FFFF pair
+    # ending every plane) are category Cn, so neither guard below sees
+    # them: a label of only noncharacters passed as visible text, and
+    # an embedded one makes distinct labels render the same, exactly
+    # like the Cf characters refused here. They are permanently
+    # reserved for internal use and never valid interchange text.
     if any(
         ord(char) < 0x20
         or 0x7F <= ord(char) <= 0x9F
         or char in "\u2028\u2029\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0\u034f"
         or (unicodedata.category(char) == "Cf" and char not in "\u200c\u200d")
+        or 0xFDD0 <= ord(char) <= 0xFDEF
+        or (ord(char) & 0xFFFF) >= 0xFFFE
         for char in language
     ):
         raise PolicyError("TRANSCRIPT_LANGUAGE_INVALID")
