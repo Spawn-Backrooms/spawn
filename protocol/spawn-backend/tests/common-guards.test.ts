@@ -13,6 +13,15 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects a bare ClickUp personal API token", () => {
+    const token = `pk_12345678_${"a1B2c3D4".repeat(4)}`;
+    expect(noSecrets(`use ${token} here`)).toBe(false);
+    expect(noSecrets(`"${token}"`)).toBe(false);
+    expect(noSecrets(`key_${token}`)).toBe(false);
+    expect(noSecrets("the pk_ prefix marks a token")).toBe(true);
+    expect(noSecrets(`pk_12345678_short is truncated`)).toBe(true);
+  });
+
   it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
     // Basic credentials are base64 user:password; the Bearer alternative
     // refused that header shape while the same header with Basic passed.

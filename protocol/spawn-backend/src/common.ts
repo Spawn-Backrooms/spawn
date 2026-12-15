@@ -326,7 +326,13 @@ export function noSecrets(s: string): boolean {
     // xwfp workflow, and the xoxe/xoxe.xoxb rotating forms) name the
     // credential class, so a long hyphenated value under one is refused
     // like the shapes above; short suffixes and prose still pass.
-    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s)
+    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s) &&
+    // A bare ClickUp personal API token is the same unlabeled
+    // credential the GitHub PAT clause above refuses: pk_ plus
+    // the numeric user id, an underscore, and a long body. The
+    // alphanumeric lookbehind still catches an underscore-glued
+    // label; short or truncated ids still pass.
+    !/(?<![A-Za-z0-9])pk_\d{5,}_[A-Za-z0-9]{20,}/.test(s)
   );
 }
 
