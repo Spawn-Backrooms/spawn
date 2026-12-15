@@ -7,12 +7,18 @@ import { planCommission } from './plan.mjs';
 // quote metadata for the example. It discards all returned transaction bytes.
 const solanaAgreement = '6uhj2rB3axeVpHrF4vye1o8nrPkCHHUKNL8HazqDVWvf';
 const solanaUsdc = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const solanaChainId = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
 
 export function summarizeFixtureQuote(plan, quote, now = Date.now()) {
   const { payer, amount } = plan.request.body;
   const [whole, fraction = ''] = amount.split('.');
   const atomic = BigInt(whole + fraction.padEnd(6, '0')).toString();
-  if (quote?.cluster !== 'mainnet-beta' || quote.agreement !== solanaAgreement ||
+  // A quote bound to another chain is not this commission, however
+  // well its other metadata matches.
+  if (quote?.chainId !== solanaChainId) {
+    throw new Error('Bull quote chain does not match the example commission');
+  }
+  if (quote.cluster !== 'mainnet-beta' || quote.agreement !== solanaAgreement ||
       quote.asset !== solanaUsdc || quote.amountRaw !== atomic ||
       quote.termsHash !== plan.expectedSolanaTermsHash) {
     throw new Error('Bull quote metadata does not match the example commission');
@@ -36,8 +42,9 @@ export function summarizeFixtureQuote(plan, quote, now = Date.now()) {
   }
   const step = quote.steps?.[0];
   if (quote.steps?.length !== 1 || step?.name !== 'createAgreement' ||
-      step.transaction?.feePayer !== payer || step.transaction?.from !== payer) {
-    throw new Error('Expected one createAgreement step for the example payer');
+      step.transaction?.feePayer !== payer ||
+      step.transaction?.chainId !== solanaChainId || step.transaction?.from !== payer) {
+    throw new Error('Expected one createAgreement step for the example payer on the Solana chain');
   }
   return {
     state: 'unsigned_quote',
