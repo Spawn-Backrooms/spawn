@@ -29,6 +29,22 @@ export const privateRunReceiptQuery = z.strictObject({
 
 export type PrivateRunReceiptQuery = z.infer<typeof privateRunReceiptQuery>;
 
+// Retained rows are authority evidence, not trusted JSON: a body that does
+// not parse to a plain object proves nothing and must read exactly like an
+// absent receipt, never as a raw parser/SQLite error the caller maps to a
+// distinguishable unavailable response.
+function retainedObject(raw: unknown): Record<string, unknown> | null {
+  if (typeof raw !== "string") return null;
+  try {
+    const value: unknown = JSON.parse(raw);
+    return value !== null && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export function privateRunReceiptInput(
   request: Request,
 ): PrivateRunReceiptQuery {
@@ -64,30 +80,45 @@ export function readPrivateRunPointer(
     "SELECT 1 FROM sqlite_master WHERE type='table' AND name IN ('commands','local_agent_runs_v1')",
   );
   assert(tables.length === 2, "ROOM_AGENT_RUN_NOT_FOUND", 404);
-  const [row] = rows<{ body_hash: string; run_id: string }>(
+  // Parse the retained result/run bodies in JS, not SQLite json_extract:
+  // json_extract throws a raw malformed-JSON error on a corrupt body and
+  // reads duplicate members first-wins, while every other reader of these
+  // rows uses JSON.parse last-wins, so a body naming the run first and a
+  // different run last could pass here and fail everywhere else.
+  const [command] = rows<{ body_hash: string; result: string }>(
     sql,
-    `SELECT c.body_hash, r.id AS run_id FROM commands c
-       JOIN local_agent_runs_v1 r ON r.id=json_extract(c.result,'$.run_id')
-       WHERE c.route=? AND c.key=? AND r.room=? AND r.binding=?
-         AND json_extract(r.body,'$.run_id')=r.id
-         AND json_extract(r.body,'$.room_id')=r.room
-         AND json_extract(r.body,'$.binding_id')=r.binding
-         AND json_extract(r.body,'$.lease_generation')=?`,
+    "SELECT body_hash,result FROM commands WHERE route=? AND key=?",
     "room-agent-v1/run/" + room_id,
     key,
-    room_id,
-    binding_id,
-    lease,
   );
+  const result = command && retainedObject(command.result);
+  const runId =
+    result && typeof result.run_id === "string" ? result.run_id : null;
+  const [row] = runId
+    ? rows<{ id: string; room: string; binding: string; body: string }>(
+        sql,
+        "SELECT id,room,binding,body FROM local_agent_runs_v1 WHERE id=? AND room=? AND binding=?",
+        runId,
+        room_id,
+        binding_id,
+      )
+    : [];
+  const run = row && retainedObject(row.body);
   assert(
-    row &&
-      /^local_run_[a-f0-9]{32}$(?![\s\S])/.test(row.run_id) &&
-      /^sha256:[a-f0-9]{64}$(?![\s\S])/.test(row.body_hash) &&
-      hash([key, row.body_hash]).slice(7) === intent_sha256,
+    command &&
+      row &&
+      run &&
+      run.run_id === row.id &&
+      run.room_id === row.room &&
+      run.binding_id === row.binding &&
+      run.lease_generation === lease &&
+      /^local_run_[a-f0-9]{32}$(?![\s\S])/.test(row.id) &&
+      /^sha256:[a-f0-9]{64}$(?![\s\S])/.test(command.body_hash) &&
+      hash([key, command.body_hash]).slice(7) === intent_sha256,
     "ROOM_AGENT_RUN_NOT_FOUND",
     404,
   );
-  return { run_id: row.run_id };
+  return { run_id: row.id };
 }
 
 // A pointer is not a new admission or output release. Do not load keys,
@@ -117,8 +148,9 @@ export function observePrivateRunReceipt(
     sql,
     "SELECT body FROM workspace_identity WHERE id=1",
   );
+  const retainedIdentity = retained && retainedObject(retained.body);
   assert(
-    retained && hash(JSON.parse(retained.body)) === hash(principal),
+    retainedIdentity && hash(retainedIdentity) === hash(principal),
     unavailable,
     404,
   );
@@ -138,9 +170,10 @@ export function observePrivateRunReceipt(
     room.revision,
   );
   assert(row, unavailable, 404);
-  const pin = JSON.parse(row.body);
+  const pin = retainedObject(row.body);
   assert(
-    (pin.kind === "byok" || pin.kind === "byoa") &&
+    pin &&
+      (pin.kind === "byok" || pin.kind === "byoa") &&
       pin.room_id === query.room_id &&
       pin.binding_id === query.binding_id &&
       pin.revision === room.revision &&
