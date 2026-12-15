@@ -43,4 +43,8 @@ describe("a valuation-complete fill-bearing historical cell attempt must carry a
   it("keeps a valuation-complete cell attempt without the fill-bearing evidence and zeroed balances", () => {
     expect(historicalCellSchema.safeParse(cell({ balances: zeroed, attempts: [attempt(0, { action: "target" as const, target_weight_bps: 5000, outcome: "no_fill" as const, reason: "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL", balances: zeroed })] })).success).toBe(true);
   });
+  it("refuses zero equity and keeps a single positive raw unit", () => {
+    expect(historicalCellSchema.safeParse(cell({ balances: zeroed, attempts: [attempt(0, { action: "target" as const, target_weight_bps: 5000, outcome: "no_fill" as const, reason: "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL", fill_input_hash: HASH, balances: zeroed, net_equity: { numerator: "0", denominator: "1" } })] })).success).toBe(false);
+    expect(historicalCellSchema.safeParse(cell({ balances: [{ asset_id: "base", raw: "0" }, { asset_id: "quote", raw: "1" }], attempts: [attempt(0, { action: "target" as const, target_weight_bps: 5000, outcome: "no_fill" as const, reason: "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL", fill_input_hash: HASH, balances: [{ asset_id: "base", raw: "0" }, { asset_id: "quote", raw: "1" }] })] })).success).toBe(true);
+  });
 });
