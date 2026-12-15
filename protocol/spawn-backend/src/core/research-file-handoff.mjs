@@ -149,7 +149,7 @@ export class ResearchFileHandoff {
     });
   }
   candidateAuthorized(action,candidate,grant,packet){try{return this.#atomic(()=>{const d=this.#hash(this.#wire.canonicalJson(candidate)),r=this.#get(grant.assignment,d);require(r && sameAuthor(r.author,grant.sender) && this.#ports.authorizeCandidate(action,r,grant,packet)===true);this.#pin(r);for(const dep of r.candidate.supporting_evidence){const s=this.#get(r.assignment,dep.candidate_sha256);require(s && this.#ports.authorizeDependency(action,s,r,grant,packet)===true,'RESEARCH_SUPPORT_DENIED');this.#pin(s);}return true;});}catch{return false;}}
-  readCandidate(action,d,grant,packet){try{return this.#atomic(()=>{const r=this.#get(grant.assignment,d);require(r && this.#ports.authorizeCandidate(action,r,grant,packet)===true);this.#pin(r);return {candidate_sha256:d,assignment:r.assignment,author_owner_id:r.author.owner_id};});}catch{return null;}}
+  readCandidate(action,d,grant,packet){try{return this.#atomic(()=>{const r=this.#get(grant.assignment,d);require(r && this.#ports.authorizeCandidate(action,r,grant,packet)===true);this.#pin(r);for(const dep of r.candidate.supporting_evidence){const s=this.#get(r.assignment,dep.candidate_sha256);require(s && this.#ports.authorizeDependency(action,s,r,grant,packet)===true,'RESEARCH_SUPPORT_DENIED');this.#pin(s);}return {candidate_sha256:d,assignment:r.assignment,author_owner_id:r.author.owner_id};});}catch{return null;}}
   #readPhase(ref,epoch,subject){
     require(id(ref) && Number.isSafeInteger(epoch) && epoch>0);
     const g=this.#ports.readGrant(ref,epoch);require(g && g.ref===ref && g.epoch===epoch && g.state==='active' &&
