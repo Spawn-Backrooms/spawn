@@ -41,4 +41,7 @@ describe(" an achieved-weight historical cell attempt must carry a positive bala
         attempt(1, { balances: zeroed })],
     })).success).toBe(false);
   });
+  it("keeps achieved-weight-null attempts with zero balances", () => {
+    expect(historicalCellSchema.safeParse(cell({ balances: zeroed, attempts: [attempt(0, { achieved_base_weight_bps: null, balances: zeroed }), attempt(1, { achieved_base_weight_bps: null, balances: zeroed })] })).success).toBe(true);
+  });
 });
