@@ -452,10 +452,10 @@ export const historicalCellSchema = z.object({
         .reduce((total, charge) => total +
           (/^(0|[1-9][0-9]*)$/.test(charge.amount_raw)
             ? BigInt(charge.amount_raw) : 0n), 0n);
+      const previousRaw = previous &&
+        /^(0|-?[1-9][0-9]*)$/.test(previous.raw) ? previous.raw : "0";
       return !/^(0|-?[1-9][0-9]*)$/.test(balance.raw) ||
-        BigInt(balance.raw) !==
-          BigInt(/^(0|-?[1-9][0-9]*)$/.test(previous?.raw ?? "0")
-            ? previous!.raw : "0") - charged;
+        BigInt(balance.raw) !== BigInt(previousRaw) - charged;
     }).length > 2)) return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero

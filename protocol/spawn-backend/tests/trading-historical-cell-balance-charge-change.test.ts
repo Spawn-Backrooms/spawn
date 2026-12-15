@@ -49,5 +49,21 @@ describe("historical cell balance charge change", () => {
       attempts: [attempt(0, { balances: before }),
         attempt(1, { balances: after })],
     })).success).toBe(false);
+    const joined = [...balances,
+      { asset_id: "native-a", raw: "5" },
+      { asset_id: "native-b", raw: "5" },
+      { asset_id: "native-c", raw: "5" }];
+    expect(historicalCellSchema.safeParse(cell({
+      balances: joined,
+      attempts: [attempt(0), attempt(1, { balances: joined })],
+    })).success).toBe(false);
+    const chargedJoin = [...balances,
+      { asset_id: "native-a", raw: "-1" }];
+    expect(historicalCellSchema.safeParse(cell({
+      balances: chargedJoin,
+      attempts: [attempt(0), attempt(1, { balances: chargedJoin,
+        charges: [{ kind: "data", asset_id: "native-a",
+          amount_raw: "1" }] })],
+    })).success).toBe(true);
   });
 });
