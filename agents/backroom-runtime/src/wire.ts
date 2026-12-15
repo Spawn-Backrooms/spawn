@@ -421,14 +421,39 @@ export async function prepareModelRequest(binding: NativeWorkBinding, bindingHas
   requireCondition(messages.some(message =>
     (message as { role?: unknown }).role !== 'system'), 'NATIVE_MESSAGE_ROLE_NOT_QUALIFIED');
   const tools = Array.from(currentTools, ([name, tool]) => {
-    requireCondition(tool !== null && typeof tool === 'object' && !Array.isArray(tool), 'NATIVE_TOOL_PARAMETERS_INVALID');
     requireCondition(typeof name === 'string' && TOOL_NAME_PATTERN.test(name), 'NATIVE_TOOL_NAME_INVALID');
-    const { description, parameters } = tool;
-    requireCondition(typeof description === 'string' &&
-      parameters !== null && typeof parameters === 'object' && !Array.isArray(parameters),
-    'NATIVE_TOOL_PARAMETERS_INVALID');
-    budget.charge(name.length + description.length + 64);
-    return { type: 'function', function: { name, description, parameters } };
+    // The retained declaration is caller-supplied like the model and options
+    // above: a throwing description/parameters getter (or a revoked Proxy)
+    // must fail as invalid parameters, not escape raw for the provider to
+    // reclassify as NATIVE_PROVIDER_FAILED. Canonicalize the parameters
+    // here, once, and charge the encoded schema against the wire budget as
+    // each tool is read: charging only name and description let every
+    // retained schema expand into the wire text before the byte check saw
+    // any of them.
+    let description: string;
+    let canonicalParameters: string;
+    try {
+      requireCondition(tool !== null && typeof tool === 'object' && !Array.isArray(tool),
+        'NATIVE_TOOL_PARAMETERS_INVALID');
+      const declared = tool as { description?: unknown; parameters?: unknown };
+      const declaredDescription = declared.description;
+      const declaredParameters = declared.parameters;
+      requireCondition(typeof declaredDescription === 'string' &&
+        declaredParameters !== null && typeof declaredParameters === 'object' &&
+        !Array.isArray(declaredParameters),
+      'NATIVE_TOOL_PARAMETERS_INVALID');
+      description = declaredDescription;
+      canonicalParameters = canonicalJson(declaredParameters);
+    } catch (error) {
+      // canonicalJson's own NATIVE_JSON_* refusals (NaN, an accessor, a
+      // cycle in the schema) keep their pinned codes; only a hostile read
+      // of the declaration itself maps to invalid parameters.
+      if (error instanceof Error && /^NATIVE_JSON_[A-Z_]+$/.test(error.message)) throw error;
+      throw new Error('NATIVE_TOOL_PARAMETERS_INVALID');
+    }
+    budget.charge(name.length + description.length + canonicalParameters.length + 64);
+    return { type: 'function',
+      function: { name, description, parameters: JSON.parse(canonicalParameters) as unknown } };
   });
   const wireText = canonicalJson({ model: modelId, messages,
     max_tokens: Math.min(binding.max_output_tokens, (maxTokens as number | undefined) ?? binding.max_output_tokens),
