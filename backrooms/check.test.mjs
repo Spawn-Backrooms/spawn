@@ -441,6 +441,32 @@ test("template text must not contain lone surrogates", () => {
     assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
 });
 
+test("a bare Google OAuth client secret is rejected in catalogue text", () => {
+  const token = "GOCSPX-" + "aB3x".repeat(7);
+  for (const description of [`Use ${token}`, `Use "${token}"`]) {
+    const template = researchTemplate(["Only one question?"]);
+    template.description = description;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  const template = researchTemplate(["Only one question?"]);
+  template.description = "the GOCSPX- prefix is short";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+  const long = researchTemplate(["Only one question?"]);
+  long.description = `Use ${token}x`;
+  assert.deepEqual(checkTemplate(long, "test", "proposed"), []);
+  for (const description of [`Use prod_${token}`, `Use ${token}_backup`]) {
+    const glued = researchTemplate(["Only one question?"]);
+    glued.description = description;
+    assert.ok(
+      checkTemplate(glued, "test", "proposed").includes("test.description: looks like it contains a secret"),
+      description,
+    );
+  }
+});
+
 test("template text rejects control characters but keeps prose whitespace", () => {
   const template = researchTemplate(["Only one question?"]);
   template.name = "TEST\u0000-01";

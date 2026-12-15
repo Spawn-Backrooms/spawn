@@ -86,6 +86,24 @@ test('the Codex README pins the manifest scopes in its config example and login 
   assert.deepEqual(new Set(loginScopes), new Set(manifest.requested_scopes));
 });
 
+test('rejects a bare Google OAuth client secret in manifest text', () => {
+  const token = "GOCSPX-" + "aB3x".repeat(7);
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${token}` }), ALLOWED_SCOPES),
+    /setup_command_contains_secret/,
+  );
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(makeManifest({ display_name: 'the GOCSPX- prefix is short' }), ALLOWED_SCOPES),
+  );
+  for (const setup_command of [`example-agent mcp add spawn --token prod_${token}`, `example-agent mcp add spawn --token ${token}_backup`]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+      setup_command,
+    );
+  }
+});
+
 test('rejects unknown scopes, wildcards, non-loopback HTTP, query/hash/userinfo, and endpoint drift', () => {
   assert.throws(
     () => validateConnectorManifest(makeManifest({ requested_scopes: ['admin:all'] }), ALLOWED_SCOPES),

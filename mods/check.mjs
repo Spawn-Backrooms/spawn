@@ -26,6 +26,13 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // Google OAuth client secrets carry the GOCSPX- prefix plus exactly
+  // 28 letters, digits, underscores or hyphens (35 chars total); a bare
+  // one is a live client credential. The lookbehind (not \b) still
+  // refuses one glued to an underscore label (prod_GOCSPX-...), and
+  // the lookahead only excludes a longer alphanumeric tail, so a
+  // _suffix label after exactly 28 tail chars is refused too.
+  /(?<![A-Za-z0-9])GOCSPX-[A-Za-z0-9_-]{28}(?![A-Za-z0-9])/,
   // HTTP auth scheme names are case-insensitive (RFC 9110 section 11.1),
   // so a lowercase bearer token is the same credential, and an
   // Authorization Basic value is the credential common.ts noSecrets

@@ -42,6 +42,14 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare Google OAuth client secret", () => {
+    expect(noSecrets(`use ${"GOCSPX-" + "aB3x".repeat(7)} here`)).toBe(false);
+    expect(noSecrets("the GOCSPX- prefix is short")).toBe(true);
+    expect(noSecrets(`use ${"GOCSPX-" + "aB3x".repeat(7)}x here`)).toBe(true);
+    expect(noSecrets(`use prod_${"GOCSPX-" + "aB3x".repeat(7)} here`)).toBe(false);
+    expect(noSecrets(`use ${"GOCSPX-" + "aB3x".repeat(7)}_backup here`)).toBe(false);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.

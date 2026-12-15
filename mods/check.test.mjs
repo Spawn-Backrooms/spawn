@@ -599,6 +599,21 @@ test("rejects github_pat_ and Bearer tokens without false positives on English p
   }
 });
 
+test("rejects a bare Google OAuth client secret in manifest text", () => {
+  const token = "GOCSPX-" + "aB3x".repeat(7);
+  const manifest = structuredClone(validStyle);
+  manifest.description = `Use ${token}`;
+  assert.ok(checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"));
+  const clean = structuredClone(validStyle);
+  clean.description = "the GOCSPX- prefix is short";
+  assert.deepEqual(checkManifest(clean), []);
+  for (const description of [`Use prod_${token}`, `Use ${token}_backup`]) {
+    const glued = structuredClone(validStyle);
+    glued.description = description;
+    assert.ok(checkManifest(glued).includes("mod.json.description: looks like it contains a secret"), description);
+  }
+});
+
 test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => {
   for (const secret of [
     `sk_live_${"a".repeat(24)}`,

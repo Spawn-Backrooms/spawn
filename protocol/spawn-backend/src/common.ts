@@ -281,6 +281,8 @@ function hasCredentialUserinfo(value: string): boolean {
 
 export function noSecrets(s: string): boolean {
   if (typeof s !== "string") return false;
+  // Bare Google OAuth client secret, as in the checker fences.
+  if (/(?<![A-Za-z0-9])GOCSPX-[A-Za-z0-9_-]{28}(?![A-Za-z0-9])/.test(s)) return false;
 // The credential shapes below mirror the SECRET list the mods and
   // backrooms checkers already refuse, so an unlabeled Stripe, GitHub or
   // AWS credential cannot pass here just because no "api_key=" label or
