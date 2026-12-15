@@ -47,7 +47,8 @@ function prefix(path: number[], ancestor: number[]) {
 export function matchBaseBullIndirectTrace(raw: unknown, expected: Expected) {
   check(expected.outer_to !== expected.agreement && expected.logs.length <= 1024);
   const frames: { path: number[]; type: string; from: string; to: string;
-    input: string; value: string | null; error: string | null }[] = [];
+    input: string; value: string | null; error: string | null;
+    revert_reason: string | null }[] = [];
   const ordered: (ReceiptLog & { path: number[] })[] = [];
   const matches: { path: number[]; from: string }[] = [];
   let size = 0;
@@ -81,7 +82,8 @@ export function matchBaseBullIndirectTrace(raw: unknown, expected: Expected) {
     size += f.input.length + (f.error?.length ?? 0) + (f.revertReason?.length ?? 0);
     check(size <= 524288);
     frames.push({ path, type: f.type, from: f.from, to: f.to, input: f.input,
-      value: f.value === undefined ? null : BigInt(f.value).toString(), error: f.error ?? null });
+      value: f.value === undefined ? null : BigInt(f.value).toString(), error: f.error ?? null,
+      revert_reason: f.revertReason ?? null });
     check(!((failed || staticPath) && f.logs.length));
     let lastPosition = -1;
     for (const log of f.logs) {
