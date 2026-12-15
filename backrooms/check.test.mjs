@@ -1483,7 +1483,6 @@ test("Authorization Basic credentials and any-case Bearer scheme are rejected", 
   }
 });
 
-test("catalogue with a flipped safety policy fails", () => {
 test("a connection string carrying a password in URL userinfo is rejected", () => {
   for (const brief of [
     "Draw [reference]. Connect postgres://app:s3cr3tpass99@db.example.com/rooms",
@@ -1512,7 +1511,7 @@ test("a connection string carrying a password in URL userinfo is rejected", () =
   }
 });
 
-
+test("catalogue with a flipped safety policy fails", () => {
   for (const mutate of [
     (catalogue) => { catalogue.policy.automatic_provider_calls = true; },
     (catalogue) => { catalogue.policy.initial_visibility = "public"; },

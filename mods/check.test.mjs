@@ -675,7 +675,6 @@ test("rejects Authorization Basic credentials and any-case Bearer scheme", () =>
   }
 });
 
-test("CLI explicit-file mode rejects symlinked mod.json and non-mod.json filenames", () => {
 test("rejects a connection string carrying a password in URL userinfo", () => {
   for (const description of [
     "Connect postgres://app:s3cr3tpass99@db.example.com/rooms",
@@ -707,7 +706,7 @@ test("rejects a connection string carrying a password in URL userinfo", () => {
   }
 });
 
-
+test("CLI explicit-file mode rejects symlinked mod.json and non-mod.json filenames", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-explicit-"));
   try {
     const outside = join(dir, "outside.json");

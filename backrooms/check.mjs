@@ -101,9 +101,10 @@ const SECRET = [
 ];
 
 // A connection string carries its credential as URL userinfo, with no
-// secret label or token shape for the patterns above to catch. Same rule
-// as protocol common.ts noSecrets: a password of 8+ chars is refused,
-// while exact placeholders, passwordless userinfo and host:port pass.
+// secret label or token shape for the patterns above to catch. The
+// password rule matches protocol common.ts noSecrets: a password of 8+
+// chars is refused, while exact placeholders, passwordless userinfo and
+// host:port pass. This copy additionally strips tab/CR/LF (below).
 // URL parsers treat the last @ as the userinfo delimiter, so allow @
 // inside the password (and protocol-relative //user:pass@host), still
 // excluding / and ? so query shapes like ?next=/a:b@c pass.
