@@ -28,6 +28,26 @@ class TranscriptEvidenceTest(unittest.TestCase):
         value = normalized({"segments": [{"start": 0, "end": 1, "text": "line\nbreak\ttab"}]})
         self.assertEqual(value["segments"][0]["text"], "line\nbreak\ttab")
 
+    def test_lone_surrogate_text_is_refused_with_a_typed_policy_error(self):
+        # JSON "\ud800" escapes produce lone surrogates: visible to
+        # has_visible_text (category Cs) but not UTF-8 encodable, so
+        # segment text used to raise UnicodeEncodeError from the
+        # text_bytes accounting instead of TRANSCRIPT_TEXT_INVALID.
+        for text in ("hello\ud800world", "\udfff"):
+            with self.subTest(text=text), self.assertRaisesRegex(PolicyError, "TRANSCRIPT_TEXT_INVALID"):
+                normalized({"segments": [{"start": 0, "end": 1, "text": text}]})
+        with self.assertRaisesRegex(PolicyError, "TRANSCRIPT_LANGUAGE_INVALID"):
+            normalized({"language": "en\ud800", "segments": []})
+        # A word carrying one is dropped like other refused word text,
+        # without losing the sentence.
+        value = normalized({"segments": [{
+            "start": 0, "end": 1, "text": "hello world",
+            "words": [{"word": "hello\ud800", "start": 0, "end": 0.5},
+                      {"word": "world", "start": 0.5, "end": 1}],
+        }]})
+        self.assertEqual(value["segments"][0]["text"], "hello world")
+        self.assertNotIn("words", value["segments"][0])
+
     def test_retains_beginning_middle_and_end_without_a_prefix_limit(self):
         segments = [{"start": i, "end": i + .75, "text": f"Sentence {i}."} for i in range(1800)]
         raw = {"language": "en", "segments": segments}
