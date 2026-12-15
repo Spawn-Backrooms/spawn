@@ -15,7 +15,7 @@ export function canonicalAppOrigin(env: AppOriginEnvironment): string {
   assert(
     url.protocol === "https:" ||
       (env.ALLOW_LOCAL_HTTP === "true" && url.protocol === "http:" &&
-        ["localhost", "127.0.0.1"].includes(url.hostname)),
+        ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)),
     "INVALID_ORIGIN_CONFIG", 503,
   );
   assert(url.origin === env.APP_ORIGIN, "INVALID_ORIGIN_CONFIG", 503);
