@@ -116,6 +116,31 @@ describe("research-file-handoff stored candidate rows", () => {
     }
   });
 
+  it("refuses a stored candidate body carrying two values for one field", () => {
+    for (const mutate of [
+      // Duplicate author: the first (foreign) author is discarded by JSON.parse,
+      // so replay binds only the second author and succeeds on a damaged row.
+      (body: string) =>
+        body.replace('"author":', `"author":${JSON.stringify({ ...author, owner_id: "owner-b" })},"author":`),
+      // Escaped duplicate candidate: the candidate hash binds only the last value.
+      (body: string) => body.replace('"candidate":', '"candidate":null,"\\u0063andidate":'),
+    ]) {
+      const { db, handoff } = makeHandoff();
+      try {
+        const p = packet();
+        expect(handoff.register(p, "a")).toEqual({ candidate_sha256: p.candidate_sha256, revision: 1 });
+        const row = db.prepare("SELECT body FROM research_file_candidates_v1").get() as { body: string };
+        const damaged = mutate(row.body);
+        expect(damaged).not.toBe(row.body);
+        db.prepare("UPDATE research_file_candidates_v1 SET body=?").run(damaged);
+        expect(() => handoff.register(p, "a")).toThrow("RESEARCH_FILE_DENIED");
+        expect(db.prepare("SELECT COUNT(*) AS n FROM research_file_candidates_v1").get()).toEqual({ n: 1 });
+      } finally {
+        db.close();
+      }
+    }
+  });
+
   it("still replays a sound candidate and records its correction", () => {
     const { db, handoff } = makeHandoff();
     try {
