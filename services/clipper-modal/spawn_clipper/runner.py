@@ -849,7 +849,21 @@ def _words_match_captions(captions: list, words: list, duration_ms: int) -> bool
     # "STRASSE" captions over "straße" words must still render its karaoke.
     normalize = lambda text: " ".join(unicodedata.normalize("NFKC", text).casefold().split())
     caption_text = " ".join(str(caption.get("text") or "") for caption in captions)
-    return normalize(caption_text) == normalize(" ".join(word["text"] for word in words))
+    if normalize(caption_text) != normalize(" ".join(word["text"] for word in words)):
+        return False
+    # Text alone does not bind the words to the captions they transcribe:
+    # read_edit_manifest refuses caption words timed outside their
+    # captions, and displaced legacy metadata would otherwise move the
+    # reviewed caption to the word times instead of keeping sentence
+    # timing. Every word must sit inside one caption, as in the manifest.
+    bounds = [(_coerce_ms(caption.get("from_ms")), _coerce_ms(caption.get("to_ms")))
+              for caption in captions]
+    if any(start is None or end is None for start, end in bounds):
+        return False
+    return all(
+        any(start <= word["from_ms"] and word["to_ms"] <= end for start, end in bounds)
+        for word in words
+    )
 
 
 _CAPTION_FONTS = {

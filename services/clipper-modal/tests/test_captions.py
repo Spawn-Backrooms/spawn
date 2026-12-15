@@ -256,6 +256,45 @@ class KaraokeAssTest(unittest.TestCase):
         self.assertIn("nowhere", document)
         self.assertNotIn(r"{\c&HA9FF4C&}", document)
 
+    def test_words_displaced_from_their_caption_keep_sentence_timing(self):
+        # The edit manifest refuses caption words timed outside the
+        # captions they transcribe; on the legacy path the same displaced
+        # metadata must not move the reviewed caption to the word times.
+        captions = [{"from_ms": 0, "to_ms": 1000, "text": "Hello world"}]
+        words = [
+            {"from_ms": 3000, "to_ms": 3400, "text": "Hello"},
+            {"from_ms": 3500, "to_ms": 3900, "text": "world"},
+        ]
+        document = _ass(captions, words, duration_ms=4000)
+        dialogue = events(document)
+        self.assertEqual([(start, end) for start, end, _ in dialogue], [(0, 1)])
+        self.assertIn("Hello world", dialogue[0][2])
+        self.assertNotIn(r"{\c&HA9FF4C&}", document)
+
+    def test_word_crossing_its_caption_end_keeps_sentence_timing(self):
+        captions = [{"from_ms": 0, "to_ms": 1000, "text": "Hello world"}]
+        words = [
+            {"from_ms": 100, "to_ms": 500, "text": "Hello"},
+            {"from_ms": 600, "to_ms": 1400, "text": "world"},
+        ]
+        document = _ass(captions, words, duration_ms=4000)
+        dialogue = events(document)
+        self.assertEqual([(start, end) for start, end, _ in dialogue], [(0, 1)])
+        self.assertNotIn(r"{\c&HA9FF4C&}", document)
+
+    def test_words_split_across_two_captions_keep_karaoke(self):
+        captions = [
+            {"from_ms": 0, "to_ms": 1000, "text": "Hello"},
+            {"from_ms": 1000, "to_ms": 2000, "text": "world"},
+        ]
+        words = [
+            {"from_ms": 100, "to_ms": 900, "text": "Hello"},
+            {"from_ms": 1100, "to_ms": 1900, "text": "world"},
+        ]
+        document = _ass(captions, words, duration_ms=4000)
+        self.assertIn(r"{\c&HA9FF4C&}HELLO", document)
+        self.assertIn(r"{\c&HA9FF4C&}WORLD", document)
+
     def test_literal_text_cannot_inject_ass_commands(self):
         text = r"{\p1}unsafe\N\htext"
         document = _ass([{"from_ms": 0, "to_ms": 1000, "text": text}])
