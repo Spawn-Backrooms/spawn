@@ -38,7 +38,7 @@ export function createSyntheticService(source = fixtureSource, now = Date.now): 
     require(signal !== null && typeof signal === 'object' && typeof signal.throwIfAborted === 'function');
     signal.throwIfAborted();
   };
-  let catalog: ReleaseCatalog | null = null, last: ReleasePreview | null = null, serial = 0;
+  let catalog: ReleaseCatalog | null = null, last: ReleasePreview | null = null, serial = 0, previewSerial = 0;
   const state: DemoSnapshot = { phase:'selection', corrected:false, revoked:false, release:null, child:null, admission:null, receipts:[] };
   const current = () => !state.corrected && !state.revoked;
   const log = (action: Action, actor: string) => {
@@ -87,8 +87,13 @@ export function createSyntheticService(source = fixtureSource, now = Date.now): 
       const captured = catalog;
       const nowMs = readClock();
       const exact = makeReleasePreviewRequest(captured,request.offerId,selectionIds,nowMs);
+      // Only the most recently started preview may become releasable: digest
+      // completion order is not start order, so an earlier preview resolving
+      // after a later one must not overwrite `last` and resurrect a
+      // superseded selection (or make the latest preview unreleasable).
+      const ticket = ++previewSerial;
       const reply = readReleasePreview({request,manifestSha256:await sha256(exact),expiresAt:Math.min(captured.expiresAt,nowMs+60000),state:'preview_only',childState:'inactive'},exact,nowMs,captured.expiresAt);
-      checkSignal(signal); require(current() && state.phase==='selection' && catalog===captured);
+      checkSignal(signal); require(current() && state.phase==='selection' && catalog===captured && ticket===previewSerial);
       last = reply;
       return structuredClone(reply);
     },
