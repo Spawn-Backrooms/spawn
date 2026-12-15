@@ -775,8 +775,8 @@ export const historicalReportSchema = z.object({
                 BigInt(summary.initial_equity.numerator)));
     // A mean weight means the last achieved weight was read off positive equity over the final exposures (a mismatch implies a mean, not conversely).
     if (summary.mean_base_weight_bps !== null && !summary.final_exposures.some(balance => /^[1-9][0-9]*$/.test(balance.raw))) return false;
-          return summary.attempts >= 1 &&
-(summary.initial_equity === null ||
+    return summary.attempts >= 1 &&
+      (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
           BigInt(summary.initial_equity.numerator) > 0n)) &&
       // Only a pending cell has no partition input hash, and summaries
