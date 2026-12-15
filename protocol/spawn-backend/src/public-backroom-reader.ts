@@ -8,7 +8,14 @@ import {
   ECHO_PLATFORM_SEED_ID,
   ECHO_PUBLIC_DESCRIPTION,
 } from "../../src/features/platformRooms/platformRoomPublicCopy";
-import { assert, DomainError, hash, rows, type SqlLike } from "./common";
+import {
+  assert,
+  DomainError,
+  hash,
+  parseCommissioningJson,
+  rows,
+  type SqlLike,
+} from "./common";
 import type { Principal } from "./contracts";
 import type { PlatformRoomRegistrationProof } from "./core/platform-room-public-service";
 import { success } from "./http";
@@ -50,7 +57,18 @@ async function boundedRpcJson(response: Response): Promise<unknown> {
   const bytes = new Uint8Array(size);
   let offset = 0;
   for (const part of parts) { bytes.set(part, offset); offset += part.byteLength; }
-  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  try {
+    // JSON.parse alone discards duplicate members (last value wins) and
+    // turns 1e999 into Infinity; parse with the strict raw-JSON reader the
+    // other external boundaries use, at this reader's own cap, so a
+    // directory reply cannot carry two values for one field.
+    return parseCommissioningJson(
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+      MAX_RPC_RESPONSE_BYTES,
+    );
+  } catch {
+    throw unavailable();
+  }
 }
 const envelope = z
   .object({ data: z.unknown(), request_id: publicBackroomId })
