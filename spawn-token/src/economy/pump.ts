@@ -23,9 +23,13 @@ export function policyRecipients(policy:EconomyPolicy):readonly FeeRecipient[]{
  * config created outside SPAWN can hold the policy allocation in another
  * order, and once its admin is revoked setup can never rewrite it into
  * policy order, so an order-sensitive comparison would refuse distribution
- * forever. Callers validate both lists (unique addresses) before comparing. */
+ * forever. Self-guarding: a list repeating one address and omitting another
+ * is never the same allocation, so callers need not validate uniqueness
+ * first (the receipt fee-event and plan comparisons do not). */
 export function sameRecipientAllocations(left:readonly FeeRecipient[],right:readonly FeeRecipient[]):boolean{
  if(left.length!==right.length)return false;
+ if(new Set(left.map(recipient=>recipient.address)).size!==left.length)return false;
+ if(new Set(right.map(recipient=>recipient.address)).size!==right.length)return false;
  const shares=new Map(right.map(recipient=>[recipient.address,recipient.share_bps]));
  return left.every(recipient=>shares.get(recipient.address)===recipient.share_bps);
 }

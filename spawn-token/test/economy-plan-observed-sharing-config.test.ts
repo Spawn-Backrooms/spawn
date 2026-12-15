@@ -3,6 +3,7 @@ import {PublicKey} from '@solana/web3.js';
 import {feeSharingConfigPda} from '@pump-fun/pump-sdk';
 import {NATIVE_MINT} from '@solana/spl-token';
 import {buildUnsignedEconomyPlan,createEconomyPolicy} from '../src/index.js';
+import {sameRecipientAllocations} from '../src/economy/pump.js';
 import type {EconomyBinding,EconomyChainState} from '../src/economy/types.js';
 import {WALLET,MINT} from './fixtures.js';
 
@@ -80,5 +81,14 @@ describe('distribute_creator_fees validates observed sharing config shareholders
  it('still refuses distribution when the on-chain allocation itself differs',async()=>{
   const different={...observed,admin_revoked:true,shareholders:[{address:WALLET,share_bps:7000},{address:PLATFORM,share_bps:3000}]};
   await expect(distribute(different)).rejects.toMatchObject({name:'LaunchError',code:'ONCHAIN_SHARE_POLICY_MISMATCH'});
+ });
+});
+
+describe('sameRecipientAllocations is self-guarding against duplicated addresses',()=>{
+ it('refuses a list that repeats one recipient and omits another, on either side',()=>{
+  const a={address:PLATFORM,share_bps:5000},b={address:WALLET,share_bps:5000};
+  expect(sameRecipientAllocations([b,b],[a,b])).toBe(false);
+  expect(sameRecipientAllocations([a,b],[b,b])).toBe(false);
+  expect(sameRecipientAllocations([b,a],[a,b])).toBe(true);
  });
 });
