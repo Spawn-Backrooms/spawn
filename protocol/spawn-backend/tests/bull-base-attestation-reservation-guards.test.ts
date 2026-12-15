@@ -226,6 +226,64 @@ describe("BullBaseAttestationWalletJournal stored bounds and mandate guards", ()
     );
   });
 
+  it("maps corrupt stored receipt transaction_index/block_timestamp_seconds to BULL_ATTESTATION_RESERVATION_CORRUPT", async () => {
+    const x = await mounted();
+    const valid = await x.attest.prepare(x.id, gas, "100", allow, x.rpc);
+    const arbiter = new Wallet("0x" + "ab".repeat(32));
+    const signedTx = Transaction.from(
+      await arbiter.signTransaction(Transaction.from(valid.unsigned_transaction)),
+    );
+    const receipt = {
+      transaction_hash: signedTx.hash,
+      block_hash: "0x" + "11".repeat(32),
+      block_number: valid.anchor_block_number + 1,
+      transaction_index: 0,
+      block_timestamp_seconds: 1,
+      agreement_id: valid.agreement_id,
+      review_digest: valid.review_digest,
+      request_id: valid.request_id,
+    };
+    const storeReceipt = (value: unknown) =>
+      x.sql.exec(
+        "UPDATE bull_attestation_wallet_requests SET signed=?,tx_hash=?,receipt=? WHERE order_id=?",
+        signedTx.serialized, signedTx.hash, JSON.stringify(value), x.id,
+      );
+    // Exact receipt reads and finalizes (control).
+    storeReceipt(receipt);
+    expect(x.attest.read(x.id)?.receipt).toEqual(receipt);
+    expect(readBullAttestationHold(x.sql, x.order)).toMatchObject({
+      finalized: true,
+    });
+    // The producer only ever emits a safe-integer index >= 0 and a
+    // safe-integer timestamp > 0; corrupt stored values must not read
+    // back as a finalized attestation.
+    for (const patch of [
+      { transaction_index: "0" },
+      { transaction_index: -1 },
+      { transaction_index: 0.5 },
+      { transaction_index: null },
+      { transaction_index: Number.MAX_SAFE_INTEGER + 1 },
+      { block_timestamp_seconds: "1" },
+      { block_timestamp_seconds: 0 },
+      { block_timestamp_seconds: -1 },
+      { block_timestamp_seconds: 1.5 },
+      { block_timestamp_seconds: null },
+      { block_timestamp_seconds: Number.MAX_SAFE_INTEGER + 1 },
+    ]) {
+      storeReceipt({ ...receipt, ...patch });
+      expectDomainError(
+        () => x.attest.read(x.id),
+        "BULL_ATTESTATION_RESERVATION_CORRUPT",
+        500,
+      );
+      expectDomainError(
+        () => readBullAttestationHold(x.sql, x.order),
+        "BULL_ATTESTATION_RESERVATION_CORRUPT",
+        500,
+      );
+    }
+  });
+
   it("snapshots gas own data properties once in prepare and rejects getter TOCTOU, null/undefined, extra keys, and hidden/symbol keys", async () => {
     const x = await mounted();
 

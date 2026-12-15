@@ -57,7 +57,9 @@ function saved(sql: SqlLike, id: string) {
     if (row.receipt !== null && (!row.tx_hash || !receipt || receipt.request_id !== request_id ||
       receipt.transaction_hash !== row.tx_hash || receipt.agreement_id !== request.agreement_id ||
       receipt.review_digest !== request.review_digest || !/^0x[0-9a-f]{64}$/.test(receipt.block_hash) ||
-      !Number.isSafeInteger(receipt.block_number) || receipt.block_number <= request.anchor_block_number)) throw Error();
+      !Number.isSafeInteger(receipt.block_number) || receipt.block_number <= request.anchor_block_number ||
+      !Number.isSafeInteger(receipt.transaction_index) || receipt.transaction_index < 0 ||
+      !Number.isSafeInteger(receipt.block_timestamp_seconds) || receipt.block_timestamp_seconds <= 0)) throw Error();
     return { request, transaction_hash: row.tx_hash, receipt };
   } catch { throw new DomainError("BULL_ATTESTATION_RESERVATION_CORRUPT", 500); }
 }
