@@ -1,3 +1,4 @@
+import { parseManifestJson } from "../../connectors/check-catalog.mjs";
 import { realpathSync, statSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
@@ -101,8 +102,13 @@ export function projectBullCatalogue(rooms, nativeTargets) {
 
 async function main(args) {
   if (args.length === 0) {
+    // Reject duplicate object keys at any depth, like the sibling Bull
+    // readers: JSON.parse keeps only the last duplicate, so a snapshot
+    // naming rooms twice would be assessed as the second array while a
+    // reader that keeps the first sees a different atlas than the one
+    // the acceptance register pins.
     const report = await assessBullRoomCoverage(
-      JSON.parse(await readFile(snapshot, "utf8")),
+      parseManifestJson(await readFile(snapshot, "utf8")),
     );
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
     return;
