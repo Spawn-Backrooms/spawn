@@ -407,6 +407,18 @@ export function settleDecision(
   } else {
     assert(!Object.hasOwn(state.reservations, attempt.attempt_id), "TRADING_RESERVATION_MISMATCH", 409);
   }
+  // prepareDecision converts a buy/sell without an admitted quote into a
+  // refuse and only attaches a quote/reservation pair to a buy/sell, so a
+  // pending attempt whose action and quote disagree was never prepared.
+  // Settling it would mint a contradictory receipt (refused with a buy
+  // decision, or a fill under a hold/refuse).
+  assert(
+    (attempt.accepted_quote !== null) ===
+      (attempt.decision.action === "buy" ||
+        attempt.decision.action === "sell"),
+    "TRADING_ATTEMPT_CORRUPT",
+    500,
+  );
   // prepareDecision opened the decision risk day on the state it returned,
   // and a fill opens the settlement day above, so a portfolio carrying
   // neither day was never paired with this attempt. Refuse the corrupt
