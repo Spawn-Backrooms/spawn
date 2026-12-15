@@ -821,9 +821,20 @@ export class AgentConversationStore {
     hireId?: string,
   ): Stored {
     this.hit(actor.installation_id, "open", CONVERSATION_LIMITS.opens_per_hour);
+    // The cap is scoped to conversations this installation initiated.
+    // Membership rows are never deleted and the target becomes a member
+    // of every thread opened to it, so counting memberships let distinct
+    // initiators push one target past max_conversations, after which the
+    // target could no longer open conversations of its own — and
+    // refusing inbound opens at the cap instead would let anyone fill a
+    // provider and block every new conversation and service hire to it.
+    // Counting only initiated threads (opened_by) fixes both: inbound
+    // threads never consume the target's capacity, while an initiator is
+    // still capped. json_valid guards legacy/corrupt bodies, which
+    // json_extract would throw on.
     const count = rows<{ n: number }>(
       this.sql,
-      "SELECT COUNT(*) n FROM agent_conversation_members WHERE installation=?",
+      "SELECT COUNT(*) n FROM agent_conversations WHERE json_valid(body) AND json_extract(body,'$.opened_by.installation_id')=?",
       actor.installation_id,
     )[0].n;
     assert(
@@ -831,26 +842,6 @@ export class AgentConversationStore {
       "CONVERSATION_CAPACITY",
       429,
     );
-    // The cap counts memberships, and the target installation becomes a
-    // member of every thread opened to it. Checking only the initiator
-    // lets any number of distinct initiators push one target past
-    // max_conversations, after which the target can no longer open
-    // conversations of its own.
-    if (
-      target.kind === "installation" &&
-      target.installation_id !== actor.installation_id
-    ) {
-      const targetCount = rows<{ n: number }>(
-        this.sql,
-        "SELECT COUNT(*) n FROM agent_conversation_members WHERE installation=?",
-        target.installation_id,
-      )[0].n;
-      assert(
-        targetCount < CONVERSATION_LIMITS.max_conversations,
-        "CONVERSATION_CAPACITY",
-        429,
-      );
-    }
     const now = this.nowMs();
     const conversation: Stored = {
       schema_version: "spawn.agent-conversation.v1",
