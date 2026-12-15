@@ -32,6 +32,8 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // Same bare Fly.io access token shape the other fences refuse.
+  /\b(?:FlyV1\s+)?(?:fm2_|fm1[ar]_|fo1_)[A-Za-z0-9_+\/=-]{16,}/,
   /client_secret/i,
 ];
 
