@@ -119,8 +119,17 @@ assert.match(result.stderr,/duplicate filter/);
   dupNativeRoom.native_targets[1].room_id=dupNativeRoom.native_targets[0].room_id;
   const o2=structuredClone(observation);
   assert.throws(()=>build(o2,repin(o2,dupNativeRoom)),/native target room/);
- });
- test('does not attribute same-count altered role or peer contexts to the pinned atlas',()=>{
+});
+test('refuses an atlas stage evidence kind outside the coverage schema',async ()=>{
+  const {createHash}=await import('node:crypto');
+  const drifted=structuredClone(atlas);
+  drifted.rooms[0].stages[0].evidence='audio';
+  const b=bytes(drifted);
+  const o=structuredClone(observation);
+  o.atlas.blob=createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
+  assert.throws(()=>build(o,b),/stage /);
+});
+test('does not attribute same-count altered role or peer contexts to the pinned atlas',()=>{
   const changedRole=structuredClone(atlas);changedRole.rooms[0].stages[0].contributor='human';
   assert.throws(()=>build(observation,changedRole),/raw bytes required/);
   assert.throws(()=>build(observation,bytes(changedRole)),/exact Git blob changed/,'same-count contributor substitution');
