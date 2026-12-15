@@ -29,5 +29,8 @@ const template=readFileSync(new URL('./index.html',import.meta.url),'utf8');
 const marker='<script type="module" src="play.mjs"></script>';
 if(!template.includes(marker))throw Error('runtime entry marker missing');
 const shell=template.replace(marker,'<!--runtime-->').replace(/="([A-Za-z0-9_-]+)"/g,'=$1');
-const html=shell.replace('<!--runtime-->','<script>'+script+'</script>');
+// A replacement string would interpret $&, $' and $` sequences in the
+// minified script as substitution patterns and corrupt the bundle; a
+// replacer function inserts the script verbatim.
+const html=shell.replace('<!--runtime-->',()=>'<script>'+script+'</script>');
 process.stdout.write(JSON.stringify({html,builder:'esbuild@'+version,layout_cells_verified:maps.length*W*H}));
