@@ -1346,6 +1346,21 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
   }
 });
 
+test("a bare SonarQube token is rejected in catalogue text", () => {
+  const token = `squ_${"a1b2c3d4e5".repeat(4)}`;
+  for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.input_brief = brief;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.input_brief: looks like it contains a secret"),
+      brief,
+    );
+  }
+  const template = artTemplate(["art.image_generate"]);
+  template.description = "the squ_ prefix marks a token; squ-short is not a credential.";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
 test("a bare JWT is rejected, the same credential rejected after Bearer", () => {
   const jwt = `eyJ${"a1".repeat(10)}.${"b2".repeat(10)}.${"c3".repeat(10)}`;
   for (const brief of [`Draw [reference]. ${jwt}`, `Draw [reference]. "${jwt}"`]) {

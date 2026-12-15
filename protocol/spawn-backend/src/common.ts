@@ -326,7 +326,11 @@ export function noSecrets(s: string): boolean {
     // xwfp workflow, and the xoxe/xoxe.xoxb rotating forms) name the
     // credential class, so a long hyphenated value under one is refused
     // like the shapes above; short suffixes and prose still pass.
-    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s)
+    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s) &&
+    // A bare SonarQube token is the same unlabeled credential the
+    // GitHub PAT shapes above refuse: squ_/sqa_/sqp_ plus a
+    // 40-character lowercase body. Short lookalikes still pass.
+    !/\bsq[uap]_[0-9a-z]{40,}/.test(s)
   );
 }
 

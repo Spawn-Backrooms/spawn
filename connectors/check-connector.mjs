@@ -32,6 +32,11 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare SonarQube token is the same unlabeled credential
+  // mods/check.mjs and backrooms/check.mjs refuse in public text:
+  // squ_/sqa_/sqp_ plus a 40-character lowercase body. Short
+  // lookalikes and prose still pass.
+  /\bsq[uap]_[0-9a-z]{40,}/,
   // Same AWS key-ID and api-key assignment shapes mods/check.mjs and
   // backrooms/check.mjs refuse in public text.
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
