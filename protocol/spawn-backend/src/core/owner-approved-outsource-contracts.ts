@@ -74,7 +74,15 @@ export const outsourceStatus = z.strictObject({
   service_id: key,
   service_hash: digest,
   capability: roomRoutingCapability,
-});
+}).refine(
+  // The journal reports revision 1 until the owner decides and 2 after:
+  // an undecided proposal is awaiting approval or expired, a decided one
+  // is never awaiting approval again.
+  (value) =>
+    value.revision === 1
+      ? value.status === "approval_required" || value.status === "expired"
+      : value.revision === 2 && value.status !== "approval_required",
+);
 export type OutsourceRequest = z.infer<typeof requestSchema>;
 export type OutsourceAgentCommand = z.infer<typeof outsourceAgentCommand>;
 export type OutsourceOwnerCommand = z.infer<typeof outsourceOwnerCommand>;
