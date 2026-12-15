@@ -28,6 +28,9 @@ describe("a historical cell summary with only cost-unit-unavailable timing rows 
   it("refuses the summary with three positive final exposures", () => {
     expect(historicalCellSummarySchema.safeParse(summary([row(10000, "refused", "HISTORICAL_COST_UNIT_UNAVAILABLE", 500), row(20000, "refused", "HISTORICAL_COST_UNIT_UNAVAILABLE", 500)], [], { state: "incomparable" as const, coverage_bps: 0, final_exposures: [{ asset_id: "base", raw: "5" }, { asset_id: "native", raw: "5" }, { asset_id: "quote", raw: "1000" }] })).success).toBe(false);
   });
+  it("refuses both final exposures zero", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "refused", "HISTORICAL_COST_UNIT_UNAVAILABLE", 500), row(20000, "refused", "HISTORICAL_COST_UNIT_UNAVAILABLE", 500)], [], { state: "incomparable" as const, coverage_bps: 0 , final_exposures: [{ asset_id: "base", raw: "0" }, { asset_id: "quote", raw: "0" }] })).success).toBe(false);
+  });
   it("keeps a mixed summary with a neutral-hold row", () => {
     expect(historicalCellSummarySchema.safeParse(summary([row(10000, "refused", "HISTORICAL_COST_UNIT_UNAVAILABLE", 500), row(20000, "held", "HISTORICAL_NEUTRAL_HOLD")], [charge("data")], { final_exposures: [{ asset_id: "base", raw: "5" }, { asset_id: "quote", raw: "1000" }] })).success).toBe(true);
   });
