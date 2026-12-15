@@ -20,7 +20,11 @@ from spawn_clipper.runner import _encode_vertical
 
 def _decode_s16le(raw: bytes) -> array.array:
     """Decode ffmpeg's s16le samples explicitly, not in host byte order."""
-    return array.array("h", struct.unpack(f"<{len(raw) // 2}h", raw))
+    # A truncated final sample leaves one dangling byte: decode the whole
+    # samples instead of letting struct.unpack refuse the entire fixture
+    # speech for a byte that carries no sample.
+    whole = raw[: len(raw) - len(raw) % 2]
+    return array.array("h", struct.unpack(f"<{len(whole) // 2}h", whole))
 
 
 def _encode_s16le(samples: array.array) -> bytes:
