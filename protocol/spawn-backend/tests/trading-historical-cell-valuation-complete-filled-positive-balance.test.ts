@@ -37,4 +37,10 @@ describe("a valuation-complete filled historical cell attempt must carry a posit
   it("refuses the contradictory record", () => {
     expect(historicalCellSchema.safeParse(cell({ cursor: 1, balances: zeroed, attempts: [attempt(0, { balances: zeroed, outcome: "filled" as const, action: "target" as const, target_weight_bps: 5000, fill_at_ms: DAY + 500, fill_input_hash: HASH, reason: "HISTORICAL_HYPOTHETICAL_FILL", turnover_value: { numerator: "25", denominator: "1" } })] })).success).toBe(false);
   });
+  it("keeps a held valuation-complete attempt with zeroed balances", () => {
+    expect(historicalCellSchema.safeParse(cell({ cursor: 1, balances: zeroed, attempts: [attempt(0, { balances: zeroed })] })).success).toBe(true);
+  });
+  it("keeps a filled non-valuation-complete attempt with zeroed balances", () => {
+    expect(historicalCellSchema.safeParse(cell({ cursor: 1, balances: zeroed, state: "incomparable" as const, reason: "HISTORICAL_INCOMPLETE_COMPARABILITY", attempts: [attempt(0, { balances: zeroed, outcome: "filled" as const, action: "target" as const, target_weight_bps: 5000, fill_at_ms: DAY + 500, fill_input_hash: HASH, reason: "HISTORICAL_HYPOTHETICAL_FILL", turnover_value: { numerator: "25", denominator: "1" }, comparable: false, valuation_complete: false, net_equity: null, period_return: null })] })).success).toBe(true);
+  });
 });
