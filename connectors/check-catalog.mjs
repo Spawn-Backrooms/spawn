@@ -55,7 +55,13 @@ const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
 // catalogue names. U+200C/U+200D joiners stay allowed (see blank test).
 // Stray fillers cannot distinguish an authority identity. Contextual Hangul
 // fillers, accents, script marks and presentation selectors remain meaningful.
-const visibleString = v => string(v) && v.isWellFormed() &&
+// Private-use characters need a separately agreed font mapping the capture
+// does not carry, so a PUA-only owner_id names no identifiable authority and
+// one embedded in visible text binds a distinct identity that renders as
+// the plain one; mods/check.mjs refuses \p{Co} in catalogue text for the
+// same reason. (Tag characters U+E0001/U+E0020-U+E007F are already refused
+// below; variation selectors U+E0100-U+E01EF are not private-use and stay.)
+const visibleString = v => string(v) && v.isWellFormed() && !/\p{Co}/u.test(v) &&
   !/\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(v) &&
   !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u180e\u200b\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u206a-\u206f\u{e0001}\u{e0020}-\u{e007f}]/u.test(v) &&
   v.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0;
