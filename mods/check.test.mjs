@@ -2301,8 +2301,10 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
   checkEncodedPreviews(cases,"webp");
 });
 
-test("catalogue names with the unassigned Vithkuqi tail", () => {
-  const m = structuredClone(validStyle);
-  m.name = "Neon\u{105bd}Karaoke";
-  assert.ok(checkManifest(m).some((e) => e.includes(".name:") && e.includes("no unassigned Vithkuqi tail")));
+test("catalogue names with unassigned Vithkuqi code points", () => {
+  for (const cp of ["\u{105bd}", "\u{1057b}", "\u{105ba}"]) {
+    const m = structuredClone(validStyle);
+    m.name = `Neon${cp}Karaoke`;
+    assert.ok(checkManifest(m).some((e) => e.includes(".name:") && e.includes("no unassigned Vithkuqi code points")));
+  }
 });
