@@ -23,6 +23,8 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // An Ory Network API key starts ory_pat_/ory_apikey_ (project) or ory_wak_ (workspace) plus a long body and grants admin API access as a Bearer token.
+  /\bory_(?:pat|apikey|wak)_[A-Za-z0-9_-]{20,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
