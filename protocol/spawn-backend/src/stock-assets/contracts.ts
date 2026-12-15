@@ -511,7 +511,18 @@ export const stockMarketStateSchema = z
       .refine(orderedTimes)
       .nullable(),
   })
-  .strict();
+  .strict()
+  // Each venue already has an explicit "unavailable" state carrying its
+  // own timing and evidence ref, so a state with every venue null is not
+  // an unavailable observation: it is a market state with no observation
+  // at all, indistinguishable from missing data.
+  .refine(
+    (value) =>
+      value.issuer_primary !== null ||
+      value.secondary_venue !== null ||
+      value.underlying_exchange !== null,
+    "Market state requires at least one venue observation",
+  );
 export type StockMarketState = z.infer<typeof stockMarketStateSchema>;
 
 export const stockUnderlyingReferencePriceSchema = z
