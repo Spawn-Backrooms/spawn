@@ -68,8 +68,14 @@ export const providerDisplaySchema = z
     const renderedDimensions = display.additional_price_dimensions.map(
       (dimension) => {
         const label = dimension.replaceAll("_", " ");
-        if (!hasVisibleContent(label)) return "\u0000unavailable";
+        // Private-use characters need a separately agreed font mapping,
+        // which the catalogue does not carry: a dimension respelled with
+        // one renders as the plain dimension, and a private-use-only
+        // dimension renders as the unavailable label, like a blank one.
+        if (!hasVisibleContent(label.replace(/\p{Co}/gu, "")))
+          return "\u0000unavailable";
         return label
+          .replace(/\p{Co}/gu, "")
           .replace(
             /[\p{Default_Ignorable_Code_Point}\u2800\u115F\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
             "",

@@ -358,7 +358,11 @@ export function executionRoute(
 export function priceDetails(model: CatalogueModel) {
   return model.display.additional_prices.map((price) => ({
     key: price.dimension,
-    label: hasVisibleContent(price.dimension.replaceAll("_", " "))
+    // A private-use-only dimension has no glyph without an agreed font
+    // mapping, so it takes the unavailable label like a blank dimension.
+    label: hasVisibleContent(
+      price.dimension.replaceAll("_", " ").replace(/\p{Co}/gu, ""),
+    )
       ? price.dimension.replaceAll("_", " ")
       : "Price dimension unavailable",
     price:
