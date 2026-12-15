@@ -326,7 +326,16 @@ export function noSecrets(s: string): boolean {
     // xwfp workflow, and the xoxe/xoxe.xoxb rotating forms) name the
     // credential class, so a long hyphenated value under one is refused
     // like the shapes above; short suffixes and prose still pass.
-    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s)
+    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s) &&
+    // A bare HubSpot private app access token is the same unlabeled
+    // credential the GitHub PAT clause above refuses: private app access tokens are prefixed pat-na1- or pat-eu1-
+    // (the portal region) followed by a UUID.
+    // Short lookalikes and prose still pass.
+    // No \b anchor: an underscore-glued label (prod_<token> or
+    // <token>_backup) has no word boundary, yet the full
+    // credential is present verbatim, so only a preceding
+    // alphanumeric (a longer identifier) blocks the match.
+    !/(?<![A-Za-z0-9])pat-(?:na1|eu1)-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/.test(s)
   );
 }
 

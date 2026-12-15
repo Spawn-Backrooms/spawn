@@ -880,6 +880,20 @@ test('rejects fine-grained GitHub PATs and secrets in display fields', () => {
   );
 });
 
+test('rejects a bare HubSpot private app access token in manifest text', () => {
+  const token = `pat-na1-${"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"}`;
+  for (const glued of [token, `${token}_backup`, `prod_${token}`]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${glued}` }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+      glued,
+    );
+  }
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(makeManifest({ display_name: 'Example HubSpot-short' }), ALLOWED_SCOPES),
+  );
+});
+
 test('rejects AWS access key IDs and api-key assignments like the sibling checkers', () => {
   // mods/check.mjs and backrooms/check.mjs both refuse AKIA/ASIA key IDs and
   // api-key= assignments in public text; the connector manifest is likewise

@@ -32,6 +32,15 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare HubSpot private app access token is the same unlabeled
+  // credential the GitHub PAT clause above refuses: private app access tokens are prefixed pat-na1- or pat-eu1-
+  // (the portal region) followed by a UUID.
+  // Short lookalikes and prose still pass.
+  // No \b anchor: an underscore-glued label (prod_<token> or
+  // <token>_backup) has no word boundary, yet the full
+  // credential is present verbatim, so only a preceding
+  // alphanumeric (a longer identifier) blocks the match.
+  /(?<![A-Za-z0-9])pat-(?:na1|eu1)-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/,
   // Same AWS key-ID and api-key assignment shapes mods/check.mjs and
   // backrooms/check.mjs refuse in public text.
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,

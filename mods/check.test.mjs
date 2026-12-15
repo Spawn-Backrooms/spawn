@@ -617,6 +617,21 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
   }
 });
 
+test("rejects a bare HubSpot private app access token in catalogue text", () => {
+  const token = `pat-na1-${"a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"}`;
+  for (const description of [`Use ${token}`, `"${token}"`, `${token}.`, `${token}_backup`, `prod_${token}`]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = description;
+    assert.ok(
+      checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  const manifest = structuredClone(validStyle);
+  manifest.description = "the pat-na1- prefix marks a private app token; pat-na1-short is not a credential.";
+  assert.deepEqual(checkManifest(manifest), []);
+});
+
 test("rejects a bare JWT, the same credential it rejects after Bearer", () => {
   const jwt = `eyJ${"a1".repeat(10)}.${"b2".repeat(10)}.${"c3".repeat(10)}`;
   for (const description of [`Use ${jwt}`, `"${jwt}"`, `${jwt}.`]) {
