@@ -1,5 +1,5 @@
 import { realpathSync } from "node:fs";
-import { cp, lstat, mkdir, readFile, readlink, writeFile } from "node:fs/promises";
+import { cp, lstat, mkdir, readFile, readlink, rm, writeFile } from "node:fs/promises";
 import { dirname, join, parse, resolve, relative, isAbsolute, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -120,15 +120,24 @@ export async function prepareRegistered(appId, outputDirectory) {
     throw new Error("Output must be outside the template");
   await mkdir(dirname(output), { recursive: true });
   await mkdir(output); // Fail if it already exists. Never overwrite user files.
-  await cp(template, output, { recursive: true });
-  const path = resolve(output, ".codex-plugin/plugin.json");
-  const manifest = JSON.parse(await readFile(path, "utf8"));
-  manifest.apps = "./.app.json";
-  await writeFile(path, JSON.stringify(manifest, null, 2) + "\n");
-  await writeFile(
-    resolve(output, ".app.json"),
-    JSON.stringify(mapping, null, 2) + "\n",
-  );
+  try {
+    await cp(template, output, { recursive: true });
+    const path = resolve(output, ".codex-plugin/plugin.json");
+    const manifest = JSON.parse(await readFile(path, "utf8"));
+    manifest.apps = "./.app.json";
+    await writeFile(path, JSON.stringify(manifest, null, 2) + "\n");
+    await writeFile(
+      resolve(output, ".app.json"),
+      JSON.stringify(mapping, null, 2) + "\n",
+    );
+  } catch (error) {
+    // This call created the output directory, so remove the partial
+    // package: leaving it behind makes every retry into the same
+    // NEW_OUTPUT_DIRECTORY fail with EEXIST until removed by hand.
+    // Best-effort only; the packaging error is the one that matters.
+    await rm(output, { recursive: true, force: true }).catch(() => {});
+    throw error;
+  }
   return {
     status: "packaged_not_installed",
     format: "codex-compatibility",
