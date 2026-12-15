@@ -201,6 +201,42 @@ describe("social export cleanup clock, origin, and receipt guards", () => {
 
     await expect(cleanup.run()).rejects.toThrow("SOCIAL_EXPORT_CLOCK_INVALID");
     expect(deletedKeys).toEqual([]);
+
+    // Throwing and non-callable clocks must also fail closed with SOCIAL_EXPORT_CLOCK_INVALID
+    const throwingCleanup = new SocialExportCleanup({
+      scope: SCOPE,
+      origin: "https://app.example",
+      journal,
+      bucket: {
+        async head() {
+          return null;
+        },
+        async delete(k) {
+          deletedKeys.push(String(k));
+        },
+      },
+      now: () => {
+        throw new Error("clock exploded");
+      },
+    });
+    await expect(throwingCleanup.run()).rejects.toThrow("SOCIAL_EXPORT_CLOCK_INVALID");
+
+    const nonCallableCleanup = new SocialExportCleanup({
+      scope: SCOPE,
+      origin: "https://app.example",
+      journal,
+      bucket: {
+        async head() {
+          return null;
+        },
+        async delete(k) {
+          deletedKeys.push(String(k));
+        },
+      },
+      now: "not-a-clock" as unknown as () => number,
+    });
+    await expect(nonCallableCleanup.run()).rejects.toThrow("SOCIAL_EXPORT_CLOCK_INVALID");
+    expect(deletedKeys).toEqual([]);
   });
 
   it("throws SOCIAL_EXPORT_RECEIPT_CONFLICT instead of raw SQLite UNIQUE error when a different key reuses an existing url", () => {
