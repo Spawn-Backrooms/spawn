@@ -50,8 +50,25 @@ function ownData(obj: object, key: string): unknown {
   check(desc && desc.enumerable && "value" in desc, "BULL_CIRCLE_CHALLENGE_AUTHORITY_REQUIRED");
   return desc.value;
 }
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  try {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+  } catch {
+    return false;
+  }
+}
+function parseOrderStep(orderId: unknown, step: unknown, code: string): { orderId: string; step: BullBuyerStep } {
+  let validOrder = false;
+  try {
+    validOrder = idSchema.safeParse(orderId).success;
+  } catch {
+    validOrder = false;
+  }
+  check(validOrder && (step === "approve" || step === "fund"), code);
+  return { orderId: orderId as string, step };
+}
 function scopeShape(s: CircleBuyerScope | null): CircleBuyerScope {
-  check(s !== null && typeof s === "object", "BULL_CIRCLE_CHALLENGE_AUTHORITY_REQUIRED");
+  check(isPlainObject(s), "BULL_CIRCLE_CHALLENGE_AUTHORITY_REQUIRED");
   const ownerId = ownData(s, "ownerId");
   const installationId = ownData(s, "installationId");
   const hostId = ownData(s, "hostId");
@@ -146,8 +163,9 @@ export class CircleBuyerChallengeJournal<Subject> {
     return scopeShape(resolved);
   }
   private current(subject: Subject, orderId: string, step: BullBuyerStep) {
-    const original = this.buyer.read(orderId, step);
-    check(original && original.request.order_id === orderId && original.request.step === step,
+    const key = parseOrderStep(orderId, step, "BULL_ORIGINAL_WALLET_REQUEST_REQUIRED");
+    const original = this.buyer.read(key.orderId, key.step);
+    check(original && original.request.order_id === key.orderId && original.request.step === key.step,
       "BULL_ORIGINAL_WALLET_REQUEST_REQUIRED");
     unsigned(original.request);
     check(this.nowSeconds() < original.request.quote_expiry_seconds,
@@ -230,10 +248,11 @@ export class CircleBuyerChallengeJournal<Subject> {
    * or intervening order state changes. Never call on a guessed/absent response. */
   recordProviderChallenge(orderId: string, step: BullBuyerStep, requestId: string, traceId: string, challengeId: string) {
     return this.atomic(() => {
+      const key = parseOrderStep(orderId, step, "BULL_CIRCLE_ORIGINAL_CHALLENGE_REQUIRED");
       check(digest(requestId) && uuid(traceId) && uuid(challengeId), "BULL_CIRCLE_ORIGINAL_CHALLENGE_REQUIRED");
       const saved = this.row(requestId);
-      check(saved && saved.row.claimed === 1 && saved.pin.request.order_id === orderId &&
-        saved.pin.request.step === step && saved.pin.traceId === traceId,
+      check(saved && saved.row.claimed === 1 && saved.pin.request.order_id === key.orderId &&
+        saved.pin.request.step === key.step && saved.pin.traceId === traceId,
         "BULL_CIRCLE_ORIGINAL_CHALLENGE_REQUIRED");
       const { row } = saved;
       check(!row.challenge_id || row.challenge_id === challengeId, "BULL_CIRCLE_ORIGINAL_CHALLENGE_REQUIRED");
@@ -278,6 +297,7 @@ export class CircleBuyerChallengeJournal<Subject> {
    * callback re-resolves the installation and order after asynchronous reads.
    * No fresh challenge, sign operation, or submission is performed here. */
   async accept(subject: Subject, orderId: string, step: BullBuyerStep, rpc: BullBaseRpc) {
+    check(typeof rpc === "function", "BULL_CIRCLE_CHALLENGE_AUTHORITY_REQUIRED");
     const initial = this.atomic(() => this.match(subject, orderId, step));
     check(initial.row.signed && initial.row.tx_hash, "BULL_CIRCLE_ORIGINAL_SIGNATURE_PENDING");
     const txHash = await this.buyer.acceptSignature(orderId, step, initial.row.signed, {
