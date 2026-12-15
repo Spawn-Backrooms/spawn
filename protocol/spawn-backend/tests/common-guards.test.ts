@@ -29,6 +29,11 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare Liveblocks secret key", () => {
+    expect(noSecrets(`use ${"sk_prod_" + "Ab3_".repeat(8)} here`)).toBe(false);
+    expect(noSecrets("sk_prod_ keys are configured in Liveblocks, not pasted here")).toBe(true);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.
