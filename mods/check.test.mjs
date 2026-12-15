@@ -675,7 +675,6 @@ test("rejects Authorization Basic credentials and any-case Bearer scheme", () =>
   }
 });
 
-test("CLI explicit-file mode rejects symlinked mod.json and non-mod.json filenames", () => {
 test("rejects a PGP private key block header, not only PEM private keys", () => {
   const manifest = structuredClone(validStyle);
   manifest.description = "Key: -----BEGIN PGP PRIVATE KEY BLOCK-----";
@@ -692,7 +691,7 @@ test("rejects a PGP private key block header, not only PEM private keys", () => 
   }
 });
 
-
+test("CLI explicit-file mode rejects symlinked mod.json and non-mod.json filenames", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-explicit-"));
   try {
     const outside = join(dir, "outside.json");

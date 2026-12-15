@@ -1483,7 +1483,6 @@ test("Authorization Basic credentials and any-case Bearer scheme are rejected", 
   }
 });
 
-test("catalogue with a flipped safety policy fails", () => {
 test("a PGP private key block header is rejected, not only PEM private keys", () => {
   const template = artTemplate(["art.image_generate"]);
   template.input_brief = "Draw [reference]. Key: -----BEGIN PGP PRIVATE KEY BLOCK-----";
@@ -1500,7 +1499,7 @@ test("a PGP private key block header is rejected, not only PEM private keys", ()
   }
 });
 
-
+test("catalogue with a flipped safety policy fails", () => {
   for (const mutate of [
     (catalogue) => { catalogue.policy.automatic_provider_calls = true; },
     (catalogue) => { catalogue.policy.initial_visibility = "public"; },
