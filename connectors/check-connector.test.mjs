@@ -824,6 +824,21 @@ test('rejects secrets in redirect URIs, client_id, and host_id', () => {
   );
 });
 
+test('rejects a bare GitBook API token in manifest text', () => {
+  const key = `gb_api_${"a1B2c3D4".repeat(5)}`;
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${key}` }), ALLOWED_SCOPES),
+    /setup_command_contains_secret/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ display_name: `Example ${key}` }), ALLOWED_SCOPES),
+    /display_name_contains_secret/,
+  );
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(makeManifest({ display_name: 'Example gb_api_short captions' }), ALLOWED_SCOPES),
+  );
+});
+
 test('rejects fine-grained GitHub PATs and secrets in display fields', () => {
   const fineGrainedPat =
     'github_pat_11ABCDEFG0aBcDeFgHiJkL_mNoPqRsTuVwXyZ1234567890abcd';
