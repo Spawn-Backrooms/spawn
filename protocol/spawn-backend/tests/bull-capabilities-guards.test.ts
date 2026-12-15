@@ -469,6 +469,19 @@ describe("bull registry label text", () => {
     });
   });
 
+  it("rejects repeated internal whitespace evading the duplicate-name check", async () => {
+    const fixture = withRegistry((r: any) => {
+      r.chains = [
+        { name: "Base Sepolia", status: "planned" },
+        { name: "Base  Sepolia", status: "planned" },
+      ];
+    });
+    await expect(readBullCapabilities(fixture.read)).rejects.toMatchObject({
+      code: "BULL_CAPABILITIES_UNAVAILABLE",
+      status: 502,
+    });
+  });
+
   it("accepts labels with internal spaces", async () => {
     const fixture = withRegistry((r: any) => {
       r.chains[0].name = "Base Sepolia";
