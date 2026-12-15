@@ -440,6 +440,10 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // A venue charge comes only from a fill, whose after-fill equity was positive at positive prices.
+  if (cell.attempts.some(attempt =>
+    attempt.charges.some(charge => charge.kind === "venue") && !attempt.balances.some(balance =>
+      /^[1-9][0-9]*$/.test(balance.raw)))) return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
