@@ -35,4 +35,7 @@ describe("a valuation-complete costs-complete historical attempt must carry a po
   it("keeps a valuation-complete attempt without the costs-complete evidence and zeroed balances", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ costs_complete: false, comparable: false, period_return: null, balances: zeroed })).success).toBe(true);
   });
+  it("refuses a zero-equity valuation-complete record", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({ balances: zeroed, net_equity: { numerator: "0", denominator: "1" } })).success).toBe(false);
+  });
 });
