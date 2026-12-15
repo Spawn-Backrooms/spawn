@@ -502,7 +502,18 @@ async function webpContainerOk(readAt, size, header) {
 
 async function main() {
   const errors = [];
-  const files = process.argv.length > 2 ? process.argv.slice(2) : await manifests(errors);
+  const requested = process.argv.length > 2 ? process.argv.slice(2) : await manifests(errors);
+  // Naming the same manifest twice (overlapping globs, a repeated path, or
+  // a spelling through `..`) is one mod, not two: checking it twice made
+  // the second pass report its own id as already used.
+  const seenFiles = new Set();
+  const files = requested.filter((file) => {
+    let key;
+    try { key = realpathSync(resolve(file)); } catch { key = resolve(file); }
+    if (seenFiles.has(key)) return false;
+    seenFiles.add(key);
+    return true;
+  });
   const ids = new Set();
   for (const file of files) {
     const fullPath = resolve(file);
