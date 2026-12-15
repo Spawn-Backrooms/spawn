@@ -773,6 +773,10 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // An opening refusal was decided off the first day opening, which is the initial equity.
+    if (summary.timing.length > 0 &&
+      summary.timing[0].outcome === "refused" &&
+      summary.initial_equity === null) return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
