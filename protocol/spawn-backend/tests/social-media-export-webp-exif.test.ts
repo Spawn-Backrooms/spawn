@@ -35,12 +35,18 @@ const vp8l = chunk("VP8L", [0x2f, 0, 0, 0, 0, 0]);
 // (entry count 0, next IFD 0), in either byte order.
 const littleEndian = [0x49, 0x49, 42, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 const bigEndian = [0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0];
+// One declared entry: count 1, a full 12-byte entry, next IFD 0 (26 bytes).
+const oneEntry = [
+  0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0,
+];
 
 describe("WebP EXIF chunk", () => {
   it("accepts a readable TIFF header in either byte order", () => {
     for (const bytes of [
       webp(vp8xExif, vp8l, chunk("EXIF", littleEndian)),
       webp(vp8xExif, chunk("EXIF", bigEndian), vp8l),
+      webp(vp8xExif, vp8l, chunk("EXIF", oneEntry)),
     ])
       expect(inspectGeneratedMediaBytes(bytes)).toMatchObject({
         mime_type: "image/webp",
@@ -66,6 +72,13 @@ describe("WebP EXIF chunk", () => {
       [0x4d, 0x4d, 0, 42, 0, 0, 0, 64, 0, 0, 0, 0, 0, 0],
       // First IFD offset leaving only one byte for its entry count.
       [0x49, 0x49, 42, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      // Declared entry truncated: count 1 in a 10-byte chunk leaves no
+      // room for its 12-byte entry or the next-IFD offset, either order.
+      [0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0],
+      [0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 1],
+      // Entry present but the 4-byte next-IFD offset is cut off.
+      oneEntry.slice(0, 22),
+      oneEntry.slice(0, 25),
     ])
       expect(() =>
         inspectGeneratedMediaBytes(webp(vp8xExif, vp8l, chunk("EXIF", payload))),
