@@ -1346,6 +1346,23 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
   }
 });
 
+test("a bare Square credential is rejected in catalogue text", () => {
+  const tokens = [`sq0atp-${"a1".repeat(11)}`, `sq0csp-${"b2".repeat(22)}`];
+  for (const token of tokens) {
+    for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`]) {
+      const template = artTemplate(["art.image_generate"]);
+      template.input_brief = brief;
+      assert.ok(
+        checkTemplate(template, "test", "proposed").includes("test.input_brief: looks like it contains a secret"),
+        brief,
+      );
+    }
+  }
+  const template = artTemplate(["art.image_generate"]);
+  template.description = `The sq0atp- prefix marks a token; sq0csp-short is not one, and app sq0idp-${"c3".repeat(11)} is a public ID.`;
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
 test("a bare JWT is rejected, the same credential rejected after Bearer", () => {
   const jwt = `eyJ${"a1".repeat(10)}.${"b2".repeat(10)}.${"c3".repeat(10)}`;
   for (const brief of [`Draw [reference]. ${jwt}`, `Draw [reference]. "${jwt}"`]) {

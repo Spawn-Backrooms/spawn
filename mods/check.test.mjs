@@ -617,6 +617,26 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
   }
 });
 
+test("rejects a bare Square credential in catalogue text", () => {
+  const tokens = [`sq0atp-${"a1".repeat(11)}`, `sq0csp-${"b2".repeat(22)}`];
+  for (const token of tokens) {
+    for (const description of [`Use ${token}`, `"${token}"`, `${token}.`]) {
+      const manifest = structuredClone(validStyle);
+      manifest.description = description;
+      assert.ok(
+        checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"),
+        description,
+      );
+    }
+  }
+  // sq0idp- is the public application ID, not a credential.
+  for (const prose of ["the sq0atp- prefix marks a token", "sq0csp-short is not a credential", `app sq0idp-${"c3".repeat(11)}`]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = prose;
+    assert.deepEqual(checkManifest(manifest), [], prose);
+  }
+});
+
 test("rejects a bare JWT, the same credential it rejects after Bearer", () => {
   const jwt = `eyJ${"a1".repeat(10)}.${"b2".repeat(10)}.${"c3".repeat(10)}`;
   for (const description of [`Use ${jwt}`, `"${jwt}"`, `${jwt}.`]) {

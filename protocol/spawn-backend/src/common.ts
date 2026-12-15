@@ -326,7 +326,14 @@ export function noSecrets(s: string): boolean {
     // xwfp workflow, and the xoxe/xoxe.xoxb rotating forms) name the
     // credential class, so a long hyphenated value under one is refused
     // like the shapes above; short suffixes and prose still pass.
-    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s)
+    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s) &&
+    // A bare Square credential pasted on its own has no secret
+    // label either: the sq0atp- access-token and sq0csp- OAuth
+    // application-secret prefixes, each with a long body, name
+    // the credential class, so it is refused like the GitHub PAT
+    // shapes above; the public sq0idp- application ID, short
+    // lookalikes and prose still pass.
+    !/\bsq0(?:atp|csp)-[A-Za-z0-9_-]{22,}/.test(s)
   );
 }
 

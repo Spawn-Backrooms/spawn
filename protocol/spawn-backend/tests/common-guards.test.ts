@@ -13,6 +13,15 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects a bare Square credential", () => {
+    expect(noSecrets(`use sq0atp-${"a1".repeat(11)} here`)).toBe(false);
+    expect(noSecrets(`"sq0csp-${"b2".repeat(22)}"`)).toBe(false);
+    expect(noSecrets("the sq0atp- prefix marks a token")).toBe(true);
+    expect(noSecrets("sq0csp-short is not a credential")).toBe(true);
+    // sq0idp- is the public application ID, not a credential.
+    expect(noSecrets(`app sq0idp-${"c3".repeat(11)}`)).toBe(true);
+  });
+
   it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
     // Basic credentials are base64 user:password; the Bearer alternative
     // refused that header shape while the same header with Basic passed.

@@ -26,6 +26,12 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Square credential is the same unlabeled credential the
+  // GitHub PAT clause above refuses: Square access tokens carry
+  // the sq0atp- prefix and OAuth application secrets sq0csp-, each
+  // followed by a long body. The sq0idp- application ID is public
+  // and short lookalikes and prose still pass.
+  /\bsq0(?:atp|csp)-[A-Za-z0-9_-]{22,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
