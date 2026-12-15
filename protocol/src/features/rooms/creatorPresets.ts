@@ -32,7 +32,7 @@ const video = {
   role_id: null,
   reference_artifact_id: null,
 } as const;
-export const CREATOR_PRESETS = [
+const presets = [
   {
     id: "clip-one",
     name: "Clip one",
@@ -134,6 +134,21 @@ export const CREATOR_PRESETS = [
   family: "clipping" | "video";
   definition: CreatorDefinition;
 }[];
+
+// The presets share their source and video nodes, and `as const` is only a
+// compile-time promise: one write through a preset would rewrite every
+// preset sharing that node and every clone handed out afterwards. Freeze
+// the templates; creatorPreset() clones stay editable.
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === "object") {
+    for (const child of Object.values(value)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+export const CREATOR_PRESETS = deepFreeze(presets);
+
 export function creatorPreset(id: string): CreatorDefinition {
   const preset = CREATOR_PRESETS.find((p) => p.id === id);
   if (!preset) throw new Error("Unknown creator template");
