@@ -880,6 +880,17 @@ test('rejects fine-grained GitHub PATs and secrets in display fields', () => {
   );
 });
 
+test('rejects a bare New Relic user API key in manifest text', () => {
+  const token = `NRAK-${"A1B2C3D4E5".repeat(3).slice(0, 27)}`;
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${token}` }), ALLOWED_SCOPES),
+    /setup_command_contains_secret/,
+  );
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(makeManifest({ display_name: 'Example NRAK-short' }), ALLOWED_SCOPES),
+  );
+});
+
 test('rejects AWS access key IDs and api-key assignments like the sibling checkers', () => {
   // mods/check.mjs and backrooms/check.mjs both refuse AKIA/ASIA key IDs and
   // api-key= assignments in public text; the connector manifest is likewise
