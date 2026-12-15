@@ -29,6 +29,11 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare Fauna secret key", () => {
+    expect(noSecrets(`use ${"fn" + "A1b2C3d4".repeat(6)} here`)).toBe(false);
+    expect(noSecrets("Fauna secret keys start with a short service prefix")).toBe(true);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.
