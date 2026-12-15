@@ -193,6 +193,9 @@ export const historicalAttemptSchema = z.object({
   // failed-attempt kind replaces, never adds). Balances stay at the
   // asset cap: successive native fee assets can each join them.
   if (attempt.charges.length > 5) return false;
+  // A native charge is added only on a fill, and fill() requires the day opening.
+  if (attempt.index === 0 && attempt.charges.some(charge => charge.kind === "native") &&
+    attempt.day_opening_equity === null) return false;
   if (new Set(attempt.balances.map(balance => balance.asset_id)).size !==
     attempt.balances.length) return false;
   if (new Set(attempt.charges.map(charge => charge.kind)).size !==
