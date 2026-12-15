@@ -45,7 +45,7 @@ export const MONID_ADAPTER_VERSION = 'spawn.monid-http-adapter.v1' as const;
 /** Revision of this adapter + its pinned API snapshot. Bump on any change.
  * Digest recipe: docs/monid-http-adapter.md, "Adapter revision". */
 export const MONID_ADAPTER_REVISION =
-  'sha256:1c9c46ebd008306cf272dd6640484db3e8d12b55923689dd37cf5354051afd86' as const;
+  'sha256:184dc1ece7856836d67c93f3b8e16f957c23f879b1a7c430697edd7b4a7619ba' as const;
 export const MONID_KNOWN_ADAPTER_VERSIONS = [MONID_ADAPTER_VERSION] as const;
 
 /** Run lifecycle statuses, exactly as the Monid API returns them (case-sensitive). */
@@ -852,6 +852,19 @@ export class MonidHttpAdapter {
       if (typeof value !== 'string' || value.length === 0) {
         throw new MonidAdapterError('MONID_VALIDATION_FAILED', `Monid run pathParam "${name}" must be a non-empty string.`);
       }
+    // A placeholder fills one path segment of the qualified endpoint
+    // template, so its value must stay inside that segment. Separators,
+    // query/fragment markers, braces, whitespace/control characters, a
+    // bare dot segment, or the percent-encoded spelling of any of those
+    // would let the value name a different path than the route qualified
+    // (injection is rejected, not escaped — see docs/monid-http-adapter.md).
+    if (
+      value === '.' || value === '..' ||
+      /[\s/?#\\{}<>"\u0000-\u001f\u007f]/.test(value) ||
+      /%(?:[01][0-9a-f]|20|23|25|2e|2f|3f|5c|7b|7d|7f)/i.test(value)
+    ) {
+      throw new MonidAdapterError('MONID_VALIDATION_FAILED', `Monid run pathParam "${name}" must be a single path segment.`);
+    }
     }
     return input;
   }

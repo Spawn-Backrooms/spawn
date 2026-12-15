@@ -304,6 +304,9 @@ test('run validates input shape and cross-field constraints before calling', asy
   await assert.rejects(() => adapter.run({ provider: 'exa', endpoint: '/users/{id}', input: { pathParams: { id: '' } } }), (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_VALIDATION_FAILED');
   await assert.rejects(() => adapter.run({ provider: 'exa', endpoint: '/users/{id}', input: { pathParams: { id: 42 } } }), (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_VALIDATION_FAILED');
   await assert.rejects(() => adapter.run({ provider: 'exa', endpoint: '/users/{id}', input: { pathParams: { id: { nested: 'x' } } } }), (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_VALIDATION_FAILED');
+  for (const segmentEscape of ['../admin', 'a/b', '..', '.', 'a?admin=1', 'a#fragment', 'a\\b', '%2e%2e%2fadmin', '%252fadmin', 'a b', '{id}']) {
+    await assert.rejects(() => adapter.run({ provider: 'exa', endpoint: '/users/{id}', input: { pathParams: { id: segmentEscape } } }), (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_VALIDATION_FAILED');
+  }
   await assert.rejects(() => adapter.run({ ...base, tag: 'has#hash' }), (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_VALIDATION_FAILED');
   await assert.rejects(() => adapter.run({ ...base, idempotencyKey: 'x'.repeat(256) }), (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_VALIDATION_FAILED');
   await assert.rejects(() => adapter.run({ ...base, maxCost: -1 }), (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_VALIDATION_FAILED');
@@ -313,6 +316,9 @@ test('run validates input shape and cross-field constraints before calling', asy
   const ok = await adapter.run({ provider: 'exa', endpoint: '/users/{id}', input: { pathParams: { id: 'user-1' } } });
   assert.equal(ok.kind, 'completed');
   assert.equal(calls.length, 1);
+  const dotted = await adapter.run({ provider: 'exa', endpoint: '/users/{id}', input: { pathParams: { id: 'user.name+tag@example.com' } } });
+  assert.equal(dotted.kind, 'completed');
+  assert.equal(calls.length, 2);
 });
 
 test('run refuses an unqualified route or a bound-breaking maxCost before calling', async () => {

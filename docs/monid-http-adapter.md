@@ -66,9 +66,12 @@ USD only. Errors are `{code, message}`. A run object carries `runId` (ULID),
   absolute URL); provider ids are `[A-Za-z0-9._-]` segments only. A URL,
   an absolute path, or a `..` segment throws `MONID_INJECTION_REJECTED`
   before the transport is touched.
-- **Input is validated cross-field.** `pathParams` must supply exactly the
-  placeholders in the endpoint path; `input` may contain only
-  `body`/`queryParams`/`pathParams`; `tag` is 1–128 printable ASCII without
+**Input is validated cross-field.** `pathParams` must supply exactly the
+placeholders in the endpoint path, and each value must stay within its
+single path segment (no separators, query/fragment markers, braces,
+whitespace/control characters, bare dot segments, or percent-encoded
+spellings of those); `input` may contain only
+`body`/`queryParams`/`pathParams`; `tag` is 1–128 printable ASCII without
   `#`; `maxCost` is ≥ 0 with at most 6 decimals.
 - **Route precheck (fail closed).** When a qualified route is supplied, the
   run is refused before the transport is called unless the route is
@@ -315,7 +318,7 @@ this endpoint has happened yet.
 | Retry | 2 attempts, 500 ms base backoff |
 | Cancel | `supported` |
 | Review receipt | `q-rec-exa-search-01`, reviewer `reviewer-01`, kind `fixture` |
-| Adapter revision | `sha256:1c9c46ebd008306cf272dd6640484db3e8d12b55923689dd37cf5354051afd86` |
+| Adapter revision | `sha256:184dc1ece7856836d67c93f3b8e16f957c23f879b1a7c430697edd7b4a7619ba` |
 | Schema digest | `sha256:183bba801ceda943cf2ffaf60aec74f1f17601c74ef99d13684d23624507542d` |
 | Metadata digest | `sha256:115189695634ded0a39feef3fde0aa83208ec7f1e168fd04e9a2a3ee76e8285a` |
 | Required body field | `query` |
