@@ -159,6 +159,19 @@ test("rejects a name or description of only lone combining marks", () => {
   assert.deepEqual(checkManifest(m), []);
 });
 
+test("rejects the unassigned Tagbanwa tail embedded in the name", () => {
+  const m = structuredClone(validStyle);
+  m.name = "Neon\u1774Karaoke";
+  const errors = checkManifest(m);
+  assert.ok(
+    errors.some((e) => e.includes(".name:") && e.includes("no unassigned Tagbanwa tail")),
+    `expected an unassigned-Tagbanwa-tail error, got: ${JSON.stringify(errors)}`,
+  );
+  const ok = structuredClone(validStyle);
+  ok.name = "Neon Karaoke";
+  assert.deepEqual(checkManifest(ok), []);
+});
+
 test("rejects invisible mathematical operators in the name, not in prose", () => {
   // U+2061-U+2064 render invisibly, so "Neon\u2061Karaoke" displays as a
   // different catalogue name than the one validated; backrooms/check.mjs
