@@ -316,11 +316,15 @@ def _refused_language_label(language: str) -> bool:
     fallback. The language is an identifier-like label: beyond the
     caption refused set, the line/paragraph separators split it like a
     newline, the blank fillers and the combining grapheme joiner render
-    blank, and every Cf character except ZWNJ/ZWJ (which real scripts
-    need) makes distinct labels render as the same label.
+    blank, every Cf character except ZWNJ/ZWJ (which real scripts
+    need) makes distinct labels render as the same label, and the
+    Specials characters U+FFF0-U+FFF8 (unassigned) and U+FFFC/U+FFFD
+    (object replacement / replacement) have no glyph of their own.
     """
     return _refused_transcript_text(language) or any(
         ord(char) < 0x20
+        or 0xFFF0 <= ord(char) <= 0xFFF8
+        or ord(char) in (0xFFFC, 0xFFFD)
         or char in "\u2028\u2029\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0\u034f"
         or (unicodedata.category(char) == "Cf" and char not in "\u200c\u200d")
         for char in language
