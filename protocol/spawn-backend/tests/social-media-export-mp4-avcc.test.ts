@@ -130,6 +130,8 @@ describe("MP4 avcC decoder configuration", () => {
       // Reserved bits of the length-size and SPS-count bytes cleared.
       mp4(mutated(4, 0x03)),
       mp4(mutated(5, 0x01)),
+      // lengthSizeMinusOne of 2, the reserved 3-byte NAL length prefix.
+      mp4(mutated(4, 0xfe)),
       // The SPS is not an SPS NAL unit (type 7), the PPS not type 8.
       mp4(mutated(8, 0x68)),
       mp4(mutated(34, 0x67)),

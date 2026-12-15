@@ -1459,6 +1459,9 @@ class Mp4Inspection {
           const at = config.data;
           requireValue(
             (this.bytes[at + 4] & 0xfc) === 0xfc &&
+              // Byte 4 ends in lengthSizeMinusOne: only 0, 1 and 3 name a
+              // NAL length prefix a decoder reads; 2 is reserved.
+              (this.bytes[at + 4] & 0x03) !== 2 &&
               (this.bytes[at + 5] & 0xe0) === 0xe0,
           );
           let cursor = at + 6;
