@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { linkSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -132,5 +132,23 @@ test('export refuses to overwrite its input catalogue', t => {
     assert.equal(result.status, 1, output);
     assert.match(result.stderr, /must not overwrite the input catalogue/);
     assert.equal(readFileSync(input, 'utf8'), source);
+  }
+  // The catalogue imports ./definitions/<name> modules; naming one of those
+  // definition files as the output destroys an input source the same way.
+  const definitions = join(home, 'definitions');
+  mkdirSync(definitions);
+  const definition = join(definitions, 'room-a.ts');
+  const definitionSource = 'export const room = { id: "room-a", residents: [{ id: "resident-1", kind: "agent" }], brief: "brief", output: "output", acceptance: "acceptance", workflow: [{ id: "stage-1", roleId: "resident-1" }], exchanges: [] };\n';
+  writeFileSync(definition, definitionSource);
+  writeFileSync(input,
+    'import { room } from "./definitions/room-a";\n' +
+    'export const discoveryRooms = [room];\nexport const nativeExchangeTargets = [];\n');
+  const definitionAlias = join(home, 'definition-alias.ts');
+  symlinkSync(definition, definitionAlias);
+  for (const output of [definition, definitionAlias]) {
+    const result = run(command, '--export', input, output);
+    assert.equal(result.status, 1, output);
+    assert.match(result.stderr, /must not overwrite/);
+    assert.equal(readFileSync(definition, 'utf8'), definitionSource);
   }
 });

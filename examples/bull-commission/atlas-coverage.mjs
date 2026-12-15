@@ -1,8 +1,8 @@
-import { realpathSync, statSync } from "node:fs";
+import { readdirSync, realpathSync, statSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { hash } from "./plan.mjs";
 const coverageModule = new URL(
   "../../protocol/spawn-backend/src/external-work/bull-room-coverage.ts",
@@ -126,6 +126,17 @@ async function main(args) {
   };
   if (samePath(args[1], args[2]))
     throw new Error('Export output must not overwrite the input catalogue');
+  // The catalogue imports ./definitions/<name> modules (see the resolve hook
+  // below), so those definition files are inputs too: naming one as the
+  // output destroys a source definition after a successful-looking run.
+  let definitionEntries = [];
+  try {
+    definitionEntries = readdirSync(join(dirname(resolve(args[1])), "definitions"));
+  } catch { /* a catalogue without a definitions directory has none to protect */ }
+  for (const entry of definitionEntries) {
+    if (samePath(join(dirname(resolve(args[1])), "definitions", entry), args[2]))
+      throw new Error('Export output must not overwrite an input definition');
+  }
   const catalogue = pathToFileURL(resolve(args[1]));
   const root = new URL("./", catalogue);
   const hook = registerHooks({
