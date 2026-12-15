@@ -277,6 +277,21 @@ test("template text must not contain lone surrogates", () => {
     assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
 });
 
+test("a bare Stytch project secret is rejected in catalogue text", () => {
+  const token = ('secret-live-' + 'Ab1_-'.repeat(8));
+  for (const description of [`Use ${token}`, `Use "${token}"`]) {
+    const template = researchTemplate(["Only one question?"]);
+    template.description = description;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  const template = researchTemplate(["Only one question?"]);
+  template.description = "secret-live- keys are configured in Stytch, not pasted here";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
 test("template text rejects control characters but keeps prose whitespace", () => {
   const template = researchTemplate(["Only one question?"]);
   template.name = "TEST\u0000-01";

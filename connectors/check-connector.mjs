@@ -32,6 +32,8 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // Same bare Stytch project secret shape the other fences refuse.
+  /\bsecret-(?:live|test)-[A-Za-z0-9_-]{16,}\b/,
   /client_secret/i,
 ];
 
