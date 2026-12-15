@@ -9,6 +9,11 @@ const html=process.argv[2]==='--stdin'?readFileSync(0,'utf8'):JSON.parse(execFil
 const art=JSON.parse(readFileSync(process.argv[3]??new URL('./fixture-art.json',import.meta.url),'utf8'));
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 assert.equal(scripts.length,1,'one complete inline runtime');
+// The inline script must be inserted verbatim: a string replacement in
+// bundle.mjs would read $&, $' or $` in minified code as substitution
+// patterns, so the bundler must pass a replacer function.
+assert.match(readFileSync(new URL('./bundle.mjs',import.meta.url),'utf8'),
+  /replace\('<!--runtime-->',\(\)=>/,'bundle inserts the runtime verbatim, not as a replacement string');
 assert.match(html,/aria-label="Dungeon board"/);
 for(const action of ['left','up','down','right'])assert.match(html,new RegExp('aria-label="Move '+action+'"'));
 let now=0,frame,paintCalls=0,focused=false;
