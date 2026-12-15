@@ -440,6 +440,9 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // The first attempt evidence below is only reached off the opening valuation that sets the initial equity.
+  if (cell.initial_equity === null && cell.attempts.length > 0 &&
+    cell.attempts[0].outcome === "filled") return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
