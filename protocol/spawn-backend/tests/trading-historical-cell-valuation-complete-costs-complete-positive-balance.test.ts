@@ -43,4 +43,8 @@ describe("a valuation-complete costs-complete historical cell attempt must carry
   it("keeps a valuation-complete cell attempt without the costs-complete evidence and zeroed balances", () => {
     expect(historicalCellSchema.safeParse(cell({ state: "incomparable" as const, reason: "HISTORICAL_INCOMPLETE_COMPARABILITY", balances: zeroed, attempts: [attempt(0, { costs_complete: false, comparable: false, period_return: null, balances: zeroed })] })).success).toBe(true);
   });
+  it("refuses zero equity and keeps a single positive raw unit", () => {
+    expect(historicalCellSchema.safeParse(cell({ balances: zeroed, attempts: [attempt(0, { balances: zeroed, net_equity: { numerator: "0", denominator: "1" } })] })).success).toBe(false);
+    expect(historicalCellSchema.safeParse(cell({ balances: [{ asset_id: "base", raw: "0" }, { asset_id: "quote", raw: "1" }], attempts: [attempt(0, { balances: [{ asset_id: "base", raw: "0" }, { asset_id: "quote", raw: "1" }] })] })).success).toBe(true);
+  });
 });
