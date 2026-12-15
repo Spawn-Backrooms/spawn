@@ -207,8 +207,17 @@ test("rejects the unassigned Pahawh Hmong tail embedded in the name", () => {
     errors.some((e) => e.includes(".name:") && e.includes("no unassigned Pahawh Hmong tail")),
     `expected a Pahawh Hmong tail error, got: ${JSON.stringify(errors)}`,
   );
+  for (const hole of ["\u{16b5a}", "\u{16b62}", "\u{16b78}"]) {
+    const m = structuredClone(validStyle);
+    m.name = `Neon${hole}Karaoke`;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no unassigned Pahawh Hmong tail")),
+      `expected a Pahawh Hmong tail error, got: ${JSON.stringify(errors)}`,
+    );
+  }
   const ok = structuredClone(validStyle);
-  ok.name = "Neon Karaoke";
+  ok.name = "Neon\u{16b50} Karaoke";
   assert.deepEqual(checkManifest(ok), []);
 });
 
