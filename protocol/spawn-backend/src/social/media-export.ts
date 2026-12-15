@@ -659,6 +659,90 @@ function png(bytes: Uint8Array): Measurement {
         // PNG3 section 11.3.1.1 requires decoders to mask unused high
         // sample bits. They do not make the image structurally invalid.
         transparency = true;
+      } else if (type === "pCAL") {
+        // pCAL (PNG Extensions 1.2) calibrates sample values: a keyword
+        // calibration name, the original sample minimum and maximum as
+        // signed 32-bit integers (which must differ), an equation type
+        // (0-3) fixing the parameter count (2, 3, 3 or 4), a Latin-1
+        // unit name, then that many ASCII floating-point parameters,
+        // each null-separated. It appears at most once and precedes
+        // IDAT, as mods/check.mjs already requires of a preview PNG.
+        // Treating it as generic ancillary let a malformed name,
+        // identical limits, a bad equation or parameter count, a
+        // non-numeric parameter, a duplicate, or one placed after IDAT
+        // measure as a valid PNG. Parameters are checked as text, never
+        // rounded through Number, so 1e999 and -2e-999 stay numbers
+        // instead of over/underflowing.
+        requireValue(!singletons.has(type) && !dataStarted);
+        singletons.add(type);
+        const floatOk = (from: number, to: number) => {
+          let state = "start";
+          let digits = false;
+          for (let at = from; at < to; at++) {
+            const byte = bytes[at];
+            if (byte >= 48 && byte <= 57) {
+              if (state === "exponent" || state === "exponent-sign")
+                state = "exponent-digits";
+              else if (state !== "exponent-digits") {
+                digits = true;
+                if (state === "start" || state === "sign") state = "integer";
+              }
+            } else if ((byte === 43 || byte === 45) && state === "start")
+              state = "sign";
+            else if ((byte === 43 || byte === 45) && state === "exponent")
+              state = "exponent-sign";
+            else if (
+              byte === 46 &&
+              ["start", "sign", "integer"].includes(state)
+            )
+              state = "fraction";
+            else if (
+              (byte === 69 || byte === 101) &&
+              digits &&
+              ["integer", "fraction"].includes(state)
+            )
+              state = "exponent";
+            else return false;
+          }
+          return (
+            digits &&
+            ["integer", "fraction", "exponent-digits"].includes(state)
+          );
+        };
+        let nameEnd = start;
+        while (nameEnd < end && bytes[nameEnd] !== 0) nameEnd++;
+        const name = bytes.subarray(start, nameEnd);
+        requireValue(
+          nameEnd < end &&
+            name.length >= 1 &&
+            name.length <= 79 &&
+            nameEnd + 11 <= end &&
+            name.every((byte) => (byte >= 32 && byte <= 126) || byte >= 161) &&
+            name[0] !== 32 &&
+            name[name.length - 1] !== 32 &&
+            !name.some((byte, i) => byte === 32 && name[i + 1] === 32),
+        );
+        const equation = bytes[nameEnd + 9];
+        const parameters = bytes[nameEnd + 10];
+        requireValue(
+          equation <= 3 &&
+            parameters === [2, 3, 3, 4][equation] &&
+            view.getInt32(nameEnd + 1) !== view.getInt32(nameEnd + 5),
+        );
+        let at = nameEnd + 11;
+        while (at < end && bytes[at] !== 0) {
+          requireValue(bytes[at] >= 32 && (bytes[at] <= 126 || bytes[at] >= 161));
+          at++;
+        }
+        requireValue(at < end);
+        at++;
+        for (let i = 0; i < parameters; i++) {
+          let stop = at;
+          if (i === parameters - 1) stop = end;
+          else while (stop < end && bytes[stop] !== 0) stop++;
+          requireValue(stop > at && stop <= end && floatOk(at, stop));
+          at = stop + 1;
+        }
       } else if (
         ["gAMA", "cHRM", "sRGB", "iCCP", "sBIT", "bKGD", "hIST", "pHYs", "tIME"].includes(type)
       ) {
