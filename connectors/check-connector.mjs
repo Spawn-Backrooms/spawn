@@ -3,7 +3,7 @@ import { constants } from 'node:fs';
 import { lstat, open, readdir, readFile, stat as statPath } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { realpathSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { domainToASCII, domainToUnicode, fileURLToPath, pathToFileURL } from 'node:url';
 
 export const CONNECTOR_SCHEMA_VERSION = 'spawn.connector-manifest.v1';
 export const SPAWN_MCP_ENDPOINT = 'https://spawnbackrooms.com/api/v1/external-work/mcp';
@@ -468,10 +468,22 @@ function isReservedHttpsHost(hostname) {
   // prefix (example.x, example.c0m, example.co-m), names a TLD that
   // cannot exist either. Digit-bearing subdomains stay valid.
   const labels = host.split('.');
+  // An xn-- label is only an A-label when it actually decodes: the URL
+  // parser leaves a bogus one like xn--a untouched (it is not valid
+  // punycode for any U-label), so the label grammar above accepts a host
+  // that can never be registered or carry a publicly trusted certificate.
+  // Require the decode/re-encode round trip to reproduce the label, which
+  // also refuses non-canonical encodings IDNA mapping would rewrite.
+  const invalidPunycodeLabel = labels.some((label) => {
+    if (!label.startsWith('xn--')) return false;
+    const decoded = domainToUnicode(label);
+    return decoded === label || domainToASCII(decoded) !== label;
+  });
   const invalidDnsName =
     !host.startsWith('[') &&
     !/^\d+\.\d+\.\d+\.\d+$/.test(host) &&
     (host.length > 253 ||
+      invalidPunycodeLabel ||
       labels.some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) ||
       !/^(?:[a-z]{2,}|xn--[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)$/.test(labels.at(-1)));
   return (
