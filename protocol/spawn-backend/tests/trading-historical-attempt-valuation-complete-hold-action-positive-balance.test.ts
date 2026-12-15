@@ -35,4 +35,7 @@ describe("a valuation-complete hold-action historical attempt must carry a posit
   it("keeps a valuation-complete attempt without the hold-action evidence and zeroed balances", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ action: "target" as const, target_weight_bps: 5000, outcome: "no_fill" as const, reason: "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL", balances: zeroed })).success).toBe(true);
   });
+  it("refuses a zero-equity valuation-complete record", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({ balances: zeroed, net_equity: { numerator: "0", denominator: "1" } })).success).toBe(false);
+  });
 });
