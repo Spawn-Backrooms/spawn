@@ -173,6 +173,19 @@ def frame_aligned_commands(xs: Sequence[int], fps: float, target: str = "crop@c"
             timestamp = max(0.0, (i - .5) / fps_val)
             if not math.isfinite(timestamp):
                 raise ValueError("Invalid camera frame rate")
-            lines.append(f"{timestamp:.8f} {target} x {x};")
+            timestamp_text = f"{timestamp:.8f}"
+            if i and not (i - 1) / fps_val < float(timestamp_text) < i / fps_val:
+                # Eight decimals resolve 10 ns, so at fps >= 1e8 the
+                # halfway timestamp rounds onto a neighbouring frame's
+                # command time (at 1e9 fps every change formats as
+                # 0.00000000) and FFmpeg applies the last position from
+                # the first frame. Retry at float precision, and refuse
+                # a frame rate whose interval even that cannot place
+                # strictly between the prior frame and this one, like
+                # the tiny-fps overflow above.
+                timestamp_text = f"{timestamp:.17f}"
+                if not (i - 1) / fps_val < float(timestamp_text) < i / fps_val:
+                    raise ValueError("Invalid camera frame rate")
+            lines.append(f"{timestamp_text} {target} x {x};")
             previous = x
     return lines
