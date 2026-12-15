@@ -1025,6 +1025,22 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects a setup_command that never names the endpoint', () => {
+  for (const setup_command of [
+    'example-agent --version',
+    'example-agent mcp remove spawn',
+    'example-agent mcp add spawn',
+    'example-agent mcp add spawn --url //evil.example.com/mcp',
+    'example-agent mcp add spawn --url evil.example.com/mcp',
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command })),
+      /setup_command_endpoint_mismatch/,
+      setup_command,
+    );
+  }
+});
+
 test('setup_command and verified_host_version must contain visible text', () => {
   for (const blank of [' \u200d ', '\u00ad\u034f', '\u2800', '\u3164']) {
     assert.throws(
