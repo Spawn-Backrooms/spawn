@@ -1447,6 +1447,46 @@ class Mp4Inspection {
         );
         if (config.type === "avcC" || config.type === "hvcC")
           requireValue(this.bytes[config.data] === 1);
+        if (config.type === "avcC") {
+          // An AVCDecoderConfigurationRecord (ISO/IEC 14496-15) is more
+          // than its version byte: reserved bits, then the SPS and PPS
+          // NAL units a decoder needs before the first sample, each
+          // length-prefixed. The profile bytes summarize the first SPS,
+          // so a record whose parameter sets do not tile the box, or
+          // disagree with that summary, names a stream no decoder can
+          // start. Bytes after the PPS (the high-profile extension)
+          // stay unread.
+          const at = config.data;
+          requireValue(
+            (this.bytes[at + 4] & 0xfc) === 0xfc &&
+              (this.bytes[at + 5] & 0xe0) === 0xe0,
+          );
+          let cursor = at + 6;
+          const parameterSets = (count: number, nalType: number) => {
+            requireValue(count > 0);
+            for (let i = 0; i < count; i++) {
+              requireValue(cursor + 2 <= config.end);
+              const length = this.view.getUint16(cursor);
+              cursor += 2;
+              requireValue(
+                length > 0 &&
+                  cursor + length <= config.end &&
+                  (this.bytes[cursor] & 0x9f) === nalType,
+              );
+              if (nalType === 7 && i === 0)
+                requireValue(
+                  length >= 4 &&
+                    this.bytes[cursor + 1] === this.bytes[at + 1] &&
+                    this.bytes[cursor + 2] === this.bytes[at + 2] &&
+                    this.bytes[cursor + 3] === this.bytes[at + 3],
+                );
+              cursor += length;
+            }
+          };
+          parameterSets(this.bytes[at + 5] & 0x1f, 7);
+          requireValue(cursor < config.end);
+          parameterSets(this.bytes[cursor++], 8);
+        }
         const pixelAspect = details.filter((box) => box.type === "pasp");
         requireValue(
           pixelAspect.length <= 1 &&
