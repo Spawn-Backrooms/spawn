@@ -906,7 +906,7 @@ test('rejects AWS access key IDs and api-key assignments like the sibling checke
   // Controls: prose that merely resembles the prefixes still passes.
   assert.doesNotThrow(() =>
     validateConnectorManifest(
-      makeManifest({ setup_command: 'example-agent mcp add spawn --api-key=short' }),
+      makeManifest({ setup_command: `example-agent mcp add spawn --api-key=short --url ${SPAWN_MCP_ENDPOINT}` }),
       ALLOWED_SCOPES,
     ),
   );
@@ -939,10 +939,10 @@ test('rejects a connection-string password in manifest text, like noSecrets', ()
   // Controls: exact placeholders, a short password, passwordless userinfo,
   // a host:port authority and a query shape still pass.
   for (const setup_command of [
-    'example-agent mcp add spawn --db postgres://app:redacted@db.example.com/app',
-    'example-agent mcp add spawn --db postgres://app:placeholder@db.example.com/app',
-    'example-agent mcp add spawn --db postgres://app:short@db.example.com/app',
-    'example-agent mcp add spawn --db postgres://app@db.example.com:5432/app',
+    `example-agent mcp add spawn --db postgres://app:redacted@db.example.com/app --url ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --db postgres://app:placeholder@db.example.com/app --url ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --db postgres://app:short@db.example.com/app --url ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --db postgres://app@db.example.com:5432/app --url ${SPAWN_MCP_ENDPOINT}`,
     'example-agent mcp add spawn --next https://spawnbackrooms.com/api/v1/external-work/mcp',
   ]) {
     assert.doesNotThrow(
@@ -1039,7 +1039,7 @@ test('setup_command and verified_host_version must contain visible text', () => 
     );
   }
   assert.doesNotThrow(() => validateConnectorManifest(
-    makeManifest({ status: 'verified', setup_command: 'example-agent mcp add spawn', verified_host_version: '2.4.0' }),
+    makeManifest({ status: 'verified', setup_command: `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT}`, verified_host_version: '2.4.0' }),
     ALLOWED_SCOPES,
   ));
 });
@@ -1493,11 +1493,11 @@ test('the connector validator still runs behind --import', () => {
 
 test('connection-string placeholders exempt only the complete password', () => {
   for (const password of ['example@actual-password', 'redacted@actual-password', 'placeholder@actual-password', 'changeme@actual-password', 'example%40actual-password']) {
-    const setup_command = `example-agent mcp add spawn --db postgres://app:${password}@db.example.com/app`;
+    const setup_command = `example-agent mcp add spawn --db postgres://app:${password}@db.example.com/app --url ${SPAWN_MCP_ENDPOINT}`;
     assert.throws(() => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES), /setup_command_contains_secret/);
   }
   for (const password of ['redacted', 'placeholder', 'changeme', 'example']) {
-    const setup_command = `example-agent mcp add spawn --db postgres://app:${password}@db.example.com/app`;
+    const setup_command = `example-agent mcp add spawn --db postgres://app:${password}@db.example.com/app --url ${SPAWN_MCP_ENDPOINT}`;
     assert.doesNotThrow(() => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES));
   }
 });
