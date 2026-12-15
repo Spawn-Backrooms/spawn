@@ -25,4 +25,8 @@ describe("a historical fit with a failed sample must space its samples past the 
   it("keeps a single failed sample fit", () => {
     expect(historicalFitSchema.safeParse(fit([sample(10000, null, "failed", "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED")], { status: "unavailable" as const, reason: "HISTORICAL_TRAINING_EXPOSURE_UNAVAILABLE", target_weight_bps: null })).success).toBe(true);
   });
+  it("pins the label-horizon boundary at 2000ms", () => {
+    expect(historicalFitSchema.safeParse(fit([sample(10000, null, "failed", "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED"), sample(12000, 2000, "held", "HISTORICAL_NEUTRAL_HOLD")], { status: "unavailable" as const, reason: "HISTORICAL_TRAINING_EXPOSURE_UNAVAILABLE", target_weight_bps: null })).success).toBe(false);
+    expect(historicalFitSchema.safeParse(fit([sample(10000, null, "failed", "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED"), sample(12001, 2000, "held", "HISTORICAL_NEUTRAL_HOLD")], { status: "unavailable" as const, reason: "HISTORICAL_TRAINING_EXPOSURE_UNAVAILABLE", target_weight_bps: null })).success).toBe(true);
+  });
 });
