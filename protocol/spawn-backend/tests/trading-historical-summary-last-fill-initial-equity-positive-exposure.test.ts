@@ -40,4 +40,7 @@ describe("a historical summary ending in a fill with initial equity must carry a
   it("keeps an initial-equity summary ending in a hold with zeroed exposures", () => {
     expect(historicalCellSummarySchema.safeParse(summary({ final_exposures: zeroed })).success).toBe(true);
   });
+  it("refuses a zero initial equity summary ending in a fill", () => {
+    expect(historicalCellSummarySchema.safeParse(summary({ ...endingFill, initial_equity: ratio("0"), final_exposures: zeroed })).success).toBe(false);
+  });
 });
