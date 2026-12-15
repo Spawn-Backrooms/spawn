@@ -32,6 +32,11 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Typeform personal access token (documented tfp_ prefix,
+  // long body) is the same unlabeled credential the GitHub PAT
+  // clause above refuses; the body is unbounded so a trailing
+  // character cannot defeat the match.
+  /(?<![A-Za-z0-9])tfp_[A-Za-z0-9._=-]{40,}/,
   // Same AWS key-ID and api-key assignment shapes mods/check.mjs and
   // backrooms/check.mjs refuse in public text.
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,

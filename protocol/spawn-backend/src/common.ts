@@ -306,6 +306,11 @@ export function noSecrets(s: string): boolean {
       s,
     ) &&
     !/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/.test(s) &&
+    // A bare Typeform personal access token (documented tfp_ prefix,
+    // long body) is the same unlabeled credential the clauses above
+    // refuse; the body is unbounded so a trailing character cannot
+    // defeat the match, and short tfp_ lookalikes still pass.
+    !/(?<![A-Za-z0-9])tfp_[A-Za-z0-9._=-]{40,}/.test(s) &&
     // A bare JWT is the same session credential the Bearer clause above
     // refuses, minus the label: pasted on its own into a plan, prompt or
     // conversation it would otherwise be stored and forwarded verbatim.

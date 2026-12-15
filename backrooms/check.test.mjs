@@ -1346,6 +1346,21 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
   }
 });
 
+test("a bare Typeform personal access token is rejected in catalogue text", () => {
+  const token = `tfp_${"a1B2c3D4".repeat(8)}`;
+  for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`, `Draw [reference]. key_${token}`, `Draw [reference]. ${token}x`]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.input_brief = brief;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.input_brief: looks like it contains a secret"),
+      brief,
+    );
+  }
+  const template = artTemplate(["art.image_generate"]);
+  template.description = "the tfp_ prefix marks a token.";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
 test("a bare JWT is rejected, the same credential rejected after Bearer", () => {
   const jwt = `eyJ${"a1".repeat(10)}.${"b2".repeat(10)}.${"c3".repeat(10)}`;
   for (const brief of [`Draw [reference]. ${jwt}`, `Draw [reference]. "${jwt}"`]) {

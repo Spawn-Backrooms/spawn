@@ -13,6 +13,16 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects a bare Typeform personal access token", () => {
+    const token = `tfp_${"a1B2c3D4".repeat(8)}`;
+    expect(noSecrets(`use ${token} here`)).toBe(false);
+    expect(noSecrets(`"${token}"`)).toBe(false);
+    expect(noSecrets(`key_${token}`)).toBe(false);
+    expect(noSecrets(`${token}x`)).toBe(false);
+    expect(noSecrets("the tfp_ prefix marks a token")).toBe(true);
+    expect(noSecrets("tfp_short is not a credential")).toBe(true);
+  });
+
   it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
     // Basic credentials are base64 user:password; the Bearer alternative
     // refused that header shape while the same header with Basic passed.
