@@ -91,6 +91,21 @@ describe("bull hire stored identity", () => {
       clear();
       insert(hireBody(requirements, { cancelled: true }), "cancelled/hire-1");
       expect(registry.read(buyer, "hire-1").hire_id).toBe("hire-1");
+      clear();
+
+      // The cancelled slot is only written for a cancelled, unfunded hire:
+      // a body under cancelled/<id> that is not cancelled (or was funded)
+      // must not resurrect the hire whose slot was freed.
+      for (const bad of [
+        hireBody(requirements, { work_order_id: "order2", cancelled: false }),
+        hireBody(requirements, { cancelled: true, funded_order_id: "funded-1" }),
+      ]) {
+        insert(bad, "cancelled/hire-1");
+        expect(() => registry.read(buyer, "hire-1")).toThrow(
+          expect.objectContaining({ code: "BULL_HIRE_CORRUPT", status: 500 }),
+        );
+        clear();
+      }
     } finally {
       db.close();
     }

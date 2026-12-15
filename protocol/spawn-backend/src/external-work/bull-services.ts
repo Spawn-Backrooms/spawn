@@ -338,13 +338,18 @@ export class BullServiceRegistry {
     // hire, buyer, or work order would otherwise be returned, resumed,
     // and funded under this row's id and selection slot. select() frees
     // a cancelled hire's slot by rewriting work_order to
-    // "cancelled/<hire_id>", which stays bound to the same body.
+    // "cancelled/<hire_id>", which stays bound to the same body. That
+    // slot is only written for a cancelled, unfunded hire, so the
+    // exemption requires those body facts too: a not-cancelled (or
+    // funded) body under cancelled/<id> must not resurrect the hire.
     if (
       hire.hire_id !== row.id ||
       hire.buyer_owner !== row.owner ||
       hire.buyer_project !== row.project ||
       (row.work_order !== hire.work_order_id &&
-        row.work_order !== "cancelled/" + hire.hire_id)
+        !(row.work_order === "cancelled/" + hire.hire_id &&
+          hire.cancelled === true &&
+          !hire.funded_order_id))
     ) {
       throw new DomainError("BULL_HIRE_CORRUPT", 500);
     }
