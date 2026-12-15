@@ -19,7 +19,7 @@ function fixture() {
   } = {}) {
     const chain = opts.chain ?? "base", pin = bullHireChains[chain];
     const terms = { order_id:id, chain, chain_id:pin.id, token:pin.token, contract:pin.agreement, currency:pin.asset,
-      amount_micro:opts.amount ?? "25000000", payer:"private-wallet", private_input:"private-brief" };
+      amount_micro:opts.amount ?? "25000000", payer:"0x"+"1".repeat(40), payee:"0x"+"2".repeat(40), private_input:"private-brief" };
     const funding_tx = state === "funding_intent" ? null : "tx-"+id;
     const lock = funding_tx && state !== "funding_submitted" ? { transaction_hash: funding_tx, agreement_id: id } : null;
     const terminal = state === "released" || state === "released_unreviewed" || state === "refunded"
@@ -41,7 +41,7 @@ it("reports exact status, original exposure and capacity separately, with per-ro
     f.put("a","funding_intent",{facts:fact("unsubmitted","r1",true,10_000)});
     f.put("b","funding_submitted",{facts:fact("effect_unknown","r2",true,null)});
     f.put("c","funded",{facts:fact("locked","r1",true,20_000)});
-    f.put("d","settlement_intent",{facts:fact("deferred_credit","r1",true,40_000),fields:{deferred_credit:{receipt:{agreement_id:"d",amount_micro:"25000000",token:bullHireChains.base.token,contract:bullHireChains.base.agreement}},settlement_check:"credit_unclaimed"}});
+    f.put("d","settlement_intent",{facts:fact("deferred_credit","r1",true,40_000),fields:{deferred_credit:{receipt:{agreement_id:"d",kind:"release",recipient:"0x"+"2".repeat(40),amount_micro:"25000000",token:bullHireChains.base.token,contract:bullHireChains.base.agreement}},settlement_check:"credit_unclaimed"}});
     f.put("e","released",{facts:fact("released","r2",false,1)});
     f.put("f","refunded",{facts:fact("refunded","r2",true,30_000)});
     f.put("g","delivered"); // no canonical room or exposure/capacity/timestamp authority
@@ -119,10 +119,10 @@ it("downgrades locked and deferred exposure when the lock is not the exact origi
   const f=fixture();
   try {
     f.put("a","funded",{facts:fact("locked","r",true,1),fields:{lock:{agreement_id:"a",transaction_hash:"tx-other"}}});
-    f.put("b","settlement_intent",{facts:fact("deferred_credit","r",true,2),fields:{lock:{agreement_id:"b",transaction_hash:"tx-other"},deferred_credit:{receipt:{agreement_id:"b",amount_micro:"25000000",token:bullHireChains.base.token,contract:bullHireChains.base.agreement}},settlement_check:"credit_unclaimed"}});
-    f.put("c","settlement_intent",{facts:fact("deferred_credit","r",true,3),fields:{funding_tx:null,deferred_credit:{receipt:{agreement_id:"c",amount_micro:"25000000",token:bullHireChains.base.token,contract:bullHireChains.base.agreement}},settlement_check:"credit_unclaimed"}});
+    f.put("b","settlement_intent",{facts:fact("deferred_credit","r",true,2),fields:{lock:{agreement_id:"b",transaction_hash:"tx-other"},deferred_credit:{receipt:{agreement_id:"b",kind:"release",recipient:"0x"+"2".repeat(40),amount_micro:"25000000",token:bullHireChains.base.token,contract:bullHireChains.base.agreement}},settlement_check:"credit_unclaimed"}});
+    f.put("c","settlement_intent",{facts:fact("deferred_credit","r",true,3),fields:{funding_tx:null,deferred_credit:{receipt:{agreement_id:"c",kind:"release",recipient:"0x"+"2".repeat(40),amount_micro:"25000000",token:bullHireChains.base.token,contract:bullHireChains.base.agreement}},settlement_check:"credit_unclaimed"}});
     f.put("d","funded",{facts:fact("locked","r",true,4)});
-    f.put("e","settlement_intent",{facts:fact("deferred_credit","r",true,5),fields:{deferred_credit:{receipt:{agreement_id:"e",amount_micro:"25000000",token:bullHireChains.base.token,contract:bullHireChains.base.agreement}},settlement_check:"credit_unclaimed"}});
+    f.put("e","settlement_intent",{facts:fact("deferred_credit","r",true,5),fields:{deferred_credit:{receipt:{agreement_id:"e",kind:"release",recipient:"0x"+"2".repeat(40),amount_micro:"25000000",token:bullHireChains.base.token,contract:bullHireChains.base.agreement}},settlement_check:"credit_unclaimed"}});
     const r=f.view();
     expect(r.totals).toMatchObject({inconsistentFacts:3,unresolvedOriginals:5,heldCapacity:5});
     expect(r.totals.byExposure).toMatchObject({unclassified:3,locked:1,deferred_credit:1});
@@ -148,9 +148,24 @@ it("downgrades deferred-credit exposure when the credit receipt is bound to anot
       lock:{agreement_id:"b",transaction_hash:"tx-b"},
       deferred_credit:{type:"credit",transaction_index:0,receipt:receipt({agreement_id:"b"})},
       settlement_check:"credit_unclaimed"}});
+    // same agreement/terms but a refund payable to the payee, and a
+    // release payable to a stranger: neither is this order's credit
+    f.put("c","settlement_intent",{facts:fact("deferred_credit","r",true,3),fields:{
+      lock:{agreement_id:"c",transaction_hash:"tx-c"},
+      deferred_credit:{type:"credit",transaction_index:0,receipt:receipt({agreement_id:"c",kind:"refund"})},
+      settlement_check:"credit_unclaimed"}});
+    f.put("d","settlement_intent",{facts:fact("deferred_credit","r",true,4),fields:{
+      lock:{agreement_id:"d",transaction_hash:"tx-d"},
+      deferred_credit:{type:"credit",transaction_index:0,receipt:receipt({agreement_id:"d",recipient:"0x"+"9".repeat(40)})},
+      settlement_check:"credit_unclaimed"}});
+    // a bound refund credit payable to the payer stays deferred_credit
+    f.put("e","settlement_intent",{facts:fact("deferred_credit","r",true,5),fields:{
+      lock:{agreement_id:"e",transaction_hash:"tx-e"},
+      deferred_credit:{type:"credit",transaction_index:0,receipt:receipt({agreement_id:"e",kind:"refund",recipient:"0x"+"1".repeat(40)})},
+      settlement_check:"credit_unclaimed"}});
     const r=f.view();
-    expect(r.totals).toMatchObject({inconsistentFacts:1,unresolvedOriginals:2,heldCapacity:2});
-    expect(r.totals.byExposure).toMatchObject({deferred_credit:1,unclassified:1});
-    expect(r.principalByAsset[0].exposureMicro).toMatchObject({deferred_credit:"25000000",unclassified:"25000000"});
+    expect(r.totals).toMatchObject({inconsistentFacts:3,unresolvedOriginals:5,heldCapacity:5});
+    expect(r.totals.byExposure).toMatchObject({deferred_credit:2,unclassified:3});
+    expect(r.principalByAsset[0].exposureMicro).toMatchObject({deferred_credit:"50000000",unclassified:"75000000"});
   } finally {f.sql.db.close();}
 });
