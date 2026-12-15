@@ -440,6 +440,15 @@ export const historicalCellSchema = z.object({
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  // This refusal lands before any charge is recorded, so a cell
+  // whose every attempt carries it still holds the seeded pair:
+  // exactly one zero beside the positive initial quote.
+  if (cell.attempts.length > 0 &&
+    cell.attempts.every(attempt => attempt.reason === "HISTORICAL_COST_UNIT_UNAVAILABLE") &&
+    !(cell.balances.length === 2 &&
+      cell.balances.filter(balance => balance.raw === "0").length === 1 &&
+      cell.balances.some(balance => BigInt(balance.raw) > 0n)))
+    return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
