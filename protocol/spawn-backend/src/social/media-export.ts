@@ -244,6 +244,7 @@ function jpeg(bytes: Uint8Array): Measurement {
   let height = 0;
   let markers = 0;
   let restartInterval = 0;
+  let afterScan = false;
   let jfif = false;
   let iccCount = 0;
   const iccChunks = new Set<number>();
@@ -387,6 +388,22 @@ function jpeg(bytes: Uint8Array): Measurement {
       // A DRI segment carries exactly one 2-byte restart interval.
       requireValue(length === 4);
       restartInterval = view.getUint16(payload);
+    }
+    if (marker === 0xdc) {
+      // A DNL segment redefines the number of lines (ITU-T T.81 Annex
+      // B.2.5): it carries exactly one 2-byte line count and, when
+      // present, shall immediately follow the first scan (Annex B.2.1).
+      // This inspector measures the SOF height and does not decode the
+      // scan, so a DNL naming any other height would leave the measured
+      // height different from the height a DNL-aware reader reports;
+      // only a DNL that confirms the SOF height, in its one legal
+      // position, leaves the measurement unambiguous.
+      requireValue(
+        afterScan &&
+          scans === 1 &&
+          length === 4 &&
+          view.getUint16(payload) === height,
+      );
     }
     if (marker === 0xe0 && length >= 7) {
       // An APP0 segment that claims JFIF or its JFXX extension must
@@ -545,6 +562,9 @@ function jpeg(bytes: Uint8Array): Measurement {
         } else break;
       }
       requireValue(entropy > 0);
+      afterScan = true;
+    } else {
+      afterScan = false;
     }
   }
   throw new SocialMediaError("SOCIAL_MEDIA_INVALID");
