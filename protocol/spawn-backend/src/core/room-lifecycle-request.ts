@@ -114,7 +114,10 @@ export function roomDefinitionRequest(
     await fresh();
     const prior = phase(false);
     if ("room" in prior) return prior.room;
-    if (admit) {
+    // An equivalent skills PUT skips admission: no wake destination is
+    // invalidated and no lease retired. It still commits only inside
+    // the fence below, after a fresh authority check.
+    if (admit && "admission" in prior) {
       await admit(prior.admission);
       await fresh();
       phase(false);
