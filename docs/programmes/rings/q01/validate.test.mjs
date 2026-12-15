@@ -387,3 +387,14 @@ test('projection decision references require content beyond isolated combining m
   data.historical_records[0].current_requirement = {state:'accepted',decision_ref:'Cafe\u0301 acceptance receipt'};
   assert.equal(validateProjection(data).valid, true);
 });
+
+test('a pull request updated after the observation window cannot be in the observed snapshot', () => {
+  const data = copy();
+  // Baseline window ends 2026-11-23T12:43:27Z; a PR last updated one
+  // second later was not in the state observed during that window.
+  data.repositories[0].prs[0].updated_at = '2026-11-23T12:43:28Z';
+  rejects(data, /updated_at after observation window/);
+  const atEnd = copy();
+  atEnd.repositories[0].prs[0].updated_at = atEnd.observed_window.ended_at;
+  assert.deepEqual(validateProjection(atEnd).errors, []);
+});
