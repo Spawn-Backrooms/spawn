@@ -36,4 +36,8 @@ describe("a costs-complete refused historical attempt with a failed-attempt char
   it("keeps a costs-complete refused attempt without the failed-attempt charge", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ outcome: "refused" as const, action: "refuse" as const, reason: "HISTORICAL_FEATURE_UNAVAILABLE", charges: charges("data", "operating") })).success).toBe(true);
   });
+  it("pins the retained no_fill boundary", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({ outcome: "no_fill" as const, action: "target" as const, target_weight_bps: 5000, charges: charges("failed_attempt") })).success).toBe(true);
+    expect(historicalAttemptSchema.safeParse(attempt({ outcome: "no_fill" as const, action: "target" as const, target_weight_bps: 5000, reason: "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL", charges: charges("data", "model", "operating", "failed_attempt") })).success).toBe(true);
+  });
 });
