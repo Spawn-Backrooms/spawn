@@ -178,6 +178,21 @@ test("rejects invisible mathematical operators in the name, not in prose", () =>
   assert.deepEqual(checkManifest(m), []);
 });
 
+test("rejects unassigned Meetei Mayek code points in the name", () => {
+  for (const tail of ["\uabee", "\uabef", "\uabfa", "\uabff"]) {
+    const m = structuredClone(validStyle);
+    m.name = `Neon${tail}Karaoke`;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no unassigned Meetei Mayek code points")),
+      `expected a Meetei Mayek error for ${JSON.stringify(tail)}, got: ${JSON.stringify(errors)}`,
+    );
+  }
+  const m = structuredClone(validStyle);
+  m.name = "Neon Karaoke";
+  assert.deepEqual(checkManifest(m), []);
+});
+
 test("rejects invisible format characters embedded in the name", () => {
   // U+00AD, U+034F and U+180E render as nothing inside visible text, so
   // "Neon\u00adKaraoke" displays as a different catalogue name than the one
