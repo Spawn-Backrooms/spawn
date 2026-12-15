@@ -115,15 +115,32 @@ export function requireBaseBullCrossRailMount(sql:SqlLike){
 // digest audit may populate it. NULL is a retained unqualified legacy scope.
 // Reject NUL explicitly: SQLite length/GLOB can stop at the first NUL.
 const x402SellerIndex="bull_x402_capacity_seller";
-const x402UnknownScopeIndex="bull_x402_capacity_unknown_scope";
+// v2: the invalid-scope predicate below also rejects duplicate/escaped
+// seller members. A partial index created under the old predicate cannot
+// serve the stronger query (SQLite reports no query solution for INDEXED
+// BY), so the stronger predicate gets a new index name and the legacy
+// index is dropped on mount; until remount, counts fail closed as
+// unverified rather than reading the weaker index.
+const x402UnknownScopeIndex="bull_x402_capacity_unknown_scope_v2";
 const x402DispositionIndex="bull_x402_capacity_disposition";
 const dispositionScanLimit=1024;
+// json_extract returns the first duplicate member while JSON.parse keeps
+// the last, so an offer naming seller_installation twice (indexed seller
+// first, another seller last) passed the extract comparison and was
+// counted only for the indexed seller, even though decodeBullX402Original
+// rejects the non-canonical text. A canonical offer contains the key once
+// and no backslash escapes at all (every value is a restricted-charset
+// identity, digest, address or number), so a second key occurrence or any
+// escape makes the scope ambiguous: unknown, denying capacity globally.
+// Scalar expressions only, so the predicate stays usable in the partial
+// unknown-scope index (no subquery/json_tree there).
 const x402InvalidScopeSql=`CASE
   WHEN typeof(seller_installation)<>'text' THEN 1
   WHEN length(seller_installation) NOT BETWEEN 1 AND 128 THEN 1
   WHEN instr(seller_installation,char(0))>0 OR seller_installation GLOB '*[^A-Za-z0-9_-]*' THEN 1
   WHEN typeof(offer)<>'text' OR json_valid(offer)=0 THEN 1
-  WHEN instr(offer,char(0))>0 OR instr(offer,char(92)||'u0000')>0 THEN 1
+  WHEN instr(offer,char(0))>0 OR instr(offer,char(92))>0 THEN 1
+  WHEN length(offer)-length(replace(offer,'"seller_installation"',''))>21 THEN 1
   WHEN json_type(offer,'$.seller_installation') IS NOT 'text' THEN 1
   WHEN instr(json_extract(offer,'$.seller_installation'),char(0))>0 THEN 1
   WHEN json_extract(offer,'$.seller_installation') IS NOT seller_installation THEN 1
@@ -132,6 +149,7 @@ const x402InvalidScopeSql=`CASE
 export function indexBaseBullX402Capacity(sql:SqlLike){
   sql.exec("CREATE INDEX IF NOT EXISTS "+x402SellerIndex+" ON bull_x402_nonce_journal(seller_installation)");
   sql.exec("CREATE INDEX IF NOT EXISTS "+x402UnknownScopeIndex+" ON bull_x402_nonce_journal(nonce) WHERE "+x402InvalidScopeSql);
+  sql.exec("DROP INDEX IF EXISTS bull_x402_capacity_unknown_scope");
   sql.exec("CREATE INDEX IF NOT EXISTS "+x402DispositionIndex+" ON bull_x402_nonce_journal(seller_installation,nonce) WHERE disposition IS NOT NULL");
 }
 
