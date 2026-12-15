@@ -94,7 +94,33 @@ export function isOutsideTemplate(
   // the template be copied into itself. Fold both sides before comparing;
   // on a case-sensitive filesystem this only refuses an output that differs
   // from a template ancestor by casing or normalization alone.
-  const fold = (path) => path.normalize("NFC").toLowerCase();
+  const fold = (path) => {
+    const folded = path.normalize("NFC").toLowerCase();
+    if (pathOps.sep !== "\\") return folded;
+    // Win32 also strips trailing dots/spaces from each component, so
+    // `spawn \pkg` and `spawn.\pkg` name the template directory itself.
+    // A dot-only component keeps its meaning under that stripping:
+    // `. ` is still "." and `.. ` is still "..".
+    return folded
+      .split(/[\\/]+/)
+      .map((segment) => {
+        const stripped = segment.replace(/[. ]+$/, "");
+        if (stripped) return stripped;
+        const dots = segment.replace(/ +$/, "");
+        return dots === ".." ? ".." : ".";
+      })
+      .join(pathOps.sep);
+  };
+  // A longer dot run (`...`) or a spaces-only component names nothing
+  // Win32 can create, and its resolution is not "." or ".." either;
+  // refuse such an output outright instead of guessing a folding.
+  if (
+    pathOps.sep === "\\" &&
+    outputDir
+      .split(/[\\/]+/)
+      .some((segment) => /^[. ]+$/.test(segment) && !/^\.{1,2} *$/.test(segment))
+  )
+    return false;
   const relation = pathOps.relative(fold(templateDir), fold(outputDir));
   return Boolean(
     relation &&
