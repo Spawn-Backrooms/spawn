@@ -21,7 +21,12 @@ export function failure(e: unknown): Response {
   );
 }
 export async function jsonBody(request: Request): Promise<unknown> {
-  if (!request.headers.get("content-type")?.startsWith("application/json"))
+  const mediaType = request.headers
+    .get("content-type")
+    ?.split(";", 1)[0]
+    ?.trim()
+    .toLowerCase();
+  if (mediaType !== "application/json")
     throw new DomainError("JSON_REQUIRED", 415);
   const b = await request.text();
   if (bytes(b) > 131072) throw new DomainError("BODY_TOO_LARGE", 413);
