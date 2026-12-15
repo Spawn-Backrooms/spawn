@@ -35,4 +35,7 @@ describe("a valuation-complete donor historical attempt must carry a positive ba
   it("keeps a valuation-complete attempt without the donor evidence and zeroed balances", () => {
     expect(historicalAttemptSchema.safeParse(attempt({ balances: zeroed })).success).toBe(true);
   });
+  it("refuses a leading-zero raw balance spelling", () => {
+    expect(historicalAttemptSchema.safeParse(attempt({ donor_at_ms: DAY - 1000, balances: [{ asset_id: "base", raw: "0" }, { asset_id: "quote", raw: "001000" }] })).success).toBe(false);
+  });
 });
