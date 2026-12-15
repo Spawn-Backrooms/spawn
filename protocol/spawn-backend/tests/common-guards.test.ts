@@ -29,6 +29,11 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare DeepL API Free auth key", () => {
+    expect(noSecrets(`use ${["01234567","89ab","cdef","0123","456789abcdef"].join("-") + ":fx"} here`)).toBe(false);
+    expect(noSecrets("DeepL free keys end with the fx suffix")).toBe(true);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.
