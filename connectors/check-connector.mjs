@@ -32,6 +32,8 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // Same bare age secret key shape the other fences refuse.
+  /\bAGE-SECRET-KEY-1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{58}\b/,
   /client_secret/i,
 ];
 

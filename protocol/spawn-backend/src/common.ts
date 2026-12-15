@@ -179,6 +179,8 @@ export function noSecrets(s: string): boolean {
   return (
     !/(?:\bBearer\s+[A-Za-z0-9._~+/-]{12,}=*|\bsk-[A-Za-z0-9_-]{12,}|\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:api[_ -]?key|access[_ -]?token|password)\s*[:=]\s*\S{8,})/i.test(
       s,
-    ) && !/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/.test(s)
+    ) && !/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/.test(s) &&
+    // Bare age secret key, as in the checker fences.
+    !/\bAGE-SECRET-KEY-1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{58}\b/.test(s)
   );
 }
