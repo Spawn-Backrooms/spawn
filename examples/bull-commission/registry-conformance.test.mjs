@@ -163,6 +163,14 @@ test('oversized responses are refused', async () => {
   await assert.rejects(auditLiveRegistry(async () => new Response('x'.repeat(256 * 1024 + 1))), /too large/);
 });
 
+test('a failing body cancel does not mask the oversized-response refusal', async () => {
+  const oversized = () => new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new Uint8Array(256 * 1024 + 1)); },
+    cancel() { throw new Error('cancel failed'); },
+  }));
+  await assert.rejects(auditLiveRegistry(oversized), /too large/);
+});
+
 test('a body of unbounded empty chunks is refused, not buffered forever', async () => {
   const empty = () => new Response(new ReadableStream({
     start(controller) {
