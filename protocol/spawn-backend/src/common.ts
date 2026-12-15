@@ -330,8 +330,12 @@ export function noSecrets(s: string): boolean {
   // A bare Pulumi access token is the same unlabeled credential
   // the GitHub PAT shapes above refuse: Pulumi tokens carry
   // the pul- prefix plus exactly 40 lowercase hex characters.
-  // Short lookalikes and prose still pass.
-    !/\bpul-[0-9a-f]{40}\b/.test(s)
+  // No \b anchors: a label glued on with an underscore (filename,
+  // slug, env shape) still carries the full token verbatim, and \b
+  // cannot match next to an underscore. The non-hex lookahead keeps
+  // a longer hex run from partially matching. Short lookalikes and
+  // prose still pass.
+    !/pul-[0-9a-f]{40}(?![0-9a-f])/.test(s)
   );
 }
 

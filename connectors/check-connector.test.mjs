@@ -882,10 +882,17 @@ test('rejects fine-grained GitHub PATs and secrets in display fields', () => {
 
 test('rejects a bare Pulumi access token in manifest text', () => {
   const token = `pul-${"a1b2c3d4e5".repeat(4)}`;
-  assert.throws(
-    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${token}` }), ALLOWED_SCOPES),
-    /setup_command_contains_secret/,
-  );
+  for (const setup_command of [
+    `example-agent mcp add spawn --token ${token}`,
+    `example-agent mcp add spawn --token ${token}_backup`,
+    `example-agent mcp add spawn --token backup_${token}`,
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+      setup_command,
+    );
+  }
   assert.doesNotThrow(() =>
     validateConnectorManifest(makeManifest({ display_name: 'Example pul-short' }), ALLOWED_SCOPES),
   );

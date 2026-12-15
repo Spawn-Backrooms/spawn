@@ -36,8 +36,12 @@ const FORBIDDEN_SECRET_PATTERNS = [
   // mods/check.mjs and
   // backrooms/check.mjs refuse in public text: Pulumi tokens carry
   // the pul- prefix plus exactly 40 lowercase hex characters.
-  // Short lookalikes and prose still pass.
-  /\bpul-[0-9a-f]{40}\b/,
+  // No \b anchors: a label glued on with an underscore (filename,
+  // slug, env shape) still carries the full token verbatim, and \b
+  // cannot match next to an underscore. The non-hex lookahead keeps
+  // a longer hex run from partially matching. Short lookalikes and
+  // prose still pass.
+  /pul-[0-9a-f]{40}(?![0-9a-f])/,
   // Same AWS key-ID and api-key assignment shapes mods/check.mjs and
   // backrooms/check.mjs refuse in public text.
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,

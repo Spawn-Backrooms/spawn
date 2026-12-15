@@ -1348,7 +1348,7 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
 
 test("a bare Pulumi access token is rejected in catalogue text", () => {
   const token = `pul-${"a1b2c3d4e5".repeat(4)}`;
-  for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`]) {
+  for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`, `Draw [reference]. ${token}_backup`, `Draw [reference]. backup_${token}`]) {
     const template = artTemplate(["art.image_generate"]);
     template.input_brief = brief;
     assert.ok(

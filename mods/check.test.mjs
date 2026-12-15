@@ -619,7 +619,7 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
 
 test("rejects a bare Pulumi access token in catalogue text", () => {
   const token = `pul-${"a1b2c3d4e5".repeat(4)}`;
-  for (const description of [`Use ${token}`, `"${token}"`, `${token}.`]) {
+  for (const description of [`Use ${token}`, `"${token}"`, `${token}.`, `${token}_backup`, `backup_${token}`]) {
     const manifest = structuredClone(validStyle);
     manifest.description = description;
     assert.ok(

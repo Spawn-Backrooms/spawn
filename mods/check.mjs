@@ -29,8 +29,12 @@ const SECRET = [
   // A bare Pulumi access token is the same unlabeled credential
   // the GitHub PAT clause above refuses: Pulumi tokens carry
   // the pul- prefix plus exactly 40 lowercase hex characters.
-  // Short lookalikes and prose still pass.
-  /\bpul-[0-9a-f]{40}\b/,
+  // No \b anchors: a label glued on with an underscore (filename,
+  // slug, env shape) still carries the full token verbatim, and \b
+  // cannot match next to an underscore. The non-hex lookahead keeps
+  // a longer hex run from partially matching. Short lookalikes and
+  // prose still pass.
+  /pul-[0-9a-f]{40}(?![0-9a-f])/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
