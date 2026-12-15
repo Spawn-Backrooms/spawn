@@ -301,6 +301,16 @@ test("catalogue_id rejects control characters and lone surrogates", () => {
   assert.equal(clean.status, 0, clean.stderr);
 });
 
+test("catalogue_id rejects an oversized id", () => {
+  // Every other identifier is length-capped; a megabyte-long catalogue_id
+  // used to pass every check and become the catalogue's stored identity.
+  const result = runChecker((catalogue) => { catalogue.catalogue_id = "spawn-" + "a".repeat(1000000); });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /catalogue_id: must be at most 200 bytes/);
+  const clean = runChecker((catalogue) => { catalogue.catalogue_id = "a".repeat(200); });
+  assert.equal(clean.status, 0, clean.stderr);
+});
+
 test("catalogue_id rejects secret-shaped text", () => {
   const result = runChecker((catalogue) => { catalogue.catalogue_id = "ghp_" + "A".repeat(36); });
   assert.equal(result.status, 1, result.stdout);
