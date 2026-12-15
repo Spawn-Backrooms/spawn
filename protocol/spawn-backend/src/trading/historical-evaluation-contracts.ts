@@ -773,6 +773,12 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // A mean weight needs the last attempt's achieved
+    // weight, read off a positive equity at positive
+    // prices, so some final exposure is positive.
+    if (summary.mean_base_weight_bps !== null &&
+      !summary.final_exposures.some(balance => /^[1-9][0-9]*$/.test(balance.raw)))
+      return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
