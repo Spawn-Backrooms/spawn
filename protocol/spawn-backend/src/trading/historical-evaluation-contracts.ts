@@ -246,12 +246,13 @@ export const historicalAttemptSchema = z.object({
   // chargeCosts records a data charge on a filled attempt whose
   // costs complete (see the producer trace in the test below); the
   // retained attempt fixtures carry data-only charges, so this pins
-  // the data row. A filled attempt stamped with a cost-fact/
-  // cost-unit reason is exempt: fill() pushed the venue charge,
-  // then chargeCosts refused before recording any cost row.
-  if (attempt.outcome === "filled" &&
-    attempt.reason !== "HISTORICAL_COST_FACT_UNAVAILABLE" &&
-    attempt.reason !== "HISTORICAL_COST_UNIT_UNAVAILABLE" &&
+  // the data row. The exemption keys on costs_complete, not the
+  // final reason: when chargeCosts refuses a cost fact/unit after
+  // fill() pushed the venue charge, costs never complete, and the
+  // later valuation block can overwrite the stamped cost reason
+  // with a valuation code (e.g. HISTORICAL_MARK_UNAVAILABLE) on
+  // the venue-only filled record advanceCell still emits.
+  if (attempt.outcome === "filled" && attempt.costs_complete &&
     !attempt.charges.some(charge => charge.kind === "data"))
     return false;
   // One attempt's charges are denominated in the base, quote or
