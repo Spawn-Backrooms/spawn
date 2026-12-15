@@ -243,6 +243,14 @@ export const historicalAttemptSchema = z.object({
       attempt.outcome !== "no_fill" && attempt.outcome !== "refused") ||
     ((charge.kind === "native" || charge.kind === "venue") &&
       attempt.outcome !== "filled"))) return false;
+  // This reason is stamped in the target/reduce branch before
+  // fill() runs, the outcome becomes no_fill, and it is overwritten
+  // if the execution/cost or scoring block later refuses, so
+  // chargeCosts recorded its charges on an attempt still carrying it.
+  if (attempt.reason === "HISTORICAL_TARGET_UNAVAILABLE" &&
+    !["data", "model", "operating", "failed_attempt"].every(kind =>
+      attempt.charges.some(charge => charge.kind === kind)))
+    return false;
   // One attempt's charges are denominated in the base, quote or
   // that execution's native asset (cost assets are restricted to
   // those three; venue is quote, native is the native asset).
