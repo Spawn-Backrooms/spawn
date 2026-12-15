@@ -43,4 +43,8 @@ describe("a valuation-complete donor historical cell attempt must carry a positi
   it("keeps a valuation-complete cell attempt without the donor evidence and zeroed balances", () => {
     expect(historicalCellSchema.safeParse(cell({ arm: "earlier-semantic-donor" as const, balances: zeroed, attempts: [attempt(0, { balances: zeroed })] })).success).toBe(true);
   });
+  it("refuses zero equity and keeps a single positive raw unit", () => {
+    expect(historicalCellSchema.safeParse(cell({ arm: "earlier-semantic-donor" as const, balances: zeroed, attempts: [attempt(0, { donor_at_ms: DAY - 1000, balances: zeroed, net_equity: { numerator: "0", denominator: "1" } })] })).success).toBe(false);
+    expect(historicalCellSchema.safeParse(cell({ arm: "earlier-semantic-donor" as const, balances: [{ asset_id: "base", raw: "0" }, { asset_id: "quote", raw: "1" }], attempts: [attempt(0, { donor_at_ms: DAY - 1000, balances: [{ asset_id: "base", raw: "0" }, { asset_id: "quote", raw: "1" }] })] })).success).toBe(true);
+  });
 });
