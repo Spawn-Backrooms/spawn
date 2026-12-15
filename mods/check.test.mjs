@@ -159,6 +159,18 @@ test("rejects a name or description of only lone combining marks", () => {
   assert.deepEqual(checkManifest(m), []);
 });
 
+test("rejects the unassigned Ogham tail in the name", () => {
+  const m = structuredClone(validStyle);
+  m.name = "Neon\u169dKaraoke";
+  const errors = checkManifest(m);
+  assert.ok(
+    errors.some((e) => e.includes(".name:") && e.includes("no unassigned Ogham tail")),
+    `expected an Ogham-tail error, got: ${JSON.stringify(errors)}`,
+  );
+  const ok = structuredClone(validStyle);
+  assert.deepEqual(checkManifest(ok), []);
+});
+
 test("rejects invisible mathematical operators in the name, not in prose", () => {
   // U+2061-U+2064 render invisibly, so "Neon\u2061Karaoke" displays as a
   // different catalogue name than the one validated; backrooms/check.mjs
