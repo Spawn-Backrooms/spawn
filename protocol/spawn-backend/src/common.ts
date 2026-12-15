@@ -332,7 +332,16 @@ export function noSecrets(s: string): boolean {
     // URL-safe characters (39 total), the same fixed-shape refusal the
     // AWS key-id clause above applies. A labeled api_key= value is
     // already refused by the label clause; the bare key was not.
-    !/\bAIza[0-9A-Za-z_-]{35}/.test(s)
+    !/\bAIza[0-9A-Za-z_-]{35}/.test(s) &&
+    // A bare Databricks personal access token is the same unlabeled
+    // credential the GitHub PAT clause above refuses: personal access tokens are prefixed dapi followed by
+    // 32 lowercase hexadecimal characters (some carry a -<digit> suffix).
+    // Short lookalikes and prose still pass.
+    // No \b anchor: an underscore-glued label (prod_<token> or
+    // <token>_backup) has no word boundary, yet the full
+    // credential is present verbatim, so only a preceding
+    // alphanumeric (a longer identifier) blocks the match.
+    !/(?<![A-Za-z0-9])dapi[0-9a-f]{32}(?![0-9a-f])/.test(s)
   );
 }
 
