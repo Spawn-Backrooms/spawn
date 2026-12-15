@@ -109,3 +109,21 @@ test("quote selection preserves absent expiry and refuses only expired observati
   v.quote_observations=[expired];
   assert.equal(selectPaperAdmissionQuote(v,decision),null);
 });
+
+test("a stale-observed latest quote does not shadow an earlier fresh quote",()=>{
+  const v=input();
+  // Decision at 100, max age 50: "stale" was delivered last (available 100)
+  // but observed at 0, so quoteFailure would refuse it as too old; "fresh"
+  // was delivered earlier with an observation still inside the bound.
+  v.quote_observations=[{...quote("fresh",90,90)},{...quote("stale",100,0)}];
+  assert.equal(selectPaperAdmissionQuote(v,decision,50).quote_id,"fresh");
+  v.quote_observations=v.quote_observations.filter(q=>q.quote_id!=="fresh");
+  assert.equal(selectPaperAdmissionQuote(v,decision,50),null);
+  // Age exactly at the bound is still admissible, matching quoteFailure's
+  // strict greater-than refusal, and omitting the bound keeps the old
+  // latest-available selection.
+  v.quote_observations=[{...quote("edge",100,50)}];
+  assert.equal(selectPaperAdmissionQuote(v,decision,50).quote_id,"edge");
+  v.quote_observations=[{...quote("fresh",90,90)},{...quote("stale",100,0)}];
+  assert.equal(selectPaperAdmissionQuote(v,decision).quote_id,"stale");
+});
