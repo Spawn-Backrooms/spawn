@@ -253,12 +253,25 @@ def _block_url_ingest() -> None:
     yt_dlp.YoutubeDL = blocked
 
 
+def _disable_openshorts_features() -> None:
+    """Force the turned-off OpenShorts features off in the environment.
+
+    Assign, never setdefault: a deployment or secret environment that
+    presets ENABLE_URL_INGEST=1, or BILLING_ENABLED=false (which
+    refuse_publish_environment accepts as disabled, but a truthiness
+    check in the core would read as on), must not re-enable billing or
+    URL ingest on the GPU path. framing.py forces its layout flags to
+    "0" before imports for the same reason.
+    """
+    os.environ["BILLING_ENABLED"] = "0"
+    os.environ["ENABLE_URL_INGEST"] = "0"
+
+
 def _openshorts(source: Path, job: dict):
     """Transcribe with OpenShorts and optionally let its moment picker choose clips."""
     if CORE_ROOT not in sys.path:
         sys.path.insert(0, CORE_ROOT)
-    os.environ.setdefault("BILLING_ENABLED", "0")
-    os.environ.setdefault("ENABLE_URL_INGEST", "0")
+    _disable_openshorts_features()
     import main  # OpenShorts MIT core, pinned in the image.
 
     _block_url_ingest()
@@ -1008,6 +1021,9 @@ def render_chosen(job: dict, on_clip=None) -> dict:
     still rendering.
     """
     refuse_publish_environment()
+    # Auto/contain framing imports the OpenShorts core below; the same
+    # turned-off flags _openshorts forces must already be "0" by then.
+    _disable_openshorts_features()
     work = tempfile.mkdtemp(prefix=f"spawn-render-{job['job_id']}-")
     try:
         source = Path(work) / "source"
