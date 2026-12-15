@@ -86,6 +86,17 @@ test('the Codex README pins the manifest scopes in its config example and login 
   assert.deepEqual(new Set(loginScopes), new Set(manifest.requested_scopes));
 });
 
+test('rejects a bare Mailgun API key in manifest text', () => {
+  const token = "key-" + "a1".repeat(16);
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${token}` }), ALLOWED_SCOPES),
+    /setup_command_contains_secret/,
+  );
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(makeManifest({ display_name: 'key- rotation is configured in settings' }), ALLOWED_SCOPES),
+  );
+});
+
 test('rejects unknown scopes, wildcards, non-loopback HTTP, query/hash/userinfo, and endpoint drift', () => {
   assert.throws(
     () => validateConnectorManifest(makeManifest({ requested_scopes: ['admin:all'] }), ALLOWED_SCOPES),
