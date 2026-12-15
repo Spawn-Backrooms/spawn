@@ -7,5 +7,5 @@ export function assertPaperQuoteBoundary(value: unknown): void;
 export function assertPaperSnapshotBoundary(value: unknown): void;
 export function assertPaperAttemptBoundary(value: unknown): void;
 export function assertPaperAttemptId(value: unknown): void;
-export function selectPaperAdmissionQuote(input: PaperReplayCommand, decision: PaperDecision): PaperQuoteObservation | null;
+export function selectPaperAdmissionQuote(input: PaperReplayCommand, decision: PaperDecision, maxAgeMs?: number): PaperQuoteObservation | null;
 export function selectPaperFillObservation(input: PaperReplayCommand, accepted: PaperQuoteObservation, latency: number): PaperQuoteObservation | null;
