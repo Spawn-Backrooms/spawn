@@ -617,6 +617,24 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
   }
 });
 
+test("rejects a bare OneSignal API key in catalogue text", () => {
+  const key = `os_v2_app_${"a2b3c4d5".repeat(6)}`;
+  const key2 = key.replace("os_v2_app_", "os_v2_org_");
+  for (const description of [`Use ${key}`, `"${key}"`, `${key}.`, `Use ${key2}`]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = description;
+    assert.ok(
+      checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  for (const prose of ["the os_v2_app_ prefix marks a key", "os_v2_app_short captions"]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = prose;
+    assert.deepEqual(checkManifest(manifest), [], prose);
+  }
+});
+
 test("rejects a bare JWT, the same credential it rejects after Bearer", () => {
   const jwt = `eyJ${"a1".repeat(10)}.${"b2".repeat(10)}.${"c3".repeat(10)}`;
   for (const description of [`Use ${jwt}`, `"${jwt}"`, `${jwt}.`]) {

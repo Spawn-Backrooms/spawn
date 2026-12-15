@@ -326,7 +326,12 @@ export function noSecrets(s: string): boolean {
     // xwfp workflow, and the xoxe/xoxe.xoxb rotating forms) name the
     // credential class, so a long hyphenated value under one is refused
     // like the shapes above; short suffixes and prose still pass.
-    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s)
+    !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(s) &&
+    // A bare OneSignal API key pasted on its own has no secret label
+    // either: its documented os_v2_app_ / os_v2_org_ prefix names the
+    // credential class, so a long value under it is refused like the
+    // shapes above; short lookalikes and prose still pass.
+    !/\bos_v2_(?:app|org)_[a-z2-7]{40,}\b/.test(s)
   );
 }
 

@@ -13,6 +13,16 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects a bare OneSignal API key", () => {
+    const key = `os_v2_app_${"a2b3c4d5".repeat(6)}`;
+  const key2 = key.replace("os_v2_app_", "os_v2_org_");
+    expect(noSecrets(`use ${key} here`)).toBe(false);
+    expect(noSecrets(`"${key}"`)).toBe(false);
+    expect(noSecrets(`use ${key2} here`)).toBe(false);
+    expect(noSecrets("the os_v2_app_ prefix marks a key")).toBe(true);
+    expect(noSecrets("os_v2_app_short captions")).toBe(true);
+  });
+
   it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
     // Basic credentials are base64 user:password; the Bearer alternative
     // refused that header shape while the same header with Basic passed.

@@ -93,6 +93,11 @@ const SECRET = [
   // three long base64url segments are a credential shape, not prose.
   // Short or two-segment dotted strings still pass.
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}={0,2}(?![A-Za-z0-9_-])/,
+  // A bare OneSignal API key pasted on its own has no secret label
+  // either: its documented os_v2_app_ / os_v2_org_ prefix names the
+  // credential class, so a long value under it is refused like the
+  // shapes above; short lookalikes and prose still pass.
+  /\bos_v2_(?:app|org)_[a-z2-7]{40,}\b/,
 ];
 const TEMPLATE_KEYS = [
   "seed_id", "template_version", "name", "description", "mapping_status", "kind", "purpose",

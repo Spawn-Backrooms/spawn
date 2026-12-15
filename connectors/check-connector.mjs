@@ -37,6 +37,11 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
   /client_secret/i,
+  // A bare OneSignal API key pasted on its own has no secret label
+  // either: its documented os_v2_app_ / os_v2_org_ prefix names the
+  // credential class, so a long value under it is refused like the
+  // shapes above; short lookalikes and prose still pass.
+  /\bos_v2_(?:app|org)_[a-z2-7]{40,}\b/,
 ];
 
 function isPlainObject(v) {

@@ -824,6 +824,26 @@ test('rejects secrets in redirect URIs, client_id, and host_id', () => {
   );
 });
 
+test('rejects a bare OneSignal API key in manifest text', () => {
+  const key = `os_v2_app_${"a2b3c4d5".repeat(6)}`;
+  const key2 = key.replace("os_v2_app_", "os_v2_org_");
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${key}` }), ALLOWED_SCOPES),
+    /setup_command_contains_secret/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ display_name: `Example ${key}` }), ALLOWED_SCOPES),
+    /display_name_contains_secret/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ display_name: `Example ${key2}` }), ALLOWED_SCOPES),
+    /display_name_contains_secret/,
+  );
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(makeManifest({ display_name: 'Example os_v2_app_short captions' }), ALLOWED_SCOPES),
+  );
+});
+
 test('rejects fine-grained GitHub PATs and secrets in display fields', () => {
   const fineGrainedPat =
     'github_pat_11ABCDEFG0aBcDeFgHiJkL_mNoPqRsTuVwXyZ1234567890abcd';
