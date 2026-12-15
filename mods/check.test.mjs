@@ -619,7 +619,7 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
 
 test("rejects a bare New Relic user API key in catalogue text", () => {
   const token = `NRAK-${"A1B2C3D4E5".repeat(3).slice(0, 27)}`;
-  for (const description of [`Use ${token}`, `"${token}"`, `${token}.`]) {
+  for (const description of [`Use ${token}`, `"${token}"`, `${token}.`, `${token}_backup`, `prod_${token}`]) {
     const manifest = structuredClone(validStyle);
     manifest.description = description;
     assert.ok(

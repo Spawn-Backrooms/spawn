@@ -17,6 +17,8 @@ describe("common.ts guards", () => {
     const token = `NRAK-${"A1B2C3D4E5".repeat(3).slice(0, 27)}`;
     expect(noSecrets(`use ${token} here`)).toBe(false);
     expect(noSecrets(`"${token}"`)).toBe(false);
+    expect(noSecrets(`${token}_backup`)).toBe(false);
+    expect(noSecrets(`prod_${token}`)).toBe(false);
     expect(noSecrets("the NRAK- prefix marks a user key")).toBe(true);
     expect(noSecrets("NRAK-short is not a credential")).toBe(true);
   });

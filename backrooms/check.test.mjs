@@ -1348,7 +1348,7 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
 
 test("a bare New Relic user API key is rejected in catalogue text", () => {
   const token = `NRAK-${"A1B2C3D4E5".repeat(3).slice(0, 27)}`;
-  for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`]) {
+  for (const brief of [`Draw [reference]. ${token}`, `Draw [reference]. "${token}"`, `Draw [reference]. ${token}_backup`, `Draw [reference]. prod_${token}`]) {
     const template = artTemplate(["art.image_generate"]);
     template.input_brief = brief;
     assert.ok(
