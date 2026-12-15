@@ -40,4 +40,8 @@ describe("a historical summary ending in a hold with full coverage must carry a 
   it("keeps a full-coverage summary ending in a fill with zeroed exposures", () => {
     expect(historicalCellSummarySchema.safeParse(summary({ ...endingFill, coverage_bps: 10000, final_exposures: zeroed })).success).toBe(true);
   });
+  it("refuses partial and zero-equity full-coverage holds on main already", () => {
+    expect(historicalCellSummarySchema.safeParse(summary({ state: "partial" as const, reason: "HISTORICAL_INCOMPLETE_COMPARABILITY", net_equity: null, net_return: null, maximum_drawdown: null, coverage_bps: 10000, filled: 2, no_fills: 0, timing: [{ decision_at_ms: 1000, actual_delay_ms: 500, outcome: "filled" as const, reason: "HISTORICAL_HYPOTHETICAL_FILL", input_hash: HASH }, { decision_at_ms: 2000, actual_delay_ms: 500, outcome: "filled" as const, reason: "HISTORICAL_HYPOTHETICAL_FILL", input_hash: HASH }, { decision_at_ms: 3000, actual_delay_ms: 500, outcome: "held" as const, reason: "HISTORICAL_NEUTRAL_HOLD", input_hash: HASH }, { decision_at_ms: 4000, actual_delay_ms: 500, outcome: "held" as const, reason: "HISTORICAL_NEUTRAL_HOLD", input_hash: HASH }], final_exposures: zeroed })).success).toBe(false);
+    expect(historicalCellSummarySchema.safeParse(summary({ coverage_bps: 10000, net_equity: ratio("0"), final_exposures: zeroed })).success).toBe(false);
+  });
 });
