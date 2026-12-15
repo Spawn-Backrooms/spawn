@@ -223,6 +223,8 @@ export const historicalAttemptSchema = z.object({
        (attempt.outcome === "failed" && attempt.action === "refuse" &&
         attempt.reason === "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED")) &&
       attempt.decision_input_hash !== null &&
+    (attempt.achieved_base_weight_bps !== null ||
+      attempt.period_return !== null) &&
       attempt.actual_delay_ms !== null && attempt.cost_input_hash !== null))
     return false;
   // causal_input_hash is the feature input when features were computed
