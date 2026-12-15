@@ -15,12 +15,24 @@ import type {
 
 // Conservative portable-package limits, not new server quotas or permissions.
 export const CREATION_PACKAGE_MAX_BYTES = 262144;
-// Match the existing backend's recognizable-secret fence (common.ts:69).
+// Match the existing backend's recognizable-secret fence (common.ts
+// noSecrets): the labeled shapes plus the unlabeled credential shapes it
+// refuses (bare JWT, GitHub/Stripe/AWS/Slack/Google tokens, Basic auth),
+// so an exported or forked draft cannot carry a credential the backend
+// would have refused just because no label precedes it.
 // This is not a substitute for source export authorization and redaction.
 const noKnownSecrets = (value: string) =>
-  !/(?:\bBearer\s+[A-Za-z0-9._-]{12,}|\bsk-[A-Za-z0-9]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:api[_ -]?key|access[_ -]?token|password)\s*[:=]\s*\S{8,})/i.test(
+  !/(?:\bAuthorization["']?\s*:\s*["']?Basic\s+[A-Za-z0-9+/=_-]{8,}|\bBearer\s+[A-Za-z0-9._~+/-]{12,}=*|\bsk-[A-Za-z0-9_-]{12,}|\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:api[_ -]?key|access[_ -]?token|auth[_ -]?token|refresh[_ -]?token|session[_ -]?token|client[_ -]?secret|private[_ -]?key|secret(?:[_ -]?key)?|password|passwd)["']?\s*[:=]\s*\S{8,})/i.test(
     value,
-  );
+  ) &&
+  !/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/.test(value) &&
+  !/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}={0,2}(?![A-Za-z0-9_-])/.test(
+    value,
+  ) &&
+  !/\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/.test(
+    value,
+  ) &&
+  !/\bAIza[0-9A-Za-z_-]{35}/.test(value);
 const key = z
   .string()
   .regex(/^[a-zA-Z0-9_-]{1,80}$/)
