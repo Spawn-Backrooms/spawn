@@ -279,6 +279,24 @@ test("a supersede arriving after its target was retracted still amends an emptie
   expect(recipientLocalReuse(read())).toBe(HEX_D);
 });
 
+test("retracting the replacement installed by a genesis rescue blocks it", async () => {
+  const { port, read } = memoryPort(initialRecipientState(HEX_A, [PIN_A]));
+  await applyRecipientCommand(port, SCOPE, correctionCmd("notice-1", PIN_A, "retracted", null));
+  await applyRecipientCommand(port, SCOPE, correctionCmd("notice-2", PIN_A, "superseded", PIN_B));
+  expect(read().initialSources).toEqual([PIN_B]);
+  // The rescued replacement is part of the amended genesis, so it must also
+  // be known: retracting it before any review must be recorded and block it,
+  // not refused as unrelated while a review with it still passes the guard.
+  await expect(
+    applyRecipientCommand(port, SCOPE, correctionCmd("notice-3", PIN_B, "retracted", null)),
+  ).resolves.toEqual({ state: "correction_recorded", quarantined: true });
+  expect(read().blocked).toContainEqual(PIN_B);
+  await expect(
+    applyRecipientCommand(port, SCOPE, reviewCmd("review-1", HEX_D, read().epoch, [PIN_B])),
+  ).resolves.toMatchObject({ state: "refused" });
+  expect(recipientLocalReuse(read())).toBeNull();
+});
+
 test("a supersede to an already-blocked replacement does not install it in the genesis", async () => {
   const { port, read } = memoryPort(initialRecipientState(HEX_A, [PIN_A, PIN_B]));
   await applyRecipientCommand(port, SCOPE, correctionCmd("notice-1", PIN_B, "retracted", null));

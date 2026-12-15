@@ -302,6 +302,12 @@ function transition(state: RecipientState, c: RecipientCommand): RecipientTransi
       initialSources = initialSources.filter((pin) => pinKey(pin) !== pinKey(c.replacement!));
     } else if (rescuesGenesis) {
       initialSources = [c.replacement];
+      // The rescued replacement is now the amended genesis, so it must also
+      // be known (as in the in-genesis supersede branch above): otherwise a
+      // later correction retracting it is refused as unrelated, the pin is
+      // never blocked, and a review with it can be accepted despite the
+      // donor having retracted it before review.
+      known = union(state.known, [c.replacement]);
     }
   }
   // Before acceptance, a correction that affects the genesis or the pending review makes
