@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { historicalCellSummarySchema } from "../src/trading/historical-evaluation-contracts";
+const HASH = `sha256:${"a".repeat(64)}`;
+const ratio = (numerator: string, denominator = "1") => ({ numerator, denominator });
+const row = (decision_at_ms: number, outcome: string, reason: string, actual_delay_ms: number | null = 500) => ({
+  decision_at_ms, actual_delay_ms, outcome, reason, input_hash: HASH,
+});
+const charge = (kind: string, asset_id = "quote") => ({ kind, asset_id, amount_raw: "5" });
+const summary = (timing: unknown[], aggregate: unknown[], overrides: Record<string, unknown> = {}) => ({
+  id: HASH, partition: "final" as const, stress_id: "fee1-min-delay500" as const,
+  arm: "sentiment-flow" as const, state: "partial" as const,
+  reason: "HISTORICAL_INCOMPLETE_COMPARABILITY",
+  attempts: timing.length, filled: 0,
+  no_fills: timing.filter((r: any) => r.outcome === "no_fill").length,
+  refused: timing.filter((r: any) => r.outcome === "refused").length, failed: 0,
+  coverage_bps: 5000, initial_equity: ratio("1000"), net_equity: null,
+  net_return: null, maximum_drawdown: null, turnover_value: ratio("0"),
+  final_exposures: [{ asset_id: "base", raw: "0" }, { asset_id: "quote", raw: "1000" }],
+  aggregate_charges: aggregate,
+  mean_base_weight_bps: null, target_mismatch_bps: null, timing,
+  attempts_hash: HASH, partition_input_hash: HASH, ...overrides,
+});
+
+describe("historical summary failed-attempt charge rows must not outnumber its producer timing rows", () => {
+  it("keeps the producer-shaped record", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL"), row(20000, "refused", "HISTORICAL_COST_FACT_UNAVAILABLE")], [charge("failed_attempt")], { state: "incomparable" as const, coverage_bps: 0 })).success).toBe(true);
+  });
+  it("refuses two failed-attempt rows over one producer row", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL"), row(20000, "refused", "HISTORICAL_COST_FACT_UNAVAILABLE")], [charge("failed_attempt", "base"), charge("failed_attempt", "quote")], { state: "incomparable" as const, coverage_bps: 0 })).success).toBe(false);
+  });
+  it("keeps two rows over two producer rows", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL"), row(20000, "refused", "HISTORICAL_FEATURE_UNAVAILABLE")], [charge("failed_attempt", "base"), charge("failed_attempt", "quote")], { state: "incomparable" as const, coverage_bps: 0 })).success).toBe(true);
+  });
+});
