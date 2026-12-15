@@ -273,7 +273,12 @@ def check_platform_info(info: dict, max_duration_ms: int) -> None:
             raise PolicyError("IMPORT_TOO_LONG") from None
         if not finite:
             raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
-        if duration * 1000 > max_duration_ms:
+        # Compare as a decimal: 2.007 * 1000 is 2007.0000000000002 in binary float.
+        decimal_duration = Decimal(str(duration))
+        with localcontext() as context:
+            context.prec = max(28, len(decimal_duration.as_tuple().digits) + 4)
+            over_cap = decimal_duration * 1000 > max_duration_ms
+        if over_cap:
             raise PolicyError("IMPORT_TOO_LONG")
 
 
@@ -368,6 +373,12 @@ def _fetch_platform(url: str, extractors: tuple[str, ...], root: Path, max_durat
         "logger": _Quiet(),
         "cachedir": False,
         "cookiefile": None,
+        # README: no proxies. yt-dlp otherwise falls back to the
+        # HTTP(S)_PROXY / ALL_PROXY environment variables, and a proxied
+        # fetch resolves media hosts at the proxy, outside
+        # _public_dns_guard; "" is yt-dlp's documented direct mode,
+        # matching trust_env=False on the httpx paths.
+        "proxy": "",
         "external_downloader": {},
         "socket_timeout": 30,
         "retries": 2,
@@ -413,7 +424,7 @@ def _fetch_platform(url: str, extractors: tuple[str, ...], root: Path, max_durat
 
 def _probe(
     path: Path,
-    entries: str = "format=duration:stream=index,codec_type,codec_name,pix_fmt:stream_disposition=attached_pic",
+    entries: str = "format=duration:stream=index,codec_type,codec_name,profile,pix_fmt:stream_disposition=attached_pic",
 ) -> dict:
     try:
         # Ask only for the fields _duration_ms/_streams/_fit read. The full
@@ -602,9 +613,12 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
     copied = root / "copy.mp4"
     # A 10-bit (High 10) or 4:2:2/4:4:4 H.264 stream is still "h264", but
     # browsers and phones do not decode it. Only 8-bit 4:2:0 is copied as is;
-    # anything else takes the re-encode below, which pins yuv420p.
+    # anything else takes the re-encode below, which pins yuv420p. The
+    # profile must be checked too: a lossless encode keeps yuv420p while
+    # switching to High 4:4:4 Predictive, which is just as undecodable.
     if (
         video.get("codec_name") == "h264"
+        and video.get("profile") in ("Constrained Baseline", "Baseline", "Main", "High")
         and video.get("pix_fmt") in ("yuv420p", "yuvj420p")
         and (not audio or audio.get("codec_name") == "aac")
         and source.stat().st_size <= max_bytes
@@ -617,11 +631,23 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
     if audio:
         _assert_decoded_audio_within_cap(source, root, audio_map, limit, max_duration_ms)
     rate = video_bitrate_kbps(max_bytes, duration_ms, bool(audio))
-    height = 720 if rate >= 1500 else 480 if rate >= 450 else 360
     encoded = root / "encoded.mp4"
-    for attempt in (rate, int(rate * 0.8)):
-        if attempt < MIN_VIDEO_KBPS:
-            break
+    # The header duration above can understate the samples (see the lying
+    # header note at the top of _fit), which inflates the first rate: both
+    # attempts then overshoot the byte cap even though the rate for the
+    # actual duration fits above the minimum. When an oversize output's
+    # probed duration is longer than the header claimed, queue one refit
+    # at the actual duration's rate; if that encode overshoots the size
+    # headroom, queue one 0.8 fallback below it. Attempts stay bounded
+    # (rate, 0.8*rate, refit, 0.8*refit) and the rate never rises.
+    attempts = [rate, int(rate * 0.8)]
+    tried: set[int] = set()
+    while attempts and len(tried) < 4:
+        attempt = attempts.pop(0)
+        if attempt < MIN_VIDEO_KBPS or attempt in tried:
+            continue
+        tried.add(attempt)
+        height = 720 if attempt >= 1500 else 480 if attempt >= 450 else 360
         _ffmpeg(
             [
                 "-i", str(source), "-t", limit, *maps,
@@ -646,10 +672,26 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
                 *common, str(encoded),
             ]
         )
-        if _duration_ms(_probe(encoded)) > max_duration_ms:
+        actual_ms = _duration_ms(_probe(encoded))
+        if actual_ms > max_duration_ms:
             raise PolicyError("IMPORT_TOO_LONG")
         if encoded.stat().st_size <= max_bytes:
             return encoded
+        if actual_ms > duration_ms:
+            # Raises IMPORT_TOO_LARGE itself when even the minimum rate
+            # cannot fit the actual duration, which is terminal.
+            refit = video_bitrate_kbps(max_bytes, actual_ms, bool(audio))
+            if refit < attempt and refit not in tried:
+                attempts.append(refit)
+            elif refit >= attempt:
+                # This attempt already ran at (or below) the refit rate
+                # and still overshot: the encoder beat the 0.9 size
+                # headroom (single-pass libx264, -maxrate 1.2x). Queue
+                # the same 0.8 fallback the first rate pair uses rather
+                # than giving up while a lower rate fits.
+                fallback = int(attempt * 0.8)
+                if fallback not in tried and fallback not in attempts:
+                    attempts.append(fallback)
     raise PolicyError("IMPORT_TOO_LARGE")
 
 
