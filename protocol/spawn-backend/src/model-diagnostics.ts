@@ -215,7 +215,21 @@ export const diagnosticSchema = z
       prefix_kind: z.enum(["object", "array", "string", "number", "boolean", "null"]).optional(),
       suffix_kind: z.enum(["object", "array", "string", "number", "boolean", "null"]).optional(),
       identical_json_values: z.boolean().optional(),
-    }).strict().optional(),
+    }).strict().refine((e) => {
+      // projectJsonParseError judges both sides together, only for
+      // trailing content; a kind names a side that parsed; identity is
+      // compared only when both parsed, and equal values share a kind.
+      const sides = e.prefix_valid !== undefined;
+      return (
+        sides === (e.suffix_valid !== undefined) &&
+        (!sides || e.category === "trailing_content") &&
+        (e.prefix_kind === undefined || e.prefix_valid === true) &&
+        (e.suffix_kind === undefined || e.suffix_valid === true) &&
+        (e.identical_json_values === undefined ||
+          (e.prefix_valid === true && e.suffix_valid === true &&
+            (!e.identical_json_values || e.prefix_kind === e.suffix_kind)))
+      );
+    }).optional(),
     action_schema_issues: z.array(actionIssueSchema).max(4).optional(),
     structured_output_rejection: z.enum(["raw_json", "schema", "contract"]).optional(),
   })
