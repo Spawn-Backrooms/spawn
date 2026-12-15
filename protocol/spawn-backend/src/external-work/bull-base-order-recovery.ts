@@ -47,10 +47,21 @@ export interface BullBaseOrderRecovery {
 }
 
 const slots = ["approve", "fund", "attest", "settlement", "claim"] as const;
+// The writer only stores JSON.stringify(witness); the strict schema bounds
+// every field, so a legitimate body fits in a few kilobytes. A longer
+// retained body is legacy/damaged data: never materialize or parse it in
+// full on a recovery read, fail closed as corrupt instead.
+const MAX_WITNESS_BODY = 8192;
+const boundedBody = `CASE WHEN length(body)>${MAX_WITNESS_BODY} THEN '' ELSE body END AS body`;
 const ref = z.string().regex(/^sha256:[0-9a-f]{64}$/);
 const digest = z.string().regex(/^0x[0-9a-f]{64}$/);
 const address = z.string().regex(/^0x[0-9a-f]{40}$/);
-const uint = z.string().regex(/^(0|[1-9]\d{0,77})$/).refine(value => BigInt(value) < (1n << 256n));
+const uintText = /^(0|[1-9]\d{0,77})$/;
+// Zod runs this refine even after the regex failed; never hand BigInt
+// non-digits, or a malformed stored amount leaks a raw SyntaxError
+// instead of the typed recovery-order refusal.
+const uint = z.string().regex(uintText)
+  .refine(value => !uintText.test(value) || BigInt(value) < (1n << 256n));
 const sourceId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/);
 const revertWitnessSchema = z.object({
   schema: z.literal("spawn.bull-base-original-revert-witness.v1"),
@@ -132,7 +143,7 @@ export class BullBaseOrderRecoveryJournal {
   }
   private observations(where: string, ...args: unknown[]): ObservationRow[] {
     return (Object.entries(stores) as [Outcome, (typeof stores)[Outcome]][]).flatMap(([outcome, { table }]) =>
-      rows<ObservationRow>(this.sql, `SELECT '${outcome}' AS outcome,evidence_digest,order_id,slot,request_id,transaction_hash,body
+      rows<ObservationRow>(this.sql, `SELECT '${outcome}' AS outcome,evidence_digest,order_id,slot,request_id,transaction_hash,${boundedBody}
         FROM ${table} WHERE ${where}`, ...args));
   }
   private pin(order: BullOrder, slot: BullBaseRecoverySlot, original: Original | null): Pinned | null {
@@ -319,7 +330,7 @@ export class BullBaseOrderRecoveryJournal {
         this.sql.exec(`INSERT OR IGNORE INTO ${table}(evidence_digest,order_id,slot,request_id,transaction_hash,body)
           VALUES(?,?,?,?,?,?)`, witness.evidence_digest, orderId, slot, witness.request_id, witness.transaction_hash, JSON.stringify(witness));
         const saved = rows<ObservationRow>(this.sql,
-          `SELECT '${outcome}' AS outcome,evidence_digest,order_id,slot,request_id,transaction_hash,body FROM ${table} WHERE evidence_digest=?`,
+          `SELECT '${outcome}' AS outcome,evidence_digest,order_id,slot,request_id,transaction_hash,${boundedBody} FROM ${table} WHERE evidence_digest=?`,
           witness.evidence_digest)[0];
         check(saved && saved.order_id === orderId && saved.slot === slot && saved.request_id === witness.request_id &&
           saved.transaction_hash === witness.transaction_hash, "BULL_RECOVERY_ORIGINAL_ASSOCIATION_CONFLICT");

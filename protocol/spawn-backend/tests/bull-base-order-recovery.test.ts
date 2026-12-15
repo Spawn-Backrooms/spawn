@@ -46,6 +46,18 @@ describe("durable exact-original Base recovery accounting", () => {
       expect(originalRows(f)).toEqual(before);
     });
 
+  it.each(["abc", "1.25"])("refuses a stored max_gas_cost_wei of %s as a typed order mismatch, not a raw BigInt SyntaxError", async max_gas_cost_wei => {
+    const f = setup();
+    const row = [...f.mounted.sql.exec<{ body: string }>(
+      "SELECT body FROM bull_funded_orders WHERE order_id=?", id)][0];
+    const order = JSON.parse(row.body);
+    order.terms = { ...order.terms, max_gas_cost_wei };
+    order.order_digest = hash(order.terms);
+    f.mounted.sql.exec("UPDATE bull_funded_orders SET body=? WHERE order_id=?",
+      JSON.stringify(order), id);
+    expect(() => f.mounted.recovery.read(id)).toThrow("BULL_RECOVERY_ORDER_MISMATCH");
+  });
+
   it("keeps absent history unknown and unsigned maxima retained", async () => {
     const f = setup();
     expect(f.mounted.recovery.read("missing-order")).toBeNull();
@@ -249,5 +261,17 @@ describe("durable exact-original Base recovery accounting", () => {
       .rejects.toThrow("BULL_RECOVERY_ORIGINAL_ASSOCIATION_CONFLICT");
     expect([...f.mounted.sql.exec("SELECT * FROM bull_base_revert_observations_v1")]).toHaveLength(1);
     expect(f.original("approve").transaction_hash).toBe(rpc.receipt.transactionHash);
+  });
+  it("refuses an oversized retained witness body before parsing it", async () => {
+    const f = setup(); await f.buyerOriginal("approve");
+    const rpc = revertedOriginal(f.raw("approve"));
+    await f.mounted.recovery.observe(id, "approve", rpc.sources());
+    // The writer only stores JSON.stringify(witness), whose schema-bounded
+    // fields fit in a few kilobytes. A padded legacy/damaged row must fail
+    // closed as corrupt instead of being materialized and parsed in full
+    // on every recovery read.
+    f.mounted.sql.exec(
+      "UPDATE bull_base_revert_observations_v1 SET body=body || printf('%.*c',1000000,' ')");
+    expect(() => f.mounted.recovery.read(id)).toThrow("BULL_RECOVERY_EVIDENCE_CORRUPT");
   });
 });

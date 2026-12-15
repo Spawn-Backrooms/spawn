@@ -639,6 +639,42 @@ test("rejects a bare JWT, the same credential it rejects after Bearer", () => {
   }
 });
 
+test("rejects Authorization Basic credentials and any-case Bearer scheme", () => {
+  // HTTP auth scheme names are case-insensitive (RFC 9110 section 11.1),
+  // and a Basic credential is the same secret common.ts noSecrets refuses:
+  // neither may pass catalogue text just because Bearer was spelled
+  // lowercase or the scheme was Basic instead.
+  for (const description of [
+    "Authorization: Basic dXNlcjpwYXNzd29yZA==",
+    "authorization: basic dXNlcjpwYXNzd29yZA==",
+    // A credential merely prefixed by a marker word is still a credential.
+    "Authorization: Basic redacted12345678",
+    "Authorization: bearer abcdef1234567890XYZ",
+    "Authorization: BEARER abcdef1234567890XYZ",
+  ]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = description;
+    assert.ok(
+      checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  for (const prose of [
+    "Basic cooking lessons for captions",
+    "Authorization: Basic redacted",
+    "Authorization: Basic example",
+    // Sentence punctuation after an exact marker does not turn the
+    // marker itself into a credential.
+    "Authorization: Basic redacted.",
+    "(Authorization: Basic redacted)",
+    "Authorization: Basic placeholder.",
+  ]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = prose;
+    assert.deepEqual(checkManifest(manifest), [], prose);
+  }
+});
+
 test("CLI explicit-file mode rejects symlinked mod.json and non-mod.json filenames", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-explicit-"));
   try {
@@ -2287,6 +2323,10 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
     ["unflagged metadata after image", extended(0,image,exif),1],
     ["flag with missing metadata", extended(8,image),1],
     ["duplicate EXIF uses first metadata", extended(8,image,exif,exif),0],
+        ["empty first EXIF", extended(8,image,encodedWebpChunk("EXIF",Buffer.alloc(0))),1],
+        ["empty first XMP", extended(4,image,encodedWebpChunk("XMP ",Buffer.alloc(0))),1],
+        ["empty first ICC profile", extended(32,encodedWebpChunk("ICCP",Buffer.alloc(0)),image),1],
+        ["duplicate empty EXIF after real metadata is ignored", extended(8,image,exif,encodedWebpChunk("EXIF",Buffer.alloc(0))),0],
     ["duplicate XMP uses first metadata", extended(4,image,xmp,xmp),0],
     ["ICC profile before image", extended(32,profile,image),0],
     ["duplicate ICC uses first profile", extended(32,profile,profile,image),0],
