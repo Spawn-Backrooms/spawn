@@ -617,6 +617,28 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
   }
 });
 
+test("rejects a bare Google OAuth client secret shape", () => {
+  const secret = `GOCSPX-${"a1B2-_".repeat(4)}c3d4`;
+  for (const description of [`Use ${secret}`, `"${secret}"`, `${secret}.`]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = description;
+    assert.ok(
+      checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  // A shorter or longer tail, or the prefix alone, is not that shape.
+  for (const prose of [
+    `Use ${secret.slice(0, -1)} here`,
+    `Use ${secret}x here`,
+    "Mention GOCSPX- alone here",
+  ]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = prose;
+    assert.deepEqual(checkManifest(manifest), [], prose);
+  }
+});
+
 test("rejects a bare JWT, the same credential it rejects after Bearer", () => {
   const jwt = `eyJ${"a1".repeat(10)}.${"b2".repeat(10)}.${"c3".repeat(10)}`;
   for (const description of [`Use ${jwt}`, `"${jwt}"`, `${jwt}.`]) {
