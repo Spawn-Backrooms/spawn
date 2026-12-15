@@ -136,6 +136,26 @@ function validateRunRecord(
   };
 }
 
+// A review body is the creatorReview itself, so review_id/room_id sit at
+// the top level (pruneReviews already reads $.expires_at from there). When
+// present they must name the storage slot: otherwise two slots can carry
+// one review_id, and a review for another room is read and pruned as this
+// room's. Absent fields stay accepted, as with a legacy run_id.
+function validateReviewIdentity(
+  snapshot: Record<string, unknown>,
+  room: string,
+  id: string,
+  code: string,
+  status: number,
+) {
+  assert(
+    (snapshot.review_id === undefined || snapshot.review_id === id) &&
+      (snapshot.room_id === undefined || snapshot.room_id === room),
+    code,
+    status,
+  );
+}
+
 export class CreatorPipelineRecords {
   constructor(
     private readonly sql: SqlLike,
@@ -267,6 +287,14 @@ export class CreatorPipelineRecords {
       throw new DomainError("CREATOR_RECORD_CORRUPT", 500);
     }
     assert(hash(value) === row.body_hash, "CREATOR_RECORD_CORRUPT", 500);
+    if (kind === "review")
+      validateReviewIdentity(
+        value as Record<string, unknown>,
+        room,
+        id,
+        "CREATOR_RECORD_CORRUPT",
+        500,
+      );
     return value;
   }
 
@@ -291,6 +319,8 @@ export class CreatorPipelineRecords {
     // the continuation reader already fails closed on those.
     const { body, snapshot, bodyHash } = serializeRecord(value, kind === "run");
     const runRecord = kind === "run" ? validateRunRecord(snapshot, id) : undefined;
+    if (kind === "review")
+      validateReviewIdentity(snapshot, room, id, "CREATOR_RECORD_INVALID", 422);
     this.assertSlot(kind, room, id);
     if (runRecord) {
       const indexed = rows<{ owner: string; project: string; room: string; pipeline: string }>(
@@ -466,7 +496,10 @@ export class CreatorPipelineRecords {
     assert(
       !rows(
         this.sql,
-        "SELECT 1 FROM creator_records WHERE kind='review' AND owner=? AND project=? AND room=? AND NOT json_valid(body) LIMIT 1",
+        // A retained body naming another review/room is corrupt for its
+        // slot (as in read): pruning must not delete it on that other
+        // review's $.expires_at without the identity check.
+        "SELECT 1 FROM creator_records WHERE kind='review' AND owner=? AND project=? AND room=? AND (NOT json_valid(body) OR (json_type(body,'$.review_id') IS NOT NULL AND json_extract(body,'$.review_id') IS NOT id) OR (json_type(body,'$.room_id') IS NOT NULL AND json_extract(body,'$.room_id') IS NOT room)) LIMIT 1",
         this.scope.owner_id,
         this.scope.project_id,
         room,

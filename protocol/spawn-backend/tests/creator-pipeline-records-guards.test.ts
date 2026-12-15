@@ -479,4 +479,45 @@ describe("creator-pipeline-records guards", () => {
     }
   });
 
+
+  it("refuses a review body whose review_id or room_id is not its storage slot", () => {
+    const { db, sql } = makeDb();
+    try {
+      const records = new CreatorPipelineRecords(sql, scope);
+      // A review body is the creatorReview itself: review_id/room_id are
+      // top-level, so a body naming another review or room must not be
+      // stored (or read back) under this slot.
+      for (const bad of [
+        { review_id: "rev-other", room_id: "room-1", expires_at: 2_000_000_000 },
+        { review_id: "rev-1", room_id: "room-other", expires_at: 2_000_000_000 },
+      ]) {
+        expect(() => records.put("review", "room-1", "rev-1", bad)).toThrow(
+          expect.objectContaining({ code: "CREATOR_RECORD_INVALID", status: 422 }),
+        );
+      }
+      expect(records.count("review", "room-1")).toBe(0);
+      // A retained row written before the guard fails closed on read too.
+      const retained = { review_id: "rev-other", room_id: "room-1", expires_at: 2_000_000_000 };
+      db.prepare("INSERT INTO creator_records VALUES(?,?,?,?,?,?,?)").run(
+        "review", "rev-1", scope.owner_id, scope.project_id, "room-1",
+        JSON.stringify(retained), hash(retained),
+      );
+      expect(() => records.read("review", "room-1", "rev-1")).toThrow(
+        expect.objectContaining({ code: "CREATOR_RECORD_CORRUPT", status: 500 }),
+      );
+      // Pruning must not act on that other review's expiry either: the
+      // retained row is corrupt for this slot, so pruneReviews fails
+      // closed instead of deleting it on $.expires_at alone.
+      expect(() => records.pruneReviews("room-1", 3_000_000_000)).toThrow(
+        expect.objectContaining({ code: "CREATOR_RECORD_CORRUPT", status: 500 }),
+      );
+      expect(records.count("review", "room-1")).toBe(1);
+      // Matching identity and legacy partial bodies stay accepted.
+      records.put("review", "room-2", "rev-2", { review_id: "rev-2", room_id: "room-2", expires_at: 2_000_000_000 });
+      records.put("review", "room-2", "rev-3", { expires_at: 2_000_000_000 });
+      expect(records.count("review", "room-2")).toBe(2);
+    } finally {
+      db.close();
+    }
+  });
 });
