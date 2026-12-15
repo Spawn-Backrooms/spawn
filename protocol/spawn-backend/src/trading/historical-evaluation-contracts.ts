@@ -773,6 +773,9 @@ export const historicalReportSchema = z.object({
               BigInt(summary.initial_equity.denominator) -
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
+    // Full coverage means every attempt was comparable, so the last attempt's equity was positive over the final exposures.
+    if (summary.coverage_bps === 10000 &&
+      !summary.final_exposures.some(balance => /^[1-9][0-9]*$/.test(balance.raw))) return false;
     return summary.attempts >= 1 &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
