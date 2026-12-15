@@ -41,4 +41,11 @@ describe("a historical cell attempt with a venue charge and no day opening must 
         comparable: false, period_return: null, valuation_complete: false, net_equity: null,
         achieved_base_weight_bps: null, turnover_value: { numerator: "25", denominator: "1" } })] })).success).toBe(false);
   });
+  it("refuses a later same-day attempt carrying a venue charge with a null opening", () => {
+    const refused = { day_opening_equity: null, day_opening_input_hash: null, comparable: false, period_return: null, achieved_base_weight_bps: null, feature_hash: null, valuation_complete: false, net_equity: null };
+    expect(historicalCellSchema.safeParse(cell({ cursor: 2, state: "incomparable", reason: "HISTORICAL_INCOMPLETE_COMPARABILITY", initial_equity: null, attempts: [
+      attempt(0, { ...refused, outcome: "refused", action: "refuse", reason: "HISTORICAL_FEATURE_UNAVAILABLE" }),
+      attempt(1, { ...refused, outcome: "filled", action: "target", target_weight_bps: 5000, fill_at_ms: DAY + 10500, fill_input_hash: HASH, reason: "HISTORICAL_HYPOTHETICAL_FILL", turnover_value: { numerator: "25", denominator: "1" }, charges: [{ kind: "venue" as const, asset_id: "quote", amount_raw: "5" }] }),
+    ] })).success).toBe(false);
+  });
 });

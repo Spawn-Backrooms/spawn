@@ -390,7 +390,7 @@ export const historicalCellSchema = z.object({
   // incomparable attempt), so comparable attempts form a prefix: a
   // comparable attempt after an incomparable one would re-enter
   // coverage and pairing on a reference the kernel never had.
-  if (cell.attempts.some((attempt, index) => attempt.comparable &&
+  if (cell.attempts.some(attempt => attempt.comparable &&
     index > 0 && !cell.attempts[index - 1].comparable)) return false;
   // advanceCell sets the cell's initial equity and the first
   // attempt's day opening from the same opening valuation (both stay
@@ -441,11 +441,9 @@ export const historicalCellSchema = z.object({
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
   // A venue charge is added only by a fill, and fill() requires the day opening.
-  if (cell.attempts.some((attempt, index) =>
+  if (cell.attempts.some(attempt =>
     attempt.charges.some(charge => charge.kind === "venue") &&
-    attempt.day_opening_equity === null &&
-    !cell.attempts.slice(0, index).some(value =>
-      value.risk_day === attempt.risk_day))) return false;
+    attempt.day_opening_equity === null)) return false;
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
