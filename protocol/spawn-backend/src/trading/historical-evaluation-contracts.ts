@@ -774,6 +774,8 @@ export const historicalReportSchema = z.object({
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
     return summary.attempts >= 1 &&
+    // A target mismatch implies a mean weight, whose last achieved weight was read off positive equity over the final exposures.
+    if (summary.target_mismatch_bps !== null && !summary.final_exposures.some(balance => /^[1-9][0-9]*$/.test(balance.raw))) return false;
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
           BigInt(summary.initial_equity.numerator) > 0n)) &&
