@@ -84,6 +84,13 @@ const SECRET = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Terraform Cloud / HCP Terraform API token is the same
+  // unlabeled credential the GitHub PAT clause above refuses:
+  // the documented shape is a 14-character id, the distinctive
+  // .atlasv1. marker and a 60+ character body. The body is
+  // unbounded so a trailing character cannot defeat the match;
+  // short atlasv1 lookalikes and prose still pass.
+  /(?<![A-Za-z0-9])[A-Za-z0-9]{14}\.atlasv1\.[A-Za-z0-9_=-]{60,}/,
   /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,

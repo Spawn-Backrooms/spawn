@@ -617,6 +617,23 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
   }
 });
 
+test("rejects a bare Terraform Cloud API token in catalogue text", () => {
+  const token = `${"a1B2c3D4e5F6g7"}.atlasv1.${"a1B2c3D4".repeat(8)}`;
+  for (const description of [`Use ${token}`, `"${token}"`, `${token}.`, `key_${token}`, `${token}x`]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = description;
+    assert.ok(
+      checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  for (const prose of ["the atlasv1 marker names a token", "abc.atlasv1.short is not a credential"]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = prose;
+    assert.deepEqual(checkManifest(manifest), [], prose);
+  }
+});
+
 test("rejects a bare JWT, the same credential it rejects after Bearer", () => {
   const jwt = `eyJ${"a1".repeat(10)}.${"b2".repeat(10)}.${"c3".repeat(10)}`;
   for (const description of [`Use ${jwt}`, `"${jwt}"`, `${jwt}.`]) {

@@ -306,6 +306,13 @@ export function noSecrets(s: string): boolean {
       s,
     ) &&
     !/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/.test(s) &&
+    // A bare Terraform Cloud / HCP Terraform API token is the same
+    // unlabeled credential the GitHub PAT clause above refuses:
+    // the documented shape is a 14-character id, the distinctive
+    // .atlasv1. marker and a 60+ character body. The body is
+    // unbounded so a trailing character cannot defeat the match;
+    // short atlasv1 lookalikes and prose still pass.
+    !/(?<![A-Za-z0-9])[A-Za-z0-9]{14}\.atlasv1\.[A-Za-z0-9_=-]{60,}/.test(s) &&
     // A bare JWT is the same session credential the Bearer clause above
     // refuses, minus the label: pasted on its own into a plan, prompt or
     // conversation it would otherwise be stored and forwarded verbatim.

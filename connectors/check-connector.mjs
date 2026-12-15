@@ -32,6 +32,13 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  // A bare Terraform Cloud / HCP Terraform API token is the same
+  // unlabeled credential the GitHub PAT clause above refuses:
+  // the documented shape is a 14-character id, the distinctive
+  // .atlasv1. marker and a 60+ character body. The body is
+  // unbounded so a trailing character cannot defeat the match;
+  // short atlasv1 lookalikes and prose still pass.
+  /(?<![A-Za-z0-9])[A-Za-z0-9]{14}\.atlasv1\.[A-Za-z0-9_=-]{60,}/,
   // Same AWS key-ID and api-key assignment shapes mods/check.mjs and
   // backrooms/check.mjs refuse in public text.
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,

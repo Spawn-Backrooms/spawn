@@ -13,6 +13,16 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects a bare Terraform Cloud API token", () => {
+    const token = `${"a1B2c3D4e5F6g7"}.atlasv1.${"a1B2c3D4".repeat(8)}`;
+    expect(noSecrets(`use ${token} here`)).toBe(false);
+    expect(noSecrets(`"${token}"`)).toBe(false);
+    expect(noSecrets(`key_${token}`)).toBe(false);
+    expect(noSecrets(`${token}x`)).toBe(false);
+    expect(noSecrets("the atlasv1 marker names a token")).toBe(true);
+    expect(noSecrets("abc.atlasv1.short is not a credential")).toBe(true);
+  });
+
   it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
     // Basic credentials are base64 user:password; the Bearer alternative
     // refused that header shape while the same header with Basic passed.
