@@ -657,4 +657,14 @@ describe("runtime offline paper admission and retained quote integrity", () => {
     expect(original.receipt.status).toBe("filled");
     expect(original.receipt.simulated).toBe(true);
   });
+  it("refuses a buy fill the portfolio cash cannot cover instead of overdrawing", () => {
+    const state = initial(), p = prepareDecision(state,"bound",inputFor(state));
+    expect(p.attempt.reservation!.cash_usdc_micros).not.toBe("0");
+    // Corrupt/foreign pairing: the reservation survives but the cash that
+    // backed it does not. The sell side already refuses to settle beyond
+    // owned inventory; the buy side must not settle into negative cash.
+    const drained = copy(p.state);
+    drained.cash_usdc_micros = "1";
+    expect(() => settleDecision(drained,p.attempt)).toThrow("INSUFFICIENT_UNRESERVED_PAPER_CASH");
+  });
 });

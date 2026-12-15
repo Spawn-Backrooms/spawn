@@ -352,6 +352,14 @@ export function settleDecision(
           executionFee = BigInt(fill.execution_fee_usdc_micros);
         const risk = openRiskDay(state, settledAt);
         if (fill.side === "buy") {
+          // Mirror the sell side's inventory guard: admission reserved the
+          // cash, but a corrupt or foreign pairing must not settle a buy
+          // into negative cash.
+          assert(
+            quoteCash(fill) <= BigInt(state.cash_usdc_micros),
+            "INSUFFICIENT_UNRESERVED_PAPER_CASH",
+            409,
+          );
           state.cash_usdc_micros = add(
             state.cash_usdc_micros,
             -quoteCash(fill),
