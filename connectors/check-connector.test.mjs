@@ -824,6 +824,31 @@ test('rejects secrets in redirect URIs, client_id, and host_id', () => {
   );
 });
 
+test('rejects a bare PubNub keyset key in manifest text', () => {
+  const key = `sec-c-${"a1B2c3D4".repeat(6)}`;
+  const key2 = key.replace("sec-c-", "pub-c-");
+  const key3 = key.replace("sec-c-", "sub-c-");
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --token ${key}` }), ALLOWED_SCOPES),
+    /setup_command_contains_secret/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ display_name: `Example ${key}` }), ALLOWED_SCOPES),
+    /display_name_contains_secret/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ display_name: `Example ${key2}` }), ALLOWED_SCOPES),
+    /display_name_contains_secret/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ display_name: `Example ${key3}` }), ALLOWED_SCOPES),
+    /display_name_contains_secret/,
+  );
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(makeManifest({ display_name: 'Example sec-c-short captions' }), ALLOWED_SCOPES),
+  );
+});
+
 test('rejects fine-grained GitHub PATs and secrets in display fields', () => {
   const fineGrainedPat =
     'github_pat_11ABCDEFG0aBcDeFgHiJkL_mNoPqRsTuVwXyZ1234567890abcd';

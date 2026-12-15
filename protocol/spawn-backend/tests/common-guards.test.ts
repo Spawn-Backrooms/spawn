@@ -13,6 +13,18 @@ describe("common.ts guards", () => {
     expect(noSecrets(undefined as never)).toBe(false);
   });
 
+  it("noSecrets rejects a bare PubNub keyset key", () => {
+    const key = `sec-c-${"a1B2c3D4".repeat(6)}`;
+  const key2 = key.replace("sec-c-", "pub-c-");
+  const key3 = key.replace("sec-c-", "sub-c-");
+    expect(noSecrets(`use ${key} here`)).toBe(false);
+    expect(noSecrets(`"${key}"`)).toBe(false);
+    expect(noSecrets(`use ${key2} here`)).toBe(false);
+    expect(noSecrets(`use ${key3} here`)).toBe(false);
+    expect(noSecrets("the sec-c- prefix marks a secret key")).toBe(true);
+    expect(noSecrets("sec-c-short captions")).toBe(true);
+  });
+
   it("noSecrets rejects an Authorization Basic credential like a Bearer token", () => {
     // Basic credentials are base64 user:password; the Bearer alternative
     // refused that header shape while the same header with Basic passed.

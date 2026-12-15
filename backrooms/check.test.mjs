@@ -1346,6 +1346,23 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
   }
 });
 
+test("a bare PubNub keyset key is rejected in catalogue text", () => {
+  const key = `sec-c-${"a1B2c3D4".repeat(6)}`;
+  const key2 = key.replace("sec-c-", "pub-c-");
+  const key3 = key.replace("sec-c-", "sub-c-");
+  for (const brief of [`Draw [reference]. ${key}`, `Draw [reference]. "${key}"`, `Draw [reference]. ${key2}`, `Draw [reference]. ${key3}`]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.input_brief = brief;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.input_brief: looks like it contains a secret"),
+      brief,
+    );
+  }
+  const template = artTemplate(["art.image_generate"]);
+  template.description = "sec-c-short captions";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
 test("a bare JWT is rejected, the same credential rejected after Bearer", () => {
   const jwt = `eyJ${"a1".repeat(10)}.${"b2".repeat(10)}.${"c3".repeat(10)}`;
   for (const brief of [`Draw [reference]. ${jwt}`, `Draw [reference]. "${jwt}"`]) {
