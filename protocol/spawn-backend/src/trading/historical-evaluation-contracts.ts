@@ -798,6 +798,13 @@ export const historicalReportSchema = z.object({
           summary.filled > 0) &&
         (charge.kind !== "failed_attempt" ||
           summary.no_fills + summary.refused > 0)) &&
+      // Turnover is set only by a successful fill, to a positive
+      // value, and summarizeCell sums attempt turnovers, so a
+      // filled row makes the total positive.
+      (!(summary.timing.some(row => row.outcome === "filled") &&
+        summary.timing.some(row => row.outcome === "held") &&
+        summary.timing.every(row => row.outcome === "filled" || row.outcome === "held")) ||
+        BigInt(summary.turnover_value.numerator) > 0n) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
       summary.timing.length === summary.attempts &&
