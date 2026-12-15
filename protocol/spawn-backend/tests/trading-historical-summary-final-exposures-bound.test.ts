@@ -33,4 +33,11 @@ describe("historical summary final exposures bound", () => {
         .map(asset_id => ({ asset_id, raw: "0" })),
     })).success).toBe(false);
   });
+  it("keeps the exact attempts-plus-two exposure boundary", () => {
+    expect(historicalCellSummarySchema.safeParse(summary({
+      final_exposures: ["base", "native-a", "native-b", "native-c",
+        "native-d", "quote"]
+        .map(asset_id => ({ asset_id, raw: "0" })),
+    })).success).toBe(true);
+  });
 });
