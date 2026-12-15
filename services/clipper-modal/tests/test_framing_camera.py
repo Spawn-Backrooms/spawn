@@ -154,6 +154,18 @@ class FaceSafeCameraTests(unittest.TestCase):
         camera.get_crop_box()
         self.assertEqual(camera._spawn_faces[-1], None)
 
+    def test_fractional_clamp_keeps_right_headroom(self):
+        # Face at x=1300.9, width 200, crop 600: pad is 70, so the crop
+        # must end at or past 1570.9 and start at or before 1230.9.
+        # Truncating the clamped x1=970.9 to 970 ended the crop at 1570,
+        # clipping the right headroom the clamp had just enforced.
+        camera = _face_safe_camera(_StubCamera)()
+        camera.update_target((1300.9, 100, 200, 200))
+        x1, _y1, x2, _y2 = camera.get_crop_box()
+        self.assertEqual((x1, x2), (971, 1571))
+        self.assertGreaterEqual(x2, 1570.9)
+        self.assertLessEqual(x1, 1230.9)
+
 
 if __name__ == "__main__":
     unittest.main()

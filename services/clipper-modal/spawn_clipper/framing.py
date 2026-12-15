@@ -103,9 +103,17 @@ def _face_safe_camera(base):
                 pad = min(fw * .35, max(0, (self.crop_width - fw) / 2))
                 left, right = fx - pad, fx + fw + pad
                 if right - left <= self.crop_width:
-                    x1 = min(max(x1, right - self.crop_width), left)
+                    # Keep both headroom bounds after integer rounding:
+                    # truncating a clamped fractional x1 shifts the crop
+                    # left and clips the right headroom just enforced.
+                    lo, hi = right - self.crop_width, left
+                    x1 = min(max(x1, lo), hi)
+                    if math.ceil(lo) <= math.floor(hi):
+                        x1 = min(max(round(x1), math.ceil(lo)), math.floor(hi))
+                    else:
+                        x1 = round(x1)
                 else:
-                    x1 = fx + fw / 2 - self.crop_width / 2
+                    x1 = round(fx + fw / 2 - self.crop_width / 2)
                 max_x = max(0, self.video_width - self.crop_width)
                 x1 = int(min(max(0, x1), max_x))
                 x2 = x1 + self.crop_width
