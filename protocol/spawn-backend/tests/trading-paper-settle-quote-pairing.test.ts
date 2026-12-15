@@ -56,6 +56,21 @@ describe("settleDecision quote/reservation pairing", () => {
     expectCorrupt(() => settleDecision(state, attempt));
   });
 
+  it("refuses a buy attempt stripped of only its reservation", () => {
+    const prepared = preparedBuy();
+    const attempt = JSON.parse(JSON.stringify(prepared.attempt));
+    attempt.reservation = null;
+    const state = JSON.parse(JSON.stringify(prepared.state));
+    state.reservations = {};
+    // The quote alone does not make the pair: without its reservation the
+    // attempt would fall into the refuse branch and mint the same
+    // refused/REBALANCE_TO_TARGET receipt for a buy decision. The input
+    // boundary refuses the unpaired attempt before settle logic runs.
+    expect(() => settleDecision(state, attempt)).toThrowError(
+      "PAPER_OFFLINE_RESERVATION_PAIR",
+    );
+  });
+
   it("still settles the untouched buy attempt", () => {
     const prepared = preparedBuy();
     const settled = settleDecision(prepared.state, prepared.attempt);

@@ -409,13 +409,17 @@ export function settleDecision(
   }
   // prepareDecision converts a buy/sell without an admitted quote into a
   // refuse and only attaches a quote/reservation pair to a buy/sell, so a
-  // pending attempt whose action and quote disagree was never prepared.
-  // Settling it would mint a contradictory receipt (refused with a buy
-  // decision, or a fill under a hold/refuse).
+  // pending attempt whose action, quote and reservation disagree was never
+  // prepared. Settling it would mint a contradictory receipt (refused with
+  // a buy decision, or a fill under a hold/refuse). The input boundary
+  // already refuses an unpaired quote/reservation; assert the full pairing
+  // here too so the settle invariant does not depend on that one check.
   assert(
     (attempt.accepted_quote !== null) ===
-      (attempt.decision.action === "buy" ||
-        attempt.decision.action === "sell"),
+      (attempt.reservation !== null) &&
+      (attempt.accepted_quote !== null) ===
+        (attempt.decision.action === "buy" ||
+          attempt.decision.action === "sell"),
     "TRADING_ATTEMPT_CORRUPT",
     500,
   );
