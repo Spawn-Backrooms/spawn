@@ -32,4 +32,8 @@ describe("a failed historical summary with a filled timing row must carry positi
   it("keeps an all-failed summary with zero turnover", () => {
     expect(historicalCellSummarySchema.safeParse(summary([row(30000, "failed", "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED")], [], { ...{ state: "failed" as const, reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED", coverage_bps: 0, mean_base_weight_bps: null, target_mismatch_bps: null, turnover_value: ratio("25") }, turnover_value: ratio("0") })).success).toBe(true);
   });
+  it("refuses a malformed turnover ratio without throwing", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(30000, "failed", "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED")], [charge("data"), charge("model"), charge("native", "native"), charge("operating"), charge("venue")], { state: "failed" as const, reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED", coverage_bps: 0, filled: 1, turnover_value: ratio("1.5") })).success).toBe(false);
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(30000, "failed", "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED")], [charge("data"), charge("model"), charge("native", "native"), charge("operating"), charge("venue")], { state: "failed" as const, reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED", coverage_bps: 0, filled: 1, turnover_value: ratio("1e3") })).success).toBe(false);
+  });
 });
