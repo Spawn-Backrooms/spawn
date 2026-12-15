@@ -312,6 +312,18 @@ export const historicalAttemptSchema = z.object({
     : BigInt(attempt.turnover_value.numerator) !== 0n) return false;
   if (attempt.net_equity !== null &&
     BigInt(attempt.net_equity.numerator) <= 0n) return false;
+  // Only the pending pair moves with a fill; a balance
+  // asset joining on the first attempt is exactly the
+  // negative of the charges naming it.
+  if (attempt.index === 0 && attempt.balances.filter(balance => {
+    const charged = attempt.charges.filter(
+      charge => charge.asset_id === balance.asset_id)
+      .reduce((total, charge) => total +
+        (/^(0|[1-9][0-9]*)$/.test(charge.amount_raw)
+          ? BigInt(charge.amount_raw) : 0n), 0n);
+    return !/^(0|-?[1-9][0-9]*)$/.test(balance.raw) ||
+      BigInt(balance.raw) !== -charged;
+  }).length > 2) return false;
   // actual_delay_ms is the execution fill time minus the decision,
   // and executionAt only accepts a fill strictly after the decision
   // and no later than the score time: a zero, negative-span, or
