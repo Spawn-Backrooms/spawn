@@ -33,7 +33,14 @@ export const RESEARCH_FIXTURE_QUALIFICATION = researchQualificationSchema.parse(
   authorship: "synthetic_fixture", authentication: "unqualified",
   fixture_id: "paired-revision-v1", external_untouchedness: "unqualified",
 });
-const scope = z.object({ owner_id: researchId, project_id: researchId, room_id: researchId }).strict();
+const scope = z.object({ owner_id: researchId, project_id: researchId, room_id: researchId }).strict()
+  .refine(
+    // The project id and the room id are different
+    // scopes a dataset/record is keyed under; one id for
+    // both collapses the scope lookup.
+    (v) => v.project_id !== v.room_id,
+    "Project id must differ from the room id",
+  );
 export const researchIntervalSchema = z.object({ start_ms: researchClock, end_ms: researchClock }).strict()
   .refine(v => v.start_ms < v.end_ms);
 export const researchRatioSchema = z.object({
