@@ -144,6 +144,22 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A script-specific combining mark on a Latin base renders on a dotted
+ // circle or as nothing, so a marked reviewer displays as the plain
+ // identity while comparing as a different one; on its own script the
+ // mark stays meaningful.
+ for (const mark of ["\u093e", "\u09be", "\u0bbe", "\u05b0", "\u064e", "\u0730", "\u0e31", "\u0eb1", "\u0f71", "\u102d", "\u17c6", "\u0483", "\u3099"]) {
+  test("a script mark on a wrong-script base cannot disguise the reviewer " + mark.codePointAt(0).toString(16), x => {
+   ready(x);
+   x.profiles[0].reviewer = "reviewer" + mark;
+   for (const e of x.evidence) e.reviewer = "reviewer" + mark;
+  }, false);
+ }
+ test("a script mark on its own script keeps the reviewer valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "\u0915\u093e reviewer";
+  for (const e of x.evidence) e.reviewer = "\u0915\u093e reviewer";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
