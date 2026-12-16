@@ -24,6 +24,10 @@ const BLANK_RENDERING =
   /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 export const hasVisibleText = (value: string) =>
   value.replace(BLANK_RENDERING, "").trim().length > 0;
+// Blank-rendering padding does not rename an identifier: two
+// spellings differing only by such padding name the same party.
+const unpadded = (value: string) =>
+  value.replace(BLANK_RENDERING, "").trim();
 const id = z
   .string()
   .min(1)
@@ -37,7 +41,14 @@ export const assetSchema = z
     decimals: z.number().int().min(0).max(18),
     issuer: z.object({ issuer_id: id, instrument_id: id }).strict().nullable(),
   })
-  .strict();
+  .strict()
+  .refine(
+    // The mint is the instrument account; the instrument id is
+    // a different name, never the account under padding.
+    (v) => v.issuer === null ||
+      unpadded(v.mint) !== unpadded(v.issuer.instrument_id),
+    "Mint must differ from the instrument id",
+  );
 export type Asset = z.infer<typeof assetSchema>;
 const ratio = z
   .object({
