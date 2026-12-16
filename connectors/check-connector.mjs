@@ -722,6 +722,12 @@ export function validateConnectorManifest(manifest, allowedScopes) {
   // text may never reach the host, and undeclared arguments may. The
   // shipped commands are plain words, so refuse those spellings
   // unquoted too; quoted or escaped, they are inert literal text.
+  // History expansion is the same rewrite in the interactive shell a
+  // setup_command is pasted into: !! or !-1 splices the user's previous
+  // command -- operators included -- into this one, and it runs inside
+  // double quotes too. A ! followed by a space, =, ), the closing double
+  // quote, or the end of the line starts no expansion and stays literal,
+  // as does a single-quoted or escaped one.
     let quote = null;
     let atWordStart = true;
     for (let i = 0; i < setupCommand.length; i += 1) {
@@ -737,7 +743,10 @@ export function validateConnectorManifest(manifest, allowedScopes) {
       }
       if (quote === '"') {
         if (ch === '"') quote = null;
-        else if (ch === '`' || ch === '$') {
+        else if (
+          ch === '`' || ch === '$' ||
+          (ch === '!' && !' =)"'.includes(setupCommand[i + 1] ?? ' '))
+        ) {
           throw new Error('setup_command_shell_operator_forbidden');
         }
         continue;
@@ -747,7 +756,8 @@ export function validateConnectorManifest(manifest, allowedScopes) {
           atWordStart = false;
         } else if (
           ';|&<>()`$*?[]{}'.includes(ch) ||
-          ((ch === '#' || ch === '~') && atWordStart)
+          ((ch === '#' || ch === '~') && atWordStart) ||
+          (ch === '!' && !' =)'.includes(setupCommand[i + 1] ?? ' '))
         ) {
         throw new Error('setup_command_shell_operator_forbidden');
         } else {

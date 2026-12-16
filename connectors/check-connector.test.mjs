@@ -806,6 +806,13 @@ test('rejects unquoted expansion and comment spellings in setup_command', () => 
     `example-agent mcp add spawn --config ~/spawn.json ${SPAWN_MCP_ENDPOINT}`,
     `example-agent mcp add spawn # ${SPAWN_MCP_ENDPOINT}`,
     `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} # --client-id attacker`,
+    // History expansion rewrites the line in an interactive shell -- the
+    // copy-paste context setup_command is for -- and runs inside double
+    // quotes too, so a pasted !! splices the user's previous command
+    // (operators included) into this one.
+    `example-agent mcp add spawn --label !! ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --label "!echo" ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --label !-1 ${SPAWN_MCP_ENDPOINT}`,
   ]) {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES),
@@ -821,6 +828,14 @@ test('rejects unquoted expansion and comment spellings in setup_command', () => 
     `example-agent mcp add spawn --label '{one,two}' ${SPAWN_MCP_ENDPOINT}`,
     `example-agent mcp add spawn --label a#b~c ${SPAWN_MCP_ENDPOINT}`,
     'example-agent mcp add spawn --label \\* ' + SPAWN_MCP_ENDPOINT,
+    // A ! that starts no history expansion stays literal: single-quoted,
+    // escaped, before the closing double quote, before =, or before a
+    // space.
+    `example-agent mcp add spawn --label '!!' ${SPAWN_MCP_ENDPOINT}`,
+    'example-agent mcp add spawn --label \\!! ' + SPAWN_MCP_ENDPOINT,
+    `example-agent mcp add spawn --label "hello!" ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --label a!=b ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --label hello! ${SPAWN_MCP_ENDPOINT}`,
   ]) {
     assert.equal(
       validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES).host_id,
