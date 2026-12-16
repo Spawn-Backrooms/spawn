@@ -175,7 +175,7 @@ describe("Circle original native Bull order consent", () => {
     // A foreign wallet first inside enrollment, the pinned wallet spelled
     // last (escaped): JSON.parse collapses to the pinned pin, so the schema,
     // operation key, hash(pin) request binding and wallet binding still pass.
-    const dupEnrollment = '{"walletAddress":"0x' + "11".repeat(20) + '",' +
+    const dupEnrollment = '{"walletAddress":"0x\\"' + "11".repeat(20) + '",' +
       JSON.stringify(pin.enrollment).slice(1, -1) +
       ',"walletAddr\\u0065ss":"' + pin.enrollment.walletAddress + '"}';
     const dupPin = '{"enrollment":' + dupEnrollment + "," + row.pin.slice(1, -1) + "}";
