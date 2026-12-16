@@ -452,6 +452,17 @@ test('blank-rendering-only opaque references are refused', async t => {
   assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
 });
 
+test('stray elongation marks in opaque references are refused, kept beside their script', async t => {
+  const data = await fixture(t);
+  for (const mark of ['\u0640', '\u07fd', '\u180a', '\u30fc', '\uff70']) {
+    data.manifest.source.repository = `repo${mark}evil`;
+    await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(mark));
+  }
+  data.manifest.source.repository = '\u0633\u0640\u0644\u0627\u0645';
+  const report = await data.inspect();
+  assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
+});
+
 test('a pilot manifest with duplicate JSON keys is refused', async t => {
   const data = await fixture(t);
   const raw = encoded(data.manifest).toString().replace(
