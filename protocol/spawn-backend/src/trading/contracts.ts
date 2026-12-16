@@ -34,7 +34,15 @@ export const paperInstrument = z
     issuer_id: visibleIdentifier,
     instrument_id: visibleIdentifier,
   })
-  .strict();
+  .strict()
+  .refine(
+    // Blank-rendering padding does not rename an identifier:
+    // the mint account and the instrument id are different
+    // names, never one value under two spellings.
+    (v) => v.mint.replace(BLANK_RENDERING, "").trim() !==
+      v.instrument_id.replace(BLANK_RENDERING, "").trim(),
+    "Mint must differ from the instrument id",
+  );
 export type PaperInstrument = z.infer<typeof paperInstrument>;
 export const paperStrategyDefinition = z
   .object({
