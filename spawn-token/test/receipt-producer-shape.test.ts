@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Keypair } from '@solana/web3.js';
+import { Keypair, PublicKey } from '@solana/web3.js';
 import { bondingCurvePda, PUMP_PROGRAM_ID } from '@pump-fun/pump-sdk';
 import { TOKEN_2022_PROGRAM_ID } from '@solana/spl-token';
 import bs58 from 'bs58';
@@ -33,6 +33,19 @@ describe('receiptLinkDecision producer shapes', () => {
   it('accepts a receipt in the shapes verifyLaunchReceipt produces', () => {
     expect(receiptLinkDecision(receipt)).toBe('new');
     expect(receiptLinkDecision(receipt, { ...receipt })).toBe('duplicate');
+  });
+
+  it('rejects a forged receipt naming the wallet as its own mint', () => {
+    // Launch validation refuses mint == wallet, so verifyLaunchReceipt can
+    // never produce this shape even with the matching bonding-curve PDA.
+    const forged = {
+      ...receipt,
+      mint_address: wallet,
+      bonding_curve_address: bondingCurvePda(new PublicKey(wallet)).toBase58(),
+    };
+    expect(() => receiptLinkDecision(forged)).toThrow('UNVERIFIED_RECEIPT');
+    expect(() => receiptLinkDecision({ ...forged }, forged)).toThrow('UNVERIFIED_RECEIPT');
+    expect(() => receiptLinkDecision(receipt, forged)).toThrow('UNVERIFIED_RECEIPT');
   });
 
   it('rejects forged hash, timestamp and metadata URI shapes', () => {
