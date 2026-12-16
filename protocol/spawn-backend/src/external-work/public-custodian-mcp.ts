@@ -3,6 +3,7 @@ import { z } from "zod";
 import { assert, hash } from "../common";
 import { capabilityQuerySchema } from "../core/capability-directory";
 import { backroomManifestSchema } from "../core/platform-room-seed-manifest";
+import { portfolioLimit } from "../core/portfolio-ledger";
 import { custodianQuestionSchema, custodianRoomId, custodianView } from "../core/room-custodian";
 import { publicBackroomRpc } from "../public-backroom-reader";
 import type { ExternalPrincipal } from "./contracts";
@@ -30,7 +31,9 @@ const publicCapabilityPage = z.strictObject({
     services: z.array(manifest.services.element.pick({
       service_id: true, title: true, base_price_micro_usd: true, currency: true,
     }).extend({ terms: z.literal("planning_defaults") })),
-    verified_portfolio_count: z.int().nonnegative(),
+    // capabilityItem counts entries of a Custodian snapshot, which holds at
+    // most portfolioLimit entries (room-custodian snapshotSchema).
+    verified_portfolio_count: z.int().nonnegative().max(portfolioLimit),
     availability: z.enum(["available", "unavailable"]),
     admission_revision: z.int().positive().nullable(),
     commission: z.enum(["quote_required", "unavailable"]),
