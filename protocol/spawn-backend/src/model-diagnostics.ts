@@ -55,9 +55,14 @@ export type GatewayErrorDiagnostic = z.infer<typeof gatewayErrorSchema>;
 // JavaScript trim() does not remove U+0085 (NEXT LINE): an identity of
 // only U+2800 + U+0085 otherwise survived the whitespace guard below.
 // The stored value is unchanged, so visible script shaping (a ZWNJ
-// inside a name) still passes.
+// inside a name) still passes. Nonspacing/enclosing marks (Mn/Me) are
+// stripped from the validation copy too: a lone mark has no base
+// character to render on, so an identity of only marks displays blank
+// exactly like the format-only identities above, while a mark attached
+// to visible text leaves that text standing (the hasVisibleLabel rule
+// in common.ts). Spacing marks (Mc) render on their own and stay.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 // The identity is stored and shown as the settlement's accounting label,
 // so embedded controls are refused even beside visible text: a BEL or
 // newline splits the label, a bidi override/isolate (Cf) spoofs what it
