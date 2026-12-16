@@ -17,8 +17,11 @@ const FORBIDDEN_TEXT_CHARS = /(?![\u200C\u200D])[\p{Cf}\x00-\x08\x0b\x0c\x0e-\x1
 const MIME_TYPE_PATTERN =
   /^[A-Za-z0-9!#$&^_.+-]+\/[A-Za-z0-9!#$&^_.+-]+(?:[ \t]*;[ \t]*[A-Za-z0-9!#$&^_.+-]+=(?:[A-Za-z0-9!#$&^_.+-]+|"[^"\r\n\\]*"))*$/;
 
+// Private-use (Co) and noncharacter code points have no assigned glyph,
+// so new-write text made only of them names nothing either; retained
+// cards/terms keep the prior rule in retainedBoundedText below.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{Mn}\p{Me}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{Mn}\p{Me}\p{Co}\p{Noncharacter_Code_Point}]/gu;
 const boundedText = (max: number) =>
   z
     .string()
