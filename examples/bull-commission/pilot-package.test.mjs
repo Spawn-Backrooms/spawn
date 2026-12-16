@@ -459,3 +459,15 @@ test('a pilot manifest with duplicate JSON keys is refused', async t => {
   await writeFile(data.manifestPath, raw);
   await assert.rejects(inspectPilotPackage(data.manifestPath, { now: NOW }), /invalid_json/);
 });
+
+test('private-use, noncharacter and lone-mark opaque references are refused', async t => {
+  const data = await fixture(t);
+  for (const value of ['\uE000', '\u{F0000}', '\uFDD0', '\uFFFE', '\u{10FFFF}', '\u0301', '\u20d0']) {
+    data.manifest.source.repository = value;
+    await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(value));
+  }
+  // The same characters embedded in visible text stay valid.
+  data.manifest.source.repository = 'repo\uE000name';
+  const report = await data.inspect();
+  assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
+});
