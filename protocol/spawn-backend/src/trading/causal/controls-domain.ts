@@ -68,6 +68,11 @@ export const controlsRegistrationSchema = registrationObjectSchema
     } as const;
     return (
       familyArm[r.family] === r.arms[3] &&
+      // A decision plus its horizon tail must fit inside
+      // its split, or the outcome reads the next partition.
+      r.splits.every((s) =>
+        s.decisions.every((at) =>
+          at >= s.start_ms && at + r.horizon_ms < s.end_ms)) &&
       (r.family === "training-matched-controls.v1") ===
         (r.fitting === "training-only-static-exposure.v1") &&
       r.fixed_register_hash === digest(FIXED_REGISTER)
