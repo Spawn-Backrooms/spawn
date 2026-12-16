@@ -375,13 +375,18 @@ async function pngImageDataOk(readAt, size, header) {
     return { rows: w ? rows : 0, bytes: Math.ceil(w * channels * header[24] / 8) };
   }).filter((p) => p.rows);
   const expected = passes.reduce((sum, p) => sum + p.rows * (p.bytes + 1), 0);
+  const pixelBytes = passes.reduce((sum, p) => sum + p.rows * p.bytes, 0);
   // The IHDR dimensions alone set `expected`, and a 1-bit preview of zero
   // scanlines compresses about a thousandfold, so without a bound a tiny
   // contributor preview makes this checker (and CI) inflate gigabytes
-  // before it can refuse anything. 64 MiB of decoded scanlines is already
-  // a 4096x4096 RGBA preview, far past a catalogue image; refuse larger
-  // before inflating, like the manifest size bound above.
-  if (!Number.isSafeInteger(expected) || expected > 64 * 1024 * 1024) return false;
+  // before it can refuse anything. 64 MiB of pixel bytes is already a
+  // 4096x4096 RGBA preview, far past a catalogue image; refuse larger
+  // before inflating, like the manifest size bound above. Compare pixel
+  // bytes, not scanlines: each row also carries a filter byte, and
+  // counting those would refuse the 4096x4096 preview itself. Filter
+  // bytes add at most one byte per row against at least one pixel byte
+  // per row, so inflation stays under twice the bound.
+  if (!Number.isSafeInteger(expected) || pixelBytes > 64 * 1024 * 1024) return false;
   let pass = 0, row = 0, left = 0, total = 0;
   async function* input() {
     for (let at = 33; at + 12 <= size;) {

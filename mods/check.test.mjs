@@ -2358,12 +2358,13 @@ test("CLI rejects a preview PNG whose decoded scanlines exceed the checker bound
     // Grayscale 1-bit: each row is one filter byte plus width/8 packed
     // pixels, all zero, so the IDAT compresses to almost nothing while the
     // checker must inflate every decoded byte to validate it.
-    const png = (width, height) => {
+    const png = (width, height, depth = 1, colorType = 0, channels = 1) => {
       const ihdr = Buffer.alloc(13);
       ihdr.writeUInt32BE(width, 0);
       ihdr.writeUInt32BE(height, 4);
-      ihdr[8] = 1; // bit depth; color type 0 (grayscale) and the rest stay 0
-      const raw = Buffer.alloc(height * (1 + Math.ceil(width / 8)));
+      ihdr[8] = depth;
+      ihdr[9] = colorType;
+      const raw = Buffer.alloc(height * (1 + Math.ceil(width * channels * depth / 8)));
       return Buffer.concat([
         Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
         chunk("IHDR", ihdr),
@@ -2376,6 +2377,15 @@ test("CLI rejects a preview PNG whose decoded scanlines exceed the checker bound
     // catalogue preview still passes.
     writeFileSync(join(modDir, "preview.png"), png(8000, 8000));
     assert.equal(run().status, 0);
+    // 4096x4096 RGBA is exactly 64 MiB of pixel bytes; the per-row filter
+    // bytes on top must not push a preview at the bound past it.
+    writeFileSync(join(modDir, "preview.png"), png(4096, 4096, 8, 6, 4));
+    assert.equal(run().status, 0);
+    // One more RGBA row is past 64 MiB of pixel bytes and is refused.
+    writeFileSync(join(modDir, "preview.png"), png(4096, 4097, 8, 6, 4));
+    const over = run();
+    assert.equal(over.status, 1, over.stdout);
+    assert.match(over.stderr, /preview\.png: preview image must be a PNG file/);
     // 100000x6000 decodes to about 75 MB from a tiny IDAT: past the bound,
     // the checker refuses it instead of inflating without limit.
     writeFileSync(join(modDir, "preview.png"), png(100000, 6000));
