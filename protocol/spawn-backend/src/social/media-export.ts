@@ -1119,6 +1119,31 @@ class Mp4Inspection {
         this.tableEntries <= 200_000 &&
         stsz.end - stsz.data === 12 + (sampleSize ? 0 : samples * 4),
     );
+    // A stsh (ISO/IEC 14496-12 ShadowSyncSampleBox) maps each shadowed
+    // sample to the sync sample that shadows it: version 0, flags 0, an
+    // entry_count, then per entry the shadowed and sync sample numbers,
+    // both 1-based numbers of samples of this track. An entry naming
+    // sample 0, a sample past the end of the track, or a sample as its
+    // own shadow does not read as this track's shadow sync table, and
+    // neither do entries that do not tile the box.
+    const shadowSync = stbl.filter((box) => box.type === "stsh");
+    requireValue(shadowSync.length <= 1);
+    if (shadowSync.length === 1) {
+      const stsh = shadowSync[0];
+      const entries = this.table(stsh, 8);
+      requireValue(this.u32(stsh.data) === 0);
+      for (let i = 0; i < entries; i++) {
+        const shadowed = this.u32(stsh.data + 8 + i * 8);
+        const sync = this.u32(stsh.data + 12 + i * 8);
+        requireValue(
+          shadowed >= 1 &&
+            shadowed <= samples &&
+            sync >= 1 &&
+            sync <= samples &&
+            sync !== shadowed,
+        );
+      }
+    }
     const stts = this.one(stbl, "stts");
     const timingCount = this.table(stts, 8);
     let countedSamples = 0;
