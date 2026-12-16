@@ -115,7 +115,10 @@ describe("generated conversation descriptors served by the negotiation state mac
     // allowed joiners removed from the validation copy only.
     const { store, conv } = openHost();
     try {
-      for (const purpose of ["\u200C", "\u200D", " \u200C "]) {
+      // Private-use (Co), noncharacters, U+FFFC and Egyptian format
+      // controls likewise have no glyph: a purpose of only them states
+      // no terms a participant could read.
+      for (const purpose of ["\u200C", "\u200D", " \u200C ", "\uE000", "\uFDD0", "\uFFFE", " \u{1FFFE} ", "\uFFFC", "\u{13430}"]) {
         expect(errorOf(() => new ConversationTools(conv, catalog(), { terms: { purpose } }))).toBe("CONVERSATION_INVALID");
       }
     } finally { store.close(); }
