@@ -229,18 +229,14 @@ function parseScope(scope) {
 
 function isCanonicalRedirectUri(uri, url) {
   if (url.href === uri) return true;
-  // RFC 8252 §7.3 allows any port (1-65535) on loopback HTTP callbacks,
-  // including explicit :80, which WHATWG URL.href omits as the default
-  // HTTP port. Accept explicit :80 only when stripping it leaves the exact
-  // canonical URL (still refusing dot segments, backslashes, CR/LF/TAB,
-  // alternate IP spellings, and leading zeroes like :080).
-  if (url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname) && url.port === "") {
-    const prefix = `http://${url.hostname}`;
-    if (uri.startsWith(`${prefix}:80/`) && `${prefix}${uri.slice(prefix.length + 3)}` === url.href) {
-      return true;
-    }
-  }
-  return false;
+  // URL.href omits default ports. Allow only that spelling difference
+  // for HTTPS and loopback HTTP, preserving even a bare trailing "?".
+  if (url.port !== "") return false;
+  const loopbackHttp = url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname);
+  if (url.protocol !== "https:" && !loopbackHttp) return false;
+  const port = loopbackHttp ? ":80" : ":443";
+  const prefix = `${url.protocol}//${url.hostname}`;
+  return uri.startsWith(`${prefix}${port}/`) && `${prefix}${uri.slice(prefix.length + port.length)}` === url.href;
 }
 
 /**

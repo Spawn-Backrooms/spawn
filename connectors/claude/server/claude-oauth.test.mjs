@@ -331,6 +331,22 @@ test("redirect_uri must be Claude's callback; errors before that are not redirec
   await rejects(oauth.validateAuthorizeRequest(noRedirect), "invalid_request");
 });
 
+test("hosted HTTPS callbacks preserve the exact registered default port spelling", async () => {
+  const implicit = "https://client.example/callback";
+  const explicit = "https://client.example:443/callback";
+  for (const [registered, other] of [[implicit, explicit], [explicit, implicit]]) {
+    const oauth = createClaudeOAuth({
+      httpsRedirects: [registered],
+      fetch: fakeFetch({ [HOSTED_ID]: hostedDoc({ redirect_uris: [registered] }) }),
+    });
+    const client = await oauth.resolveMetadataClient(HOSTED_ID);
+    assert.deepEqual(client.redirectUris, [registered]);
+    const result = await oauth.validateAuthorizeRequest(authorizeParams({ redirect_uri: registered }));
+    assert.equal(result.redirectUri, registered);
+    await rejects(oauth.validateAuthorizeRequest(authorizeParams({ redirect_uri: other })), "invalid_request");
+  }
+});
+
 test("a document whose only callback is not Claude's is refused", async () => {
   const oauth = createClaudeOAuth({
     fetch: fakeFetch({ [HOSTED_ID]: hostedDoc({ redirect_uris: ["https://evil.example/cb"] }) }),
@@ -937,6 +953,8 @@ test("redirectUriMatches refuses non-canonical URLs, non-strings, and bare query
     ["http://127.0.0.1/callback", "http://127.0.0.1:27902/callback?"],
     ["http://127.0.0.1/callback?", "http://127.0.0.1:27902/callback"],
     // Exact-match shortcut must not bless non-canonical URLs either.
+    ["https://client.example:0443/callback", "https://client.example:0443/callback"],
+    ["https://client.example:443/a/../callback", "https://client.example:443/a/../callback"],
     ["http://localhost:27902/a/../callback", "http://localhost:27902/a/../callback"],
     ["http://localhost:27902/callback\r\n", "http://localhost:27902/callback\r\n"],
     ["https://claude.ai/a/../api/mcp/auth_callback", "https://claude.ai/a/../api/mcp/auth_callback"],
