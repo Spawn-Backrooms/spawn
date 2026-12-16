@@ -948,6 +948,23 @@ export const launch = z.object({
         "launch.signing.required_signer_public_keys must include launch.parameters.mint_public_key",
     });
   }
+  // A verified receipt is the strongest form of known mint: it attests
+  // the mint on chain, so signing must name it as a required signer
+  // even when verified_mint_address and both mint fields are absent.
+  if (
+    value.signing &&
+    value.verified_receipt &&
+    !value.signing.required_signer_public_keys.includes(
+      value.verified_receipt.mint_address,
+    )
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["signing", "required_signer_public_keys"],
+      message:
+        "launch.signing.required_signer_public_keys must include launch.verified_receipt.mint_address",
+    });
+  }
   if (
     value.mint_public_key !== undefined &&
     value.parameters?.mint_public_key !== undefined &&
