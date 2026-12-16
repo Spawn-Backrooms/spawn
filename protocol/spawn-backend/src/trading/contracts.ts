@@ -80,6 +80,18 @@ export const paperStrategyDefinition = z
       s.max_position_bps < 10000 &&
       s.max_order_bps > 0 &&
       s.daily_turnover_bps > 0,
+  )
+  .refine(
+    // Retries are calls beyond the first read: a data budget that
+    // allows retries but no calls at all can never spend one, and
+    // the budget check counts 1 + retry_count against max_calls.
+    (s) =>
+      s.data_budget.max_retries === 0 ||
+      s.data_budget.max_calls > s.data_budget.max_retries,
+    {
+      path: ["data_budget", "max_calls"],
+      message: "a data budget allowing retries must allow more calls than retries",
+    },
   );
 export type PaperStrategyDefinition = z.infer<typeof paperStrategyDefinition>;
 export interface PaperStrategy {
