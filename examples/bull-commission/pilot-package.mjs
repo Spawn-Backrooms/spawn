@@ -17,8 +17,12 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // Opaque refs are identities compared across records and shown to reviewers:
 // bidi/zero-width format characters spoof them, C1 controls corrupt them, and
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
+// Private-use (Co) and noncharacter code points have no assigned glyph, and
+// a lone combining mark (Mn/Me) has no base to render on, so a reference
+// made only of them names nothing a reviewer can see; they are stripped
+// from the validation copy only, like the default-ignorables above.
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
-  value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
+  value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Co}\p{Noncharacter_Code_Point}\p{Mn}\p{Me}\u2800]/gu, "").length > 0 &&
   !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 const uint = value => Number.isSafeInteger(value) && value >= 0;
