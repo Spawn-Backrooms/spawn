@@ -270,6 +270,65 @@ type Link = {
   receipt: string | null;
 };
 
+// JSON.parse alone discards duplicate members (last spelling wins), while
+// SQL json_extract reads the first; a stored body carrying two values for
+// one field must refuse instead of splitting its readers.
+function duplicateMember(text: string): boolean {
+  let i = 0;
+  const ws = () => {
+    while (i < text.length && " \t\n\r".includes(text[i])) i++;
+  };
+  const string = (): string => {
+    const start = i++;
+    while (text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
+    return JSON.parse(text.slice(start, ++i)) as string;
+  };
+  const value = (depth: number): boolean => {
+    if (depth > 64) return true;
+    ws();
+    if (text[i] === "{") {
+      i++;
+      const seen = new Set<string>();
+      ws();
+      if (text[i] === "}") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        ws();
+        const key = string();
+        if (seen.has(key)) return true;
+        seen.add(key);
+        ws();
+        i++; // ':'
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "}") return false;
+      }
+    }
+    if (text[i] === "[") {
+      i++;
+      ws();
+      if (text[i] === "]") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "]") return false;
+      }
+    }
+    if (text[i] === '"') {
+      string();
+      return false;
+    }
+    while (i < text.length && !" \t\n\r,}]".includes(text[i])) i++;
+    return false;
+  };
+  return value(0);
+}
+
 /** Parent-side host API. Source the child order from its authenticated journal. Network
  * dispatch and signing happen outside the parent transaction, after its binding is durable. */
 export class BullPeerCommissions {
@@ -356,7 +415,9 @@ export class BullPeerCommissions {
 
   private decodeRequest(body: string): PeerCommissionRequest {
     try {
-      return peerCommissionRequest.parse(JSON.parse(body));
+      const parsed: unknown = JSON.parse(body);
+      if (duplicateMember(body)) throw Error("duplicate member");
+      return peerCommissionRequest.parse(parsed);
     } catch {
       throw new DomainError("BULL_PEER_REQUEST_CORRUPT", 500);
     }

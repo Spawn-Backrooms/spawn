@@ -866,3 +866,48 @@ it("reports a receipt corrupted to empty between read and commit as BULL_PEER_RE
   );
   expect(applied).toBe(false);
 });
+
+it("reports a twice-spelled stored peer request as BULL_PEER_REQUEST_CORRUPT", async () => {
+  const sql = new TestSql();
+  const parent = new BullPeerCommissions(
+    sql,
+    (fn) => sql.transaction(fn),
+    {} as never,
+    () => 1800000000000,
+  );
+  const request = {
+    parent_order_id: "parent-order",
+    stage_id: "review-edit",
+    stage_revision: 3,
+    buyer: { project_id: "project-buyer", installation_id: "buyer", room_id: "room-buyer" },
+    provider: { project_id: "project-provider", installation_id: "seller", room_id: "room-provider" },
+    selected_input: {
+      artifact_id: "artifact-1",
+      revision: 1,
+      content_hash: hash("content"),
+      export_grant_id: "grant-1",
+      export_grant_epoch: 4,
+      license_hash: hash("license"),
+      classification: "private",
+    },
+    service_revision: hash("service revision"),
+    max_micro_usdc: "25000000",
+  };
+  // The provider installation is spelled twice: an attacker value first,
+  // the pinned seller last, so bare JSON.parse collapses to the seller and
+  // the request hash still binds only the parsed value.
+  const twice = JSON.stringify(request).replace(
+    '"provider":{',
+    '"provider":{"installation_id":"attacker","installation\\u005fid":"seller",',
+  );
+  sql.db
+    .prepare(
+      "INSERT INTO bull_peer_commissions(source_project,source_room,parent_order,stage,revision,child,digest,request,receipt) VALUES(?,?,?,?,?,?,?,?,?)",
+    )
+    .run("project-buyer", "room-buyer", "parent-order", "review-edit", 3, "child-1", hash("digest"), twice, null);
+  await expect(
+    parent.releaseInput("child-1", {} as never, async () => null, async () => new Uint8Array()),
+  ).rejects.toThrow(
+    expect.objectContaining({ code: "BULL_PEER_REQUEST_CORRUPT", status: 500 }),
+  );
+});
