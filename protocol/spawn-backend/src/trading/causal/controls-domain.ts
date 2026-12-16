@@ -68,6 +68,10 @@ export const controlsRegistrationSchema = registrationObjectSchema
     } as const;
     return (
       familyArm[r.family] === r.arms[3] &&
+      // Decisions are walked in order; a repeated or
+      // backwards decision replays one decision time twice.
+      r.splits.every((s) =>
+        s.decisions.every((at, j) => j === 0 || at > s.decisions[j - 1])) &&
       (r.family === "training-matched-controls.v1") ===
         (r.fitting === "training-only-static-exposure.v1") &&
       r.fixed_register_hash === digest(FIXED_REGISTER)
