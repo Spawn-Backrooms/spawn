@@ -249,7 +249,7 @@ test("a stored grant body carrying two state values refuses instead of collapsin
     // last (escaped), so the parsed body still matches the state column,
     // the terms hash/id binding, and the terms shape.
     const tampered =
-      '{"state":"revoked",' +
+      '{"note":"a \\"quoted\\" word","state":"revoked",' +
       row.body.slice(1).replace('"state":"offered"', '"st\\u0061te":"offered"');
     f.sql.exec(
       "UPDATE private_engineering_coordination_v1 SET body=? WHERE id=?",
