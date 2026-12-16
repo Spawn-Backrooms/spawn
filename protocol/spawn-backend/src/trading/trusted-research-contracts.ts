@@ -66,7 +66,14 @@ export const researchAssetSchema = z.object({
   const unidentified = [v.issuer_id, v.instrument_id, v.terms_version]
     .every(field => field === null);
   return v.classification === "stock_backed" ? identified : unidentified;
-}, "Issuer identity must match asset classification");
+}, "Issuer identity must match asset classification")
+  .refine(
+    // The genesis pins the cluster incarnation; the issuer id
+    // is recorded against that cluster, never the genesis
+    // label itself.
+    (v) => v.issuer_id === null || v.genesis !== v.issuer_id,
+    "Genesis must differ from the issuer id",
+  );
 export const researchPayloadSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("identity"), asset: researchAssetSchema }).strict(),
   z.object({ kind: z.literal("controls"), asset_id: researchId, profile: researchId,
