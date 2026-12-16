@@ -237,5 +237,13 @@ export type ResearchAccess = z.infer<typeof researchAccessSchema>;
 export const researchFinalClaimSchema = z.object({
   job_id: researchId, dataset_id: researchId, dataset_hash: researchHash,
   registration_hash: researchHash, allocation_id: researchHash, claimed_at_ms: researchClock,
-}).strict();
+}).strict()
+  .refine(
+    // The dataset id names a record; the dataset hash is a
+    // hash label pinning the final claim. One value for both
+    // collapses that lookup into the hash lookup.
+    (v) => v.dataset_id.toLowerCase().replace(/^sha256:/, "") !==
+      v.dataset_hash.slice("sha256:".length),
+    "Final claim dataset id must differ from the dataset hash",
+  );
 export type ResearchFinalClaim = z.infer<typeof researchFinalClaimSchema>;
