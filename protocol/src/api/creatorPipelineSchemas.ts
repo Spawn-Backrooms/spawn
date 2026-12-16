@@ -438,6 +438,23 @@ export const creatorReview = z
         path: ["total_micro_usd"],
         message: "Total micro USD cannot be less than generation upper bounds",
       });
+    // The affiliate usage block carries the campaign's whole media
+    // ceiling: a single review quoted above max_media_micro_usd can
+    // never fit under that ceiling, however the committed/remaining
+    // split reads, so the review itself must be refused.
+    if (
+      allAmountsValid &&
+      value.affiliate &&
+      AMOUNT_PATTERN.test(value.affiliate.max_media_micro_usd) &&
+      BigInt(value.total_micro_usd) >
+        BigInt(value.affiliate.max_media_micro_usd)
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["total_micro_usd"],
+        message:
+          "Total micro USD cannot exceed affiliate max_media_micro_usd",
+      });
   });
 export type CreatorReview = z.infer<typeof creatorReview>;
 // A proposal field that renders as nothing names no phase, route,
