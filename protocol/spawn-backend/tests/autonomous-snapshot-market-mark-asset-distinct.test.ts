@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  autonomousExecutionObservationSchema, autonomousSnapshotSchema,
+  autonomousExecutionObservationSchema, autonomousSnapshotSchema, marketVersion,
 } from "../src/trading/autonomous-contracts";
 const hash = "sha256:" + "c".repeat(64);
 const mark = (asset_id: string) => ({
@@ -53,5 +53,27 @@ describe("an autonomous snapshot market id must differ from its mark asset ids",
   it("keeps a snapshot and observation with no marks", () => {
     expect(autonomousSnapshotSchema.safeParse(snapshot({ base_mark: null, quote_mark: null })).success).toBe(true);
     expect(autonomousExecutionObservationSchema.safeParse(observation({ base_mark: null, quote_mark: null })).success).toBe(true);
+  });
+});
+
+describe("autonomous market id must differ from its leg asset ids", () => {
+  const program = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
+  const asset = (mint: string, symbol: string) => ({
+    asset_id: `solana:mainnet-beta:${mint}`,
+    chain: "solana:mainnet-beta" as const, mint, token_program: program,
+    decimals: 8, symbol, name: `${symbol} fixture`,
+    kind: "token" as const, issuer: null,
+  });
+  const base = asset("XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W", "SPYx");
+  const quote = asset("Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh", "NVDAx");
+  it("keeps a producer-shaped market with a distinct market id", () => {
+    expect(marketVersion({ market_id: "market-1", venue: "fixture_route",
+      base_asset: base, quote_asset: quote }).market_id).toBe("market-1");
+  });
+  it("refuses a market id equal to either leg asset id", () => {
+    expect(() => marketVersion({ market_id: base.asset_id,
+      venue: "fixture_route", base_asset: base, quote_asset: quote })).toThrow();
+    expect(() => marketVersion({ market_id: quote.asset_id,
+      venue: "fixture_route", base_asset: base, quote_asset: quote })).toThrow();
   });
 });

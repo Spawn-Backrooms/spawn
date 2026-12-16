@@ -66,6 +66,11 @@ export const autonomousMarketSchema = z
   .strict()
   .refine(
     (v) =>
+      // The market id names the market; a leg asset id names a
+      // leg being priced. Refuse the collapse where the market
+      // is defined, not only in its snapshots/observations.
+      v.market_id !== v.base_asset.asset_id &&
+      v.market_id !== v.quote_asset.asset_id &&
       v.base_asset.asset_id !== v.quote_asset.asset_id &&
       v.base_asset.chain === v.quote_asset.chain &&
       v.version_hash ===
