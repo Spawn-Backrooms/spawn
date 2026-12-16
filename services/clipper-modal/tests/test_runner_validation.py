@@ -128,6 +128,24 @@ class RunnerInputValidationTest(unittest.TestCase):
         )
         self.assertEqual([clip["title"] for clip in clips], ["first", "distinct", "edge overlap"])
 
+    def test_from_shorts_keeps_long_clip_containing_short_suggestion(self):
+        # A long range that merely contains a short earlier suggestion is
+        # mostly new footage, not a near-repeat of it, so it must not be
+        # dropped (and must not lose its max_clips slot to the short one).
+        job = {"duration_ms": 120_000, "max_clips": 2, "aspect": "9:16"}
+        transcript = {"language": "en", "segments": []}
+        frame = {"width": 1920, "height": 1080}
+        clips = runner._from_shorts(
+            [
+                {"start": 30.0, "end": 32.0, "title": "short"},
+                {"start": 0.0, "end": 60.0, "title": "long containing short"},
+            ],
+            transcript,
+            job,
+            frame,
+        )
+        self.assertEqual([clip["title"] for clip in clips], ["short", "long containing short"])
+
     def test_from_shorts_title_falls_back_to_hook_when_not_visible_text(self):
         job = {"duration_ms": 30_000, "max_clips": 5, "aspect": "9:16"}
         transcript = {"language": "en", "segments": []}
