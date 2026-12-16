@@ -55,6 +55,65 @@ const uint = z
   .refine((value) => !UINT.test(value) || BigInt(value) < 1n << 256n);
 const seconds = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 
+// JSON.parse alone discards duplicate members (last spelling wins), while
+// SQL json_extract reads the first; a stored body carrying two values for
+// one field must refuse instead of splitting its readers.
+function duplicateMember(text: string): boolean {
+  let i = 0;
+  const ws = () => {
+    while (i < text.length && " \t\n\r".includes(text[i])) i++;
+  };
+  const string = (): string => {
+    const start = i++;
+    while (text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
+    return JSON.parse(text.slice(start, ++i)) as string;
+  };
+  const value = (depth: number): boolean => {
+    if (depth > 64) return true;
+    ws();
+    if (text[i] === "{") {
+      i++;
+      const seen = new Set<string>();
+      ws();
+      if (text[i] === "}") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        ws();
+        const key = string();
+        if (seen.has(key)) return true;
+        seen.add(key);
+        ws();
+        i++; // ':'
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "}") return false;
+      }
+    }
+    if (text[i] === "[") {
+      i++;
+      ws();
+      if (text[i] === "]") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "]") return false;
+      }
+    }
+    if (text[i] === '"') {
+      string();
+      return false;
+    }
+    while (i < text.length && !" \t\n\r,}]".includes(text[i])) i++;
+    return false;
+  };
+  return value(0);
+}
+
 export const bullFundingInput = bullHireInput.extend({
   chain: z.literal("base"),
   service_revision: digest,
@@ -284,7 +343,12 @@ export class BullFundedOrderStore {
     } catch {
       throw new DomainError("BULL_ORDER_CORRUPT", 500);
     }
-    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    if (
+      parsed === null ||
+      typeof parsed !== "object" ||
+      Array.isArray(parsed) ||
+      duplicateMember(body)
+    ) {
       throw new DomainError("BULL_ORDER_CORRUPT", 500);
     }
     return parsed as T;
