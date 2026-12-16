@@ -37,7 +37,7 @@ Use the `expectedPreregistrationHash` retained at registration, not a digest fre
 
 ## Keep the comparisons distinct
 
-Every endpoint names one claim, one control, one treatment, one evaluator and its own decision and uncertainty rules. Transfer, revision, durability, autonomy, sustainability and participation remain separate claims. A transfer advantage against a novice does not establish an improvement over the predecessor revision.
+Every endpoint names one claim, one control, one treatment, one evaluator and its own decision and uncertainty rules. Transfer, revision, durability, autonomy, sustainability and participation remain separate claims. A transfer advantage against a novice does not establish an improvement over the predecessor revision. Two endpoint ids must not name the same claim, metric, unit, direction, comparison, evaluator, decision rule and uncertainty method: that is one endpoint listed twice, and its analyses could contradict each other for the identical comparison. A primary or secondary reporting role alone does not make a second endpoint.
 
 Every plan records a disposition for returning rooms, shared repositories, equally parallel nonsharing rooms, no memory, raw transcripts, ordinary retrieval and the applicable v0 learner. An excluded control needs a reason. The schema does not decide whether that reason makes the experiment persuasive; independent methodology review does.
 

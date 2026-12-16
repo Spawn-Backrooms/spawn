@@ -258,6 +258,39 @@ export const researchPreregistration = z.object({
         });
       }
     }
+    // Two endpoint ids naming the same claim, metric, unit, direction,
+    // comparison, evaluator, decision rule and uncertainty method are
+    // one endpoint listed twice: the domain validator refuses the
+    // repeated definition (RESEARCH_DUPLICATE_ENDPOINT), so the schema
+    // alone must not accept a preregistration whose identical
+    // endpoints could carry contradictory decisive findings. Role is
+    // reporting priority only and does not separate the entries. Tag
+    // the issue with the domain code so the parse boundary keeps that
+    // specific refusal.
+    const endpointDefinitions = new Set<string>();
+    for (let i = 0; i < value.endpoints.length; i++) {
+      const endpoint = value.endpoints[i]!;
+      const definition = JSON.stringify([
+        endpoint.claim, endpoint.metric.trim(), endpoint.unit.trim(),
+        endpoint.direction, endpoint.control_condition_id,
+        endpoint.treatment_condition_id,
+        endpoint.evaluator.ref, endpoint.evaluator.sha256,
+        endpoint.evaluator.version.trim(),
+        endpoint.decision_rule.ref, endpoint.decision_rule.sha256,
+        endpoint.decision_rule.version.trim(),
+        endpoint.uncertainty_method.ref, endpoint.uncertainty_method.sha256,
+        endpoint.uncertainty_method.version.trim(),
+      ]);
+      if (endpointDefinitions.has(definition)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["endpoints", i, "endpoint_id"],
+          message: "endpoint duplicates an earlier endpoint definition",
+          params: { researchCode: "RESEARCH_DUPLICATE_ENDPOINT" },
+        });
+      }
+      endpointDefinitions.add(definition);
+    }
     // Conditions and controls name roster entries too: the domain
     // validator rejects a condition naming a model/tool outside the
     // roster (RESEARCH_COMPONENT_REFERENCE), a control naming a
