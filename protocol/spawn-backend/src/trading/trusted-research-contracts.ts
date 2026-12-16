@@ -51,7 +51,13 @@ export const researchClocksSchema = z.object({
   (v.historical_first_available_at_ms === null || v.historical_first_available_at_ms >= v.event_at_ms) &&
   (v.available_at_ms === null || (v.historical_first_available_at_ms !== null &&
     v.available_at_ms >= v.historical_first_available_at_ms)) &&
-  (v.asserted_first_seen_at_ms === null || v.asserted_first_seen_at_ms >= v.event_at_ms));
+  (v.asserted_first_seen_at_ms === null || v.asserted_first_seen_at_ms >= v.event_at_ms) &&
+  // Asserted first-seen after the historical first availability
+  // claims the source saw the record only after it was already
+  // available to everyone: the two clocks contradict.
+  (v.asserted_first_seen_at_ms === null ||
+    v.historical_first_available_at_ms === null ||
+    v.asserted_first_seen_at_ms <= v.historical_first_available_at_ms));
 export const researchAssetSchema = z.object({
   asset_id: researchId, chain: researchId, genesis: researchId, mint: researchId,
   account_owner: researchId, token_program: researchId, decimals: z.number().int().min(0).max(18),
