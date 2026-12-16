@@ -83,7 +83,59 @@ function visibleText(x, singleLine = false) {
   check(!(singleLine ? FORBIDDEN_LABEL_CHARS : FORBIDDEN_TEXT_CHARS).test(x));
   return x;
 }
-function parseRow(raw) { if (typeof raw !== 'string') fail('CONVERSATION_CORRUPT'); try { return JSON.parse(raw); } catch { fail('CONVERSATION_CORRUPT'); } }
+
+// The text already parsed as JSON, so this only walks its shape: object
+// member names (decoded, so escaped spellings count) must not repeat.
+function duplicateMember(text) {
+  let i = 0;
+  const ws = () => { while (i < text.length && ' \t\n\r'.includes(text[i])) i++; };
+  const string = () => {
+    const start = i++;
+    while (text[i] !== '"') i += text[i] === '\\' ? 2 : 1;
+    return JSON.parse(text.slice(start, ++i));
+  };
+  const value = depth => {
+    if (depth > 64) return true;
+    ws();
+    if (text[i] === '{') {
+      i++; const seen = new Set(); ws();
+      if (text[i] === '}') { i++; return false; }
+      for (;;) {
+        ws(); const key = string();
+        if (seen.has(key)) return true;
+        seen.add(key); ws(); i++; // ':'
+        if (value(depth + 1)) return true;
+        ws(); if (text[i++] === '}') return false;
+      }
+    }
+    if (text[i] === '[') {
+      i++; ws();
+      if (text[i] === ']') { i++; return false; }
+      for (;;) {
+        if (value(depth + 1)) return true;
+        ws(); if (text[i++] === ']') return false;
+      }
+    }
+    if (text[i] === '"') { string(); return false; }
+    while (i < text.length && !',}] \t\n\r'.includes(text[i])) i++;
+    return false;
+  };
+  return value(0);
+}
+// A stored row carrying two values for one field collapses last-wins in
+// JSON.parse: a thread "closed" then "active" would read back active, a
+// member "left" then "joined" would read back joined (participant() binds
+// the principal, not the status), and a message author spelled twice is
+// read first-wins by writers()' SQL json_extract but last-wins here.
+// Refuse duplicate members (including escaped spellings) at any depth;
+// other non-canonical rows keep their existing handling.
+function parseRow(raw) {
+  if (typeof raw !== 'string') fail('CONVERSATION_CORRUPT');
+  let parsed;
+  try { parsed = JSON.parse(raw); } catch { fail('CONVERSATION_CORRUPT'); }
+  if (duplicateMember(raw)) fail('CONVERSATION_CORRUPT');
+  return parsed;
+}
 const shortId = (prefix, value) => prefix + '_' + hash(value).slice(7, 47);
 
 export const principalKey = p => canonicalJson([p.project_ref, p.installation_ref]);

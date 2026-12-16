@@ -158,6 +158,48 @@ describe("conversation-negotiation corrupt stored thread and original rows", () 
     }
   });
 
+  it("reports a stored thread/member/message row carrying two values for one field as CONVERSATION_CORRUPT", () => {
+    // Thread state: "closed" first, "active" last -- JSON.parse keeps the
+    // last, so a closed thread would read back active.
+    {
+      const { store, conv, id } = openHost();
+      try {
+        const row = Array.from(store.sql.exec("SELECT body FROM conversation_threads_v1 WHERE id=?", id))[0] as { body: string };
+        expect(row.body).toContain('"state":"active"');
+        store.sql.exec("UPDATE conversation_threads_v1 SET body=? WHERE id=?",
+          row.body.replace('"state":"active"', '"state":"closed","state":"active"'), id);
+        expect(() => conv.read(id, {}, sa)).toThrow(/^CONVERSATION_CORRUPT$/);
+      } finally { store.close(); }
+    }
+    // Member status: "left" first, "joined" last -- participant() binds the
+    // principal but not the status, so a member who left would read joined.
+    {
+      const { store, conv, id } = openHost();
+      try {
+        const row = Array.from(store.sql.exec("SELECT body FROM conversation_members_v1 WHERE conversation_id=? AND principal_key=?", id, principalKey(A)))[0] as { body: string };
+        expect(row.body).toContain('"status":"joined"');
+        store.sql.exec("UPDATE conversation_members_v1 SET body=? WHERE conversation_id=? AND principal_key=?",
+          row.body.replace('"status":"joined"', '"status":"left","status":"joined"'), id, principalKey(A));
+        expect(() => conv.read(id, {}, sa)).toThrow(/^CONVERSATION_CORRUPT$/);
+      } finally { store.close(); }
+    }
+    // Message author spelled twice (escaped second spelling): writers()
+    // reads author via SQL json_extract (first value) while read() parses
+    // last-wins, so the two readers would name different writers.
+    {
+      const { store, conv, id } = openHost();
+      try {
+        conv.send({ conversation_id: id, idempotency_key: "m1", body: "Hello" }, sa);
+        const row = Array.from(store.sql.exec("SELECT body FROM conversation_messages_v1 WHERE conversation_id=?", id))[0] as { body: string };
+        const authorJson = JSON.stringify(B);
+        const damaged = row.body.replace(/"author":\{[^}]*\}/, `"author":${authorJson},"auth\\u006fr":${JSON.stringify(A)}`);
+        expect(damaged).not.toBe(row.body);
+        store.sql.exec("UPDATE conversation_messages_v1 SET body=? WHERE conversation_id=?", damaged, id);
+        expect(() => conv.read(id, {}, sa)).toThrow(/^CONVERSATION_CORRUPT$/);
+      } finally { store.close(); }
+    }
+  });
+
   it("keeps sound conversation reads, replays, drafts, and requests working", () => {
     const { store, conv, id } = openHost();
     try {
