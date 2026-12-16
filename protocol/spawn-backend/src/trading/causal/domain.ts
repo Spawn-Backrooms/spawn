@@ -268,6 +268,15 @@ export const registrationObjectSchema = z
 export const registrationSchema = registrationObjectSchema.refine((r) => {
   const names = ["train", "calibration", "test"];
   return (
+    // The dataset hash pins the preregistered dataset; an
+    // asset issuer id names part of the pinned asset pair, never
+    // the dataset hash itself (normalized comparison).
+    r.assets.every(
+      (a) =>
+        a.issuer === null ||
+        a.issuer.issuer_id.toLowerCase().replace(/^sha256:/, "") !==
+          r.dataset_hash.toLowerCase().replace(/^sha256:/, ""),
+    ) &&
     JSON.stringify(r.assets[0]) !== JSON.stringify(r.assets[1]) &&
     new Set(r.trailing_offsets_ms).size === r.trailing_offsets_ms.length &&
     r.splits.every(
