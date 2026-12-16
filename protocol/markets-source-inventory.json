@@ -80,7 +80,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/trusted-research-contracts.ts",
-      "git_blob_sha1": "ac89b5f184a6690e57ddb4c589c29fa086f14225"
+      "git_blob_sha1": "eea87c1f7730b7e80984d531610f618045d864db"
     },
     {
       "path": "protocol/spawn-backend/src/trading/trusted-research-fixtures.ts",
