@@ -236,6 +236,31 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects script-specific combining marks on a wrong-script base, keeps them on their own script", () => {
+  // A Devanagari vowel sign, Hebrew point, Thai tone mark or Arabic vowel
+  // sign only renders on a base of its own script; on a Latin base it
+  // renders on a dotted circle or as nothing, padding the name with a
+  // mark that has no glyph of its own.
+  for (const mark of ["\u093e", "\u09be", "\u0bbe", "\u05b0", "\u064e", "\u0730", "\u0e31", "\u0eb1", "\u0f71", "\u102d", "\u17c6", "\u0483", "\u3099"]) {
+    for (const field of ["name", "description"]) {
+      const m = structuredClone(validStyle);
+      m[field] = `Neon${mark}Karaoke`;
+      const errors = checkManifest(m);
+      assert.ok(
+        errors.some((e) => e.includes(`.${field}:`) && e.includes("no script-specific combining marks outside their script")),
+        `expected a stray-script-mark error for ${field} ${JSON.stringify(m[field])}, got: ${JSON.stringify(errors)}`,
+      );
+    }
+  }
+  // Marks on their own script, Inherited marks (combining acute,
+  // cedilla) and the dotted-circle presentation base keep passing.
+  for (const name of ["Cafe\u0301 Neon", "\u0915\u093e Neon", "\u05d1\u05b0 Neon", "\u0e01\u0e31 Neon", "\u0628\u064e Neon", "\u0430\u0483 Neon", "\u304b\u3099 Neon", "\u25cc\u093e Neon", "e\u0301\u0327 Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
