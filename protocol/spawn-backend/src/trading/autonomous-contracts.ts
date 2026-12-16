@@ -258,7 +258,7 @@ export const autonomousSnapshotSchema = autonomousSnapshotObject.refine(
     // A stock session declared available at decision time is backed by
     // stock evidence that has not expired by then.
     (!v.stock_session_available || v.stock_evidence_expires_at_ms > v.decision_at_ms),
-  "Snapshot inputs must be available by decision time, with distinct mark assets",
+  "Snapshot inputs must be available by decision time, with distinct mark assets and stock evidence covering decision time when a stock session is available",
 );
 export type AutonomousSnapshot = z.infer<typeof autonomousSnapshotSchema>;
 /** Execution observations contain no future sentiment, provider opinions or strategy signals. */
