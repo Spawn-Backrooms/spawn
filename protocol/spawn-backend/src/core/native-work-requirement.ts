@@ -31,8 +31,11 @@ export type WorkDecisionCapability = (typeof workDecisionCapabilities)[number];
 // (zero-width space, braille blank, format controls): an unmet requirement
 // or rationale that renders as nothing names no requirement and gives no
 // reason, so it must contain visible text.
+// Private-use (Co) and noncharacter code points have no assigned glyph, so
+// text made only of them renders as nothing (or a font-dependent tofu box);
+// embedded ones in visible text stay untouched.
 const BLANK_RENDERING_ALL =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\p{Co}\p{Noncharacter_Code_Point}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const visibleText = (max: number, message: string) =>
   z
     .string()
