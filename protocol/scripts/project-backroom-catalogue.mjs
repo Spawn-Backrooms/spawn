@@ -52,6 +52,17 @@ export function projectBackroomCatalogue(source) {
     source.automatic_runs === false && source.offers_enabled === false &&
     Array.isArray(source.manifests) && source.manifests.length === 111, "Invalid source catalogue profile");
   for (const m of source.manifests) knownManifest(m);
+  // room_id keys the runtime catalogue index (duty-catalogue.ts throws
+  // DUPLICATE_BACKROOM_MANIFEST on a repeat), so a source that copies one
+  // manifest over another -- digest still valid, count still 111 -- must
+  // be refused here instead of emitting a public catalogue the loader
+  // rejects with the overwritten room missing.
+  const roomIds = new Set();
+  for (const m of source.manifests) {
+    requireValue(!roomIds.has(m.room_id),
+      "Duplicate backroom manifest room_id: " + m.room_id);
+    roomIds.add(m.room_id);
+  }
   const output = structuredClone(source);
   output.schema_version = "spawn.public-backroom-manifests.v1";
   output.source_catalogue_sha256 = catalogueDigest(source);
