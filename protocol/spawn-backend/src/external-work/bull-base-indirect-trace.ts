@@ -15,8 +15,10 @@ const position = z.union([
 // value of only blank rendering (zero-width, Braille blank, NEL, control
 // or format controls) passes min(1) while naming no failure, yet still
 // marks the frame reverted in the evidence below.
+// Private-use (Co) and noncharacter code points have no assigned glyph,
+// so a frame error made only of them names no failure either.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\p{Co}\p{Noncharacter_Code_Point}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const hasVisibleText = (value: string) =>
   value.replace(BLANK_RENDERING, "").trim().length > 0;
 const visibleText = z.string().max(4096).refine(hasVisibleText, "Must contain visible text");
