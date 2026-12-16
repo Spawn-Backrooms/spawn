@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -43,6 +43,26 @@ test('openFixtureWorkbench refuses an out-of-range capacity before creating any 
     }
     // The refused opens left no half-prepared topology behind: the same
     // directory still opens cleanly with a valid capacity.
+    const host = openFixtureWorkbench(dir, { capacity: 2 });
+    host.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('openFixtureWorkbench refuses an empty or non-string dir and unknown options before creating any store', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'spawn-fixture-dir-'));
+  try {
+    // An empty dir would join to bare filenames in the process cwd; a
+    // typo'd option would silently run at the default capacity.
+    for (const badDir of ['', undefined, null, 42]) {
+      assert.throws(() => openFixtureWorkbench(badDir), /FIXTURE_OPTIONS/);
+    }
+    for (const badOptions of [{ capcity: 2 }, { capacity: 2, typo: true }, { [Symbol('capacity')]: 2 }]) {
+      assert.throws(() => openFixtureWorkbench(dir, badOptions), /FIXTURE_OPTIONS/);
+    }
+    // The refused opens created nothing: the same directory still opens.
+    assert.deepEqual(readdirSync(dir), []);
     const host = openFixtureWorkbench(dir, { capacity: 2 });
     host.close();
   } finally {
