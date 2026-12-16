@@ -584,6 +584,38 @@ describe("Base buyer mandate and original wallet requests", () => {
   });
 
 
+  it("refuses a stored wallet request carrying two values for one field instead of collapsing to the last", async () => {
+    const request = journal.prepare(id, "approve", gas, quote, "2000", mandate);
+    // The first sender/order_digest are hidden by JSON.parse last-wins: the
+    // parsed request is exactly the original (request_id still hashes it),
+    // so only refusing the twice-spelled body keeps them from the mandate.
+    const body =
+      '{"sender":"0x0000000000000000000000000000000000000001",' +
+      '"order_digest":"0x' + "0".repeat(64) + '",' +
+      JSON.stringify(request).slice(1).replace('"sender"', '"send\\u0065r"');
+    sql.db
+      .prepare(
+        "UPDATE bull_buyer_wallet_requests SET body=? WHERE order_id=? AND step=?",
+      )
+      .run(body, id, "approve");
+    const corrupt = expect.objectContaining({
+      code: "BULL_WALLET_REQUEST_CORRUPT",
+      status: 500,
+    });
+    expect(() => journal.read(id, "approve")).toThrow(corrupt);
+    const wallet = {
+      ...mandate,
+      signOnly: vi.fn(),
+      submitWithinFeeBound: vi.fn(),
+    };
+    const offlineRpc = vi.fn();
+    await expect(
+      journal.sign(id, "approve", wallet, offlineRpc),
+    ).rejects.toThrow(corrupt);
+    expect(wallet.signOnly).not.toHaveBeenCalled();
+    expect(offlineRpc).not.toHaveBeenCalled();
+  });
+
   it("requires a readable stored gas bound before reserving the next step", () => {
     journal.prepare(id, "approve", gas, quote, "2000", mandate);
     sql.db

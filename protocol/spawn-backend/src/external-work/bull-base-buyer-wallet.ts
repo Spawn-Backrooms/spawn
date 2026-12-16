@@ -83,6 +83,66 @@ function check(ok: unknown, code: string): asserts ok {
   assert(ok, code, 409);
 }
 
+// JSON.parse alone discards duplicate members (last spelling wins), and
+// request_id hashes only the parsed request, so a stored body carrying two
+// values for one field would read and hash as the original request while
+// hiding the first value from the mandate/replay checks. Refuse it instead.
+function duplicateMember(text: string): boolean {
+  let i = 0;
+  const ws = () => {
+    while (i < text.length && " \t\n\r".includes(text[i])) i++;
+  };
+  const string = (): string => {
+    const start = i++;
+    while (text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
+    return JSON.parse(text.slice(start, ++i)) as string;
+  };
+  const value = (depth: number): boolean => {
+    if (depth > 64) return true;
+    ws();
+    if (text[i] === "{") {
+      i++;
+      const seen = new Set<string>();
+      ws();
+      if (text[i] === "}") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        ws();
+        const key = string();
+        if (seen.has(key)) return true;
+        seen.add(key);
+        ws();
+        i++; // ':'
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "}") return false;
+      }
+    }
+    if (text[i] === "[") {
+      i++;
+      ws();
+      if (text[i] === "]") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "]") return false;
+      }
+    }
+    if (text[i] === '"') {
+      string();
+      return false;
+    }
+    while (i < text.length && !" \t\n\r,}]".includes(text[i])) i++;
+    return false;
+  };
+  return value(0);
+}
+
 /** All Base wallet actions reserve nonces in the same SQLite transaction. Older
  * databases can have only the journals that have already been instantiated. */
 export function requireUnusedBullWalletNonce(sql: SqlLike, sender: string, nonce: number) {
@@ -123,7 +183,7 @@ export class BullBaseBuyerWalletJournal {
       const request = JSON.parse(row.body) as BullBuyerWalletRequest;
       const { request_id, ...body } = request;
       const tx = Transaction.from(request.unsigned_transaction);
-      if (hash(body) !== request_id || request.order_id !== row.order_id ||
+      if (duplicateMember(row.body) || hash(body) !== request_id || request.order_id !== row.order_id ||
         request.step !== row.step || !["approve", "fund"].includes(request.step) ||
         request.sender !== row.sender || !/^0x[0-9a-f]{40}$/.test(request.sender) ||
         !Number.isSafeInteger(request.quote_expiry_seconds) || request.quote_expiry_seconds <= 0 ||
