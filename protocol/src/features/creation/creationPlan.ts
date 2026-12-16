@@ -342,6 +342,13 @@ export function forkCreationDraft(
       [...roomKeys].every((id) => draft.rooms.some((room) => room.key === id)),
     "UNKNOWN_SELECTION",
   );
+  // The fork appends one lineage entry, and the draft schema caps lineage
+  // at 32. A source already at the cap is a valid draft, so letting the
+  // appended entry reach the re-parse below reports it as
+  // INVALID_CREATION_DRAFT, blaming the source for a fork that simply has
+  // no room to record its provenance. Name the cap like every other fork
+  // failure above instead of dropping an attribution entry to make room.
+  check(draft.lineage.length < 32, "FORK_LINEAGE_LIMIT_REACHED", ["lineage"]);
   const mapping = new Map<string, string>();
   const agents = draft.agents
     .filter((agent) => agentKeys.has(agent.key))
