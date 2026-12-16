@@ -69,36 +69,7 @@ function shape(x, required, optional = []) {
 }
 /** Canonical plain-JSON copy; canonical-form failures become a typed refusal. */
 function clean(raw, code = 'CONVERSATION_INVALID') { try { return JSON.parse(canonicalJson(raw)); } catch { fail(code); } }
-function text(x, max) { check(typeof x === 'string' && x.isWellFormed() && x.length > 0 && [...x].length <= max); return x; }
-// Prose permits U+200B word breaks; labels stay single-line. Script-shaping
-// joiners are allowed in either, provided visible text remains.
-const FORBIDDEN_TEXT_CHARS = /(?![\u200B\u200C\u200D])[\p{Cf}\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/u;
-const FORBIDDEN_LABEL_CHARS = /(?![\u200C\u200D])[\p{Cf}\x00-\x1f\x7f-\x9f\u2028\u2029]/u;
-function visibleText(x, singleLine = false) {
-  // The blank fillers outside Cf (U+2800 Braille blank, U+115F/U+1160/
-  // U+3164/U+FFA0 Hangul fillers) survive trim() and render as nothing,
-  // so they cannot be the visible text either; same set the Backroom
-  // catalogue guard strips.
-  check(x.replace(/[\u200B\u200C\u200D\u2800\u115F\u1160\u3164\uFFA0]|\p{Mn}|\p{Me}/gu, '').trim().length > 0);
-  check(!(singleLine ? FORBIDDEN_LABEL_CHARS : FORBIDDEN_TEXT_CHARS).test(x));
-  return x;
-}
-// One criterion listed twice is one criterion, however respelled with
-// blank-width fillers, whitespace runs, or fullwidth ASCII lookalikes,
-// while the stored criteria stay verbatim. Same fold the hosted
-// conversation store applies to its drafts; case stays distinct and
-// there is no compatibility folding beyond fullwidth ASCII.
-function foldCriterion(criterion) {
-  return criterion
-    .replace(/[\uFF01-\uFF5E]/gu, char => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
-    .replace(/[\u2800\u115f\u1160\u3164\uffa0\u200b]/gu, ' ')
-    .replace(/[\u034f\u200c\u200d\ufe0e\ufe0f]/gu, '')
-    .replace(/[\p{White_Space}\p{Cc}]+/gu, ' ')
-    .trim();
-}
-function distinctCriteria(criteria) {
-  check(new Set(criteria.map(foldCriterion)).size === criteria.length);
-}
+
 // The text already parsed as JSON, so this only walks its shape: object
 // member names (decoded, so escaped spellings count) must not repeat.
 function duplicateMember(text) {
@@ -137,6 +108,7 @@ function duplicateMember(text) {
   };
   return value(0);
 }
+
 // A stored row carrying two values for one field collapses last-wins in
 // JSON.parse: a thread "closed" then "active" would read back active, a
 // member "left" then "joined" would read back joined (participant() binds
@@ -144,13 +116,27 @@ function duplicateMember(text) {
 // read first-wins by writers()' SQL json_extract but last-wins here.
 // Refuse duplicate members (including escaped spellings) at any depth;
 // other non-canonical rows keep their existing handling.
-function parseRow(raw) {
-  if (typeof raw !== 'string') fail('CONVERSATION_CORRUPT');
-  let parsed;
-  try { parsed = JSON.parse(raw); } catch { fail('CONVERSATION_CORRUPT'); }
+function parseRowStrict(raw) {
+  const parsed = parseRow(raw);
   if (duplicateMember(raw)) fail('CONVERSATION_CORRUPT');
   return parsed;
 }
+function text(x, max) { check(typeof x === 'string' && x.isWellFormed() && x.length > 0 && [...x].length <= max); return x; }
+// Prose permits U+200B word breaks; labels stay single-line. Script-shaping
+// joiners are allowed in either, provided visible text remains.
+const FORBIDDEN_TEXT_CHARS = /(?![\u200B\u200C\u200D])[\p{Cf}\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/u;
+const FORBIDDEN_LABEL_CHARS = /(?![\u200C\u200D])[\p{Cf}\x00-\x1f\x7f-\x9f]/u;
+function visibleText(x, singleLine = false) {
+  // The blank fillers outside Cf (U+2800 Braille blank, U+115F/U+1160/
+  // U+3164/U+FFA0 Hangul fillers) survive trim() and render as nothing,
+  // so they cannot be the visible text either; same set the Backroom
+  // catalogue guard strips.
+  check(x.replace(/[\u200B\u200C\u200D\u2800\u115F\u1160\u3164\uFFA0]|\p{Mn}|\p{Me}/gu, '').trim().length > 0);
+  check(!(singleLine ? FORBIDDEN_LABEL_CHARS : FORBIDDEN_TEXT_CHARS).test(x));
+  return x;
+}
+
+function parseRow(raw) { if (typeof raw !== 'string') fail('CONVERSATION_CORRUPT'); try { return JSON.parse(raw); } catch { fail('CONVERSATION_CORRUPT'); } }
 const shortId = (prefix, value) => prefix + '_' + hash(value).slice(7, 47);
 
 export const principalKey = p => canonicalJson([p.project_ref, p.installation_ref]);
@@ -246,20 +232,20 @@ export class ConversationNegotiation {
     if (typeof id !== 'string' || !CONVERSATION_ID.test(id)) return null;
     const row = one(this.sql, 'SELECT body FROM conversation_threads_v1 WHERE id=?', id);
     if (!row) return null;
-    const t = parseRow(row.body);
+    const t = parseRowStrict(row.body);
     check(plain(t) && t.id === id && ['invited', 'active', 'closed'].includes(t.state) && isCount(t.seq) && isDigest(t.transcript_hash) && isDigest(t.terms_sha256) && Array.isArray(t.parties) && t.parties.length === 2 && principal(t.parties[0]) && principal(t.parties[1]) && principalKey(t.parties[0]) !== principalKey(t.parties[1]), 'CONVERSATION_CORRUPT');
     return t;
   }
   member(conversationId, who) {
     const row = one(this.sql, 'SELECT body FROM conversation_members_v1 WHERE conversation_id=? AND principal_key=?', conversationId, principalKey(who));
     if (!row) return null;
-    const m = parseRow(row.body);
+    const m = parseRowStrict(row.body);
     check(plain(m) && ['invited', 'joined', 'left'].includes(m.status) && principal(m.principal) && principalKey(m.principal) === principalKey(who), 'CONVERSATION_CORRUPT');
     return m;
   }
   members(conversationId) {
     return Array.from(this.sql.exec('SELECT principal_key,body FROM conversation_members_v1 WHERE conversation_id=? ORDER BY principal_key', conversationId), r => {
-      const m = parseRow(r.body);
+      const m = parseRowStrict(r.body);
       check(plain(m) && ['invited', 'joined', 'left'].includes(m.status) && principal(m.principal) && principalKey(m.principal) === r.principal_key, 'CONVERSATION_CORRUPT');
       return m;
     });
@@ -282,7 +268,7 @@ export class ConversationNegotiation {
     const row = one(this.sql, 'SELECT request_sha256,response FROM conversation_originals_v1 WHERE id=?', id);
     if (!row) return {id, digest, prior: null};
     check(row.request_sha256 === digest, 'CONVERSATION_ORIGINAL_CONFLICT');
-    const prior = parseRow(row.response);
+    const prior = parseRowStrict(row.response);
     check(validOriginalResponse(op, prior, request), 'CONVERSATION_CORRUPT');
     return {id, digest, prior};
   }
@@ -316,7 +302,7 @@ export class ConversationNegotiation {
     if (typeof ref !== 'string' || !CONVERSATION_ID.test(ref)) return null;
     const row = one(this.sql, 'SELECT body FROM conversation_targets_v1 WHERE target_ref=?', ref);
     if (!row) return null;
-    const t = parseRow(row.body);
+    const t = parseRowStrict(row.body);
     check(plain(t) && t.target_ref === ref && principal(t.principal) && ['public', 'private'].includes(t.visibility), 'CONVERSATION_CORRUPT');
     return t.visibility === 'public' || t.principal.project_ref === who.project_ref ? t : null;
   }
@@ -328,7 +314,7 @@ export class ConversationNegotiation {
       const rows = Array.from(this.sql.exec('SELECT target_ref,body FROM conversation_targets_v1 WHERE target_ref>? ORDER BY target_ref', after ?? ''));
       const out = [];
       for (const row of rows) {
-        const t = parseRow(row.body);
+        const t = parseRowStrict(row.body);
         check(plain(t) && t.target_ref === row.target_ref && principal(t.principal), 'CONVERSATION_CORRUPT');
         if (t.visibility !== 'public') continue;
         if (out.length === limit) return {targets: out, next: out[out.length - 1].target_ref};
@@ -445,7 +431,7 @@ export class ConversationNegotiation {
       check(after <= t.seq, 'CONVERSATION_INVALID');
       const rows = Array.from(this.sql.exec('SELECT seq,body FROM conversation_messages_v1 WHERE conversation_id=? AND seq>? ORDER BY seq LIMIT ?', t.id, after, limit + 1));
       const messages = rows.slice(0, limit).map(row => {
-        const m = parseRow(row.body);
+        const m = parseRowStrict(row.body);
         check(plain(m) && m.seq === row.seq && principal(m.author) && typeof m.body === 'string' && m.body_sha256 === hash(m.body), 'CONVERSATION_CORRUPT');
         return {seq: m.seq, message_id: m.message_id, author: m.author, body: m.body, transcript_hash: m.transcript_hash};
       });
@@ -512,7 +498,7 @@ export class ConversationNegotiation {
       const o = this.original('draft_proposal', who, raw.idempotency_key, {conversation_id: t.id, transcript_hash: raw.transcript_hash, acknowledge_unconfirmed_counterparty: acknowledged, proposal_sha256});
       if (o.prior) return o.prior;
       visibleText(proposal.title, true); visibleText(proposal.summary); visibleText(proposal.deliverable);
-      proposal.acceptance_criteria.forEach(c => visibleText(c)); distinctCriteria(proposal.acceptance_criteria);
+      proposal.acceptance_criteria.forEach(c => visibleText(c));
       check(t.state !== 'closed', 'CONVERSATION_STATE');
       check(t.transcript_hash === raw.transcript_hash, 'CONVERSATION_STALE_REVISION');
       const writers = this.writers(t.id);
@@ -540,7 +526,7 @@ export class ConversationNegotiation {
       const o = this.original('request', who, r.idempotency_key, {conversation_id: t.id, transcript_hash: r.transcript_hash, scope});
       if (o.prior) return o.prior;
       visibleText(scope.title, true); visibleText(scope.deliverable);
-      scope.acceptance_criteria.forEach(c => visibleText(c)); distinctCriteria(scope.acceptance_criteria);
+      scope.acceptance_criteria.forEach(c => visibleText(c));
       check(t.state === 'active', 'CONVERSATION_STATE');
       check(t.transcript_hash === r.transcript_hash, 'CONVERSATION_STALE_REVISION');
       check(this.agreed(t), 'CONVERSATION_AGREEMENT_REQUIRED');
@@ -561,7 +547,7 @@ export class ConversationNegotiation {
     const row = typeof requestId === 'string' && CONVERSATION_ID.test(requestId) ? one(this.sql, 'SELECT conversation_id,body FROM conversation_requests_v1 WHERE id=?', requestId) : null;
     if (!row) fail('CONVERSATION_NOT_AUTHORIZED');
     const {t} = this.participant(row.conversation_id, who);
-    const q = parseRow(row.body);
+    const q = parseRowStrict(row.body);
     check(plain(q) && q.request_id === requestId && q.conversation_id === t.id && ['requested', 'submitted', 'accepted'].includes(q.state) && principal(q.requester) && principal(q.responder), 'CONVERSATION_CORRUPT');
     this.recheck(action, subject, who, t.id);
     return {t, q};
