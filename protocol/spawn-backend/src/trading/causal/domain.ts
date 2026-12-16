@@ -214,7 +214,10 @@ export const datasetSchema = z
           v.event_at_ms <= v.available_at_ms &&
           v.expires_at_ms > v.available_at_ms &&
           v.quote_observed_at_ms <= v.available_at_ms &&
-          v.quote_expires_at_ms > v.quote_observed_at_ms,
+          v.quote_expires_at_ms > v.quote_observed_at_ms &&
+          // Execution declared available is backed by stock evidence that has
+          // not expired when the tape entry becomes available.
+          (!v.execution_available || v.stock_evidence_expires_at_ms > v.available_at_ms),
       )
     );
   });
