@@ -455,6 +455,16 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
   }
 });
 
+test("rejects a bare Honeybadger API token in manifest text", () => {
+  const token = "hbu_" + "A1".repeat(12);
+  const manifest = structuredClone(validStyle);
+  manifest.description = `Use ${token}`;
+  assert.ok(checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"));
+  const clean = structuredClone(validStyle);
+  clean.description = "Honeybadger user API tokens start hbu_ in user settings";
+  assert.deepEqual(checkManifest(clean), []);
+});
+
 test("CLI explicit-file mode rejects symlinked mod.json and non-mod.json filenames", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-explicit-"));
   try {
