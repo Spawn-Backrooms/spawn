@@ -44,6 +44,9 @@ const spoofedLabels = [
   "Classic\u2028look", // line separator
   "Classic\uD800look", // lone high surrogate
   "Classic\uDC00look", // lone low surrogate
+  "Deep\uE003fried", // private-use: renders as "Deepfried", key stays distinct
+  "Classic\uFDD0look", // noncharacter
+  "Classic\uFFFElook", // noncharacter
 ];
 
 describe("memeLook name and sample alt label controls", () => {
@@ -102,6 +105,18 @@ describe("memeLook name and sample alt label controls", () => {
     );
     expect(retained.looks[0]!.name).toBe("Deep fried");
     expect(retained.looks[0]!.sample?.alt).toBe("Classic look");
+  });
+
+  it("strips private-use/noncharacter characters from legacy labels on retained read", () => {
+    const retained = retainedMemeLookCatalogue.parse(
+      catalogue({
+        ...baseLook(),
+        name: "Deep\uE003fried",
+        sample: { ...baseLook().sample, alt: "\uE000" },
+      }),
+    );
+    expect(retained.looks[0]!.name).toBe("Deepfried");
+    expect(retained.looks[0]!.sample?.alt).toBe("Deepfried");
   });
 
   it("falls back to a visible label when stripping leaves nothing visible", () => {
