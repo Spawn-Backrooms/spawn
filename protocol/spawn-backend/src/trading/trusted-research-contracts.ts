@@ -40,6 +40,11 @@ export const researchRatioSchema = z.object({
   numerator: z.string().regex(/^(0|-?[1-9][0-9]{0,29})$/),
   denominator: z.string().regex(/^[1-9][0-9]{0,29}$/),
 }).strict();
+// A price or multiplier of zero or less is not a price: the stock
+// contracts already require positive ratios for both.
+const positiveResearchRatioSchema = researchRatioSchema.refine(
+  v => /^[1-9][0-9]{0,29}$/.test(v.numerator),
+  "Ratio must be positive");
 export const researchClocksSchema = z.object({
   event_at_ms: researchClock, asserted_first_seen_at_ms: researchClock.nullable(),
   historical_first_available_at_ms: researchClock.nullable(),
@@ -98,7 +103,7 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
     impact_bps: z.number().int().min(0).max(10000), execution_available: z.boolean(),
     costs: z.array(z.object({ kind: z.enum(["data", "model", "operating", "failed_attempt"]),
       asset_id: researchId, amount_raw: z.string().regex(/^[0-9]{1,30}$/),
-      price_per_raw_unit: researchRatioSchema, currency: researchId }).strict()).max(4),
+      price_per_raw_unit: positiveResearchRatioSchema, currency: researchId }).strict()).max(4),
   }).strict(),
   z.object({ kind: z.literal("gap"), interval: researchIntervalSchema, reason: researchId }).strict(),
 ]);
