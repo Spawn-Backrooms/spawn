@@ -162,6 +162,102 @@ describe("research experiment resource accounting refusals", () => {
         entry.money = { kind: "not_applicable", reason: "Local generation; no external cost." };
     expect(refusal(record)).toBe("accepted");
   });
+
+  it("refuses real provider evidence accounted only by zero-consumption generation entries", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["real_provider"];
+    for (const entry of record.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment") {
+        entry.usage = [
+          { unit: "input_tokens", amount: "0" },
+          { unit: "output_tokens", amount: "0" },
+          { unit: "requests", amount: "0" },
+        ];
+        entry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: entry.source };
+      }
+    expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+  });
+
+  it("refuses production serving evidence accounted only by zero-consumption generation entries", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["production_serving"];
+    for (const entry of record.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment") {
+        entry.usage = [{ unit: "storage_byte_seconds", amount: "5000" }];
+        entry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: entry.source };
+      }
+    expect(refusal(record)).toBe("RESEARCH_SERVING_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_SERVING_COST_UNACCOUNTED");
+  });
+
+  it("refuses real provider evidence when one started attempt is accounted only by zero consumption", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["real_provider"];
+    record.resources.entries = record.resources.entries.filter((item) => item.entry_id !== "knowledge-production");
+    const zero = record.resources.entries.find((item) => item.entry_id === "generation-2")!;
+    zero.usage = [{ unit: "input_tokens", amount: "0" }];
+    zero.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: zero.source };
+    expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("accepts provider and serving zero bills beside recorded consumption or a positive amount", () => {
+    const zeroBill = fixture();
+    zeroBill.evidence_mode = "observed";
+    for (const attempt of zeroBill.attempts) attempt.evidence_classes = ["real_provider"];
+    for (const entry of zeroBill.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment")
+        entry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: entry.source };
+    expect(refusal(zeroBill)).toBe("accepted");
+    expect(summarizeResearchExperiment(zeroBill).full_actual_external_micro_usd).toBe("1001000");
+    const dispatched = fixture();
+    dispatched.evidence_mode = "observed";
+    for (const attempt of dispatched.attempts) attempt.evidence_classes = ["production_serving"];
+    for (const entry of dispatched.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment") {
+        entry.usage = [{ unit: "requests", amount: "1" }, { unit: "input_tokens", amount: "0" }];
+        entry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: entry.source };
+      }
+    expect(refusal(dispatched)).toBe("accepted");
+    const billed = fixture();
+    billed.evidence_mode = "observed";
+    for (const attempt of billed.attempts) attempt.evidence_classes = ["real_provider"];
+    for (const entry of billed.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment") {
+        entry.usage = [{ unit: "input_tokens", amount: "0" }];
+        entry.money = { kind: "external_cost", micro_usd: "700", basis: "observed", evidence: entry.source };
+      }
+    expect(refusal(billed)).toBe("accepted");
+    const unresolved = fixture();
+    unresolved.evidence_mode = "observed";
+    for (const attempt of unresolved.attempts) attempt.evidence_classes = ["production_serving"];
+    for (const entry of unresolved.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment") {
+        entry.usage = [{ unit: "wall_ms", amount: "0" }];
+        entry.money = { kind: "unknown", reason: "Serving bill unresolved." };
+      }
+    expect(refusal(unresolved)).toBe("accepted");
+    expect(summarizeResearchExperiment(unresolved).full_actual_external_micro_usd).toBeNull();
+  });
+
+  it("keeps the provider refusal ahead of the serving refusal for zero-consumption accounting", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["real_provider", "production_serving"];
+    for (const entry of record.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment") {
+        entry.usage = [{ unit: "requests", amount: "0" }];
+        entry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: entry.source };
+      }
+    expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
 });
 
 describe("research experiment attempt ledger refusals", () => {
