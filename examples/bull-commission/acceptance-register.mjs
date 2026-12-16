@@ -124,7 +124,10 @@ function contextsFromAtlas(o,atlas){
  const known=new Set([...ids,...targets]),contexts=[];
  let stages=0,directions=0;
  for(const room of atlas.rooms){
-  check(/^sha256:[a-f0-9]{64}$/.test(room.definition_hash)&&Array.isArray(room.stages)&&Array.isArray(room.exchanges),'room definition '+room.id);
+  // The coverage schema requires stages.min(1) per room and the atlas
+  // projection refuses an empty workflow; the stage total below cannot
+  // see a stageless room whose stages moved into another room.
+  check(/^sha256:[a-f0-9]{64}$/.test(room.definition_hash)&&Array.isArray(room.stages)&&room.stages.length>0&&Array.isArray(room.exchanges),'room definition '+room.id);
   contexts.push({key:'room:'+room.id,kind:'room',room:room.id,definition_hash:room.definition_hash});
   const stageIds=new Set();
   for(const stage of room.stages){
