@@ -1499,13 +1499,22 @@ class Mp4Inspection {
             this.u32(at + 4) === dimensions.height * 65536,
         );
         video = dimensions;
-      } else if (
-        ["mp4a", "Opus", "alac", "ac-3", "ec-3", "fLaC"].includes(entry.type) &&
-        entry.end - entry.data >= 28
-      )
-        // These audio entries carry child boxes after the 28-byte record,
-        // the `btrt` among them; other audio entries are not read here.
-        this.bitrate(this.boxes(entry.data + 28, entry.end));
+      } else if (entry.end - entry.data >= 28) {
+        // Every audio entry can carry child boxes, the `btrt` among them,
+        // after its record: 28 bytes for version 0, and the QuickTime
+        // version 1/2 records run 44/64 bytes before the children start.
+        // A version whose record length is not known here cannot be
+        // located past, so it is unsupported rather than misread.
+        const record = { 0: 28, 1: 44, 2: 64 }[
+          this.view.getUint16(entry.data + 8)
+        ];
+        requireValue(
+          record !== undefined,
+          "SOCIAL_MEDIA_MP4_MEASUREMENT_UNSUPPORTED",
+          415,
+        );
+        this.bitrate(this.boxes(entry.data + record, entry.end));
+      }
       // The audio trim is bounded as AAC-LC priming, and samples() refuses
       // any nonzero ctts offset on it; the presentation tiling check is for
       // a video delay. A track without an edit list presents from media time

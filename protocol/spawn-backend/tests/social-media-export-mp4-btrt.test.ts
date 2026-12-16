@@ -48,7 +48,12 @@ function btrt(bufferSize: number, max: number, avg: number): Buffer {
   return box("btrt", u32(bufferSize, max, avg));
 }
 
-function mp4(videoChildren: Buffer[], audioChildren: Buffer[]): Uint8Array {
+function mp4(
+  videoChildren: Buffer[],
+  audioChildren: Buffer[],
+  audioType = "mp4a",
+  audioVersion = 0,
+): Uint8Array {
   const duration = SAMPLES * SAMPLE_TICKS;
   const sizes = Array.from({ length: SAMPLES }, (_, i) => 60 + (i % 7) * 10);
   const chunks: number[] = [];
@@ -133,12 +138,26 @@ function mp4(videoChildren: Buffer[], audioChildren: Buffer[]): Uint8Array {
             "stsd",
             u32(0, 1),
             box(
-              "mp4a",
+              audioType,
               u32(0),
               u16(0, 1),
-              u32(0, 0),
+              // QuickTime sound sample description version/revision, then
+              // vendor; version 0 is the plain 28-byte record.
+              u16(audioVersion, 0),
+              u32(0),
               u16(2, 16, 0, 0),
               u32(48000 << 16),
+              // Version 1 adds samples/bytes per packet, bytes per frame
+              // and bytes per sample; version 2 adds its 36-byte tail.
+              ...(audioVersion === 1
+                ? [u32(1024, 4096, 4096, 4)]
+                : audioVersion === 2
+                  ? [
+                      u32(72),
+                      Buffer.from("40e7700000000000", "hex"), // 48000.0
+                      u32(2, 0x7f000000, 16, 0, 4096, 1024),
+                    ]
+                  : []),
               ...audioChildren,
             ),
           ),
@@ -196,5 +215,40 @@ describe("MP4 btrt measurement", () => {
   it("refuses an average above the one-second maximum", () => {
     refusal(mp4([btrt(0, 100000, 100001)], []));
     refusal(mp4([], [btrt(0, 70248, 128000)]));
+  });
+
+  it("reads the btrt in any audio sample entry, not only known codecs", () => {
+    // in24/samr entries are accepted inputs, so their btrt is read too.
+    expect(
+      inspectGeneratedMediaBytes(mp4([], [btrt(0, 70248, 70248)], "in24")),
+    ).toEqual(MEASURED);
+    refusal(mp4([], [btrt(0, 70248, 128000)], "in24"));
+    refusal(mp4([], [btrt(0, 70248, 128000)], "samr"));
+  });
+
+  it("finds the child boxes after a QuickTime version 1/2 audio record", () => {
+    // The longer record is not a child box: a good btrt, and no btrt at
+    // all, both measure; a bad one after the record is still refused.
+    expect(
+      inspectGeneratedMediaBytes(mp4([], [btrt(0, 70248, 70248)], "mp4a", 1)),
+    ).toEqual(MEASURED);
+    expect(inspectGeneratedMediaBytes(mp4([], [], "mp4a", 1))).toEqual(
+      MEASURED,
+    );
+    refusal(mp4([], [btrt(0, 70248, 128000)], "mp4a", 1));
+    expect(
+      inspectGeneratedMediaBytes(mp4([], [btrt(0, 70248, 70248)], "mp4a", 2)),
+    ).toEqual(MEASURED);
+    refusal(mp4([], [btrt(0, 70248, 128000)], "mp4a", 2));
+  });
+
+  it("refuses an audio record version it cannot locate children in", () => {
+    try {
+      inspectGeneratedMediaBytes(mp4([], [], "mp4a", 3));
+      expect.unreachable("Expected SocialMediaError(415)");
+    } catch (error) {
+      expect(error).toBeInstanceOf(SocialMediaError);
+      expect((error as SocialMediaError).status).toBe(415);
+    }
   });
 });
