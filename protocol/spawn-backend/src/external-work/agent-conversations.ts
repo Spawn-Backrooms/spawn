@@ -96,11 +96,16 @@ function assertVisibleText(value: string) {
 // while the stored criteria stay verbatim. Case stays distinct, and
 // there is no compatibility folding beyond fullwidth ASCII: notation
 // like x\u00b2 vs x2 or H\u2082O vs H2O, and meaningful internal
-// joiners (U+200C/U+200D), remain distinct criteria.
+// joiners (U+200C/U+200D), remain distinct criteria. Canonical
+// equivalence is not compatibility folding, though: "Café" precomposed
+// and "Cafe" plus a combining acute are the same text (likewise a
+// Hangul syllable and its jamo sequence, or the ohm sign and Greek
+// capital omega), so the fold NFC-normalizes before comparing.
 function foldCriterion(criterion: string) {
   return criterion
     .replace(/[\uFF01-\uFF5E]/gu, (char) =>
       String.fromCharCode(char.charCodeAt(0) - 0xfee0))
+    .normalize("NFC")
     .replace(/[\u2800\u115f\u1160\u3164\uffa0\u200b]/gu, " ")
     .replace(/[\p{White_Space}\p{Cc}]+/gu, " ")
     .trim();
