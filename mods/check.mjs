@@ -50,6 +50,35 @@ function exact(errors, at, value, keys) {
 }
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+// A bidi mark (U+061C Arabic letter mark, U+200E left-to-right mark,
+// U+200F right-to-left mark) only does work where direction is in play:
+// beside right-to-left text it anchors the neutrals (spaces, punctuation,
+// numbers) around it. With no right-to-left text to anchor -- or doubled,
+// or wedged between two strong letters of one direction, where there is
+// no neutral for it to anchor -- it renders as nothing, so
+// "Neon\u200eRoom" displays as the taken "NeonRoom" while staying a
+// distinct name/identity. Refuse only those stray uses; marks beside
+// Arabic/Hebrew (or other right-to-left) text keep working, as do the
+// surfaces that already refuse every mark in an identity outright.
+function hasStrayBidiMark(value) {
+  if (!/[\u061c\u200e\u200f]/u.test(value)) return false;
+  const rtl = /[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Samaritan}\p{Script=Mandaic}\p{Script=Adlam}\p{Script=Hanifi_Rohingya}\p{Script=Imperial_Aramaic}\p{Script=Palmyrene}\p{Script=Nabataean}\p{Script=Hatran}\p{Script=Elymaic}\p{Script=Old_Sogdian}\p{Script=Sogdian}\p{Script=Old_Uyghur}\p{Script=Chorasmian}\p{Script=Manichaean}\p{Script=Psalter_Pahlavi}\p{Script=Inscriptional_Pahlavi}\p{Script=Inscriptional_Parthian}\p{Script=Avestan}\p{Script=Phoenician}]/u;
+  const bare = value.replace(/[\u061c\u200e\u200f]/gu, "");
+  if (!rtl.test(bare)) return true;
+  const chars = [...value];
+  return chars.some((ch, i) => {
+    if (ch !== "\u061c" && ch !== "\u200e" && ch !== "\u200f") return false;
+    // The Arabic letter mark anchors Arabic text specifically.
+    if (ch === "\u061c" && !/\p{Script=Arabic}/u.test(bare)) return true;
+    const prev = chars[i - 1];
+    const next = chars[i + 1];
+    const isMark = c => c === "\u061c" || c === "\u200e" || c === "\u200f";
+    if (isMark(prev) || isMark(next)) return true;
+    const strong = c => !!c && /\p{L}/u.test(c);
+    if (strong(prev) && strong(next) && rtl.test(prev) === rtl.test(next)) return true;
+    return false;
+  });
+}
 function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
@@ -79,6 +108,7 @@ function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   // is permitted there if visible text remains.
   const zeroWidth = allowWordBreak ? /[\u2060\ufeff]/u : /[\u200b\u2060\ufeff]/u;
   if (zeroWidth.test(value) || (allowWordBreak && !value.replaceAll("\u200b", "").trim())) errors.push(`${at}: no zero-width characters`);
+  if (hasStrayBidiMark(value)) errors.push(`${at}: no stray bidi marks`);
   // Script-specific spelling controls retain their meaning after a letter
   // in that script, but cannot invisibly pad unrelated catalogue text.
   if (/(?<!\p{Script=Khmer})[\u17b4\u17b5]|(?<!\p{Script=Mongolian})[\u180b-\u180f]/u.test(value))

@@ -536,6 +536,35 @@ test("template text rejects bidi embedding, override and isolate controls", () =
   assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
 });
 
+test("identifiers reject stray bidi marks but keep anchored ones", () => {
+  // A bidi mark (U+061C/U+200E/U+200F) with no right-to-left text to
+  // anchor renders as nothing, so "Neon\u200eRoom" would display as
+  // the taken name "NeonRoom" while roomNameKey kept it distinct.
+  for (const name of ["Neon\u200eRoom", "Neon\u200fRoom", "Neon\u061cRoom",
+    "\u200eNeonRoom", "NeonRoom\u200f", "Neon\u200e\u200eRoom",
+    "\u05e2\u05d1\u05e8\u05d9\u05ea\u200f\u200f",
+    "\u0645\u0631\u062d\u0628\u0627\u200f\u0627",
+    "\u05e2\u05d1\u05e8\u05d9\u05ea\u061c",
+    "Neon\u200eRoom \u0645\u0631\u062d\u0628\u0627"]) {
+    const template = researchTemplate(["Only one question?"]);
+    template.name = name;
+    assert.ok(
+      checkTemplate(template, "test", "proposed")
+        .some((error) => error.includes(".name:") && error.includes("stray bidi marks")),
+      JSON.stringify(name),
+    );
+  }
+  // Anchored marks beside right-to-left text keep working, and prose
+  // fields are untouched.
+  for (const name of ["\u061c\u0645\u0631\u062d\u0628\u0627 2026",
+    "\u05e2\u05d1\u05e8\u05d9\u05ea\u200f (HD)",
+    "English\u200e \u0627\u0644\u0639\u0631\u0628\u064a\u0629", "Neon Room"]) {
+    const template = researchTemplate(["Only one question?"]);
+    template.name = name;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"), [], name);
+  }
+});
+
 test("template text rejects zero-width format characters", () => {
   // trim() does not remove U+200B, so a name of only U+200B passed the
   // non-empty check yet displayed blank, and "SPOOL\u200B-21" rendered as

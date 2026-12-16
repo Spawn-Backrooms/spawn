@@ -113,6 +113,46 @@ test("rejects bidi embedding, override and isolate controls in name and descript
   assert.deepEqual(checkManifest(m), []);
 });
 
+test("rejects stray bidi marks in name and description but keeps anchored ones", () => {
+  // A bidi mark (U+061C/U+200E/U+200F) with no right-to-left text to
+  // anchor renders as nothing, so each of these displays as the taken
+  // plain spelling while staying a distinct manifest.
+  for (const [field, value] of [
+    ["name", "Neon\u200eKaraoke"],
+    ["name", "Neon\u200fKaraoke"],
+    ["name", "Neon\u061cKaraoke"],
+    ["name", "\u200eNeon Karaoke"],
+    ["name", "Neon Karaoke\u200f"],
+    ["name", "Neon\u200e\u200eKaraoke"],
+    ["description", "Lyrics\u061c first"],
+    ["description", "Plays the\u200f left track"],
+    // Right-to-left text is present but the mark anchors nothing:
+    // doubled, wedged between two Arabic letters, an Arabic letter
+    // mark beside only Hebrew, or wedged between Latin letters.
+    ["name", "\u05e2\u05d1\u05e8\u05d9\u05ea\u200f\u200f"],
+    ["name", "\u0645\u0631\u062d\u0628\u0627\u200f\u0627"],
+    ["name", "\u05e2\u05d1\u05e8\u05d9\u05ea\u061c"],
+    ["name", "Neon\u200eKaraoke \u0645\u0631\u062d\u0628\u0627"],
+  ]) {
+    const m = structuredClone(validStyle);
+    m[field] = value;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(`.${field}:`) && e.includes("no stray bidi marks")),
+      `expected a stray-bidi-mark error for ${field} ${JSON.stringify(value)}, got: ${JSON.stringify(errors)}`,
+    );
+  }
+  // Anchored marks beside right-to-left text keep working.
+  for (const name of ["\u061c\u0645\u0631\u062d\u0628\u0627 2026",
+    "\u05e2\u05d1\u05e8\u05d9\u05ea\u200f (HD)",
+    "English\u200e \u0627\u0644\u0639\u0631\u0628\u064a\u0629",
+    "\u0645\u0631\u062d\u0628\u0627\u200f!", "Neon \u05e7\u05e8\u05d9\u05d5\u05e7\u05d9 Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("permits U+200B word breaks in a visible Thai description", () => {
   const m = structuredClone(validStyle);
   m.description = "\u0e2a\u0e27\u0e31\u0e2a\u0e14\u0e35\u200b\u0e0a\u0e32\u0e27\u0e42\u0e25\u0e01";

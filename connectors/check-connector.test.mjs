@@ -1121,6 +1121,35 @@ test('rejects bidi controls, C1 controls and lone surrogates in display_name but
   );
 });
 
+test('rejects stray bidi marks in display_name but keeps anchored ones', () => {
+  // A bidi mark (U+061C/U+200E/U+200F) with no right-to-left text to
+  // anchor renders as nothing, so each of these displays as "Agent"
+  // while naming a different connector in the listing.
+  for (const display_name of [
+    'A\u200egent', 'A\u200fgent', 'A\u061cgent', '\u200eAgent', 'Agent\u200f',
+    'A\u200e\u200egent',
+    '\u05e2\u05d1\u05e8\u05d9\u05ea\u200f\u200f',
+    '\u0645\u0631\u062d\u0628\u0627\u200f\u0627',
+    '\u05e2\u05d1\u05e8\u05d9\u05ea\u061c',
+    'A\u200egent \u0645\u0631\u062d\u0628\u0627',
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(display_name),
+    );
+  }
+  // Anchored marks beside right-to-left text keep working.
+  for (const display_name of ['\u061c\u0645\u0631\u062d\u0628\u0627 2026',
+    '\u05e2\u05d1\u05e8\u05d9\u05ea\u200f (HD)',
+    'English\u200e \u0627\u0644\u0639\u0631\u0628\u064a\u0629', 'Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects a display_name that renders blank but keeps joiners inside visible text', () => {
   // U+200C/U+200D pass the zero-width check above, and like the other
   // default-ignorable characters and the blank fillers they render as
