@@ -106,7 +106,13 @@ export const stockInstrumentIdentitySchema = z
     issuer_id: id,
     instrument_id: id,
   })
-  .strict();
+  .strict()
+  .refine(
+    // The issuer id and the instrument id name different
+    // things; one value for both collapses the identity.
+    (value) => value.issuer_id !== value.instrument_id,
+    "Issuer id must differ from the instrument id",
+  );
 export type StockInstrumentIdentity = z.infer<
   typeof stockInstrumentIdentitySchema
 >;
