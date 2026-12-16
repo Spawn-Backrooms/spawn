@@ -23,6 +23,9 @@ const SCOPE: MemoryScope = {
 // Mn (U+0301, U+093C) and Me (U+20D0) marks with no base character name
 // no key and no object version/etag.
 const LONE_MARKS = ["\u0301", "\u20d0", "\u0301\u093c", " \u0301 ", "\u0301\u2800"];
+// Private-use/noncharacter-only locators are blank at the fresh-write
+// boundary too, while retained v1 locators stay readable (below).
+const BLANK_FRESH = [...LONE_MARKS, "\uE000", "\uF8FF", "\uFDD0", "\uFFFE", "\u{1FFFE}"];
 
 async function makeKey() {
   return crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, [
@@ -71,7 +74,7 @@ function makeMemory(
 describe("EncryptedRoomMemory lone combining mark guards", () => {
   it("refuses a write whose resolved key_ref is only lone combining marks", async () => {
     const aesKey = await makeKey();
-    for (const blank of LONE_MARKS) {
+    for (const blank of BLANK_FRESH) {
       const memory = makeMemory(async () => ({ key_ref: blank, key: aesKey }));
       await expect(
         memory.write("actor-1", SCOPE, new TextEncoder().encode("hello")),
@@ -81,7 +84,7 @@ describe("EncryptedRoomMemory lone combining mark guards", () => {
 
   it("refuses a write whose stored object version or etag is only lone combining marks", async () => {
     const aesKey = await makeKey();
-    for (const blank of LONE_MARKS) {
+    for (const blank of BLANK_FRESH) {
       const badVersion = makeMemory(
         async () => ({ key_ref: "key-v1", key: aesKey }),
         (key) => ({ key, version: blank, etag: "e1" }),
@@ -105,8 +108,8 @@ describe("EncryptedRoomMemory lone combining mark guards", () => {
     // key_ref (bound into the AES-GCM AAD) or object version/etag; the
     // exact spelling must stay readable, separately for each locator.
     const aesKey = await makeKey();
-    for (const field of ["key_ref", "version", "etag"] as const) {
-      const blank = "\u0301";
+    for (const blank of ["\u0301", "\uE000", "\uFFFE"]) {
+     for (const field of ["key_ref", "version", "etag"] as const) {
       const keyRef = field === "key_ref" ? blank : "key-v1";
       const version = field === "version" ? blank : "v1";
       const etag = field === "etag" ? blank : "e1";
@@ -163,6 +166,7 @@ describe("EncryptedRoomMemory lone combining mark guards", () => {
         canonical,
       );
       await expect(memory.read("actor-1", SCOPE, record)).resolves.toBe("hello");
+     }
     }
     // A retained locator that was blank under the legacy rule stays refused.
     const memory = makeMemory(async () => ({ key_ref: "key-v1", key: aesKey }));
@@ -195,5 +199,15 @@ describe("EncryptedRoomMemory lone combining mark guards", () => {
     );
     expect(record.key_ref).toBe("cafe\u0301-key");
     await expect(memory.read("actor-1", SCOPE, record)).resolves.toBe("hello");
+    const embedded = makeMemory(async () => ({
+      key_ref: "key\uE003-v1",
+      key: aesKey,
+    }));
+    const embeddedRecord = await embedded.write(
+      "actor-1",
+      SCOPE,
+      new TextEncoder().encode("hello"),
+    );
+    expect(embeddedRecord.key_ref).toBe("key\uE003-v1");
   });
 });
