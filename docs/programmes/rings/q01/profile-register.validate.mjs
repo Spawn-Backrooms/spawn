@@ -11,6 +11,40 @@ function utcTime(value) {
  return second + "." + fraction.slice(0, end);
 }
 
+// A compatibility respelling of one plain letter or digit -- a
+// fullwidth letter, an enclosed or circled alphanumeric, a
+// mathematical alphanumeric, a letterlike symbol -- reads as that
+// letter or digit, so one mixed into an otherwise plain name or
+// identity ("Neon\uff2eKaraoke", "fixture\u24c3owner") binds a distinct
+// value that reads as the plain spelling wherever identities are
+// compared exactly. backrooms/check.mjs needs no such rule: its
+// room-name and duplicate keys already NFKC-fold these spellings
+// onto the plain one. A value written wholly in the respelling
+// (a fullwidth, enclosed or mathematical name) is a deliberate
+// spelling and stays allowed, as do superscript/subscript and
+// modifier letters, whose position is their meaning (x\u00b2, H\u2082O),
+// ordinal indicators (1\u00aa), and forms that fold to more than one
+// character (\u00bd, \u2122, ligatures). Only a single-character fold
+// touching a plain ASCII letter or digit is stray.
+function hasStrayCompatForm(value) {
+  const chars = [...value];
+  return chars.some((ch, i) => {
+    const code = ch.codePointAt(0);
+    if (code < 0x80) return false;
+    // Superscript/subscript digits and letters and modifier letters
+    // keep their position meaning; ordinal indicators likewise.
+    if (code === 0xaa || code === 0xba || code === 0xb9 || code === 0xb2 ||
+        code === 0xb3 || (code >= 0x2b0 && code <= 0x2b8) ||
+        (code >= 0x2e0 && code <= 0x2e4) || (code >= 0x1d2c && code <= 0x1d6a) ||
+        (code >= 0x1d9b && code <= 0x1dbf) || (code >= 0x2070 && code <= 0x207f) ||
+        (code >= 0x2080 && code <= 0x208e) || (code >= 0x2090 && code <= 0x209c))
+      return false;
+    if (!/^[A-Za-z0-9]$/.test(ch.normalize("NFKC"))) return false;
+    const prev = chars[i - 1], next = chars[i + 1];
+    return (prev !== undefined && /[A-Za-z0-9]/.test(prev)) ||
+      (next !== undefined && /[A-Za-z0-9]/.test(next));
+  });
+}
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -51,6 +85,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !hasStrayCompatForm(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};

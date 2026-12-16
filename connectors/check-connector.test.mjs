@@ -1149,6 +1149,25 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects compatibility respellings mixed into a plain display_name', () => {
+  // A fullwidth, enclosed or mathematical letter mixed into a plain name
+  // reads as the plain name while naming a different connector.
+  for (const form of ['\uff2e', '\uff11', '\u24c3', '\u2460', '\u24dd', '\u{1d40d}', '\u{1d7d9}', '\u{1d4a9}', '\u212a', '\u2160', '\u{1fbf1}', '\u24b6', '\u{1f13d}']) {
+    const display_name = `Example${form}Agent`;
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(display_name),
+    );
+  }
+  for (const display_name of ['\uff2e\uff25\uff2f\uff2e Agent', 'Cafe\u0301 Agent', 'x\u00b2 Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(

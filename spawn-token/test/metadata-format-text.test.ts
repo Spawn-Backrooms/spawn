@@ -52,3 +52,31 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses compatibility respellings mixed into plain text', () => {
+  // A fullwidth, enclosed or mathematical letter mixed into a plain name
+  // reads as the plain name in wallets while remaining a distinct token
+  // identity.
+  it.each([
+    ['U+FF2E fullwidth N', '\uff2e'],
+    ['U+24C3 enclosed N', '\u24c3'],
+    ['U+2460 circled 1', '\u2460'],
+    ['U+1D40D mathematical bold N', '\u{1d40d}'],
+    ['U+212A Kelvin sign', '\u212a'],
+    ['U+2160 roman numeral I', '\u2160'],
+  ])('refuses stray %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: `Neon${form}Karaoke` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: `SP${form}WN` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly respelled names, and stored/visible text readable', () => {
+    expect(() => validateText('\uff2e\uff25\uff2f\uff2e Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('x\u00b2 Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('Neon\uff2eKaraoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\uff2eKaraoke hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+  });
+});

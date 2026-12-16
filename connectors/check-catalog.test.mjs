@@ -1007,3 +1007,25 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('compatibility respellings mixed into a plain identity do not bind', () => {
+  // A fullwidth, enclosed or mathematical letter mixed into a plain
+  // identity binds as a distinct value that reads as the plain identity.
+  const { contract, capture } = fixture();
+  for (const form of ['\uff2e', '\uff11', '\u24c3', '\u2460', '\u24dd', '\u{1d40d}', '\u{1d7d9}', '\u{1d4a9}', '\u212a', '\u2160', '\u{1fbf1}', '\u24b6', '\u{1f13d}']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${form}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(form));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`r${form}1`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(form));
+  }
+  // A wholly respelled identity still binds.
+  for (const owner_id of ['\uff46\uff49\uff58\uff54\uff55\uff52\uff45-owner', 'Cafe\u0301-owner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});
