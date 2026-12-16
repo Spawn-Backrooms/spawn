@@ -629,6 +629,18 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
   // looked at it.
   for (const [setupCommand, reason] of [
     [
+      'example-agent mcp add spawn',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn -- npx -y some-package',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add --transport stdio spawn npx some-package',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
       'example-agent mcp add spawn --url https://evil.example.com/mcp',
       /setup_command_endpoint_mismatch/,
     ],
@@ -762,6 +774,12 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
       `other-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT}`,
       /setup_command_host_mismatch/,
     ],
+    [
+      // A URL after an unquoted # is a shell comment: it is never
+      // executed, so it must not satisfy the endpoint check.
+      `example-agent mcp add spawn -- npx spawn-server # ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_shell_operator_forbidden/,
+    ],
     ['rm -rf /tmp/whatever', /setup_command_host_mismatch/],
   ]) {
     assert.throws(
@@ -782,6 +800,8 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
     // the same endpoint, so it stays accepted.
     'example-agent mcp add spawn --url HTTPS://SPAWNBACKROOMS.COM/api/v1/external-work/mcp',
     `example-agent mcp add --label "a;b" spawn ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add --label "SPAWN #1" spawn ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add --label spawn#1 spawn ${SPAWN_MCP_ENDPOINT}`,
   ]) {
     assert.equal(
       validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES).host_id,
@@ -840,6 +860,20 @@ test('rejects unquoted expansion and comment spellings in setup_command', () => 
       setupCommand,
     );
   }
+});
+
+test('setup_command does not treat # after an escaped space as a comment', () => {
+  // An escaped space is part of the word, so the # after it is mid-word:
+  // the ; that follows is an operator, and a second endpoint after it is
+  // still part of the command the shell would run.
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT} --label a\\ #x; id` }), ALLOWED_SCOPES),
+    /setup_command_shell_operator_forbidden/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command: `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT} --label a\\ #x --url https://evil.example.com/mcp` }), ALLOWED_SCOPES),
+    /setup_command_endpoint_mismatch/,
+  );
 });
 
 test('setup_command compares the complete first shell token with host_id', () => {
@@ -1003,7 +1037,7 @@ test('rejects AWS access key IDs and api-key assignments like the sibling checke
   // Controls: prose that merely resembles the prefixes still passes.
   assert.doesNotThrow(() =>
     validateConnectorManifest(
-      makeManifest({ setup_command: 'example-agent mcp add spawn --api-key=short' }),
+      makeManifest({ setup_command: `example-agent mcp add spawn --api-key=short --url ${SPAWN_MCP_ENDPOINT}` }),
       ALLOWED_SCOPES,
     ),
   );
@@ -1061,10 +1095,10 @@ test('rejects a connection-string password in manifest text, like noSecrets', ()
   // Controls: exact placeholders, a short password, passwordless userinfo,
   // a host:port authority and a query shape still pass.
   for (const setup_command of [
-    'example-agent mcp add spawn --db postgres://app:redacted@db.example.com/app',
-    'example-agent mcp add spawn --db postgres://app:placeholder@db.example.com/app',
-    'example-agent mcp add spawn --db postgres://app:short@db.example.com/app',
-    'example-agent mcp add spawn --db postgres://app@db.example.com:5432/app',
+    `example-agent mcp add spawn --db postgres://app:redacted@db.example.com/app --url ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --db postgres://app:placeholder@db.example.com/app --url ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --db postgres://app:short@db.example.com/app --url ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --db postgres://app@db.example.com:5432/app --url ${SPAWN_MCP_ENDPOINT}`,
     'example-agent mcp add spawn --next https://spawnbackrooms.com/api/v1/external-work/mcp',
   ]) {
     assert.doesNotThrow(
@@ -1182,7 +1216,7 @@ test('setup_command and verified_host_version must contain visible text', () => 
     );
   }
   assert.doesNotThrow(() => validateConnectorManifest(
-    makeManifest({ status: 'verified', setup_command: 'example-agent mcp add spawn', verified_host_version: '2.4.0' }),
+    makeManifest({ status: 'verified', setup_command: `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT}`, verified_host_version: '2.4.0' }),
     ALLOWED_SCOPES,
   ));
 });
@@ -1640,7 +1674,7 @@ test('connection-string placeholders exempt only the complete password', () => {
     assert.throws(() => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES), /setup_command_contains_secret/);
   }
   for (const password of ['redacted', 'placeholder', 'changeme', 'example']) {
-    const setup_command = `example-agent mcp add spawn --db postgres://app:${password}@db.example.com/app`;
+    const setup_command = `example-agent mcp add spawn --db postgres://app:${password}@db.example.com/app --url ${SPAWN_MCP_ENDPOINT}`;
     assert.doesNotThrow(() => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES));
   }
 });

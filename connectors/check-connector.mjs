@@ -783,11 +783,13 @@ export function validateConnectorManifest(manifest, allowedScopes) {
       const ch = setupCommand[i];
       if (quote === "'") {
         if (ch === "'") quote = null;
+        atWordStart = false;
         continue;
       }
       if (ch === '\\' && quote !== "'") {
             atWordStart = false;
         i += 1;
+        atWordStart = false;
         continue;
       }
       if (quote === '"') {
@@ -795,6 +797,7 @@ export function validateConnectorManifest(manifest, allowedScopes) {
         else if (ch === '`' || ch === '$') {
           throw new Error('setup_command_shell_operator_forbidden');
         }
+        atWordStart = false;
         continue;
       }
         if (ch === "'" || ch === '"') {
@@ -832,6 +835,10 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     let scanCommand = '';
     let firstWord = null;
     let firstWordDone = false;
+    // Reset for the endpoint scan: a # starts a comment only at the
+    // start of a word, so an escaped space before a # (a\ #x) does
+    // not hide a following endpoint from this scan either.
+    atWordStart = true;
     const appendScan = (text) => {
       scanCommand += text;
       if (!firstWordDone) firstWord = (firstWord ?? '') + text;
@@ -859,12 +866,17 @@ export function validateConnectorManifest(manifest, allowedScopes) {
         } else appendScan(ch);
         continue;
       }
+    // An unquoted # at the start of a word begins a shell comment:
+    // text after it is never executed, so it must not satisfy the
+    // endpoint check. A # inside quotes or mid-word is not a comment.
+    if (ch === '#' && quote === null && atWordStart) break;
       if (ch === ' ' && quote === null) {
         scanCommand += ch;
         if (firstWord !== null) firstWordDone = true;
         continue;
       }
       appendScan(ch);
+      atWordStart = ch === ' ' && quote === null;
     }
     // The command word is part of that path too: every shipped
     // setup_command starts with the host's own binary, named by host_id.
@@ -888,10 +900,16 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     // Lowercase only the scheme and authority before comparing, so the
     // declared endpoint in uppercase spelling stays accepted while the
     // case-sensitive path must still match exactly.
-    for (const url of scanCommand.match(/https?:\/\/[^\s'"]+/gi) ?? []) {
-      // No trailing-punctuation strip: this is a shell argument, not prose,
-      // so a trailing dot/comma/semicolon/paren is part of the path the
-      // host receives and must mismatch like a trailing slash does.
+    const setupUrls = scanCommand.match(/https?:\/\/[^\s'"]+/gi) ?? [];
+    // No trailing-punctuation strip: this is a shell argument, not prose,
+    // so a trailing dot/comma/semicolon/paren is part of the path the
+    // host receives and must mismatch like a trailing slash does.
+    // A setup_command naming no URL would register an undeclared local
+    // command instead of the manifest's declared HTTP endpoint.
+    if (setupUrls.length === 0) {
+      throw new Error('setup_command_endpoint_mismatch');
+    }
+    for (const url of setupUrls) {
       const candidate = url
         .replace(/^https?:\/\/[^/?#]*/i, (authority) => authority.toLowerCase());
       if (candidate !== SPAWN_MCP_ENDPOINT) {
