@@ -4,6 +4,11 @@ import {maps,W,H} from './layout.mjs';
   const PLAYING=0,DEAD=1,WON=2;
   const spikes=[[8,2],[9,2],[10,2],[15,6],[15,7]],plate=[11,4],keyAt=[13,3],exit=[17,6];
   const names=['The conduit','Clockwork crossing','The buried signal'];
+  // The layout, hazards and puzzle anchors are the reviewed dungeon:
+  // exported mutable, any importer could wall off a room, move a spike
+  // or relocate the plate/key/exit for every later step() in the process.
+  const deepFreeze=value=>{if(value&&typeof value==='object'){for(const nested of Object.values(value))deepFreeze(nested);Object.freeze(value);}return value;};
+  deepFreeze(maps);deepFreeze(spikes);deepFreeze(plate);deepFreeze(keyAt);deepFreeze(exit);deepFreeze(names);
   const hints=['Follow the conduit.','Cross dim spikes.','Block to plate. Collect key.'];
   const start=()=>({phase:PLAYING,room:0,x:2,y:6,block:{x:8,y:7},hasKey:false,time:0,moveAt:0,message:hints[0]});
   const active=t=>(t%4+4)%4<2.25;
