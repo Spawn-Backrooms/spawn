@@ -426,6 +426,23 @@ export const runDiagnostics = z.object({
           message:
             "Only a settled runDiagnostics call may carry a settlement",
         },
+      )
+      // spent_micro_usd is the other spelling of the settled amount, so
+      // it cannot ride beside a call that has not spent either: a
+      // reserved call has not been dispatched yet, and a released call
+      // returned its hold without settling (the settlement projection
+      // above is already refused in both states). A dispatched or
+      // outcome-unknown call may already know what it spent, so those
+      // states keep carrying the amount as before.
+      .refine(
+        (call) =>
+          (call.state !== "reserved" && call.state !== "released") ||
+          call.spent_micro_usd === null,
+        {
+          path: ["spent_micro_usd"],
+          message:
+            "Reserved or released runDiagnostics call must not carry spent_micro_usd",
+        },
       ),
     )
     .max(8)
