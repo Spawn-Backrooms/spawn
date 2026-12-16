@@ -1135,11 +1135,21 @@ function isCliEntry(entryArg = process.argv[1]) {
   if (typeof import.meta.main === "boolean" && import.meta.main) return true;
   if (!entryArg || process.execArgv.some((arg) => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
   // A --entry-url entry arrives as a file: URL, not a filesystem path.
-  let entryPath = entryArg;
+  // fileURLToPath drops its query/hash, but a suffixed instance (check.mjs?v=2)
+  // is a different module from the plain one, so the suffixes must match too or
+  // both instances run the checker and print the report twice. Node drops empty
+  // delimiters, so a bare "?" or "#" still matches the plain module.
+  const moduleUrl = new URL(import.meta.url);
+  let entryPath = entryArg, entrySuffix = "";
   if (entryPath.startsWith("file:")) {
-    try { entryPath = fileURLToPath(entryPath); } catch { return false; }
+    try {
+      const url = new URL(entryPath);
+      entrySuffix = url.search + url.hash;
+      entryPath = fileURLToPath(url);
+    } catch { return false; }
   }
-  const self = fileURLToPath(import.meta.url);
+  if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
+  const self = fileURLToPath(moduleUrl);
   const entry = resolve(entryPath);
   try {
     return realpathSync(self) === realpathSync(entry);

@@ -1951,6 +1951,32 @@ test("CLI does not run when imported by an inline caller, but still runs preload
   }
 });
 
+test("CLI runs exactly once when a suffixed instance of the checker is also loaded", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mods-check-cli-suffix-"));
+  try {
+    const modDir = join(dir, validStyle.id);
+    mkdirSync(modDir);
+    const file = join(modDir, "mod.json");
+    writeFileSync(file, JSON.stringify(validStyle));
+    const script = join(here, "check.mjs");
+    const url = pathToFileURL(script).href;
+    // check.mjs?v=2 is a different module from check.mjs: only the instance
+    // Node started as the entry point may print the report.
+    for (const args of [
+      ["--import", url + "?v=2", script, file],
+      ["--import", script, "--entry-url", url + "?v=2", file],
+      ["--import", script, "--entry-url", url + "#v2", file],
+      ["--import", url + "?v=1", "--entry-url", url + "?v=2", file],
+    ]) {
+      const result = spawnSync(process.execPath, args, { encoding: "utf8" });
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout.match(/mod\(s\) are valid/g)?.length, 1, args.join(" ") + "\n" + result.stdout);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("CLI default scan rejects stray root files instead of skipping them", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-stray-file-"));
   try {
