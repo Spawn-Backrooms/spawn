@@ -199,6 +199,9 @@ export const datasetSchema = z
     return (
       lineageConsistent &&
       pinned[0] !== pinned[1] &&
+      // Distinct spellings over one mint (different decimals or
+      // program) are still one asset in both legs.
+      d.assets[0].mint !== d.assets[1].mint &&
       recordIds.size === d.records.length &&
       d.records.every(
         (v) =>
