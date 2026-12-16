@@ -12,8 +12,10 @@ export const researchHash = z.string().regex(/^sha256:[a-f0-9]{64}$/);
 // characters: a value of only blank rendering (zero-width, Braille
 // blank, NEL, control or format controls) names no observation, gap or
 // exclusion while rendering as an empty entry.
+// Private-use (Co) and noncharacter code points have no assigned glyph,
+// so semantic text, a gap or an exclusion made only of them names nothing.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\p{Co}\p{Noncharacter_Code_Point}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const visibleText = (max: number) =>
   z
     .string()
