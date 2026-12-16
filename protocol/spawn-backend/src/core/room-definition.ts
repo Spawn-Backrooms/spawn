@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assert, rows, type SqlLike } from "../common";
+import { assert, noSecrets, rows, type SqlLike } from "../common";
 import type { RoomWorkspace } from "../room-contracts";
 import { roomCreateNameSchema } from "./room-fork-store";
 import type { RoomDefinitionRoomPort as RoomStore, RoomLifecycleWorkspacePort as WorkspaceStore, RoomLifecycleStrategyPort } from "./room-lifecycle-ports";
@@ -10,7 +10,9 @@ import { editSkills, roomSkillsBody } from "./room-skills";
 
 export const catalogueForkPath = /^\/api\/v1\/public\/rooms\/([^/]{1,480})\/(?:clone|fork)$/;
 export const roomSkillsPath = /^\/api\/v1\/rooms\/([A-Za-z0-9_-]{1,160})\/skills$/;
-const key = z.string().regex(/^[\x21-\x7e]{1,160}$/);
+// Retained in the command receipt: refuse credential-shaped keys, as
+// private-bay and private-run-receipt keys already do.
+const key = z.string().regex(/^[\x21-\x7e]{1,160}$/).refine(noSecrets);
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,160}$/);
 const catalogueForkBody = z.strictObject({
   name: roomCreateNameSchema.optional(),
