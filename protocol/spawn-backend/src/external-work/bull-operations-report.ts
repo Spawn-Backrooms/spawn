@@ -86,7 +86,22 @@ function compatible(order: BullOrder, exposure: BullOperationalExposure) {
     case "unsubmitted": return order.status === "funding_intent" && !order.funding_tx && !order.lock && !order.terminal && !order.deferred_credit;
     case "effect_unknown": return !!order.funding_tx && !(order.terminal && order.settlement_check === "confirmed");
     case "locked": return originalLock && !order.terminal && !order.deferred_credit;
-    case "deferred_credit": return originalLock && !!order.deferred_credit && !order.terminal && order.settlement_check === "credit_unclaimed";
+    case "deferred_credit": {
+      const receipt = order.deferred_credit?.receipt;
+      const intent = order.settlement_intent;
+      return originalLock && !!receipt && !order.terminal && order.settlement_check === "credit_unclaimed" &&
+        receipt.agreement_id === order.lock?.agreement_id &&
+        receipt.amount_micro === order.terms.amount_micro &&
+        receipt.token === order.terms.token && receipt.contract === order.terms.contract &&
+        // The credit is claimable only by the party its kind pays:
+        // release to the payee, refund to the payer, as the credit
+        // wallet predicate requires. A recorded settlement intent
+        // additionally pins the kind and settlement transaction.
+        (receipt.kind === "release" || receipt.kind === "refund") &&
+        receipt.recipient === (receipt.kind === "release" ? order.terms.payee : order.terms.payer) &&
+        (!intent || (receipt.kind === intent.kind &&
+          receipt.transaction_hash === intent.transaction_hash));
+    }
     case "released":
     case "refunded":
       // Mirror the terminal predicate capacity accounting and recovery use:
