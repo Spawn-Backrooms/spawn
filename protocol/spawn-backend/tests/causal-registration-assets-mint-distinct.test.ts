@@ -30,4 +30,17 @@ describe("a causal registration asset pair must name distinct mints", () => {
   it("keeps a registration pair with different decimals and distinct mints", () => {
     expect(registrationSchema.safeParse(registration([asset("mint-base", 8), asset("mint-quote")])).success).toBe(true);
   });
+  it("refuses one mint padded with blank rendering in both legs", () => {
+    expect(registrationSchema.safeParse(
+      registration([asset("mint-base"), asset("mint-base\u200b", 8)]),
+    ).success).toBe(false);
+    expect(registrationSchema.safeParse(
+      registration([asset("mint-base"), asset("mint-base ", 8)]),
+    ).success).toBe(false);
+  });
+  it("keeps distinct mints one of which is padded", () => {
+    expect(registrationSchema.safeParse(
+      registration([asset("mint-base\u200b"), asset("mint-quote")]),
+    ).success).toBe(true);
+  });
 });

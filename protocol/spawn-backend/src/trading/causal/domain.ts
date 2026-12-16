@@ -24,6 +24,10 @@ const BLANK_RENDERING =
   /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 export const hasVisibleText = (value: string) =>
   value.replace(BLANK_RENDERING, "").trim().length > 0;
+// Blank-rendering padding does not rename an identifier: two
+// spellings differing only by such padding name the same mint.
+const unpadded = (value: string) =>
+  value.replace(BLANK_RENDERING, "").trim();
 const id = z
   .string()
   .min(1)
@@ -270,8 +274,9 @@ export const registrationSchema = registrationObjectSchema.refine((r) => {
   return (
     JSON.stringify(r.assets[0]) !== JSON.stringify(r.assets[1]) &&
     // Distinct spellings over one mint are still one asset in
-    // both legs, as in the dataset schema.
-    r.assets[0].mint !== r.assets[1].mint &&
+    // both legs, as in the dataset schema; padding a mint
+    // with blank rendering does not rename it.
+    unpadded(r.assets[0].mint) !== unpadded(r.assets[1].mint) &&
     new Set(r.trailing_offsets_ms).size === r.trailing_offsets_ms.length &&
     r.splits.every(
       (s, i) =>
