@@ -465,7 +465,7 @@ export function validateResearchExperimentRecord(
       entry.attempt_id, entry.category, entry.scope,
       entry.knowledge_artifact?.sha256 ?? null,
       entry.usage.map((item) => [item.unit, item.amount])
-        .sort((a, b) => compareIds(a[0], b[0])),
+        .sort((a, b) => compareIds(a[0], b[0]) || compareIds(a[1], b[1])),
       money.kind,
       money.kind === "external_cost"
         ? [money.micro_usd, money.basis, money.evidence.sha256]

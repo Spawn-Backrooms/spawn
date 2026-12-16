@@ -68,6 +68,22 @@ describe("research experiment resource accounting refusals", () => {
     expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ECONOMIC_FACT");
   });
 
+  it("refuses one economic fact whose usage rows are listed in another order", () => {
+    const record = fixture();
+    const entry = record.resources.entries[1];
+    entry.usage = [
+      { unit: "input_tokens", amount: "100" },
+      { unit: "output_tokens", amount: "40" },
+    ];
+    const retry = structuredClone(entry);
+    retry.entry_id = "generation-1-reordered";
+    retry.economic_fact_id = "fact-generation-1-reordered";
+    retry.usage = [...retry.usage].reverse();
+    record.resources.entries.push(retry);
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
   it("refuses the same receipt under an alias source reference", () => {
     const record = fixture();
     const retry = structuredClone(record.resources.entries[1]);

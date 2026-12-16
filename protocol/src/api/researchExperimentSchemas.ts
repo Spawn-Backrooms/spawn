@@ -808,7 +808,7 @@ export const researchExperimentRecord = z.object({
         entry.attempt_id, entry.category, entry.scope,
         entry.knowledge_artifact?.sha256 ?? null,
         entry.usage.map((item) => [item.unit, item.amount])
-          .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)),
+          .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)),
         money.kind,
         money.kind === "external_cost"
           ? [money.micro_usd, money.basis, money.evidence.sha256]
