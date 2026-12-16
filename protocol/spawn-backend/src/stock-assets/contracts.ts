@@ -461,6 +461,12 @@ export const instrumentEligibilityScopeSchema =
         path: ["beneficiary"],
         message: "Beneficiary must be null for non-fee-recipient eligibility",
       });
+    if (!(value.beneficiary !== value.policy_version))
+      ctx.addIssue({
+        code: "custom",
+        path: ["beneficiary"],
+        message: "Beneficiary must differ from the policy version",
+      });
   });
 export type InstrumentEligibilityScope = z.infer<
   typeof instrumentEligibilityScopeSchema
@@ -488,6 +494,12 @@ export const instrumentEligibilitySchema = instrumentEligibilityScopeBase
         ? value.beneficiary !== null
         : value.beneficiary === null,
     "Beneficiary is required for fee-recipient eligibility and must be null otherwise",
+  )
+  .refine(
+    // The beneficiary and the policy version name different
+    // records; one value for both collapses their lookups.
+    (value) => value.beneficiary !== value.policy_version,
+    "Beneficiary must differ from the policy version",
   );
 export type InstrumentEligibility = z.infer<typeof instrumentEligibilitySchema>;
 
