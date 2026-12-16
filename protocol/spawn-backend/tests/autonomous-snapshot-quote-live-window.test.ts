@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { autonomousSnapshotSchema } from "../src/trading/autonomous-contracts";
+import {
+  autonomousExecutionObservationSchema, autonomousSnapshotSchema,
+} from "../src/trading/autonomous-contracts";
 const hash = "sha256:" + "c".repeat(64);
 const mark = (asset_id: string) => ({
   asset_id, observed_at_ms: 900, available_at_ms: 950, expires_at_ms: 5000,
@@ -33,5 +35,33 @@ describe("an autonomous snapshot quote must expire after it was observed", () =>
   });
   it("keeps a stale-but-live quote expiring before the decision", () => {
     expect(autonomousSnapshotSchema.safeParse(snapshot({ quote_expires_at_ms: 960 })).success).toBe(true);
+  });
+  it("refuses stock evidence expiring at availability", () => {
+    expect(autonomousSnapshotSchema.safeParse(
+      snapshot({ stock_evidence_expires_at_ms: 950 }),
+    ).success).toBe(false);
+  });
+  it("keeps stock evidence expiring after availability but before the decision", () => {
+    expect(autonomousSnapshotSchema.safeParse(
+      snapshot({ stock_evidence_expires_at_ms: 960 }),
+    ).success).toBe(true);
+  });
+  it("refuses an execution observation whose stock evidence expires at availability", () => {
+    const observation = {
+      schema_version: 1 as const, evidence_mode: "synthetic_fixture" as const,
+      event_id: "event-1", source_id: "source-1", source_hash: hash,
+      market_id: "market-1", market_version_hash: hash,
+      event_at_ms: 900, available_at_ms: 950,
+      base_mark: mark("base-asset"), quote_mark: mark("quote-asset"),
+      spread_bps: 10, impact_bps: 10, route_available: true,
+      execution_available: true, quote_observed_at_ms: 950,
+      quote_expires_at_ms: 5000, trading_fee_bps: 10,
+      execution_fee_quote_raw: "1", stock_session_available: true,
+      stock_evidence_expires_at_ms: 950,
+    };
+    expect(autonomousExecutionObservationSchema.safeParse(observation).success).toBe(false);
+    expect(autonomousExecutionObservationSchema.safeParse(
+      { ...observation, stock_evidence_expires_at_ms: 960 },
+    ).success).toBe(true);
   });
 });

@@ -254,6 +254,11 @@ export const autonomousSnapshotSchema = autonomousSnapshotObject.refine(
     // never usable (the mark schema requires the same live window);
     // expiry before the decision stays representable as stale.
     v.signal_available_at_ms < v.signal_expires_at_ms &&
+    // Stock evidence expiring at or before the snapshot became
+    // available was never live for any consumer of it, like
+    // the signal and quote windows above; expiry after
+    // availability but before the decision stays stale-honest.
+    v.available_at_ms < v.stock_evidence_expires_at_ms &&
     (v.base_mark === null || v.base_mark.available_at_ms <= v.decision_at_ms) &&
     (v.quote_mark === null ||
       v.quote_mark.available_at_ms <= v.decision_at_ms) &&
@@ -298,7 +303,10 @@ export const autonomousExecutionObservationSchema =
       (v.base_mark === null ||
         v.quote_mark === null ||
         v.base_mark.asset_id !== v.quote_mark.asset_id) &&
-      v.quote_observed_at_ms < v.quote_expires_at_ms,
+      v.quote_observed_at_ms < v.quote_expires_at_ms &&
+      // The projection picks the stock evidence expiry too:
+      // evidence dead at availability was never live.
+      v.available_at_ms < v.stock_evidence_expires_at_ms,
     "Execution observation must be causal, with distinct mark assets and a live quote window",
   );
 export type AutonomousMarketObservation = z.infer<
