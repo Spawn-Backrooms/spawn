@@ -252,6 +252,27 @@ test("rejects Specials characters embedded in the name", () => {
   }
 });
 
+test("rejects replacement characters embedded in the description", () => {
+  // U+FFFC stands for an embedded object and U+FFFD marks text that
+  // failed to decode; neither has a glyph of its own, so descriptions
+  // differing only by one display as the same catalogue text. The name
+  // rule above already refuses both.
+  for (const special of ["\ufffc", "\ufffd"]) {
+    const m = structuredClone(validStyle);
+    m.description = `Lyrics${special}first`;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".description:") && e.includes("no replacement characters")),
+      `expected a replacement-character error for ${JSON.stringify(special)}, got: ${JSON.stringify(errors)}`,
+    );
+  }
+  // Positive controls: a subdivision-flag tag sequence and an emoji ZWJ
+  // sequence are meaningful text, not replacement padding.
+  const m = structuredClone(validStyle);
+  m.description = "England \u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F} family \u{1F468}\u200d\u{1F469} karaoke";
+  assert.deepEqual(checkManifest(m), []);
+});
+
 test("rejects blank-rendering-only name and description", () => {
   for (const [field, value] of [
     ["name", "\u200d"],
