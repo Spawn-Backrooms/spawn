@@ -5,8 +5,11 @@ import { z } from "zod";
 const id = z.string().regex(/^[A-Za-z0-9_.:-]{1,160}$/);
 // An evidence ref, symbol or name of only blank rendering identifies
 // nothing, and trim() alone lets it through (same set as trading contracts).
+// Private-use (Co) and noncharacter code points have no assigned glyph, so
+// a symbol, name or reference made only of them renders as nothing (or a
+// font-dependent tofu box); embedded ones in visible text stay untouched.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\p{Co}\p{Noncharacter_Code_Point}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 // The blank check alone lets spoofing characters through when they are
 // embedded in visible text: "SPY\u202Ex" renders reordered, a control or
 // newline corrupts the single-line listing these fields are shown in, and
