@@ -1,6 +1,10 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { creationPlanDigest, freshCreationStepInputValid } from "./creationPlan";
+import {
+  creationPlanDigest,
+  freshCreationStepInputValid,
+  rolesByKind,
+} from "./creationPlan";
 import type { CreationPlan, CreationStep } from "./creationTypes";
 
 export type CreationStepState =
@@ -99,6 +103,7 @@ function validatePlan(plan: CreationPlan): void {
   const seen = new Set<string>();
   const agentKeys = new Set<string>();
   const roomKeys = new Set<string>();
+  const roomKinds = new Map<string, string>();
   const roleAssignments = new Map<string, Set<string>>();
   const roleCounts = new Map<string, Map<string, number>>();
   for (const step of plan.steps) {
@@ -124,6 +129,17 @@ function validatePlan(plan: CreationPlan): void {
     if (step.kind === "role") {
       requireValue(
         roomKeys.has(step.room_key) && agentKeys.has(step.agent_key),
+        "CREATION_PLAN_INVALID",
+      );
+      // The builder only assigns a role its room kind supports
+      // (ROOM_ROLE_UNSUPPORTED in parseCreationDraft), so a retained
+      // plan pairing e.g. an artist with a coding room was never
+      // builder-emitted: it would be offered as ready and only fail
+      // when the host dispatched the assignment.
+      requireValue(
+        (rolesByKind[roomKinds.get(step.room_key) ?? ""] ?? []).includes(
+          step.role,
+        ),
         "CREATION_PLAN_INVALID",
       );
       // The builder assigns each agent once per room and caps each role
@@ -152,6 +168,7 @@ function validatePlan(plan: CreationPlan): void {
         "CREATION_PLAN_INVALID",
       );
       keys.add(step.key);
+      if (step.kind === "room") roomKinds.set(step.key, step.input?.kind);
     }
     seen.add(step.step_id);
   }
