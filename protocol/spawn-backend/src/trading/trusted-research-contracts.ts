@@ -22,6 +22,10 @@ const visibleText = (max: number) =>
       (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
       "Must contain visible text",
     );
+// Declared gaps/exclusions compare by visible content: spacing
+// or blank-rendering variants of one entry are one entry.
+const normalizedDeclared = (value: string) =>
+  value.replace(BLANK_RENDERING, " ").trim().replace(/\s+/g, " ");
 export const researchClock = z.number().int().nonnegative().max(8_640_000_000_000_000);
 export const researchPartition = z.enum(["train", "calibration", "final"]);
 export type ResearchPartition = z.infer<typeof researchPartition>;
@@ -159,7 +163,15 @@ export const researchSourceSchema = z.object({
   rights_version: z.number().int().positive(), source_universe: z.array(researchId).max(16),
   source_universe_hash: researchHash, gaps: z.array(visibleText(256)).max(16),
   exclusions: z.array(visibleText(256)).max(16),
-}).strict();
+}).strict().refine(
+  // A declared gap is material the source lacks; an exclusion is
+  // material it deliberately left out. One entry cannot be both.
+  v => {
+    const excluded = new Set(v.exclusions.map(normalizedDeclared));
+    return v.gaps.every(
+      gap => !excluded.has(normalizedDeclared(gap)));
+  },
+  "Declared gaps and exclusions must be disjoint");
 export const trustedResearchRecordSchema = z.object({
   version: z.literal("spawn.trusted-research-record.v1"), scope, dataset_id: researchId,
   partition: researchPartition, qualification: researchQualificationSchema,
