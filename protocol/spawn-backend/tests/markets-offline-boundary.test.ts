@@ -47,14 +47,20 @@ describe("offline markets authority boundary", () => {
       // A tagged template calls the tag with the template-strings array,
       // which coerces to the URL/body string for fetch and Function.
       'fetch`https://example.invalid`;','Function`return 1`;',
-      'globalThis["fetch"]`https://example.invalid`;','eval`1`;']) {
+      'globalThis["fetch"]`https://example.invalid`;','eval`1`;',
+      // A member prefix reaches the same constructor as the bare spelling.
+      'new globalThis.WebSocket("wss://example.invalid");',
+      'new window.EventSource("https://example.invalid");',
+      'new globalThis.Worker("https://example.invalid/x.js");',
+      'new self.XMLHttpRequest();','new globalThis?.SharedWorker("https://example.invalid/x.js");']) {
       expect(() => checkMarketsBoundary({...sources,"trading/paper.ts":sources["trading/paper.ts"]+"\n"+injected})).toThrow();
     }
   });
   it("allows longer identifiers that merely contain a banned name", () => {
     for (const injected of ['myfetch("x");','fetch2("x");','fetch\\u0032("x");',
       'obj["fetchCount"]();','obj["\\x66etchCount"]();','process.environment.LIVE_KEY;','const x = ["fetch"];',
-      'new EventSourceFactory("x");','const worker = makeWorker("x");','obj.sendBeaconCount("x");']) {
+      'new EventSourceFactory("x");','const worker = makeWorker("x");','obj.sendBeaconCount("x");',
+      'new foo.WebSocketFactory("x");','const ctor = obj.WebSocket;']) {
       expect(() => checkMarketsBoundary({...sources,"trading/paper.ts":sources["trading/paper.ts"]+"\n"+injected})).not.toThrow();
     }
   });

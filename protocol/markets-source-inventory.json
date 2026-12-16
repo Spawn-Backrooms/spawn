@@ -60,7 +60,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/offline-boundary.mjs",
-      "git_blob_sha1": "350f8570a9c74fe15b9da4bd0b3aa44dfd854867"
+      "git_blob_sha1": "9bc867bc731dccd8d712ce8705ca0220c6818291"
     },
     {
       "path": "protocol/spawn-backend/src/trading/paper-input-boundary.d.mts",
@@ -100,7 +100,7 @@
     },
     {
       "path": "protocol/spawn-backend/tests/markets-offline-boundary.test.ts",
-      "git_blob_sha1": "46d64b9b55488e07acb9f78b80dc349ba56303a8"
+      "git_blob_sha1": "7f62d97c058cf3cec824a70b13a598e2b5acfaae"
     },
     {
       "path": "protocol/spawn-backend/tests/paper-input-boundary.test.mjs",
