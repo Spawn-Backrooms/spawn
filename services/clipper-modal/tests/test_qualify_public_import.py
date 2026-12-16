@@ -29,6 +29,15 @@ class EvidenceSourceUrlTest(unittest.TestCase):
         url = "https://media.example:8443/trailer.mp4"
         self.assertEqual(module._evidence_source_url(url), url)
 
+    def test_default_port_and_root_dot_canonicalized(self):
+        module = _load_script()
+        self.assertEqual(
+            module._evidence_source_url(
+                "https://media.example.:443/trailer.mp4?token=signed"
+            ),
+            "https://media.example/trailer.mp4",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
