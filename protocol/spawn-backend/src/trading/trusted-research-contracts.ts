@@ -232,7 +232,16 @@ export const researchAccessSchema = z.object({
     return access.final_claim_hash === null || access.fit_hash !== null;
   return (access.fit_hash !== null) === fitted &&
     (access.final_claim_hash !== null) === claimed;
-});
+})
+  .refine(
+    // The job id names a record; the fit hash is a
+    // hash label pinning the access row. One value for both
+    // collapses that lookup into the hash lookup.
+    (v) => v.fit_hash === null ||
+      (v.job_id.toLowerCase().replace(/^sha256:/, "") !==
+      v.fit_hash.slice("sha256:".length)),
+    "Access job id must differ from the fit hash",
+  );
 export type ResearchAccess = z.infer<typeof researchAccessSchema>;
 export const researchFinalClaimSchema = z.object({
   job_id: researchId, dataset_id: researchId, dataset_hash: researchHash,
