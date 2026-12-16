@@ -335,6 +335,26 @@ export class PublisherClient {
     // caller mutating the body object while the guard runs cannot change
     // what is dispatched after the guard approved the request.
     const method = input.method ?? "GET";
+    // A method that is not an HTTP token, or an idempotency key that is not
+    // a printable header value, can never be dispatched: the Request and
+    // Headers constructors refuse both. Refuse them here, before the guard
+    // runs and a token is minted, instead of letting the constructor throw
+    // after the guard -- the Request throw was caught below and reported as
+    // PUBLISHER_SUBMISSION_UNCERTAIN ("retry its unchanged submission") for
+    // a request that was never sent and can never succeed unchanged, and a
+    // bad key escaped as a raw TypeError. A padded key is refused too:
+    // Headers would silently trim it, dispatching a different idempotency
+    // key than the caller recorded.
+    if (
+      typeof method !== "string" ||
+      !/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(method)
+    )
+      throw new PublisherFailure("SOCIAL_METHOD_INVALID", 400);
+    if (
+      input.key !== undefined &&
+      (typeof input.key !== "string" || !/^[!-~]+$/.test(input.key))
+    )
+      throw new PublisherFailure("SOCIAL_IDEMPOTENCY_KEY_INVALID", 400);
     let serializedBody: string | undefined;
     if (input.body !== undefined) {
       if (/^(?:GET|HEAD)$/i.test(method))
