@@ -90,6 +90,32 @@ class RunnerInputValidationTest(unittest.TestCase):
         )
         self.assertEqual([clip["title"] for clip in clips], ["exactly one second"])
 
+    def test_from_shorts_clamps_a_suggestion_that_starts_before_the_source(self):
+        job = {"duration_ms": 120_000, "max_clips": 5, "aspect": "9:16"}
+        transcript = {"language": "en", "segments": []}
+        frame = {"width": 1920, "height": 1080}
+        clips = runner._from_shorts(
+            [
+                # Starts a little before the source: clamp to the head,
+                # like an end past the tail clamps, instead of dropping
+                # the opening moment.
+                {"start": -2.0, "end": 8.0, "title": "early start"},
+                # The 60s cap measures from the retained start (0), so
+                # this keeps a full minute, not 60s from before zero.
+                {"start": -30.0, "end": 90.0, "title": "early long"},
+                # Nothing usable remains once clamped: still skipped.
+                {"start": -5.0, "end": 0.5, "title": "mostly before"},
+                {"start": -5.0, "end": -1.0, "title": "entirely before"},
+            ],
+            transcript,
+            job,
+            frame,
+        )
+        self.assertEqual(
+            [(clip["title"], clip["in_ms"], clip["out_ms"]) for clip in clips],
+            [("early start", 0, 8000), ("early long", 0, 60_000)],
+        )
+
     def test_from_shorts_skips_duplicate_suggestions(self):
         job = {"duration_ms": 120_000, "max_clips": 3, "aspect": "9:16"}
         transcript = {"language": "en", "segments": []}
