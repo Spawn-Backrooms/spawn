@@ -69,7 +69,10 @@ export const discoveryWorkspace = z
           prior.has(step.id) ||
           !roles.has(step.roleId) ||
           step.inputStepIds.some((id) => !prior.has(id)) ||
-          (step.attemptInputs && (step.attemptInputs.some((attempt) => !step.taskIds.includes(attempt.taskId)) || new Set(step.attemptInputs.map((attempt) => attempt.taskId)).size !== step.attemptInputs.length)) ||
+          // One attempt consumes one revision of an artifact: listing the
+          // same artifactId twice (at two revisions/hashes) is not two
+          // inputs, it is an ambiguous pin for the attempt.
+          (step.attemptInputs && (step.attemptInputs.some((attempt) => !step.taskIds.includes(attempt.taskId) || new Set(attempt.inputs.map((input) => input.artifactId)).size !== attempt.inputs.length) || new Set(step.attemptInputs.map((attempt) => attempt.taskId)).size !== step.attemptInputs.length)) ||
           (unfinished && (step.accepted || step.taskIds.length > 0))
         )
           return false;
