@@ -2340,3 +2340,26 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
   );
   checkEncodedPreviews(cases,"webp");
 });
+
+test("the checker still runs once for an uppercase FILE: URL entry when preloaded", () => {
+  // URL schemes are case-insensitive and Node accepts --entry-url with an
+  // uppercase FILE: scheme, keeping argv[1] as typed. A preloaded module
+  // (import.meta.main === false) whose entry check only recognised
+  // lowercase file: compared the FILE: URL as a relative path, matched
+  // nothing, and exited 0 without validating anything. A suffixed entry
+  // is a distinct module identity from the plain preload, so it must
+  // also report exactly once instead of both instances validating.
+  const script = join(here, "check.mjs");
+  const url = pathToFileURL(script).href;
+  const upper = "FILE://" + url.slice("file://".length);
+  for (const entry of [upper, url + "?v=2"]) {
+    const result = spawnSync(
+      process.execPath,
+      ["--import", script, "--entry-url", entry],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, entry + ": " + result.stderr);
+    assert.equal(result.stdout.split("mod(s) are valid").length - 1, 1,
+      entry + ": " + result.stdout);
+  }
+});
