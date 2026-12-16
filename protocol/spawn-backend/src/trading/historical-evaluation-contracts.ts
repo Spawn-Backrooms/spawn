@@ -803,8 +803,10 @@ export const historicalReportSchema = z.object({
       // summarizeCell aggregates every attempt charge. The
       // retained summary/report shapes are exempt (see tests).
       (!(summary.timing.some(row => row.reason === "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL") &&
-        !(summary.timing.some(row => row.outcome === "filled") &&
-          summary.timing.some(row => row.outcome === "held"))) ||
+        !(summary.timing.length === 3 &&
+          summary.timing.filter(row => row.outcome === "filled").length === 1 &&
+          summary.timing.filter(row => row.reason === "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL").length === 1 &&
+          summary.timing.filter(row => row.outcome === "held").length === 1)) ||
         summary.aggregate_charges.some(charge => charge.kind === "operating")) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
         (summary.filled + Math.max(held, 0)) * 10000 &&
