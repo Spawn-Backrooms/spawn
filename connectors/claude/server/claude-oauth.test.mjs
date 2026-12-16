@@ -540,6 +540,11 @@ test("a metadata document labelled non-JSON or non-UTF-8 is refused", async () =
     "application/json; =utf-8",
     "application/json; charset=utf-8 junk",
     'application/json; note="a; charset=iso-8859-1',
+    // Only SP/HTAB is HTTP optional whitespace (RFC 9110 5.6.3);
+    // trim() also strips VT/NBSP, reading these as JSON UTF-8.
+    "\vapplication/json",
+    "application/json; charset=\vutf-8",
+    "application/json;\u00a0charset=utf-8",
   ];
   for (const type of refused) {
     const res = new Response(JSON.stringify(hostedDoc()), { headers: { "content-type": type } });

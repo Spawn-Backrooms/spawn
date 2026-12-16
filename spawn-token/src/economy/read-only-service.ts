@@ -142,6 +142,9 @@ function splitMediaTypeParams(header:string):string[]|null {
  if(inQuotes)return null;
  parts.push(current);return parts;
 }
+// Only SP/HTAB is HTTP optional whitespace (RFC 9110 section 5.6.3);
+// trim() also strips VT/FF/NBSP/BOM, reading a malformed label as JSON.
+const trimOws=(value:string)=>value.replace(/^[ \t]+|[ \t]+$/g,'');
 function requestLabelsPlainJson(request:Request):boolean {
  let contentType:unknown,contentEncoding:unknown;
  try{contentType=request.headers?.get('content-type');contentEncoding=request.headers?.get('content-encoding');}catch{return false;}
@@ -151,14 +154,14 @@ function requestLabelsPlainJson(request:Request):boolean {
  const split=splitMediaTypeParams(contentType);
  if(!split)return false;
  const [mediaType,...params]=split;
- if(mediaType!.trim().toLowerCase()!=='application/json')return false;
+ if(trimOws(mediaType!).toLowerCase()!=='application/json')return false;
  const seenParams=new Set<string>();
  for(const param of params){
-  const trimmed=param.trim();if(!trimmed)continue;
+  const trimmed=trimOws(param);if(!trimmed)continue;
   const eq=trimmed.indexOf('=');
   if(eq===-1)return false;
-  const key=trimmed.slice(0,eq).trim().toLowerCase();
-  const rawValue=trimmed.slice(eq+1).trim();
+  const key=trimOws(trimmed.slice(0,eq)).toLowerCase();
+  const rawValue=trimOws(trimmed.slice(eq+1));
   if(!PARAM_TOKEN.test(key)||seenParams.has(key))return false;
   seenParams.add(key);
   if(!PARAM_TOKEN.test(rawValue)&&!PARAM_QUOTED.test(rawValue))return false;
