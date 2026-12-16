@@ -232,7 +232,14 @@ export const researchAccessSchema = z.object({
     return access.final_claim_hash === null || access.fit_hash !== null;
   return (access.fit_hash !== null) === fitted &&
     (access.final_claim_hash !== null) === claimed;
-});
+})
+  .refine(
+  // The job is the run granted access to the dataset;
+  // one id for both lets the dataset satisfy the job
+  // lookup the phase progression is keyed under.
+  (access) => access.job_id !== access.dataset_id,
+  "Job id must differ from the dataset id",
+);
 export type ResearchAccess = z.infer<typeof researchAccessSchema>;
 export const researchFinalClaimSchema = z.object({
   job_id: researchId, dataset_id: researchId, dataset_hash: researchHash,
