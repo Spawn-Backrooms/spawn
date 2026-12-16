@@ -221,6 +221,11 @@ export function checkManifest(m, at = "mod.json") {
       errors.push(`${at}.description: no invisible format characters`);
     if (/(?<!\p{Script=Mongolian})\u180e|(?<!\p{Script=Egyptian_Hieroglyphs})[\u{13430}-\u{1343f}]/u.test(prose))
       errors.push(`${at}.description: no invisible format characters`);
+    // Unassigned Cham code points have no prose role either, unlike the
+    // mathematical operators and soft hyphens kept above: a description
+    // carrying one renders with the same glyph-less box as in the name.
+    if (/[\uaa37-\uaa3f\uaa4e-\uaa4f\uaa5a-\uaa5b]/u.test(prose))
+      errors.push(`${at}.description: no unassigned Cham code points`);
   }
   if (typeof m.author !== "string" || !/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/.test(m.author)) errors.push(`${at}.author: your GitHub handle`);
   if (!LICENSES.includes(m.license)) errors.push(`${at}.license: one of ${LICENSES.join(", ")}`);
