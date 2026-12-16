@@ -105,7 +105,10 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
   // The currency denominates the prices; the native asset
   // pays the native fee. One name for both prices the
   // fill in the fee asset itself.
-  (v) => v.kind !== "execution" || v.currency !== v.native_asset_id,
+  (v) =>
+    v.kind !== "execution" ||
+    (v.currency !== v.native_asset_id &&
+      v.costs.every((c) => c.currency !== v.native_asset_id)),
   "Currency must differ from the native asset id");
 export type ResearchPayload = z.infer<typeof researchPayloadSchema>;
 export const researchWireRecordSchema = z.object({

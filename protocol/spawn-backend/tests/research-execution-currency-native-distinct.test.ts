@@ -48,4 +48,11 @@ describe("a research execution currency must differ from its native asset id", (
   it("keeps an unavailable execution with distinct currency and native asset", () => {
     expect(researchPayloadSchema.safeParse(execution({ execution_available: false })).success).toBe(true);
   });
+  it("refuses a cost denominated in the native asset", () => {
+    expect(researchPayloadSchema.safeParse(execution({
+      costs: [{ kind: "data", asset_id: "stock-quote", amount_raw: "0",
+        price_per_raw_unit: { numerator: "1", denominator: "10000" },
+        currency: "fixture-native" }],
+    })).success).toBe(false);
+  });
 });
