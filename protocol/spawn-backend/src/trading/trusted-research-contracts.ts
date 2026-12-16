@@ -209,6 +209,10 @@ export const researchDatasetSchema = z.object({
   v.intervals[1].start_ms >= v.intervals[0].end_ms &&
   v.intervals[2].start_ms >= v.intervals[1].end_ms &&
   new Set(v.source_event_ids).size === v.source_event_ids.length,
+  // Each partition is sealed under its own plan: one plan id
+  // naming two partitions leaves which plan sealed which
+  // partition ambiguous.
+  new Set(v.partitions.map(p => p.plan_id)).size === v.partitions.length &&
   "Dataset partitions must be train, calibration, final with distinct assets");
 export type ResearchDataset = z.infer<typeof researchDatasetSchema>;
 export type ResearchDatasetSelector = Pick<ResearchDataset, "id" | "state" | "manifest_hash" | "qualification" | "reason">;
