@@ -101,7 +101,11 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
       price_per_raw_unit: researchRatioSchema, currency: researchId }).strict()).max(4),
   }).strict(),
   z.object({ kind: z.literal("gap"), interval: researchIntervalSchema, reason: researchId }).strict(),
-]);
+]).refine(
+  // The currency denominates the price; naming the asset
+  // as its own currency prices it in itself.
+  (v) => v.kind !== "mark" || v.asset_id !== v.currency,
+  "Asset id must differ from the currency");
 export type ResearchPayload = z.infer<typeof researchPayloadSchema>;
 export const researchWireRecordSchema = z.object({
   id: researchId, lineage: researchId, revision: z.number().int().min(1).max(128), parent_id: researchId.nullable(),
