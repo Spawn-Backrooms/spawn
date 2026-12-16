@@ -37,7 +37,13 @@ export const assetSchema = z
     decimals: z.number().int().min(0).max(18),
     issuer: z.object({ issuer_id: id, instrument_id: id }).strict().nullable(),
   })
-  .strict();
+  .strict()
+  .refine(
+    // The token program owns the mint account: naming the mint
+    // as its own program pins an asset no deployment matches.
+    (v) => v.mint !== v.token_program,
+    "Mint must differ from the token program",
+  );
 export type Asset = z.infer<typeof assetSchema>;
 const ratio = z
   .object({
