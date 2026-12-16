@@ -1792,6 +1792,27 @@ test("invisible format characters are rejected in section headings, coding label
   assert.match(result.stderr, /source\.path: must not contain invisible format characters/);
 });
 
+test("stray emoji components are rejected in room names and headings, complete sequences kept", () => {
+  // A skin-tone modifier with no base, a hair component with no ZWJ and
+  // an unpaired regional indicator have no glyph of their own, so a
+  // marked name displays as the plain name while roomNameKey keeps it a
+  // different key.
+  for (const component of ["\u{1f3fb}", "\u{1f3ff}", "\u{1f9b0}", "\u{1f9b3}", "\u{1f1ee}"]) {
+    const room = researchTemplate(["Only one question?"]);
+    room.name = component + "Neon Room";
+    room.output_sections = ["Summary " + component + "Findings"];
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [
+      "test.name: must not contain invisible format characters",
+      "test.output_sections[0]: must not contain invisible format characters",
+    ], JSON.stringify(component));
+  }
+  for (const name of ["Wave \u{1f44b}\u{1f3fd} Room", "Person \u{1f469}\u{1f3fd}\u200d\u{1f9b0} Room", "Flags \u{1f1ee}\u{1f1e9} Room"]) {
+    const room = researchTemplate(["Only one question?"]);
+    room.name = name;
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [], name);
+  }
+});
+
 test('filler removal precedes normalization and final trimming in room keys', () => {
   for (const filler of ['\u2800', '\u115f', '\u1160', '\u3164', '\uffa0', '\uFFF9', '\u{13430}']) {
     assert.equal(roomNameKey(`${filler} Neon ${filler}`), roomNameKey('Neon'));
