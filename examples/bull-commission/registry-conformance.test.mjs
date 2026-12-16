@@ -210,3 +210,16 @@ test('direct and self-preloaded registry commands run once; inline imports remai
   assert.equal(imported.stdout, 'function');
   assert.equal(imported.stderr, '');
 });
+
+test('the exported registry pins cannot be rewritten through their nested rows', () => {
+  // Object.freeze is shallow: without a deep freeze a consumer could move
+  // the pin itself (chain id, excluded templates, recipe chains, auxiliary
+  // contracts) and every later checkRegistry call would compare the live
+  // registry against the rewritten expectation instead of the reviewed one.
+  assert.throws(() => { chainPins.base.id = 1; }, TypeError);
+  assert.throws(() => { chainPins.base.excluded.push('arbiter_escrow'); }, TypeError);
+  assert.throws(() => { recipes['pay-unknown-agent'][1].push('near'); }, TypeError);
+  assert.throws(() => { auxiliaryContracts.base[0] = '0x0000000000000000000000000000000000000000'; }, TypeError);
+  assert.equal(chainPins.base.id, 8453);
+  assert.deepEqual(chainPins.base.excluded, []);
+});
