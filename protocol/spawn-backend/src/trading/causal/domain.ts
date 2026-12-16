@@ -204,7 +204,12 @@ export const datasetSchema = z
         (v) =>
           v.event_at_ms <= v.available_at_ms &&
           v.available_at_ms < v.expires_at_ms &&
-          (!("asset" in v) || pinned.includes(JSON.stringify(v.asset))),
+          (!("asset" in v) || pinned.includes(JSON.stringify(v.asset))) &&
+          // derive() forms independence components only from records
+          // carrying both origin and independence_group: exactly one
+          // present is a half annotation it silently ignores.
+          (v.kind !== "evidence" ||
+            (v.origin === null) === (v.independence_group === null)),
       ) &&
       tapeKeys.size === d.execution_tape.length &&
       d.execution_tape.every(
