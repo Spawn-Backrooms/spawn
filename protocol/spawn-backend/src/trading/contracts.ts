@@ -241,6 +241,19 @@ export const paperReplayCommand = z
       message:
         "quote_observations snapshot_id must match snapshot.snapshot_id",
     },
+    )
+  .refine(
+    // quoteFailure refuses a quote available after the decision:
+    // the replay quotes are decision inputs, so a quote from the
+    // decision future is lookahead in serialized form.
+    (v) =>
+      v.quote_observations.every(
+        (q) => q.available_at_ms <= v.decision_at_ms,
+      ),
+    {
+      path: ["quote_observations"],
+      message: "quote_observations must be available by decision time",
+    },
   );
 export const historicalPaperReplayCommand = z
   .object({
