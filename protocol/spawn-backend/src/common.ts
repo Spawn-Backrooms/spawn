@@ -49,8 +49,11 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 // while evading the exact-code rule below. A code is an identifier, so
 // those characters are stripped from it; a message keeps its visible
 // script shaping and is only refused when nothing visible remains.
+// Private-use (Co) and noncharacter code points have no assigned glyph, so
+// text made only of them renders as nothing (or a font-dependent tofu box)
+// and is blank here too; embedded ones in visible text stay untouched.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\p{Co}\p{Noncharacter_Code_Point}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 export const hasVisibleText = (value: string) =>
   value.replace(BLANK_RENDERING, "").trim().length > 0;
 /** Required labels need a base beyond nonspacing/enclosing marks; Mc stays. */
@@ -59,7 +62,7 @@ export const hasVisibleLabel = (value: string) =>
 // White_Space stays out of the code strip: an internal space is a visible
 // separator, not an invisible disguise, and trim() already handles padding.
 const INVISIBLE_IN_CODE =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{Cc}\p{Co}\p{Noncharacter_Code_Point}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 
 /** Rebuild a remote error (internal hop) without losing its public envelope. */
 export function remoteDomainError(
