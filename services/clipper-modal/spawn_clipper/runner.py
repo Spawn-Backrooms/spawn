@@ -482,7 +482,7 @@ def _from_shorts(shorts: list, transcript: dict, job: dict, frame: dict | None) 
     if max_clips <= 0:
         return []
     scan_limit = min(MAX_SHORTS_SCAN, max_clips * 8)
-    suggested: set[tuple[int, int]] = set()
+    suggested: list[tuple[int, int]] = []
     for short in shorts[:scan_limit]:
         if len(clips) >= max_clips:
             break
@@ -503,10 +503,18 @@ def _from_shorts(shorts: list, transcript: dict, job: dict, frame: dict | None) 
         # different raw ranges can also clamp to the same clip above
         # (e.g. ends past the 60s cap or the source tail). A repeat is
         # the same suggestion, not a second moment: it would only burn
-        # a max_clips slot and push a distinct clip out of the list.
-        if (start, end) in suggested:
+        # a max_clips slot and push a distinct clip out of the list. The
+        # same holds for a near-repeat shifted by a fraction of a second:
+        # a range overlapping an already suggested clip by at least half
+        # of the shorter clip is that moment again, not a distinct one.
+        # A small overlap at the edge stays a separate suggestion.
+        if any(
+            (min(end, prev_end) - max(start, prev_start)) * 2
+            >= min(end - start, prev_end - prev_start)
+            for prev_start, prev_end in suggested
+        ):
             continue
-        suggested.add((start, end))
+        suggested.append((start, end))
         # The upstream title/hook are display text, not arbitrary values:
         # a non-string title was stringified ("True", "{'x': 1}") and a
         # whitespace- or blank-rendering-only title blocked the hook
