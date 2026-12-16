@@ -276,7 +276,14 @@ export const reviewedStockRegistryEntrySchema = z
     evidence_ref: reference,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // The genesis hash pins the cluster incarnation; the
+    // token program is an account on that cluster, never
+    // the genesis hash itself.
+    (value) => value.token_program !== value.genesis_hash,
+    "Token program must differ from the genesis hash",
+  );
 export const stockRegistryEntrySchema = z.union([
   z
     .object({
