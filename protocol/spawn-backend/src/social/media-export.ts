@@ -1101,6 +1101,49 @@ class Mp4Inspection {
     if (AAC_SAMPLE_RATES[rateIndex] !== timescale) return undefined;
     return configByte & 0x04 ? 960 : 1024; // GASpecificConfig.frameLengthFlag
   }
+  /** An Opus sample entry (Opus in ISOBMFF) carries exactly one `dOps`
+   * box, the decoder's whole initialization: version, output channels,
+   * pre-skip, input rate, gain and the channel mapping family, with a
+   * stream/coupled count and one mapping byte per output channel for a
+   * nonzero family. ffmpeg writes it beside a `btrt` in every Opus track
+   * it muxes. The entry record itself is fixed too: 16-bit samples at
+   * 48000<<16, and a channel count naming the decoded channels (the
+   * streams plus the coupled ones, which for the mono/stereo family 0
+   * is the output count). A record that does not read leaves a player
+   * with audio it cannot open, however well the sample tables tile. */
+  private opus(entry: Box) {
+    requireValue(entry.end - entry.data >= 28);
+    requireValue(
+      this.view.getUint16(entry.data + 18) === 16 &&
+        this.u32(entry.data + 24) === 48000 * 65536,
+    );
+    const config = this.one(this.boxes(entry.data + 28, entry.end), "dOps");
+    requireValue(config.end - config.data >= 11);
+    const channels = this.bytes[config.data + 1];
+    const family = this.bytes[config.data + 10];
+    requireValue(this.bytes[config.data] === 0 && channels > 0);
+    let decoded = channels;
+    if (family === 0) {
+      // Family 0 is the mono/stereo layout and carries no mapping table.
+      requireValue(channels <= 2 && config.end - config.data === 11);
+    } else {
+      // Families 1 (Vorbis layout) and 255 (no layout implied) carry the
+      // table; every other family is reserved.
+      requireValue(
+        (family === 1 || family === 255) &&
+          config.end - config.data === 13 + channels,
+      );
+      const streams = this.bytes[config.data + 11];
+      const coupled = this.bytes[config.data + 12];
+      requireValue(streams > 0 && coupled <= streams);
+      decoded = streams + coupled;
+      for (let i = 0; i < channels; i++) {
+        const mapped = this.bytes[config.data + 13 + i];
+        requireValue(mapped < decoded || mapped === 255);
+      }
+    }
+    requireValue(this.view.getUint16(entry.data + 16) === decoded);
+  }
   private samples(
     stbl: Box[],
     mdhdTicks: number,
@@ -1479,7 +1522,7 @@ class Mp4Inspection {
             this.u32(at + 4) === dimensions.height * 65536,
         );
         video = dimensions;
-      }
+      } else if (entry.type === "Opus") this.opus(entry);
       // The audio trim is bounded as AAC-LC priming, and samples() refuses
       // any nonzero ctts offset on it; the presentation tiling check is for
       // a video delay. A track without an edit list presents from media time
