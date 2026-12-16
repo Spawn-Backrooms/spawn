@@ -321,6 +321,15 @@ it("counts a repeated offer once instead of listing it twice and burning sample 
   expect(report.rooms[0]?.stages[0]?.qualification_samples).toHaveLength(1);
   expect(sampleReads).toBe(1);
   expect(report.census?.used.maxSamples).toBe(1);
+  // The exact repeat on the overlapping page is not a second candidate, so
+  // it must not spend the offer budget either: with room for one distinct
+  // offer the census still saw every distinct offer and stays complete.
+  const budgeted = await assessBullRoomCoverage(validCatalogue, reader, {
+    maxOffers: 1,
+  });
+  expect(budgeted.rooms[0]?.status).toBe("qualified_offer");
+  expect(budgeted.census?.complete).toBe(true);
+  expect(budgeted.census?.used.maxOffers).toBe(1);
   // Zero or unknown capacity and paused listings do not reserve a candidate
   // identity. A later available observation still gets its qualification.
   for (const earlier of [
