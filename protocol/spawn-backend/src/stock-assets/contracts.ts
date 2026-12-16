@@ -106,7 +106,13 @@ export const stockInstrumentIdentitySchema = z
     issuer_id: id,
     instrument_id: id,
   })
-  .strict();
+  .strict()
+  .refine(
+    // The mint and the issuer id name different
+    // things; one value for both collapses the identity.
+    (value) => value.mint !== value.issuer_id,
+    "Mint must differ from the issuer id",
+  );
 export type StockInstrumentIdentity = z.infer<
   typeof stockInstrumentIdentitySchema
 >;
