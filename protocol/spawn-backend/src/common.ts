@@ -195,6 +195,20 @@ function canonicalValue(
       seen.add(v);
     }
     try {
+      if (v instanceof Map) {
+        chargeCanonical(budget, 5);
+        const entries = [...v.entries()]
+          .map(([k, val]) => `[${canonicalValue(k, "", seen, budget, depth + 1) ?? "undefined"},${canonicalValue(val, "", seen, budget, depth + 1) ?? "undefined"}]`)
+          .sort();
+        return `Map[${entries.join(",")}]`;
+      }
+      if (v instanceof Set) {
+        chargeCanonical(budget, 5);
+        const values = [...v.values()]
+          .map(val => canonicalValue(val, "", seen, budget, depth + 1) ?? "undefined")
+          .sort();
+        return `Set[${values.join(",")}]`;
+      }
       if (Array.isArray(v)) {
         const len = v.length;
         const items: string[] = [];
