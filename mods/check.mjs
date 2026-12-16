@@ -967,7 +967,18 @@ async function main() {
                   keyword[keyword.length - 1] !== 32 &&
                   ![...keyword].some((b, i) => b === 32 && keyword[i + 1] === 32);
                 const body = separator + 1;
-                if (textOk && chunkType === "zTXt") {
+                if (textOk && chunkType === "tEXt") {
+                  // The separator is the only null a tEXt chunk may carry:
+                  // neither the keyword nor the text string may contain a
+                  // null character, so a second one in the text is a body
+                  // no decoder can read as named -- the same NUL the iTXt
+                  // branch below refuses in its text. Scan in
+                  // window-sized slices, never loading a large chunk.
+                  for (let at = body; textOk && at < chunkLength; at += 65_536) {
+                    const slice = await readAt(offset + 8 + at, Math.min(65_536, chunkLength - at));
+                    if (slice.includes(0)) textOk = false;
+                  }
+                } else if (textOk && chunkType === "zTXt") {
                   // One compression-method byte (0 = deflate) and
                   // compressed text.
                   textOk = body + 1 < chunkLength && head[body] === 0;
