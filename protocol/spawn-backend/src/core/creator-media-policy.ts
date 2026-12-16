@@ -66,13 +66,27 @@ export function assertCreatorVideoHeader(
       "CREATOR_CLIP_CONTAINER_INVALID",
       422,
     );
-    const size = new DataView(bytes.buffer, bytes.byteOffset, 4).getUint32(0);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    // A box size of 1 is the ISO-BMFF largesize form: a 64-bit size follows
+    // the type and the brands start after it, as the QuickTime path below
+    // already reads. Reading the 1 as the size refused every such MP4.
+    const largesize = view.getUint32(0) === 1;
+    const headerBytes = largesize ? 16 : 8;
+    assert(
+      !largesize || bytes.length >= 16,
+      "CREATOR_CLIP_CONTAINER_INVALID",
+      422,
+    );
+    const size = largesize
+      ? Number(view.getBigUint64(8))
+      : view.getUint32(0);
     // An ftyp is major brand, minor version, then whole 4-byte compatible
     // brands: a size that is not a multiple of four cuts a brand in half,
     // and the social media inspector already refuses such a box.
     assert(
-      size % 4 === 0 &&
-        size >= 16 &&
+      Number.isSafeInteger(size) &&
+        size % 4 === 0 &&
+        size >= headerBytes + 8 &&
         size <= 4096 &&
         bytes.length >= size &&
         [
@@ -87,7 +101,7 @@ export function assertCreatorVideoHeader(
           "avc1",
           "dash",
           "M4V ",
-        ].some((brand) => text(bytes, 8, brand)),
+        ].some((brand) => text(bytes, headerBytes, brand)),
       "CREATOR_CLIP_CONTAINER_INVALID",
       422,
     );
