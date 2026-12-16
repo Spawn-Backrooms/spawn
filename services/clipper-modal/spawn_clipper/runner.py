@@ -358,6 +358,7 @@ def _transcript(raw: object, duration_ms: int) -> dict:
     raw_segments = payload.get("segments")
     segment_list = raw_segments if isinstance(raw_segments, list) else []
     segments = []
+    seen_segments = set()
     # The 512 cap is on retained segments (below), so blank or invalid
     # segments must not consume it: scan up to the same input bound
     # normalize_transcript enforces, then keep the earliest 512 retained.
@@ -376,6 +377,17 @@ def _transcript(raw: object, duration_ms: int) -> dict:
             words = _transcript_words(segment.get("words"), start, end)
             if words:
                 normalized["words"] = words
+            # Match normalize_transcript: an exact repeat of a retained
+            # segment is the same speech reported twice, not a second
+            # voice; it must not consume the retained cap or double the
+            # caption text when overlapping rows merge.
+            key = (start, end, text, tuple(
+                (word["start_ms"], word["end_ms"], word["text"])
+                for word in normalized.get("words", [])
+            ))
+            if key in seen_segments:
+                continue
+            seen_segments.add(key)
             segments.append(normalized)
     # Match normalize_transcript (transcript.py): segment order from the
     # transcriber is not guaranteed chronological, and window/caption

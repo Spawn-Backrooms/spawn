@@ -113,6 +113,27 @@ class TranscriptEvidenceTest(unittest.TestCase):
         self.assertEqual([s["text"] for s in value["segments"]], ["First.", "Second."])
         self.assertEqual(value["segments"][0]["end_ms"], 6000)
 
+    def test_exact_duplicate_segment_is_retained_once(self):
+        # The same segment reported twice (identical timing, text and word
+        # timings) is one utterance: retaining both counted the evidence
+        # twice and the overlapping-caption merge doubled its text. A
+        # same-timing segment with different text is another voice.
+        segment = {"start": 0, "end": 2, "text": "Hello world", "words": [
+            {"start": .1, "end": .4, "word": "Hello"},
+            {"start": .6, "end": 1.3, "word": "world"},
+        ]}
+        raw = {"segments": [segment, deepcopy(segment),
+                            {"start": 0, "end": 2, "text": "Other voice."}]}
+        value = normalized(raw)
+        self.assertEqual([s["text"] for s in value["segments"]],
+                         ["Hello world", "Other voice."])
+        self.assertEqual(value["evidence"]["retained_segments"], 2)
+        self.assertEqual(value["evidence"]["text_bytes"],
+                         len("Hello world".encode()) + len("Other voice.".encode()))
+        legacy = _transcript(raw, 1_800_000)
+        self.assertEqual([s["text"] for s in legacy["segments"]],
+                         ["Hello world", "Other voice."])
+
     def test_does_not_invent_partial_word_timing(self):
         raw = {"segments": [{"start": 0, "end": 2, "text": "Hello world", "words": [
             {"start": .1, "end": .4, "word": "Hello"},
