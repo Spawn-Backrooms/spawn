@@ -85,9 +85,13 @@ test('nativeFundedProvider rejects non-string or blank conversation IDs before c
     { instanceId: '\u200b' },
     { instanceId: '\u2800' },
     { instanceId: '\u0301' },
+    { instanceId: '\uE000' },
+    { instanceId: '\uFFFE' },
     { eventContext: { id: {} } },
     { eventContext: { id: '   ' } },
     { eventContext: { id: '\u2060\u0301' } },
+    { eventContext: { id: '\uFDD0' } },
+    { eventContext: { id: '\u{1FFFE}' } },
   ]) {
     const reply = await instrumentation.interceptor!(
       { type: 'model', turnId: 'turn-bad-id' },
