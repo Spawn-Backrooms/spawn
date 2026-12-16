@@ -309,6 +309,14 @@ const visibleField = (message: string) =>
         .trim().length > 0,
     message,
   );
+// A record cannot be updated or archived before it exists. Only judge
+// the pair when both stamps parse as dates; retained non-date text keeps
+// the visible-text-only rule above.
+const timestampPrecedes = (earlier: string, later: string) => {
+  const a = Date.parse(earlier);
+  const b = Date.parse(later);
+  return Number.isFinite(a) && Number.isFinite(b) && a < b;
+};
 export const creatorDraft = z
   .object({
     affiliate: affiliateCreatorContext.optional(),
@@ -320,7 +328,11 @@ export const creatorDraft = z
     created_at: visibleField("creatorDraft.created_at must contain visible text"),
     updated_at: visibleField("creatorDraft.updated_at must contain visible text"),
   })
-  .strict();
+  .strict()
+  .refine((value) => !timestampPrecedes(value.updated_at, value.created_at), {
+    message: "updated_at must not precede created_at",
+    path: ["updated_at"],
+  });
 export type CreatorDraft = z.infer<typeof creatorDraft>;
 export const creatorReview = z
   .object({
@@ -561,6 +573,21 @@ export const creatorRun = z
   })
   .strict()
   .superRefine((value, ctx) => {
+    if (timestampPrecedes(value.updated_at, value.created_at))
+      ctx.addIssue({
+        code: "custom",
+        path: ["updated_at"],
+        message: "updated_at must not precede created_at",
+      });
+    if (
+      value.archived_at !== null &&
+      timestampPrecedes(value.archived_at, value.created_at)
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["archived_at"],
+        message: "archived_at must not precede created_at",
+      });
     if (value.pipeline_id !== value.review.pipeline_id)
       ctx.addIssue({
         code: "custom",
