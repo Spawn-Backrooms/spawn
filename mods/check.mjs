@@ -50,6 +50,47 @@ function exact(errors, at, value, keys) {
 }
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+// A variation selector (U+FE00-U+FE0F, U+E0100-U+E01EF) only renders as
+// part of a variation sequence on a base that takes one, so a selector is
+// stray unless its preceding character is such a base: an emoji/symbol
+// presentation base for U+FE0E/U+FE0F (heart U+2764 U+FE0F), a keycap
+// (1 U+FE0F U+20E3), an ideograph for U+E0100-U+E01EF (U+79B0 U+E0100),
+// or a standardized-variant base for U+FE00-U+FE0D (math symbols, Han /
+// Myanmar / Phags-Pa / Manichaean / Egyptian hieroglyphs, East Asian
+// punctuation). After any other character -- a letter (ASCII or not), a
+// mark, punctuation, whitespace, a joiner, another selector, or at the
+// start -- it renders as nothing and lets a distinct value display as
+// the taken one it differs from: "Caf\u00e9\uFE0FKaraoke" displays as
+// "Caf\u00e9Karaoke". Refuse only those stray uses; registered variation
+// sequences keep working.
+function hasStrayVariationSelector(value) {
+  const chars = [...value];
+  const isSelector = (ch) => {
+    const code = ch.codePointAt(0);
+    return (code >= 0xfe00 && code <= 0xfe0f) || (code >= 0xe0100 && code <= 0xe01ef);
+  };
+  return chars.some((ch, i) => {
+    if (!isSelector(ch)) return false;
+    if (i === 0) return true;
+    const prev = chars[i - 1];
+    const code = ch.codePointAt(0);
+    const prevCode = prev.codePointAt(0);
+    if (isSelector(prev)) return true;
+    if (/[0-9#*]/.test(prev) && code >= 0xfe0e && chars[i + 1] === "\u20e3") return false;
+    if (code >= 0xe0100)
+      return !/[\p{Script=Han}\p{Script=Tangut}\p{Script=Khitan_Small_Script}\p{Script=Nushu}]/u.test(prev);
+    if (code >= 0xfe0e)
+      return !((/[\p{Emoji}\p{Extended_Pictographic}]/u.test(prev) && !/[0-9#*]/.test(prev)) ||
+        (prevCode > 0x7f && /\p{So}/u.test(prev)));
+    if (prev === "0" && code === 0xfe00) return false;
+    if (prevCode > 0x7f && /\p{S}/u.test(prev)) return false;
+    if (code <= 0xfe06 &&
+      /[\p{Script=Han}\p{Script=Myanmar}\p{Script=Phags_Pa}\p{Script=Manichaean}\p{Script=Egyptian_Hieroglyphs}]/u.test(prev))
+      return false;
+    if (prevCode >= 0x1d400 && prevCode <= 0x1d7ff) return false;
+    return !(code === 0xfe00 && prevCode > 0x7f && /[\p{P}\p{N}]/u.test(prev));
+  });
+}
 function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
@@ -83,6 +124,7 @@ function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   // in that script, but cannot invisibly pad unrelated catalogue text.
   if (/(?<!\p{Script=Khmer})[\u17b4\u17b5]|(?<!\p{Script=Mongolian})[\u180b-\u180f]/u.test(value))
     errors.push(`${at}: no invisible format characters outside their script`);
+  if (hasStrayVariationSelector(value)) errors.push(`${at}: no stray variation selectors`);
   // The allowed joiners (U+200C/U+200D) and other default-ignorable format
   // characters render as nothing on their own, as do the blank fillers
   // outside that property (U+2800 Braille blank, U+115F/U+3164/U+FFA0 Hangul fillers, U+FFF9-U+FFFB

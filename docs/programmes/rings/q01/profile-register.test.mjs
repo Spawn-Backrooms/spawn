@@ -111,6 +111,16 @@ function cases(register,schema,validate){
   x.profiles[0].reviewer = "implementer\u200b";
   for (const e of x.evidence) e.reviewer = "implementer\u200b";
  }, false);
+ test("a stray variation selector cannot make the owner their own reviewer", x => {
+  ready(x);
+  x.profiles[0].reviewer = "implementer\ufe0f";
+  for (const e of x.evidence) e.reviewer = "implementer\ufe0f";
+ }, false);
+ test("a stray variation selector after a non-ASCII letter or joiner is not a reviewer", x => {
+  ready(x);
+  x.profiles[0].reviewer = "caf\u00e9\ufe0f";
+  for (const e of x.evidence) e.reviewer = "implementer\u200d\ufe0f";
+ }, false);
  test("a padded reviewer is not a distinct identity", x => {
   ready(x);
   x.profiles[0].reviewer = " reviewer ";

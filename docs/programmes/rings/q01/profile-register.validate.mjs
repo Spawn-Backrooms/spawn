@@ -11,6 +11,47 @@ function utcTime(value) {
  return second + "." + fraction.slice(0, end);
 }
 
+// A variation selector (U+FE00-U+FE0F, U+E0100-U+E01EF) only renders as
+// part of a variation sequence on a base that takes one, so a selector is
+// stray unless its preceding character is such a base: an emoji/symbol
+// presentation base for U+FE0E/U+FE0F (heart U+2764 U+FE0F), a keycap
+// (1 U+FE0F U+20E3), an ideograph for U+E0100-U+E01EF (U+79B0 U+E0100),
+// or a standardized-variant base for U+FE00-U+FE0D (math symbols, Han /
+// Myanmar / Phags-Pa / Manichaean / Egyptian hieroglyphs, East Asian
+// punctuation). After any other character -- a letter (ASCII or not), a
+// mark, punctuation, whitespace, a joiner, another selector, or at the
+// start -- it renders as nothing and lets a distinct value display as
+// the taken one it differs from: "Caf\u00e9\uFE0FKaraoke" displays as
+// "Caf\u00e9Karaoke". Refuse only those stray uses; registered variation
+// sequences keep working.
+function hasStrayVariationSelector(value) {
+  const chars = [...value];
+  const isSelector = (ch) => {
+    const code = ch.codePointAt(0);
+    return (code >= 0xfe00 && code <= 0xfe0f) || (code >= 0xe0100 && code <= 0xe01ef);
+  };
+  return chars.some((ch, i) => {
+    if (!isSelector(ch)) return false;
+    if (i === 0) return true;
+    const prev = chars[i - 1];
+    const code = ch.codePointAt(0);
+    const prevCode = prev.codePointAt(0);
+    if (isSelector(prev)) return true;
+    if (/[0-9#*]/.test(prev) && code >= 0xfe0e && chars[i + 1] === "\u20e3") return false;
+    if (code >= 0xe0100)
+      return !/[\p{Script=Han}\p{Script=Tangut}\p{Script=Khitan_Small_Script}\p{Script=Nushu}]/u.test(prev);
+    if (code >= 0xfe0e)
+      return !((/[\p{Emoji}\p{Extended_Pictographic}]/u.test(prev) && !/[0-9#*]/.test(prev)) ||
+        (prevCode > 0x7f && /\p{So}/u.test(prev)));
+    if (prev === "0" && code === 0xfe00) return false;
+    if (prevCode > 0x7f && /\p{S}/u.test(prev)) return false;
+    if (code <= 0xfe06 &&
+      /[\p{Script=Han}\p{Script=Myanmar}\p{Script=Phags_Pa}\p{Script=Manichaean}\p{Script=Egyptian_Hieroglyphs}]/u.test(prev))
+      return false;
+    if (prevCode >= 0x1d400 && prevCode <= 0x1d7ff) return false;
+    return !(code === 0xfe00 && prevCode > 0x7f && /[\p{P}\p{N}]/u.test(prev));
+  });
+}
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -51,6 +92,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !hasStrayVariationSelector(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};
