@@ -279,15 +279,28 @@ export type MonidQualifiedRoute = v.InferOutput<typeof monidQualifiedRouteSchema
 
 /** Room-local enablement of a route. Qualification and enablement are separate:
  * a qualified route is still not executable until a room binding enables it. */
-export const monidRoomRouteBindingSchema = v.strictObject({
-  version: v.literal(MONID_BINDING_VERSION),
-  roomId: identifier,
-  routeId: identifier,
-  state: v.picklist(['enabled', 'disabled']),
-  enabledBy: identifier,
-  enabledAt: timestamp,
-  expiresAt: v.optional(timestamp),
-});
+export const monidRoomRouteBindingSchema = v.pipe(
+  v.strictObject({
+    version: v.literal(MONID_BINDING_VERSION),
+    roomId: identifier,
+    routeId: identifier,
+    state: v.picklist(['enabled', 'disabled']),
+    enabledBy: identifier,
+    enabledAt: timestamp,
+    expiresAt: v.optional(timestamp),
+  }),
+  // The executability gate requires enabledAt <= now <= expiresAt, so an
+  // expiry before enablement is a window no instant satisfies: the
+  // binding would be stored as enabled yet permanently unavailable.
+  // Equal bounds stay valid (both gate bounds are inclusive), as does an
+  // absent expiry.
+  v.check(
+    (binding) =>
+      binding.expiresAt === undefined ||
+      Date.parse(binding.expiresAt) >= Date.parse(binding.enabledAt),
+    'MONID_BINDING_WINDOW_INVALID',
+  ),
+);
 export type MonidRoomRouteBinding = v.InferOutput<typeof monidRoomRouteBindingSchema>;
 
 /** A room's versioned capability profile. */
