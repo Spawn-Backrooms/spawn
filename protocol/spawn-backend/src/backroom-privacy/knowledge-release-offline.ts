@@ -1,6 +1,6 @@
 import {
-  copyUint8Array, DUAL_RELEASE_PROFILE, hasOnlyDataFields, isReleaseKeyBinding,
-  readOwnEnumerableData, snapshotReleaseKeyBinding,
+  copyUint8Array, DUAL_RELEASE_PROFILE, readOwnEnumerableData,
+  snapshotDataFields, snapshotReleaseKeyBinding,
   type DualReleaseEvidence, type TrustedReleaseKeys,
 } from './knowledge-release-profile.ts';
 import { verifyDualRelease } from './knowledge-release-verify.ts';
@@ -84,20 +84,26 @@ function visibleText(value: unknown): value is string {
   return typeof value === 'string' && value.replace(BLANK_RENDERING, '').length > 0;
 }
 
+// Every field below is read from one descriptor snapshot. Validating with
+// hasOnlyDataFields and then destructuring the original let a Proxy get
+// trap validate one binding/source and hand a different one to the verdict.
 function source(value: unknown): Source | undefined {
-  if (!hasOnlyDataFields(value, ['ownerId', 'projectId', 'roomId'])) return;
-  const { ownerId, projectId, roomId } = value;
+  const fields = snapshotDataFields(value, ['ownerId', 'projectId', 'roomId']);
+  if (!fields) return;
+  const { ownerId, projectId, roomId } = fields;
   if (visibleText(ownerId) && visibleText(projectId) && visibleText(roomId)) {
     return { ownerId, projectId, roomId };
   }
 }
 
 function scope(value: unknown): Scope | undefined {
-  if (!hasOnlyDataFields(value, ['source', 'recipient', 'purpose', 'releaseId', 'manifestSha256'])) return;
-  const expectedSource = source(value.source);
-  const { recipient, purpose, releaseId, manifestSha256 } = value;
-  if (!expectedSource || !hasOnlyDataFields(recipient, ['ownerId', 'projectId', 'audienceId'])) return;
-  const { ownerId, projectId, audienceId } = recipient;
+  const fields = snapshotDataFields(value, ['source', 'recipient', 'purpose', 'releaseId', 'manifestSha256']);
+  if (!fields) return;
+  const expectedSource = source(fields.source);
+  const { recipient, purpose, releaseId, manifestSha256 } = fields;
+  const recipientFields = snapshotDataFields(recipient, ['ownerId', 'projectId', 'audienceId']);
+  if (!expectedSource || !recipientFields) return;
+  const { ownerId, projectId, audienceId } = recipientFields;
   if (!visibleText(ownerId) || !visibleText(projectId) || !visibleText(audienceId) ||
       !visibleText(releaseId) || typeof manifestSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(manifestSha256) ||
       (purpose !== 'derive' && purpose !== 'evaluate' && purpose !== 'retrieve' && purpose !== 'review')) return;
@@ -105,13 +111,15 @@ function scope(value: unknown): Scope | undefined {
 }
 
 function trust(value: unknown): (TrustedReleaseKeys & { source: Source }) | undefined {
-  if (!hasOnlyDataFields(value, ['source', 'binding', 'ed25519PublicKey', 'mlDsa65PublicKey']) ||
-      !isReleaseKeyBinding(value.binding)) return;
-  const authorizedSource = source(value.source);
-  const ed25519PublicKey = base64(value.ed25519PublicKey, 44);
-  const mlDsa65PublicKey = base64(value.mlDsa65PublicKey, 1974);
+  const fields = snapshotDataFields(value, ['source', 'binding', 'ed25519PublicKey', 'mlDsa65PublicKey']);
+  if (!fields) return;
+  const binding = snapshotReleaseKeyBinding(fields.binding);
+  if (!binding) return;
+  const authorizedSource = source(fields.source);
+  const ed25519PublicKey = base64(fields.ed25519PublicKey, 44);
+  const mlDsa65PublicKey = base64(fields.mlDsa65PublicKey, 1974);
   if (authorizedSource && ed25519PublicKey && mlDsa65PublicKey) {
-    return { source: authorizedSource, binding: { ...value.binding }, ed25519PublicKey, mlDsa65PublicKey };
+    return { source: authorizedSource, binding, ed25519PublicKey, mlDsa65PublicKey };
   }
 }
 
@@ -127,29 +135,33 @@ function instant(value: unknown): value is number {
 export async function verifyOfflineKnowledgeRelease(
   codec: OfflineReleaseCodec, receipt: unknown, policy: unknown, checkedAtMs = Date.now(),
 ): Promise<OfflineReleaseVerdict> {
-  if (!hasOnlyDataFields(policy, ['schema', 'verifier', 'policyEpoch', 'observedAtMs', 'expected', 'trustedKeys'])) {
+  const policyFields = snapshotDataFields(policy, ['schema', 'verifier', 'policyEpoch', 'observedAtMs', 'expected', 'trustedKeys']);
+  if (!policyFields) {
     return refuse('invalid_policy');
   }
-  if (policy.schema !== OFFLINE_RELEASE_POLICY) return refuse('unsupported_policy');
-  if (policy.verifier !== OFFLINE_RELEASE_VERIFIER) return refuse('verifier_mismatch');
-  const { observedAtMs, policyEpoch } = policy;
+  if (policyFields.schema !== OFFLINE_RELEASE_POLICY) return refuse('unsupported_policy');
+  if (policyFields.verifier !== OFFLINE_RELEASE_VERIFIER) return refuse('verifier_mismatch');
+  const { observedAtMs, policyEpoch } = policyFields;
   if (!instant(policyEpoch) || policyEpoch < 1 || !instant(observedAtMs) || !instant(checkedAtMs) ||
       observedAtMs > checkedAtMs) return refuse('invalid_policy');
-  const expected = scope(policy.expected);
-  const trustedKeys = trust(policy.trustedKeys);
+  const expected = scope(policyFields.expected);
+  const trustedKeys = trust(policyFields.trustedKeys);
   if (!expected || !trustedKeys) return refuse('invalid_policy');
 
-  if (!hasOnlyDataFields(receipt, ['schema', 'canonicalRelease', 'evidence'])) return refuse('invalid_receipt');
-  if (receipt.schema !== OFFLINE_RELEASE_RECEIPT) return refuse('unsupported_receipt');
-  const { canonicalRelease, evidence } = receipt;
+  const receiptFields = snapshotDataFields(receipt, ['schema', 'canonicalRelease', 'evidence']);
+  if (!receiptFields) return refuse('invalid_receipt');
+  if (receiptFields.schema !== OFFLINE_RELEASE_RECEIPT) return refuse('unsupported_receipt');
+  const { canonicalRelease, evidence } = receiptFields;
   if (!visibleText(canonicalRelease)) return refuse('invalid_receipt');
-  if (!hasOnlyDataFields(evidence, ['profile', 'binding', 'ed25519', 'mlDsa65'])) return refuse('invalid_evidence');
-  if (evidence.profile !== DUAL_RELEASE_PROFILE) return refuse('unsupported_profile');
-  if (!isReleaseKeyBinding(evidence.binding)) return refuse('invalid_evidence');
-  const ed25519 = base64(evidence.ed25519, 64);
-  const mlDsa65 = base64(evidence.mlDsa65, 3309);
+  const evidenceFields = snapshotDataFields(evidence, ['profile', 'binding', 'ed25519', 'mlDsa65']);
+  if (!evidenceFields) return refuse('invalid_evidence');
+  if (evidenceFields.profile !== DUAL_RELEASE_PROFILE) return refuse('unsupported_profile');
+  const evidenceBinding = snapshotReleaseKeyBinding(evidenceFields.binding);
+  if (!evidenceBinding) return refuse('invalid_evidence');
+  const ed25519 = base64(evidenceFields.ed25519, 64);
+  const mlDsa65 = base64(evidenceFields.mlDsa65, 3309);
   if (!ed25519 || !mlDsa65) return refuse('invalid_evidence');
-  const signatures = { profile: DUAL_RELEASE_PROFILE, binding: { ...evidence.binding }, ed25519, mlDsa65 };
+  const signatures = { profile: DUAL_RELEASE_PROFILE, binding: evidenceBinding, ed25519, mlDsa65 };
 
   const codecSignatures = {
     profile: signatures.profile,
