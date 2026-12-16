@@ -73,8 +73,13 @@ const callNames = ["require", "eval", "fetch", "Function", "signTransaction",
 // same authority fetch/eval do, so `new` on any of them is banned alike.
 const constructorNames = ["WebSocket", "XMLHttpRequest", "EventSource",
   "Worker", "SharedWorker"];
+// A member prefix reaches the same constructor: `new globalThis.WebSocket()`
+// and `new window.EventSource()` open the same channel as the bare spelling,
+// so `new` may be followed by a dotted/optional-chain member path before the
+// constructor name.
+const memberPrefix = String.raw`(?:[A-Za-z_$][A-Za-z0-9_$]*${gap}(?:\.|\?\.)${gap})+`;
 const activeAuthority = new RegExp(
-  String.raw`\bimport${gap}\(|(?:${callNames.map(name).join("|")})${callSuffix}|new${gap}(?:${constructorNames.map(name).join("|")})${gap}\(|${name("process")}${gap}(?:(?:\.|\?\.)${gap}${name("env")}|(?:\?\.)?${bracket("env")})|(?:${[...callNames, ...constructorNames].map(bracket).join("|")})${callSuffix}`);
+  String.raw`\bimport${gap}\(|(?:${callNames.map(name).join("|")})${callSuffix}|new${gap}(?:${memberPrefix})?(?:${constructorNames.map(name).join("|")})${gap}\(|${name("process")}${gap}(?:(?:\.|\?\.)${gap}${name("env")}|(?:\?\.)?${bracket("env")})|(?:${[...callNames, ...constructorNames].map(bracket).join("|")})${callSuffix}`);
 const importSpecifier = new RegExp(String.raw`\b(?:from${gap}|import${gap})(["'])([^"'\n]+)\1`, "g");
 export function checkMarketsBoundary(sources) {
   const edges = [];
