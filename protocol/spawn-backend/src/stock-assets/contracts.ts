@@ -558,7 +558,7 @@ export const stockExecutableTokenPriceSchema = z
     // The quote id and the quote asset mint name different
     // records; one value for both collapses their lookups.
     (value) => value.quote_id !== value.quote_asset_mint,
-    "Quote id must differ from the quote asset mint",
+    { path: ["quote_id"], message: "Quote id must differ from the quote asset mint" },
   );
 export type UnderlyingReferencePrice = z.infer<
   typeof stockUnderlyingReferencePriceSchema

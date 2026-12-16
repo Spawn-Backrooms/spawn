@@ -32,7 +32,9 @@ describe("a stock executable token price quote id must differ from its quote ass
     expect(stockExecutableTokenPriceSchema.safeParse(executablePrice()).success).toBe(true);
   });
   it("refuses the inconsistent record", () => {
-    expect(stockExecutableTokenPriceSchema.safeParse(executablePrice({ quote_id: "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh" })).success).toBe(false);
+    const parsed = stockExecutableTokenPriceSchema.safeParse(executablePrice({ quote_id: "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh" }));
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) expect(parsed.error.issues[0]?.path).toEqual(["quote_id"]);
   });
   it("keeps a sell quote with distinct quote id and identity", () => {
     expect(stockExecutableTokenPriceSchema.safeParse(executablePrice({ side: "sell" })).success).toBe(true);
