@@ -1741,6 +1741,28 @@ for (const invisible of ["\u00ad", "\u034f", "\u180e", "\u206a", "\u206f", "\uff
   });
 }
 
+test("stray script-specific format signs are rejected in room names and catalogue IDs", () => {
+  // Arabic/Syriac/Kaithi format signs render as nothing stray between
+  // unrelated letters, so "Neon<sign>Room" displays as "NeonRoom" while
+  // roomNameKey keeps it a different key. Beside their own script they
+  // keep their meaning.
+  for (const sign of ["\u0600","\u0601","\u0602","\u0603","\u0604","\u0605","\u06dd","\u070f","\u0890","\u0891","\u08e2","\u{110bd}","\u{110cd}"]) {
+    const room = researchTemplate(["Explain the notation."]);
+    room.name = "Neon" + sign + "Room";
+    assert.deepEqual(checkTemplate(room, "test", "proposed"),
+      ["test.name: must not contain invisible format characters"], JSON.stringify(sign));
+  }
+  const result = runChecker((catalogue) => { catalogue.catalogue_id = "spawn\u0600-demo"; });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /catalogue_id: must not contain invisible format characters/);
+  for (const name of ["\u0645\u0631\u062d\u0628\u0627\u0600\u0661 Room",
+    "\u072b\u0710\u070f Room", "\u{11080}\u{110bd}\u{11066} Room"]) {
+    const room = researchTemplate(["Explain the notation."]);
+    room.name = name;
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [], name);
+  }
+});
+
 test("joiners inside a visible room name stay allowed", () => {
   const room = researchTemplate(["Explain the notation."]);
   room.name = "Family \u{1F468}\u200d\u{1F469} Room";

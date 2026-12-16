@@ -80,8 +80,15 @@ function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   const zeroWidth = allowWordBreak ? /[\u2060\ufeff]/u : /[\u200b\u2060\ufeff]/u;
   if (zeroWidth.test(value) || (allowWordBreak && !value.replaceAll("\u200b", "").trim())) errors.push(`${at}: no zero-width characters`);
   // Script-specific spelling controls retain their meaning after a letter
-  // in that script, but cannot invisibly pad unrelated catalogue text.
-  if (/(?<!\p{Script=Khmer})[\u17b4\u17b5]|(?<!\p{Script=Mongolian})[\u180b-\u180f]/u.test(value))
+  // in that script, but cannot invisibly pad unrelated catalogue text. The
+  // same holds for the script-specific format signs (U+0600-U+0605,
+  // U+06DD, U+0890/U+0891 and U+08E2 in Arabic text, U+070F in Syriac,
+  // U+110BD/U+110CD in Kaithi): beside their own script they mark a
+  // number, an ayah or an abbreviation, stray between unrelated letters
+  // each renders as nothing, so "Neon\u0600Karaoke" displays as the taken
+  // name "NeonKaraoke" while staying a distinct manifest.
+  if (/(?<!\p{Script=Khmer})[\u17b4\u17b5]|(?<!\p{Script=Mongolian})[\u180b-\u180f]/u.test(value) ||
+      /(?<!\p{Script=Arabic})[\u0600-\u0605\u06dd\u0890\u0891\u08e2](?!\p{Script=Arabic})|(?<!\p{Script=Syriac})\u070f(?!\p{Script=Syriac})|(?<!\p{Script=Kaithi})[\u{110bd}\u{110cd}](?!\p{Script=Kaithi})/u.test(value))
     errors.push(`${at}: no invisible format characters outside their script`);
   // The allowed joiners (U+200C/U+200D) and other default-ignorable format
   // characters render as nothing on their own, as do the blank fillers

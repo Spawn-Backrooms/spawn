@@ -16,6 +16,11 @@ describe('validateText refuses invisible format characters in new text', () => {
     ['U+180E', 'SPWN\u180e'],
     ['U+206A', 'SPWN\u206a'],
     ['U+FFF9', 'SPWN\ufff9'],
+    // Script-specific format signs are Cf too, so the same rule refuses
+    // them stray in a name, as the checker surfaces now do.
+    ['U+0600', 'SPWN\u0600'],
+    ['U+070F', 'SPWN\u070f'],
+    ['U+110BD', 'SPWN\u{110bd}'],
   ])('refuses %s in a token name or symbol', (_label, value) => {
     expect(() => validatePublicMetadata({ ...metadata, name: value })).toThrow(
       expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),

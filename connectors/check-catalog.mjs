@@ -59,7 +59,13 @@ const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
 // controls: embedded in an identity they bind a distinct value that
 // renders as the plain identity, so visibleString must refuse them
 // rather than let a marked identity bind.
-const visibleString = v => string(v) && v.isWellFormed() &&
+// Stray script-specific format signs (Arabic U+0600-U+0605/U+06DD/
+// U+0890/U+0891/U+08E2, Syriac U+070F, Kaithi U+110BD/U+110CD) render as
+// nothing between unrelated letters, so a marked identity binds as a
+// distinct value that displays as the plain identity; beside their own
+// script they keep their meaning, as in mods/check.mjs.
+const strayScriptFormatSign = /(?<!\p{Script=Arabic})[\u0600-\u0605\u06dd\u0890\u0891\u08e2](?!\p{Script=Arabic})|(?<!\p{Script=Syriac})\u070f(?!\p{Script=Syriac})|(?<!\p{Script=Kaithi})[\u{110bd}\u{110cd}](?!\p{Script=Kaithi})/u;
+const visibleString = v => string(v) && v.isWellFormed() && !strayScriptFormatSign.test(v) &&
   !/\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(v) &&
   !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u206a-\u206f\u{e0001}\u{e0020}-\u{e007f}]/u.test(v) &&
   v.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0;

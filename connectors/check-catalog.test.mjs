@@ -994,6 +994,26 @@ test('identity validation requires a base character but preserves accents and pr
   }
 });
 
+test('stray script-specific format signs do not bind an identity', () => {
+  const { contract, capture } = fixture();
+  for (const sign of ['\u0600','\u0601','\u0602','\u0603','\u0604','\u0605','\u06dd','\u070f','\u0890','\u0891','\u08e2','\u{110bd}','\u{110cd}']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${sign}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(sign));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`r${sign}1`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(sign));
+  }
+  // Beside their own script the signs keep their meaning and still bind.
+  for (const owner_id of ['\u0645\u0631\u062d\u0628\u0627\u0600\u0661', '\u072b\u0710\u070f', '\u{11080}\u{110bd}\u{11066}']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});
+
 test('embedded bidi marks do not bind an identity', () => {
   const { contract, capture } = fixture();
   for (const mark of ['\u061c', '\u200e', '\u200f']) {

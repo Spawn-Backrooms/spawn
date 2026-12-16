@@ -17,7 +17,14 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // Opaque refs are identities compared across records and shown to reviewers:
 // bidi/zero-width format characters spoof them, C1 controls corrupt them, and
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
+// Stray script-specific format signs (Arabic U+0600-U+0605/U+06DD/
+// U+0890/U+0891/U+08E2, Syriac U+070F, Kaithi U+110BD/U+110CD) render as
+// nothing between unrelated letters, so a marked ref displays as the
+// plain ref; beside their own script they keep their meaning, as in
+// mods/check.mjs.
+const strayScriptFormatSign = /(?<!\p{Script=Arabic})[\u0600-\u0605\u06dd\u0890\u0891\u08e2](?!\p{Script=Arabic})|(?<!\p{Script=Syriac})\u070f(?!\p{Script=Syriac})|(?<!\p{Script=Kaithi})[\u{110bd}\u{110cd}](?!\p{Script=Kaithi})/u;
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
+  !strayScriptFormatSign.test(value) &&
   value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
   !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);

@@ -58,7 +58,14 @@ function readOwn(obj, key, reason) {
   return desc.value;
 }
 
+// Stray script-specific format signs (Arabic U+0600-U+0605/U+06DD/
+// U+0890/U+0891/U+08E2, Syriac U+070F, Kaithi U+110BD/U+110CD) render as
+// nothing between unrelated letters, so a marked name displays as the
+// plain name in the listing; beside their own script they keep their
+// meaning, as in mods/check.mjs.
+const STRAY_SCRIPT_FORMAT_SIGN = /(?<!\p{Script=Arabic})[\u0600-\u0605\u06dd\u0890\u0891\u08e2](?!\p{Script=Arabic})|(?<!\p{Script=Syriac})\u070f(?!\p{Script=Syriac})|(?<!\p{Script=Kaithi})[\u{110bd}\u{110cd}](?!\p{Script=Kaithi})/u;
 function hasControlChars(s) {
+  if (STRAY_SCRIPT_FORMAT_SIGN.test(s)) return true;
   // Iterate code points, not UTF-16 units: the tag characters below are
   // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
   // sees their surrogate halves. A lone surrogate iterates as itself and

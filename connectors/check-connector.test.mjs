@@ -1653,6 +1653,18 @@ test('connector names reject annotation-only content while preserving meaningful
     assert.doesNotThrow(() => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES));
   }
 });
+test('connector names reject stray script-specific format signs, keep in-script signs', () => {
+  for (const sign of ['\u0600','\u0601','\u0602','\u0603','\u0604','\u0605','\u06dd','\u070f','\u0890','\u0891','\u08e2','\u{110bd}','\u{110cd}']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name: `A${sign}gent` }), ALLOWED_SCOPES),
+      /display_name_invalid/, JSON.stringify(sign),
+    );
+  }
+  for (const display_name of ['\u0645\u0631\u062d\u0628\u0627\u0600\u0661 Agent',
+    '\u072b\u0710\u070f Agent', '\u{11080}\u{110bd}\u{11066} Agent']) {
+    assert.doesNotThrow(() => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES), display_name);
+  }
+});
 test('host_id refuses trailing or doubled hyphens like the other id validators', () => {
   for (const host_id of ['ab-', 'a--b', '-ab', 'a', 'a'.repeat(33)]) {
     assert.throws(
