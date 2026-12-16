@@ -357,6 +357,12 @@ export const stockPumpEvidenceSchema = z
   .refine(
     quoteControlMatchesSource,
     "QuoteControl is conditional on the admission source",
+  )
+  .refine(
+    // The admission account is the pump global/quote-control
+    // account judging the mint, never the mint itself.
+    (value) => value.admission_account !== value.identity.mint,
+    "Admission account must differ from the mint",
   );
 export type StockPumpEvidence = z.infer<typeof stockPumpEvidenceSchema>;
 
