@@ -1101,6 +1101,78 @@ class Mp4Inspection {
     if (AAC_SAMPLE_RATES[rateIndex] !== timescale) return undefined;
     return configByte & 0x04 ? 960 : 1024; // GASpecificConfig.frameLengthFlag
   }
+  /** Sample groups (ISO/IEC 14496-12 `sgpd`/`sbgp`): descriptions of a
+   * grouping type, and the runs of samples belonging to each. ffmpeg writes
+   * a `roll` pair into every AAC and Opus track, and a player seeking into
+   * such a track pre-rolls the decoder by the roll distance, so a run that
+   * does not cover the track or names a description that is not there
+   * breaks playback even though every sample table reads. One box of each
+   * kind per grouping type; descriptions tile their box, runs tile the
+   * track's samples, and index 0 is the one run that needs no description. */
+  private sampleGroups(stbl: Box[], samples: number) {
+    const descriptions = new Map<string, number>();
+    for (const box of stbl.filter((box) => box.type === "sgpd")) {
+      const version = this.full(box, 16, [1, 2]);
+      requireValue((this.u32(box.data) & 0xffffff) === 0);
+      this.full(box, version === 2 ? 20 : 16, [version]);
+      const groupingType = ascii(this.bytes, box.data + 4, 4);
+      requireValue(!descriptions.has(groupingType));
+      const defaultLength = this.u32(box.data + 8);
+      const countAt = box.data + (version === 2 ? 16 : 12);
+      const count = this.u32(countAt);
+      this.tableEntries += count;
+      requireValue(this.tableEntries <= 200_000);
+      if (version === 2)
+        requireValue(this.u32(box.data + 12) <= count);
+      let at = countAt + 4;
+      for (let i = 0; i < count; i++) {
+        let length = defaultLength;
+        if (!length) {
+          requireValue(at + 4 <= box.end);
+          length = this.u32(at);
+          at += 4;
+        }
+        requireValue(length > 0 && at + length <= box.end);
+        // A `roll`/`prol` description is one signed roll distance; zero
+        // names no sample to pre-roll from, so it describes nothing.
+        if (groupingType === "roll" || groupingType === "prol")
+          requireValue(
+            length === 2 && this.view.getInt16(at) !== 0,
+          );
+        at += length;
+      }
+      requireValue(at === box.end);
+      descriptions.set(groupingType, count);
+    }
+    const grouped = new Set<string>();
+    for (const box of stbl.filter((box) => box.type === "sbgp")) {
+      const version = this.full(box, 12, [0, 1]);
+      requireValue((this.u32(box.data) & 0xffffff) === 0);
+      const groupingType = ascii(this.bytes, box.data + 4, 4);
+      requireValue(!grouped.has(groupingType));
+      grouped.add(groupingType);
+      this.full(box, version === 1 ? 16 : 12, [version]);
+      const header = version === 1 ? 16 : 12;
+      const count = this.u32(box.data + header - 4);
+      this.tableEntries += count;
+      requireValue(
+        this.tableEntries <= 200_000 &&
+          box.end - box.data === header + count * 8,
+      );
+      let covered = 0;
+      for (let i = 0; i < count; i++) {
+        const at = box.data + header + i * 8;
+        const run = this.u32(at);
+        requireValue(
+          run > 0 &&
+            this.u32(at + 4) <= (descriptions.get(groupingType) ?? 0),
+        );
+        covered += run;
+        requireValue(covered <= samples);
+      }
+      requireValue(covered === samples);
+    }
+  }
   private samples(
     stbl: Box[],
     mdhdTicks: number,
@@ -1146,6 +1218,7 @@ class Mp4Inspection {
       }
     }
     requireValue(countedSamples === samples && ticks === mdhdTicks);
+    this.sampleGroups(stbl, samples);
     if (editStart !== undefined && !stbl.some((box) => box.type === "ctts")) {
       // ffmpeg writes a unit-rate edit list for video even without a B-frame
       // delay (`-bf 0`, baseline, zerolatency, ultrafast, mpeg4): its media time
