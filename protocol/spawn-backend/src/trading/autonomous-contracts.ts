@@ -254,7 +254,10 @@ export const autonomousSnapshotSchema = autonomousSnapshotObject.refine(
       v.quote_mark.available_at_ms <= v.decision_at_ms) &&
     (v.base_mark === null ||
       v.quote_mark === null ||
-      v.base_mark.asset_id !== v.quote_mark.asset_id),
+      v.base_mark.asset_id !== v.quote_mark.asset_id) &&
+    // Execution is taken through a route: a snapshot declaring execution
+    // available with no route available names no way to execute.
+    (!v.execution_available || v.route_available),
   "Snapshot inputs must be available by decision time, with distinct mark assets",
 );
 export type AutonomousSnapshot = z.infer<typeof autonomousSnapshotSchema>;
