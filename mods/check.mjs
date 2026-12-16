@@ -106,6 +106,40 @@ function exact(errors, at, value, keys) {
 }
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+// A compatibility respelling of one plain letter or digit -- a
+// fullwidth letter, an enclosed or circled alphanumeric, a
+// mathematical alphanumeric, a letterlike symbol -- reads as that
+// letter or digit, so one mixed into an otherwise plain name or
+// identity ("Neon\uff2eKaraoke", "fixture\u24c3owner") binds a distinct
+// value that reads as the plain spelling wherever identities are
+// compared exactly. backrooms/check.mjs needs no such rule: its
+// room-name and duplicate keys already NFKC-fold these spellings
+// onto the plain one. A value written wholly in the respelling
+// (a fullwidth, enclosed or mathematical name) is a deliberate
+// spelling and stays allowed, as do superscript/subscript and
+// modifier letters, whose position is their meaning (x\u00b2, H\u2082O),
+// ordinal indicators (1\u00aa), and forms that fold to more than one
+// character (\u00bd, \u2122, ligatures). Only a single-character fold
+// touching a plain ASCII letter or digit is stray.
+function hasStrayCompatForm(value) {
+  const chars = [...value];
+  return chars.some((ch, i) => {
+    const code = ch.codePointAt(0);
+    if (code < 0x80) return false;
+    // Superscript/subscript digits and letters and modifier letters
+    // keep their position meaning; ordinal indicators likewise.
+    if (code === 0xaa || code === 0xba || code === 0xb9 || code === 0xb2 ||
+        code === 0xb3 || (code >= 0x2b0 && code <= 0x2b8) ||
+        (code >= 0x2e0 && code <= 0x2e4) || (code >= 0x1d2c && code <= 0x1d6a) ||
+        (code >= 0x1d9b && code <= 0x1dbf) || (code >= 0x2070 && code <= 0x207f) ||
+        (code >= 0x2080 && code <= 0x208e) || (code >= 0x2090 && code <= 0x209c))
+      return false;
+    if (!/^[A-Za-z0-9]$/.test(ch.normalize("NFKC"))) return false;
+    const prev = chars[i - 1], next = chars[i + 1];
+    return (prev !== undefined && /[A-Za-z0-9]/.test(prev)) ||
+      (next !== undefined && /[A-Za-z0-9]/.test(next));
+  });
+}
 function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
@@ -272,6 +306,11 @@ export function checkManifest(m, at = "mod.json") {
   // one display. U+FFF9-U+FFFB are refused just above.
   if (typeof m.name === "string" && /[\ufff0-\ufff8\ufffc-\uffff]/u.test(m.name))
     errors.push(`${at}.name: no Specials characters`);
+  // A compatibility respelling mixed into a plain name reads as the plain
+  // name while cataloguing as a different one; a wholly respelled name and
+  // the prose description keep working.
+  if (typeof m.name === "string" && hasStrayCompatForm(m.name))
+    errors.push(`${at}.name: no compatibility respellings mixed into a plain name`);
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.description === "string") {
     // Emoji tag sequences are meaningful flags, not invisible padding.
