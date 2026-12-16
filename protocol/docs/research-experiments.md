@@ -47,7 +47,7 @@ When sharing causes interference, assign and analyze independent lineages or coh
 
 ## Retain every attempt
 
-The frozen manifest binds assignment identity, lineage, condition and planned task allocation. The final ledger must contain exactly those attempts. A completed, failed or abandoned attempt has timestamps and evidence. A planned, unstarted or unknown outcome has explicit missing measurements, never a default success or zero score.
+The frozen manifest binds assignment identity, lineage, condition and planned task allocation. The final ledger must contain exactly those attempts. A completed, failed or abandoned attempt has timestamps and evidence. A planned, unstarted or unknown outcome has explicit missing measurements, never a default success or zero score. Each attempt records one execution: listing the same execution twice under two attempt ids — the same task, status, evidence and measurements, whatever references label them — is refused as a duplicate attempt, so one execution cannot stand as two independent units or as both sides of a comparison. An attempt that has not started records no execution yet and may repeat a planned task, and a genuine rerun carries its own evidence.
 
 Every analysis partitions the full ledger into included and explicitly excluded attempts. Included measurements must be observed and belong to eligible assignments. Confirmatory included tasks must be frozen held-out tasks with unexposed status. A repaired or exposed holdout cannot remain confirmatory evidence under that plan.
 

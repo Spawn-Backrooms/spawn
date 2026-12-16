@@ -177,6 +177,64 @@ describe("research experiment attempt ledger refusals", () => {
     expect(refusal(register(record))).toBe("RESEARCH_DUPLICATE_ATTEMPT");
   });
 
+  it("refuses one execution listed twice under two attempt IDs", () => {
+    const record = fixture();
+    const source = record.attempts[0];
+    const relisted = record.attempts[2];
+    relisted.evidence = source.evidence.map((item, i) => ({ ...item, ref: `attempt-evidence-relisted-${i}`, version: "relisted-v1" }));
+    relisted.measurements = source.measurements.map((item) => item.observation.status === "observed"
+      ? { endpoint_id: item.endpoint_id, observation: { status: "observed" as const, value: item.observation.value, evidence: { ...item.observation.evidence, ref: "measurement-relisted", version: "relisted-v1" } } }
+      : item);
+    relisted.status_reason = "The first execution re-listed under a second attempt id.";
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ATTEMPT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ATTEMPT");
+  });
+
+  it("refuses a re-listed execution even when its timestamps shift", () => {
+    const record = fixture();
+    const source = record.attempts[0];
+    const relisted = record.attempts[2];
+    relisted.evidence = structuredClone(source.evidence);
+    relisted.measurements = structuredClone(source.measurements);
+    relisted.started_at = "2026-11-23T01:00:30.000Z";
+    relisted.ended_at = "2026-11-23T01:01:30.000Z";
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ATTEMPT");
+  });
+
+  it("accepts a genuine rerun carrying its own evidence", () => {
+    const record = fixture();
+    const rerun = record.attempts[2];
+    rerun.measurements[0].observation = { status: "observed", value: 1, evidence: rerun.measurements[0].observation.status === "observed" ? rerun.measurements[0].observation.evidence : rerun.evidence[0] };
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts planned attempts repeating one task before any execution", () => {
+    const record = fixture();
+    record.record_status = "collecting";
+    record.analyses[0].finding = "inconclusive";
+    for (const n of [5, 6]) {
+      record.attempts.push({
+        attempt_id: `attempt-${n}`, assignment_id: "assignment-1", task_id: "task-a",
+        status: "planned", status_reason: "Planned retry of the same task.",
+        started_at: null, ended_at: null, holdout_exposure: "unexposed",
+        evidence_classes: ["synthetic"], evidence: [], native_references: [],
+        measurements: [{ endpoint_id: "transfer-success", observation: { status: "missing", reason: "Not started." } }],
+      });
+      record.assignments[0].attempt_ids.push(`attempt-${n}`);
+      record.analyses[0].excluded_attempts.push({ attempt_id: `attempt-${n}`, reason: "Planned." });
+    }
+    expect(refusal(register(record))).toBe("accepted");
+  });
+
+  it("refuses an incomplete ledger before a re-listed execution", () => {
+    const record = fixture();
+    record.attempts[2].evidence = structuredClone(record.attempts[0].evidence);
+    record.attempts[2].measurements = structuredClone(record.attempts[0].measurements);
+    record.attempts = record.attempts.filter((item) => item.attempt_id !== "attempt-2");
+    expect(refusal(register(record))).toBe("RESEARCH_ATTEMPT_LEDGER_INCOMPLETE");
+  });
+
   it("refuses one attempt assigned to two assignments", () => {
     const record = fixture();
     record.assignments[1].attempt_ids = [...record.assignments[1].attempt_ids, "attempt-1"];
