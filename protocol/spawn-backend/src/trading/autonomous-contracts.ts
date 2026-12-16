@@ -256,7 +256,15 @@ export const autonomousSnapshotSchema = autonomousSnapshotObject.refine(
       v.quote_mark === null ||
       v.base_mark.asset_id !== v.quote_mark.asset_id),
   "Snapshot inputs must be available by decision time, with distinct mark assets",
-);
+)
+  .refine(
+    // A mark asset id names a leg being priced; the market version hash
+    // is a hash label pinning the snapshot inputs. One value
+    // for both collapses the leg lookup into the hash lookup.
+    (v) => (v.base_mark === null || v.base_mark.asset_id !== v.market_version_hash) &&
+      (v.quote_mark === null || v.quote_mark.asset_id !== v.market_version_hash),
+    "Mark asset ids must differ from the market version hash",
+  );
 export type AutonomousSnapshot = z.infer<typeof autonomousSnapshotSchema>;
 /** Execution observations contain no future sentiment, provider opinions or strategy signals. */
 export const autonomousExecutionObservationSchema =
@@ -295,6 +303,13 @@ export const autonomousExecutionObservationSchema =
         v.base_mark.asset_id !== v.quote_mark.asset_id) &&
       v.quote_observed_at_ms < v.quote_expires_at_ms,
     "Execution observation must be causal, with distinct mark assets and a live quote window",
+  )
+  .refine(
+    // Same clause as the snapshot: a mark asset id is never
+    // the market version hash.
+    (v) => (v.base_mark === null || v.base_mark.asset_id !== v.market_version_hash) &&
+      (v.quote_mark === null || v.quote_mark.asset_id !== v.market_version_hash),
+    "Mark asset ids must differ from the market version hash",
   );
 export type AutonomousMarketObservation = z.infer<
   typeof autonomousExecutionObservationSchema
