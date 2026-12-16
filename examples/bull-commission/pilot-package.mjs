@@ -19,7 +19,13 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
   value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
-  !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
+  !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value) &&
+  // Emoji components only render as part of a sequence: a skin-tone
+  // modifier with no emoji modifier base, a hair component with no ZWJ,
+  // and an unpaired regional indicator each render as a fallback swatch,
+  // a boxed letter or nothing, spoofing the plain reference. Complete
+  // sequences (wave + tone, person + ZWJ + hair, flag pairs) pass.
+  !/(?<!\p{Emoji_Modifier_Base})\p{Emoji_Modifier}|(?<!\u200d)[\u{1f9b0}-\u{1f9b3}]|(?:^|[^\p{Regional_Indicator}])(?:\p{Regional_Indicator}\p{Regional_Indicator})*\p{Regional_Indicator}(?!\p{Regional_Indicator})/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 const uint = value => Number.isSafeInteger(value) && value >= 0;
 const nullable = (value, predicate) => value === null || predicate(value);
