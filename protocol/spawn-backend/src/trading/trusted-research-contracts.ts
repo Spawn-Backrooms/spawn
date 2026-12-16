@@ -124,6 +124,11 @@ export const researchWireRecordSchema = z.object({
         c.available_at_ms >= c.historical_first_available_at_ms)) &&
     (c.asserted_first_seen_at_ms === null ||
       c.asserted_first_seen_at_ms >= c.event_at_ms) &&
+    // As in researchClocksSchema (#5092): asserted first-seen
+    // after the historical first availability contradicts it.
+    (c.asserted_first_seen_at_ms === null ||
+      c.historical_first_available_at_ms === null ||
+      c.asserted_first_seen_at_ms <= c.historical_first_available_at_ms) &&
     (v.revision === 1) === (v.parent_id === null) &&
     v.parent_id !== v.id;
 });
