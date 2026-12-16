@@ -558,7 +558,11 @@ export const stockExecutableTokenPriceSchema = z
     // The quote id names the quote; the evidence ref names
     // the record attesting it. One value for both lets the
     // quote attest itself.
-    (value) => value.quote_id !== value.evidence_ref,
+    // Compare canonical forms: blank-rendering padding
+    // around the ref does not rename the quote it attests.
+    (value) =>
+      value.evidence_ref.replace(BLANK_RENDERING, "").trim() !==
+      value.quote_id,
     "Quote id must differ from the evidence ref",
   );
 export type UnderlyingReferencePrice = z.infer<

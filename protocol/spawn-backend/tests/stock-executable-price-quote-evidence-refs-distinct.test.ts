@@ -67,4 +67,10 @@ describe("a stock executable token price quote id must differ from its evidence 
   it("keeps a sell-side executable price with distinct refs", () => {
     expect(stockExecutableTokenPriceSchema.safeParse(price({ side: "sell" })).success).toBe(true);
   });
+  it("refuses a blank-padded spelling of the quote id as evidence ref", () => {
+    for (const evidence_ref of ["quote-1 ", " quote-1",
+        "quote-1\u200b", "\u200bquote-1"])
+      expect(stockExecutableTokenPriceSchema.safeParse(
+        price({ evidence_ref })).success).toBe(false);
+  });
 });
