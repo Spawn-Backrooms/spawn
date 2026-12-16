@@ -47,6 +47,7 @@ export const autonomousAssetSchema = z
   .refine(
     (v) =>
       v.asset_id === `${v.chain}:${v.mint}` &&
+      v.mint !== v.token_program &&
       (v.kind === "stock_backed") === (v.issuer !== null),
   );
 export type AutonomousAsset = z.infer<typeof autonomousAssetSchema>;

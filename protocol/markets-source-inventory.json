@@ -8,7 +8,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/stock-assets/contracts.ts",
-      "git_blob_sha1": "a366dc1e3097023900c04e81f4a097b32af0ff9c"
+      "git_blob_sha1": "87bfcf2d720ece2a6e7453fc08332ab9469076f2"
     },
     {
       "path": "protocol/spawn-backend/src/stock-assets/xstocks.ts",
@@ -16,7 +16,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/autonomous-contracts.ts",
-      "git_blob_sha1": "76579f5e8658a9a3cbe9ed2d960d7f9e1c517cb8"
+      "git_blob_sha1": "804ebef0f7c4ee3823446e78333b95c0197c2d62"
     },
     {
       "path": "protocol/spawn-backend/src/trading/causal/controls-domain.ts",
@@ -24,7 +24,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/causal/domain.ts",
-      "git_blob_sha1": "53e50f1b71e633cf347bd3635be325fd78666ef2"
+      "git_blob_sha1": "25044cacb5e9587b81006643981d58f61feed6df"
     },
     {
       "path": "protocol/spawn-backend/src/trading/contracts.ts",
@@ -44,7 +44,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/historical-evaluation-contracts.ts",
-      "git_blob_sha1": "01f0f3afd9cf3956e47a7295c3d87ffd712031f7"
+      "git_blob_sha1": "fe4ab542cdd89cf883964260e6a7d2235eaf3251"
     },
     {
       "path": "protocol/spawn-backend/src/trading/historical-evaluation-kernel.ts",

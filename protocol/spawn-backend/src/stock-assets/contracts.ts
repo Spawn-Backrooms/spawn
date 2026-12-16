@@ -233,6 +233,10 @@ const orderedTimes = (value: {
   observed_at_ms: number;
   expires_at_ms: number;
 }) => value.expires_at_ms > value.observed_at_ms;
+const distinctMintAndProgram = (value: {
+  identity: { mint: string };
+  token_program: string;
+}) => value.identity.mint !== value.token_program;
 const evidenceKind = z.enum(["rpc_finalized", "synthetic_fixture"]);
 const chainObservation = {
   ...timing,
@@ -273,7 +277,13 @@ export const reviewedStockRegistryEntrySchema = z
     evidence_ref: reference,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    (value) =>
+      distinctMintAndProgram(value) &&
+      value.identity.mint !== value.pump_program,
+    "Asset mint must differ from token_program and pump_program",
+  );
 export const stockRegistryEntrySchema = z.union([
   z
     .object({
@@ -298,7 +308,8 @@ export const stockIssuerEvidenceSchema = z
     evidence_ref: reference,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(distinctMintAndProgram, "Asset mint must differ from token_program");
 export type StockIssuerEvidence = z.infer<typeof stockIssuerEvidenceSchema>;
 
 /** Already decoded from a coherent finalized account batch by a trusted adapter. No RPC happens here. */
@@ -317,7 +328,8 @@ export const stockMintEvidenceSchema = z
     ...chainObservation,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(distinctMintAndProgram, "Asset mint must differ from token_program");
 export type StockMintEvidence = z.infer<typeof stockMintEvidenceSchema>;
 
 /** QuoteControl is conditional on the admission source, in evidence and in
@@ -396,7 +408,8 @@ const verifiedIdentityFields = {
 export const verifiedStockIdentitySchema = z
   .object(verifiedIdentityFields)
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(distinctMintAndProgram, "Asset mint must differ from token_program");
 export type VerifiedStockIdentity = z.infer<typeof verifiedStockIdentitySchema>;
 export const stockInstrumentSnapshotSchema = z
   .object({
@@ -405,6 +418,7 @@ export const stockInstrumentSnapshotSchema = z
   })
   .strict()
   .refine(orderedTimes)
+  .refine(distinctMintAndProgram, "Asset mint must differ from token_program")
   .refine(
     (value) => value.pump_admission.observed_slot === value.observed_slot,
     "Mint and Pump admission must share a finalized slot",
