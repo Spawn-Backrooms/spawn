@@ -269,6 +269,9 @@ export const registrationSchema = registrationObjectSchema.refine((r) => {
   const names = ["train", "calibration", "test"];
   return (
     JSON.stringify(r.assets[0]) !== JSON.stringify(r.assets[1]) &&
+    // The registered pair is one market's two legs on one chain,
+    // as in the dataset schema and the autonomous market schema.
+    r.assets[0].chain === r.assets[1].chain &&
     new Set(r.trailing_offsets_ms).size === r.trailing_offsets_ms.length &&
     r.splits.every(
       (s, i) =>
