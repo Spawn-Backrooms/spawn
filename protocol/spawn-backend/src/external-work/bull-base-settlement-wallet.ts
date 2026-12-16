@@ -11,28 +11,6 @@ import {
   type BullBaseSettlementRequest,
 } from "./bull-base-settlement-signed";
 
-export interface BullBaseSettlementMandate {
-  /** Current signer, owner/installation, exact review, order and full fee authority. */
-  allows(request: Readonly<BullBaseSettlementRequest>): boolean;
-  /** Idempotent by request_id. Recover the original signature; never broadcast here. */
-  signOnly(request: Readonly<BullBaseSettlementRequest>): Promise<string>;
-  /** A trusted, fee-enforcing transport must atomically recheck authority and
-   * enforce the L1/operator ceiling. Ordinary raw-transaction RPC is not this port.
-   * Recover or resubmit only these exact bytes; never replace the transaction.
-   */
-  submitWithinFeeBound(request: Readonly<BullBaseSettlementRequest>, signed: string): Promise<string>;
-}
-type Row = {
-  order_id: string;
-  sender: string;
-  nonce: number;
-  body: string;
-  signed: string | null;
-  tx_hash: string | null;
-};
-function check(ok: unknown, code: string): asserts ok {
-  assert(ok, code, 409);
-}
 // JSON.parse alone discards duplicate members (last spelling wins), and
 // request_id hashes only the parsed request, so a stored body carrying two
 // values for one field would read and hash as the original request while
@@ -93,6 +71,28 @@ function duplicateMember(text: string): boolean {
   return value(0);
 }
 
+export interface BullBaseSettlementMandate {
+  /** Current signer, owner/installation, exact review, order and full fee authority. */
+  allows(request: Readonly<BullBaseSettlementRequest>): boolean;
+  /** Idempotent by request_id. Recover the original signature; never broadcast here. */
+  signOnly(request: Readonly<BullBaseSettlementRequest>): Promise<string>;
+  /** A trusted, fee-enforcing transport must atomically recheck authority and
+   * enforce the L1/operator ceiling. Ordinary raw-transaction RPC is not this port.
+   * Recover or resubmit only these exact bytes; never replace the transaction.
+   */
+  submitWithinFeeBound(request: Readonly<BullBaseSettlementRequest>, signed: string): Promise<string>;
+}
+type Row = {
+  order_id: string;
+  sender: string;
+  nonce: number;
+  body: string;
+  signed: string | null;
+  tx_hash: string | null;
+};
+function check(ok: unknown, code: string): asserts ok {
+  assert(ok, code, 409);
+}
 function decoded(row: Row): BullBaseSettlementRequest {
   try {
     const request = JSON.parse(row.body) as BullBaseSettlementRequest;
