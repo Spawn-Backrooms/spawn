@@ -912,6 +912,28 @@ export const workflow = z.object({
           "succeeded workflow steps must not still be pending, queued or blocked",
       });
     }
+    // A draft workflow has not started executing: its steps are planned
+    // work, still pending or blocked on a dependency (a step cancelled
+    // before the start stays readable). A queued, running,
+    // awaiting-input, succeeded or failed step has already been
+    // dispatched, so the workflow cannot still read as a draft; the
+    // two states would leave a reader unable to tell whether the plan
+    // ran. The mirror of the succeeded-workflow rule above.
+    if (
+      value.state === "draft" &&
+      (step.state === "queued" ||
+        step.state === "running" ||
+        step.state === "awaiting_input" ||
+        step.state === "succeeded" ||
+        step.state === "failed")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["steps", i, "state"],
+        message:
+          "draft workflow steps must not already be queued, running, awaiting input, succeeded or failed",
+      });
+    }
     // execution.max_budget_micro_usd is the consented ceiling for the
     // whole workflow, so a single step capped above it is authorized
     // beyond that consent (the same sub-cap rule creatorProposal applies
