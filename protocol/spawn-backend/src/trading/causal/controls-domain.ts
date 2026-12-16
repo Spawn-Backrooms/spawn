@@ -68,6 +68,9 @@ export const controlsRegistrationSchema = registrationObjectSchema
     } as const;
     return (
       familyArm[r.family] === r.arms[3] &&
+      // One asset in both slots quotes the mint against
+      // itself; the causal registration schema refuses it.
+      JSON.stringify(r.assets[0]) !== JSON.stringify(r.assets[1]) &&
       (r.family === "training-matched-controls.v1") ===
         (r.fitting === "training-only-static-exposure.v1") &&
       r.fixed_register_hash === digest(FIXED_REGISTER)
