@@ -101,7 +101,11 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
       price_per_raw_unit: researchRatioSchema, currency: researchId }).strict()).max(4),
   }).strict(),
   z.object({ kind: z.literal("gap"), interval: researchIntervalSchema, reason: researchId }).strict(),
-]);
+]).refine(
+  // The principal is the party judged for trading the
+  // asset, never the asset itself.
+  (v) => v.kind !== "eligibility" || v.asset_id !== v.principal_id,
+  "Asset id must differ from the principal id");
 export type ResearchPayload = z.infer<typeof researchPayloadSchema>;
 export const researchWireRecordSchema = z.object({
   id: researchId, lineage: researchId, revision: z.number().int().min(1).max(128), parent_id: researchId.nullable(),
