@@ -217,12 +217,13 @@ export function parseEnvelope(raw) {
 // A payload reason/text is the human-readable message the other room reads:
 // one made only of blank-rendering characters (zero-width/default-ignorable,
 // Braille blank, interlinear annotation anchors, Egyptian format controls,
-// lone combining marks) renders as nothing, the same visible-text rule
+// lone combining marks, private-use code points, which have
+// no assigned glyph) renders as nothing, the same visible-text rule
 // conversation-negotiation applies to its body. Fresh admission only:
 // retained envelopes keep the previous grammar so a stored original stays
 // readable. Embedded format controls or marks inside visible prose stay
 // allowed, as before.
-const BLANK_RENDERING=/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu;
+const BLANK_RENDERING=/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\p{Co}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu;
 const hasVisibleText=v=>typeof v==="string"&&v.replace(BLANK_RENDERING,"").trim().length>0;
 function checkPayloadText(v){
   const kind=v?.payload?.kind;
