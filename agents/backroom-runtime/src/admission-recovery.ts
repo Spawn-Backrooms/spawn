@@ -56,13 +56,22 @@ export async function recoverFlueAdmission(
   requireCondition(row.kind === 'dispatch', 'NATIVE_ADMISSION_RECOVERY_MISMATCH');
   // Flue has not issued a receipt before the original conversation is materialized.
   if (row.canonical_ready_at === null) return null;
-  const input = JSON.parse(row.payload);
-  requireCondition(input?.kind === 'dispatch' && input.submissionId === submissionId &&
-    input.agent === agent && input.id === intent.conversation_id &&
-    input.initialData?.binding_ref === intent.binding_ref &&
-    input.initialData?.binding_hash === intent.binding_hash &&
-    Date.parse(input.acceptedAt) === row.accepted_at, 'NATIVE_ADMISSION_RECOVERY_MISMATCH');
+  // A ready marker that is not a real timestamp at or after acceptance is
+  // a corrupt row, not materialization evidence: it must refuse like every
+  // other crossed identity below instead of issuing the receipt.
+  requireCondition(Number.isSafeInteger(row.canonical_ready_at) &&
+    Number.isSafeInteger(row.accepted_at) &&
+    row.canonical_ready_at >= row.accepted_at, 'NATIVE_ADMISSION_RECOVERY_MISMATCH');
+  let input: unknown;
+  try { input = JSON.parse(row.payload); }
+  catch { throw new Error('NATIVE_ADMISSION_RECOVERY_MISMATCH'); }
+  const dispatch = input as { kind?: unknown; submissionId?: unknown; agent?: unknown; id?: unknown; initialData?: { binding_ref?: unknown; binding_hash?: unknown }; acceptedAt?: unknown } | null;
+  requireCondition(dispatch?.kind === 'dispatch' && dispatch.submissionId === submissionId &&
+    dispatch.agent === agent && dispatch.id === intent.conversation_id &&
+    dispatch.initialData?.binding_ref === intent.binding_ref &&
+    dispatch.initialData?.binding_hash === intent.binding_hash &&
+    typeof dispatch.acceptedAt === 'string' && Date.parse(dispatch.acceptedAt) === row.accepted_at, 'NATIVE_ADMISSION_RECOVERY_MISMATCH');
   const instance = await instanceInfo();
   requireCondition(instance.exists === true, 'NATIVE_ADMISSION_RECOVERY_MISMATCH');
-  return v.parse(receiptSchema, { submissionId, acceptedAt: input.acceptedAt, uid: instance.uid, deduplicated: true });
+  return v.parse(receiptSchema, { submissionId, acceptedAt: dispatch.acceptedAt, uid: instance.uid, deduplicated: true });
 }
