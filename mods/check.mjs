@@ -6,7 +6,7 @@
 //
 // v1 mods are data only. These rules mirror the schemas SPAWN enforces when a
 // room installs a mod, so a mod that passes here can be accepted unchanged.
-import { realpathSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { lstat, open, readdir, readFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -1135,14 +1135,25 @@ function isCliEntry(entryArg = process.argv[1]) {
   if (typeof import.meta.main === "boolean" && import.meta.main) return true;
   if (!entryArg || process.execArgv.some((arg) => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
   // A --entry-url entry arrives as a file: URL, not a filesystem path.
+  const moduleUrl = new URL(import.meta.url);
   let entryPath = entryArg;
-  if (entryPath.startsWith("file:")) {
-    try { entryPath = fileURLToPath(entryPath); } catch { return false; }
+  let entrySuffix = "";
+  if (/^file:/i.test(entryPath)) {
+    try {
+      const url = new URL(entryPath);
+      entrySuffix = url.search + url.hash;
+      entryPath = fileURLToPath(url);
+    } catch { return false; }
   }
-  const self = fileURLToPath(import.meta.url);
+  if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
+  const self = fileURLToPath(moduleUrl);
   const entry = resolve(entryPath);
   try {
-    return realpathSync(self) === realpathSync(entry);
+    if (realpathSync(self) === realpathSync(entry)) return true;
+    // A hard link (or case-variant path on a case-insensitive filesystem)
+    // names the same file under a second path, so compare file identity too.
+    const a = statSync(self, { bigint: true }), b = statSync(entry, { bigint: true });
+    return a.ino !== 0n && a.dev === b.dev && a.ino === b.ino;
   } catch {
     return self === entry;
   }
