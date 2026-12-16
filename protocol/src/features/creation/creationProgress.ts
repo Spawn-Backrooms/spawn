@@ -122,8 +122,25 @@ function validatePlan(plan: CreationPlan): void {
     // and never repeats an agent or room key (validateProgress already
     // refuses a second success under one key), so require the same here.
     if (step.kind === "role") {
+      // The builder only emits the eight RoomRoleName values, keyed by
+      // the room they assign in: a retained plan naming another role
+      // (or carrying a different key) was never builder-emitted, and
+      // offering it as ready would dispatch a role assignment the room
+      // service must refuse, leaving the journal retrying it forever.
       requireValue(
-        roomKeys.has(step.room_key) && agentKeys.has(step.agent_key),
+        roomKeys.has(step.room_key) &&
+          agentKeys.has(step.agent_key) &&
+          step.key === step.room_key &&
+          [
+            "builder",
+            "reviewer",
+            "researcher",
+            "synthesizer",
+            "artist",
+            "director",
+            "editor",
+            "presenter",
+          ].includes(step.role),
         "CREATION_PLAN_INVALID",
       );
       // The builder assigns each agent once per room and caps each role
