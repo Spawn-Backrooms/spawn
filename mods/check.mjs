@@ -184,6 +184,13 @@ export function checkManifest(m, at = "mod.json") {
   text(errors, `${at}.name`, m.name, 60);
   if (typeof m.name === "string" && /\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(m.name))
     errors.push(`${at}.name: no blank fillers`);
+  // U+1249, U+124E-U+124F, U+1257, U+1259, U+125E-U+125F, U+1289,
+  // U+128E-U+128F, U+12B1, U+12B6-U+12B7, U+12BF, U+12C1, U+12C6-U+12C7,
+  // U+12D7, U+1311, U+1316-U+1317, U+135B-U+135C and U+137D-U+137F are
+  // unassigned code points in the Ethiopic block: no glyph of
+  // their own, so distinct manifests could collide on one displayed listing.
+  if (typeof m.name === "string" && /[\u1249\u124e-\u124f\u1257\u1259\u125e-\u125f\u1289\u128e-\u128f\u12b1\u12b6-\u12b7\u12bf\u12c1\u12c6-\u12c7\u12d7\u1311\u1316-\u1317\u135b-\u135c\u137d-\u137f]/u.test(m.name))
+    errors.push(`${at}.name: no unassigned Ethiopic code points`);
   // U+2061-U+2064 carry meaning in mathematical prose but render invisibly
   // in a catalogue name, so "Neon\u2061Karaoke" would display as a different
   // name than the one validated. backrooms/check.mjs refuses them in room
