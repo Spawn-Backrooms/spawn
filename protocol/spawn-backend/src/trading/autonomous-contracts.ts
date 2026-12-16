@@ -245,6 +245,11 @@ export const autonomousSnapshotSchema = autonomousSnapshotObject.refine(
     v.signal_observed_at_ms <= v.signal_available_at_ms &&
     v.signal_available_at_ms <= v.decision_at_ms &&
     v.quote_observed_at_ms <= v.decision_at_ms &&
+    // A quote expiring at or before it was observed was never
+    // live; the execution-observation projection already
+    // requires the same live window. Expiry before the
+    // decision stays representable as stale.
+    v.quote_observed_at_ms < v.quote_expires_at_ms &&
     // A signal that expires at or before it becomes available was
     // never usable (the mark schema requires the same live window);
     // expiry before the decision stays representable as stale.
