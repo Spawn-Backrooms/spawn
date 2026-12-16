@@ -1149,7 +1149,29 @@ export const researchExperimentRecord = z.object({
         if (
           plan.phase === "confirmatory" &&
           (tasksById.get(attempt.task_id)?.split !== "heldout" ||
-            attempt.holdout_exposure !== "unexposed")
+            attempt.holdout_exposure !== "unexposed" ||
+            // Holdout exposure belongs to the lineage meeting the
+            // task: a started contaminated attempt on the same task
+            // by the same unit (or, under sharing interference, the
+            // same lineage) that began before this attempt ended
+            // means the lineage had seen the task, so this attempt
+            // cannot stay confirmatory evidence as "unexposed" by
+            // excluding the contaminated row. Mirrors the domain
+            // validator's RESEARCH_CONFIRMATORY_HOLDOUT_INVALID.
+            (attempt.ended_at !== null &&
+              value.attempts.some(
+                (other) =>
+                  other.attempt_id !== attempt.attempt_id &&
+                  other.task_id === attempt.task_id &&
+                  other.holdout_exposure === "contaminated" &&
+                  other.started_at !== null &&
+                  Date.parse(other.started_at) <
+                    Date.parse(attempt.ended_at!) &&
+                  (other.assignment_id === attempt.assignment_id ||
+                    (plan.assignment.sharing_interference &&
+                      assignmentsById.get(other.assignment_id)
+                        ?.lineage_id === assignment.lineage_id)),
+              )))
         )
           ctx.addIssue({
             code: "custom",
