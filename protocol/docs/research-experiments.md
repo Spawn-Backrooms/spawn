@@ -51,7 +51,7 @@ The frozen manifest binds assignment identity, lineage, condition and planned ta
 
 Every analysis partitions the full ledger into included and explicitly excluded attempts. Included measurements must be observed and belong to eligible assignments. Confirmatory included tasks must be frozen held-out tasks with unexposed status. A repaired or exposed holdout cannot remain confirmatory evidence under that plan.
 
-Zero eligible cohorts are valid data. Their finding is `not_evaluated`, with no estimate or invented uncertainty interval. A negative result remains negative. A research record cannot activate a capability merely because its analysis is complete.
+Zero eligible cohorts are valid data. Their finding is `not_evaluated`, with no estimate or invented uncertainty interval. The label is reserved for records with no complete evaluable comparison: a closed record whose ledger contains eligible attempts with observed measurements on both compared conditions (held-out and unexposed for a confirmatory comparison) cannot report `not_evaluated` by excluding every evaluable attempt, because the record's own contents support the comparison. An evaluated comparison that does not decide is `inconclusive`, and a record still collecting may report `not_evaluated` until it closes. A negative result remains negative. A research record cannot activate a capability merely because its analysis is complete.
 
 ## Account for the complete cost
 

@@ -358,6 +358,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_CONFIRMATORY_HOLDOUT_INVALID: [8, 5],
       RESEARCH_COMPARISON_INCOMPLETE: [8, 6],
       RESEARCH_CONFIRMATORY_SAMPLE_INCOMPLETE: [8, 7],
+      RESEARCH_EVALUABLE_NOT_EVALUATED: [8, 8],
     };
     const tagged = parsed.error.issues.map((issue) => {
       const params = (
@@ -508,6 +509,34 @@ export function validateResearchExperimentRecord(
     if (analysis.finding === "not_evaluated") {
       assert(analysis.included_attempt_ids.length === 0 && analysis.estimate === null &&
         analysis.uncertainty.kind === "not_estimated" && analysis.evidence === null, "RESEARCH_UNEVALUATED_HAS_RESULT", 422);
+      // Zero eligible cohorts report not_evaluated, and zero cohorts
+      // cannot be labelled a result; the mirror mislabel is a closed
+      // record whose own ledger holds a complete evaluable comparison
+      // -- eligible attempts with observed measurements for this
+      // endpoint on both compared conditions, held-out and unexposed
+      // when confirmatory -- parked in excluded_attempts while the
+      // summary reports not_evaluated. The finding stays available
+      // whenever no such comparison exists (zero eligible cohorts,
+      // one-sided or missing data, a contaminated confirmatory side)
+      // and on records still collecting; an evaluated comparison that
+      // does not decide reports inconclusive instead.
+      if (record.record_status === "closed") {
+        const evaluableConditions = new Set<string>();
+        for (const attempt of attempts.values()) {
+          const assignment = assignments.get(attempt.assignment_id)!;
+          if (assignment.eligibility !== "eligible") continue;
+          if (assignment.condition_id !== endpoint.control_condition_id &&
+            assignment.condition_id !== endpoint.treatment_condition_id) continue;
+          if (attempt.measurements.find((item) => item.endpoint_id === analysis.endpoint_id)?.observation.status !== "observed")
+            continue;
+          if (plan.phase === "confirmatory" && (tasks.get(attempt.task_id)?.split !== "heldout" ||
+            attempt.holdout_exposure !== "unexposed")) continue;
+          evaluableConditions.add(assignment.condition_id);
+        }
+        assert(!(evaluableConditions.has(endpoint.control_condition_id) &&
+          evaluableConditions.has(endpoint.treatment_condition_id)),
+          "RESEARCH_EVALUABLE_NOT_EVALUATED", 422);
+      }
     } else {
       assert(analysis.included_attempt_ids.length > 0 && analysis.estimate !== null && analysis.evidence !== null,
         "RESEARCH_RESULT_WITHOUT_OBSERVATIONS", 422);
