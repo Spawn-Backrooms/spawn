@@ -1119,6 +1119,25 @@ class Mp4Inspection {
         this.tableEntries <= 200_000 &&
         stsz.end - stsz.data === 12 + (sampleSize ? 0 : samples * 4),
     );
+    // A padb (ISO/IEC 14496-12 PaddingBitsBox) names the padding bits in
+    // every sample of the track: version/flags 0, a sample_count, then a
+    // reserved bit (0) and a 3-bit pad per sample, two samples to a byte.
+    // A table counting other samples, packed bytes that do not tile it,
+    // or a set reserved bit does not read as this track's padding.
+    const padding = stbl.filter((box) => box.type === "padb");
+    requireValue(padding.length <= 1);
+    if (padding.length === 1) {
+      const padb = padding[0];
+      requireValue(
+        padb.end - padb.data === 8 + Math.ceil(samples / 2) &&
+          this.u32(padb.data) === 0 &&
+          this.u32(padb.data + 4) === samples,
+      );
+      for (let i = 0; i < samples; i++) {
+        const packed = this.bytes[padb.data + 8 + (i >> 1)];
+        requireValue(((packed >> (i % 2 ? 0 : 4)) & 0x8) === 0);
+      }
+    }
     const stts = this.one(stbl, "stts");
     const timingCount = this.table(stts, 8);
     let countedSamples = 0;
