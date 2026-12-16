@@ -370,6 +370,13 @@ export const autonomousAdmissionSchema = z
       );
     },
     "Admission deltas must name each pinned market leg once, with one fee reserve per asset",
+  )
+  .refine(
+    // The admission id names this admission; the owner id
+    // names the scope it is keyed under. One id for both
+    // collapses the admission lookup into the scope lookup.
+    (v) => v.admission_id !== v.owner_id,
+    "Admission id must differ from the owner id",
   );
 export type AutonomousAdmission = z.infer<typeof autonomousAdmissionSchema>;
 
