@@ -37,14 +37,20 @@ describe("offline markets authority boundary", () => {
       'new EventSource("https://example.invalid");','new Worker("https://example.invalid/x.js");',
       'new SharedWorker("https://example.invalid/x.js");','new/*c*/EventSource/*c*/("https://example.invalid");',
       'navigator.sendBeacon("https://example.invalid",data);','globalThis["EventSource"]("https://example.invalid");',
-      'navigator["sendBeacon"]("https://example.invalid",data);']) {
+      'navigator["sendBeacon"]("https://example.invalid",data);',
+      // A member prefix reaches the same constructor as the bare spelling.
+      'new globalThis.WebSocket("wss://example.invalid");',
+      'new window.EventSource("https://example.invalid");',
+      'new globalThis.Worker("https://example.invalid/x.js");',
+      'new self.XMLHttpRequest();','new globalThis?.SharedWorker("https://example.invalid/x.js");']) {
       expect(() => checkMarketsBoundary({...sources,"trading/paper.ts":sources["trading/paper.ts"]+"\n"+injected})).toThrow();
     }
   });
   it("allows longer identifiers that merely contain a banned name", () => {
     for (const injected of ['myfetch("x");','fetch2("x");','fetch\\u0032("x");',
       'obj["fetchCount"]();','process.environment.LIVE_KEY;','const x = ["fetch"];',
-      'new EventSourceFactory("x");','const worker = makeWorker("x");','obj.sendBeaconCount("x");']) {
+      'new EventSourceFactory("x");','const worker = makeWorker("x");','obj.sendBeaconCount("x");',
+      'new foo.WebSocketFactory("x");','const ctor = obj.WebSocket;']) {
       expect(() => checkMarketsBoundary({...sources,"trading/paper.ts":sources["trading/paper.ts"]+"\n"+injected})).not.toThrow();
     }
   });
