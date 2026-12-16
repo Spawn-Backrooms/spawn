@@ -13,15 +13,19 @@ const definition = () =>
   });
 
 describe("paper strategy daily loss bound", () => {
-  it("accepts the default definition and a loss cap at the position cap", () => {
+  it("accepts the default definition", () => {
     expect(paperStrategyDefinition.safeParse(definition()).success).toBe(true);
-    const atCap = { ...definition(), daily_loss_bps: 6000 };
-    expect(atCap.max_position_bps).toBe(6000);
-    expect(paperStrategyDefinition.safeParse(atCap).success).toBe(true);
   });
 
-  it("refuses a daily loss cap above the max position", () => {
-    const over = { ...definition(), daily_loss_bps: 6001 };
-    expect(paperStrategyDefinition.safeParse(over).success).toBe(false);
+  it("accepts a daily loss cap above the max position", () => {
+    // The pause is measured on equity versus opening equity, and the
+    // rebalancer buys back toward target after drops, so cumulative
+    // daily loss can exceed the single-position cap: successive 50%
+    // drops with rebuys to a 5000 bps target pass 6000 bps of loss
+    // within the turnover budget, and a 7000 bps cap legitimately
+    // pauses on a further drop. It must parse.
+    const over = { ...definition(), daily_loss_bps: 7000 };
+    expect(over.max_position_bps).toBe(6000);
+    expect(paperStrategyDefinition.safeParse(over).success).toBe(true);
   });
 });

@@ -77,10 +77,6 @@ export const paperStrategyDefinition = z
       s.target_weight_bps < s.upper_weight_bps &&
       s.upper_weight_bps <= s.max_position_bps &&
       s.max_position_bps < 10000 &&
-      // The daily-loss pause is measured against opening equity, and the
-      // position it can lose on is capped by max_position_bps: a loss cap
-      // above that can never pause the day it names.
-      s.daily_loss_bps <= s.max_position_bps &&
       s.max_order_bps > 0 &&
       s.daily_turnover_bps > 0,
   );
