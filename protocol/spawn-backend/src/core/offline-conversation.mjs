@@ -17,7 +17,43 @@ const endpoint = x => keys(x,['project_ref','room_ref'])&&id(x.project_ref)&&id(
 const referenceKeys = ['version','source','target','actor','thread','original_key','grant','expires_at_ms','original_id','request_sha256'];
 const requestKeys = referenceKeys.slice(0,-2).concat(['text','reply_to']);
 const clean = (raw, code = 'OFFLINE_INVALID') => { try { return JSON.parse(canonicalJson(raw)); } catch { throw Error(code); } };
-function parseJson(raw,code='OFFLINE_CORRUPT'){try{return JSON.parse(raw);}catch{throw Error(code);}}
+// JSON.parse discards duplicate object members last-wins while SQL
+// json_extract readers see the first value, so a stored row carrying two
+// values for one field (decoded names, any depth) is corrupt, not the
+// last value. Deliberately narrower than an exact round-trip check.
+function duplicateMember(text){
+  let i=0;
+  const ws=()=>{while(i<text.length&&' \t\n\r'.includes(text[i]))i++;};
+  const string=()=>{const start=i++;while(text[i]!=='"')i+=text[i]==='\\'?2:1;return JSON.parse(text.slice(start,++i));};
+  const value=depth=>{
+    if(depth>64)return true;
+    ws();
+    if(text[i]==='{'){
+      i++;const seen=new Set();ws();
+      if(text[i]==='}'){i++;return false;}
+      for(;;){
+        ws();const key=string();
+        if(seen.has(key))return true;
+        seen.add(key);ws();i++; // ':'
+        if(value(depth+1))return true;
+        ws();if(text[i++]==='}')return false;
+      }
+    }
+    if(text[i]==='['){
+      i++;ws();
+      if(text[i]===']'){i++;return false;}
+      for(;;){
+        if(value(depth+1))return true;
+        ws();if(text[i++]==']')return false;
+      }
+    }
+    if(text[i]==='"'){string();return false;}
+    while(i<text.length&&!' \t\n\r,}]'.includes(text[i]))i++;
+    return false;
+  };
+  return value(0);
+}
+function parseJson(raw,code='OFFLINE_CORRUPT'){if(typeof raw!=='string')throw Error(code);let parsed;try{parsed=JSON.parse(raw);}catch{throw Error(code);}require(!duplicateMember(raw),code);return parsed;}
 function leaseId(lease){const orig=lease?.packet?.reference?.original_id;require(digest(orig),'OFFLINE_LEASE_STALE');return orig;}
 const originalId = r => hash([CONVERSATION_VERSION,r.source,r.actor,r.original_key]);
 function validateRef(r){
