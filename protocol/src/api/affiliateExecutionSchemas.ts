@@ -32,8 +32,14 @@ const amount = z.string().regex(AMOUNT_PATTERN);
 // Same set the clipper caption guard and backrooms/check.mjs refuse in
 // display text; the blank-rendering check above only catches values made
 // entirely of such characters, not ones embedded in visible text.
+// The invisible format controls (TAG characters, interlinear annotation
+// anchors, Egyptian format controls) render as nothing when embedded in
+// visible text, so a disclosure carrying them displays differently from
+// the reviewed bytes and two visually identical disclosures can carry
+// different invisible payloads; they have no prose use, so refuse them
+// anywhere too, like the clipper caption guard refuses TAG characters.
 const DISPLAY_SPOOF =
-  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u;
+  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\uFFF9-\uFFFB\u{13430}-\u{1343F}\u{E0000}-\u{E007F}]/u;
 // String.prototype.isWellFormed is ES2024, outside this package's ES2022
 // lib (tsc TS2550), so refuse lone surrogates with the same regex the
 // commissioning contracts and knowledge-release preview guards use: a high
