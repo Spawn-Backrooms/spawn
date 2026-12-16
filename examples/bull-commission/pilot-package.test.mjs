@@ -459,3 +459,19 @@ test('a pilot manifest with duplicate JSON keys is refused', async t => {
   await writeFile(data.manifestPath, raw);
   await assert.rejects(inspectPilotPackage(data.manifestPath, { now: NOW }), /invalid_json/);
 });
+
+test('one identity or installation artifact cannot evidence every participant role', async t => {
+  // Distinct operator refs with the buyer identity/installation ref copied
+  // to provider and arbiter: one artifact was satisfying all three roles,
+  // so the package could report complete with no per-role evidence at all.
+  const data = await fixture(t);
+  const journey = data.manifest.journeys[0];
+  journey.participants.provider.identity_evidence = journey.participants.buyer.identity_evidence;
+  journey.participants.arbiter.identity_evidence = journey.participants.buyer.identity_evidence;
+  journey.participants.provider.installation_evidence = journey.participants.buyer.installation_evidence;
+  journey.participants.arbiter.installation_evidence = journey.participants.buyer.installation_evidence;
+  const report = await data.inspect();
+  assert.ok(report.journeys[0].record_gaps.includes('participant_identity_evidence_reused'));
+  assert.ok(report.journeys[0].record_gaps.includes('participant_installation_evidence_reused'));
+  assert.equal(report.status, 'incomplete_unverified');
+});
