@@ -877,6 +877,21 @@ export const launch = z.object({
       value.expected_wallet_public_key
   ) {
     ctx.addIssue({
+  // History is the launch's chronological log: an entry stamped before
+  // the previous dated entry rewrites that order. Only dated entries
+  // are judged, so omitted or retained non-date stamps stay valid.
+  let lastHistoryMs: number | undefined;
+  value.history?.forEach((entry, i) => {
+    if (entry.created_at === undefined) return;
+    const ms = Date.parse(entry.created_at);
+    if (!Number.isFinite(ms)) return;
+    if (lastHistoryMs !== undefined && ms < lastHistoryMs) {
+      ctx.addIssue({ code: "custom", path: ["history", i, "created_at"],
+        message: "launch.history created_at must not go backwards" });
+    } else {
+      lastHistoryMs = ms;
+    }
+  });
       code: "custom",
       path: ["verified_receipt", "wallet_public_key"],
       message:
