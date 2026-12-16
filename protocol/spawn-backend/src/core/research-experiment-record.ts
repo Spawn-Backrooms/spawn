@@ -98,6 +98,7 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
       "RESEARCH_PHASE_SAMPLING_MISMATCH",
       "RESEARCH_SAMPLE_SIZE_NOT_FROZEN",
       "RESEARCH_HOLDOUT_REQUIRED",
+      "RESEARCH_DUPLICATE_ENDPOINT",
     ];
     const taggedOnly =
       issues.length > 0 &&
@@ -156,6 +157,22 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
     ["TASK", plan.tasks.map((item) => item.task_id)],
     ["ENDPOINT", plan.endpoints.map((item) => item.endpoint_id)],
   ] as const) unique(values, `RESEARCH_DUPLICATE_${kind}`);
+  // An endpoint is one claim measured one way: two endpoint ids naming
+  // the same claim, metric, unit, direction, comparison, evaluator,
+  // decision rule and uncertainty method are one endpoint listed
+  // twice, and a record could carry decisive findings on both ids that
+  // contradict each other for the identical comparison. Role is a
+  // reporting priority, not part of the analysis identity, so it does
+  // not separate the entries. Text fields are compared trimmed,
+  // mirroring the schema's visible-text trim, so the fall-through
+  // above refuses exactly the definitions the schema tags.
+  unique(plan.endpoints.map((item) => JSON.stringify([
+    item.claim, item.metric.trim(), item.unit.trim(), item.direction,
+    item.control_condition_id, item.treatment_condition_id,
+    item.evaluator.ref, item.evaluator.sha256, item.evaluator.version.trim(),
+    item.decision_rule.ref, item.decision_rule.sha256, item.decision_rule.version.trim(),
+    item.uncertainty_method.ref, item.uncertainty_method.sha256, item.uncertainty_method.version.trim(),
+  ])), "RESEARCH_DUPLICATE_ENDPOINT");
   assert(sameMembers(plan.controls.map((item) => item.control), RESEARCH_CONTROLS),
     "RESEARCH_CONTROL_COVERAGE", 422);
   assert(sameMembers(plan.matching.map((item) => item.dimension), RESEARCH_MATCHING_DIMENSIONS),
@@ -329,6 +346,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_PHASE_SAMPLING_MISMATCH: [0, 1],
       RESEARCH_SAMPLE_SIZE_NOT_FROZEN: [0, 1],
       RESEARCH_HOLDOUT_REQUIRED: [0, 1],
+      RESEARCH_DUPLICATE_ENDPOINT: [0, 1],
       RESEARCH_ATTEMPT_LEDGER_INCOMPLETE: [1, 0],
       RESEARCH_ASSIGNMENT_CONDITION: [2, 0],
       RESEARCH_ATTEMPT_ASSIGNMENT: [3, 0],
