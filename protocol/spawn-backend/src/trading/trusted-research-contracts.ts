@@ -157,7 +157,12 @@ export const researchSourceSchema = z.object({
   operation_id: z.literal("read_authored_observation_v1"), producer_policy_hash: researchHash,
   request_hash: researchHash, receipt_id: researchId.nullable(), rights_hash: researchHash,
   rights_version: z.number().int().positive(), source_universe: z.array(researchId).max(16),
-  source_universe_hash: researchHash, gaps: z.array(visibleText(256)).max(16),
+  source_universe_hash: researchHash,
+  // A gap declared twice is one gap: the list is the set of
+  // declared source gaps, like the source universe (#5081).
+  gaps: z.array(visibleText(256)).max(16).refine(
+    values => new Set(values).size === values.length,
+    "Declared gaps must be distinct"),
   exclusions: z.array(visibleText(256)).max(16),
 }).strict();
 export const trustedResearchRecordSchema = z.object({
