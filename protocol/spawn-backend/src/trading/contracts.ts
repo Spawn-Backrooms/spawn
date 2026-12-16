@@ -78,7 +78,12 @@ export const paperStrategyDefinition = z
       s.upper_weight_bps <= s.max_position_bps &&
       s.max_position_bps < 10000 &&
       s.max_order_bps > 0 &&
-      s.daily_turnover_bps > 0,
+      s.daily_turnover_bps > 0 &&
+      // settle() re-checks the decision snapshot's mark at the fill
+      // observation time (at least decision + latency), while the mark
+      // was observed no later than the decision: latency beyond the
+      // mark age makes every fill fail the freshness check.
+      s.simulation_latency_ms <= s.mark_max_age_ms,
   );
 export type PaperStrategyDefinition = z.infer<typeof paperStrategyDefinition>;
 export interface PaperStrategy {
