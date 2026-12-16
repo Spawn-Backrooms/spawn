@@ -26,3 +26,15 @@ test('boundedFile still reads a regular file within the limit', () => {
   assert.equal(boundedFile(path, 4096).toString(), 'hello');
   assert.throws(() => boundedFile(path, 4), /file exceeds profile limits/);
 });
+
+test('boundedFile refuses a limit that is not a non-negative safe integer', () => {
+  const path = join(dir, 'input');
+  writeFileSync(path, 'hello');
+  // A NaN limit used to compare false against the file size, so the whole
+  // file was read with no bound at all; Infinity did the same openly.
+  for (const limit of [Number.NaN, Number.POSITIVE_INFINITY, -1, 2.5, '4096', undefined]) {
+    assert.throws(() => boundedFile(path, limit), /invalid file limit/);
+  }
+  assert.equal(boundedFile(path, 5).toString(), 'hello');
+  assert.throws(() => boundedFile(path, 0), /file exceeds profile limits/);
+});
