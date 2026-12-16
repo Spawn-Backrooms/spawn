@@ -372,6 +372,17 @@ class RunnerFinalCaptionsTest(unittest.TestCase):
             missing["words"] = words
             clips = self._final_clips([missing])
             self.assertEqual([clip["captions"] for clip in clips], [[], []])
+        # Coercible-but-malformed rows are malformed too: a bool/float/
+        # numeric-string millisecond or a non-string text must not be
+        # repaired into word timing the transcript never stated.
+        for words in ([{"start_ms": True, "end_ms": 10_000, "text": "alpha"}],
+                      [{"start_ms": 0, "end_ms": 10_000.9, "text": "alpha"}],
+                      [{"start_ms": "0", "end_ms": 10_000, "text": "alpha"}],
+                      [{"start_ms": 0, "end_ms": 10_000, "text": 123}]):
+            coerced = _word_timed_segment()
+            coerced["words"] = words
+            clips = self._final_clips([coerced])
+            self.assertEqual([clip["captions"] for clip in clips], [[], []])
 
     def test_segments_fully_inside_a_clip_keep_their_caption(self):
         clips = self._final_clips([

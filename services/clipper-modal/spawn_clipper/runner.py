@@ -550,12 +550,18 @@ def _words_between(segment: dict, start: int, end: int) -> list[dict]:
     for word in raw:
         if not isinstance(word, dict):
             return []
-        try:
-            word_start = int(word["start_ms"])
-            word_end = int(word["end_ms"])
-        except (KeyError, TypeError, ValueError, OverflowError):
+        # int()/str() coercion would silently repair a malformed row into
+        # different evidence: True became 1 ms, 10_000.9 truncated to
+        # 10_000, "10000" parsed, and a non-string text stringified. The
+        # normalized producers emit exact int milliseconds and str text;
+        # anything else is the malformed row the docstring omits.
+        raw_start, raw_end, raw_text = (
+            word.get("start_ms"), word.get("end_ms"), word.get("text"))
+        if type(raw_start) is not int or type(raw_end) is not int \
+                or not isinstance(raw_text, str):
             return []
-        text = str(word.get("text") or "").strip()
+        word_start, word_end = raw_start, raw_end
+        text = raw_text.strip()
         if word_end <= word_start or not text:
             return []
         if start <= word_start and word_end <= end:
