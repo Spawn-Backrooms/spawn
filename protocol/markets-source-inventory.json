@@ -20,7 +20,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/causal/controls-domain.ts",
-      "git_blob_sha1": "e5c814b7979bd43ccf05927f5a698d4771df79b0"
+      "git_blob_sha1": "34f68d3dccbf93ca6d999869547ab57d2255880d"
     },
     {
       "path": "protocol/spawn-backend/src/trading/causal/domain.ts",
