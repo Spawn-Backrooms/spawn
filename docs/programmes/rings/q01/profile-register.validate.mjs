@@ -52,6 +52,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
+  !/(?<!\p{Emoji_Modifier_Base})\p{Emoji_Modifier}|(?<!\u200d)[\u{1f9b0}-\u{1f9b3}]|(?:^|[^\p{Regional_Indicator}])(?:\p{Regional_Indicator}\p{Regional_Indicator})*\p{Regional_Indicator}(?!\p{Regional_Indicator})/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};
  const expected=schema.properties.profiles.items.properties.id.enum;

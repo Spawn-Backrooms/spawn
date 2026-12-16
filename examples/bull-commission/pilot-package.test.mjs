@@ -452,6 +452,17 @@ test('blank-rendering-only opaque references are refused', async t => {
   assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
 });
 
+test('stray emoji components in opaque references are refused, complete sequences kept', async t => {
+  const data = await fixture(t);
+  for (const component of ['\u{1f3fb}', '\u{1f3ff}', '\u{1f9b0}', '\u{1f9b3}', '\u{1f1ee}']) {
+    data.manifest.source.repository = `${component}repo`;
+    await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(component));
+  }
+  data.manifest.source.repository = 'Wave-\u{1f44b}\u{1f3fd}-repo';
+  const report = await data.inspect();
+  assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
+});
+
 test('a pilot manifest with duplicate JSON keys is refused', async t => {
   const data = await fixture(t);
   const raw = encoded(data.manifest).toString().replace(

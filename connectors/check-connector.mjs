@@ -58,7 +58,17 @@ function readOwn(obj, key, reason) {
   return desc.value;
 }
 
+// Emoji components only render as part of a sequence: a skin-tone
+// modifier needs an emoji modifier base directly before it, a hair
+// component (U+1F9B0-U+1F9B3) needs the ZWJ of a person sequence, and
+// regional indicators only render as a flag in pairs. Stray, each
+// renders as a fallback swatch, a boxed letter or nothing, so a marked
+// name displays as the plain name while naming a different connector.
+// Complete sequences pass, as in mods/check.mjs.
+const STRAY_EMOJI_COMPONENT = /(?<!\p{Emoji_Modifier_Base})\p{Emoji_Modifier}|(?<!\u200d)[\u{1f9b0}-\u{1f9b3}]|(?:^|[^\p{Regional_Indicator}])(?:\p{Regional_Indicator}\p{Regional_Indicator})*\p{Regional_Indicator}(?!\p{Regional_Indicator})/u;
+
 function hasControlChars(s) {
+  if (STRAY_EMOJI_COMPONENT.test(s)) return true;
   // Iterate code points, not UTF-16 units: the tag characters below are
   // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
   // sees their surrogate halves. A lone surrogate iterates as itself and

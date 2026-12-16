@@ -50,7 +50,17 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // Emoji components only render as part of a sequence: a skin-tone
+  // modifier needs an emoji modifier base directly before it, a hair
+  // component (U+1F9B0-U+1F9B3) needs the ZWJ of a person sequence, and
+  // regional indicators only render as a flag in pairs. Stray, each
+  // renders as a fallback swatch, a boxed letter or nothing in wallets,
+  // so a marked name displays as the plain name while remaining a
+  // distinct token identity. Complete sequences pass. New single-line
+  // text only, like the line separators.
+  const strayEmojiOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || !/(?<!\p{Emoji_Modifier_Base})\p{Emoji_Modifier}|(?<!\u200d)[\u{1f9b0}-\u{1f9b3}]|(?:^|[^\p{Regional_Indicator}])(?:\p{Regional_Indicator}\p{Regional_Indicator})*\p{Regional_Indicator}(?!\p{Regional_Indicator})/u.test(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && strayEmojiOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property

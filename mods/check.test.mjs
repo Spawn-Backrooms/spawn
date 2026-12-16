@@ -236,6 +236,39 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects stray emoji components, keeps complete emoji sequences", () => {
+  // A skin-tone modifier needs an emoji modifier base, a hair component
+  // needs the ZWJ of a person sequence, and regional indicators only
+  // render as a flag in pairs; stray, each has no glyph of its own.
+  const stray = ["\u{1f3fb}", "\u{1f3ff}", "\u{1f9b0}", "\u{1f9b3}", "\u{1f1ee}"];
+  for (const component of stray) {
+    for (const field of ["name", "description"]) {
+      for (const value of [`${component}Neon Karaoke`, `Neon ${component}Karaoke`, `Neon${component}Karaoke`]) {
+        const m = structuredClone(validStyle);
+        m[field] = value;
+        const errors = checkManifest(m);
+        assert.ok(
+          errors.some((e) => e.includes(`.${field}:`) && e.includes("no stray emoji components")),
+          `expected a stray-emoji error for ${field} ${JSON.stringify(value)}, got: ${JSON.stringify(errors)}`,
+        );
+      }
+    }
+  }
+  // A tone after a non-base emoji, a doubled tone and a third regional
+  // indicator are stray too.
+  for (const name of ["Pizza \u{1f355}\u{1f3fd} Night", "Wave \u{1f44b}\u{1f3fd}\u{1f3fb} Night", "Flags \u{1f1ee}\u{1f1e9}\u{1f1ef} Night"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.ok(checkManifest(m).some((e) => e.includes("no stray emoji components")), name);
+  }
+  // Complete sequences keep passing.
+  for (const name of ["Wave \u{1f44b}\u{1f3fd} Neon", "Person \u{1f469}\u{1f3fd}\u200d\u{1f9b0} Neon", "Person \u{1f9d1}\u200d\u{1f9b3} Neon", "Flags \u{1f1ee}\u{1f1e9} \u{1f1ef}\u{1f1f5} Neon", "Pizza \u{1f355} Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of

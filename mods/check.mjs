@@ -93,6 +93,17 @@ function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   // in that script, but cannot invisibly pad unrelated catalogue text.
   if (/(?<!\p{Script=Khmer})[\u17b4\u17b5]|(?<!\p{Script=Mongolian})[\u180b-\u180f]/u.test(value))
     errors.push(`${at}: no invisible format characters outside their script`);
+  // Emoji components only render as part of a sequence: a skin-tone
+  // modifier (\p{Emoji_Modifier}) needs an emoji modifier base directly
+  // before it, a hair component (U+1F9B0-U+1F9B3) needs the ZWJ of a
+  // person sequence, and regional indicators only render as a flag in
+  // pairs. Stray, each renders as a fallback swatch, a boxed letter or
+  // nothing depending on the renderer, so "Neon\u{1f3fd}Karaoke" and a
+  // lone "\u{1f1ee}" pad a listing with a component that has no glyph of
+  // its own while remaining a distinct catalogue entry. Complete
+  // sequences (wave + tone, person + ZWJ + hair, flag pairs) pass.
+  if (/(?<!\p{Emoji_Modifier_Base})\p{Emoji_Modifier}|(?<!\u200d)[\u{1f9b0}-\u{1f9b3}]|(?:^|[^\p{Regional_Indicator}])(?:\p{Regional_Indicator}\p{Regional_Indicator})*\p{Regional_Indicator}(?!\p{Regional_Indicator})/u.test(value))
+    errors.push(`${at}: no stray emoji components`);
   // The allowed joiners (U+200C/U+200D) and other default-ignorable format
   // characters render as nothing on their own, as do the blank fillers
   // outside that property (U+2800 Braille blank, U+115F/U+3164/U+FFA0 Hangul fillers, U+FFF9-U+FFFB

@@ -52,3 +52,32 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses stray emoji components in new names and symbols', () => {
+  // A skin-tone modifier with no emoji modifier base, a hair component
+  // with no ZWJ and an unpaired regional indicator have no glyph of
+  // their own in wallets, so a marked name displays as the plain name
+  // while remaining a distinct token identity.
+  it.each([
+    ['U+1F3FB skin tone', '\u{1f3fb}'],
+    ['U+1F3FF skin tone', '\u{1f3ff}'],
+    ['U+1F9B0 hair', '\u{1f9b0}'],
+    ['U+1F9B3 hair', '\u{1f9b3}'],
+    ['U+1F1EE regional indicator', '\u{1f1ee}'],
+  ])('refuses stray %s in a token name or symbol', (_label, component) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: `${component}Neon Karaoke` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: `SP ${component}WN` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps complete sequences, and stored/visible text readable', () => {
+    expect(() => validateText('Wave \u{1f44b}\u{1f3fd} Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('Person \u{1f469}\u{1f3fd}\u200d\u{1f9b0} Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('Flags \u{1f1ee}\u{1f1e9} Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{1f3fd}Neon', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew \u{1f3fd} hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+  });
+});

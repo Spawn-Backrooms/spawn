@@ -1149,6 +1149,28 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects stray emoji components in display_name, keeps complete sequences', () => {
+  // A skin-tone modifier with no base, a hair component with no ZWJ and
+  // an unpaired regional indicator have no glyph of their own, so a
+  // marked name displays as the plain name while naming a different
+  // connector.
+  for (const component of ['\u{1f3fb}', '\u{1f3ff}', '\u{1f9b0}', '\u{1f9b3}', '\u{1f1ee}']) {
+    for (const display_name of [`${component}Example Agent`, `Example ${component}Agent`, `Example${component}Agent`]) {
+      assert.throws(
+        () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+        /display_name_invalid/,
+        JSON.stringify(display_name),
+      );
+    }
+  }
+  for (const display_name of ['Wave \u{1f44b}\u{1f3ff} Agent', 'Person \u{1f469}\u{1f3fd}\u200d\u{1f9b0} Agent', 'Flags \u{1f1ee}\u{1f1e9} Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(
