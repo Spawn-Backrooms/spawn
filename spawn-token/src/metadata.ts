@@ -14,12 +14,47 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
+// A zero-width joiner/non-joiner (U+200D/U+200C) only renders as part of
+// a sequence that uses it: an emoji ZWJ sequence, a joining-script word
+// (Arabic-script ZWNJ, as in Persian), or an Indic conjunct (virama +
+// joiner). Anywhere else -- between unrelated letters, after punctuation,
+// a mark or a space, doubled, or at either end -- it renders as nothing,
+// so "Neon\u200dRoom" displays as the taken "NeonRoom" while staying a
+// distinct name/identity. Refuse only those stray uses; emoji, Persian
+// and Indic sequences keep working.
+function hasStrayJoiner(value: string): boolean {
+  const chars = [...value];
+  const joining = /[\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Samaritan}\p{Script=Mandaic}\p{Script=Adlam}\p{Script=Hanifi_Rohingya}\p{Script=Mongolian}\p{Script=Imperial_Aramaic}\p{Script=Palmyrene}\p{Script=Nabataean}\p{Script=Hatran}\p{Script=Elymaic}\p{Script=Old_Sogdian}\p{Script=Sogdian}\p{Script=Old_Uyghur}\p{Script=Chorasmian}\p{Script=Manichaean}\p{Script=Psalter_Pahlavi}\p{Script=Inscriptional_Pahlavi}\p{Script=Avestan}]/u;
+  const indic = /[\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Gurmukhi}\p{Script=Gujarati}\p{Script=Oriya}\p{Script=Tamil}\p{Script=Telugu}\p{Script=Kannada}\p{Script=Malayalam}\p{Script=Sinhala}\p{Script=Myanmar}\p{Script=Khmer}\p{Script=Tibetan}\p{Script=Balinese}\p{Script=Javanese}\p{Script=Sundanese}\p{Script=Buginese}\p{Script=Tagalog}\p{Script=Hanunoo}\p{Script=Buhid}\p{Script=Tagbanwa}\p{Script=Lepcha}\p{Script=Limbu}\p{Script=Syloti_Nagri}\p{Script=Meetei_Mayek}\p{Script=Tai_Tham}\p{Script=Grantha}\p{Script=Saurashtra}\p{Script=Cham}\p{Script=Kayah_Li}\p{Script=Rejang}\p{Script=Batak}]/u;
+  const pictographic = /\p{Extended_Pictographic}/u;
+  return chars.some((ch, i) => {
+    if (ch !== "\u200c" && ch !== "\u200d") return false;
+    const prev = chars[i - 1];
+    const next = chars[i + 1];
+    // The base a combining mark sits on: Arabic/Indic letters can carry
+    // marks (a fatha, a virama) before the joiner.
+    let base = prev;
+    for (let j = i - 1; base && /\p{Mn}/u.test(base) && !joining.test(base) && !indic.test(base) && j > 0; j--)
+      base = chars[j - 1];
+    const prevJoining = !!base && joining.test(base);
+    const prevIndic = !!base && indic.test(base);
+    const prevIndicMark = !!prev && indic.test(prev) && /\p{Mn}/u.test(prev);
+    const prevEmoji = !!prev && (pictographic.test(prev) || /\p{Emoji_Modifier}/u.test(prev) ||
+      prev === "\ufe0e" || prev === "\ufe0f" || prev === "\u20e3");
+    const nextScript = !!next && (joining.test(next) || indic.test(next));
+    if (ch === "\u200c")
+      return !((prevJoining || prevIndic) && (nextScript || prevIndicMark));
+    return !(((prevJoining || prevIndic) && (nextScript || prevIndicMark || prevJoining)) ||
+      (prevEmoji && !!next && pictographic.test(next)));
+  });
+}
 export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
   // the same name. Same gap mods/check.mjs fixed for mod names (#1046).
-  // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+  // (Meaningful U+200C/U+200D stay allowed: real scripts and emoji
+  // sequences need them; stray joiners are refused below.)
   // Free text (a proposal reason) is not a name: Thai, Khmer or Japanese
   // prose carries U+200B word breaks. 'visible' allows them in new free text
   // as long as visible text remains, like a mod description (mods/check.mjs).
@@ -45,9 +80,9 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
   // are essential to their visible identity. Exempt recognized sequences
   // in the validation copy, while refusing stray/incomplete invisible tags.
   const formatOk = typeof value === 'string' && (
-    zeroWidth !== 'refuse' || !/(?![\u200c\u200d])\p{Cf}/u.test(
+    zeroWidth !== 'refuse' || (!/(?![\u200c\u200d])\p{Cf}/u.test(
       SUBDIVISION_FLAGS.reduce((text, flag) => text.replaceAll(flag, ''), value),
-    ));
+    ) && !hasStrayJoiner(value)));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
   requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);

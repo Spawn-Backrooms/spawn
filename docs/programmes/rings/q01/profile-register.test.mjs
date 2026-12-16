@@ -31,6 +31,9 @@ function cases(register,schema,validate){
  test("private reference",x=>x.profiles[0].next_blocker="https://github.com/private/repo",false);
  const ready=x=>{const p=x.profiles[0];p.stages.source={state:"native_observed",...ev(x,"source","native_source")};p.stages.tested={state:"native_pass",...ev(x,"test","native_qualification")};p.stages.serving={state:"serving",...ev(x,"serve","serving")};p.stages.enabled={state:"enabled",...ev(x,"enabled","activation")};p.stages.accepted={state:"accepted",...ev(x,"accept","owner_acceptance")};p.implementation_owner="implementer";p.reviewer="reviewer";p.versions.harness="fixture";p.roles.forEach(r=>r.binding="fixture");};
  test("complete synthetic receipt chain still never authorizes production",ready,true);
+ test("stray joiner reviewer is not a visible identity",x=>{ready(x);x.profiles[0].reviewer="rev\u200diewer";},false);
+ test("stray joiner owner is not a visible identity",x=>{ready(x);x.profiles[0].implementation_owner="imple\u200cmenter";},false);
+ test("meaningful joiner owner remains a visible identity",x=>{ready(x);x.profiles[0].implementation_owner="\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645";},true);
  test("mismatched scope cannot enable",x=>{ready(x);x.evidence.find(e=>e.class==="activation").scope="sha256:"+"b".repeat(64);},false);
  test("one receipt cannot impersonate two stages",x=>{ready(x);x.evidence.find(e=>e.class==="activation").ref=x.evidence.find(e=>e.class==="serving").ref;},false);
  test("public source cannot substitute for native source verdict",x=>{ready(x);const s=x.profiles[0].stages.source;s.state="observed";const e=x.evidence.find(e=>e.class==="native_source");e.class="public_source";e.ref="https://github.com/Spawn-Backrooms/spawn/commit/"+x.baseline.commit;},false);

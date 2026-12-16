@@ -25,9 +25,16 @@ describe('validateText refuses invisible format characters in new text', () => {
     );
   });
 
-  it('still accepts ZWNJ and ZWJ in new text', () => {
-    expect(() => validateText('A\u200cB', 32, 'INVALID_NAME')).not.toThrow();
-    expect(() => validateText('A\u200dB', 32, 'INVALID_NAME')).not.toThrow();
+  it('refuses stray ZWNJ and ZWJ in new text, keeps meaningful ones', () => {
+    // Between unrelated letters a joiner renders as nothing, so the new
+    // name displays as the taken one while staying distinct.
+    for (const value of ['A\u200cB', 'A\u200dB', '\u200dSPWN', 'SPWN\u200d', 'Caf\u00e9\u200dSPWN'])
+      expect(() => validateText(value, 32, 'INVALID_NAME')).toThrow();
+    for (const value of ['Family \u{1f468}\u200d\u{1f469}', '\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645', '\u0915\u094d\u200d\u0937'])
+      expect(() => validateText(value, 32, 'INVALID_NAME')).not.toThrow();
+    // Stored and visible free text keep the old rule.
+    expect(() => validateText('A\u200dB', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('A\u200dB', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
   });
 
   it('keeps stored and visible free text readable', () => {

@@ -1142,7 +1142,16 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
       JSON.stringify(display_name),
     );
   }
-  for (const display_name of ['Family \u{1F468}\u200d\u{1F469}\u200d\u{1F467} Agent', 'می\u200cخواهم', 'Cafe\u0301 Agent']) {
+  // A stray joiner between unrelated letters renders as nothing, so it
+  // spoofs the listing name the same way.
+  for (const display_name of ['Neon\u200dAgent', 'Neon\u200cAgent', '\u200dNeon Agent', 'Neon Agent\u200d', 'Caf\u00e9\u200dAgent']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(display_name),
+    );
+  }
+  for (const display_name of ['Family \u{1F468}\u200d\u{1F469}\u200d\u{1F467} Agent', 'می\u200cخواهم', 'Cafe\u0301 Agent', '\u0915\u094d\u200d\u0937 Agent']) {
     assert.doesNotThrow(() =>
       validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
     );

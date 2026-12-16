@@ -58,7 +58,42 @@ function readOwn(obj, key, reason) {
   return desc.value;
 }
 
+// A zero-width joiner/non-joiner (U+200D/U+200C) only renders as part of
+// a sequence that uses it: an emoji ZWJ sequence, a joining-script word
+// (Arabic-script ZWNJ, as in Persian), or an Indic conjunct (virama +
+// joiner). Anywhere else -- between unrelated letters, after punctuation,
+// a mark or a space, doubled, or at either end -- it renders as nothing,
+// so "Neon\u200dRoom" displays as the taken "NeonRoom" while staying a
+// distinct name/identity. Refuse only those stray uses; emoji, Persian
+// and Indic sequences keep working.
+function hasStrayJoiner(value) {
+  const chars = [...value];
+  const joining = /[\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Samaritan}\p{Script=Mandaic}\p{Script=Adlam}\p{Script=Hanifi_Rohingya}\p{Script=Mongolian}\p{Script=Imperial_Aramaic}\p{Script=Palmyrene}\p{Script=Nabataean}\p{Script=Hatran}\p{Script=Elymaic}\p{Script=Old_Sogdian}\p{Script=Sogdian}\p{Script=Old_Uyghur}\p{Script=Chorasmian}\p{Script=Manichaean}\p{Script=Psalter_Pahlavi}\p{Script=Inscriptional_Pahlavi}\p{Script=Avestan}]/u;
+  const indic = /[\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Gurmukhi}\p{Script=Gujarati}\p{Script=Oriya}\p{Script=Tamil}\p{Script=Telugu}\p{Script=Kannada}\p{Script=Malayalam}\p{Script=Sinhala}\p{Script=Myanmar}\p{Script=Khmer}\p{Script=Tibetan}\p{Script=Balinese}\p{Script=Javanese}\p{Script=Sundanese}\p{Script=Buginese}\p{Script=Tagalog}\p{Script=Hanunoo}\p{Script=Buhid}\p{Script=Tagbanwa}\p{Script=Lepcha}\p{Script=Limbu}\p{Script=Syloti_Nagri}\p{Script=Meetei_Mayek}\p{Script=Tai_Tham}\p{Script=Grantha}\p{Script=Saurashtra}\p{Script=Cham}\p{Script=Kayah_Li}\p{Script=Rejang}\p{Script=Batak}]/u;
+  const pictographic = /\p{Extended_Pictographic}/u;
+  return chars.some((ch, i) => {
+    if (ch !== "\u200c" && ch !== "\u200d") return false;
+    const prev = chars[i - 1];
+    const next = chars[i + 1];
+    // The base a combining mark sits on: Arabic/Indic letters can carry
+    // marks (a fatha, a virama) before the joiner.
+    let base = prev;
+    for (let j = i - 1; base && /\p{Mn}/u.test(base) && !joining.test(base) && !indic.test(base) && j > 0; j--)
+      base = chars[j - 1];
+    const prevJoining = !!base && joining.test(base);
+    const prevIndic = !!base && indic.test(base);
+    const prevIndicMark = !!prev && indic.test(prev) && /\p{Mn}/u.test(prev);
+    const prevEmoji = !!prev && (pictographic.test(prev) || /\p{Emoji_Modifier}/u.test(prev) ||
+      prev === "\ufe0e" || prev === "\ufe0f" || prev === "\u20e3");
+    const nextScript = !!next && (joining.test(next) || indic.test(next));
+    if (ch === "\u200c")
+      return !((prevJoining || prevIndic) && (nextScript || prevIndicMark));
+    return !(((prevJoining || prevIndic) && (nextScript || prevIndicMark || prevJoining)) ||
+      (prevEmoji && !!next && pictographic.test(next)));
+  });
+}
 function hasControlChars(s) {
+  if (hasStrayJoiner(s)) return true;
   // Iterate code points, not UTF-16 units: the tag characters below are
   // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
   // sees their surrogate halves. A lone surrogate iterates as itself and
@@ -76,8 +111,9 @@ function hasControlChars(s) {
     // combining grapheme joiner, U+180E Mongolian vowel separator) and the
     // invisible mathematical operators (U+2061-U+2064) render as nothing
     // inside visible text the same way — mods/check.mjs and
-    // backrooms/check.mjs already refuse them in catalogue names. U+200C
-    // and U+200D stay allowed — real scripts and emoji sequences need them.
+    // backrooms/check.mjs already refuse them in catalogue names. Meaningful U+200C
+    // and U+200D stay allowed — real scripts and emoji sequences need
+    // them; stray joiners are refused above.
     // The rest of that class is the deprecated format controls
     // U+206A-U+206F (the remainder of the U+2060-U+206F block refused
     // above), the interlinear annotation anchors U+FFF9-U+FFFB, and the

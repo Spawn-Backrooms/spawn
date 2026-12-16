@@ -219,6 +219,26 @@ test("rejects invisible format characters embedded in the description", () => {
   assert.deepEqual(checkManifest(m), []);
 });
 
+test("rejects stray joiners in name and description, keeps meaningful ones", () => {
+  // A joiner between unrelated letters renders as nothing, so
+  // "Neon\u200dKaraoke" displays as the taken name while staying distinct.
+  for (const field of ["name", "description"])
+    for (const value of ["Neon\u200dRoom", "Neon\u200cRoom", "\u200dNeonRoom", "NeonRoom\u200d", "Caf\u00e9\u200dRoom", "Neon!\u200cRoom", "Neon\u0301\u200dRoom", "Neon \u200dRoom"]) {
+      const m = structuredClone(validStyle);
+      m[field] = value;
+      const errors = checkManifest(m);
+      assert.ok(
+        errors.some((e) => e.includes(`.${field}:`) && e.includes("no stray joiner characters")),
+        `expected a stray-joiner error for ${field} ${JSON.stringify(value)}, got: ${JSON.stringify(errors)}`,
+      );
+    }
+  for (const name of ["Family \u{1F468}\u200d\u{1F469}\u200d\u{1F467} Room", "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645 Room", "\u0915\u094d\u200d\u0937 Room", "\u0915\u094d\u200c Room"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     // U+13430-U+1343F render as nothing inside visible text, so
     // "Neon\u{13430}Karaoke" displays as a different catalogue name than the

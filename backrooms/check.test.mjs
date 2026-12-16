@@ -540,15 +540,15 @@ test("template text rejects zero-width format characters", () => {
   // trim() does not remove U+200B, so a name of only U+200B passed the
   // non-empty check yet displayed blank, and "SPOOL\u200B-21" rendered as
   // the taken name "SPOOL-21" while roomNameKey kept them distinct.
-  // U+2060 and U+FEFF are likewise invisible. U+200C/U+200D stay allowed:
-  // real scripts and emoji sequences need them.
+  // U+2060 and U+FEFF are likewise invisible. Meaningful U+200C/U+200D
+  // stay allowed: real scripts and emoji sequences need them.
   const template = researchTemplate(["Only one question?"]);
   template.name = "\u200B";
   template.description = "Neon\u2060Room";
   template.purpose = "Neon\uFEFFRoom";
   const errors = checkTemplate(template, "test", "proposed");
   assert.equal(errors.filter((error) => error.includes("must not contain control characters")).length, 3);
-  template.name = "Neon\u200DRoom";
+  template.name = "Family \u{1F468}\u200d\u{1F469} Room";
   template.description = "A test room.";
   template.purpose = "Answer questions.";
   assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
@@ -1743,8 +1743,29 @@ for (const invisible of ["\u00ad", "\u034f", "\u180e", "\u206a", "\u206f", "\uff
 
 test("joiners inside a visible room name stay allowed", () => {
   const room = researchTemplate(["Explain the notation."]);
-  room.name = "Family \u{1F468}\u200d\u{1F469} Room";
-  assert.deepEqual(checkTemplate(room, "test", "proposed"), []);
+  for (const name of ["Family \u{1F468}\u200d\u{1F469}\u200d\u{1F467} Room", "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645 Room", "\u0915\u094d\u200d\u0937 Room", "\u0915\u094d\u200c Room"]) {
+    room.name = name;
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [], name);
+  }
+});
+
+test("stray joiners are rejected in room names, shot ids and headings", () => {
+  // A joiner between unrelated letters renders as nothing, so
+  // "Neon\u200dRoom" displays as the taken name while roomNameKey keeps
+  // it distinct.
+  for (const name of ["Neon\u200dRoom", "Neon\u200cRoom", "\u200dNeonRoom", "NeonRoom\u200d", "Caf\u00e9\u200dRoom", "Neon!\u200cRoom", "Neon\u0301\u200dRoom", "Neon \u200dRoom"]) {
+    const room = researchTemplate(["Explain the notation."]);
+    room.name = name;
+    assert.deepEqual(checkTemplate(room, "test", "proposed"),
+      ["test.name: must not contain stray joiner characters"], name);
+  }
+  const room = videoTemplate([{ shot_id: "intro\u200dscene", description: "A quiet setting.", duration_seconds: null }]);
+  assert.deepEqual(checkTemplate(room, "test", "proposed"),
+    ["test.config.shots[0].shot_id: must not contain stray joiner characters"]);
+  const headed = researchTemplate(["Only one question?"]);
+  headed.output_sections = ["Summary", "Summary\u200c"];
+  assert.deepEqual(checkTemplate(headed, "test", "proposed"),
+    ["test.output_sections[1]: must not contain stray joiner characters"]);
 });
 
 test("visible mathematical prose can retain its invisible operators", () => {

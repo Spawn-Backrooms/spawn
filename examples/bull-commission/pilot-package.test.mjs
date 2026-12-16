@@ -445,9 +445,15 @@ test('blank-rendering-only opaque references are refused', async t => {
     data.manifest.source.repository = value;
     await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(value));
   }
-  // A joiner inside visible text stays valid: the report is produced
-  // (with consent gaps, since the scope changed), not refused.
-  data.manifest.source.repository = 'repo\u200dname';
+  // A stray joiner between unrelated letters renders as nothing, so it
+  // must not distinguish an opaque ref either.
+  for (const value of ['repo\u200dname', 'repo\u200cname', '\u200drepo', 'repo\u200d']) {
+    data.manifest.source.repository = value;
+    await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(value));
+  }
+  // A meaningful joiner inside visible text stays valid: the report is
+  // produced (with consent gaps, since the scope changed), not refused.
+  data.manifest.source.repository = '\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645';
   const report = await data.inspect();
   assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
 });
