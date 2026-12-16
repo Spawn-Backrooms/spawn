@@ -2012,6 +2012,9 @@ test("CLI rejects a preview PNG with malformed text or suggested-palette chunks"
       ["tEXt keyword without separator", withChunk("tEXt", Buffer.from("keywordonly"))],
       ["tEXt keyword with consecutive spaces", withChunk("tEXt", Buffer.from("a  b\0x"))],
       ["tEXt keyword over 79 bytes", withChunk("tEXt", Buffer.from(`${"k".repeat(80)}\0x`))],
+      // The separator is the only null a tEXt chunk may carry; a second
+      // one inside the text string is not a body a decoder can read.
+      ["tEXt text with an embedded NUL", withChunk("tEXt", Buffer.from("Title\0Hel\0lo"))],
       ["zTXt with a nonzero compression method", withChunk("zTXt", Buffer.from("k\0\x01abc"))],
       ["zTXt without compressed text", withChunk("zTXt", Buffer.from("k\0\x00"))],
       ["iTXt with compression flag 2", withChunk("iTXt", Buffer.from("k\0\x02\x00en\0kw\0text"))],
