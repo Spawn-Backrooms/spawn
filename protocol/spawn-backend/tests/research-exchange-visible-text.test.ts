@@ -20,6 +20,8 @@ const BLANKS = [
   "\u0301",
   "\u00AD\u2060",
   "\uFE0F",
+  "\uE000",
+  "\uF8FF\u{10FFFD}",
 ];
 
 function envelopeWith(payload: unknown) {
