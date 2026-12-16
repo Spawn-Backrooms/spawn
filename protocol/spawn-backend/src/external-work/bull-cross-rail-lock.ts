@@ -137,7 +137,12 @@ export function requireBaseBullCrossRailMount(sql:SqlLike){
     (funding_tx IS NOT NULL AND
       (length(funding_tx)<>66 OR substr(funding_tx,1,2)<>'0x' OR substr(funding_tx,3) GLOB '*[^0-9a-f]*')) OR
     (agreement_id IS NOT NULL AND (length(agreement_id) NOT BETWEEN 1 AND 78 OR substr(agreement_id,1,1)='0' OR
-      agreement_id GLOB '*[^0-9]*' OR (length(agreement_id)=78 AND agreement_id>'115792089237316195423570985008687907853269984665640564039457584007913129639935'))) LIMIT 1`);
+      agreement_id GLOB '*[^0-9]*' OR (length(agreement_id)=78 AND agreement_id>'115792089237316195423570985008687907853269984665640564039457584007913129639935'))) OR
+    (reservation_id IS NOT NULL AND (typeof(reservation_id)<>'text' OR length(reservation_id)<>71 OR
+      substr(reservation_id,1,7)<>'sha256:' OR substr(reservation_id,8) GLOB '*[^0-9a-f]*' OR
+      instr(reservation_id,char(0))>0)) OR
+    (reserved_at_seconds IS NOT NULL AND (typeof(reserved_at_seconds)<>'integer' OR
+      reserved_at_seconds<1 OR reserved_at_seconds>9007199254740991)) LIMIT 1`);
   assert(!bad.length&&!badX.length,"BULL_CROSS_RAIL_LOCK_INDEX_INVALID",500);
   const collision=rows(sql,`SELECT 1 FROM bull_funded_orders o WHERE o.chain='base' AND
     (EXISTS(SELECT 1 FROM bull_x402_nonce_journal x WHERE x.funding_tx=o.funding_tx) OR
