@@ -95,6 +95,14 @@ describe("portable Workspace portfolio authority", () => {
       job_id: "fixture_job" }, f.host)).rejects.toThrow("NOT_FOUND");
   });
 
+  it("does not record a portfolio entry while external work is disabled", async () => {
+    const f = fixture();
+    f.host.enabled = false;
+    await expect(f.record()).rejects.toThrow("EXTERNAL_WORK_DISABLED");
+    expect(f.sourceCalls()).toBe(0);
+    expect(rows(f.sql, "SELECT 1 FROM sqlite_master WHERE name='portfolio_entries'")).toEqual([]);
+  });
+
   it("rechecks seller session revocation and current public visibility at grant time", async () => {
     const f = fixture();
     const entry = await f.record() as string;

@@ -86,6 +86,7 @@ export async function workspacePortfolio(
   }
   const ledger = new PortfolioLedger(host.sql, owner);
   if (packet.action === "record") {
+    assert(host.enabled, "EXTERNAL_WORK_DISABLED", 404);
     // Only a pointer crosses the completion boundary. Resolve the original from
     // the canonical Jobs authority before the Workspace's synchronous commit.
     const facts = original.parse(
