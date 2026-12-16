@@ -66,6 +66,30 @@ describe("research-git-handoff corrupt stored rows", () => {
     }
   });
 
+  it("reports a stored revocation recipient carrying two values for one field as RESEARCH_GIT_CORRUPT", () => {
+    const { db, sql } = makeSql();
+    try {
+      db.exec(`CREATE TABLE research_git_consents_v1(
+        exchange_id TEXT PRIMARY KEY, ref TEXT NOT NULL UNIQUE, recipient TEXT NOT NULL,
+        expires INTEGER NOT NULL, offered INTEGER NOT NULL, accepted INTEGER NOT NULL, revoked INTEGER NOT NULL)`);
+      const exchangeId = sha256Hex("exchange-dup");
+      // First owner_id names another tenant, last names owner-b: JSON.parse
+      // keeps the last, so the revocation would purge owner-b's copy on a
+      // row whose first recipient value says someone else.
+      db.prepare("INSERT INTO research_git_consents_v1 VALUES(?,?,?,?,0,0,1)").run(
+        exchangeId,
+        "ref-dup",
+        '{"owner_id":"owner-x","owner_id":"owner-b","project_id":"proj-b","room_id":"room-b"}',
+        50_000,
+      );
+      expect(() => researchGitRevocation(sql, { exchange_id: exchangeId })).toThrow(
+        "RESEARCH_GIT_CORRUPT",
+      );
+    } finally {
+      db.close();
+    }
+  });
+
   it("still returns a sound stored revocation", () => {
     const { db, sql } = makeSql();
     try {
