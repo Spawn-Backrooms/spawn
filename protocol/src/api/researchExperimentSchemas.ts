@@ -793,7 +793,8 @@ export const researchExperimentRecord = z.object({
     checkUnique(value.analyses, (item) => item.endpoint_id, ["analyses"], "endpoint_id", "RESEARCH_DUPLICATE_ANALYSIS");
     // The record is a ledger against its preregistration roster: the
     // domain validator refuses a record recorded before registration, an
-    // assignment naming a condition outside the roster, an attempt
+    // assignment naming a condition outside the roster, an eligible
+    // assignment scheduling no attempts, an attempt
     // ledger that does not match the assignments, an attempt naming an
     // assignment or task outside the roster, measurements that do not
     // cover every endpoint, evidence that contradicts the evidence mode
@@ -840,6 +841,18 @@ export const researchExperimentRecord = z.object({
           path: ["assignments", i, "condition_id"],
           message: "assignment condition_id must reference a preregistration condition",
           params: { researchCode: "RESEARCH_ASSIGNMENT_CONDITION" },
+        });
+      if (
+        assignment.eligibility === "eligible" &&
+        assignment.attempt_ids.length === 0
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["assignments", i, "attempt_ids"],
+          message: "An eligible assignment must schedule at least one attempt",
+          params: {
+            researchCode: "RESEARCH_ELIGIBLE_ASSIGNMENT_WITHOUT_ATTEMPTS",
+          },
         });
     }
     for (let i = 0; i < value.attempts.length; i++) {
