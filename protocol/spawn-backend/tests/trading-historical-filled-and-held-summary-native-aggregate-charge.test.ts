@@ -29,7 +29,7 @@ describe("a historical summary with filled and held timing rows only must carry 
   it("refuses the summary without the pinned shape", () => {
     expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(20000, "held", "HISTORICAL_NEUTRAL_HOLD")], [charge("data"), charge("model"), charge("native", "native"), charge("operating"), charge("venue")].filter(c => c.kind !== "native"), { filled: 1, coverage_bps: 5000, turnover_value: ratio("25") })).success).toBe(false);
   });
-  it("keeps a filled-and-held summary whose filled row recorded only the venue charge before a cost-fact refusal", () => {
-    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_COST_FACT_UNAVAILABLE"), row(20000, "held", "HISTORICAL_NEUTRAL_HOLD")], [charge("data"), charge("model"), charge("operating"), charge("venue")], { filled: 1, turnover_value: ratio("25") })).success).toBe(true);
+  it("refuses a filled-and-held summary whose filled row recorded only the venue charge before a cost-fact refusal", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_COST_FACT_UNAVAILABLE"), row(20000, "held", "HISTORICAL_NEUTRAL_HOLD")], [charge("data"), charge("model"), charge("operating"), charge("venue")], { filled: 1, turnover_value: ratio("25") })).success).toBe(false);
   });
 });
