@@ -1146,10 +1146,31 @@ export const researchExperimentRecord = z.object({
             message: "Included attempt must carry an observed measurement",
             params: { researchCode: "RESEARCH_MISSING_MEASUREMENT_INCLUDED" },
           });
+        // Mirror of the domain validator: a sibling attempt declared
+        // contaminated on the same heldout content (same artifact
+        // digest) with an unknown outcome and no recorded start may
+        // have run before this attempt was measured, so this attempt
+        // is not shown unexposed.
+        const digest = tasksById.get(attempt.task_id)?.artifact.sha256;
+        const unrecordedContamination =
+          digest !== undefined &&
+          value.attempts.some(
+            (other) =>
+              other.attempt_id !== attempt.attempt_id &&
+              tasksById.get(other.task_id)?.artifact.sha256 === digest &&
+              other.holdout_exposure === "contaminated" &&
+              other.started_at === null &&
+              other.status === "unknown" &&
+              (other.assignment_id === attempt.assignment_id ||
+                (plan.assignment.sharing_interference &&
+                  assignmentsById.get(other.assignment_id)?.lineage_id ===
+                    assignment.lineage_id)),
+          );
         if (
           plan.phase === "confirmatory" &&
           (tasksById.get(attempt.task_id)?.split !== "heldout" ||
-            attempt.holdout_exposure !== "unexposed")
+            attempt.holdout_exposure !== "unexposed" ||
+            unrecordedContamination)
         )
           ctx.addIssue({
             code: "custom",
