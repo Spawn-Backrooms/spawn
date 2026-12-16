@@ -893,6 +893,21 @@ export const launch = z.object({
       message: "launch.verified_receipt.network must match launch.network",
     });
   }
+  // The fee, rent and platform amounts are components of the quoted
+  // spend, so none of them can exceed the estimated total they are
+  // part of: a quote whose fee alone is above its own total
+  // understates what the user would actually spend.
+  if (value.quote?.estimated_total_lamports !== undefined &&
+    /^(0|[1-9][0-9]*)$/.test(value.quote.estimated_total_lamports)) {
+    for (const field of ["estimated_fees_lamports", "account_rent_lamports", "platform_fee_lamports"] as const) {
+      const component = value.quote[field];
+      if (component !== undefined && /^(0|[1-9][0-9]*)$/.test(component) &&
+        BigInt(component) > BigInt(value.quote.estimated_total_lamports)) {
+        ctx.addIssue({ code: "custom", path: ["quote", field],
+          message: `launch.quote.${field} must not exceed estimated_total_lamports` });
+      }
+    }
+  }
   if (
     value.verified_receipt &&
     value.verified_receipt.creator_public_key !==
