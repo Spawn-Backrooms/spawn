@@ -1119,6 +1119,31 @@ class Mp4Inspection {
         this.tableEntries <= 200_000 &&
         stsz.end - stsz.data === 12 + (sampleSize ? 0 : samples * 4),
     );
+    // An sdtp box (ISO 14496-12 SampleDependencyTypeBox) carries one
+    // dependency byte per sample, in sample order: is_leading,
+    // sample_depends_on, sample_is_depended_on and
+    // sample_has_redundancy, two bits each. A player reads it to find
+    // I pictures and disposable samples, so a table that names fewer
+    // or more samples than the track has shifts every later sample's
+    // flags onto the wrong sample. The dependency, depended-on and
+    // redundancy fields reserve the value 3; 0 (unknown) and every
+    // is_leading value read fine, so those are not second-guessed.
+    const dependency = stbl.filter((box) => box.type === "sdtp");
+    requireValue(dependency.length <= 1);
+    if (dependency.length === 1) {
+      const sdtp = dependency[0];
+      requireValue(
+        sdtp.end - sdtp.data === 4 + samples && this.u32(sdtp.data) === 0,
+      );
+      for (let i = 0; i < samples; i++) {
+        const flags = this.bytes[sdtp.data + 4 + i];
+        requireValue(
+          (flags & 0x30) !== 0x30 &&
+            (flags & 0x0c) !== 0x0c &&
+            (flags & 0x03) !== 0x03,
+        );
+      }
+    }
     const stts = this.one(stbl, "stts");
     const timingCount = this.table(stts, 8);
     let countedSamples = 0;
