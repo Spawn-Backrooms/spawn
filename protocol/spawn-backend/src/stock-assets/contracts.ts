@@ -377,6 +377,21 @@ const pumpAdmissionSchema = z
     "QuoteControl is conditional on the admission source",
   );
 
+const MAINNET_GENESIS_HASH =
+  "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
+const DEVNET_GENESIS_HASH =
+  "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
+// The genesis hash names the cluster the identity chain claims:
+// a mainnet identity carrying the devnet genesis (or the reverse)
+// pins evidence from a different cluster than it declares.
+function genesisMatchesChain(value: {
+  identity: { chain: string };
+  genesis_hash: string;
+}): boolean {
+  return value.identity.chain === "solana:mainnet-beta"
+    ? value.genesis_hash === MAINNET_GENESIS_HASH
+    : value.genesis_hash === DEVNET_GENESIS_HASH;
+}
 const verifiedIdentityFields = {
   schema_version: z.literal(1),
   registry_version: id,
@@ -399,7 +414,8 @@ const verifiedIdentityFields = {
 export const verifiedStockIdentitySchema = z
   .object(verifiedIdentityFields)
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(genesisMatchesChain, "Genesis hash must match the identity chain");
 export type VerifiedStockIdentity = z.infer<typeof verifiedStockIdentitySchema>;
 export const stockInstrumentSnapshotSchema = z
   .object({
