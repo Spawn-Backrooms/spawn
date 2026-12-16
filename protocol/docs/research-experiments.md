@@ -39,6 +39,8 @@ Use the `expectedPreregistrationHash` retained at registration, not a digest fre
 
 Every endpoint names one claim, one control, one treatment, one evaluator and its own decision and uncertainty rules. Transfer, revision, durability, autonomy, sustainability and participation remain separate claims. A transfer advantage against a novice does not establish an improvement over the predecessor revision.
 
+An endpoint is identified by its claim, metric, comparison and the content digests of its evaluator, decision and uncertainty artifacts. Listing the same endpoint again under alias artifact references or version labels does not create a second endpoint, and its copies cannot carry contradictory findings for the identical contrast.
+
 Every plan records a disposition for returning rooms, shared repositories, equally parallel nonsharing rooms, no memory, raw transcripts, ordinary retrieval and the applicable v0 learner. An excluded control needs a reason. The schema does not decide whether that reason makes the experiment persuasive; independent methodology review does.
 
 Record matching for model and tool versions, information, schedule, total compute, review and selection, and human help. The validator checks model/tool reference equality when declared matched. It does not prove semantic matching of budgets, task information or human assistance. Retain their supporting evidence and disclose unmatched dimensions.

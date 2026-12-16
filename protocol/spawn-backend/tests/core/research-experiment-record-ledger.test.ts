@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   researchExperimentRecord,
+  researchPreregistration,
   type ResearchExperimentRecord,
 } from "../../../src/api/researchExperimentSchemas";
 import {
@@ -9,6 +10,7 @@ import {
   hashResearchPreregistration,
   summarizeResearchExperiment,
   validateResearchExperimentRecord,
+  validateResearchPreregistration,
 } from "../../src/core/research-experiment-record";
 
 // Each case changes one fact of the released negative fixture (closed, synthetic,
@@ -208,5 +210,93 @@ describe("research experiment attempt ledger refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_ATTEMPT_TIME_ORDER");
     record.attempts[0].ended_at = "2026-11-23T02:00:01.000Z";
     expect(refusal(record)).toBe("RESEARCH_ATTEMPT_TIME_ORDER");
+  });
+});
+
+describe("research experiment aliased endpoint refusals", () => {
+  function aliasedEndpoint(
+    record: ResearchExperimentRecord,
+    mutate: (endpoint: ResearchExperimentRecord["preregistration"]["endpoints"][number]) => void,
+    mirror = false,
+  ): ResearchExperimentRecord {
+    const endpoint = structuredClone(record.preregistration.endpoints[0]);
+    endpoint.endpoint_id = "transfer-success-copy";
+    if (mirror) {
+      const control = endpoint.control_condition_id;
+      endpoint.control_condition_id = endpoint.treatment_condition_id;
+      endpoint.treatment_condition_id = control;
+    }
+    mutate(endpoint);
+    record.preregistration.endpoints.push(endpoint);
+    for (const attempt of record.attempts) {
+      const measurement = structuredClone(attempt.measurements[0]);
+      measurement.endpoint_id = "transfer-success-copy";
+      attempt.measurements.push(measurement);
+    }
+    const analysis = structuredClone(record.analyses[0]);
+    analysis.endpoint_id = "transfer-success-copy";
+    if (mirror) {
+      analysis.finding = "negative";
+      analysis.estimate = -0.5;
+      analysis.uncertainty = { kind: "interval", lower: -1, upper: 0, level: 0.95 };
+    } else {
+      analysis.finding = "positive";
+      analysis.estimate = 0.5;
+      analysis.uncertainty = { kind: "interval", lower: 0, upper: 1, level: 0.95 };
+    }
+    record.analyses.push(analysis);
+    return register(record);
+  }
+
+  it("refuses one endpoint listed twice under an alias evaluator reference beneath contradictory decisive findings", () => {
+    const record = aliasedEndpoint(fixture(), (endpoint) => {
+      endpoint.evaluator.ref = "frozen-checker-alias";
+    });
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ENDPOINT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(researchPreregistration.safeParse(record.preregistration).success).toBe(false);
+    expect(() => validateResearchPreregistration(record.preregistration)).toThrow("RESEARCH_DUPLICATE_ENDPOINT");
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ENDPOINT");
+  });
+
+  it("refuses the aliased repeat when only an artifact version label differs", () => {
+    const record = aliasedEndpoint(fixture(), (endpoint) => {
+      endpoint.evaluator.version = "synthetic-v1-alias";
+    });
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ENDPOINT");
+  });
+
+  it("refuses the mirrored comparison under an alias evaluator reference", () => {
+    const record = aliasedEndpoint(fixture(), (endpoint) => {
+      endpoint.evaluator.ref = "frozen-checker-alias";
+    }, true);
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ENDPOINT");
+  });
+
+  it("keeps the endpoint comparison refusal ahead of the aliased repeat", () => {
+    const record = aliasedEndpoint(fixture(), (endpoint) => {
+      endpoint.evaluator.ref = "frozen-checker-alias";
+      endpoint.treatment_condition_id = endpoint.control_condition_id;
+    });
+    expect(refusal(record)).toBe("RESEARCH_ENDPOINT_COMPARISON");
+  });
+
+  it("accepts a second endpoint with a different evaluator digest", () => {
+    const record = aliasedEndpoint(fixture(), (endpoint) => {
+      endpoint.evaluator = {
+        ref: "frozen-checker-alias",
+        sha256: `sha256:${"a".repeat(64)}`,
+        version: "synthetic-v1",
+      };
+    });
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts a second endpoint measuring a different metric", () => {
+    const record = aliasedEndpoint(fixture(), (endpoint) => {
+      endpoint.evaluator.ref = "frozen-checker-alias";
+      endpoint.metric = "Held-out task completion time under a frozen checker";
+    });
+    expect(refusal(record)).toBe("accepted");
   });
 });
