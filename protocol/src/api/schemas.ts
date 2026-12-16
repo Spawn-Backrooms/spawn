@@ -992,6 +992,26 @@ export const launch = z.object({
         "launch.signing.required_signer_public_keys must include launch.verified_mint_address",
     });
   }
+  // The prepared signing message always carries two required signers,
+  // the wallet and the mint, so once the mint is known through
+  // mint_public_key (before on-chain verification fills
+  // verified_mint_address) wallet-only signing names a message that
+  // cannot create that mint. The two mint_public_key spellings are
+  // already required to agree above.
+  const knownMintPublicKey =
+    value.mint_public_key ?? value.parameters?.mint_public_key;
+  if (
+    value.signing &&
+    knownMintPublicKey &&
+    !value.signing.required_signer_public_keys.includes(knownMintPublicKey)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["signing", "required_signer_public_keys"],
+      message:
+        "launch.signing.required_signer_public_keys must include the known mint_public_key",
+    });
+  }
 });
 export const session = z.object({
   authenticated: z.boolean(),
