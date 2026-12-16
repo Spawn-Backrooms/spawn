@@ -75,6 +75,14 @@ const changes: [string, (f: Fixture) => void][] = [
       f.snapshot.plan.edges[0].model = 'auto.router'; f.snapshot.qualifications[0].subject.model = 'auto.router';
       f.observed = structuredClone(f.snapshot.plan);
     }],
+  ['placeholder destination naming no recipient', f => {
+    f.snapshot.plan.edges[0].destination = 'none'; f.snapshot.qualifications[0].subject.destination = 'none';
+    f.observed = structuredClone(f.snapshot.plan);
+  }],
+  ['pending model qualified by a provider segment', f => {
+    f.snapshot.plan.edges[0].model = 'vendor/pending'; f.snapshot.qualifications[0].subject.model = 'vendor/pending';
+    f.observed = structuredClone(f.snapshot.plan);
+  }],
   ['wrong OpenRouter group', f => { f.snapshot.qualifications[0].openrouter!.group = 'google'; }],
   ['extra fallback edge', f => { f.observed.edges.push({ ...f.observed.edges[1], id: 'extra' }); }],
   ['nested reader expands', f => { f.observed.edges[2].readers.push('extra-reader'); }],
