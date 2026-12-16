@@ -59,6 +59,16 @@ function readOwn(obj, key, reason) {
 }
 
 function hasControlChars(s) {
+  // Notation format controls stray outside their notation (U+1BCA0-
+  // U+1BCA3 shorthand controls with no adjacent Duployan letter,
+  // U+1D173-U+1D17A musical begin/end controls with no adjacent musical
+  // symbol) and stray blank fillers (U+2800/U+3164/U+FFA0, and
+  // U+115F/U+1160 outside Hangul context) render as nothing inside a
+  // listing name or bounded manifest string, so each displays as the
+  // plain value while naming a different one. In notation or Hangul
+  // text they join visible signs and stay allowed. Same stray set
+  // mods/check.mjs and connectors/check-catalog.mjs refuse.
+  if (/(?<!\p{Script=Duployan})[\u{1bca0}-\u{1bca3}](?!\p{Script=Duployan})|(?<![\u{1d100}-\u{1d172}\u{1d17b}-\u{1d1ff}])[\u{1d173}-\u{1d17a}](?![\u{1d100}-\u{1d172}\u{1d17b}-\u{1d1ff}])|\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(s)) return true;
   // Iterate code points, not UTF-16 units: the tag characters below are
   // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
   // sees their surrogate halves. A lone surrogate iterates as itself and

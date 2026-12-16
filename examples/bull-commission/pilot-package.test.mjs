@@ -452,6 +452,20 @@ test('blank-rendering-only opaque references are refused', async t => {
   assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
 });
 
+test('stray notation controls and blank fillers in opaque references are refused', async t => {
+  const data = await fixture(t);
+  for (const stray of ['\u{1bca0}', '\u{1bca3}', '\u{1d173}', '\u{1d17a}', '\u115f', '\u1160', '\u2800', '\u3164', '\uffa0']) {
+    data.manifest.source.repository = `repo${stray}evil`;
+    await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(stray));
+  }
+  // In-context notation and Hangul-context fillers stay valid.
+  for (const value of ['\u{1d11e}\u{1d173}\u{1d15e}\u{1d174}', '\u{1bc00}\u{1bca0}\u{1bc01}', 'repo\u115f\u1161name', 'repo\u1100\u1160name']) {
+    data.manifest.source.repository = value;
+    const report = await data.inspect();
+    assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1', value);
+  }
+});
+
 test('a pilot manifest with duplicate JSON keys is refused', async t => {
   const data = await fixture(t);
   const raw = encoded(data.manifest).toString().replace(

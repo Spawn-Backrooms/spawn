@@ -1121,6 +1121,27 @@ test('rejects bidi controls, C1 controls and lone surrogates in display_name but
   );
 });
 
+test('rejects stray notation controls and blank fillers in display_name', () => {
+  // Notation controls stray outside their notation (U+1BCA0-U+1BCA3
+  // shorthand, U+1D173-U+1D17A musical begin/end) and stray blank
+  // fillers render as nothing inside a visible name, so each displays
+  // as "Agent" while naming a different connector. In-context notation
+  // and Hangul-context fillers stay allowed.
+  for (const stray of ['\u{1bca0}', '\u{1bca3}', '\u{1d173}', '\u{1d17a}', '\u115f', '\u1160', '\u2800', '\u3164', '\uffa0']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name: `A${stray}gent` }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(stray),
+    );
+  }
+  for (const display_name of ['\u{1d11e}\u{1d173}\u{1d15e}\u{1d174} Score', '\u{1bc00}\u{1bca0}\u{1bc01} Notes', '\u115f\u1161 Korean', '\u1100\u1160 Korean']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects a display_name that renders blank but keeps joiners inside visible text', () => {
   // U+200C/U+200D pass the zero-width check above, and like the other
   // default-ignorable characters and the blank fillers they render as

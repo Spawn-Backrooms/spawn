@@ -1792,6 +1792,29 @@ test("invisible format characters are rejected in section headings, coding label
   assert.match(result.stderr, /source\.path: must not contain invisible format characters/);
 });
 
+for (const stray of ["\u{1bca0}", "\u{1bca3}", "\u{1d173}", "\u{1d17a}", "\u115f", "\u1160", "\u2800", "\u3164", "\uffa0"]) {
+  const code = "U+" + stray.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
+  test(code + " stray is rejected in room names and shot IDs", () => {
+    // Notation controls stray outside their notation and stray blank
+    // fillers render as nothing inside visible text, so the embedded
+    // name/shot_id displays as the plain one while staying distinct.
+    const room = videoTemplate([{ shot_id: "intro" + stray + "scene", description: "A quiet setting.", duration_seconds: null }]);
+    room.name = "Neon" + stray + "Room";
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [
+      "test.name: must not contain invisible format characters",
+      "test.config.shots[0].shot_id: must not contain invisible format characters",
+    ]);
+  });
+}
+
+test("in-context notation and Hangul fillers stay allowed in room names", () => {
+  for (const name of ["\u{1d11e}\u{1d173}\u{1d15e}\u{1d174} Score", "\u{1bc00}\u{1bca0}\u{1bc01} Notes", "\u115f\u1161 Korean", "\u1100\u1160 Korean"]) {
+    const room = researchTemplate(["Explain the notation."]);
+    room.name = name;
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [], name);
+  }
+});
+
 test('filler removal precedes normalization and final trimming in room keys', () => {
   for (const filler of ['\u2800', '\u115f', '\u1160', '\u3164', '\uffa0', '\uFFF9', '\u{13430}']) {
     assert.equal(roomNameKey(`${filler} Neon ${filler}`), roomNameKey('Neon'));

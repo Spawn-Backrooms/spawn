@@ -58,10 +58,16 @@ const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
 // Bidi marks (U+061C, U+200E, U+200F) are invisible directionality
 // controls: embedded in an identity they bind a distinct value that
 // renders as the plain identity, so visibleString must refuse them
-// rather than let a marked identity bind.
+// rather than let a marked identity bind. The notation format controls
+// stray outside their notation (U+1BCA0-U+1BCA3 shorthand controls with
+// no adjacent Duployan letter, U+1D173-U+1D17A musical begin/end
+// controls with no adjacent musical symbol) are the same spoof: in
+// notation they join or bracket visible signs, stray in an identity
+// each renders nothing.
 const visibleString = v => string(v) && v.isWellFormed() &&
   !/\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(v) &&
   !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u206a-\u206f\u{e0001}\u{e0020}-\u{e007f}]/u.test(v) &&
+  !/(?<!\p{Script=Duployan})[\u{1bca0}-\u{1bca3}](?!\p{Script=Duployan})|(?<![\u{1d100}-\u{1d172}\u{1d17b}-\u{1d1ff}])[\u{1d173}-\u{1d17a}](?![\u{1d100}-\u{1d172}\u{1d17b}-\u{1d1ff}])/u.test(v) &&
   v.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0;
 const uint = v => Number.isSafeInteger(v) && v >= 0;
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');

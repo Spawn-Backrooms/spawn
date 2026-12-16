@@ -192,12 +192,17 @@ export function checkManifest(m, at = "mod.json") {
     errors.push(`${at}.name: no invisible mathematical operators`);
   // The same display-spoof applies to the other purely invisible format
   // characters with no shaping or bidi role in a name: U+00AD soft hyphen,
-  // U+034F combining grapheme joiner, U+13430-U+1343F
-  // render as nothing inside visible text, so "Neon\u00adKaraoke" displays
+  // U+034F combining grapheme joiner, U+13430-U+1343F Egyptian hieroglyph
+  // format controls, and the notation format controls stray outside their
+  // notation (U+1BCA0-U+1BCA3 shorthand controls with no adjacent Duployan
+  // letter, U+1D173-U+1D17A musical begin/end controls with no adjacent
+  // musical symbol): in notation they join or bracket visible signs, but
+  // stray in a name each renders nothing inside visible text, so
+  // "Neon\u00adKaraoke" displays
   // as a different catalogue name than the one validated, and distinct
   // manifests collide on the same rendered name. (U+200C/U+200D stay
   // allowed above: real scripts and emoji sequences need them.)
-  if (typeof m.name === "string" && /[\u00ad\u034f\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(m.name))
+  if (typeof m.name === "string" && (/[\u00ad\u034f\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(m.name) || /(?<!\p{Script=Duployan})[\u{1bca0}-\u{1bca3}](?!\p{Script=Duployan})|(?<![\u{1d100}-\u{1d172}\u{1d17b}-\u{1d1ff}])[\u{1d173}-\u{1d17a}](?![\u{1d100}-\u{1d172}\u{1d17b}-\u{1d1ff}])/u.test(m.name)))
     errors.push(`${at}.name: no invisible format characters`);
   // The rest of the Specials block (U+FFF0-U+FFFF) has no glyph of its
   // own either: unassigned code points, the object replacement and
@@ -212,7 +217,7 @@ export function checkManifest(m, at = "mod.json") {
     // Soft hyphens and combining grapheme joiners also have prose roles;
     // keep them, along with the mathematical operators allowed above.
     const prose = m.description.replace(/\p{RGI_Emoji_Tag_Sequence}/gv, "");
-    if (/[\u206a-\u206f\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}]/u.test(prose))
+    if (/[\u206a-\u206f\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}]/u.test(prose) || /(?<!\p{Script=Duployan})[\u{1bca0}-\u{1bca3}](?!\p{Script=Duployan})|(?<![\u{1d100}-\u{1d172}\u{1d17b}-\u{1d1ff}])[\u{1d173}-\u{1d17a}](?![\u{1d100}-\u{1d172}\u{1d17b}-\u{1d1ff}])/u.test(prose))
       errors.push(`${at}.description: no invisible format characters`);
     if (/(?<!\p{Script=Mongolian})\u180e|(?<!\p{Script=Egyptian_Hieroglyphs})[\u{13430}-\u{1343f}]/u.test(prose))
       errors.push(`${at}.description: no invisible format characters`);

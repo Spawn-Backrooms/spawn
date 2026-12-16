@@ -43,15 +43,17 @@ export function validate(data,schema,at=new Date().toISOString()){
  // "implementer", "unassigned\u00ad" is not a bound role, padding is not a
  // distinct identity, and a blank-rendering value names nobody. Refuse
  // invisible format characters (the set mods/check.mjs refuses in mod
- // names, plus the zero-width and word-joiner characters and invisible
- // mathematical operators), non-space or repeated whitespace, and values
+ // names, plus the zero-width and word-joiner characters, invisible
+ // mathematical operators, bidi marks, notation format controls stray
+ // outside their notation and stray blank fillers), non-space or
+ // repeated whitespace, and values
  // with no visible text: combining marks (Mn/Me) are stripped too, since
  // a lone mark renders nothing, while an accented letter (e + U+0301)
  // stays visible. U+200C/U+200D stay allowed inside visible text: real
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
-  !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
+  !(/[\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)||/(?<!\p{Script=Duployan})[\u{1bca0}-\u{1bca3}](?!\p{Script=Duployan})|(?<![\u{1d100}-\u{1d172}\u{1d17b}-\u{1d1ff}])[\u{1d173}-\u{1d17a}](?![\u{1d100}-\u{1d172}\u{1d17b}-\u{1d1ff}])|\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(value))&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};
  const expected=schema.properties.profiles.items.properties.id.enum;

@@ -236,6 +236,35 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects stray notation format controls embedded in name and description", () => {
+  // U+1BCA0-U+1BCA3 shorthand controls and U+1D173-U+1D17A musical
+  // begin/end controls join or bracket visible signs in notation, but
+  // stray between Latin letters each renders nothing, so the embedded
+  // name/description displays as the plain one. In-context notation
+  // stays allowed (see the international notation test below).
+  const stray = ["\u{1bca0}", "\u{1bca1}", "\u{1bca2}", "\u{1bca3}",
+    "\u{1d173}", "\u{1d174}", "\u{1d175}", "\u{1d176}",
+    "\u{1d177}", "\u{1d178}", "\u{1d179}", "\u{1d17a}"];
+  for (const invisible of stray) {
+    for (const field of ["name", "description"]) {
+      const m = structuredClone(validStyle);
+      m[field] = `Neon${invisible}Karaoke`;
+      const errors = checkManifest(m);
+      assert.ok(
+        errors.some((e) => e.includes(`.${field}:`) && e.includes("no invisible format characters")),
+        `expected an invisible-format error for ${field} ${JSON.stringify(invisible)}, got: ${JSON.stringify(errors)}`,
+      );
+    }
+  }
+  for (const field of ["name", "description"]) {
+    for (const value of ["\u{1d11e}\u{1d173}\u{1d15e}\u{1d174} Score", "\u{1bc00}\u{1bca0}\u{1bc01} Notes"]) {
+      const m = structuredClone(validStyle);
+      m[field] = value;
+      assert.deepEqual(checkManifest(m), [], `${field}: ${value}`);
+    }
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of

@@ -138,6 +138,16 @@ function cases(register,schema,validate){
   ready(x);
   x.profiles[0].roles[0].binding = "unassigned\u00ad";
  }, false);
+ for (const stray of ["\u{1bca0}", "\u{1d173}", "\u115f", "\u1160", "\u2800", "\u3164", "\uffa0", "\u061c", "\u200e", "\u200f"]) {
+  test("a stray invisible suffix cannot disguise the unassigned reviewer " + stray.codePointAt(0).toString(16), x => {
+   qualification(x);
+   x.profiles[0].reviewer = "unassigned" + stray;
+   x.evidence.find(e => e.class === "native_qualification").reviewer = "unassigned" + stray;
+  }, false);
+ }
+ test("in-context notation in register prose stays valid", x => {
+  x.profiles[0].objective = "\u{1d11e}\u{1d173}\u{1d15e}\u{1d174} score and \u{1bc00}\u{1bca0}\u{1bc01} notes";
+ }, true);
  test("a lone surrogate in register text is refused", x => {
   x.profiles[0].objective = "ship \ud800 it";
  }, false);
