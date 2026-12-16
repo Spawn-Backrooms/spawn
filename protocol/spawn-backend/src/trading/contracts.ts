@@ -63,7 +63,7 @@ export const paperStrategyDefinition = z
       .object({
         source_id: z.literal(FIXTURE_SOURCE),
         endpoint: z.literal("local/replay"),
-        max_calls: z.number().int().min(0).max(10000),
+        max_calls: z.number().int().min(1).max(10000),
         max_cost_usdc_micros: raw,
         min_refresh_ms: z.number().int().min(0).max(86_400_000),
         max_retries: z.number().int().min(0).max(3),
