@@ -85,8 +85,12 @@ const externalToolPortId = z
 // blank-rendering characters (joiners, fillers, format controls) have
 // no place in it: padded with one, the same version would list twice
 // in supported_versions and negotiate as a different string.
+// Private-use (Co) and noncharacter code points, lone surrogates (Cs),
+// other format controls (Cf) and U+FFFC are blank-rendering too: padded
+// with one, the same version would still list and negotiate as a
+// different string while rendering identically.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/u;
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\uFFFC\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Noncharacter_Code_Point}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/u;
 
 const externalToolPortVersionString = z
   .string()
