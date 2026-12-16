@@ -54,6 +54,11 @@ export function supportedRoomCapabilities(
 ): RoomRoutingCapability[] {
   const service = room.public_service;
   if (
+    // An explicitly blocked readiness is not a routable service, even when
+    // the commission projection still says quote_required with no blockers:
+    // capabilityItem already requires readiness "ready" before it will
+    // call a room quote-ready, so routing must not select it either.
+    service.readiness?.status === "blocked" ||
     service.commission.status !== "quote_required" ||
     service.commission.blockers.length ||
     !service.contact ||
