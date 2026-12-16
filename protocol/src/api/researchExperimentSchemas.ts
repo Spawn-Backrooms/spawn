@@ -1052,6 +1052,44 @@ export const researchExperimentRecord = z.object({
           "Real provider evidence requires generation cost coverage",
         params: { researchCode: "RESEARCH_PROVIDER_COST_UNACCOUNTED" },
       });
+    // Inherited production cost is part of the reported cost, so the
+    // schema alone must not accept an inherited artifact whose only
+    // inherited entries are transfer or subsidy annotations, or record
+    // neither usage nor an amount: the domain validator refuses that
+    // record with RESEARCH_INHERITED_COST_UNACCOUNTED because its
+    // complete actual total and amortization numerator would exclude
+    // the production cost. An external cost, unresolved money, or
+    // recorded usage with no cash valuation accounts for the artifact;
+    // annotations beside an accounted entry stay recordable.
+    const inheritedByArtifact = new Map<string, number[]>();
+    for (let i = 0; i < value.resources.entries.length; i++) {
+      const entry = value.resources.entries[i]!;
+      if (entry.scope !== "inherited_knowledge_production") continue;
+      if (entry.knowledge_artifact === null) continue;
+      const digest = entry.knowledge_artifact.sha256;
+      inheritedByArtifact.set(digest, [
+        ...(inheritedByArtifact.get(digest) ?? []),
+        i,
+      ]);
+    }
+    for (const indexes of inheritedByArtifact.values()) {
+      const accounted = indexes.some((i) => {
+        const entry = value.resources.entries[i]!;
+        return (
+          entry.money.kind === "external_cost" ||
+          entry.money.kind === "unknown" ||
+          (entry.money.kind === "not_applicable" && entry.usage.length > 0)
+        );
+      });
+      if (!accounted)
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "entries", indexes[0]!, "money"],
+          message:
+            "Inherited production cost must be recorded as an external cost, unresolved money, or recorded usage",
+          params: { researchCode: "RESEARCH_INHERITED_COST_UNACCOUNTED" },
+        });
+    }
     // An analysis is judged against the preregistration and the attempt
     // ledger: the domain validator refuses a closed record whose
     // analyses do not cover every endpoint, an analysis naming an

@@ -210,3 +210,95 @@ describe("research experiment attempt ledger refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_ATTEMPT_TIME_ORDER");
   });
 });
+
+describe("research experiment inherited production cost refusals", () => {
+  it("refuses inherited production recorded only as an internal transfer", () => {
+    const record = fixture();
+    const inherited = record.resources.entries[0];
+    inherited.money = {
+      kind: "internal_transfer",
+      micro_usd: "1000000",
+      evidence: inherited.source,
+    };
+    inherited.usage = [];
+    expect(refusal(record)).toBe("RESEARCH_INHERITED_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow(
+      "RESEARCH_INHERITED_COST_UNACCOUNTED",
+    );
+  });
+
+  it("refuses inherited production recorded only as a subsidy", () => {
+    const record = fixture();
+    const inherited = record.resources.entries[0];
+    inherited.money = {
+      kind: "subsidy",
+      micro_usd: "1000000",
+      evidence: inherited.source,
+    };
+    inherited.usage = [];
+    expect(refusal(record)).toBe("RESEARCH_INHERITED_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses an inherited entry recording neither usage nor an amount", () => {
+    const record = fixture();
+    const inherited = record.resources.entries[0];
+    inherited.money = {
+      kind: "not_applicable",
+      reason: "Production cost declared not applicable.",
+    };
+    inherited.usage = [];
+    expect(refusal(record)).toBe("RESEARCH_INHERITED_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("accepts a transfer annotation beside an accounted inherited entry", () => {
+    const record = fixture();
+    const inherited = record.resources.entries[0];
+    record.resources.entries.push({
+      ...inherited,
+      entry_id: "knowledge-production-transfer",
+      economic_fact_id: "fact-knowledge-production-transfer",
+      usage: [],
+      money: {
+        kind: "internal_transfer",
+        micro_usd: "1000000",
+        evidence: inherited.source,
+      },
+    });
+    expect(refusal(record)).toBe("accepted");
+    const summary = summarizeResearchExperiment(record);
+    expect(summary.full_actual_external_micro_usd).toBe("1002000");
+    expect(summary.internal_transfer_micro_usd).toBe("1000000");
+    expect(summary.amortized_actual_per_eligible_scheduled_attempt).toEqual({
+      numerator_micro_usd: "1002000",
+      denominator_attempts: 4,
+    });
+  });
+
+  it("accepts inherited production recorded as usage with no cash valuation", () => {
+    const record = fixture();
+    record.resources.entries[0].money = {
+      kind: "not_applicable",
+      reason: "Internal production; no external cost.",
+    };
+    expect(refusal(record)).toBe("accepted");
+    expect(summarizeResearchExperiment(record).full_actual_external_micro_usd).toBe(
+      "2000",
+    );
+  });
+
+  it("accepts unresolved inherited production money with no complete total", () => {
+    const record = fixture();
+    record.resources.entries[0].money = {
+      kind: "unknown",
+      reason: "Production bill unresolved.",
+    };
+    expect(refusal(record)).toBe("accepted");
+    const summary = summarizeResearchExperiment(record);
+    expect(summary.unknown_money_entries).toBe(1);
+    expect(summary.full_actual_external_micro_usd).toBeNull();
+    expect(summary.amortized_actual_per_eligible_scheduled_attempt).toBeNull();
+  });
+});
