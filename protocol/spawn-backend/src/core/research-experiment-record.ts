@@ -331,6 +331,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_HOLDOUT_REQUIRED: [0, 1],
       RESEARCH_ATTEMPT_LEDGER_INCOMPLETE: [1, 0],
       RESEARCH_ASSIGNMENT_CONDITION: [2, 0],
+      RESEARCH_ELIGIBLE_ASSIGNMENT_WITHOUT_ATTEMPTS: [2, 1],
       RESEARCH_ATTEMPT_ASSIGNMENT: [3, 0],
       RESEARCH_ATTEMPT_TASK: [3, 1],
       RESEARCH_MEASUREMENT_COVERAGE: [3, 2],
@@ -410,8 +411,19 @@ export function validateResearchExperimentRecord(
   const conditions = new Set(plan.conditions.map((item) => item.condition_id));
   const tasks = new Map(plan.tasks.map((item) => [item.task_id, item]));
   const endpoints = new Map(plan.endpoints.map((item) => [item.endpoint_id, item]));
-  for (const assignment of record.assignments)
+  for (const assignment of record.assignments) {
     assert(conditions.has(assignment.condition_id), "RESEARCH_ASSIGNMENT_CONDITION", 422);
+    // An eligible unit belongs to the eligible cohort the summary
+    // counts, so the frozen roster must schedule it at least one
+    // attempt: a unit with no attempts is the zero-cohort
+    // representation for units screened out as ineligible (or still
+    // unclassified), and an eligible unit whose attempt went unused
+    // is represented by that attempt as not_started. The manifest
+    // freezes attempt_ids, so an eligible unit listing none can
+    // never enter the ledger it is counted in.
+    assert(assignment.eligibility !== "eligible" || assignment.attempt_ids.length > 0,
+      "RESEARCH_ELIGIBLE_ASSIGNMENT_WITHOUT_ATTEMPTS", 422);
+  }
   for (const attempt of record.attempts) {
     const assignment = assignments.get(attempt.assignment_id);
     assert(assignment?.attempt_ids.includes(attempt.attempt_id), "RESEARCH_ATTEMPT_ASSIGNMENT", 422);
