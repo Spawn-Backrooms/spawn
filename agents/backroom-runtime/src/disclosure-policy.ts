@@ -83,7 +83,11 @@ function routeQualified(e: Edge, q: Qualification, hostMode: DisclosureContext['
   if (!q.eligible || q.retention_seconds > e.max_routine_retention_seconds ||
       !e.required_parameters.every(p => q.supported_parameters.includes(p))) return false;
   if (!inferenceKinds.has(e.surface)) {
+    // A sink (log, cache, file, ...) has no model or OpenRouter group, and
+    // must not carry a credential reference either: qualifying one would
+    // match a plan that discloses a credential to a storage/log surface.
     return e.channel === 'sink' && e.model === null && e.openrouter_group === null &&
+      e.credential_ref === null &&
       q.openrouter === null && !e.require_parameters && e.required_parameters.length === 0;
   }
   if (e.model === null || !e.require_parameters) return false;
