@@ -184,6 +184,11 @@ export function checkManifest(m, at = "mod.json") {
   text(errors, `${at}.name`, m.name, 60);
   if (typeof m.name === "string" && /\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(m.name))
     errors.push(`${at}.name: no blank fillers`);
+  // U+0D80, U+0D84, U+0D97-U+0D99, U+0DB2, U+0DBC, U+0DBE-U+0DBF, U+0DC7-U+0DC9, U+0DCB-U+0DCE, U+0DD5, U+0DD7, U+0DE0-U+0DE5, U+0DF0-U+0DF1 and U+0DF5-U+0DFF are
+  // unassigned code points in the Sinhala block: no glyph of their own, so distinct manifests
+  // could collide on one displayed listing.
+  if (typeof m.name === "string" && /[\u0d80\u0d84\u0d97-\u0d99\u0db2\u0dbc\u0dbe-\u0dbf\u0dc7-\u0dc9\u0dcb-\u0dce\u0dd5\u0dd7\u0de0-\u0de5\u0df0-\u0df1\u0df5-\u0dff]/u.test(m.name))
+    errors.push(`${at}.name: no unassigned Sinhala code points`);
   // U+2061-U+2064 carry meaning in mathematical prose but render invisibly
   // in a catalogue name, so "Neon\u2061Karaoke" would display as a different
   // name than the one validated. backrooms/check.mjs refuses them in room
