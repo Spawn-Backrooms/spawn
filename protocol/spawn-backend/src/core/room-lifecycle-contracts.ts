@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { noSecrets } from "../common";
 
 export const roomLifecyclePath = /^\/api\/v1\/rooms\/([A-Za-z0-9_-]{1,160})\/(lifecycle|power-off|restart)$/;
 
@@ -14,7 +15,10 @@ export const roomLifecycleCommand = z.discriminatedUnion("action", [
     .object({
       room_id: id,
       action: z.enum(["power-off", "restart"]),
-      key: z.string().regex(/^[\x21-\x7E]{1,160}$/),
+      // The key is retained in the command receipt, so a credential-shaped
+      // value must not be stored as an idempotency key (as private-bay
+      // and private-run-receipt keys already refuse).
+      key: z.string().regex(/^[\x21-\x7E]{1,160}$/).refine(noSecrets),
       expected_revision: revision,
     })
     .strict(),
