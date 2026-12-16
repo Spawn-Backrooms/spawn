@@ -5,6 +5,7 @@ import {
 } from "../../src/features/creation/creationPlan";
 import {
   createCreationProgress,
+  creationCompleted,
   nextCreationStep,
 } from "../../src/features/creation/creationProgress";
 
@@ -97,5 +98,26 @@ describe("creation progress plan references", () => {
     forged.steps.push(duplicate);
     forged.digest = creationPlanDigest(forged);
     expect(() => createCreationProgress(forged)).toThrow("CREATION_PLAN_INVALID");
+  });
+
+  it("refuses a role receipt reusing the created agent id", () => {
+    const plan = buildCreationPlan(draft, "owner-project");
+    const progress = createCreationProgress(plan);
+    progress.steps[0] = {
+      ...progress.steps[0], state: "succeeded",
+      receipt: { kind: "agent", agent_id: "same-id", version: 1 },
+    };
+    progress.steps[1] = {
+      ...progress.steps[1], state: "succeeded",
+      receipt: { kind: "room", room_id: "room-1", revision: 1 },
+    };
+    progress.steps[2] = {
+      ...progress.steps[2], state: "succeeded",
+      receipt: {
+        kind: "role", room_id: "room-1", revision: 2,
+        role_id: "same-id", agent_id: "same-id", agent_version: 1,
+      },
+    };
+    expect(() => creationCompleted(plan, progress)).toThrow("CREATION_PROGRESS_INVALID");
   });
 });
