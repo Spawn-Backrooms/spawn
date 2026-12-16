@@ -506,11 +506,14 @@ def _from_shorts(shorts: list, transcript: dict, job: dict, frame: dict | None) 
         # a max_clips slot and push a distinct clip out of the list. The
         # same holds for a near-repeat shifted by a fraction of a second:
         # a range overlapping an already suggested clip by at least half
-        # of the shorter clip is that moment again, not a distinct one.
-        # A small overlap at the edge stays a separate suggestion.
+        # of the longer clip is that moment again, not a distinct one.
+        # Measuring against the longer clip keeps the test symmetric: a
+        # long range that merely contains a short earlier suggestion is
+        # mostly new footage, not a repeat of it. A small overlap at the
+        # edge likewise stays a separate suggestion.
         if any(
             (min(end, prev_end) - max(start, prev_start)) * 2
-            >= min(end - start, prev_end - prev_start)
+            >= max(end - start, prev_end - prev_start)
             for prev_start, prev_end in suggested
         ):
             continue
