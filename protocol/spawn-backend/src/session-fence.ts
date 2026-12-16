@@ -66,12 +66,14 @@ export type SessionRevocationAck = z.infer<typeof revocationAckSchema>;
 
 /** Copy bounded plain JSON data without invoking getters, toJSON or iterators.
  * This is structural validation only, never an authority check. */
-export function sessionData(value: unknown, depth = 0): unknown {
+export function sessionData(value: unknown): unknown {
   // Depth (8) and keys-per-object (16) alone do not bound the copy: a
   // shared-object DAG inside both caps expands to 16^7 leaves before the
   // schema ever runs. Charge every visited node against one budget far
   // above any legitimate binding/intent (a dozen nodes) and fail closed.
-  return copySessionData(value, depth, { remaining: 128 });
+  // The starting depth is not a parameter: a caller-supplied negative
+  // depth would widen the depth cap by exactly that much.
+  return copySessionData(value, 0, { remaining: 128 });
 }
 function copySessionData(
   value: unknown,
