@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  reviewedStockRegistryEntrySchema, verifiedStockIdentitySchema,
+  reviewedStockRegistryEntrySchema, stockInstrumentSnapshotSchema,
+  stockMintEvidenceSchema, verifiedStockIdentitySchema,
 } from "../src/stock-assets/contracts";
 const profile = {
   extensions: [] as string[], mint_authority: null, freeze_authority: null,
@@ -50,5 +51,32 @@ describe("a verified stock identity token program must differ from its genesis h
   });
   it("keeps an rpc-finalized verified identity with distinct accounts", () => {
     expect(verifiedStockIdentitySchema.safeParse(verified({ evidence_kind: "rpc_finalized" })).success).toBe(true);
+  });
+  it("refuses the genesis hash as token program in a snapshot", () => {
+    const snapshot = { ...verified({ token_program: MAINNET_GENESIS }),
+      pump_admission: { source: "global" as const,
+        admission_account: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        quote_control: null, initial_virtual_quote_reserves: "1000",
+        observed_slot: 42, evidence_ref: "pump-evidence-1" } };
+    expect(stockInstrumentSnapshotSchema.safeParse(snapshot).success).toBe(false);
+    expect(stockInstrumentSnapshotSchema.safeParse({
+      ...snapshot, token_program: verified().token_program,
+    }).success).toBe(true);
+  });
+  it("refuses the genesis hash as token program in mint evidence", () => {
+    const mint = { identity: identity(), token_program: MAINNET_GENESIS,
+      decimals: 8, control_profile: profile,
+      multiplier: { active: { value: { numerator: "1", denominator: "1" },
+        effective_from_ms: 0 }, pending: null },
+      initialized: true, executable: true, is_native: false,
+      transfers_paused: false, commitment: "finalized" as const,
+      observed_slot: 42, genesis_hash: MAINNET_GENESIS,
+      evidence_kind: "synthetic_fixture" as const,
+      observed_at_ms: 1000, expires_at_ms: 2000,
+      evidence_ref: "mint-evidence-1" };
+    expect(stockMintEvidenceSchema.safeParse(mint).success).toBe(false);
+    expect(stockMintEvidenceSchema.safeParse({
+      ...mint, token_program: verified().token_program,
+    }).success).toBe(true);
   });
 });

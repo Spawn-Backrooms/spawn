@@ -320,7 +320,14 @@ export const stockMintEvidenceSchema = z
     ...chainObservation,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // Same clause as the verified identity: the token
+    // program owns the mint account on the cluster the
+    // genesis hash pins, never the genesis hash itself.
+    (value) => value.token_program !== value.genesis_hash,
+    "Token program must differ from the genesis hash",
+  );
 export type StockMintEvidence = z.infer<typeof stockMintEvidenceSchema>;
 
 /** QuoteControl is conditional on the admission source, in evidence and in
@@ -418,6 +425,13 @@ export const stockInstrumentSnapshotSchema = z
   .refine(
     (value) => value.pump_admission.observed_slot === value.observed_slot,
     "Mint and Pump admission must share a finalized slot",
+  )
+  .refine(
+    // Same clause as the verified identity: the token
+    // program owns the mint account on the cluster the
+    // genesis hash pins, never the genesis hash itself.
+    (value) => value.token_program !== value.genesis_hash,
+    "Token program must differ from the genesis hash",
   );
 export type StockInstrumentSnapshot = z.infer<
   typeof stockInstrumentSnapshotSchema
