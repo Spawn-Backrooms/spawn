@@ -18,6 +18,10 @@ describe('validateText refuses invisible format characters in new text', () => {
     ['U+FFF9', 'SPWN\ufff9'],
     ['stray U+FE0F', 'SPWN\ufe0f'],
     ['stray U+E0100', 'SPWN\u{e0100}'],
+    ['stray U+FE0F after a non-ASCII letter', 'Caf\u00e9\ufe0f'],
+    ['stray U+FE0F after punctuation', 'SPWN!\ufe0f'],
+    ['stray U+FE0F after a combining mark', 'SPWN\u0301\ufe0f'],
+    ['stray U+FE0F after a joiner', 'SPWN\u200d\ufe0f'],
   ])('refuses %s in a token name or symbol', (_label, value) => {
     expect(() => validatePublicMetadata({ ...metadata, name: value })).toThrow(
       expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
@@ -34,6 +38,8 @@ describe('validateText refuses invisible format characters in new text', () => {
     expect(() => validateText('Heart \u2764\ufe0f', 32, 'INVALID_NAME')).not.toThrow();
     expect(() => validateText('Han \u79b0\u{e0100}', 32, 'INVALID_NAME')).not.toThrow();
     expect(() => validateText('1\ufe0f\u20e3', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('1\ufe0e\u20e3', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('Sun \u2600\ufe0e', 32, 'INVALID_NAME')).not.toThrow();
   });
 
   it('keeps stored and visible free text readable', () => {

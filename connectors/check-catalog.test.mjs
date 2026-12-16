@@ -973,6 +973,14 @@ test('embedded invisible or control characters do not bind an identity', () => {
     room.after = structuredClone(room.before);
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(spoof));
   }
+  // A selector after a non-ASCII letter, punctuation, a mark or a joiner
+  // has no base that takes a variation sequence either.
+  for (const owner_id of ['caf\u00e9\ufe0fowner', 'fixture!\ufe0fowner',
+    'fixture\u0301\ufe0fowner', 'fixture\u200d\ufe0fowner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.throws(() => checkCatalog(next, contract), /identity_binding_missing/, JSON.stringify(owner_id));
+  }
   // Joiners inside a visible identifier still bind (see blank test above).
   const joined = structuredClone(capture);
   joined.before.owner_id = 'fixture\u200cowner';
@@ -987,7 +995,7 @@ test('identity validation requires a base character but preserves accents and pr
     next.before.owner_id = owner_id; next.after = structuredClone(next.before);
     assert.throws(() => checkCatalog(next, contract), /identity_binding_missing/);
   }
-  for (const owner_id of ['fixture\u0301owner', 'weather\u2600\ufe0f', '\u1820\u180b', '\u4e00\u{e0100}', '\u115f\u1161', '\u1100\u1160', '1\ufe0f\u20e3owner']) {
+  for (const owner_id of ['fixture\u0301owner', 'weather\u2600\ufe0f', 'weather\u2600\ufe0e', '\u1820\u180b', '\u4e00\u{e0100}', '\u115f\u1161', '\u1100\u1160', '1\ufe0f\u20e3owner', '1\ufe0e\u20e3owner']) {
     const next = structuredClone(capture);
     next.before.owner_id = owner_id; next.after = structuredClone(next.before);
     assert.equal(checkCatalog(next, contract).overallMatch, true);

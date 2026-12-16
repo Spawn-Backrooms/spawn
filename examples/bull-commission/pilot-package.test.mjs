@@ -433,7 +433,9 @@ test('bidi, zero-width and lone-surrogate opaque references are refused', async 
   const data = await fixture(t);
   for (const value of ['repo\u202eevil', 'repo\u200bevil', 'repo\ud800evil', 'repo\u0085evil',
         'repo\u200eevil', 'repo\u061cevil', 'repo\u2061evil', 'repo\u00adevil', 'repo\ufff9evil',
-        'repo\u{e0041}evil', 'repo\ufe0fevil', 'repo\u{e0100}evil', '\u2800', '\u3164']) {
+        'repo\u{e0041}evil', 'repo\ufe0fevil', 'repo\u{e0100}evil',
+        'caf\u00e9\ufe0fevil', 'repo!\ufe0fevil', 'repo\u0301\ufe0fevil',
+        'repo\u200d\ufe0fevil', '\u2800', '\u3164']) {
     data.manifest.source.repository = value;
     await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(value));
   }
@@ -450,6 +452,9 @@ test('blank-rendering-only opaque references are refused', async t => {
   data.manifest.source.repository = 'repo\u200dname';
   const report = await data.inspect();
   assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
+  // A registered variation sequence inside visible text stays valid too.
+  data.manifest.source.repository = 'repo\u2764\ufe0fname';
+  assert.equal((await data.inspect()).schema_version, 'spawn.bull-pilot-package-report.v1');
 });
 
 test('a pilot manifest with duplicate JSON keys is refused', async t => {

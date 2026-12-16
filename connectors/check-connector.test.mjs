@@ -1110,9 +1110,14 @@ test('rejects bidi controls, C1 controls and lone surrogates in display_name but
     'A\u{e0020}gent',
     'A\u{e0041}gent',
     'A\u{e007f}gent',
-    // Stray variation selectors: no base that takes a variation sequence.
+    // Stray variation selectors: no base that takes a variation sequence,
+    // including after a non-ASCII letter, punctuation, a mark or a joiner.
     'A\ufe0fgent',
     'A\u{e0100}gent',
+    'Caf\u00e9\ufe0f Agent',
+    'Agent!\ufe0f',
+    'Neon\u0301\ufe0f Agent',
+    'Neon\u200d\ufe0f Agent',
   ]) {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
@@ -1145,7 +1150,7 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
       JSON.stringify(display_name),
     );
   }
-  for (const display_name of ['Family \u{1F468}\u200d\u{1F469}\u200d\u{1F467} Agent', 'می\u200cخواهم', 'Cafe\u0301 Agent', 'Heart \u2764\ufe0f Agent', 'Han \u79b0\u{e0100} Agent', 'Keycap 1\ufe0f\u20e3 Agent']) {
+  for (const display_name of ['Family \u{1F468}\u200d\u{1F469}\u200d\u{1F467} Agent', 'می\u200cخواهم', 'Cafe\u0301 Agent', 'Heart \u2764\ufe0f Agent', 'Han \u79b0\u{e0100} Agent', 'Keycap 1\ufe0f\u20e3 Agent', 'Keycap 1\ufe0e\u20e3 Agent']) {
     assert.doesNotThrow(() =>
       validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
     );

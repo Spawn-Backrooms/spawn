@@ -200,12 +200,14 @@ test("rejects invisible format characters embedded in the name", () => {
 });
 
 test("rejects stray variation selectors but keeps registered sequences", () => {
-  // A selector after an ASCII letter/digit, whitespace, another selector
-  // or at the start has no base that takes a variation sequence, so it
-  // renders as nothing and the name displays as a different, taken name.
+  // A selector after a letter (ASCII or not), a mark, punctuation, a
+  // joiner, whitespace, another selector or at the start has no base
+  // that takes a variation sequence, so it renders as nothing and the
+  // name displays as a different, taken name.
   for (const name of ["Neon\ufe0fKaraoke", "Neon\ufe00Karaoke", "Neon\u{e0100}Karaoke",
     "Neon \ufe0fKaraoke", "\ufe0fNeon Karaoke", "Neon1\ufe0fKaraoke", "Neon-\ufe0fKaraoke",
-    "Heart \u2764\ufe0f\ufe0f Karaoke"]) {
+    "Heart \u2764\ufe0f\ufe0f Karaoke", "Caf\u00e9\ufe0fKaraoke", "Neon!\ufe0fKaraoke",
+    "Neon\u0301\ufe0fKaraoke", "Neon\u200d\ufe0fKaraoke"]) {
     const m = structuredClone(validStyle);
     m.name = name;
     assert.ok(checkManifest(m).some((e) => e.includes(".name:") && e.includes("no stray variation selectors")),
@@ -217,7 +219,8 @@ test("rejects stray variation selectors but keeps registered sequences", () => {
   // Registered sequences stay allowed: emoji/symbol presentation, a Han
   // ideographic variation sequence and a keycap.
   for (const name of ["Heart \u2764\ufe0f Karaoke", "Sun \u2600\ufe0f Karaoke",
-    "Han \u79b0\u{e0100} Karaoke", "Keycap 1\ufe0f\u20e3 Karaoke", "Cafe\u0301 Karaoke"]) {
+    "Han \u79b0\u{e0100} Karaoke", "Keycap 1\ufe0f\u20e3 Karaoke",
+    "Keycap 1\ufe0e\u20e3 Karaoke", "Cafe\u0301 Karaoke"]) {
     const ok = structuredClone(validStyle);
     ok.name = name;
     assert.deepEqual(checkManifest(ok), [], JSON.stringify(name));
