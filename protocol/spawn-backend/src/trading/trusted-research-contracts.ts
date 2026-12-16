@@ -101,7 +101,11 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
       price_per_raw_unit: researchRatioSchema, currency: researchId }).strict()).max(4),
   }).strict(),
   z.object({ kind: z.literal("gap"), interval: researchIntervalSchema, reason: researchId }).strict(),
-]);
+]).refine(
+  // A fill timestamped before the decision that caused it
+  // is lookahead in serialized form.
+  (v) => v.kind !== "execution" || v.fill_at_ms >= v.decision_at_ms,
+  "Execution fill must not precede the decision");
 export type ResearchPayload = z.infer<typeof researchPayloadSchema>;
 export const researchWireRecordSchema = z.object({
   id: researchId, lineage: researchId, revision: z.number().int().min(1).max(128), parent_id: researchId.nullable(),
