@@ -2,12 +2,18 @@
  * replay. This secondary index records when their admission slot can retire.
  * An unmatched original keeps its slot indefinitely. */
 const NEVER = '9223372036854775807';
+// json_extract reads the first spelling of a field while JSON.parse readers
+// keep the last, so a stored body carrying two values for one field (decoded
+// names, any depth) must never prove retirement: it stays charged.
+const noDuplicate = col => `(CASE WHEN json_valid(${col})=1 THEN NOT EXISTS(SELECT 1 FROM json_tree(${col}) GROUP BY parent,key HAVING count(*)>1) ELSE 0 END)`;
 const expiry = "json_extract(o.packet,'$.envelope.expires_at_ms')";
-const proved = `json_type(o.packet,'$.envelope.expires_at_ms')='integer'
+const proved = `${noDuplicate('o.packet')}
+  AND json_type(o.packet,'$.envelope.expires_at_ms')='integer'
   AND json_extract(o.packet,'$.delivery_id')=o.id
   AND json_extract(o.packet,'$.envelope.thread_id')=o.thread
   AND ((o.state='delivered' AND o.attempts>0) OR (o.state='stopped_local' AND o.attempts=0))
   AND EXISTS (SELECT 1 FROM research_thread_v1 t WHERE t.ns=o.ns AND t.thread=o.thread
+    AND ${noDuplicate('t.body')}
     AND json_extract(t.body,'$.state') IN ('decline','cancel','withdraw'))`;
 const sources = {
   outbox: { table:'research_outbox_v1', key:'id', alias:'o', until:`CASE WHEN ${proved} THEN ${expiry} END` },
@@ -22,7 +28,7 @@ const sources = {
       AND json_extract(o.packet,'$.envelope_sha256')=json_extract(c.body,'$.envelope_sha256')
       AND json_type(c.body,'$.grant.expires_at_ms')='integer' AND json_type(c.body,'$.disclosure.expires_at_ms')='integer'
       AND json_extract(c.body,'$.grant.expires_at_ms')=${expiry} AND json_extract(c.body,'$.disclosure.expires_at_ms')=${expiry}
-      AND ${proved})` },
+      AND ${noDuplicate('c.body')} AND ${proved})` },
 };
 const BACKFILL = 64;
 const MAX_COUNT = 2048; // Includes the workspace stop reserve.
