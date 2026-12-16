@@ -44,7 +44,7 @@ export const paperStrategyDefinition = z
     instrument: paperInstrument,
     prompt: z.string().max(8192).refine(noSecrets).nullable(),
     target_weight_bps: bps,
-    lower_weight_bps: bps,
+    lower_weight_bps: bps.refine((v) => v > 0),
     upper_weight_bps: bps,
     decision_interval_ms: z.number().int().min(1_800_000).max(86_400_000),
     max_order_bps: bps,
