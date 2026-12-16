@@ -3,6 +3,7 @@ import {
   affiliateUsage,
 } from "./affiliateExecutionSchemas";
 import { z } from "zod";
+import { hasVisibleText } from "./visibleText";
 import { characterRequest } from "./characterMediaSchemas";
 
 export const CREATOR_LIMITS = {
@@ -31,7 +32,6 @@ const amount = z.string().regex(AMOUNT_PATTERN);
 // stripped: it renders visibly in isolation. Same rule the affiliate
 // creative and meme-look guards apply; the stored value is unchanged, so
 // joiners inside visible text keep working.
-const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const visibleText = (max: number) =>
   z
     .string()
@@ -39,7 +39,7 @@ const visibleText = (max: number) =>
     .min(1)
     .max(max)
     .refine(
-      (v) => v.replace(BLANK_RENDERING, "").trim().length > 0,
+      hasVisibleText,
       "Must contain visible text",
     );
 export const creatorLocalSource = z
@@ -177,7 +177,7 @@ export const creatorGenerationNode = z
       .string()
       .max(4000)
       .refine(
-        (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+        hasVisibleText,
         "Generation prompt must contain visible text",
       ),
     recipe_id: externalId.nullable(),
@@ -309,6 +309,14 @@ const visibleField = (message: string) =>
         .trim().length > 0,
     message,
   );
+// A record cannot be updated or archived before it exists. Only judge
+// the pair when both stamps parse as dates; retained non-date text keeps
+// the visible-text-only rule above.
+const timestampPrecedes = (earlier: string, later: string) => {
+  const a = Date.parse(earlier);
+  const b = Date.parse(later);
+  return Number.isFinite(a) && Number.isFinite(b) && a < b;
+};
 export const creatorDraft = z
   .object({
     affiliate: affiliateCreatorContext.optional(),
@@ -320,7 +328,11 @@ export const creatorDraft = z
     created_at: visibleField("creatorDraft.created_at must contain visible text"),
     updated_at: visibleField("creatorDraft.updated_at must contain visible text"),
   })
-  .strict();
+  .strict()
+  .refine((value) => !timestampPrecedes(value.updated_at, value.created_at), {
+    message: "updated_at must not precede created_at",
+    path: ["updated_at"],
+  });
 export type CreatorDraft = z.infer<typeof creatorDraft>;
 export const creatorReview = z
   .object({
@@ -506,7 +518,16 @@ export const creatorNodeState = z.discriminatedUnion("state", [
     })
     .strict(),
   z
-    .object({ node_id: id, state: z.literal("failed"), error: z.string() })
+    .object({
+      node_id: id,
+      state: z.literal("failed"),
+      error: z
+        .string()
+        .refine(
+          hasVisibleText,
+          "Must contain visible text",
+        ),
+    })
     .strict(),
   z.object({ node_id: id, state: z.literal("cancelled") }).strict(),
 ]);
@@ -552,6 +573,21 @@ export const creatorRun = z
   })
   .strict()
   .superRefine((value, ctx) => {
+    if (timestampPrecedes(value.updated_at, value.created_at))
+      ctx.addIssue({
+        code: "custom",
+        path: ["updated_at"],
+        message: "updated_at must not precede created_at",
+      });
+    if (
+      value.archived_at !== null &&
+      timestampPrecedes(value.archived_at, value.created_at)
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["archived_at"],
+        message: "archived_at must not precede created_at",
+      });
     if (value.pipeline_id !== value.review.pipeline_id)
       ctx.addIssue({
         code: "custom",
@@ -567,6 +603,12 @@ export const creatorRun = z
     const definedNodes = new Map(
       value.review.definition.nodes.map((node) => [node.node_id, node.kind] as const),
     );
+    if (value.nodes.length !== definedNodes.size)
+      ctx.addIssue({
+        code: "custom",
+        path: ["nodes"],
+        message: "Run must carry a state for every definition node",
+      });
     // A completed artifact has exactly one producing node: the per-node
     // refine above only rejects a repeat inside one node, so the same
     // artifact could still be claimed by two different generate_video
@@ -735,17 +777,35 @@ export const creatorSaveCommand = z
     definition: creatorDefinition,
   })
   .strict()
-  .refine(
-    (value) =>
+  .superRefine((value, ctx) => {
+    if (
       value.pipeline_id === null
-        ? value.expected_revision === 0
-        : value.expected_revision >= 1,
-    {
-      path: ["expected_revision"],
-      message:
-        "expected_revision must be 0 for a new pipeline and at least 1 for an existing pipeline",
-    },
-  );
+        ? value.expected_revision !== 0
+        : value.expected_revision < 1
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["expected_revision"],
+        message:
+          "expected_revision must be 0 for a new pipeline and at least 1 for an existing pipeline",
+      });
+    }
+    value.definition.nodes.forEach((node, index) => {
+      if (
+        node.kind === "generate_video" &&
+        node.input_mode !== undefined &&
+        (node.input_mode === "first_frame") !==
+          (node.reference_artifact_id !== null)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["definition", "nodes", index, "input_mode"],
+          message:
+            "input_mode must be first_frame exactly when a reference artifact is set",
+        });
+      }
+    });
+  });
 export const creatorRevisionCommand = z
   .object({ expected_revision: revision })
   .strict();
