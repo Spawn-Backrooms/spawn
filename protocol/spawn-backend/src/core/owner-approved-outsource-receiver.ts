@@ -70,6 +70,18 @@ export function buildOutsourceReceiver(
       role?.length === 1 &&
       role[0].agent_id === executor.agent_id &&
       role[0].agent_version === executor.agent_version &&
+      // The pinned receiver revision and admission_revision are compared
+      // against later quotes, so they must be exact positive revisions
+      // like the lease generation, not fractional/unsafe/zero values
+      // that merely agree between the proof and the executor.
+      Number.isSafeInteger(executor.room_revision) &&
+      executor.room_revision > 0 &&
+      Number.isSafeInteger(proof[0].room_revision) &&
+      proof[0].room_revision > 0 &&
+      Number.isSafeInteger(role[0].revision) &&
+      role[0].revision > 0 &&
+      Number.isSafeInteger(executor.agent_version) &&
+      executor.agent_version > 0 &&
       Number.isSafeInteger(lease_generation) &&
       lease_generation > 0,
     "OUTSOURCE_ROUTE_UNAVAILABLE",
