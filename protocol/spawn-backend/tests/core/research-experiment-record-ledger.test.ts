@@ -56,6 +56,70 @@ describe("research experiment resource accounting refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_DUPLICATE_RESOURCE_ENTRY");
   });
 
+  it("refuses one economic fact listed twice under two minted identities", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[1]),
+      entry_id: "generation-1-retry",
+      economic_fact_id: "fact-generation-1-retry",
+    });
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses the same receipt under an alias source reference", () => {
+    const record = fixture();
+    const retry = structuredClone(record.resources.entries[1]);
+    retry.entry_id = "generation-1-mirror";
+    retry.economic_fact_id = "fact-generation-1-mirror";
+    retry.source = { ...retry.source, ref: "source-generation-1-mirror", version: "v2" };
+    record.resources.entries.push(retry);
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses the inherited production cost listed twice", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[0]),
+      entry_id: "knowledge-production-retry",
+      economic_fact_id: "fact-knowledge-production-retry",
+    });
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("accepts a second receipt for the same amount under its own source", () => {
+    const record = fixture();
+    const second = structuredClone(record.resources.entries[1]);
+    second.entry_id = "generation-1-second";
+    second.economic_fact_id = "fact-generation-1-second";
+    second.source = { ...second.source, sha256: `sha256:${"a".repeat(64)}` };
+    if (second.money.kind === "external_cost")
+      second.money = { ...second.money, evidence: { ...second.money.evidence, sha256: `sha256:${"b".repeat(64)}` } };
+    record.resources.entries.push(second);
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts the same receipt split across two attempts", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[1]),
+      entry_id: "generation-1-split",
+      economic_fact_id: "fact-generation-1-split",
+      attempt_id: "attempt-2",
+    });
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("keeps the duplicate entry refusal ahead of the duplicate fact refusal", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[1]),
+      economic_fact_id: "fact-generation-1-retry",
+    });
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_RESOURCE_ENTRY");
+  });
+
   it("refuses a cost bound to an attempt outside the ledger", () => {
     const record = fixture();
     record.resources.entries[1].attempt_id = "attempt-9";

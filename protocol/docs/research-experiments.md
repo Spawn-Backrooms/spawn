@@ -57,7 +57,7 @@ Zero eligible cohorts are valid data. Their finding is `not_evaluated`, with no 
 
 Declare `recorded`, `unknown` or `not_applicable` for generation, coordination, review, retrieval, proof, storage, human effort and other resources. Record resources for failed, abandoned and unknown attempts as well as successful ones. Unknown provider dispatch or unresolved accounting remains unknown.
 
-Each entry has a stable `economic_fact_id` and a source reference. Use the authoritative upstream fact identity; do not mint a new identity for a retry, a second receipt for the same cost, or a native mirror of a provider bill. The validator rejects duplicate fact IDs within a record. Cross-record reconciliation still belongs to the native evidence/accounting owner.
+Each entry has a stable `economic_fact_id` and a source reference. Use the authoritative upstream fact identity; do not mint a new identity for a retry, a second receipt for the same cost, or a native mirror of a provider bill. The validator rejects duplicate fact IDs within a record, and a repeated fact definition under two minted identities: entries recording the same attempt binding, category, scope, usage, money and source receipt are one fact listed twice, however their entry and fact IDs differ. Cross-record reconciliation still belongs to the native evidence/accounting owner.
 
 Include the full inherited knowledge-production cost once per economic fact, bound to the knowledge artifact. The reported cost includes production and reuse; it does not treat a mature procedure as free. Shared entries use a null `attempt_id`. Human effort is recorded in `human_ms` even when no cash valuation is available.
 

@@ -446,6 +446,37 @@ export function validateResearchExperimentRecord(
     "RESEARCH_RESOURCE_COVERAGE", 422);
   unique(record.resources.entries.map((item) => item.entry_id), "RESEARCH_DUPLICATE_RESOURCE_ENTRY");
   unique(record.resources.entries.map((item) => item.economic_fact_id), "RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  // One economic fact listed twice under two minted identities is
+  // still one fact: a second receipt for the same cost must not mint
+  // a new identity, or the summary sums the same receipt twice into
+  // a complete actual total. Fact identity is everything the entry
+  // records -- attempt binding, category, scope, the knowledge
+  // artifact digest, the usage rows, the money (amount, basis and
+  // evidence digest, or the unresolved reason) and the source
+  // digest -- with artifact identity by content digest, so an alias
+  // reference or version label over the same receipt does not split
+  // one fact into two. A genuinely separate receipt, a different
+  // amount, or the same receipt split across two attempts stays
+  // accepted. Text is compared trimmed, mirroring the schema trim.
+  const facts = new Set<string>();
+  for (const entry of record.resources.entries) {
+    const money = entry.money;
+    const fact = JSON.stringify([
+      entry.attempt_id, entry.category, entry.scope,
+      entry.knowledge_artifact?.sha256 ?? null,
+      entry.usage.map((item) => [item.unit, item.amount])
+        .sort((a, b) => compareIds(a[0], b[0])),
+      money.kind,
+      money.kind === "external_cost"
+        ? [money.micro_usd, money.basis, money.evidence.sha256]
+        : money.kind === "internal_transfer" || money.kind === "subsidy"
+          ? [money.micro_usd, money.evidence.sha256]
+          : [money.reason.trim()],
+      entry.source.sha256,
+    ]);
+    assert(!facts.has(fact), "RESEARCH_DUPLICATE_ECONOMIC_FACT", 422);
+    facts.add(fact);
+  }
   for (const entry of record.resources.entries) {
     assert(entry.attempt_id === null || attempts.has(entry.attempt_id), "RESEARCH_RESOURCE_ATTEMPT", 422);
     assert(entry.scope !== "inherited_knowledge_production" ||

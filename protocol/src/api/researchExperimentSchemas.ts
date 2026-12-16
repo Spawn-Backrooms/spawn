@@ -791,6 +791,42 @@ export const researchExperimentRecord = z.object({
     checkUnique(value.resources.coverage, (item) => item.category, ["resources", "coverage"], "category", "RESEARCH_RESOURCE_COVERAGE");
     checkUnique(value.resources.entries, (item) => item.entry_id, ["resources", "entries"], "entry_id", "RESEARCH_DUPLICATE_RESOURCE_ENTRY");
     checkUnique(value.resources.entries, (item) => item.economic_fact_id, ["resources", "entries"], "economic_fact_id", "RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    // One economic fact listed twice under two minted identities is
+    // still one fact: the domain validator refuses a repeated fact
+    // definition (RESEARCH_DUPLICATE_ECONOMIC_FACT), so the schema
+    // alone must not accept a second receipt for the same cost
+    // summing twice into the reported total. Fact identity is the
+    // attempt binding, category, scope, knowledge artifact digest,
+    // usage rows, money and source digest, with artifact identity
+    // by content digest. Tag the issue with the domain duplicate
+    // code so the parse boundary keeps that specific refusal.
+    const facts = new Set<string>();
+    for (let i = 0; i < value.resources.entries.length; i++) {
+      const entry = value.resources.entries[i]!;
+      const money = entry.money;
+      const fact = JSON.stringify([
+        entry.attempt_id, entry.category, entry.scope,
+        entry.knowledge_artifact?.sha256 ?? null,
+        entry.usage.map((item) => [item.unit, item.amount])
+          .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)),
+        money.kind,
+        money.kind === "external_cost"
+          ? [money.micro_usd, money.basis, money.evidence.sha256]
+          : money.kind === "internal_transfer" || money.kind === "subsidy"
+            ? [money.micro_usd, money.evidence.sha256]
+            : [money.reason.trim()],
+        entry.source.sha256,
+      ]);
+      if (facts.has(fact)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "entries", i, "economic_fact_id"],
+          message: "Duplicate economic fact in resources.entries",
+          params: { researchDuplicateCode: "RESEARCH_DUPLICATE_ECONOMIC_FACT" },
+        });
+      }
+      facts.add(fact);
+    }
     checkUnique(value.analyses, (item) => item.endpoint_id, ["analyses"], "endpoint_id", "RESEARCH_DUPLICATE_ANALYSIS");
     // The record is a ledger against its preregistration roster: the
     // domain validator refuses a record recorded before registration, an
