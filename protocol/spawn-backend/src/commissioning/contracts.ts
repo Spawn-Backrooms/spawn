@@ -63,7 +63,36 @@ const retainedBoundedText = (max: number) =>
         !FORBIDDEN_TEXT_CHARS.test(v) &&
         bytes(v) <= max,
     );
-const mimeType = boundedText(200).refine((v) => MIME_TYPE_PATTERN.test(v));
+// A parameter repeated under a case-variant spelling (charset / CHARSET)
+// leaves which value governs ambiguous -- parsers variously keep the first
+// or the last -- so a manifest must name each parameter at most once.
+// Parameter names are case-insensitive; quoted values may contain ";"/"="
+// and are skipped whole so they cannot forge a parameter boundary.
+const hasUniqueMimeParameters = (value: string): boolean => {
+  const names = new Set<string>();
+  let i = value.indexOf(";");
+  while (i !== -1) {
+    i += 1;
+    while (value[i] === " " || value[i] === "\t") i += 1;
+    const eq = value.indexOf("=", i);
+    if (eq === -1) return false;
+    const name = value.slice(i, eq).toLowerCase();
+    if (names.has(name)) return false;
+    names.add(name);
+    i = eq + 1;
+    if (value[i] === '"') {
+      const end = value.indexOf('"', i + 1);
+      if (end === -1) return false;
+      i = value.indexOf(";", end + 1);
+    } else {
+      i = value.indexOf(";", i);
+    }
+  }
+  return true;
+};
+const mimeType = boundedText(200).refine(
+  (v) => MIME_TYPE_PATTERN.test(v) && hasUniqueMimeParameters(v),
+);
 const uniqueIds = (max: number) =>
   z
     .array(identifier)
