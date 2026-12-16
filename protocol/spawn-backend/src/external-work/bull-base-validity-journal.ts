@@ -52,6 +52,73 @@ function normalizeSignature(candidate:Candidate,raw:string) {
   return Signature.from(raw).serialized;
 }
 
+// JSON.parse alone discards duplicate members (last spelling wins), and the
+// field-set/hash/binding checks see only the parsed value, so a stored row
+// carrying two values for one field would read and hash as the pinned value
+// while hiding the first. Refuse it instead. Malformed text is not a
+// duplicate verdict: the existing parse/binding checks still report it as
+// corrupt, so the scanner bails out (false) instead of guessing.
+function duplicateMember(text: string): boolean {
+  let i = 0;
+  const ws = () => {
+    while (i < text.length && " \\t\\n\\r".includes(text[i])) i++;
+  };
+  const string = (): string => {
+    const start = i++;
+    while (i < text.length && text[i] !== '"') i += text[i] === "\\\\" ? 2 : 1;
+    if (i >= text.length) throw Error("unterminated string");
+    return JSON.parse(text.slice(start, ++i)) as string;
+  };
+  const value = (depth: number): boolean => {
+    if (depth > 64) return true;
+    ws();
+    if (text[i] === "{") {
+      i++;
+      const seen = new Set<string>();
+      ws();
+      if (text[i] === "}") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        ws();
+        const key = string();
+        if (seen.has(key)) return true;
+        seen.add(key);
+        ws();
+        i++; // ':'
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "}") return false;
+      }
+    }
+    if (text[i] === "[") {
+      i++;
+      ws();
+      if (text[i] === "]") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "]") return false;
+      }
+    }
+    if (text[i] === '"') {
+      string();
+      return false;
+    }
+    while (i < text.length && !" \\t\\n\\r,}]".includes(text[i])) i++;
+    return false;
+  };
+  try {
+    return value(0);
+  } catch {
+    return false;
+  }
+}
+
 /** Trusted wallet-side retention only, sharing the existing wallet SQL store.
  * No raw transaction or signature export; no provider, broadcaster, fee
  * release, resubmission, renewal, or financial disposition method. */
@@ -95,6 +162,7 @@ export class BaseBullValidityJournal<Subject> {
     const row=rows<Row>(this.sql,"SELECT * FROM bull_base_validity_journal_v1 WHERE order_id=? AND slot=?",orderId,slot)[0];
     if(!row)return null;
     try {
+      if(duplicateMember(row.pin))throw Error();
       const pin=JSON.parse(row.pin) as Pin;
       const scope=scopeSchema.parse(pin.scope);
       const reconstructed=this.reconstruct(orderId,slot,pin.window,pin.pool);
