@@ -18,6 +18,7 @@ import socket
 import subprocess
 import tempfile
 import threading
+import time
 from decimal import ROUND_CEILING, Decimal, InvalidOperation, localcontext
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
@@ -35,6 +36,13 @@ from spawn_clipper.policy import (
 )
 
 MAX_REDIRECTS = 5
+# Total wall-clock budget for one direct fetch, across every redirect hop.
+# The httpx read timeout below is per-read, so without this a server
+# dripping one chunk just inside it holds an import container
+# (max_containers=2) until the 40-minute function timeout kills the
+# worker before it can write a terminal row. Half that budget still
+# allows the full 1 GiB cap at ~7 Mbit/s.
+DIRECT_FETCH_DEADLINE_SECONDS = 20 * 60
 AUDIO_KBPS = 64
 MIN_VIDEO_KBPS = 120
 # Leave room for MP4 container overhead when fitting a bitrate to the byte cap.
@@ -165,7 +173,10 @@ def pinned_target(url: str) -> tuple[str, str]:
 def _fetch_direct(url: str, dest: Path) -> Path:
     """Download a direct file. Every hop is re-checked and pinned to the address that was checked."""
     current = url
+    deadline = time.monotonic() + DIRECT_FETCH_DEADLINE_SECONDS
     for _hop in range(MAX_REDIRECTS + 1):
+        if time.monotonic() > deadline:
+            raise PolicyError("IMPORT_FETCH_FAILED")
         kind, _platform, _extractors = classify_import_url(current)
         if kind != "direct":
             # A redirect onto a platform host must not smuggle that page
@@ -174,7 +185,11 @@ def _fetch_direct(url: str, dest: Path) -> Path:
             # checks. Direct CDN redirects still classify as "direct".
             raise PolicyError("IMPORT_URL_UNSUPPORTED")
         target, host = pinned_target(current)
-        with httpx.Client(follow_redirects=False, timeout=httpx.Timeout(30.0, read=120.0), trust_env=False) as client:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise PolicyError("IMPORT_FETCH_FAILED")
+        timeout = httpx.Timeout(min(30.0, remaining), read=min(120.0, remaining))
+        with httpx.Client(follow_redirects=False, timeout=timeout, trust_env=False) as client:
             request = client.build_request(
                 "GET",
                 target,
@@ -182,8 +197,32 @@ def _fetch_direct(url: str, dest: Path) -> Path:
                 extensions={"sni_hostname": host},
             )
             response = None
+            expired = threading.Event()
+
+            def _expire() -> None:
+                # The per-read timeout and the per-chunk check cannot
+                # bound a slow drip: read=min(120, remaining) is still
+                # 120s per read for most of the budget, and
+                # iter_bytes(65_536) buffers small drips without
+                # yielding, so no check runs while headers or a small
+                # body drip just inside the read timeout. Closing the
+                # response/client at the deadline interrupts the
+                # blocking read; the resulting httpx error is mapped
+                # to IMPORT_FETCH_FAILED below.
+                expired.set()
+                if response is not None:
+                    with contextlib.suppress(Exception):
+                        response.close()
+                with contextlib.suppress(Exception):
+                    client.close()
+
+            watchdog = threading.Timer(max(0.0, deadline - time.monotonic()), _expire)
+            watchdog.daemon = True
+            watchdog.start()
             try:
                 response = client.send(request, stream=True)
+                if expired.is_set() or time.monotonic() > deadline:
+                    raise PolicyError("IMPORT_FETCH_FAILED")
                 if response.status_code in (301, 302, 303, 307, 308):
                     location = response.headers.get("location")
                     if not location:
@@ -213,16 +252,24 @@ def _fetch_direct(url: str, dest: Path) -> Path:
                 count = 0
                 with dest.open("wb") as handle:
                     for chunk in response.iter_bytes(65_536):
+                        if expired.is_set() or time.monotonic() > deadline:
+                            raise PolicyError("IMPORT_FETCH_FAILED")
                         count += len(chunk)
                         if count > MAX_IMPORT_DOWNLOAD_BYTES:
                             raise PolicyError("IMPORT_TOO_LARGE")
                         handle.write(chunk)
+                if expired.is_set() or time.monotonic() > deadline:
+                    # The watchdog may have closed the stream cleanly
+                    # instead of erroring the read; a body cut short
+                    # at the deadline is not a complete download.
+                    raise PolicyError("IMPORT_FETCH_FAILED")
                 if count == 0:
                     raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
                 return dest
             except httpx.HTTPError as error:
                 raise PolicyError("IMPORT_FETCH_FAILED") from error
             finally:
+                watchdog.cancel()
                 if response is not None:
                     response.close()
     raise PolicyError("IMPORT_FETCH_FAILED")
