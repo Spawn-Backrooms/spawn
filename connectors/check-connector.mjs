@@ -27,7 +27,12 @@ const OPTIONAL_KEYS = ['verified_host_version', 'setup_command'];
 const ALLOWED_KEYS = new Set([...REQUIRED_KEYS, ...OPTIONAL_KEYS]);
 const FORBIDDEN_SECRET_PATTERNS = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
-  /\bBearer\s+[A-Za-z0-9._-]{8,}/i,
+  // A Bearer credential is an RFC 6750 b64token, whose alphabet also
+  // carries ~ + / and = padding: a token spelled with those characters
+  // (Bearer a1+b2/c3=d4~...) breaks into short runs the narrower class
+  // never reaches 8 of, so it passed this scan while mods/check.mjs and
+  // backrooms/check.mjs refuse the same token in catalogue text.
+  /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/i,
   // An Authorization Basic value is the same credential common.ts
   // noSecrets refuses (exact redacted/placeholder markers still pass).
   /\bAuthorization["']?\s*:\s*["']?Basic\s+(?!(?:redacted|placeholder|changeme|example)(?![A-Za-z0-9+/=_-]))[A-Za-z0-9+/=_-]{8,}/i,
