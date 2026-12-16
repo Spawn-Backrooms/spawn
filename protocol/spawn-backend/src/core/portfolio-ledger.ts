@@ -316,52 +316,68 @@ export function readVerifiedPortfolio(
   )
     return [];
   const sellerHash = partyHash(seller);
-  const candidates = rows<{
-    entry_sha256: string;
-    body: string;
-    customer: string;
-    acceptance: string;
-    customer_grant: string;
-    seller_grant: string;
-  }>(
-    sql,
-    `SELECT entry_sha256,body,customer,acceptance,customer_grant,seller_grant FROM portfolio_entries
-     WHERE seller=? AND room_id=? AND manifest=? AND customer_grant IS NOT NULL AND seller_grant IS NOT NULL
-       AND customer_withdrawn=0 AND seller_withdrawn=0 AND CASE WHEN json_valid(body) THEN json_extract(body,'$.verification_predicate_passed') END=1
-     ORDER BY rowid DESC LIMIT ?`,
-    sellerHash,
-    roomId,
-    manifest.manifest_sha256,
-    portfolioLimit,
-  );
   const items: PortfolioItem[] = [];
-  for (const row of candidates) {
-    const parsed = retained.safeParse(JSON.parse(row.body));
-    if (!parsed.success) continue;
-    const { seller_hash, customer_hash, ...item } = parsed.data;
-    if (
-      !item.verification_predicate_passed ||
-      item.room_id !== roomId ||
-      item.manifest_sha256 !== manifest.manifest_sha256 ||
-      item.modality !== manifest.archetype ||
-      !manifest.services.some((s) => s.service_id === item.service_id) ||
-      seller_hash !== sellerHash ||
-      customer_hash !== row.customer ||
-      item.acceptance_receipt_sha256 !== row.acceptance ||
-      entryHash(parsed.data) !== row.entry_sha256 ||
-      grantHash("customer", customer_hash, row.entry_sha256) !==
-        row.customer_grant ||
-      grantHash("seller", seller_hash, row.entry_sha256) !== row.seller_grant
-    )
-      continue;
-    items.push(
-      portfolioItem.parse({
-        ...item,
-        entry_sha256: row.entry_sha256,
-        customer_grant_sha256: row.customer_grant,
-        seller_grant_sha256: row.seller_grant,
-      }),
+  // The limit counts verified items, not candidate rows: a row the checks
+  // below skip (stale modality or service, mismatched hashes or grants)
+  // must not crowd an older verified entry out of the newest
+  // portfolioLimit rows. Page through candidates in bounded batches until
+  // the limit is filled or the candidate set is exhausted. This read is
+  // synchronous, so the rowid ordering cannot shift between batches.
+  for (
+    let offset = 0;
+    items.length < portfolioLimit;
+    offset += portfolioLimit
+  ) {
+    const candidates = rows<{
+      entry_sha256: string;
+      body: string;
+      customer: string;
+      acceptance: string;
+      customer_grant: string;
+      seller_grant: string;
+    }>(
+      sql,
+      `SELECT entry_sha256,body,customer,acceptance,customer_grant,seller_grant FROM portfolio_entries
+       WHERE seller=? AND room_id=? AND manifest=? AND customer_grant IS NOT NULL AND seller_grant IS NOT NULL
+         AND customer_withdrawn=0 AND seller_withdrawn=0 AND CASE WHEN json_valid(body) THEN json_extract(body,'$.verification_predicate_passed') END=1
+       ORDER BY rowid DESC LIMIT ? OFFSET ?`,
+      sellerHash,
+      roomId,
+      manifest.manifest_sha256,
+      portfolioLimit,
+      offset,
     );
+    if (!candidates.length) break;
+    for (const row of candidates) {
+      const parsed = retained.safeParse(JSON.parse(row.body));
+      if (!parsed.success) continue;
+      const { seller_hash, customer_hash, ...item } = parsed.data;
+      if (
+        !item.verification_predicate_passed ||
+        item.room_id !== roomId ||
+        item.manifest_sha256 !== manifest.manifest_sha256 ||
+        item.modality !== manifest.archetype ||
+        !manifest.services.some((s) => s.service_id === item.service_id) ||
+        seller_hash !== sellerHash ||
+        customer_hash !== row.customer ||
+        item.acceptance_receipt_sha256 !== row.acceptance ||
+        entryHash(parsed.data) !== row.entry_sha256 ||
+        grantHash("customer", customer_hash, row.entry_sha256) !==
+          row.customer_grant ||
+        grantHash("seller", seller_hash, row.entry_sha256) !== row.seller_grant
+      )
+        continue;
+      items.push(
+        portfolioItem.parse({
+          ...item,
+          entry_sha256: row.entry_sha256,
+          customer_grant_sha256: row.customer_grant,
+          seller_grant_sha256: row.seller_grant,
+        }),
+      );
+      if (items.length >= portfolioLimit) break;
+    }
+    if (candidates.length < portfolioLimit) break;
   }
   return items;
 }
