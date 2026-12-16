@@ -46,7 +46,7 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
  for(let i=0;i<existingSnapshot.length;i++){
   requireCondition(i in existingSnapshot,'INVALID_ECONOMY_LIST');
   const item=existingSnapshot[i];
-  requireCondition(item!==null&&typeof item==='object'&&!Array.isArray(item)&&typeof item.economy_id==='string'&&typeof item.agent_id==='string'&&typeof item.network==='string'&&typeof item.mint_address==='string','INVALID_ECONOMY_LIST');
+  requireCondition(item!==null&&typeof item==='object'&&!Array.isArray(item)&&typeof item.economy_id==='string'&&typeof item.agent_id==='string'&&typeof item.network==='string'&&typeof item.mint_address==='string'&&typeof item.launch_intent_id==='string'&&typeof item.launch_signature==='string','INVALID_ECONOMY_LIST');
  }
  requireCondition(input!==null&&typeof input==='object'&&!Array.isArray(input),'UNKNOWN_ASSOCIATION_FIELD');
  const inputSnapshot=cloneStructured(input,'UNKNOWN_ASSOCIATION_FIELD');
@@ -63,7 +63,11 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
  const conflictIndices:number[]=[];
  for(let i=0;i<existingSnapshot.length;i++){
   const item=existingSnapshot[i]!;
-  if(item.economy_id===inputSnapshot.economy_id||item.agent_id===inputSnapshot.agent_id||(item.network===launchSnapshot.network&&item.mint_address===launchSnapshot.mint_address))conflictIndices.push(i);
+  // One launch is one association: its intent and its creation signature
+  // are unique launch identities (receiptLinkDecision requires a unique
+  // intent, and one signature is one creation transaction), so either one
+  // already bound conflicts even when economy, agent and mint all differ.
+  if(item.economy_id===inputSnapshot.economy_id||item.agent_id===inputSnapshot.agent_id||item.launch_intent_id===inputSnapshot.launch_intent_id||(item.network===launchSnapshot.network&&(item.mint_address===launchSnapshot.mint_address||item.launch_signature===launchSnapshot.transaction_signature)))conflictIndices.push(i);
  }
  if(conflictIndices.length){
   const idx=conflictIndices[0]!;
