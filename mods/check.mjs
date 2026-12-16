@@ -83,6 +83,15 @@ function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   // in that script, but cannot invisibly pad unrelated catalogue text.
   if (/(?<!\p{Script=Khmer})[\u17b4\u17b5]|(?<!\p{Script=Mongolian})[\u180b-\u180f]/u.test(value))
     errors.push(`${at}: no invisible format characters outside their script`);
+  // Elongation marks stretch the letter before them in their own script
+  // (U+0640 Arabic tatweel, U+07FD Nko dantayalan, U+180A Mongolian
+  // nirugu, U+30FC/U+FF70 kana prolonged sound marks), but stray between
+  // unrelated letters each renders as a bare line: "Neon\u0640Karaoke"
+  // displays as a hyphenated name while remaining a distinct catalogue
+  // entry, and "Neon\u30fcKaraoke" as a dashed one. Beside their own
+  // script (including a repeated mark) they keep their meaning.
+  if (/(?<![\p{Script=Arabic}\u0640])\u0640(?!\p{Script=Arabic})|(?<![\p{Script=Nko}\u07fd])\u07fd(?!\p{Script=Nko})|(?<![\p{Script=Mongolian}\u180a])\u180a(?!\p{Script=Mongolian})|(?<![\p{Script=Katakana}\p{Script=Hiragana}\u30fc\uff70])[\u30fc\uff70](?![\p{Script=Katakana}\p{Script=Hiragana}])/u.test(value))
+    errors.push(`${at}: no stray elongation marks outside their script`);
   // The allowed joiners (U+200C/U+200D) and other default-ignorable format
   // characters render as nothing on their own, as do the blank fillers
   // outside that property (U+2800 Braille blank, U+115F/U+3164/U+FFA0 Hangul fillers, U+FFF9-U+FFFB
