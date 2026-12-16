@@ -200,6 +200,9 @@ export const researchDatasetSchema = z.object({
   v.partitions[1].partition === "calibration" &&
   v.partitions[2].partition === "final" &&
   v.assets[0].asset_id !== v.assets[1].asset_id &&
+  // Distinct asset ids over one mint are one asset twice:
+  // the pair would quote the mint against itself.
+  v.assets[0].mint !== v.assets[1].mint &&
   // A sealed dataset is the one the resolver and kernel will read: it
   // must carry the seal time and manifest hash sealing produced, its
   // positional intervals must not overlap the next partition's, and a
