@@ -276,7 +276,14 @@ export const reviewedStockRegistryEntrySchema = z
     evidence_ref: reference,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // The genesis hash pins the cluster incarnation; the
+    // evidence ref names a version or evidence record, never
+    // the genesis hash itself.
+    (value) => value.evidence_ref !== value.genesis_hash,
+    "Evidence ref must differ from the genesis hash",
+  );
 export const stockRegistryEntrySchema = z.union([
   z
     .object({
