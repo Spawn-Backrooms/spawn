@@ -241,6 +241,16 @@ export const paperReplayCommand = z
       message:
         "quote_observations snapshot_id must match snapshot.snapshot_id",
     },
+    )
+  .refine(
+    // decide() refuses a snapshot observed after the decision as
+    // not yet available: a replay command is the decision input,
+    // so a future snapshot is lookahead in serialized form.
+    (v) => v.snapshot.observed_at_ms <= v.decision_at_ms,
+    {
+      path: ["snapshot", "observed_at_ms"],
+      message: "snapshot must be observed by decision time",
+    },
   );
 export const historicalPaperReplayCommand = z
   .object({
