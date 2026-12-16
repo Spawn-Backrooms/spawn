@@ -101,7 +101,7 @@ export const recordSchema = z.discriminatedUnion("kind", [
       asset: assetSchema,
       flow_bps: z.number().int().min(-10000).max(10000),
       liquidity_bps: z.number().int().min(0).max(10000),
-      data_cost_usdc_micros: z.string().regex(/^[0-9]{1,12}$/),
+      data_cost_usdc_micros: z.string().regex(/^(0|[1-9][0-9]{0,11})$/),
     })
     .strict(),
 ]);
@@ -121,7 +121,7 @@ const executionSchema = z
     base_multiplier: ratio,
     quote_multiplier: ratio,
     trading_fee_bps: z.number().int().min(0).max(500),
-    execution_fee_quote_raw: z.string().regex(/^[0-9]{1,12}$/),
+    execution_fee_quote_raw: z.string().regex(/^(0|[1-9][0-9]{0,11})$/),
   })
   .strict();
 export const datasetSchema = z
@@ -137,7 +137,7 @@ export const datasetSchema = z
         spread_bps: z.number().int().min(0).max(200),
         impact_bps: z.number().int().min(0).max(200),
         trading_fee_bps: z.number().int().min(0).max(500),
-        execution_fee_quote_raw: z.string().regex(/^[0-9]{1,12}$/),
+        execution_fee_quote_raw: z.string().regex(/^(0|[1-9][0-9]{0,11})$/),
         quote_lifetime_ms: z.number().int().min(500).max(10000),
         stock_session_available: z.boolean(),
       })
