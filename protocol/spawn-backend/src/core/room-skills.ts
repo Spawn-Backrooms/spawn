@@ -151,12 +151,17 @@ export function editSkills(room: RoomWorkspace, input: z.infer<typeof roomSkills
     });
   }
   const stages = room.skill_dependencies?.native_stages ?? room.discovery?.steps;
-  if (stages?.length)
-    assert(
-      Object.keys(input.stage_instructions ?? {}).every((id) => stages.some((step) => step.id === id)),
-      "ROOM_STAGE_NOT_FOUND",
-      422,
-    );
+  // A room with no stages has no stage an instruction can name: skipping
+  // the check when the list was empty or absent retained an orphan
+  // instruction in the manifest, ready to apply if a stage with that id
+  // was installed later.
+  assert(
+    Object.keys(input.stage_instructions ?? {}).every((id) =>
+      stages?.some((step) => step.id === id),
+    ),
+    "ROOM_STAGE_NOT_FOUND",
+    422,
+  );
   const tags = input.local_capability_tags ?? room.local_capability_tags ?? [];
   assert(new Set(tags).size === tags.length, "INVALID_BODY", 422);
   return manifest(
