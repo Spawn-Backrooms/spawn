@@ -221,6 +221,73 @@ type UnreviewedPayment = Omit<PeerRefund, "outcome"> & {
 };
 type PeerOutcome = PeerReturn | PeerRefund | UnreviewedPayment;
 
+// JSON.parse alone discards duplicate members (last spelling wins), and the
+// replay hash/authorization see only the parsed receipt, so a stored receipt
+// carrying two values for one field would read and hash as this row's outcome
+// while hiding the first value. Refuse it instead. Malformed text is not a
+// duplicate verdict: decodeReceipt still reports it as corrupt on receipt
+// paths, so the scanner bails out (false) instead of guessing.
+function duplicateMember(text: string): boolean {
+  let i = 0;
+  const ws = () => {
+    while (i < text.length && " \t\n\r".includes(text[i])) i++;
+  };
+  const string = (): string => {
+    const start = i++;
+    while (i < text.length && text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
+    if (i >= text.length) throw Error("unterminated string");
+    return JSON.parse(text.slice(start, ++i)) as string;
+  };
+  const value = (depth: number): boolean => {
+    if (depth > 64) return true;
+    ws();
+    if (text[i] === "{") {
+      i++;
+      const seen = new Set<string>();
+      ws();
+      if (text[i] === "}") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        ws();
+        const key = string();
+        if (seen.has(key)) return true;
+        seen.add(key);
+        ws();
+        i++; // ':'
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "}") return false;
+      }
+    }
+    if (text[i] === "[") {
+      i++;
+      ws();
+      if (text[i] === "]") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "]") return false;
+      }
+    }
+    if (text[i] === '"') {
+      string();
+      return false;
+    }
+    while (i < text.length && !" \t\n\r,}]".includes(text[i])) i++;
+    return false;
+  };
+  try {
+    return value(0);
+  } catch {
+    return false;
+  }
+}
+
 interface ParentAuthority {
   /** Check current authority for the parent stage, selected input and service endpoints. Check available funds in reserveBudget only. */
   canCommission(
@@ -377,6 +444,11 @@ export class BullPeerCommissions {
       childOrderId,
     )[0];
     assert(link, "BULL_PEER_ORDER_UNKNOWN", 404);
+    // Both receipt readers (replay in commitOutcome, receiveOriginal) load
+    // the row through here, so refusing a twice-spelled receipt at load
+    // keeps the hidden first value from authorization and the replay hash.
+    if (link.receipt !== null && duplicateMember(link.receipt))
+      throw new DomainError("BULL_PEER_RECEIPT_CORRUPT", 500);
     return {
       ...link,
       request: this.decodeRequest(link.request),

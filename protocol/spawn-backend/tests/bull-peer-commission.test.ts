@@ -866,3 +866,57 @@ it("reports a receipt corrupted to empty between read and commit as BULL_PEER_RE
   );
   expect(applied).toBe(false);
 });
+
+it("refuses a stored peer receipt carrying two values for one field instead of collapsing to the last", async () => {
+  const sql = new TestSql();
+  const parent = new BullPeerCommissions(
+    sql,
+    (fn) => sql.transaction(fn),
+    { canReconcileRefund: () => true } as never,
+    () => 1800000000000,
+  );
+  const request = {
+    parent_order_id: "parent-order",
+    stage_id: "review-edit",
+    stage_revision: 3,
+    buyer: { project_id: "project-buyer", installation_id: "buyer", room_id: "room-buyer" },
+    provider: { project_id: "project-provider", installation_id: "seller", room_id: "room-provider" },
+    selected_input: {
+      artifact_id: "artifact-1",
+      revision: 1,
+      content_hash: hash("content"),
+      export_grant_id: "grant-1",
+      export_grant_epoch: 4,
+      license_hash: hash("license"),
+      classification: "private",
+    },
+    service_revision: hash("service revision"),
+    max_micro_usdc: "25000000",
+  };
+  const outcome = {
+    outcome: "refunded",
+    child_order_id: "child-1",
+    order_digest: hash("digest"),
+    principal_micro_usdc: "25000000",
+    settlement_tx: "0x" + "f".repeat(64),
+  };
+  // The first outcome/child_order_id are hidden by JSON.parse last-wins:
+  // the parsed receipt is exactly this row's refund, so only refusing the
+  // twice-spelled body keeps the first values from authorization/replay.
+  const receipt =
+    '{"outcome":"returned","child_order_id":"other-child",' +
+    JSON.stringify(outcome)
+      .slice(1)
+      .replace('"outcome"', '"outcom\\u0065"')
+      .replace('"child_order_id"', '"child_order_\\u0069d"');
+  sql.db
+    .prepare(
+      "INSERT INTO bull_peer_commissions(source_project,source_room,parent_order,stage,revision,child,digest,request,receipt) VALUES(?,?,?,?,?,?,?,?,?)",
+    )
+    .run("project-buyer", "room-buyer", "parent-order", "review-edit", 3, "child-1", hash("digest"), JSON.stringify(request), receipt);
+  await expect(
+    parent.receive("child-1", async () => null, async () => new Uint8Array()),
+  ).rejects.toThrow(
+    expect.objectContaining({ code: "BULL_PEER_RECEIPT_CORRUPT", status: 500 }),
+  );
+});
