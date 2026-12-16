@@ -1792,6 +1792,26 @@ test("invisible format characters are rejected in section headings, coding label
   assert.match(result.stderr, /source\.path: must not contain invisible format characters/);
 });
 
+test("script-specific combining marks on a wrong-script base are rejected in room names and headings", () => {
+  // On a Latin base such a mark renders on a dotted circle or as
+  // nothing, so a marked name displays as the plain name while
+  // roomNameKey keeps it a different key.
+  for (const mark of ["\u093e", "\u09be", "\u0bbe", "\u05b0", "\u064e", "\u0730", "\u0e31", "\u0eb1", "\u0f71", "\u102d", "\u17c6", "\u0483", "\u3099"]) {
+    const room = researchTemplate(["Only one question?"]);
+    room.name = "Neon" + mark + "Room";
+    room.output_sections = ["Summary" + mark + "Findings"];
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [
+      "test.name: must not contain invisible format characters",
+      "test.output_sections[0]: must not contain invisible format characters",
+    ], JSON.stringify(mark));
+  }
+  for (const name of ["Cafe\u0301 Room", "\u0915\u093e Room", "\u0e01\u0e31 Room"]) {
+    const room = researchTemplate(["Only one question?"]);
+    room.name = name;
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [], name);
+  }
+});
+
 test('filler removal precedes normalization and final trimming in room keys', () => {
   for (const filler of ['\u2800', '\u115f', '\u1160', '\u3164', '\uffa0', '\uFFF9', '\u{13430}']) {
     assert.equal(roomNameKey(`${filler} Neon ${filler}`), roomNameKey('Neon'));
