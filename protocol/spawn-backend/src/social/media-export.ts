@@ -1036,6 +1036,10 @@ class Mp4Inspection {
   }
   private table(box: Box, entrySize: number) {
     this.full(box, 8);
+    // ISO/IEC 14496-12 defines no flags for the sample tables (stts,
+    // ctts, stsc, stco, co64): the flag bytes are reserved and 0, so a
+    // table claiming undefined flag semantics does not read.
+    requireValue((this.u32(box.data) & 0xffffff) === 0);
     const count = this.u32(box.data + 4);
     this.tableEntries += count;
     requireValue(
@@ -1111,6 +1115,7 @@ class Mp4Inspection {
   ) {
     const stsz = this.one(stbl, "stsz");
     this.full(stsz, 12);
+    requireValue((this.u32(stsz.data) & 0xffffff) === 0);
     const sampleSize = this.u32(stsz.data + 4);
     const samples = this.u32(stsz.data + 8);
     this.tableEntries += samples;
@@ -1329,6 +1334,8 @@ class Mp4Inspection {
       const dinf = this.one(info, "dinf");
       const dref = this.one(this.boxes(dinf.data, dinf.end), "dref");
       this.full(dref, 8);
+      // dref and stsd likewise define no flags; theirs are reserved 0.
+      requireValue((this.u32(dref.data) & 0xffffff) === 0);
       const references = this.boxes(dref.data + 8, dref.end);
       requireValue(this.u32(dref.data + 4) === 1 && references.length === 1);
       const self = references[0];
@@ -1341,6 +1348,7 @@ class Mp4Inspection {
       const tables = this.boxes(stbl.data, stbl.end);
       const stsd = this.one(tables, "stsd");
       this.full(stsd, 8);
+      requireValue((this.u32(stsd.data) & 0xffffff) === 0);
       const descriptions = this.boxes(stsd.data + 8, stsd.end);
       requireValue(this.u32(stsd.data + 4) === 1 && descriptions.length === 1);
       const entry = descriptions[0];
