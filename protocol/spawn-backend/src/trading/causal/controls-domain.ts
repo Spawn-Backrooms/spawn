@@ -20,6 +20,13 @@ import {
   type Record,
 } from "./domain";
 export const CONTROLS_VERSION = "causal-controls.v2";
+// Blank-rendering padding does not rename an identifier: two
+// spellings differing only by such padding name the same mint
+// (the causal domain's BLANK_RENDERING set).
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const unpadded = (value: string) =>
+  value.replace(BLANK_RENDERING, "").trim();
 export const controlsRegistrationSchema = registrationObjectSchema
   .omit({ implementation_version: true, arms: true, fitting: true })
   .extend({
@@ -69,8 +76,12 @@ export const controlsRegistrationSchema = registrationObjectSchema
     return (
       familyArm[r.family] === r.arms[3] &&
       // One asset in both slots quotes the mint against
-      // itself; the causal registration schema refuses it.
+      // itself; distinct spellings over one mint (different
+      // decimals, program, or blank-rendering padding) are
+      // still one asset, as in the dataset/registration pair
+      // schemas (#5024/#5025).
       JSON.stringify(r.assets[0]) !== JSON.stringify(r.assets[1]) &&
+      unpadded(r.assets[0].mint) !== unpadded(r.assets[1].mint) &&
       (r.family === "training-matched-controls.v1") ===
         (r.fitting === "training-only-static-exposure.v1") &&
       r.fixed_register_hash === digest(FIXED_REGISTER)

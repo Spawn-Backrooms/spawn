@@ -39,4 +39,17 @@ describe("a causal controls registration asset pair must be distinct", () => {
   it("keeps a registration pair on another shared chain", () => {
     expect(controlsRegistrationSchema.safeParse(registration([asset("mint-base", "other-chain"), asset("mint-quote", "other-chain")])).success).toBe(true);
   });
+  it("refuses one mint in both legs under distinct spellings", () => {
+    expect(controlsRegistrationSchema.safeParse(
+      registration([asset("mint-base"), { ...asset("mint-base"), decimals: 8 }]),
+    ).success).toBe(false);
+    expect(controlsRegistrationSchema.safeParse(
+      registration([asset("mint-base"), asset("mint-base\u200b")]),
+    ).success).toBe(false);
+  });
+  it("keeps distinct mints one of which is padded", () => {
+    expect(controlsRegistrationSchema.safeParse(
+      registration([asset("mint-base\u200b"), asset("mint-quote")]),
+    ).success).toBe(true);
+  });
 });
