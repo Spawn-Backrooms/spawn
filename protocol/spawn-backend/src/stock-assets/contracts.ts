@@ -1,12 +1,9 @@
 /** Strict stock-instrument wire contracts. Parsing is never authorization or proof of live eligibility. */
 import bs58 from "bs58";
 import { z } from "zod";
+import { hasVisibleLabel } from "../common";
 
 const id = z.string().regex(/^[A-Za-z0-9_.:-]{1,160}$/);
-// An evidence ref, symbol or name of only blank rendering identifies
-// nothing, and trim() alone lets it through (same set as trading contracts).
-const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 // The blank check alone lets spoofing characters through when they are
 // embedded in visible text: "SPY\u202Ex" renders reordered, a control or
 // newline corrupts the single-line listing these fields are shown in, and
@@ -35,7 +32,7 @@ const visibleText = (max: number) =>
     .min(1)
     .max(max)
     .refine(
-      (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+      hasVisibleLabel,
       "Must contain visible text",
     )
     .refine(

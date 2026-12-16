@@ -8,7 +8,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/stock-assets/contracts.ts",
-      "git_blob_sha1": "52ccea4dbdd86afbbfeab9a0bc5cefc495fd54b9"
+      "git_blob_sha1": "a366dc1e3097023900c04e81f4a097b32af0ff9c"
     },
     {
       "path": "protocol/spawn-backend/src/stock-assets/xstocks.ts",
@@ -16,7 +16,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/autonomous-contracts.ts",
-      "git_blob_sha1": "cb439c201bbdd4fa10d5d798346f267e46523f86"
+      "git_blob_sha1": "76579f5e8658a9a3cbe9ed2d960d7f9e1c517cb8"
     },
     {
       "path": "protocol/spawn-backend/src/trading/causal/controls-domain.ts",
@@ -28,7 +28,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/contracts.ts",
-      "git_blob_sha1": "181840f4bfa4f76cd39463f669171ae12e7ab917"
+      "git_blob_sha1": "376175813fc0826cd3defd4816301ca927e0a2ea"
     },
     {
       "path": "protocol/spawn-backend/src/trading/fixtures.ts",
@@ -80,7 +80,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/trusted-research-contracts.ts",
-      "git_blob_sha1": "ac89b5f184a6690e57ddb4c589c29fa086f14225"
+      "git_blob_sha1": "8146dd88421b3e1fe965241b4f9ff241f4c3e1bd"
     },
     {
       "path": "protocol/spawn-backend/src/trading/trusted-research-fixtures.ts",
@@ -164,7 +164,7 @@
     }
   ],
   "shared_common": {
-    "public_blob": "a12a359d00a1d5f36388bc480820bdf886625216",
+    "public_blob": "820d9ebea843b242cbb5eaf9dae85650db7ceb99",
     "native_blob": "50d60de17a7b7b8d3502191630246b71e0ee3e27",
     "note": "Public common.ts is retained at the recorded blob. Native canonical-hash parity is a separate review gate."
   },

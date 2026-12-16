@@ -50,7 +50,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 // those characters are stripped from it; a message keeps its visible
 // script shaping and is only refused when nothing visible remains.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Noncharacter_Code_Point}\uFFFC\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 export const hasVisibleText = (value: string) =>
   value.replace(BLANK_RENDERING, "").trim().length > 0;
 /** Required labels need a base beyond nonspacing/enclosing marks; Mc stays. */
@@ -59,7 +59,7 @@ export const hasVisibleLabel = (value: string) =>
 // White_Space stays out of the code strip: an internal space is a visible
 // separator, not an invisible disguise, and trim() already handles padding.
 const INVISIBLE_IN_CODE =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Noncharacter_Code_Point}\uFFFC\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 
 /** Rebuild a remote error (internal hop) without losing its public envelope. */
 export function remoteDomainError(
@@ -72,9 +72,9 @@ export function remoteDomainError(
     typeof error?.code === "string"
       ? error.code.replace(INVISIBLE_IN_CODE, "").trim()
       : "";
-  const code = trimmedCode.length > 0 ? trimmedCode : fallbackCode;
+  const code = hasVisibleLabel(trimmedCode) ? trimmedCode : fallbackCode;
   const message =
-    typeof error?.message === "string" && hasVisibleText(error.message)
+    typeof error?.message === "string" && hasVisibleLabel(error.message)
       ? error.message
       : undefined;
   const retryable =
