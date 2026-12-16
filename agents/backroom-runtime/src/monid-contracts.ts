@@ -690,7 +690,10 @@ export function supersedeProfile(
   if (
     next.supersedes !== previous.profileRevision ||
     next.profileRevision === previous.profileRevision ||
-    next.roomId !== previous.roomId
+    next.roomId !== previous.roomId ||
+    // Retained originals are this room's admitted operations: another
+    // room's original must not be carried under this room's successor.
+    originals.some((original) => original.roomId !== previous.roomId)
   ) {
     throw new Error('MONID_SUPERSEDE_MISMATCH');
   }
