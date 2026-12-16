@@ -276,7 +276,14 @@ export const reviewedStockRegistryEntrySchema = z
     evidence_ref: reference,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // The pump program judges admission; the token program
+    // owns the mint account. One program naming both pins
+    // admission machinery that is the token program itself.
+    (value) => value.pump_program !== value.token_program,
+    "Pump program must differ from the token program",
+  );
 export const stockRegistryEntrySchema = z.union([
   z
     .object({
