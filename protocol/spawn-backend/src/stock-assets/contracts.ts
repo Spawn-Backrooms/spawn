@@ -541,7 +541,13 @@ export const stockUnderlyingReferencePriceSchema = z
     evidence_ref: reference,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // The evidence ref and the mint name different
+    // records; one value for both collapses their lookups.
+    (value) => value.evidence_ref !== value.identity.mint,
+    "Evidence ref must differ from the mint",
+  );
 export const stockExecutableTokenPriceSchema = z
   .object({
     kind: z.literal("executable_token"),
