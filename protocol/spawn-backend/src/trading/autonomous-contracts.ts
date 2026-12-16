@@ -339,7 +339,9 @@ export const autonomousAdmissionSchema = z
       .length(2),
     fee_reserves: z
       .array(
-        z.object({ asset_id: autonomousId, raw_units: autonomousRaw }).strict(),
+        // A fee reserve of zero reserves nothing: listing it
+        // claims cover the admission does not hold.
+        z.object({ asset_id: autonomousId, raw_units: positiveRaw }).strict(),
       )
       .max(2),
     admitted_at_ms: autonomousTime,
