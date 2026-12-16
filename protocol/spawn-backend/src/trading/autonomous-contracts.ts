@@ -137,6 +137,10 @@ export const autonomousMandateSchema = z
     (v) =>
       v.target_weight_bps <= v.max_position_bps &&
       v.max_order_bps <= v.max_position_bps &&
+      // The daily loss halt is measured on the position the
+      // mandate caps: a loss limit above that cap can never
+      // trigger before the position itself is gone.
+      v.daily_loss_bps <= v.max_position_bps &&
       /^(0|[1-9][0-9]{0,19})$/.test(v.minimum_order_usdc_micros) &&
       BigInt(v.minimum_order_usdc_micros) <= 1000000000n,
   );
