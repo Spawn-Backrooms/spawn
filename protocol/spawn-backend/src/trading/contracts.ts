@@ -216,10 +216,13 @@ export const paperQuoteObservation = z
     (q) =>
       q.observed_at_ms <= q.available_at_ms &&
       q.available_at_ms <= q.valid_until_ms,
-      // The quote is an observation against the snapshot;
-      // one id for both lets the quote satisfy the snapshot
-      // lookup replay binding keys on.
-      q.quote_id !== q.snapshot_id,
+  )
+  .refine(
+    // The quote is an observation against the snapshot;
+    // one id for both lets the quote satisfy the snapshot
+    // lookup replay binding keys on.
+    (q) => q.quote_id !== q.snapshot_id,
+    { path: ["snapshot_id"], message: "snapshot_id must differ from quote_id" },
   );
 export type PaperQuoteObservation = z.infer<typeof paperQuoteObservation>;
 export const paperReplayCommand = z
