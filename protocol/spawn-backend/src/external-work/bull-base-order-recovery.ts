@@ -106,6 +106,73 @@ function refine(old: string | null, next: string | null) {
   return old ?? next;
 }
 
+// JSON.parse alone discards duplicate members (last spelling wins), and the
+// field-set/hash/binding checks see only the parsed value, so a stored row
+// carrying two values for one field would read and hash as the pinned value
+// while hiding the first. Refuse it instead. Malformed text is not a
+// duplicate verdict: the existing parse/binding checks still report it as
+// corrupt, so the scanner bails out (false) instead of guessing.
+function duplicateMember(text: string): boolean {
+  let i = 0;
+  const ws = () => {
+    while (i < text.length && " \\t\\n\\r".includes(text[i])) i++;
+  };
+  const string = (): string => {
+    const start = i++;
+    while (i < text.length && text[i] !== '"') i += text[i] === "\\\\" ? 2 : 1;
+    if (i >= text.length) throw Error("unterminated string");
+    return JSON.parse(text.slice(start, ++i)) as string;
+  };
+  const value = (depth: number): boolean => {
+    if (depth > 64) return true;
+    ws();
+    if (text[i] === "{") {
+      i++;
+      const seen = new Set<string>();
+      ws();
+      if (text[i] === "}") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        ws();
+        const key = string();
+        if (seen.has(key)) return true;
+        seen.add(key);
+        ws();
+        i++; // ':'
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "}") return false;
+      }
+    }
+    if (text[i] === "[") {
+      i++;
+      ws();
+      if (text[i] === "]") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "]") return false;
+      }
+    }
+    if (text[i] === '"') {
+      string();
+      return false;
+    }
+    while (i < text.length && !" \\t\\n\\r,}]".includes(text[i])) i++;
+    return false;
+  };
+  try {
+    return value(0);
+  } catch {
+    return false;
+  }
+}
+
 /** Wallet-private readback. Only recovery observations are written after construction;
  * all original journals, nonce reservations and fee holds remain authoritative. */
 export class BullBaseOrderRecoveryJournal {
@@ -225,6 +292,7 @@ export class BullBaseOrderRecoveryJournal {
   }
   private decode(row: ObservationRow, pin: Pinned): Witness {
     try {
+      if (duplicateMember(row.body)) throw Error();
       const w = stores[row.outcome].schema.parse(JSON.parse(row.body)), { evidence_digest, ...body } = w;
       const r = pin.original.request, tx = pin.transaction;
       const observed = fees(w.execution_fee_wei, w.l1_fee_wei, w.operator_fee_observed_wei, pin.bound, r.additional_fee_bound_wei);

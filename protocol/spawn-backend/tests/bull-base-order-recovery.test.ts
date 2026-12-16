@@ -172,6 +172,25 @@ describe("durable exact-original Base recovery accounting", () => {
     expect(selected(result, "fund")).toMatchObject({ state: "unsigned", retained_fee_bound_wei: "403000" });
   });
 
+  it("refuses a retained witness carrying two values for one field", async () => {
+    const f = setup(); await f.buyerOriginal("approve");
+    const rpc = revertedOriginal(f.raw("approve"));
+    const result = await f.mounted.recovery.observe(id, "approve", rpc.sources());
+    expect(selected(result, "approve").state).toBe("finalized_revert");
+    const saved = [...f.mounted.sql.exec<{ body: string }>("SELECT body FROM bull_base_revert_observations_v1")][0];
+    const witness = JSON.parse(saved.body);
+    // A foreign sender first, the pinned sender spelled last (escaped):
+    // JSON.parse collapses to the pinned witness, so the schema, evidence
+    // hash and every sender/request/fee binding still pass.
+    const dup = '{"sender":"0x' + "11".repeat(20) + '",' + saved.body.slice(1, -1) +
+      ',"send\\u0065r":"' + witness.sender + '"}';
+    expect(JSON.parse(dup)).toEqual(witness);
+    f.mounted.sql.exec("UPDATE bull_base_revert_observations_v1 SET body=?", dup);
+    expect(() => f.reopen().recovery.read(id)).toThrow("BULL_RECOVERY_EVIDENCE_CORRUPT");
+    await expect(f.mounted.recovery.observe(id, "approve", rpc.sources()))
+      .rejects.toThrow("BULL_RECOVERY_EVIDENCE_CORRUPT");
+  });
+
   it("fails closed when a retained witness or its original journal becomes corrupt", async () => {
     const f = setup(); await f.buyerOriginal("approve");
     const rpc = revertedOriginal(f.raw("approve"));
