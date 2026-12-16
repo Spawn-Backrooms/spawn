@@ -1439,6 +1439,35 @@ class Mp4Inspection {
           vp09: "vpcC",
         };
         requireValue(Object.hasOwn(configs, entry.type));
+        // The 78 fixed bytes before the codec boxes are the
+        // VisualSampleEntry record (ISO/IEC 14496-12): six reserved bytes,
+        // pre_defined and a reserved halfword, three pre_defined words, the
+        // coded size, horizontal and vertical resolution, a reserved word,
+        // frame_count, the 32-byte compressorname, depth and a last
+        // pre_defined. The reserved and pre_defined fields are defined as
+        // 0, frame_count as 1, depth as 0x0018 and the last pre_defined as
+        // -1; a zero resolution names no display density, and
+        // compressorname is a length byte of at most 31, that many bytes of
+        // text, then zero padding. Only the size and the data reference
+        // index were read, so a record no encoder writes measured as valid.
+        const nameLength = this.bytes[entry.data + 42];
+        requireValue(
+          this.bytes
+            .subarray(entry.data, entry.data + 6)
+            .every((byte) => byte === 0) &&
+            this.u32(entry.data + 8) === 0 &&
+            [12, 16, 20].every((at) => this.u32(entry.data + at) === 0) &&
+            this.u32(entry.data + 28) > 0 &&
+            this.u32(entry.data + 32) > 0 &&
+            this.u32(entry.data + 36) === 0 &&
+            this.view.getUint16(entry.data + 40) === 1 &&
+            nameLength <= 31 &&
+            this.bytes
+              .subarray(entry.data + 43 + nameLength, entry.data + 74)
+              .every((byte) => byte === 0) &&
+            this.view.getUint16(entry.data + 74) === 0x18 &&
+            this.view.getUint16(entry.data + 76) === 0xffff,
+        );
         const details = this.boxes(entry.data + 78, entry.end);
         const config = this.one(details, configs[entry.type]);
         requireValue(
