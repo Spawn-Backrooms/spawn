@@ -152,6 +152,28 @@ describe("deferred-credit sign-only wallet journal", () => {
     sql.exec("UPDATE bull_credit_wallet_requests SET body=? WHERE order_id=?", JSON.stringify({...req, amount_micro:"1"}),id);
     expect(() => credit.read(id)).toThrow("BULL_CREDIT_WALLET_REQUEST_CORRUPT");
   });
+  it("reports a twice-spelled stored credit request as BULL_CREDIT_WALLET_REQUEST_CORRUPT", async () => {
+    await defer();
+    const req = credit.prepare(id, claimGas, "0", mandate);
+    const stored = sql.db
+      .prepare("SELECT body FROM bull_credit_wallet_requests WHERE order_id=?")
+      .get(id) as { body: string };
+    // request_id hashes only the parsed request, where the last spelling
+    // wins: a body carrying destination twice (attacker first, the pinned
+    // sender last) hashes and reads as the original request, hiding the
+    // first value from the mandate. It must refuse instead.
+    const twice =
+      stored.body.slice(0, -1) +
+      ',"destination":"0x0000000000000000000000000000000000000001","dest\\u0069nation":' +
+      JSON.stringify(req.destination) +
+      "}";
+    sql.db
+      .prepare("UPDATE bull_credit_wallet_requests SET body=? WHERE order_id=?")
+      .run(twice, id);
+    expect(() => credit.read(id)).toThrow(
+      expect.objectContaining({ code: "BULL_CREDIT_WALLET_REQUEST_CORRUPT", status: 500 }),
+    );
+  });
   it("prevents a buyer request from reusing a retained credit nonce", () => {
     sql.exec("INSERT INTO bull_credit_wallet_requests(order_id,sender,nonce,body) VALUES(?,?,?,?)",
       "other-order",terms.payer,gas.nonce,"{}");
