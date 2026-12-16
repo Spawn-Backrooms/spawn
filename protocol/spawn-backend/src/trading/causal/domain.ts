@@ -353,7 +353,11 @@ export function validate(d: Dataset, r: Registration) {
       v.event_at_ms > v.available_at_ms ||
       v.expires_at_ms <= v.available_at_ms ||
       v.quote_observed_at_ms > v.available_at_ms ||
-      v.quote_expires_at_ms <= v.quote_observed_at_ms
+      v.quote_expires_at_ms <= v.quote_observed_at_ms ||
+      // Twin of the datasetSchema stock-evidence clause: execution
+      // declared available needs evidence live at availability.
+      (v.execution_available &&
+        v.stock_evidence_expires_at_ms <= v.available_at_ms)
     )
       fail("EXECUTION_TAPE_AMBIGUITY");
     executionKeys.add(key);

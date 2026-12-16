@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { datasetSchema } from "../src/trading/causal/domain";
+import { digest, validate, type Dataset, type Registration } from "../src/trading/causal/domain";
+const validateTape = (tape: Record<string, unknown>) => {
+  const dataset = {
+    assets: [{ id: "a" }, { id: "b" }], records: [],
+    execution_tape: [{
+      decision_at_ms: 1000, event_at_ms: 1050, available_at_ms: 1100,
+      expires_at_ms: 5000, quote_observed_at_ms: 1000, quote_expires_at_ms: 5000,
+      stock_evidence_expires_at_ms: 5000, execution_available: true, ...tape,
+    }],
+  } as unknown as Dataset;
+  const registration = {
+    dataset_hash: digest(dataset), assets: dataset.assets,
+    trailing_offsets_ms: [1, 1],
+  } as unknown as Registration;
+  return () => validate(dataset, registration);
+};
+
 const asset = (mint: string) => ({
   chain: "fixture-chain", mint, token_program: "fixture-program", decimals: 6, issuer: null,
 });
@@ -35,5 +52,9 @@ describe("a causal execution tape entry with execution available must carry live
   });
   it("keeps a tape entry with execution unavailable on expired stock evidence", () => {
     expect(datasetSchema.safeParse(dataset({ execution_available: false, stock_evidence_expires_at_ms: 1100 })).success).toBe(true);
+  });
+  it("refuses the same expired-evidence entry in validate()", () => {
+    expect(validateTape({ stock_evidence_expires_at_ms: 1100 })).toThrow("EXECUTION_TAPE_AMBIGUITY");
+    expect(validateTape({ execution_available: false, stock_evidence_expires_at_ms: 1100 })).toThrow("DUPLICATE_SAMPLE");
   });
 });
