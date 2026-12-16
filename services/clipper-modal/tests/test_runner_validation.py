@@ -109,6 +109,25 @@ class RunnerInputValidationTest(unittest.TestCase):
         )
         self.assertEqual([clip["title"] for clip in clips], ["first", "long", "distinct"])
 
+    def test_from_shorts_skips_near_duplicate_overlapping_suggestions(self):
+        job = {"duration_ms": 120_000, "max_clips": 3, "aspect": "9:16"}
+        transcript = {"language": "en", "segments": []}
+        frame = {"width": 1920, "height": 1080}
+        clips = runner._from_shorts(
+            [
+                {"start": 2.0, "end": 8.0, "title": "first"},
+                # Shifted half a second: the same moment again.
+                {"start": 2.5, "end": 8.5, "title": "near repeat"},
+                {"start": 20.0, "end": 26.0, "title": "distinct"},
+                # Only a two-second edge overlap: a separate moment.
+                {"start": 24.0, "end": 30.0, "title": "edge overlap"},
+            ],
+            transcript,
+            job,
+            frame,
+        )
+        self.assertEqual([clip["title"] for clip in clips], ["first", "distinct", "edge overlap"])
+
     def test_from_shorts_title_falls_back_to_hook_when_not_visible_text(self):
         job = {"duration_ms": 30_000, "max_clips": 5, "aspect": "9:16"}
         transcript = {"language": "en", "segments": []}
