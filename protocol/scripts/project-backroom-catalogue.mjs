@@ -41,6 +41,31 @@ function knownManifest(m) {
     shape(s.permitted_outputs_and_rights, ["outputs", "rights_scope"]);
     shape(s.verification_predicate, ["type", "acceptance", "required_stage_ids"]);
   }
+  // parseBackroomCatalogue refuses the whole public catalogue unless every
+  // skill names a service its manifest offers and its dependency_digests
+  // bind that service, the custodian/stages/capabilities payload and the
+  // definition digest. A recomputed manifest checksum masks a broken
+  // binding, so projection must refuse it before publishing.
+  const services = new Map(m.services.map((s) => [s.service_id, s]));
+  requireValue(services.size === m.services.length,
+    "Source manifest services must not repeat a service_id");
+  for (const skill of m.skills) {
+    const offer = services.get(skill.service_id);
+    requireValue(offer, "Source skill must name a service the manifest offers");
+    const expected = [
+      catalogueDigest(offer),
+      catalogueDigest({
+        custodian: m.custodian,
+        native_stages: m.native_stages,
+        declared_capabilities: m.declared_capabilities,
+      }),
+      ...(m.definition_sha256 ? [m.definition_sha256] : []),
+    ];
+    requireValue(Array.isArray(skill.dependency_digests) &&
+      skill.dependency_digests.length === expected.length &&
+      skill.dependency_digests.every((value, index) => value === expected[index]),
+    "Source skill dependency_digests must bind its service and manifest payload");
+  }
 }
 
 /** Deterministic publication transform. The source is checked-in native JSON,

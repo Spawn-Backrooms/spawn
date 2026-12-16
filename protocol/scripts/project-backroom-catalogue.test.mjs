@@ -45,6 +45,23 @@ test("rejects new private fields and corrupt source hashes before projection", (
   assert.throws(() => projectBackroomCatalogue(corrupt), /digest mismatch/);
 });
 
+test("rejects a skill that does not bind a service the manifest offers", () => {
+  const mutations = [
+    (manifest) => { manifest.skills[0].service_id = "no-such-service"; },
+    (manifest) => { manifest.skills[0].dependency_digests[0] = "0".repeat(64); },
+    (manifest) => { manifest.skills[0].dependency_digests.pop(); },
+    (manifest) => { manifest.skills[0].dependency_digests = null; },
+  ];
+  for (const mutate of mutations) {
+    const source = nativeFixture();
+    const manifest = source.manifests[0];
+    mutate(manifest);
+    const { manifest_sha256, ...payload } = manifest;
+    manifest.manifest_sha256 = catalogueDigest(payload);
+    assert.throws(() => projectBackroomCatalogue(source), /skill/);
+  }
+});
+
 test("CLI check fails when native source changed and never rewrites the retained public file", () => {
   const directory = mkdtempSync(join(tmpdir(), "spawn-catalogue-projection-"));
   try {
