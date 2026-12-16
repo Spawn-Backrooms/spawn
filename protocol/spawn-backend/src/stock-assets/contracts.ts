@@ -320,7 +320,13 @@ export const stockMintEvidenceSchema = z
     ...chainObservation,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // The instrument id and the genesis hash name different
+    // records; one value for both collapses their lookups.
+    (value) => value.identity.instrument_id !== value.genesis_hash,
+    "Instrument id must differ from the genesis hash",
+  );
 export type StockMintEvidence = z.infer<typeof stockMintEvidenceSchema>;
 
 /** QuoteControl is conditional on the admission source, in evidence and in
