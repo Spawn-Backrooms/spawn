@@ -51,8 +51,15 @@ const path = v => {
   // carry a component no receiving filesystem can materialize.
   // Windows also reserves the superscript spellings COM¹-³/LPT¹-³ and the
   // console devices CONIN$/CONOUT$; all name devices, not files.
+  // HFS+ filename comparison ignores U+200C-200F, U+202A-202E, U+206A-206F
+  // and U+FEFF completely (the set git's is_hfs_dotgit skips under
+  // core.protectHFS), so ".g\u200cit" names ".git" on an HFS+ receiving
+  // filesystem while retainedPath's exact ".git" comparison admits it.
+  // Fresh admission refuses a segment that reads as ".git" once those
+  // code points are dropped; retained reads keep the previous grammar.
   check(!/["<>|?*]/.test(v) && v.split("/").every(s => utf8Length(s) <= 255 &&
-    !/^(?:con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])$/i.test(s.split(".")[0])));
+    !/^(?:con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])$/i.test(s.split(".")[0]) &&
+    s.replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g,"").toLowerCase() !== ".git"));
 };
 // Fresh admission is portable: case-colliding spellings are one file on
 // case-insensitive filesystems, and canonically equivalent spellings
