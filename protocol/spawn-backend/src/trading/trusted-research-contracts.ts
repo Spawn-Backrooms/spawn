@@ -101,7 +101,12 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
       price_per_raw_unit: researchRatioSchema, currency: researchId }).strict()).max(4),
   }).strict(),
   z.object({ kind: z.literal("gap"), interval: researchIntervalSchema, reason: researchId }).strict(),
-]);
+]).refine(
+  // The cluster groups semantic observations about the
+  // asset; naming the asset as its cluster collapses the
+  // grouping key into the subject.
+  (v) => v.kind !== "semantic" || v.asset_id !== v.cluster_id,
+  "Asset id must differ from the cluster id");
 export type ResearchPayload = z.infer<typeof researchPayloadSchema>;
 export const researchWireRecordSchema = z.object({
   id: researchId, lineage: researchId, revision: z.number().int().min(1).max(128), parent_id: researchId.nullable(),
