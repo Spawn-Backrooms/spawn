@@ -52,6 +52,12 @@ export const autonomousAssetSchema = z
     (v) =>
       v.asset_id === `${v.chain}:${v.mint}` &&
       (v.kind === "stock_backed") === (v.issuer !== null),
+  )
+  .refine(
+    // The mint is the on-chain account; the instrument id
+    // is the issuer-side name, not the account.
+    (v) => v.issuer === null || v.mint !== v.issuer.instrument_id,
+    "Mint must differ from the instrument id",
   );
 export type AutonomousAsset = z.infer<typeof autonomousAssetSchema>;
 
