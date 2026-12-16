@@ -414,17 +414,19 @@ export function inspectCreationDraft(
   const draft = parseCreationDraft(value),
     issues: CreationIssue[] = [];
   for (const agent of draft.agents) {
-    const model = catalogue.models.find(
-      (candidate) => candidate.route_id === agent.input.model_route_id,
+    // Match on usability as well as identity, like validateAgent: a stale
+    // duplicate route entry ahead of the usable one must not report the
+    // route unavailable when a later entry satisfies every requirement.
+    const usable = catalogue.models.some(
+      (candidate) =>
+        candidate.route_id === agent.input.model_route_id &&
+        modelUsable(candidate) &&
+        candidate.authorized === true &&
+        !!candidate.pricing_version &&
+        candidate.configured === true &&
+        candidate.available === true,
     );
-    if (
-      !model ||
-      !modelUsable(model) ||
-      model.authorized !== true ||
-      !model.pricing_version ||
-      model.configured !== true ||
-      model.available !== true
-    )
+    if (!usable)
       issues.push({
         path: `agents.${agent.key}.model_route_id`,
         code: "MODEL_UNAVAILABLE",

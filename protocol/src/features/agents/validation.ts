@@ -24,8 +24,14 @@ export function validateAgent(input: CreateAgentInput, models: ModelRoute[]) {
     errors.system_instructions = "Instructions exceed 8 KiB of UTF-8 text";
   if (utf8Bytes(input.backstory) > 8192)
     errors.backstory = "Backstory exceeds 8 KiB of UTF-8 text";
-  const model = models.find((m) => m.route_id === input.model_route_id);
-  if (!model || !modelUsable(model))
+  // A catalogue can carry a stale duplicate of a route ahead of the usable
+  // entry (the same shadowing executionRoute already skips by matching on
+  // usability, not just identity): the route is choosable when any entry
+  // with its id is usable, not only when the first one is.
+  const usable = models.some(
+    (m) => m.route_id === input.model_route_id && modelUsable(m),
+  );
+  if (!usable)
     errors.model_route_id =
       "Choose an enabled, configured and priced generation model";
   return errors;
