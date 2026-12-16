@@ -358,6 +358,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_CONFIRMATORY_HOLDOUT_INVALID: [8, 5],
       RESEARCH_COMPARISON_INCOMPLETE: [8, 6],
       RESEARCH_CONFIRMATORY_SAMPLE_INCOMPLETE: [8, 7],
+      RESEARCH_DECISIVE_EXCLUDES_EVALUABLE: [8, 8],
     };
     const tagged = parsed.error.issues.map((issue) => {
       const params = (
@@ -524,6 +525,34 @@ export function validateResearchExperimentRecord(
       assert(analysis.uncertainty.lower <= analysis.uncertainty.upper && analysis.estimate !== null &&
         analysis.uncertainty.lower <= analysis.estimate && analysis.estimate <= analysis.uncertainty.upper,
       "RESEARCH_UNCERTAINTY_INTERVAL", 422);
+    if (analysis.finding === "positive" || analysis.finding === "negative") {
+      // A decisive finding rests on the complete evaluable evidence:
+      // the inclusion predicates above define exactly which attempts
+      // may enter the comparison (eligible assignment, a compared
+      // condition, an observed measurement for this endpoint, and --
+      // confirmatory -- a held-out task with unexposed status), and
+      // every exclusion basis the record can express (ineligibility,
+      // a missing outcome, contamination, a practice task, a
+      // condition outside the comparison) is one of those predicates
+      // failing. Excluding an attempt that passes them all, on a
+      // free-text reason alone, lets the record cherry-pick the
+      // evidence base of a decisive claim while the summary still
+      // reports the decisive finding. Attempts failing any predicate
+      // stay excludable, and an analysis that must set evaluable
+      // attempts aside reports inconclusive instead; no estimate is
+      // recomputed from measurements here.
+      for (const excluded of analysis.excluded_attempts) {
+        const attempt = attempts.get(excluded.attempt_id)!;
+        const assignment = assignments.get(attempt.assignment_id)!;
+        const evaluable = assignment.eligibility === "eligible" &&
+          (assignment.condition_id === endpoint.control_condition_id ||
+            assignment.condition_id === endpoint.treatment_condition_id) &&
+          attempt.measurements.find((item) => item.endpoint_id === analysis.endpoint_id)?.observation.status === "observed" &&
+          (plan.phase !== "confirmatory" || (tasks.get(attempt.task_id)?.split === "heldout" &&
+            attempt.holdout_exposure === "unexposed"));
+        assert(!evaluable, "RESEARCH_DECISIVE_EXCLUDES_EVALUABLE", 422);
+      }
+    }
   }
   return record;
 }

@@ -1060,8 +1060,10 @@ export const researchExperimentRecord = z.object({
     // not represent every attempt exactly once, an included attempt that
     // is ineligible, belongs to a condition outside the comparison, has
     // no observed measurement for the endpoint, or (confirmatory) ran a
-    // practice task or was exposed to the holdout, and a decisive
-    // finding without a complete comparison or the frozen sample size.
+    // practice task or was exposed to the holdout, a decisive
+    // finding without a complete comparison or the frozen sample size,
+    // or a decisive finding excluding an attempt that passes every
+    // inclusion predicate.
     // A record parsed through the schema alone must not accept any of
     // those either; each issue is tagged with the domain code so the
     // parse boundary keeps the typed refusal.
@@ -1185,6 +1187,38 @@ export const researchExperimentRecord = z.object({
               "A decisive confirmatory finding requires the frozen sample size",
             params: { researchCode: "RESEARCH_CONFIRMATORY_SAMPLE_INCOMPLETE" },
           });
+        // Mirror the domain validator's decisive-exclusion refusal: a
+        // decisive finding must not exclude an attempt passing every
+        // inclusion predicate (eligible assignment, compared
+        // condition, observed measurement for the endpoint, and --
+        // confirmatory -- a held-out task with unexposed status).
+        // Attempts failing any predicate stay excludable.
+        for (let j = 0; j < analysis.excluded_attempts.length; j++) {
+          const attempt = attemptsById.get(analysis.excluded_attempts[j]!.attempt_id);
+          if (!attempt) continue;
+          const assignment = assignmentsById.get(attempt.assignment_id);
+          if (!assignment) continue;
+          const evaluable =
+            assignment.eligibility === "eligible" &&
+            (assignment.condition_id === endpoint.control_condition_id ||
+              assignment.condition_id === endpoint.treatment_condition_id) &&
+            attempt.measurements.find(
+              (item) => item.endpoint_id === analysis.endpoint_id,
+            )?.observation.status === "observed" &&
+            (plan.phase !== "confirmatory" ||
+              (tasksById.get(attempt.task_id)?.split === "heldout" &&
+                attempt.holdout_exposure === "unexposed"));
+          if (evaluable)
+            ctx.addIssue({
+              code: "custom",
+              path: ["analyses", i, "excluded_attempts", j, "attempt_id"],
+              message:
+                "A decisive finding must not exclude an evaluable attempt",
+              params: {
+                researchCode: "RESEARCH_DECISIVE_EXCLUDES_EVALUABLE",
+              },
+            });
+        }
       }
     }
   });
