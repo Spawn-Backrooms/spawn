@@ -37,7 +37,11 @@ describe("offline markets authority boundary", () => {
       'new EventSource("https://example.invalid");','new Worker("https://example.invalid/x.js");',
       'new SharedWorker("https://example.invalid/x.js");','new/*c*/EventSource/*c*/("https://example.invalid");',
       'navigator.sendBeacon("https://example.invalid",data);','globalThis["EventSource"]("https://example.invalid");',
-      'navigator["sendBeacon"]("https://example.invalid",data);']) {
+      'navigator["sendBeacon"]("https://example.invalid",data);',
+      // A tagged template calls the tag with the template-strings array,
+      // which coerces to the URL/body string for fetch and Function.
+      'fetch`https://example.invalid`;','Function`return 1`;',
+      'globalThis["fetch"]`https://example.invalid`;','eval`1`;']) {
       expect(() => checkMarketsBoundary({...sources,"trading/paper.ts":sources["trading/paper.ts"]+"\n"+injected})).toThrow();
     }
   });
