@@ -274,6 +274,49 @@ test('applyAssessment invalidates on drift, refreshes metadata-only changes, ret
   assert.equal(refreshed.inspectedMetadataDigest, D('e'));
 });
 
+test('a metadata refresh keeps a newly declared sunset, so admission retires after it', async () => {
+  const inspected = await inspectedExa();
+  const receipt = reviewReceiptFor(inspected, { kind: 'independent' });
+  let clock = NOW;
+  const registry = new MonidEndpointRegistry(MONID_ADAPTER_REVISION, [], {
+    reviewVerifier: verifierFor(receipt),
+    now: () => clock,
+  });
+  const record = registry.qualify(inspected, qualifyInput(inspected, { reviewReceipt: receipt }));
+  assert.equal(record.deprecation, undefined);
+
+  // The endpoint later declares a future sunset. Deprecation is part of
+  // the metadata digest, so this is metadata-only drift and the refresh
+  // must store the sunset it observed, not just the new digest.
+  const fresh = structuredClone(inspected);
+  fresh.deprecation = {
+    target: 'exa#/search',
+    message: 'Replaced by /v2-search.',
+    deprecatedAt: '2026-12-11T00:00:00.000Z',
+    sunsetAt: '2027-01-01T00:00:00.000Z',
+    query: 'search the web',
+  };
+  fresh.metadataDigest = D('e');
+  const assessment = registry.assess(record, fresh, NOW);
+  assert.equal(assessment.drift, 'metadata');
+  assert.equal(assessment.invalidated, false);
+  const refreshed = registry.applyAssessment(record, fresh, assessment);
+  assert.equal(refreshed.lifecycle, 'qualified');
+  assert.deepEqual(refreshed.deprecation, {
+    message: 'Replaced by /v2-search.',
+    sunsetAt: '2027-01-01T00:00:00.000Z',
+  });
+  assert.deepEqual(registry.admitProposal(refreshed, 'route-exa-search-01'), { admitted: true });
+
+  // Once that sunset passes, admission refuses even without another
+  // assess/apply cycle.
+  clock = Date.parse('2027-02-01T00:00:00.000Z');
+  assert.deepEqual(registry.admitProposal(refreshed, 'route-exa-search-01'), {
+    admitted: false,
+    reason: 'MONID_PROPOSAL_ROUTE_RETIRED',
+  });
+});
+
 test('admitProposal is fail closed and retainInFlight keeps the admitted snapshot', async () => {
   const inspected = await inspectedExa();
   const receipt = reviewReceiptFor(inspected, { kind: 'independent' });
