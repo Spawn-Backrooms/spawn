@@ -27,7 +27,9 @@ const scope=x=>shape(x,['owner_id','project_id','room_id'])&&Object.values(x).ev
 const assignment=x=>shape(x,['agenda_id','question_id','assignment_id'])&&Object.values(x).every(id);
 const retainedPath=x=>typeof x==='string'&&!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(x)&&new TextEncoder().encode(x).byteLength<=512&&!x.startsWith('/')&&!/[\\:\x00-\x1f\x7f]/.test(x)&&x.split('/').every(p=>p&&!/[. ]$/.test(p)&&p!=='.'&&p!=='..'&&p.toLowerCase()!=='.git');
 // Windows also reserves COM¹-³/LPT¹-³ and CONIN$/CONOUT$ (see research-exchange).
-const path=x=>retainedPath(x)&&!/["<>|?*]/.test(x)&&x.split('/').every(p=>new TextEncoder().encode(p).byteLength<=255&&!/^(?:con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])$/i.test(p.split('.')[0]));
+// The reserved ranges run COM0-9/LPT0-9, and trailing stem spaces are stripped
+// before the device check, so "COM1 .txt" names the device too.
+const path=x=>retainedPath(x)&&!/["<>|?*]/.test(x)&&x.split('/').every(p=>new TextEncoder().encode(p).byteLength<=255&&!/^(?:con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|lpt[0-9¹²³])$/i.test(p.split('.')[0].replace(/ +$/,'')));
 // Same portable duplicate key as research-exchange: case-colliding and
 // canonically equivalent (NFC vs NFD) spellings are one file on case- or
 // normalization-insensitive filesystems, so fresh capture refuses both.
