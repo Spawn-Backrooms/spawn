@@ -124,6 +124,18 @@ describe("Monid external-tool port (M01)", () => {
         }),
       ).success,
     ).toBe(false);
+    // Private-use, noncharacter, lone-surrogate and U+FFFC padding renders
+    // as nothing, so it must not respell the same version either.
+    for (const pad of ["\uE000", "\uFDD0", "\uFFFE", "\u{1FFFE}", "\uFFFC", "\uD800"]) {
+      expect(
+        externalToolPort.safeParse(
+          port({ requested_version: `${monidExternalToolPortVersion}${pad}` }),
+        ).success,
+      ).toBe(false);
+      expect(
+        externalToolPort.safeParse(port({ supported_versions: [pad] })).success,
+      ).toBe(false);
+    }
   });
 });
 
