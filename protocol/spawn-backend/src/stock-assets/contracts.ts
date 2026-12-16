@@ -16,8 +16,14 @@ const BLANK_RENDERING =
 // single-line listing exactly as a newline does, so they are refused too.
 // Refuse them anywhere, like mods/check.mjs and spawn-token's
 // validateText do for display text. ZWNJ/ZWJ shaping and bidi marks stay
-// allowed inside visible text.
-const SPOOFING = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u;
+// allowed inside visible text. The invisible format controls the blank
+// check already names -- TAG characters, interlinear annotation anchors
+// and Egyptian format controls -- render as nothing when embedded, so
+// "SPY\u{E0041}x" displays as a different symbol than the stored bytes
+// and two visually identical listings can carry different invisible
+// payloads; they have no display-text use, so refuse them anywhere too.
+const SPOOFING =
+  /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069\uFFF9-\uFFFB\u{13430}-\u{1343F}\u{E0000}-\u{E007F}]/u;
 function hasLoneSurrogate(value: string): boolean {
   for (let i = 0; i < value.length; i++) {
     const code = value.charCodeAt(i);
