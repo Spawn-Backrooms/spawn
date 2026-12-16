@@ -68,6 +68,14 @@ export const controlsRegistrationSchema = registrationObjectSchema
     } as const;
     return (
       familyArm[r.family] === r.arms[3] &&
+      // The dataset hash pins the preregistered dataset; an
+      // asset token program names part of the pinned asset pair, never
+      // the dataset hash itself (normalized comparison).
+      r.assets.every(
+        (a) =>
+          a.token_program.toLowerCase().replace(/^sha256:/, "") !==
+            r.dataset_hash.toLowerCase().replace(/^sha256:/, ""),
+      ) &&
       (r.family === "training-matched-controls.v1") ===
         (r.fitting === "training-only-static-exposure.v1") &&
       r.fixed_register_hash === digest(FIXED_REGISTER)
