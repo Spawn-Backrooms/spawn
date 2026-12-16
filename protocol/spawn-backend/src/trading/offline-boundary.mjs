@@ -49,7 +49,10 @@ const callGap = String.raw`${gap}(?:\?\.${gap})?`;
 // that merely contains the name (`myfetch`, `fetch2`, `fetch\u0032`)
 // from matching. Bracket access reaches the same authority too:
 // `globalThis["fetch"](url)` and `process["env"]` are the dotted calls
-// with the name in a string, where the same escapes decode identically.
+// with the name in a string, where the same escapes decode identically,
+// and a string letter may also be spelled with a hex escape:
+// `globalThis["\x66etch"]` and `process["\x65nv"]` name the same
+// properties, so the bracket spelling accepts `\xXX` per letter too.
 // Indirect comma/grouped calls `(0, eval)(...)` and `.call`/`.apply`/`.bind`
 // suffixes invoke the same authority, so match those too.
 const hexDigit = digit => /[a-f]/.test(digit) ? `[${digit}${digit.toUpperCase()}]` : digit;
@@ -59,8 +62,13 @@ const ident = word => [...word].map(letter => {
   return String.raw`(?:${letter}|\\u00${digits}|\\u\{0*${digits}\})`;
 }).join("");
 const name = word => String.raw`(?<![A-Za-z0-9_$\\])${ident(word)}(?![A-Za-z0-9_$\\])`;
+const stringIdent = word => [...word].map(letter => {
+  const hex = letter.codePointAt(0).toString(16).padStart(2, "0");
+  const digits = [...hex].map(hexDigit).join("");
+  return String.raw`(?:${letter}|\\u00${digits}|\\u\{0*${digits}\}|\\x${digits})`;
+}).join("");
 const bracket = word =>
-  String.raw`\[${gap}(?<q_${word}>["'\x60])${ident(word)}\k<q_${word}>${gap}\]`;
+  String.raw`\[${gap}(?<q_${word}>["'\x60])${stringIdent(word)}\k<q_${word}>${gap}\]`;
 const callSuffix = String.raw`(?:${callGap}\(|${gap}\)${gap}\(|${gap}(?:\.|\?\.)${gap}(?:call|apply|bind)${callGap}\()`;
 const callNames = ["require", "eval", "fetch", "Function", "signTransaction",
   "signAllTransactions", "sendTransaction", "sendRawTransaction",
