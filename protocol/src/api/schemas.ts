@@ -905,6 +905,42 @@ export const launch = z.object({
         "launch.verified_receipt.creator_public_key must match launch.expected_wallet_public_key",
     });
   }
+  // The fee, rent and platform amounts are components of the quoted
+  // total spend, so together they cannot add up to more than that
+  // total: a quote whose components sum past its estimated total
+  // understates what the user would actually spend, even when each
+  // component is below the total on its own.
+  if (
+    value.quote?.estimated_total_lamports !== undefined &&
+    /^(0|[1-9][0-9]*)$/.test(value.quote.estimated_total_lamports)
+  ) {
+    let components = 0n;
+    let canonical = true;
+    for (const field of [
+      "estimated_fees_lamports",
+      "account_rent_lamports",
+      "platform_fee_lamports",
+    ] as const) {
+      const component = value.quote[field];
+      if (component === undefined) continue;
+      if (!/^(0|[1-9][0-9]*)$/.test(component)) {
+        canonical = false;
+        break;
+      }
+      components += BigInt(component);
+    }
+    if (
+      canonical &&
+      components > BigInt(value.quote.estimated_total_lamports)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["quote", "estimated_total_lamports"],
+        message:
+          "launch.quote fee, rent and platform components must not sum above estimated_total_lamports",
+      });
+    }
+  }
   if (
     value.signing &&
     !value.signing.required_signer_public_keys.includes(
