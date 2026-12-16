@@ -68,6 +68,11 @@ export const controlsRegistrationSchema = registrationObjectSchema
     } as const;
     return (
       familyArm[r.family] === r.arms[3] &&
+      // Splits are positional: consumers index them by the
+      // train/calibration/test order the causal schema pins.
+      r.splits[0].name === "train" &&
+      r.splits[1].name === "calibration" &&
+      r.splits[2].name === "test" &&
       (r.family === "training-matched-controls.v1") ===
         (r.fitting === "training-only-static-exposure.v1") &&
       r.fixed_register_hash === digest(FIXED_REGISTER)
