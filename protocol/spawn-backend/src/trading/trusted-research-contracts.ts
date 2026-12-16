@@ -66,7 +66,11 @@ export const researchAssetSchema = z.object({
   const unidentified = [v.issuer_id, v.instrument_id, v.terms_version]
     .every(field => field === null);
   return v.classification === "stock_backed" ? identified : unidentified;
-}, "Issuer identity must match asset classification");
+}, "Issuer identity must match asset classification").refine(v =>
+  // The issuer issues the instrument; one value naming both
+  // collapses the pair evidence is checked against.
+  v.issuer_id === null || v.issuer_id !== v.instrument_id,
+  "Issuer id must differ from the instrument id");
 export const researchPayloadSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("identity"), asset: researchAssetSchema }).strict(),
   z.object({ kind: z.literal("controls"), asset_id: researchId, profile: researchId,
