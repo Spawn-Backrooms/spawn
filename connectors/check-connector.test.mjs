@@ -1666,3 +1666,16 @@ test('host_id refuses trailing or doubled hyphens like the other id validators',
     assert.equal(validateConnectorManifest(manifest, ALLOWED_SCOPES).host_id, host_id);
   }
 });
+
+test('CLI still runs for an uppercase FILE: URL entry when preloaded', () => {
+  // URL schemes are case-insensitive and Node accepts --entry-url with an
+  // uppercase FILE: scheme, keeping argv[1] as typed. A preloaded module
+  // (import.meta.main === false) whose entry check only recognised
+  // lowercase file: compared the FILE: URL as a relative path, matched
+  // nothing, and exited 0 without validating anything.
+  const script = fileURLToPath(new URL('./check-connector.mjs', import.meta.url));
+  const result = spawnSync(process.execPath,
+    ['--import', script, '--entry-url', 'FILE://' + script], { encoding: 'utf8' });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /usage_error/);
+});

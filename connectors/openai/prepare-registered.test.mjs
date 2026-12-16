@@ -229,3 +229,21 @@ test("CLI runs once when a suffixed instance is preloaded alongside the plain en
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("CLI still runs for an uppercase FILE: URL entry when preloaded", () => {
+  // URL schemes are case-insensitive and Node accepts --entry-url with an
+  // uppercase FILE: scheme, keeping argv[1] as typed. A preloaded module
+  // (import.meta.main === false) whose entry check only recognised
+  // lowercase file: compared the FILE: URL as a relative path, matched
+  // nothing, and exited 0 without packaging or reporting usage.
+  const script = join(HERE, "prepare-registered.mjs");
+  const url = pathToFileURL(script).href;
+  const upper = "FILE://" + url.slice("file://".length);
+  const result = spawnSync(
+    process.execPath,
+    ["--import", script, "--entry-url", upper],
+    { encoding: "utf8" },
+  );
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /(^|\n)Usage: node connectors\/openai\/prepare-registered\.mjs /);
+});
