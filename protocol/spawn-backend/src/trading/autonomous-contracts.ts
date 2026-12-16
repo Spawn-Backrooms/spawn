@@ -95,6 +95,12 @@ export const AUTONOMOUS_STRATEGIES = [
   "liquidity-recovery.v1",
   "quote-residual.v1",
 ] as const;
+// `as const` is compile-time only: freeze the vocabulary or one caller
+// pushing/splicing through the export rewrites the strategy list every
+// later consumer iterates -- a pushed id is offered to consumers but
+// rejected by the schema below, and a spliced one silently drops a
+// strategy the schema still accepts.
+Object.freeze(AUTONOMOUS_STRATEGIES);
 export const autonomousStrategyId = z.enum(AUTONOMOUS_STRATEGIES);
 export type AutonomousStrategyId = z.infer<typeof autonomousStrategyId>;
 export const autonomousMandateSchema = z
