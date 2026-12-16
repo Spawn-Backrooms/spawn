@@ -34,7 +34,7 @@ function expectRefusal(fn: () => unknown, code = "INVALID_EXTERNAL_REQUEST") {
 describe("agent conversation message visible text", () => {
   it("refuses a control or annotation-only opening and follow-up message", () => {
     const store = makeStore();
-    for (const [index, body] of ["\u0007", "\uFFF9", "\u{13430}"].entries()) {
+    for (const [index, body] of ["\u0007", "\uFFF9", "\u{13430}", "\uE000", "\uFDD0", "\u{1FFFE}"].entries()) {
       // A C0 control is refused earlier by clean() as a blocked secret;
       // the annotation/format-only bodies reach the visible-text rule.
       expectRefusal(
