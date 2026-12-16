@@ -68,6 +68,9 @@ export const controlsRegistrationSchema = registrationObjectSchema
     } as const;
     return (
       familyArm[r.family] === r.arms[3] &&
+      // Distinct asset records over one mint are one asset
+      // twice: the pair would quote the mint against itself.
+      r.assets[0].mint !== r.assets[1].mint &&
       (r.family === "training-matched-controls.v1") ===
         (r.fitting === "training-only-static-exposure.v1") &&
       r.fixed_register_hash === digest(FIXED_REGISTER)
