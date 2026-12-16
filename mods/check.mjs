@@ -184,6 +184,11 @@ export function checkManifest(m, at = "mod.json") {
   text(errors, `${at}.name`, m.name, 60);
   if (typeof m.name === "string" && /\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(m.name))
     errors.push(`${at}.name: no blank fillers`);
+  // U+0E80, U+0E83, U+0E85, U+0E8B, U+0EA4, U+0EA6, U+0EBE-U+0EBF, U+0EC5, U+0EC7, U+0ECF,
+  // U+0EDA-U+0EDB and U+0EE0-U+0EFF are unassigned code points in the Lao block: no glyph of
+  // their own, so distinct manifests could collide on one displayed listing.
+  if (typeof m.name === "string" && /[\u0e80\u0e83\u0e85\u0e8b\u0ea4\u0ea6\u0ebe-\u0ebf\u0ec5\u0ec7\u0ecf\u0eda-\u0edb\u0ee0-\u0eff]/u.test(m.name))
+    errors.push(`${at}.name: no unassigned Lao code points`);
   // U+2061-U+2064 carry meaning in mathematical prose but render invisibly
   // in a catalogue name, so "Neon\u2061Karaoke" would display as a different
   // name than the one validated. backrooms/check.mjs refuses them in room
