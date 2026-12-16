@@ -40,7 +40,14 @@ const mean = (values: readonly Rational[]): Rational => div(sum(values), integer
 const terminal = (cell: HistoricalCell): boolean => !["pending", "running"].includes(cell.state);
 const cellId = (registration: HistoricalRegistration, partition: ResearchPartition, stress: string, arm: string): string =>
   hash({ registration_hash: hash(registration), partition, stress, arm });
-const cellSetHash = (cells: readonly HistoricalCell[]): string => hash(cells.map(cell => ({ id: cell.id, hash: hash(cell) })));
+// The cell family is a set: assertFamily accepts the terminal cells in any
+// order and pairing/summarize look cells up by id, so the set hash must not
+// depend on caller ordering. Hashing in array order minted a different
+// cells_hash for the same cells reloaded in another order, and
+// advanceInference/summarize then refused that identical family as corrupt.
+const cellSetHash = (cells: readonly HistoricalCell[]): string =>
+  hash(cells.map(cell => ({ id: cell.id, hash: hash(cell) }))
+    .sort((a, b) => compareCodeUnits(a.id, b.id)));
 
 export type HistoricalWork = { version: "historical-work.v1"; upperBound: number; charged: number };
 const work = (units: number): HistoricalWork => ({ version: "historical-work.v1", upperBound: units, charged: units });
