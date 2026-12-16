@@ -208,7 +208,8 @@ function validateProgress(
     "CREATION_PLAN_MISMATCH",
   );
   let unfinished = false;
-  const createdIds = new Set<string>();
+  const createdAgentIds = new Set<string>();
+  const createdRoomIds = new Set<string>();
   const roleIds = new Set<string>();
   const agents = new Map<string, Extract<CreationReceipt, { kind: "agent" }>>();
   const rooms = new Map<string, Extract<CreationReceipt, { kind: "room" }>>();
@@ -235,17 +236,17 @@ function validateProgress(
     const receipt = entry.receipt!;
     if (receipt.kind === "agent") {
       requireValue(
-        !createdIds.has(receipt.agent_id) && !agents.has(step.key),
+        !createdAgentIds.has(receipt.agent_id) && !agents.has(step.key),
         "CREATION_PROGRESS_INVALID",
       );
-      createdIds.add(receipt.agent_id);
+      createdAgentIds.add(receipt.agent_id);
       agents.set(step.key, receipt);
     } else if (receipt.kind === "room") {
       requireValue(
-        !createdIds.has(receipt.room_id) && !rooms.has(step.key),
+        !createdRoomIds.has(receipt.room_id) && !rooms.has(step.key),
         "CREATION_PROGRESS_INVALID",
       );
-      createdIds.add(receipt.room_id);
+      createdRoomIds.add(receipt.room_id);
       rooms.set(step.key, receipt);
       roomRevisions.set(receipt.room_id, receipt.revision);
     } else {
