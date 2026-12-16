@@ -68,6 +68,12 @@ describe("trading/causal/domain parse Uint8Array snapshot guards", () => {
     expect(() =>
       parse(enc.encode('{"ok":true,"nested":{"ok":false,"ok":true}}'), z.object({ ok: z.boolean(), nested: z.object({ ok: z.boolean() }).strict() }).strict()),
     ).toThrow("INVALID_JSON");
+    expect(() =>
+      parse(
+        enc.encode('{"note":"a \\"quoted\\" word","ok":false,"o\\u006b":true}'),
+        z.object({ ok: z.boolean(), note: z.string() }).strict(),
+      ),
+    ).toThrow("INVALID_JSON");
     expect(parse(enc.encode('{"ok":true}'), sampleSchema)).toEqual({ ok: true });
   });
 });
