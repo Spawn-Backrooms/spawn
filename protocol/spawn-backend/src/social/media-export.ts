@@ -1101,6 +1101,37 @@ class Mp4Inspection {
     if (AAC_SAMPLE_RATES[rateIndex] !== timescale) return undefined;
     return configByte & 0x04 ? 960 : 1024; // GASpecificConfig.frameLengthFlag
   }
+  /** The Apple Lossless configuration record: an alac entry carries one
+   * `alac` box, a reserved word then the fixed 24-byte
+   * ALACSpecificConfig. It reads as frames of at least one sample, a
+   * compatible version of 0, a bit depth the codec codes (16, 20, 24 or
+   * 32), one to eight channels agreeing with the sample entry, and a
+   * nonzero sample rate. The pb/mb/kb tuning bytes and max run are
+   * unused should-values (ffmpeg writes a max run of 0), and a max frame
+   * size or average bit rate of 0 means unknown, so none of those is
+   * second-guessed; the entry's legacy sample-rate field is capped at
+   * 48 kHz, so it is not compared with the config's real rate. */
+  private alacConfig(children: Box[], entry: Box, recordVersion: number) {
+    const config = this.one(children, "alac");
+    requireValue(
+      config.end - config.data === 28 && this.u32(config.data) === 0,
+    );
+    const at = config.data + 4;
+    const channels = this.bytes[at + 9];
+    const entryChannels =
+      recordVersion === 2
+        ? this.u32(entry.data + 40)
+        : this.view.getUint16(entry.data + 16);
+    requireValue(
+      this.u32(at) > 0 &&
+        this.bytes[at + 4] === 0 &&
+        [16, 20, 24, 32].includes(this.bytes[at + 5]) &&
+        channels >= 1 &&
+        channels <= 8 &&
+        channels === entryChannels &&
+        this.u32(at + 20) > 0,
+    );
+  }
   private samples(
     stbl: Box[],
     mdhdTicks: number,
@@ -1479,6 +1510,25 @@ class Mp4Inspection {
             this.u32(at + 4) === dimensions.height * 65536,
         );
         video = dimensions;
+      } else if (entry.type === "alac") {
+        // The config box sits after the audio record: 28 bytes for
+        // version 0, and the QuickTime version 1/2 records run 44/64
+        // bytes before the children start. A version whose record length
+        // is not known here cannot be located past, so it is unsupported
+        // rather than misread.
+        requireValue(entry.end - entry.data >= 28);
+        const recordVersion = this.view.getUint16(entry.data + 8);
+        const record = { 0: 28, 1: 44, 2: 64 }[recordVersion];
+        requireValue(
+          record !== undefined,
+          "SOCIAL_MEDIA_MP4_MEASUREMENT_UNSUPPORTED",
+          415,
+        );
+        this.alacConfig(
+          this.boxes(entry.data + record, entry.end),
+          entry,
+          recordVersion,
+        );
       }
       // The audio trim is bounded as AAC-LC priming, and samples() refuses
       // any nonzero ctts offset on it; the presentation tiling check is for
