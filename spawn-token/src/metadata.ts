@@ -28,12 +28,15 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
   // and the interlinear annotation anchors U+FFF9-U+FFFB and Egyptian
   // hieroglyph format controls U+13430-U+1343F, none of which trim() removes:
   // a reason made only of them would otherwise pass as "visible text".
+  // The Mn/Me marks in that set matter here too: a lone combining mark has
+  // no base character to render on, so a reason of only marks is blank to
+  // the human reviewer, while a mark on a base letter stays visible.
   // 'stored' re-reads text written before this rule existed (#1048): it
   // applies the old rule unchanged, so an entry the old writer stored, even
   // one of only U+200B, never makes its whole ledger unreadable.
   const zeroWidthOk = typeof value === 'string' && (
     zeroWidth === 'stored' ? true
-      : zeroWidth === 'visible' ? value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0
+      : zeroWidth === 'visible' ? value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0
     : !/[\u200b\u2060\ufeff]/u.test(value));
   // U+2028/U+2029 are line/paragraph separators (Zl/Zp), not controls or
   // format characters, so the regex below let them through: a new token

@@ -35,6 +35,7 @@ const legacy:[string,string][]=[
  // The old writer also stored reasons with no visible text at all.
  ['only U+200B','\u200b'],
  ['only zero-width characters','\u200b\u2060\u200b'],
+ ['only a lone combining mark','\u0301'],
 ];
 
 describe('economy proposal reason with zero-width characters', () => {
@@ -104,14 +105,20 @@ describe('economy proposal reason with zero-width characters', () => {
    // default-ignorable format characters — none of them is visible text.
    '\ufff9','\ufffa','\ufffb','\u{13430}','\u{13435}','\u{1343f}',
    '\ufff9\ufffb','\u{13430}\u{1343f}','\u2800','\u115f','\u3164','\uffa0',
-   '\u00ad','\u034f','\u061c'])
+   '\u00ad','\u034f','\u061c',
+   // A lone Mn/Me combining mark has no base character to render on, so a
+   // reason of only marks displays blank to the human reviewer — the same
+   // rule requireVisibleText applies to a token name, symbol or description.
+   '\u0301','\u20d0','\u0301\u20d0','\u200b\u0301'])
    expect(()=>evaluateEconomyProposal(binding,policy,proposal('p_blank',reason),[])).toThrow(
     expect.objectContaining({name:'LaunchError',code:'INVALID_PROPOSAL_REASON'}),
    );
  });
 
  it('still accepts a new reason with format controls embedded in visible prose',()=>{
-  for(const reason of ['Pay hosting\u{13430} invoice','Pay\ufff9 hosting','Pay\u2800hosting','Pay\u061chosting'])
+  for(const reason of ['Pay hosting\u{13430} invoice','Pay\ufff9 hosting','Pay\u2800hosting','Pay\u061chosting',
+   // A combining mark on a base letter is visible text.
+   'Pay cafe\u0301 hosting'])
    expect(evaluateEconomyProposal(binding,policy,proposal('p_embedded',reason),[]).status).toBe('eligible_human_review');
  });
 
