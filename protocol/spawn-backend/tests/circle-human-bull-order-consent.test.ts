@@ -167,6 +167,35 @@ describe("Circle original native Bull order consent", () => {
     for (const secret of Object.values(secrets)) expect(journal).not.toContain(secret);
     expect(f.sql.db.prepare("SELECT name FROM sqlite_master WHERE name IN ('bull_funded_orders','native_bull_owner_approvals')").all()).toHaveLength(0);
   });
+  it("refuses a stored consent pin or receipt carrying two values for one field", async () => {
+    const f = await fixture();
+    expect(await f.flow.create("session", f.input)).toMatchObject({ state: "awaiting_user" });
+    const row = f.sql.db.prepare("SELECT pin FROM bull_circle_order_consents_v1").get() as { pin: string };
+    const pin = JSON.parse(row.pin);
+    // A foreign wallet first inside enrollment, the pinned wallet spelled
+    // last (escaped): JSON.parse collapses to the pinned pin, so the schema,
+    // operation key, hash(pin) request binding and wallet binding still pass.
+    const dupEnrollment = '{"walletAddress":"0x' + "11".repeat(20) + '",' +
+      JSON.stringify(pin.enrollment).slice(1, -1) +
+      ',"walletAddr\\u0065ss":"' + pin.enrollment.walletAddress + '"}';
+    const dupPin = '{"enrollment":' + dupEnrollment + "," + row.pin.slice(1, -1) + "}";
+    expect(JSON.parse(dupPin)).toEqual(pin);
+    f.sql.db.prepare("UPDATE bull_circle_order_consents_v1 SET pin=?").run(dupPin);
+    f.restart();
+    await expect(f.flow.status("session", f.input)).rejects.toThrow("BULL_CIRCLE_ORDER_CONSENT_CORRUPT");
+    f.sql.db.prepare("UPDATE bull_circle_order_consents_v1 SET pin=?").run(row.pin);
+    await f.flow.presentation("session", f.input);
+    await f.flow.retainResult("session", f.input, signing, await f.sdk());
+    expect(await f.flow.apply("session", f.input)).toMatchObject({ state: "approved" });
+    const saved = f.sql.db.prepare("SELECT receipt FROM bull_circle_order_consents_v1").get() as { receipt: string };
+    const receipt = JSON.parse(saved.receipt);
+    const dupReceipt = '{"order_id":"foreign-order",' + saved.receipt.slice(1, -1) +
+      ',"order\\u005fid":"' + receipt.order_id + '"}';
+    expect(JSON.parse(dupReceipt)).toEqual(receipt);
+    f.sql.db.prepare("UPDATE bull_circle_order_consents_v1 SET receipt=?").run(dupReceipt);
+    f.restart();
+    await expect(f.flow.status("session", f.input)).rejects.toThrow("BULL_CIRCLE_ORDER_CONSENT_CORRUPT");
+  });
   it("binds seller consent to the payee without creating a buyer transaction", async () => {
     const f = await fixture("seller");
     await f.flow.create("session", f.input);

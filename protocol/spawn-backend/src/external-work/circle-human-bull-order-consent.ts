@@ -139,6 +139,73 @@ function verifiedReceipt(pin: Pin, raw: unknown) {
   return result.data;
 }
 
+// JSON.parse alone discards duplicate members (last spelling wins), and the
+// field-set/hash/binding checks see only the parsed value, so a stored row
+// carrying two values for one field would read and hash as the pinned value
+// while hiding the first. Refuse it instead. Malformed text is not a
+// duplicate verdict: the existing parse/binding checks still report it as
+// corrupt, so the scanner bails out (false) instead of guessing.
+function duplicateMember(text: string): boolean {
+  let i = 0;
+  const ws = () => {
+    while (i < text.length && " \\t\\n\\r".includes(text[i])) i++;
+  };
+  const string = (): string => {
+    const start = i++;
+    while (i < text.length && text[i] !== '"') i += text[i] === "\\\\" ? 2 : 1;
+    if (i >= text.length) throw Error("unterminated string");
+    return JSON.parse(text.slice(start, ++i)) as string;
+  };
+  const value = (depth: number): boolean => {
+    if (depth > 64) return true;
+    ws();
+    if (text[i] === "{") {
+      i++;
+      const seen = new Set<string>();
+      ws();
+      if (text[i] === "}") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        ws();
+        const key = string();
+        if (seen.has(key)) return true;
+        seen.add(key);
+        ws();
+        i++; // ':'
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "}") return false;
+      }
+    }
+    if (text[i] === "[") {
+      i++;
+      ws();
+      if (text[i] === "]") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "]") return false;
+      }
+    }
+    if (text[i] === '"') {
+      string();
+      return false;
+    }
+    while (i < text.length && !" \\t\\n\\r,}]".includes(text[i])) i++;
+    return false;
+  };
+  try {
+    return value(0);
+  } catch {
+    return false;
+  }
+}
+
 /** One original off-chain commercial consent, not a financial signing mandate
  * or a native approval ledger. Keep this journal in host-owned durable SQLite
  * with synchronous transactions shared by every process. No arbitrary message,
@@ -156,7 +223,9 @@ export class CircleHumanBullOrderConsent<Subject> {
     const raw = rows<Row>(this.sql, "SELECT * FROM bull_circle_order_consents_v1 WHERE operation_key=?", key)[0];
     if (!raw) return null;
     try {
-      const row = rowSchema.parse(raw), pin = pinSchema.parse(JSON.parse(row.pin));
+      const row = rowSchema.parse(raw);
+      if (duplicateMember(row.pin) || (row.receipt !== null && duplicateMember(row.receipt))) throw Error();
+      const pin = pinSchema.parse(JSON.parse(row.pin));
       if (row.operation_key !== key || operationKey(pin.ownerId, pin.projectId, pin.input) !== key || hash(pin) !== row.request_id) throw Error();
       binding(pin, pin.input, pin.enrollment);
       const hasChallenge = !["reserved", "awaiting_provider"].includes(row.state);
