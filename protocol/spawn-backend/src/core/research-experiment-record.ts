@@ -500,8 +500,29 @@ export function validateResearchExperimentRecord(
         "RESEARCH_ANALYSIS_WRONG_COMPARISON", 422);
       assert(attempt.measurements.find((item) => item.endpoint_id === analysis.endpoint_id)?.observation.status === "observed",
         "RESEARCH_MISSING_MEASUREMENT_INCLUDED", 422);
-      if (plan.phase === "confirmatory") assert(tasks.get(attempt.task_id)?.split === "heldout" &&
-        attempt.holdout_exposure === "unexposed", "RESEARCH_CONFIRMATORY_HOLDOUT_INVALID", 422);
+      if (plan.phase === "confirmatory") {
+        // Holdout exposure is a property of the lineage meeting the
+        // task, not of one attempt row: a lineage whose earlier (or
+        // overlapping) attempt on the same heldout task is declared
+        // contaminated has seen that task, so a later attempt of the
+        // same unit on the same task cannot remain confirmatory
+        // evidence as "unexposed" by excluding the contaminated row.
+        // Contamination on another task, in another lineage, after
+        // this attempt ended, or on an attempt that never started
+        // exposes nothing this attempt measured.
+        const lineageId = assignment.lineage_id;
+        const tainted = attempt.ended_at !== null && record.attempts.some((other) =>
+          other.attempt_id !== attempt.attempt_id &&
+          other.task_id === attempt.task_id &&
+          other.holdout_exposure === "contaminated" &&
+          other.started_at !== null &&
+          Date.parse(other.started_at) < Date.parse(attempt.ended_at!) &&
+          (other.assignment_id === attempt.assignment_id ||
+            (plan.assignment.sharing_interference &&
+              assignments.get(other.assignment_id)?.lineage_id === lineageId)));
+        assert(tasks.get(attempt.task_id)?.split === "heldout" &&
+          attempt.holdout_exposure === "unexposed" && !tainted, "RESEARCH_CONFIRMATORY_HOLDOUT_INVALID", 422);
+      }
       includedConditions.add(assignment.condition_id);
       includedUnits.add(assignment.unit_id);
     }

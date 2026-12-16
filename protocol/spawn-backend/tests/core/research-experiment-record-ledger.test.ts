@@ -210,3 +210,138 @@ describe("research experiment attempt ledger refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_ATTEMPT_TIME_ORDER");
   });
 });
+
+describe("research experiment confirmatory holdout exposure refusals", () => {
+  // attempt-2 runs task-a contaminated and is excluded; attempt-1 of the
+  // same lineage then runs task-a "unexposed" and stays included.
+  function exposedLineage(): ResearchExperimentRecord {
+    const record = fixture();
+    const first = record.attempts.find((item) => item.attempt_id === "attempt-1")!;
+    const exposed = record.attempts.find((item) => item.attempt_id === "attempt-2")!;
+    exposed.task_id = "task-a";
+    exposed.holdout_exposure = "contaminated";
+    first.started_at = "2026-11-23T01:02:00.000Z";
+    first.ended_at = "2026-11-23T01:03:00.000Z";
+    record.analyses[0].included_attempt_ids = ["attempt-1", "attempt-3", "attempt-4"];
+    record.analyses[0].excluded_attempts = [
+      { attempt_id: "attempt-2", reason: "Contaminated holdout exposure." },
+    ];
+    return register(record);
+  }
+
+  it("refuses confirmatory evidence from a lineage already exposed to the same task", () => {
+    const record = exposedLineage();
+    expect(refusal(record)).toBe("RESEARCH_CONFIRMATORY_HOLDOUT_INVALID");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_CONFIRMATORY_HOLDOUT_INVALID");
+  });
+
+  it("accepts a contaminated sibling attempt on a different task", () => {
+    const record = exposedLineage();
+    record.attempts.find((item) => item.attempt_id === "attempt-2")!.task_id = "task-b";
+    register(record);
+    expect(refusal(record)).toBe("accepted");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(true);
+  });
+
+  it("accepts a contaminated same-task attempt that starts after the included attempt ended", () => {
+    const record = exposedLineage();
+    const exposed = record.attempts.find((item) => item.attempt_id === "attempt-2")!;
+    exposed.started_at = "2026-11-23T01:04:00.000Z";
+    exposed.ended_at = "2026-11-23T01:05:00.000Z";
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts a contaminated same-task attempt in another lineage", () => {
+    const record = exposedLineage();
+    const exposed = record.attempts.find((item) => item.attempt_id === "attempt-2")!;
+    exposed.holdout_exposure = "unexposed";
+    const other = record.attempts.find((item) => item.attempt_id === "attempt-4")!;
+    other.task_id = "task-a";
+    other.holdout_exposure = "contaminated";
+    // attempt-3 (lineage-2) measures task-b, so lineage-2's task-a
+    // contamination taints no included attempt; attempt-1 runs task-a
+    // in lineage-1, which the lineage-2 exposure never reached.
+    record.attempts.find((item) => item.attempt_id === "attempt-3")!.task_id = "task-b";
+    // attempt-2 carries no observed measurement, so excluding it drops
+    // no evaluable attempt from the decisive comparison.
+    exposed.measurements = [
+      { endpoint_id: "transfer-success", observation: { status: "missing", reason: "Evaluator produced no score." } },
+    ];
+    record.analyses[0].included_attempt_ids = ["attempt-1", "attempt-3"];
+    record.analyses[0].excluded_attempts = [
+      { attempt_id: "attempt-2", reason: "Missing outcome." },
+      { attempt_id: "attempt-4", reason: "Contaminated holdout exposure." },
+    ];
+    register(record);
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts a contaminated same-task sibling that never started", () => {
+    const record = exposedLineage();
+    const exposed = record.attempts.find((item) => item.attempt_id === "attempt-2")!;
+    exposed.status = "not_started";
+    exposed.started_at = null;
+    exposed.ended_at = null;
+    exposed.measurements = [
+      { endpoint_id: "transfer-success", observation: { status: "missing", reason: "Attempt never started." } },
+    ];
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("refuses exposure shared across assignments of one lineage under sharing interference", () => {
+    const record = exposedLineage();
+    record.preregistration.assignment.unit = "cohort";
+    record.preregistration.assignment.analysis_unit = "cohort";
+    record.assignments[0].attempt_ids = ["attempt-1"];
+    record.assignments.push({
+      assignment_id: "assignment-3",
+      unit_id: "cohort-3",
+      lineage_id: "lineage-1",
+      condition_id: "retrieval",
+      eligibility: "eligible",
+      eligibility_reason: "Synthetic eligible cohort.",
+      attempt_ids: ["attempt-2"],
+    });
+    record.attempts.find((item) => item.attempt_id === "attempt-2")!.assignment_id = "assignment-3";
+    register(record);
+    expect(refusal(record)).toBe("RESEARCH_CONFIRMATORY_HOLDOUT_INVALID");
+  });
+
+  it("accepts the same cross-assignment shape without sharing interference", () => {
+    const record = exposedLineage();
+    record.preregistration.assignment.unit = "cohort";
+    record.preregistration.assignment.analysis_unit = "cohort";
+    record.preregistration.assignment.sharing_interference = false;
+    record.assignments[0].attempt_ids = ["attempt-1"];
+    record.assignments.push({
+      assignment_id: "assignment-3",
+      unit_id: "cohort-3",
+      lineage_id: "lineage-1",
+      condition_id: "retrieval",
+      eligibility: "eligible",
+      eligibility_reason: "Synthetic eligible cohort.",
+      attempt_ids: ["attempt-2"],
+    });
+    record.attempts.find((item) => item.attempt_id === "attempt-2")!.assignment_id = "assignment-3";
+    register(record);
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts the exposed-lineage shape in a pilot record", () => {
+    const record = exposedLineage();
+    // The contaminated attempt carries no observed measurement, so the
+    // decisive pilot finding excludes no evaluable attempt; only the
+    // confirmatory holdout rule could refuse this shape.
+    record.attempts.find((item) => item.attempt_id === "attempt-2")!.measurements = [
+      { endpoint_id: "transfer-success", observation: { status: "missing", reason: "Evaluator produced no score." } },
+    ];
+    record.preregistration.phase = "pilot";
+    record.preregistration.sampling = {
+      kind: "pilot",
+      feasibility_rule: { ref: "feasibility-rule", sha256: "sha256:" + "66".repeat(32), version: "synthetic-v1" },
+    };
+    register(record);
+    expect(refusal(record)).toBe("accepted");
+  });
+});
