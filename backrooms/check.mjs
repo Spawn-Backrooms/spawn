@@ -242,9 +242,16 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// The script-specific format signs (U+0600-U+0605, U+06DD, U+0890/U+0891
+// and U+08E2 in Arabic text, U+070F in Syriac, U+110BD/U+110CD in Kaithi)
+// mark a number, an ayah or an abbreviation beside their own script, but
+// stray between unrelated letters each renders as nothing in an
+// identifier, the same spoof mods/check.mjs refuses in catalogue text.
+const STRAY_SCRIPT_FORMAT_SIGN = /(?<!\p{Script=Arabic})[\u0600-\u0605\u06dd\u0890\u0891\u08e2](?!\p{Script=Arabic})|(?<!\p{Script=Syriac})\u070f(?!\p{Script=Syriac})|(?<!\p{Script=Kaithi})[\u{110bd}\u{110cd}](?!\p{Script=Kaithi})/u;
 function checkInvisibleFormatCharacters(errors, where, value) {
   if (typeof value === "string")
-    check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
+    check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value) &&
+      !STRAY_SCRIPT_FORMAT_SIGN.test(value), "must not contain invisible format characters");
 }
 function text(errors, where, value, max, { required = true, allowWordBreak = false } = {}) {
   if (!check(errors, where, typeof value === "string", "must be a string")) return;

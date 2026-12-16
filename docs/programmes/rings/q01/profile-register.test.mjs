@@ -138,6 +138,15 @@ function cases(register,schema,validate){
   ready(x);
   x.profiles[0].roles[0].binding = "unassigned\u00ad";
  }, false);
+ for (const sign of ["\u0600","\u0601","\u0602","\u0603","\u0604","\u0605","\u06dd","\u070f","\u0890","\u0891","\u08e2","\u{110bd}","\u{110cd}"])
+  test("a stray script format sign cannot disguise the unassigned role binding " + sign.codePointAt(0).toString(16), x => {
+   ready(x);
+   x.profiles[0].roles[0].binding = "unassigned" + sign;
+  }, false);
+ test("an in-script format sign keeps a bound role binding", x => {
+  ready(x);
+  x.profiles[0].roles[0].binding = "\u0645\u0631\u062d\u0628\u0627\u0600\u0661";
+ }, true);
  test("a lone surrogate in register text is refused", x => {
   x.profiles[0].objective = "ship \ud800 it";
  }, false);

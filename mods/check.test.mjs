@@ -236,6 +236,26 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects stray script-specific format signs in name and description", () => {
+  // U+0600-U+0605/U+06DD/U+0890/U+0891/U+08E2 (Arabic), U+070F (Syriac)
+  // and U+110BD/U+110CD (Kaithi) are format signs of their own scripts:
+  // stray between unrelated letters each renders as nothing, so the name
+  // displays as a different catalogue name than the one validated.
+  for (const field of ["name", "description"])
+    for (const sign of ["\u0600","\u0601","\u0602","\u0603","\u0604","\u0605","\u06dd","\u070f","\u0890","\u0891","\u08e2","\u{110bd}","\u{110cd}"]) {
+      const m = structuredClone(validStyle);
+      m[field] = field === "name" ? `Neon${sign}Karaoke` : `Lyrics${sign}first`;
+      assert.ok(
+        checkManifest(m).some((e) => e.includes(`.${field}:`) && e.includes("outside their script")),
+        `expected an outside-their-script error for ${field} ${JSON.stringify(sign)}`,
+      );
+    }
+  // Beside their own script the signs keep their meaning.
+  for (const name of ["\u0645\u0631\u062d\u0628\u0627\u0600\u0661 Karaoke",
+    "\u072b\u0710\u070f Karaoke", "\u{11080}\u{110bd}\u{11066} Karaoke"])
+    assert.deepEqual(checkManifest({ ...validStyle, name }), [], name);
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of

@@ -439,6 +439,19 @@ test('bidi, zero-width and lone-surrogate opaque references are refused', async 
   }
 });
 
+test('stray script-specific format signs in opaque references are refused', async t => {
+  const data = await fixture(t);
+  for (const sign of ['\u0600','\u0601','\u0602','\u0603','\u0604','\u0605','\u06dd','\u070f','\u0890','\u0891','\u08e2','\u{110bd}','\u{110cd}']) {
+    data.manifest.source.repository = `repo${sign}evil`;
+    await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(sign));
+  }
+  // Beside its own script the sign keeps its meaning: the report is
+  // produced, not refused.
+  data.manifest.source.repository = '\u0645\u0631\u062d\u0628\u0627\u0600\u0661';
+  const report = await data.inspect();
+  assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
+});
+
 test('blank-rendering-only opaque references are refused', async t => {
   const data = await fixture(t);
   for (const value of ['\u200d', '\u200c', '\u00ad', '\ufe0f', '\u2800', '\u115f', '\u1160', '\u3164', '\uffa0']) {
