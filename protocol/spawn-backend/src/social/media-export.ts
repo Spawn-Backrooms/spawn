@@ -861,7 +861,11 @@ function png(bytes: Uint8Array): Measurement {
         } else if (type === "iTXt") {
           // Compression flag (0/1), compression method (0), a
           // null-terminated language tag, a null-terminated UTF-8
-          // translated keyword, then UTF-8 text.
+          // translated keyword, then UTF-8 text. The language tag is
+          // an ASCII string of letters, digits and hyphens (ISO/IEC
+          // 15948, the charset mods/check.mjs already enforces); it
+          // may be empty, but a control or non-ASCII byte in it names
+          // no language a reader could match the text against.
           requireValue(
             body + 1 < end &&
               bytes[body] <= 1 &&
@@ -869,7 +873,18 @@ function png(bytes: Uint8Array): Measurement {
           );
           let cursor = body + 2;
           while (cursor < end && bytes[cursor] !== 0) cursor++;
-          requireValue(cursor < end);
+          requireValue(
+            cursor < end &&
+              bytes
+                .subarray(body + 2, cursor)
+                .every(
+                  (byte) =>
+                    byte === 45 ||
+                    (byte >= 48 && byte <= 57) ||
+                    (byte >= 65 && byte <= 90) ||
+                    (byte >= 97 && byte <= 122),
+                ),
+          );
           const translated = ++cursor;
           while (cursor < end && bytes[cursor] !== 0) cursor++;
           requireValue(cursor < end);
