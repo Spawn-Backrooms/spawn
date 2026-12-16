@@ -276,7 +276,13 @@ export const reviewedStockRegistryEntrySchema = z
     evidence_ref: reference,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // The token program owns the mint account; naming the mint as
+    // its own program pins a record no deployment matches.
+    (value) => value.token_program !== value.identity.mint,
+    "Token program must differ from the mint",
+  );
 export const stockRegistryEntrySchema = z.union([
   z
     .object({
