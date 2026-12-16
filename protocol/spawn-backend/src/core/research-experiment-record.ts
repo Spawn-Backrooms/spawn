@@ -87,6 +87,7 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
     // tagged code is refused by a check below before this can return.
     const taggedCodes = [
       "RESEARCH_COMPONENT_REFERENCE",
+      "RESEARCH_DUPLICATE_CONDITION",
       "RESEARCH_CONTROL_REFERENCE",
       "RESEARCH_CONTROL_DISPOSITION",
       "RESEARCH_MATCHED_COMPONENTS_DIFFER",
@@ -160,6 +161,35 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
     "RESEARCH_CONTROL_COVERAGE", 422);
   assert(sameMembers(plan.matching.map((item) => item.dimension), RESEARCH_MATCHING_DIMENSIONS),
     "RESEARCH_MATCHING_COVERAGE", 422);
+  // A condition is one arm of the comparison: two condition ids
+  // naming the same pinned intervention and the same models and tools
+  // are one arm listed twice, and an endpoint comparing them compares
+  // an arm against itself, so its decisive finding would rest on a
+  // self-comparison the endpoint check cannot see (the ids differ).
+  // Intervention identity is its pinned content digest, as holdout
+  // overlap already treats artifact identity; components resolve to
+  // their recorded provider, name, revision and configuration digest
+  // so a copied component under a second id does not separate the
+  // arms either. The description is a label for the pinned
+  // intervention, not a second intervention, so it does not separate
+  // the entries. Text fields are compared trimmed, mirroring the
+  // schema's visible-text trim, so the fall-through above refuses
+  // exactly the definitions the schema tags. Placed after the
+  // coverage asserts so existing coverage refusals keep priority.
+  const componentKey = (item: (typeof plan.models)[number]) => JSON.stringify([
+    item.provider.trim(), item.name.trim(),
+    item.revision.status === "pinned"
+      ? ["pinned", item.revision.value.trim()]
+      : ["undisclosed", item.revision.reason.trim()],
+    item.configuration_sha256,
+  ]);
+  const modelKeys = new Map(plan.models.map((item) => [item.id, componentKey(item)]));
+  const toolKeys = new Map(plan.tools.map((item) => [item.id, componentKey(item)]));
+  unique(plan.conditions.map((item) => JSON.stringify([
+    item.intervention.sha256,
+    item.model_ids.map((id) => modelKeys.get(id) ?? `id:${id}`).sort(),
+    item.tool_ids.map((id) => toolKeys.get(id) ?? `id:${id}`).sort(),
+  ])), "RESEARCH_DUPLICATE_CONDITION");
   const conditions = new Set(plan.conditions.map((item) => item.condition_id));
   const models = new Set(plan.models.map((item) => item.id));
   const tools = new Set(plan.tools.map((item) => item.id));
@@ -317,6 +347,7 @@ export function validateResearchExperimentRecord(
     // before this function can return. Preserve the owned snapshot.
     const order: Record<string, readonly [number, number]> = {
       RESEARCH_RECORD_BEFORE_REGISTRATION: [0, 0],
+      RESEARCH_DUPLICATE_CONDITION: [0, 1],
       RESEARCH_COMPONENT_REFERENCE: [0, 1],
       RESEARCH_CONTROL_REFERENCE: [0, 1],
       RESEARCH_CONTROL_DISPOSITION: [0, 1],
