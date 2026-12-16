@@ -30,6 +30,23 @@ const snapshot = new URL(
 
 /** Export only fields shown in the public atlas. A runtime workspace, room roster,
  * operator grant, private artifact or wallet is never an input to this projection. */
+// The coverage schema's name fields require visible text
+// (hasVisibleLabel in protocol common.ts): a blank-rendering brief,
+// output, acceptance, stage id, exchange request or native-target
+// id/room_id is an atlas assessBullRoomCoverage then rejects with a
+// generic error, so refuse it here naming the field, like the
+// duplicate and unknown identities below.
+const visibleName = (value) =>
+  typeof value === "string" &&
+  value
+    .replace(/[\p{Mn}\p{Me}]/gu, "")
+    .replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, "")
+    .trim().length > 0;
+const requireVisibleName = (value, what) => {
+  if (!visibleName(value))
+    throw new Error(`Atlas projection requires visible text in ${what}`);
+};
+
 export function projectBullCatalogue(roomsInput, nativeTargets) {
   // Materialize once, like nativeTargets below: a one-shot iterable (e.g. a
   // generator) must feed both the duplicate-id validation and the
@@ -67,6 +84,8 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
       throw new Error(
         `Native target must be an [id, room_id] pair: ${JSON.stringify(target)}`,
       );
+    requireVisibleName(target[0], "native target id");
+    requireVisibleName(target[1], `native target ${target[0]} room_id`);
     const [id] = target;
     if (targetIds.has(id) || roomIds.has(id))
       throw new Error(`Duplicate native target ${id}`);
@@ -76,12 +95,17 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
     version: 1,
     rooms: rooms
       .map((room) => {
+        requireVisibleName(room.id, "room id");
+        requireVisibleName(room.brief, `room ${room.id} brief`);
+        requireVisibleName(room.output, `room ${room.id} output`);
+        requireVisibleName(room.acceptance, `room ${room.id} acceptance`);
         if (room.workflow.length === 0)
           throw new Error(
             `Atlas projection requires at least one stage in room ${room.id}`,
           );
         const stageIds = new Set();
         for (const step of room.workflow) {
+          requireVisibleName(step.id, `stage id in room ${room.id}`);
           if (stageIds.has(step.id))
             throw new Error(`Duplicate stage ${step.id} in room ${room.id}`);
           stageIds.add(step.id);
@@ -92,6 +116,7 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
         // with a generic duplicate-identity error.
         const exchangeTargets = new Set();
         for (const edge of room.exchanges) {
+          requireVisibleName(edge.description, `exchange request to ${edge.target} in room ${room.id}`);
           if (exchangeTargets.has(edge.target))
             throw new Error(`Duplicate exchange target ${edge.target} in room ${room.id}`);
           exchangeTargets.add(edge.target);
