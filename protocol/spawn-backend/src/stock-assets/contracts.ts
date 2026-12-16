@@ -320,7 +320,13 @@ export const stockMintEvidenceSchema = z
     ...chainObservation,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // The token program owns the mint account; naming the mint as
+    // its own program pins a record no deployment matches.
+    (value) => value.token_program !== value.identity.mint,
+    "Token program must differ from the mint",
+  );
 export type StockMintEvidence = z.infer<typeof stockMintEvidenceSchema>;
 
 /** QuoteControl is conditional on the admission source, in evidence and in
