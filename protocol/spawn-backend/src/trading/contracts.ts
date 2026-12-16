@@ -241,6 +241,28 @@ export const paperReplayCommand = z
       message:
         "quote_observations snapshot_id must match snapshot.snapshot_id",
     },
+  )
+  .refine(
+    // quoteFailure refuses a quote whose amount context differs from
+    // the snapshot mark: the quote is priced in the mark scaled
+    // units, so a replay carrying both spellings names two scales
+    // for one instrument. A null mark keeps quotes representable.
+    (v) =>
+      v.snapshot.mark === null ||
+      v.quote_observations.every(
+        (q) =>
+          q.amount_context.decimals ===
+            v.snapshot.mark!.amount_context.decimals &&
+          q.amount_context.multiplier.numerator ===
+            v.snapshot.mark!.amount_context.multiplier.numerator &&
+          q.amount_context.multiplier.denominator ===
+            v.snapshot.mark!.amount_context.multiplier.denominator,
+      ),
+    {
+      path: ["quote_observations"],
+      message:
+        "quote_observations amount_context must match snapshot mark amount_context",
+    },
   );
 export const historicalPaperReplayCommand = z
   .object({
