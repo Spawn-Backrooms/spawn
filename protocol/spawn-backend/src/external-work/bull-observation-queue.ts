@@ -20,6 +20,9 @@ function time(n: number) {
   if (!Number.isSafeInteger(n) || n < 0) throw new RangeError("Invalid Bull queue clock");
   return n;
 }
+function future(now: number, delay: number) {
+  return Math.min(Number.MAX_SAFE_INTEGER, time(now) + time(delay));
+}
 
 /** One instance of this journal per provider egress scope, shared by all rooms.
  * Only schedules reads of retained original orders; never admits work or records financial outcomes.
@@ -226,12 +229,12 @@ export class BullObservationQueue {
       for (const expired of Array.from(this.sql.exec<Row>("SELECT * FROM bull_obs_queue WHERE expires_at>0 AND expires_at<=?", now))) {
         const global = this.globalPriority(), priority = this.roomPriority(expired.room_id);
         if ((global && global.order_id !== expired.order_id) || (priority && priority.order_id !== expired.order_id))
-          this.park(expired, time(Math.max(expired.due_at, now + this.policy.retryMs)));
+          this.park(expired, time(Math.max(expired.due_at, future(now, this.policy.retryMs))));
       }
       const row = this.one<Row>(`SELECT q.* FROM bull_obs_queue q JOIN bull_obs_rooms r USING(room_id) WHERE q.due_at<=? AND q.expires_at<=? ORDER BY r.last_sequence,q.due_at,q.first_at,q.order_id LIMIT 1`, now, now);
       if (!row) return null;
-      const generation = positive(gate.sequence + 1), expiresAt = time(now + this.policy.leaseMs);
-      this.sql.exec("UPDATE bull_obs_gate SET sequence=?,next_at=? WHERE id=1", generation, time(now + this.policy.spacingMs));
+      const generation = positive(gate.sequence + 1), expiresAt = future(now, this.policy.leaseMs);
+      this.sql.exec("UPDATE bull_obs_gate SET sequence=?,next_at=? WHERE id=1", generation, future(now, this.policy.spacingMs));
       this.sql.exec("UPDATE bull_obs_rooms SET last_sequence=? WHERE room_id=?", generation, row.room_id);
       this.sql.exec("UPDATE bull_obs_queue SET generation=?,expires_at=?,dirty=0 WHERE order_id=?", generation, expiresAt, row.order_id);
       return { orderId: row.order_id, roomId: row.room_id, generation, expiresAt };
@@ -246,7 +249,7 @@ export class BullObservationQueue {
       if (outcome.kind === "observed" && !row.dirty) {
         this.sql.exec("DELETE FROM bull_obs_queue WHERE order_id=?", row.order_id);
       } else {
-        const due = time(now + (outcome.kind === "observed" ? 0 : outcome.kind === "retry" ? this.policy.retryMs : Math.max(this.policy.retryMs, time(outcome.retryAfterMs))));
+        const due = outcome.kind === "observed" ? now : future(now, outcome.kind === "retry" ? this.policy.retryMs : Math.max(this.policy.retryMs, time(outcome.retryAfterMs)));
         if (outcome.kind === "throttled") this.sql.exec("UPDATE bull_obs_gate SET next_at=max(next_at,?) WHERE id=1", due);
         const global = this.globalPriority(), priority = this.roomPriority(row.room_id);
         if ((global && global.order_id !== row.order_id) || (priority && priority.order_id !== row.order_id)) {
