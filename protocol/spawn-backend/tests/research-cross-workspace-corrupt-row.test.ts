@@ -296,4 +296,56 @@ describe("research-cross-workspace corrupt stored rows", () => {
       h.close();
     }
   });
+
+  it("reports a stored exchange row carrying two state values as RESEARCH_CROSS_CORRUPT", async () => {
+    const h = setup();
+    try {
+      const id = await acceptedExchange(h);
+      await h.call(h.sa, { operation: "revoke", exchange_id: id });
+      // JSON.parse collapses duplicate members last-wins, so this row reads
+      // as active in JS while SQL json_extract(body,'$.state') (capacity
+      // count and the active-expiry index) reads the first value, revoked.
+      // load() only binds id + spec hash, so state/joins are unbound: the
+      // revoked exchange must not revive as active for assignment.
+      const row = h.db
+        .prepare("SELECT body FROM research_cross_exchanges_v1 WHERE id=?")
+        .get(id) as { body: string };
+      expect(row.body).toContain('"state":"revoked"');
+      h.db
+        .prepare("UPDATE research_cross_exchanges_v1 SET body=? WHERE id=?")
+        .run(row.body.replace('"state":"revoked"', '"state":"revoked","state":"active"'), id);
+      await expect(
+        h.call(h.sb, { operation: "participant_assignment", exchange_id: id }),
+      ).rejects.toThrow("RESEARCH_CROSS_CORRUPT");
+    } finally {
+      h.close();
+    }
+  });
+
+  it("reports a stored message row carrying two envelope sequence values as RESEARCH_CROSS_CORRUPT", async () => {
+    const h = setup();
+    try {
+      const id = await acceptedExchange(h);
+      // The accept message (sequence 2, sender participant) is discoverable
+      // by inbox() through SQL json_extract on sender / receipt.state /
+      // envelope.sequence, which reads the first sequence value, while
+      // messageBy() JSON.parse reads the last. messageBy() only binds the
+      // envelope hash of the collapsed value, so a row naming sequence 99
+      // to SQL and 2 to JS must refuse instead of listing as sequence 2.
+      const rows = h.db
+        .prepare("SELECT ref, body FROM research_cross_messages_v1 WHERE exchange_id=?")
+        .all(id) as { ref: string; body: string }[];
+      const accept = rows.find((r) => r.body.includes('"sender":"participant"'));
+      expect(accept).toBeTruthy();
+      expect(accept!.body).toContain('"sequence":2');
+      h.db
+        .prepare("UPDATE research_cross_messages_v1 SET body=? WHERE exchange_id=? AND ref=?")
+        .run(accept!.body.replace('"sequence":2', '"sequence":99,"sequence":2'), id, accept!.ref);
+      await expect(
+        h.call(h.sa, { operation: "inbox", exchange_id: id, after_sequence: 1 }),
+      ).rejects.toThrow("RESEARCH_CROSS_CORRUPT");
+    } finally {
+      h.close();
+    }
+  });
 });

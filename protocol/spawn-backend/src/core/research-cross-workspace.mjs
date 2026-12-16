@@ -48,10 +48,55 @@ export async function crossWorkspaceResearchExchange(authority, binding, raw) {
     sql.exec('CREATE TABLE IF NOT EXISTS research_cross_messages_v1 (exchange_id TEXT NOT NULL, ref TEXT NOT NULL, decision TEXT NOT NULL, delivery_id TEXT, body TEXT NOT NULL, PRIMARY KEY(exchange_id,ref), UNIQUE(exchange_id,decision), UNIQUE(exchange_id,delivery_id))');
   }
   const clock = () => { const t = now(); require(nat(t), 'RESEARCH_CROSS_OBSERVATION_EXPIRED'); return t; };
+  // The text already parsed as JSON above, so this only walks its shape:
+  // object member names (decoded, so escaped spellings count) must not repeat.
+  const duplicateMember = text => {
+    let i = 0;
+    const ws = () => { while (i < text.length && ' \t\n\r'.includes(text[i])) i++; };
+    const string = () => {
+      const start = i++;
+      while (text[i] !== '"') i += text[i] === '\\' ? 2 : 1;
+      return JSON.parse(text.slice(start, ++i));
+    };
+    const value = depth => {
+      if (depth > 64) return true;
+      ws();
+      if (text[i] === '{') {
+        i++; const seen = new Set(); ws();
+        if (text[i] === '}') { i++; return false; }
+        for (;;) {
+          ws(); const key = string();
+          if (seen.has(key)) return true;
+          seen.add(key); ws(); i++; // ':'
+          if (value(depth + 1)) return true;
+          ws(); if (text[i++] === '}') return false;
+        }
+      }
+      if (text[i] === '[') {
+        i++; ws();
+        if (text[i] === ']') { i++; return false; }
+        for (;;) {
+          if (value(depth + 1)) return true;
+          ws(); if (text[i++] === ']') return false;
+        }
+      }
+      if (text[i] === '"') { string(); return false; }
+      while (i < text.length && !',}] \t\n\r'.includes(text[i])) i++;
+      return false;
+    };
+    return value(0);
+  };
   const parseStored = body => {
     let parsed;
     try { parsed = JSON.parse(body); } catch { throw Error('RESEARCH_CROSS_CORRUPT'); }
     require(parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed), 'RESEARCH_CROSS_CORRUPT');
+    // A body carrying two values for one field collapses last-wins in
+    // JSON.parse while SQL json_extract (exchange state/expiry, inbox
+    // sender/receipt/sequence) reads the first, and load()/messageBy()
+    // only bind the spec/envelope hash of the collapsed value. Refuse
+    // duplicate members (including escaped spellings) at any depth;
+    // other non-canonical rows keep their existing handling.
+    require(!duplicateMember(body), 'RESEARCH_CROSS_CORRUPT');
     return parsed;
   };
   const load = exchangeId => { const row=one('SELECT body FROM research_cross_exchanges_v1 WHERE id=?',exchangeId);if(!row)return null;const r=parseStored(row.body);require(r.id===exchangeId && safeHash(r.spec,'RESEARCH_CROSS_CORRUPT')===exchangeId,'RESEARCH_CROSS_CORRUPT');return r; };
