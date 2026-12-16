@@ -912,6 +912,19 @@ export const workflow = z.object({
           "succeeded workflow steps must not still be pending, queued or blocked",
       });
     }
+    // The same claim rules out a step that ended badly: a failed or
+    // cancelled step is not finished work, so a workflow containing one
+    // cannot already have succeeded either.
+    if (
+      value.state === "succeeded" &&
+      (step.state === "failed" || step.state === "cancelled")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["steps", i, "state"],
+        message: "succeeded workflow steps must not have failed or been cancelled",
+      });
+    }
     // execution.max_budget_micro_usd is the consented ceiling for the
     // whole workflow, so a single step capped above it is authorized
     // beyond that consent (the same sub-cap rule creatorProposal applies
