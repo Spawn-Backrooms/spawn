@@ -450,6 +450,16 @@ export const instrumentEligibilityScopeSchema =
         path: ["beneficiary"],
         message: "Beneficiary must be null for non-fee-recipient eligibility",
       });
+    // The beneficiary is the fee recipient being judged, never
+    // the mint itself: fees paid to the mint account are paid
+    // to no recipient.
+    if (value.beneficiary !== null &&
+        value.beneficiary === value.identity.mint)
+      ctx.addIssue({
+        code: "custom",
+        path: ["beneficiary"],
+        message: "Beneficiary must differ from the mint",
+      });
   });
 export type InstrumentEligibilityScope = z.infer<
   typeof instrumentEligibilityScopeSchema
@@ -477,6 +487,11 @@ export const instrumentEligibilitySchema = instrumentEligibilityScopeBase
         ? value.beneficiary !== null
         : value.beneficiary === null,
     "Beneficiary is required for fee-recipient eligibility and must be null otherwise",
+  )
+  .refine(
+    (value) => value.beneficiary === null ||
+      value.beneficiary !== value.identity.mint,
+    "Beneficiary must differ from the mint",
   );
 export type InstrumentEligibility = z.infer<typeof instrumentEligibilitySchema>;
 
