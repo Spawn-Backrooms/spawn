@@ -237,5 +237,12 @@ export type ResearchAccess = z.infer<typeof researchAccessSchema>;
 export const researchFinalClaimSchema = z.object({
   job_id: researchId, dataset_id: researchId, dataset_hash: researchHash,
   registration_hash: researchHash, allocation_id: researchHash, claimed_at_ms: researchClock,
-}).strict();
+}).strict()
+  .refine(
+    // The job claims the final partition of the dataset;
+    // one id for both lets the dataset satisfy the job
+    // lookup the claim is recorded under.
+    (claim) => claim.job_id !== claim.dataset_id,
+    "Job id must differ from the dataset id",
+  );
 export type ResearchFinalClaim = z.infer<typeof researchFinalClaimSchema>;
