@@ -113,7 +113,17 @@ function assertBoundedString(v, minLen, maxLen, reason) {
   // A lone surrogate is not a Unicode scalar value: UTF-8 encoding writes
   // it as U+FFFD, so the listing would show a different name than the one
   // validated — the same reason backrooms/check.mjs rejects them.
-  if (typeof v !== 'string' || hasControlChars(v) || !v.isWellFormed()) throw new Error(reason);
+  // Script-specific spelling marks are non-spacing marks, not format
+  // characters, so hasControlChars misses them: Mongolian free variation
+  // selectors (U+180B-U+180D and U+180F) pick a glyph variant after a
+  // Mongolian letter, and Khmer inherent aq/aa (U+17B4/U+17B5) spell the
+  // inherent vowel after a Khmer letter, but stray after any other
+  // character each renders nothing yet keeps a display name distinct
+  // from the taken name it displays as. One contextual pattern refuses
+  // the stray uses and keeps the in-script ones, the same rule
+  // mods/check.mjs applies to mod display text.
+  if (typeof v !== 'string' || hasControlChars(v) || !v.isWellFormed() ||
+      /(?<!\p{Script=Khmer})[\u17b4\u17b5]|(?<!\p{Script=Mongolian})[\u180b-\u180d\u180f]/u.test(v)) throw new Error(reason);
   const trimmed = v.trim();
   if (trimmed.length < minLen || v.length > maxLen) throw new Error(reason);
   return v;

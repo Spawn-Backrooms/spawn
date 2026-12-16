@@ -50,7 +50,20 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // Script-specific spelling marks are non-spacing marks, not format
+  // characters, so formatOk misses them: Mongolian free variation
+  // selectors (U+180B-U+180D and U+180F) pick a glyph variant after a
+  // Mongolian letter, and Khmer inherent aq/aa (U+17B4/U+17B5) spell
+  // the inherent vowel after a Khmer letter, but stray after any other
+  // character each renders nothing yet keeps a token name or symbol
+  // distinct from the taken one it displays as. One contextual pattern
+  // refuses the stray uses and keeps the in-script ones, the same rule
+  // mods/check.mjs applies to mod display text. New single-line text
+  // only ('refuse' mode): 'stored' re-reads and 'visible' free text
+  // keep the old rule.
+  const strayMarkOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || !/(?<!\p{Script=Khmer})[\u17b4\u17b5]|(?<!\p{Script=Mongolian})[\u180b-\u180d\u180f]/u.test(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && strayMarkOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property

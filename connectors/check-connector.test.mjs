@@ -1666,3 +1666,25 @@ test('host_id refuses trailing or doubled hyphens like the other id validators',
     assert.equal(validateConnectorManifest(manifest, ALLOWED_SCOPES).host_id, host_id);
   }
 });
+
+test('rejects stray script-specific invisible marks in display_name', () => {
+  // Mongolian free variation selectors (U+180B-U+180D, U+180F) and
+  // Khmer inherent aq/aa (U+17B4/U+17B5) are non-spacing marks, not
+  // format characters: after a letter of their own script they spell
+  // a glyph variant or the inherent vowel, but stray in a display
+  // name each renders nothing yet keeps it distinct from the taken
+  // name it displays as.
+  for (const stray of ['\u180b', '\u180c', '\u180d', '\u180f', '\u17b4', '\u17b5']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name: `Example${stray}Agent` }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(stray),
+    );
+  }
+  for (const display_name of ['Example Agent', 'Example \u1820\u180b Agent', 'Example \u1780\u17b4 Agent', 'Cafe\u0301 Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      JSON.stringify(display_name),
+    );
+  }
+});

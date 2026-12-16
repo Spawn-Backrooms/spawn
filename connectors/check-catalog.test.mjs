@@ -1007,3 +1007,30 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('stray script-specific invisible marks do not bind an identity', () => {
+  // Mongolian free variation selectors (U+180B-U+180D, U+180F) and
+  // Khmer inherent aq/aa (U+17B4/U+17B5) are non-spacing marks, not
+  // format characters: after a letter of their own script they spell
+  // a glyph variant or the inherent vowel, but stray in an identity
+  // each renders nothing yet binds a distinct value that displays as
+  // the plain identity.
+  const { contract, capture } = fixture();
+  for (const stray of ['\u180b', '\u180c', '\u180d', '\u180f', '\u17b4', '\u17b5']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${stray}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(stray));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`r${stray}1`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(stray));
+  }
+  // In-script uses and other marks keep binding.
+  for (const owner_id of ['fixture_owner', '\u1820\u180b', '\u1820\u180f', '\u1780\u17b4', '\u1780\u17b5', 'fixture\u0301owner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id;
+    next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, JSON.stringify(owner_id));
+  }
+});
