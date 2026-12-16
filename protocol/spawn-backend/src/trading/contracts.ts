@@ -190,6 +190,18 @@ export const paperSnapshot = makePaperSnapshotSchema(
     message:
       "unavailable_reason must be null when a mark is present and must contain visible text otherwise",
   },
+).refine(
+  // An eligible issuer claim at observation time is backed by issuer
+  // evidence that has not expired by then; decide() refuses expired
+  // evidence at decision time, and evidence already expired at
+  // observation cannot support the eligible spelling at all.
+  (s) =>
+    s.issuer_status !== "eligible" ||
+    s.issuer_evidence_expires_at_ms > s.observed_at_ms,
+  {
+    path: ["issuer_evidence_expires_at_ms"],
+    message: "eligible issuer evidence must not expire at or before observation",
+  },
 );
 const historicalPaperSnapshot = makePaperSnapshotSchema(paperSessionBase);
 export type PaperSnapshot = z.infer<typeof paperSnapshot>;
