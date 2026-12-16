@@ -320,7 +320,14 @@ export const stockMintEvidenceSchema = z
     ...chainObservation,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // The genesis hash pins the cluster incarnation; the
+    // evidence ref names a version or evidence record, never
+    // the genesis hash itself.
+    (value) => value.evidence_ref !== value.genesis_hash,
+    "Evidence ref must differ from the genesis hash",
+  );
 export type StockMintEvidence = z.infer<typeof stockMintEvidenceSchema>;
 
 /** QuoteControl is conditional on the admission source, in evidence and in
