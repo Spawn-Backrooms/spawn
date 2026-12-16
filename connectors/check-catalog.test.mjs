@@ -1007,3 +1007,27 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('embedded stray elongation marks do not bind an identity', () => {
+  // Tatweel/dantayalan/nirugu/prolonged sound marks stretch the letter
+  // before them in their own script, but stray between Latin letters
+  // each renders as a bare line, so a marked identity binds as a distinct
+  // value that displays as a hyphenated/dashed plain identity.
+  const { contract, capture } = fixture();
+  for (const mark of ['\u0640', '\u07fd', '\u180a', '\u30fc', '\uff70']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${mark}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(mark));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`r${mark}1`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(mark));
+  }
+  // Beside their own script the marks keep their meaning and still bind.
+  for (const owner_id of ['\u0633\u0640\u0644\u0627\u0645', '\u30ab\u30fc\u30e9\u30aa\u30b1']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});
