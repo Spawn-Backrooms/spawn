@@ -38,6 +38,10 @@ function source(s,paths=portablePaths){
   need(shape(s,['kind','repo_ref','base','commit','tree','files'])&&s.kind==='git'&&id(s.repo_ref)&&[s.base,s.commit,s.tree].every(oid)&&s.base.length===s.commit.length&&s.commit.length===s.tree.length&&Array.isArray(s.files)&&s.files.length>0&&s.files.length<=MAX_FILES,'RESEARCH_GIT_SOURCE');
   let total=0;const seen=new Set();
   for(const f of s.files){need(shape(f,['path','sha256','size_bytes'])&&paths.validate(f.path)&&dig(f.sha256)&&nat(f.size_bytes)&&f.size_bytes>0&&!seen.has(paths.key(f.path)),'RESEARCH_GIT_SOURCE');seen.add(paths.key(f.path));total+=f.size_bytes;need(total<=MAX_BYTES,'RESEARCH_GIT_SIZE');}
+  // Same fresh-only ancestor refusal as research-exchange: a selected
+  // file cannot also be the directory of another selected file under
+  // the portable key. Retained reads keep the exact-spelling grammar.
+  if(paths===portablePaths){const keys=[...seen],dirs=new Set();for(const k of keys){const p=k.split('/');for(let i=1;i<p.length;i++)dirs.add(p.slice(0,i).join('/'));}need(!keys.some(k=>dirs.has(k)),'RESEARCH_GIT_SOURCE');}
   return s;
 }
 const retainedSource=s=>source(s,retainedPaths);
