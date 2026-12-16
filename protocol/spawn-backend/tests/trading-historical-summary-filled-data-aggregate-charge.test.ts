@@ -40,4 +40,7 @@ describe("a historical cell summary with a filled timing row must carry a data a
   it("keeps an only-execution-refusal summary with no aggregate charges", () => {
     expect(historicalCellSummarySchema.safeParse(summary([row(10000, "refused", "HISTORICAL_EXECUTION_FACT_UNAVAILABLE", null), row(20000, "refused", "HISTORICAL_COST_UNIT_UNAVAILABLE")], [], { state: "incomparable" as const, coverage_bps: 0 })).success).toBe(true);
   });
+  it("refuses a filled-and-refused summary with a venue-only aggregate", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_MARK_UNAVAILABLE"), row(20000, "refused", "HISTORICAL_EXECUTION_FACT_UNAVAILABLE", null)], [charge("venue")], { filled: 1, turnover_value: ratio("25") })).success).toBe(false);
+  });
 });
