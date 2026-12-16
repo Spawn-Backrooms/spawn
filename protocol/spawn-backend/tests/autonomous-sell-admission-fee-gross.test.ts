@@ -40,4 +40,12 @@ describe("an autonomous sell admission fee must not exceed its gross", () => {
         { asset_id: quote.asset_id, max_debit_raw: "41", min_credit_raw: "0" },
       ] })).success).toBe(true);
   });
+  it("keeps a sell admission whose fee equals its gross", () => {
+    expect(autonomousAdmissionSchema.safeParse(admission({ fee_quote_raw: "20",
+      asset_deltas: [
+        { asset_id: base.asset_id, max_debit_raw: "10", min_credit_raw: "0" },
+        { asset_id: quote.asset_id, max_debit_raw: "0", min_credit_raw: "0" },
+      ],
+      fee_reserves: [{ asset_id: quote.asset_id, raw_units: "20" }] })).success).toBe(true);
+  });
 });
