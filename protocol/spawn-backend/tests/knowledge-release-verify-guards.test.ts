@@ -217,4 +217,32 @@ describe('knowledge-release-verify fail-closed snapshot and input guards', () =>
       verifyDualRelease({ payload, evidence, trustedBinding: trusted }),
     ).toEqual({ ok: true });
   });
+
+  test('dualReleaseForkAuthorizer compares the descriptor source, not a Proxy get-trap source', async () => {
+    // The retained descriptors name a different owner; only the get trap
+    // claims the release source. Validating one and comparing the other
+    // would authorize a source the snapshot never named.
+    const proxiedSource = new Proxy(
+      { ...validSource, ownerId: 'owner-other' },
+      {
+        get(target, prop, receiver) {
+          return prop === 'ownerId' ? validSource.ownerId : Reflect.get(target, prop, receiver);
+        },
+      },
+    );
+    const gate = dualReleaseForkAuthorizer(
+      codec,
+      async () =>
+        ({
+          state: 'current',
+          fence: 'fence-1',
+          source: proxiedSource,
+          trustedBinding: trusted,
+          evidence,
+        }) as never,
+    );
+    await expect(gate(scope, req, validCanonical)).resolves.toEqual({
+      state: 'refused',
+    });
+  });
 });
