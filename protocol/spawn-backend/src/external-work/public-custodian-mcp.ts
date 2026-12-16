@@ -94,6 +94,12 @@ export function registerPublicCustodian(
       assert(
         data.items.length <= query.limit &&
         new Set(data.items.map((item) => item.room_id)).size === data.items.length &&
+        // capabilityItem only reports "available" with the positive
+        // admission revision that admits requests, and reports a null
+        // revision otherwise; a page mixing the two is not that directory.
+        data.items.every((item) =>
+          (item.availability === "available") ===
+          (item.admission_revision !== null)) &&
         (data.next_cursor === null || data.next_cursor === String(query.cursor + query.limit)),
         "INVALID_CAPABILITY_DIRECTORY", 503,
       );
