@@ -76,6 +76,8 @@ const baseTerms = {
 // U+0301 COMBINING ACUTE ACCENT (Mn) and U+20D0 COMBINING LEFT HARPOON
 // ABOVE (Me): no base character, not Default_Ignorable, survive trim().
 const LONE_MARKS = "\u0301\u20D0";
+// Private-use/noncharacter-only text is blank at the new-write boundary too.
+const PRIVATE_USE = ["\uE000", "\uF8FF", "\uFDD0", "\uFFFE", "\u{1FFFE}"];
 
 describe("commissioning new-write text of only lone combining marks", () => {
   it("rejects a service card name or description of only lone marks", () => {
@@ -96,6 +98,35 @@ describe("commissioning new-write text of only lone combining marks", () => {
       termsSchema.safeParse({ ...baseTerms, acceptance_tests: [LONE_MARKS] })
         .success,
     ).toBe(false);
+  });
+
+  it("rejects new-write text of only private-use/noncharacter code points", () => {
+    for (const blank of PRIVATE_USE) {
+      expect(
+        serviceCardSchema.safeParse({ ...baseCard, name: blank }).success,
+      ).toBe(false);
+      expect(
+        serviceCardSchema.safeParse({ ...baseCard, description: blank })
+          .success,
+      ).toBe(false);
+      expect(termsSchema.safeParse({ ...baseTerms, brief: blank }).success).toBe(
+        false,
+      );
+      expect(
+        termsSchema.safeParse({ ...baseTerms, acceptance_tests: [blank] })
+          .success,
+      ).toBe(false);
+      // Retained lifecycle re-reads deliberately keep the prior rule.
+      expect(
+        retainedServiceCardSchema.safeParse({ ...baseCard, name: blank })
+          .success,
+      ).toBe(true);
+    }
+    // Visible text carrying an embedded private-use character stays.
+    expect(
+      serviceCardSchema.safeParse({ ...baseCard, name: "Research\uE003 Service" })
+        .success,
+    ).toBe(true);
   });
 
   it("accepts marks on a visible base unchanged, and retained cards keep the prior rule", () => {
