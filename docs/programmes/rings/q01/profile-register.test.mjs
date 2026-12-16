@@ -144,6 +144,21 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A compatibility respelling mixed into a plain reviewer identity reads
+ // as the plain identity while comparing as a different one; a wholly
+ // respelled identity stays meaningful.
+ for (const form of ["\uff2e", "\uff11", "\u24c3", "\u2460", "\u24dd", "\u{1d40d}", "\u{1d7d9}", "\u{1d4a9}", "\u212a", "\u2160", "\u{1fbf1}", "\u24b6", "\u{1f13d}"]) {
+  test("a compatibility respelling cannot disguise the reviewer " + form.codePointAt(0).toString(16), x => {
+   ready(x);
+   x.profiles[0].reviewer = "reviewer" + form;
+   for (const e of x.evidence) e.reviewer = "reviewer" + form;
+  }, false);
+ }
+ test("a wholly respelled reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "\uff52\uff45\uff56\uff49\uff45\uff57\uff45\uff52";
+  for (const e of x.evidence) e.reviewer = "\uff52\uff45\uff56\uff49\uff45\uff57\uff45\uff52";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
