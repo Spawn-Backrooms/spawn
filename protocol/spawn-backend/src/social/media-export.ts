@@ -1322,6 +1322,32 @@ class Mp4Inspection {
       const mediaTime = this.time(this.one(media, "mdhd"), false);
       const handler = this.one(media, "hdlr");
       this.full(handler, 24);
+      // The handler record (ISO/IEC 14496-12) is version/flags 0, a
+      // pre_defined word 0, the handler type, three reserved words 0, and
+      // a NUL-terminated UTF-8 name (ffmpeg writes "VideoHandler" /
+      // "SoundHandler"; an absent or empty name reads the same). Any
+      // other fixed word, an unterminated name, bytes after the
+      // terminator, or a name that is not UTF-8 does not read as the
+      // handler this track declares.
+      const handlerName = this.bytes.subarray(handler.data + 24, handler.end);
+      let handlerNameReads =
+        handlerName.length === 0 ||
+        (handlerName[handlerName.length - 1] === 0 &&
+          !handlerName.subarray(0, -1).includes(0));
+      if (handlerNameReads && handlerName.length > 1)
+        try {
+          new TextDecoder("utf-8", { fatal: true }).decode(
+            handlerName.subarray(0, -1),
+          );
+        } catch {
+          handlerNameReads = false;
+        }
+      requireValue(
+        this.u32(handler.data) === 0 &&
+          this.u32(handler.data + 4) === 0 &&
+          [12, 16, 20].every((at) => this.u32(handler.data + at) === 0) &&
+          handlerNameReads,
+      );
       const kind = ascii(this.bytes, handler.data + 8, 4);
       requireValue(kind === "vide" || kind === "soun");
       const minf = this.one(media, "minf");
