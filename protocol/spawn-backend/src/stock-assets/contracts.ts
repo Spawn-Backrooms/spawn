@@ -276,7 +276,13 @@ export const reviewedStockRegistryEntrySchema = z
     evidence_ref: reference,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // The pump quote-control account judges admission of the
+    // mint; it is never the mint itself.
+    (value) => value.pump_quote_control !== value.identity.mint,
+    "Pump quote-control account must differ from the mint",
+  );
 export const stockRegistryEntrySchema = z.union([
   z
     .object({
