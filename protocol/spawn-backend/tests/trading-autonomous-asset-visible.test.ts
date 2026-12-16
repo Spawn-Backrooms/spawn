@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { autonomousAssetSchema } from "../src/trading/autonomous-contracts";
 
-const BLANK = ["", "   ", "\u200b", "\u2800", "\u0085", "\u0007", "\uFFF9", "\u{13430}"];
+const BLANK = ["", "   ", "\u200b", "\u2800", "\u0085", "\u0007", "\uFFF9", "\u{13430}", "\uE000", "\uF8FF", "\uFDD0", "\uFFFE", "\u{1FFFE}"];
 const MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 
 function makeAsset(overrides: Record<string, unknown> = {}) {
@@ -22,6 +22,8 @@ function makeAsset(overrides: Record<string, unknown> = {}) {
 describe("autonomous asset visible symbol and name", () => {
   it("accepts a visible symbol and name", () => {
     expect(autonomousAssetSchema.safeParse(makeAsset()).success).toBe(true);
+    // A visible symbol carrying an embedded private-use character stays.
+    expect(autonomousAssetSchema.safeParse(makeAsset({ symbol: "US\uE003DC" })).success).toBe(true);
   });
 
   it("rejects a blank-rendering symbol or name", () => {
