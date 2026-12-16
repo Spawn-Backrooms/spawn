@@ -210,3 +210,151 @@ describe("research experiment attempt ledger refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_ATTEMPT_TIME_ORDER");
   });
 });
+
+describe("research experiment confirmatory holdout unrecorded-start refusals", () => {
+  // attempt-2 is declared contaminated on task-a but its outcome is
+  // unknown and no start was recorded; attempt-1 of the same lineage
+  // then runs task-a "unexposed" and stays included. The record cannot
+  // show the contamination postdated the included measurement.
+  function unrecordedContamination(): ResearchExperimentRecord {
+    const record = fixture();
+    const first = record.attempts.find((item) => item.attempt_id === "attempt-1")!;
+    const exposed = record.attempts.find((item) => item.attempt_id === "attempt-2")!;
+    exposed.task_id = "task-a";
+    exposed.holdout_exposure = "contaminated";
+    exposed.status = "unknown";
+    exposed.started_at = null;
+    exposed.ended_at = null;
+    exposed.measurements = [
+      { endpoint_id: "transfer-success", observation: { status: "missing", reason: "Attempt outcome unknown." } },
+    ];
+    first.started_at = "2026-11-23T01:02:00.000Z";
+    first.ended_at = "2026-11-23T01:03:00.000Z";
+    record.analyses[0].included_attempt_ids = ["attempt-1", "attempt-3", "attempt-4"];
+    record.analyses[0].excluded_attempts = [
+      { attempt_id: "attempt-2", reason: "Contaminated holdout exposure, start unrecorded." },
+    ];
+    return register(record);
+  }
+
+  it("refuses confirmatory evidence when a contaminated sibling attempt has no recorded start", () => {
+    const record = unrecordedContamination();
+    expect(refusal(record)).toBe("RESEARCH_CONFIRMATORY_HOLDOUT_INVALID");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_CONFIRMATORY_HOLDOUT_INVALID");
+  });
+
+  it("refuses the same shape when the contaminated attempt ran an alias listing of the heldout content", () => {
+    const record = unrecordedContamination();
+    const taskA = record.preregistration.tasks.find((item) => item.task_id === "task-a")!;
+    record.preregistration.tasks.push({ ...structuredClone(taskA), task_id: "task-a-repeat" });
+    record.attempts.find((item) => item.attempt_id === "attempt-2")!.task_id = "task-a-repeat";
+    register(record);
+    expect(refusal(record)).toBe("RESEARCH_CONFIRMATORY_HOLDOUT_INVALID");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses unrecorded-start contamination shared across assignments of one lineage", () => {
+    const record = unrecordedContamination();
+    record.preregistration.assignment.unit = "cohort";
+    record.preregistration.assignment.analysis_unit = "cohort";
+    record.assignments[0].attempt_ids = ["attempt-1"];
+    record.assignments.push({
+      assignment_id: "assignment-3",
+      unit_id: "cohort-3",
+      lineage_id: "lineage-1",
+      condition_id: "retrieval",
+      eligibility: "eligible",
+      eligibility_reason: "Synthetic eligible cohort.",
+      attempt_ids: ["attempt-2"],
+    });
+    record.attempts.find((item) => item.attempt_id === "attempt-2")!.assignment_id = "assignment-3";
+    register(record);
+    expect(refusal(record)).toBe("RESEARCH_CONFIRMATORY_HOLDOUT_INVALID");
+  });
+
+  it("accepts a contaminated sibling that provably never started", () => {
+    const record = unrecordedContamination();
+    record.attempts.find((item) => item.attempt_id === "attempt-2")!.status = "not_started";
+    expect(refusal(record)).toBe("accepted");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(true);
+  });
+
+  it("accepts unknown-outcome contamination whose recorded start postdates the included attempt", () => {
+    const record = unrecordedContamination();
+    const exposed = record.attempts.find((item) => item.attempt_id === "attempt-2")!;
+    exposed.started_at = "2026-11-23T01:04:00.000Z";
+    exposed.ended_at = "2026-11-23T01:05:00.000Z";
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts unrecorded-start contamination on different heldout content", () => {
+    const record = unrecordedContamination();
+    record.attempts.find((item) => item.attempt_id === "attempt-2")!.task_id = "task-b";
+    register(record);
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts unrecorded-start contamination in another lineage", () => {
+    const record = unrecordedContamination();
+    const exposed = record.attempts.find((item) => item.attempt_id === "attempt-2")!;
+    exposed.holdout_exposure = "unexposed";
+    const other = record.attempts.find((item) => item.attempt_id === "attempt-4")!;
+    other.task_id = "task-a";
+    other.holdout_exposure = "contaminated";
+    other.status = "unknown";
+    other.started_at = null;
+    other.ended_at = null;
+    other.measurements = [
+      { endpoint_id: "transfer-success", observation: { status: "missing", reason: "Attempt outcome unknown." } },
+    ];
+    // attempt-3 (lineage-2) measures task-b, so lineage-2's task-a
+    // contamination taints no included attempt; attempt-1 runs task-a
+    // in lineage-1, which the lineage-2 exposure never reached.
+    record.attempts.find((item) => item.attempt_id === "attempt-3")!.task_id = "task-b";
+    record.analyses[0].included_attempt_ids = ["attempt-1", "attempt-3"];
+    record.analyses[0].excluded_attempts = [
+      { attempt_id: "attempt-2", reason: "Missing outcome." },
+      { attempt_id: "attempt-4", reason: "Contaminated holdout exposure, start unrecorded." },
+    ];
+    register(record);
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts an unknown-exposure sibling, which establishes no exposure", () => {
+    const record = unrecordedContamination();
+    record.attempts.find((item) => item.attempt_id === "attempt-2")!.holdout_exposure = "unknown";
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts the cross-assignment shape without sharing interference", () => {
+    const record = unrecordedContamination();
+    record.preregistration.assignment.unit = "cohort";
+    record.preregistration.assignment.analysis_unit = "cohort";
+    record.preregistration.assignment.sharing_interference = false;
+    record.assignments[0].attempt_ids = ["attempt-1"];
+    record.assignments.push({
+      assignment_id: "assignment-3",
+      unit_id: "cohort-3",
+      lineage_id: "lineage-1",
+      condition_id: "retrieval",
+      eligibility: "eligible",
+      eligibility_reason: "Synthetic eligible cohort.",
+      attempt_ids: ["attempt-2"],
+    });
+    record.attempts.find((item) => item.attempt_id === "attempt-2")!.assignment_id = "assignment-3";
+    register(record);
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts the unrecorded-start shape in a pilot record", () => {
+    const record = unrecordedContamination();
+    record.preregistration.phase = "pilot";
+    record.preregistration.sampling = {
+      kind: "pilot",
+      feasibility_rule: { ref: "feasibility-rule", sha256: "sha256:" + "66".repeat(32), version: "synthetic-v1" },
+    };
+    register(record);
+    expect(refusal(record)).toBe("accepted");
+  });
+});

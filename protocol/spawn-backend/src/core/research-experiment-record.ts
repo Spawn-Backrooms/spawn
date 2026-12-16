@@ -500,8 +500,32 @@ export function validateResearchExperimentRecord(
         "RESEARCH_ANALYSIS_WRONG_COMPARISON", 422);
       assert(attempt.measurements.find((item) => item.endpoint_id === analysis.endpoint_id)?.observation.status === "observed",
         "RESEARCH_MISSING_MEASUREMENT_INCLUDED", 422);
-      if (plan.phase === "confirmatory") assert(tasks.get(attempt.task_id)?.split === "heldout" &&
-        attempt.holdout_exposure === "unexposed", "RESEARCH_CONFIRMATORY_HOLDOUT_INVALID", 422);
+      if (plan.phase === "confirmatory") {
+        // A sibling attempt declared contaminated on the same heldout
+        // content (identified by artifact digest, as
+        // RESEARCH_HOLDOUT_OVERLAP treats it across listings) whose
+        // outcome is unknown and whose start was never recorded may
+        // have run before this attempt was measured: the record cannot
+        // show the contamination postdated it, so the included attempt
+        // is not shown unexposed. A sibling that provably never
+        // started, one whose recorded start postdates this attempt,
+        // contamination on different content or in another lineage,
+        // and unknown exposure (which establishes no exposure) expose
+        // nothing this attempt measured.
+        const digest = tasks.get(attempt.task_id)?.artifact.sha256;
+        const unrecordedContamination = digest !== undefined &&
+          record.attempts.some((other) =>
+            other.attempt_id !== attempt.attempt_id &&
+            tasks.get(other.task_id)?.artifact.sha256 === digest &&
+            other.holdout_exposure === "contaminated" &&
+            other.started_at === null && other.status === "unknown" &&
+            (other.assignment_id === attempt.assignment_id ||
+              (plan.assignment.sharing_interference &&
+                assignments.get(other.assignment_id)?.lineage_id === assignment.lineage_id)));
+        assert(tasks.get(attempt.task_id)?.split === "heldout" &&
+          attempt.holdout_exposure === "unexposed" && !unrecordedContamination,
+          "RESEARCH_CONFIRMATORY_HOLDOUT_INVALID", 422);
+      }
       includedConditions.add(assignment.condition_id);
       includedUnits.add(assignment.unit_id);
     }
