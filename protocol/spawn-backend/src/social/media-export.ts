@@ -1119,6 +1119,49 @@ class Mp4Inspection {
         this.tableEntries <= 200_000 &&
         stsz.end - stsz.data === 12 + (sampleSize ? 0 : samples * 4),
     );
+    // A subs (ISO/IEC 14496-12 SubSampleInformationBox) names sub-sample
+    // ranges inside samples of the track: version 0 or 1, flags 0, an
+    // entry_count, then per entry a sample_delta (the first is the
+    // 1-based sample number, later ones the gap to the previous entry),
+    // a subsample_count, and per sub-sample its size (u16 in version 0,
+    // u32 in version 1), priority, discardable flag and codec-specific
+    // parameters. An entry naming no sample of this track, ranges that
+    // do not fit inside their sample, or entries that do not tile the
+    // box do not read as this track's sub-sample information.
+    const subSamples = stbl.filter((box) => box.type === "subs");
+    requireValue(subSamples.length <= 1);
+    if (subSamples.length === 1) {
+      const subs = subSamples[0];
+      const version = this.full(subs, 8, [0, 1]);
+      requireValue(this.u32(subs.data) === version << 24);
+      const entries = this.u32(subs.data + 4);
+      this.tableEntries += entries;
+      requireValue(this.tableEntries <= 200_000);
+      let at = subs.data + 8;
+      let sampleNumber = 0;
+      for (let i = 0; i < entries; i++) {
+        requireValue(at + 6 <= subs.end);
+        const delta = this.u32(at);
+        const count = this.view.getUint16(at + 4);
+        at += 6;
+        sampleNumber += delta;
+        requireValue(delta > 0 && sampleNumber <= samples);
+        this.tableEntries += count;
+        requireValue(this.tableEntries <= 200_000);
+        const size = sampleSize || this.u32(stsz.data + 8 + sampleNumber * 4);
+        let covered = 0;
+        for (let j = 0; j < count; j++) {
+          const width = version === 1 ? 10 : 8;
+          requireValue(at + width <= subs.end);
+          const subSize =
+            version === 1 ? this.u32(at) : this.view.getUint16(at);
+          covered += subSize;
+          requireValue(subSize > 0 && covered <= size);
+          at += width;
+        }
+      }
+      requireValue(at === subs.end);
+    }
     const stts = this.one(stbl, "stts");
     const timingCount = this.table(stts, 8);
     let countedSamples = 0;
