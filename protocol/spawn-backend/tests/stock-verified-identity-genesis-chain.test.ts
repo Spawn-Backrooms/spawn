@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  reviewedStockRegistryEntrySchema, verifiedStockIdentitySchema,
-} from "../src/stock-assets/contracts";
+import { verifiedStockIdentitySchema } from "../src/stock-assets/contracts";
 const profile = {
   extensions: [] as string[], mint_authority: null, freeze_authority: null,
   metadata_pointer_authority: null, metadata_address: null,
@@ -17,16 +15,6 @@ const identity = (chain: string) => ({
 });
 const MAINNET_GENESIS = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
 const DEVNET_GENESIS = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
-const registry = (overrides: Record<string, unknown> = {}) => ({
-  status: "reviewed" as const, identity: identity("solana:mainnet-beta"),
-  version: "v1", token_program: "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb", decimals: 8,
-  control_profile: profile, terms_version: "terms-1",
-  genesis_hash: MAINNET_GENESIS, pump_program: "So11111111111111111111111111111111111111112",
-  pump_global: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", pump_quote_control: "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
-  max_issuer_age_ms: 3600000, max_chain_age_ms: 60000,
-  observed_at_ms: 1000, expires_at_ms: 2000, evidence_ref: "evidence-1",
-  ...overrides,
-});
 const verified = (overrides: Record<string, unknown> = {}) => ({
   schema_version: 1 as const, registry_version: "v1",
   identity: identity("solana:mainnet-beta"), symbol: "SPYx", name: "SPY xStock",
@@ -48,5 +36,8 @@ describe("a verified stock identity genesis hash must match its identity chain",
   });
   it("keeps a devnet identity carrying the devnet genesis", () => {
     expect(verifiedStockIdentitySchema.safeParse(verified({ identity: identity("solana:devnet"), genesis_hash: DEVNET_GENESIS })).success).toBe(true);
+  });
+  it("refuses a devnet identity carrying the mainnet genesis", () => {
+    expect(verifiedStockIdentitySchema.safeParse(verified({ identity: identity("solana:devnet") })).success).toBe(false);
   });
 });
