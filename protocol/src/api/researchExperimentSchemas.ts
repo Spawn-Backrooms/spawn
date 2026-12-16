@@ -946,7 +946,9 @@ export const researchExperimentRecord = z.object({
     // cost not bound to a knowledge artifact (or bound to an attempt), a
     // transfer/subsidy annotation that also carries usage, human effort
     // with no human_ms usage, coverage claiming "recorded" with no
-    // recorded entry or "not_applicable" beside entries, and real
+    // recorded entry, recorded human or storage coverage with no
+    // positive human_ms or storage_byte_seconds amount and no positive
+    // external amount, or "not_applicable" beside entries, and real
     // provider evidence while generation cost is declared
     // not_applicable, at coverage level or entry by entry through
     // not_applicable money beside recorded usage. A record parsed
@@ -1027,6 +1029,33 @@ export const researchExperimentRecord = z.object({
           path: ["resources", "coverage", i, "status"],
           message: "Not-applicable resource coverage must not carry entries",
           params: { researchCode: "RESEARCH_RESOURCE_NOT_APPLICABLE" },
+        });
+      const dimensionUnit = coverage.category === "human" ? "human_ms"
+        : coverage.category === "storage" ? "storage_byte_seconds" : null;
+      // Numeric positivity, matching the domain validator: a
+      // non-canonical zero ("00", "0.0") is not substance. The
+      // amount schema already admits only canonical integers, so
+      // this keeps the two copies of the check in agreement even
+      // if that schema ever loosens.
+      const positiveAmount = (amount: string): boolean =>
+        /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
+      if (
+        coverage.status === "recorded" &&
+        dimensionUnit !== null &&
+        !entries.some(
+          (entry) =>
+            entry.usage.some(
+              (usage) => usage.unit === dimensionUnit && positiveAmount(usage.amount),
+            ) ||
+            (entry.money.kind === "external_cost" && positiveAmount(entry.money.micro_usd)),
+        )
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "coverage", i, "status"],
+          message:
+            "Recorded human or storage coverage requires a positive defining-unit amount or a positive external amount",
+          params: { researchCode: "RESEARCH_RECORDED_DIMENSION_MISSING" },
         });
     }
     const generationIndex = value.resources.coverage.findIndex(
