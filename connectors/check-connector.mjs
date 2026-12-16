@@ -433,10 +433,12 @@ function isReservedIpv6Host(host) {
 }
 function isSpecialUseHextets(n) {
   if (n[0] === 0x2001 && n[1] < 0x0200) {
-    // IETF protocol assignments (2001::/23) default to non-global. These
-    // three /128 anycasts, AMT /32, AS112 /48, and two /28s are global.
+    // IETF protocol assignments (2001::/23) default to non-global. Only
+    // the PCP (2001:1::1) and TURN (2001:1::2) /128 anycasts are global;
+    // 2001:1::3 is not globally reachable. AMT /32, AS112 /48, and two
+    // /28s are global.
     const serviceAnycast = n[1] === 1 && n.slice(2, 7).every((h) => h === 0)
-      && n[7] >= 1 && n[7] <= 3;
+      && n[7] >= 1 && n[7] <= 2;
     const amt = n[1] === 3;
     const as112 = n[1] === 4 && n[2] === 0x0112;
     const orchidV2 = (n[1] & 0xfff0) === 0x0020;

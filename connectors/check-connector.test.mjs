@@ -1393,7 +1393,7 @@ test('accepts globally-reachable IANA assignments and neighbours of special-use 
 
 test('uses the most specific IANA classification in the IETF protocol assignments block', () => {
   for (const host of [
-    '2001:1::1', '2001:1::2', '2001:1::3',
+    '2001:1::1', '2001:1::2',
     '2001:3:ffff::1', '2001:4:112:ffff::1',
     '2001:20::1', '2001:2f:ffff::1', '2001:30::1', '2001:3f:ffff::1',
   ]) {
@@ -1405,7 +1405,8 @@ test('uses the most specific IANA classification in the IETF protocol assignment
     assert.doesNotThrow(() => validateConnectorManifest(manifest, ALLOWED_SCOPES), host);
   }
   for (const host of [
-    '2001:1::', '2001:1::4', '2001:1::1:1', '2001:2::1',
+    // 2001:1::3 is not globally reachable, unlike ::1 (PCP) and ::2 (TURN).
+    '2001:1::', '2001:1::3', '2001:1::4', '2001:1::1:1', '2001:2::1',
     '2001:4:111::1', '2001:4:113::1', '2001:1f::1', '2001:40::1',
   ]) {
     const docs = makeManifest({ docs_url: `https://[${host}]/docs` });
