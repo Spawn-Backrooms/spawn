@@ -68,6 +68,9 @@ export const controlsRegistrationSchema = registrationObjectSchema
     } as const;
     return (
       familyArm[r.family] === r.arms[3] &&
+      // The registered pair is one market's two legs on one
+      // chain, as the causal registration schema requires.
+      r.assets[0].chain === r.assets[1].chain &&
       (r.family === "training-matched-controls.v1") ===
         (r.fitting === "training-only-static-exposure.v1") &&
       r.fixed_register_hash === digest(FIXED_REGISTER)
