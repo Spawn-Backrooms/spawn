@@ -144,6 +144,17 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // Stray elongation marks render as a bare line between Latin letters,
+ // so a marked reviewer displays as a hyphenated/dashed identity while
+ // comparing as a different one; beside Arabic the tatweel is meaningful
+ // and the identity rule keeps it (covered by the Arabic prose cases).
+ for (const mark of ["\u0640", "\u07fd", "\u180a", "\u30fc", "\uff70"]) {
+  test("a stray elongation mark cannot disguise the reviewer " + mark.codePointAt(0).toString(16), x => {
+   ready(x);
+   x.profiles[0].reviewer = "reviewer" + mark + "x";
+   for (const e of x.evidence) e.reviewer = "reviewer" + mark + "x";
+  }, false);
+ }
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
