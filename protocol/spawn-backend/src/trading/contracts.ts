@@ -215,7 +215,12 @@ export const paperQuoteObservation = z
   .refine(
     (q) =>
       q.observed_at_ms <= q.available_at_ms &&
-      q.available_at_ms <= q.valid_until_ms,
+      // A quote valid only until the instant it becomes
+      // available was never usable: decide() treats expiry at
+      // the decision as expired, so the live window must be
+      // non-empty. Expiry before a later decision stays
+      // representable as stale.
+      q.available_at_ms < q.valid_until_ms,
   );
 export type PaperQuoteObservation = z.infer<typeof paperQuoteObservation>;
 export const paperReplayCommand = z
