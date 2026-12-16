@@ -190,6 +190,20 @@ export const paperSnapshot = makePaperSnapshotSchema(
     message:
       "unavailable_reason must be null when a mark is present and must contain visible text otherwise",
   },
+).refine(
+  // A regular session is the session in progress when the snapshot
+  // was observed: decide() requires opens <= decision < closes for
+  // the same session, and a snapshot observed outside its own
+  // regular window declares a session that was not regular then.
+  // Closed/halted/unavailable sessions stay representable.
+  (s) =>
+    s.session.status !== "regular" ||
+    (s.session.opens_at_ms <= s.observed_at_ms &&
+      s.observed_at_ms <= s.session.closes_at_ms),
+  {
+    path: ["session", "status"],
+    message: "a regular session must contain the snapshot observation",
+  },
 );
 const historicalPaperSnapshot = makePaperSnapshotSchema(paperSessionBase);
 export type PaperSnapshot = z.infer<typeof paperSnapshot>;
