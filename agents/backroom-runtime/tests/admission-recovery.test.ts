@@ -67,3 +67,22 @@ test('native admission lookup treats only a missing receipt as absence', async (
   await assert.rejects(existingAdmission(async () => { throw new Error('NATIVE_AUTHORITY_REVOKED'); }, 'NATIVE_ADMISSION_NOT_RECORDED'), /NATIVE_AUTHORITY_REVOKED/);
   await assert.rejects(existingAdmission(async () => ({ submissionId: 'incomplete' }), 'NATIVE_ADMISSION_NOT_RECORDED'));
 });
+
+test('read-only Flue lookup refuses a corrupt stored row instead of issuing or leaking', async () => {
+  const f = await fixture();
+  try {
+    const raw = (payload: string, ready: number | string) => f.db.prepare(
+      'INSERT OR REPLACE INTO flue_agent_submissions VALUES (?, ?, ?, ?, ?)',
+    ).run(f.submissionId, 'dispatch', payload, Date.parse(acceptedAt), ready);
+    // Malformed payload JSON is a mismatch, not a raw SyntaxError.
+    raw('{not json', Date.parse(acceptedAt));
+    await assert.rejects(recoverFlueAdmission(agent, f.sql, intent, f.info), /NATIVE_ADMISSION_RECOVERY_MISMATCH/);
+    // A ready marker that is not a timestamp at or after acceptance is not
+    // materialization evidence.
+    for (const ready of [0, -1, Date.parse(acceptedAt) - 1, 'ready']) {
+      raw(JSON.stringify(f.input), ready);
+      await assert.rejects(recoverFlueAdmission(agent, f.sql, intent, f.info), /NATIVE_ADMISSION_RECOVERY_MISMATCH/);
+    }
+    assert.equal(f.infoReads(), 0);
+  } finally { f.db.close(); }
+});
