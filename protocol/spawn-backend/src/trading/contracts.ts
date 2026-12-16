@@ -43,7 +43,17 @@ export const paperStrategyDefinition = z
     preset: z.enum(["index-allocation.v1", "owner-paper.v1"]),
     accounting_version: z.literal(ACCOUNTING_VERSION),
     instrument: paperInstrument,
-    prompt: z.string().max(8192).refine(noSecrets).nullable(),
+    prompt: z
+      .string()
+      .max(8192)
+      .refine(noSecrets)
+      // A prompt of only blank rendering instructs nothing while
+      // rendering as an empty strategy note; null spells no prompt.
+      .refine(
+        (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+        "Prompt must contain visible text",
+      )
+      .nullable(),
     target_weight_bps: bps,
     lower_weight_bps: bps,
     upper_weight_bps: bps,
