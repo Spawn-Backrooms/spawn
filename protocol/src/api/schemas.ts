@@ -918,6 +918,36 @@ export const launch = z.object({
         "launch.signing.required_signer_public_keys must include launch.expected_wallet_public_key",
     });
   }
+  // The mint keypair must sign the creation transaction (the producer
+  // requires signers exactly [wallet, mint]), so a mint already named by
+  // mint_public_key or parameters.mint_public_key must be a required
+  // signer even before it is verified on chain.
+  if (
+    value.signing &&
+    value.mint_public_key !== undefined &&
+    !value.signing.required_signer_public_keys.includes(value.mint_public_key)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["signing", "required_signer_public_keys"],
+      message:
+        "launch.signing.required_signer_public_keys must include launch.mint_public_key",
+    });
+  }
+  if (
+    value.signing &&
+    value.parameters?.mint_public_key !== undefined &&
+    !value.signing.required_signer_public_keys.includes(
+      value.parameters.mint_public_key,
+    )
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["signing", "required_signer_public_keys"],
+      message:
+        "launch.signing.required_signer_public_keys must include launch.parameters.mint_public_key",
+    });
+  }
   if (
     value.mint_public_key !== undefined &&
     value.parameters?.mint_public_key !== undefined &&
