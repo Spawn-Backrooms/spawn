@@ -293,7 +293,9 @@ export const autonomousExecutionObservationSchema =
       (v.base_mark === null ||
         v.quote_mark === null ||
         v.base_mark.asset_id !== v.quote_mark.asset_id) &&
-      v.quote_observed_at_ms < v.quote_expires_at_ms,
+      v.quote_observed_at_ms < v.quote_expires_at_ms &&
+      // Execution is taken through a route, as in the snapshot refine.
+      (!v.execution_available || v.route_available),
     "Execution observation must be causal, with distinct mark assets and a live quote window",
   );
 export type AutonomousMarketObservation = z.infer<
