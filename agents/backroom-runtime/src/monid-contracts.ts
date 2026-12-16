@@ -212,7 +212,7 @@ export const monidStageRequirementSchema = v.strictObject({
 export type MonidStageRequirement = v.InferOutput<typeof monidStageRequirementSchema>;
 
 /** A qualified tool route: endpoint identity, semantics, bounds and validity. */
-export const monidQualifiedRouteSchema = v.strictObject({
+export const monidQualifiedRouteSchema = v.pipe(v.strictObject({
   version: v.literal(MONID_ROUTE_VERSION),
   routeId: identifier,
   endpointId: identifier,
@@ -234,7 +234,17 @@ export const monidQualifiedRouteSchema = v.strictObject({
   validUntil: timestamp,
   revocationReason: v.optional(shortText(512)),
   lifecycle: monidRouteLifecycleSchema,
-});
+}),
+  // The executability gate and the adapter run() boundary both require
+  // validFrom <= now <= validUntil, so a window expiring before it opens
+  // contains no usable instant: the route would parse as qualified yet
+  // stay permanently unavailable. Refuse it here; equal bounds (one
+  // inclusive instant) still parse.
+  v.check(
+    (route) => Date.parse(route.validFrom) <= Date.parse(route.validUntil),
+    'MONID_ROUTE_WINDOW_INVALID',
+  ),
+);
 export type MonidQualifiedRoute = v.InferOutput<typeof monidQualifiedRouteSchema>;
 
 /** Room-local enablement of a route. Qualification and enablement are separate:
