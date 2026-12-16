@@ -50,7 +50,16 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // Blank fillers are letters/symbols, not format characters, so the Cf
+  // rule above let them through embedded: "SPWN\u2800" or a stray Hangul
+  // filler displays as the plain name while staying a distinct token
+  // name. Refuse stray fillers in new single-line text (U+2800/U+3164/
+  // U+FFA0, and U+115F/U+1160 outside Hangul context), the set
+  // mods/check.mjs and connectors/check-catalog.mjs refuse; 'stored'
+  // re-reads and 'visible' free text keep the old rule.
+  const fillerOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || !/\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && fillerOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property

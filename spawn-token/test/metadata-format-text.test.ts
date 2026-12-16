@@ -36,6 +36,30 @@ describe('validateText refuses invisible format characters in new text', () => {
   });
 });
 
+describe('validateText refuses stray blank fillers in new text', () => {
+  it.each([
+    ['U+115F', 'SPWN\u115f'],
+    ['U+1160', 'SPWN\u1160'],
+    ['U+2800', 'SPWN\u2800'],
+    ['U+3164', 'SPWN\u3164'],
+    ['U+FFA0', 'SPWN\uffa0'],
+  ])('refuses stray %s in a token name or symbol', (_label, value) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: value })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: value })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('still accepts Hangul-context fillers and keeps stored/visible text readable', () => {
+    expect(() => validateText('\u115f\u1161', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u1100\u1160', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('SPWN\u2800', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew \u2800 hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+  });
+});
+
 describe('complete subdivision flag emoji remain valid names', () => {
   const wales = '\u{1f3f4}\u{e0067}\u{e0062}\u{e0077}\u{e006c}\u{e0073}\u{e007f}';
   it.each(['gbeng', 'gbsct', 'gbwls'])('accepts the %s flag sequence unchanged on fresh names', region => {

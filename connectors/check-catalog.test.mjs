@@ -1007,3 +1007,27 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('stray notation format controls do not bind an identity', () => {
+  // U+1BCA0-U+1BCA3 shorthand controls and U+1D173-U+1D17A musical
+  // begin/end controls join or bracket visible signs in notation, but
+  // stray in an identity each renders nothing and binds a distinct
+  // value that displays as the plain identity. In-context notation
+  // still binds.
+  const { contract, capture } = fixture();
+  for (const stray of ['\u{1bca0}', '\u{1bca3}', '\u{1d173}', '\u{1d17a}']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${stray}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(stray));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`r${stray}1`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(stray));
+  }
+  for (const owner_id of ['\u{1d11e}\u{1d173}\u{1d15e}\u{1d174}', '\u{1bc00}\u{1bca0}\u{1bc01}']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});

@@ -237,14 +237,21 @@ function checkIdentifierOperators(errors, where, value) {
 // separator, the deprecated U+206A-U+206F format controls, U+FFF9-U+FFFB
 // interlinear annotation anchors, U+13430-U+1343F Egyptian hieroglyph
 // format controls and the tag characters U+E0001/U+E0020-U+E007F render
-// as nothing inside visible text, so "Neon\u00adRoom" displays as the
+// as nothing inside visible text, as do the notation format controls
+// stray outside their notation (U+1BCA0-U+1BCA3 shorthand controls with
+// no adjacent Duployan letter, U+1D173-U+1D17A musical begin/end
+// controls with no adjacent musical symbol) and stray blank fillers
+// (U+2800/U+3164/U+FFA0, and U+115F/U+1160 outside Hangul context, the
+// set mods/check.mjs and connectors/check-catalog.mjs refuse): in
+// notation or Hangul text they join visible signs, stray in an
+// identifier each renders nothing, so "Neon\u00adRoom" displays as the
 // catalogue name "NeonRoom" while roomNameKey keeps it a different key —
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
 function checkInvisibleFormatCharacters(errors, where, value) {
   if (typeof value === "string")
-    check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
+    check(errors, where, !(/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value) || /(?<!\p{Script=Duployan})[\u{1bca0}-\u{1bca3}](?!\p{Script=Duployan})|(?<![\u{1d100}-\u{1d172}\u{1d17b}-\u{1d1ff}])[\u{1d173}-\u{1d17a}](?![\u{1d100}-\u{1d172}\u{1d17b}-\u{1d1ff}])|\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(value)), "must not contain invisible format characters");
 }
 function text(errors, where, value, max, { required = true, allowWordBreak = false } = {}) {
   if (!check(errors, where, typeof value === "string", "must be a string")) return;
