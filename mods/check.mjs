@@ -184,6 +184,11 @@ export function checkManifest(m, at = "mod.json") {
   text(errors, `${at}.name`, m.name, 60);
   if (typeof m.name === "string" && /\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(m.name))
     errors.push(`${at}.name: no blank fillers`);
+  // U+1C38-U+1C3A and U+1C4A-U+1C4C are unassigned code points in the Lepcha
+  // block: no glyph of their own, so distinct manifests could collide on one
+  // displayed listing.
+  if (typeof m.name === "string" && /[\u1c38-\u1c3a\u1c4a-\u1c4c]/u.test(m.name))
+    errors.push(`${at}.name: no unassigned Lepcha code points`);
   // U+2061-U+2064 carry meaning in mathematical prose but render invisibly
   // in a catalogue name, so "Neon\u2061Karaoke" would display as a different
   // name than the one validated. backrooms/check.mjs refuses them in room
