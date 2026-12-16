@@ -1147,6 +1147,25 @@ test("video shot_id rejects secret-shaped text", () => {
   );
 });
 
+test("video shot_id rejects private-use characters", () => {
+  // text() rejects private-use characters in prose fields; a shot id is
+  // checked inline, so it needs the same guard here. Without it an id of
+  // only U+E003 displays as nothing, and "intro" plus "intro\uE003" pass
+  // uniqueness while rendering as the same id.
+  const shot = (shot_id) => ({ shot_id, description: "Shot.", duration_seconds: null });
+  for (const bad of ["\uE003", "intro\uE003"]) {
+    const errors = checkTemplate(videoTemplate([shot(bad)]), "test", "proposed");
+    assert.ok(
+      errors.includes("test.config.shots[0].shot_id: must not contain private-use characters"),
+      `expected private-use shot_id error for ${JSON.stringify(bad)}: ${JSON.stringify(errors)}`,
+    );
+  }
+  assert.deepEqual(
+    checkTemplate(videoTemplate([shot("intro"), shot("outro")]), "test", "proposed"),
+    [],
+  );
+});
+
 test("video shot_id duplicates compare after trimming and NFC normalization", () => {
   const shot = (shot_id) => ({ shot_id, description: "Shot.", duration_seconds: null });
   for (const pair of [["intro", " intro "], ["Caf\u00e9", "Cafe\u0301"]]) {
