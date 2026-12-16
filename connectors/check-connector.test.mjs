@@ -1149,6 +1149,27 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects combining marks without a base in display_name, keeps marks on a base', () => {
+  // A combining mark at the start or after a space or hyphen has nothing
+  // to render on, so a marked name displays as the plain name while
+  // naming a different connector.
+  for (const mark of ['\u0301', '\u20dd', '\u093e', '\u05b0', '\u0e31', '\u20e3']) {
+    for (const display_name of [`${mark}Example Agent`, `Example ${mark}Agent`, `Example-${mark}Agent`]) {
+      assert.throws(
+        () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+        /display_name_invalid/,
+        JSON.stringify(display_name),
+      );
+    }
+  }
+  for (const display_name of ['Cafe\u0301 Agent', '\u0915\u093e Agent', '1\u20e3 Agent', '\u25cc\u0301 Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(

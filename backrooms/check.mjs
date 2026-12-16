@@ -242,9 +242,17 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// A combining mark (\p{M}) needs a base character: on a letter, digit,
+// symbol or another mark it is an accent, vowel sign or keycap, but at
+// the start or after a space or hyphen it has nothing to render on, so
+// "\u0301Neon" displays as the plain name while roomNameKey keeps it a
+// different key. Variation selectors are their own family and excluded;
+// a mark on the dotted circle U+25CC keeps passing, as in mods/check.mjs.
+const ORPHAN_COMBINING_MARK = /(?:^|(?<=[^\p{L}\p{N}\p{M}\p{S}#*\u200c\u200d]))(?![\ufe00-\ufe0f\u{e0100}-\u{e01ef}])\p{M}/u;
 function checkInvisibleFormatCharacters(errors, where, value) {
   if (typeof value === "string")
-    check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
+    check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value) &&
+      !ORPHAN_COMBINING_MARK.test(value), "must not contain invisible format characters");
 }
 function text(errors, where, value, max, { required = true, allowWordBreak = false } = {}) {
   if (!check(errors, where, typeof value === "string", "must be a string")) return;

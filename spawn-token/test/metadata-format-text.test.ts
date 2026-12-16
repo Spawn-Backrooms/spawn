@@ -52,3 +52,32 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses combining marks without a base in new names and symbols', () => {
+  // A combining mark at the start or after a space or hyphen has nothing
+  // to render on in wallets, so a marked name displays as the plain name
+  // while remaining a distinct token identity.
+  it.each([
+    ['U+0301', '\u0301'],
+    ['U+20DD', '\u20dd'],
+    ['U+093E', '\u093e'],
+    ['U+05B0', '\u05b0'],
+    ['U+0E31', '\u0e31'],
+    ['U+20E3', '\u20e3'],
+  ])('refuses baseless %s in a token name or symbol', (_label, mark) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: `${mark}Neon Karaoke` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: `SP ${mark}WN` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps marks on a base, and stored/visible text readable', () => {
+    expect(() => validateText('Cafe\u0301 Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u0915\u093e Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('1\u20e3 Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u0301Neon', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew \u0301 hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+  });
+});

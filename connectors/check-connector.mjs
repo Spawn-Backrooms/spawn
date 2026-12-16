@@ -58,7 +58,16 @@ function readOwn(obj, key, reason) {
   return desc.value;
 }
 
+// A combining mark (\p{M}) needs a base character: on a letter, digit,
+// symbol or another mark it is an accent, vowel sign or keycap, but at
+// the start or after a space or hyphen it has nothing to render on, so a
+// marked name displays as the plain name while naming a different
+// connector. Variation selectors are their own family and excluded; a
+// mark on the dotted circle U+25CC keeps passing, as in mods/check.mjs.
+const ORPHAN_COMBINING_MARK = /(?:^|(?<=[^\p{L}\p{N}\p{M}\p{S}#*\u200c\u200d]))(?![\ufe00-\ufe0f\u{e0100}-\u{e01ef}])\p{M}/u;
+
 function hasControlChars(s) {
+  if (ORPHAN_COMBINING_MARK.test(s)) return true;
   // Iterate code points, not UTF-16 units: the tag characters below are
   // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
   // sees their surrogate halves. A lone surrogate iterates as itself and

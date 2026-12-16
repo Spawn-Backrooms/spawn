@@ -1007,3 +1007,26 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('combining marks without a base do not bind an identity', () => {
+  // A combining mark at the start or after a space or hyphen has nothing
+  // to render on, so a marked identity binds as a distinct value that
+  // displays as the plain identity.
+  const { contract, capture } = fixture();
+  for (const mark of ['\u0301', '\u20dd', '\u093e', '\u05b0', '\u0e31', '\u20e3']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `${mark}fixture-owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(mark));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`r ${mark}1`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(mark));
+  }
+  // On a base the same marks are accents and vowel signs and still bind.
+  for (const owner_id of ['Cafe\u0301-owner', '\u0915\u093e-owner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});

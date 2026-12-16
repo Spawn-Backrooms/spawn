@@ -236,6 +236,32 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects combining marks without a base character, keeps marks on a base", () => {
+  // A combining mark needs a base: at the start or after a space or
+  // hyphen it has nothing to render on, so "\u0301Neon" displays as the
+  // plain name while remaining a distinct catalogue entry. Mn, Me and
+  // Mc marks all behave this way.
+  for (const mark of ["\u0301", "\u20dd", "\u093e", "\u05b0", "\u0e31", "\u20e3"]) {
+    for (const field of ["name", "description"]) {
+      for (const value of [`${mark}Neon Karaoke`, `Neon ${mark}Karaoke`, `Neon-${mark}Karaoke`]) {
+        const m = structuredClone(validStyle);
+        m[field] = value;
+        const errors = checkManifest(m);
+        assert.ok(
+          errors.some((e) => e.includes(`.${field}:`) && e.includes("no combining marks without a base")),
+          `expected an orphan-mark error for ${field} ${JSON.stringify(value)}, got: ${JSON.stringify(errors)}`,
+        );
+      }
+    }
+  }
+  // On a base the same marks are accents, vowel signs and keycaps.
+  for (const name of ["Cafe\u0301 Neon", "\u0915\u093e Neon", "\u05d1\u05b0 Neon", "\u0e01\u0e31 Neon", "1\u20e3 Neon", "#\u20e3 Neon", "\u25cc\u0301 Neon", "e\u0301\u0327 Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of

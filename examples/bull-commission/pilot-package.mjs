@@ -19,7 +19,12 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
   value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
-  !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
+  !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value) &&
+  // A combining mark with no base character (at the start, or after a
+  // space or hyphen) has nothing to render on, spoofing the plain
+  // reference; on a letter, digit, symbol or another mark it is an
+  // accent, vowel sign or keycap. Variation selectors are excluded.
+  !/(?:^|(?<=[^\p{L}\p{N}\p{M}\p{S}#*\u200c\u200d]))(?![\ufe00-\ufe0f\u{e0100}-\u{e01ef}])\p{M}/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 const uint = value => Number.isSafeInteger(value) && value >= 0;
 const nullable = (value, predicate) => value === null || predicate(value);

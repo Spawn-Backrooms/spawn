@@ -59,7 +59,14 @@ const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
 // controls: embedded in an identity they bind a distinct value that
 // renders as the plain identity, so visibleString must refuse them
 // rather than let a marked identity bind.
-const visibleString = v => string(v) && v.isWellFormed() &&
+// A combining mark (\p{M}) with no base character (at the start, or after
+// a space or hyphen) has nothing to render on, so a marked identity binds
+// as a distinct value that displays as the plain identity; on a letter,
+// digit, symbol or another mark it is an accent, vowel sign or keycap
+// and keeps binding. Variation selectors are their own family and
+// excluded, as in mods/check.mjs.
+const orphanCombiningMark = /(?:^|(?<=[^\p{L}\p{N}\p{M}\p{S}#*\u200c\u200d]))(?![\ufe00-\ufe0f\u{e0100}-\u{e01ef}])\p{M}/u;
+const visibleString = v => string(v) && v.isWellFormed() && !orphanCombiningMark.test(v) &&
   !/\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(v) &&
   !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u206a-\u206f\u{e0001}\u{e0020}-\u{e007f}]/u.test(v) &&
   v.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0;

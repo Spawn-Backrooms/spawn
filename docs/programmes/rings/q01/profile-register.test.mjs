@@ -144,6 +144,16 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A combining mark with no base character renders as nothing, so a
+ // marked reviewer displays as the plain identity while comparing as a
+ // different one; on a letter it is an accent and stays meaningful.
+ for (const mark of ["\u0301", "\u20dd", "\u093e", "\u05b0", "\u0e31", "\u20e3"]) {
+  test("a baseless combining mark cannot disguise the reviewer " + mark.codePointAt(0).toString(16), x => {
+   ready(x);
+   x.profiles[0].reviewer = mark + "reviewer";
+   for (const e of x.evidence) e.reviewer = mark + "reviewer";
+  }, false);
+ }
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
