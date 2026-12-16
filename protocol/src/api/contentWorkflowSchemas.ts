@@ -585,6 +585,23 @@ export const comfyGraphInspection = z
         message: "link_count requires at least one valid node in classes",
       });
     }
+    // A link joins two distinct nodes: the only link a one-node graph
+    // can carry points at itself (a cycle) or at a missing node
+    // (dangling), and the inspector reports both as errors. A
+    // structurally valid report with links therefore inspected at
+    // least two nodes; an invalid one-node report keeps its link.
+    if (
+      inspection.structurally_valid &&
+      inspection.link_count > 0 &&
+      inspection.node_count < 2
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["link_count"],
+        message:
+          "Structurally valid inspection with links requires at least two nodes",
+      });
+    }
     // Invalid nodes are counted in node_count but omitted from classes,
     // so a shortfall is legitimate only alongside the error that caused
     // it. A structurally valid report has no invalid nodes: its classes

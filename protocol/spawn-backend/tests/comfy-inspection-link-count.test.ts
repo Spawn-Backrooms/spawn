@@ -63,6 +63,80 @@ describe("comfyGraphInspection link_count requires a valid node", () => {
     }
   });
 
+  it("rejects a structurally valid one-node report that carries a link", () => {
+    // The inspector's only possible link from a single node is a
+    // self-link (GRAPH_CYCLE) or a dangling one (DANGLING_LINK); both
+    // are errors, so a valid report with links needs at least two nodes.
+    const parsed = comfyGraphInspection.safeParse({
+      ...invalidReport,
+      structurally_valid: true,
+      node_count: 1,
+      link_count: 1,
+      classes: [
+        {
+          class_type: "KSampler",
+          node_count: 1,
+          dependency_status: "unverified" as const,
+          output_count: 1,
+        },
+      ],
+      issues: [],
+    });
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(parsed.error.issues).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ path: ["link_count"] }),
+        ]),
+      );
+    }
+  });
+
+  it("accepts a structurally valid two-node report that carries a link", () => {
+    expect(
+      comfyGraphInspection.safeParse({
+        ...invalidReport,
+        structurally_valid: true,
+        node_count: 2,
+        link_count: 1,
+        classes: [
+          {
+            class_type: "KSampler",
+            node_count: 2,
+            dependency_status: "unverified" as const,
+            output_count: 1,
+          },
+        ],
+        issues: [],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("accepts an invalid one-node report whose link is the reported cycle", () => {
+    expect(
+      comfyGraphInspection.safeParse({
+        ...invalidReport,
+        node_count: 1,
+        link_count: 1,
+        classes: [
+          {
+            class_type: "KSampler",
+            node_count: 1,
+            dependency_status: "unverified" as const,
+            output_count: 1,
+          },
+        ],
+        issues: [
+          {
+            severity: "error" as const,
+            code: "GRAPH_CYCLE",
+            message: "The graph contains a dependency cycle.",
+          },
+        ],
+      }).success,
+    ).toBe(true);
+  });
+
   it("accepts links alongside a valid node on an invalid report", () => {
     expect(
       comfyGraphInspection.safeParse({
