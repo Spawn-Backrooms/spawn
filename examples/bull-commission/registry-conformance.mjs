@@ -7,6 +7,17 @@ import { createHash } from 'node:crypto';
 import { isCliEntry } from './cli-entry.mjs';
 
 const origin = 'https://www.bull.family';
+// The exported pins are the reviewed registry: a shallow freeze leaves the
+// nested chain/recipe/contract rows writable, so one consumer rewriting
+// chainPins.base.id (or pushing an excluded template) would silently move
+// the pin every later checkRegistry call in the process compares against.
+const deepFreeze = value => {
+  if (value !== null && typeof value === 'object') {
+    for (const nested of Object.values(value)) deepFreeze(nested);
+    Object.freeze(value);
+  }
+  return value;
+};
 export const templates = Object.freeze([
   'delivery_vs_payment', 'arbiter_escrow', 'two_of_three', 'panel',
   'optimistic', 'confirmed_with_cooling', 'milestones', 'scheduled_payment',
@@ -18,7 +29,7 @@ export const projectBlocks = Object.freeze([
   'price_banded_swap', 'locked_purchase_discount',
 ]);
 const dealChains = ['base', 'robinhood', 'arc', 'elysium', 'solana'];
-export const auxiliaryContracts = Object.freeze({
+export const auxiliaryContracts = deepFreeze({
   base: ['0x09b8a527bb6a9f1bee5f5334acD849011e9067bf'.toLowerCase(), '0xe3a6e0e0bdf1a54805a645b16888d08fcb0db479'],
   robinhood: ['0xb051549b70da74216468bde2dbcbd0d7d2d5f5f9', '0x80ad26c36aacfC4b846b8b81aa2c7acc762f9e39'.toLowerCase()],
   arc: ['0xb0c464ce5d45672ecdd6451508a50d4ae91d0c27', '0x0d1207c7062e3dc7537056bf325f96d899ecb68f'],
@@ -29,7 +40,7 @@ export const auxiliaryContracts = Object.freeze({
 const chain = (id, stable, gas, agreement, excluded = []) => ({
   id, stable, gas, agreement, excluded, deals: !!agreement,
 });
-export const chainPins = Object.freeze({
+export const chainPins = deepFreeze({
   base: chain(8453, 'USDC', 'ETH', '0x6d2497add067d06490b6d9ed2a1f80710b4ec404'),
   robinhood: chain(4663, 'USDG', 'ETH', '0x68ea365b103f98392b1e5be9f38d4ad47b5178ed'),
   arc: chain(5042, 'USDC', 'USDC', '0x502035b1d7951e7827add7e7fcbfcbbafa3f77ca', ['token_price_trigger']),
@@ -37,7 +48,7 @@ export const chainPins = Object.freeze({
   solana: chain(null, 'USDC', 'SOL', '6uhj2rB3axeVpHrF4vye1o8nrPkCHHUKNL8HazqDVWvf', ['after_deal', 'price_trigger', 'token_price_trigger']),
   near: chain(null, 'USDC', 'NEAR', ''),
 });
-export const recipes = Object.freeze({
+export const recipes = deepFreeze({
   'pay-unknown-agent': ['arbiter_escrow', dealChains],
   'milestone-work': ['milestones', dealChains],
   'dispute-window-optimistic': ['optimistic', dealChains],
