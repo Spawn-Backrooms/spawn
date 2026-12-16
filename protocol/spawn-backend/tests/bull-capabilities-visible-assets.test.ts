@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readBullCapabilities } from "../src/external-work/bull-capabilities";
 
-const BLANK = ["", "   ", "\u200b", "\u2800", "\u0085", "\u0007", "\uFFF9", "\u{13430}"];
+const BLANK = ["", "   ", "\u200b", "\u2800", "\u0085", "\u0007", "\uFFF9", "\u{13430}", "\uE000", "\uF8FF", "\uFDD0", "\uFFFE", "\u{1FFFE}"];
 
 function reader(assets: string): typeof fetch {
   const responses: Record<string, unknown> = {
@@ -29,6 +29,11 @@ function reader(assets: string): typeof fetch {
 describe("bull capabilities cross-chain assets visibility", () => {
   it("accepts a visible assets description", async () => {
     const view = await readBullCapabilities(reader("stable only"));
+    expect(view.bridge_pairs).toEqual([]);
+  });
+
+  it("keeps a visible assets description carrying an embedded private-use character", async () => {
+    const view = await readBullCapabilities(reader("stable\uE003 only"));
     expect(view.bridge_pairs).toEqual([]);
   });
 
