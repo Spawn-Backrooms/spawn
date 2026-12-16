@@ -276,7 +276,14 @@ export const reviewedStockRegistryEntrySchema = z
     evidence_ref: reference,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // The pump program is the program judging admission of the
+    // mint; naming the mint there pins a program that is the
+    // instrument account itself.
+    (value) => value.pump_program !== value.identity.mint,
+    "Pump program must differ from the mint",
+  );
 export const stockRegistryEntrySchema = z.union([
   z
     .object({
