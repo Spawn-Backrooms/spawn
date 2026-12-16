@@ -301,7 +301,13 @@ export const stockIssuerEvidenceSchema = z
     evidence_ref: reference,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // The token program owns the mint account; naming the mint as
+    // its own program pins a record no deployment matches.
+    (value) => value.token_program !== value.identity.mint,
+    "Token program must differ from the mint",
+  );
 export type StockIssuerEvidence = z.infer<typeof stockIssuerEvidenceSchema>;
 
 /** Already decoded from a coherent finalized account batch by a trusted adapter. No RPC happens here. */
