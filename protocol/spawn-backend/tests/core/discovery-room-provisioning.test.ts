@@ -27,4 +27,16 @@ describe("discoveryRoute pricing", () => {
     const store = { routes: [route("priced", true)] };
     expect(discoveryRoute(store as never)?.route_id).toBe("priced");
   });
+  it("skips a route whose pricing is present but malformed", () => {
+    for (const malformed of [
+      { ...route("blank-version", true), pricing_version: " " },
+      { ...route("blank-input-price", true), input_micro_usd_per_token: "" },
+      { ...route("negative-output-price", true), output_micro_usd_per_token: "-5" },
+      { ...route("garbage-input-price", true), input_micro_usd_per_token: "abc" },
+    ]) {
+      const store = { routes: [malformed, route("priced", true)] };
+      expect(discoveryRoute(store as never)?.route_id).toBe("priced");
+      expect(discoveryRoute({ routes: [malformed] } as never)).toBeUndefined();
+    }
+  });
 });
