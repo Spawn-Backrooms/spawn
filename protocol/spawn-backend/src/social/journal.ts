@@ -238,6 +238,67 @@ export class SocialJournalError extends Error {
     super(code);
   }
 }
+// JSON.parse discards duplicate object members last-wins, so a stored
+// review/observation carrying two values for one field (decoded names, any
+// depth) — e.g. "approved":false then true — is corrupt, not the last
+// value. The observation body hash binds only the parsed value, so it
+// cannot catch the second spelling.
+function duplicateMember(text: string): boolean {
+  let i = 0;
+  const ws = () => {
+    while (i < text.length && " \t\n\r".includes(text[i])) i++;
+  };
+  const string = (): string => {
+    const start = i++;
+    while (text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
+    return JSON.parse(text.slice(start, ++i)) as string;
+  };
+  const value = (depth: number): boolean => {
+    if (depth > 64) return true;
+    ws();
+    if (text[i] === "{") {
+      i++;
+      const seen = new Set<string>();
+      ws();
+      if (text[i] === "}") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        ws();
+        const key = string();
+        if (seen.has(key)) return true;
+        seen.add(key);
+        ws();
+        i++; // ':'
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "}") return false;
+      }
+    }
+    if (text[i] === "[") {
+      i++;
+      ws();
+      if (text[i] === "]") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "]") return false;
+      }
+    }
+    if (text[i] === '"') {
+      string();
+      return false;
+    }
+    while (i < text.length && !" \t\n\r,}]".includes(text[i])) i++;
+    return false;
+  };
+  return value(0);
+}
+
 function storedReview(body: string): SocialReview {
   let value: unknown;
   try {
@@ -245,7 +306,12 @@ function storedReview(body: string): SocialReview {
   } catch {
     throw new SocialJournalError("SOCIAL_REVIEW_INTEGRITY_FAILED", 503);
   }
-  if (!value || typeof value !== "object" || Array.isArray(value))
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Array.isArray(value) ||
+    duplicateMember(body)
+  )
     throw new SocialJournalError("SOCIAL_REVIEW_INTEGRITY_FAILED", 503);
   return value as SocialReview;
 }
@@ -442,6 +508,7 @@ export class SocialJournal implements SocialJournalPort {
     if (
       !value ||
       typeof value !== "object" ||
+      duplicateMember(found[0].body) ||
       hash(value) !== found[0].body_hash ||
       !Number.isSafeInteger(value.revision) ||
       value.revision < 1
@@ -586,7 +653,7 @@ export class SocialJournal implements SocialJournalPort {
       if (found.length > 256) return "unknown";
       let state: SocialExportReferenceState = "inactive";
       for (const row of found) {
-        const review = JSON.parse(row.body) as SocialReview;
+        const review = storedReview(row.body);
         if (
           !review ||
           typeof review !== "object" ||
