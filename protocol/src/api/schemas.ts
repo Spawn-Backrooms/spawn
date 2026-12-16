@@ -306,6 +306,8 @@ export const run = z
       attempt_id: value.attempt_id ?? attempt?.attempt_id,
       attempt_count: value.attempt_count ?? value.attempts?.length,
       error,
+      spent_micro_usd: value.spent_micro_usd ?? value.usage?.spent_micro_usd,
+      held_micro_usd: value.held_micro_usd ?? value.usage?.held_micro_usd,
       usage: {
         spent_micro_usd: value.usage?.spent_micro_usd ?? value.spent_micro_usd,
         held_micro_usd: value.usage?.held_micro_usd ?? value.held_micro_usd,
