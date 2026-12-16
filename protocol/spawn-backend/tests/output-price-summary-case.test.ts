@@ -42,4 +42,9 @@ describe("outputPriceSummary modality case normalization", () => {
       { label: "Token output base / 1M", price: "$2.00", unit: null },
     ]);
   });
+
+  it("labels a multi-word media modality with spaces, like price dimensions", () => {
+    const summary = outputPriceSummary(makeModel(["image_generation", "text"]));
+    expect(summary[0].label).toBe("Image generation output");
+  });
 });
