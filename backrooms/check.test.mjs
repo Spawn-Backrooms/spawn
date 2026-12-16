@@ -1809,3 +1809,44 @@ test('question keys retain mathematical operators while normalizing filler split
   const template = researchTemplate(['Cafe\u2800\u0301?', 'Café?']);
   assert.ok(checkTemplate(template, 'test', 'proposed').some(error => error.includes('without duplicates')));
 });
+
+for (const replacement of ["\ufffc", "\ufffd"]) {
+  const code = "U+" + replacement.codePointAt(0).toString(16).toUpperCase();
+  test(code + " is rejected in room names, shot IDs and catalogue IDs", () => {
+    // U+FFFC stands for an embedded object and U+FFFD marks text that
+    // failed to decode; neither has a glyph of its own, so identifiers
+    // differing only by one display as the same name while roomNameKey
+    // keeps them distinct.
+    const room = videoTemplate([{ shot_id: "intro" + replacement + "scene", description: "A quiet setting.", duration_seconds: null }]);
+    room.name = "Neon" + replacement + "Room";
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [
+      "test.name: must not contain replacement characters",
+      "test.config.shots[0].shot_id: must not contain replacement characters",
+    ]);
+    const result = runChecker((catalogue) => { catalogue.catalogue_id = "spawn" + replacement + "-demo"; });
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /catalogue_id: must not contain replacement characters/);
+  });
+}
+
+test("replacement characters are rejected in section headings, coding labels and the source pin", () => {
+  const room = researchTemplate(["Only one question?"]);
+  room.output_sections = ["Summary", "Summary\ufffd"];
+  assert.deepEqual(checkTemplate(room, "test", "proposed"),
+    ["test.output_sections[1]: must not contain replacement characters"]);
+  const coding = wordBreakCodingTemplate();
+  coding.config.language = "Type\ufffcScript";
+  coding.config.repository_label = "spawn\ufffdcore";
+  assert.deepEqual(checkTemplate(coding, "test", "proposed"), [
+    "test.config.language: must not contain replacement characters",
+    "test.config.repository_label: must not contain replacement characters",
+  ]);
+  const result = runChecker((catalogue) => { catalogue.source.path = "src\ufffc/api/demo.ts"; });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /source\.path: must not contain replacement characters/);
+  // Positive control: ordinary punctuation and accents stay allowed.
+  const plain = researchTemplate(["Only one question?"]);
+  plain.name = "Café Room?";
+  plain.output_sections = ["Café findings?"];
+  assert.deepEqual(checkTemplate(plain, "test", "proposed"), []);
+});
