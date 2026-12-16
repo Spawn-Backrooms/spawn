@@ -18,7 +18,7 @@ const snapshot = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-describe("an autonomous snapshot with nonzero sentiment must carry an independent source", () => {
+describe("an autonomous snapshot with positive sentiment must carry an independent source", () => {
   it("keeps the producer-shaped snapshot", () => {
     expect(autonomousSnapshotSchema.safeParse(snapshot()).success).toBe(true);
   });
@@ -27,5 +27,8 @@ describe("an autonomous snapshot with nonzero sentiment must carry an independen
   });
   it("keeps a snapshot with zero sentiment and no independent sources", () => {
     expect(autonomousSnapshotSchema.safeParse(snapshot({ sentiment_bps: 0, flow_bps: 0, independent_sources: 0 })).success).toBe(true);
+  });
+  it("keeps a unanimously negative snapshot with no supporting sources", () => {
+    expect(autonomousSnapshotSchema.safeParse(snapshot({ sentiment_bps: -10000, flow_bps: 0, independent_sources: 0 })).success).toBe(true);
   });
 });
