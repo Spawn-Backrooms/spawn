@@ -370,6 +370,15 @@ export const autonomousAdmissionSchema = z
       );
     },
     "Admission deltas must name each pinned market leg once, with one fee reserve per asset",
+  )
+  .refine(
+    // The book id names a record; the decision evidence hash is a
+    // hash label pinning the admission inputs. One value
+    // for both collapses that lookup into the hash lookup.
+    (v) => v.decision_evidence_hash === null ||
+      (v.book_id.toLowerCase().replace(/^sha256:/, "") !==
+      v.decision_evidence_hash.slice("sha256:".length)),
+    "Book id must differ from the decision evidence hash",
   );
 export type AutonomousAdmission = z.infer<typeof autonomousAdmissionSchema>;
 
