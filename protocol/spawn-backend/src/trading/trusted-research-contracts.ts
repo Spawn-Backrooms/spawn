@@ -65,6 +65,9 @@ export const researchAssetSchema = z.object({
     .every(field => field !== null);
   const unidentified = [v.issuer_id, v.instrument_id, v.terms_version]
     .every(field => field === null);
+  // The account owner is the program owning the mint account:
+  // naming the mint as its own owner pins no deployment.
+  if (v.mint === v.account_owner) return false;
   return v.classification === "stock_backed" ? identified : unidentified;
 }, "Issuer identity must match asset classification");
 export const researchPayloadSchema = z.discriminatedUnion("kind", [
