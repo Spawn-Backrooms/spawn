@@ -41,4 +41,7 @@ describe("a historical summary with a hypothetical-fill and a refused timing row
   it("keeps the retained all-filled report-cell shape with an empty aggregate", () => {
     expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL")], [], { filled: 1, turnover_value: ratio("25"), coverage_bps: 10000 })).success).toBe(true);
   });
+  it("refuses the retained shape plus a refused row without the native aggregate charge", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(20000, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL"), row(30000, "held", "HISTORICAL_NEUTRAL_HOLD"), row(40000, "refused", "HISTORICAL_EXECUTION_FACT_UNAVAILABLE", null)], [charge("data")], { filled: 1, refused: 1, coverage_bps: 5000, turnover_value: ratio("25") })).success).toBe(false);
+  });
 });
