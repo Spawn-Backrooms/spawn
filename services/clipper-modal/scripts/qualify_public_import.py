@@ -23,12 +23,17 @@ def _evidence_source_url(url):
     evidence.json or stdout; the fetch itself still uses the full URL.
     """
     parts = urlsplit(url)
-    host = parts.hostname or ""
+    # classify_import_url admits the default https port and a trailing
+    # root dot, and policy._object_url_key folds both when naming the
+    # object a URL points at. Fold them here too, or one source records
+    # two evidence identities depending on how its URL was spelled.
+    host = (parts.hostname or "").removesuffix(".")
     if ":" in host and not host.startswith("["):
         host = f"[{host}]"
     netloc = host
-    if parts.port is not None:
-        netloc = f"{netloc}:{parts.port}"
+    port = parts.port
+    if port is not None and (parts.scheme, port) not in (("https", 443), ("http", 80)):
+        netloc = f"{netloc}:{port}"
     return urlunsplit((parts.scheme, netloc, parts.path, "", ""))
 
 
