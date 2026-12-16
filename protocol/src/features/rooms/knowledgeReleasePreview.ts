@@ -137,6 +137,12 @@ function offer(x: unknown): x is ReleaseOffer {
   const ids = new Set(x.items.map(i => i.selectionId));
   if (ids.size !== x.items.length || x.items.some(i => i.dependencies.some(d => !ids.has(d)))) return false;
   if (x.mode === "team_workflow" && x.items.some(i => i.kind === "knowledge")) return false;
+  // A preview request must select a knowledge item for accepted_knowledge
+  // and a workflow/agent_definition item for team_workflow, so an offer
+  // listing neither kind for its mode is dead: every selection from it
+  // fails in makeReleasePreviewRequest. Refuse it with the catalog.
+  if (x.mode === "accepted_knowledge" && !x.items.some(i => i.kind === "knowledge")) return false;
+  if (x.mode === "team_workflow" && !x.items.some(i => i.kind === "workflow" || i.kind === "agent_definition")) return false;
   const items = new Map(x.items.map(i => [i.selectionId, i]));
   const done = new Set<string>(), visiting = new Set<string>();
   function visit(key: string): boolean {
