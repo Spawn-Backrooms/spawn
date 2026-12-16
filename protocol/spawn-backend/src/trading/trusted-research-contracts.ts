@@ -71,7 +71,13 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("identity"), asset: researchAssetSchema }).strict(),
   z.object({ kind: z.literal("controls"), asset_id: researchId, profile: researchId,
     mint_authority: researchId.nullable(), freeze_authority: researchId.nullable(),
-    transfer_paused: z.boolean(), extensions: z.array(researchId).max(16), supported: z.boolean() }).strict(),
+    transfer_paused: z.boolean(),
+    // An extension listed twice is one extension: the controls
+    // profile is a set, as the stock control profile requires.
+    extensions: z.array(researchId).max(16).refine(
+      values => new Set(values).size === values.length,
+      "Control extensions must be distinct"),
+    supported: z.boolean() }).strict(),
   z.object({ kind: z.literal("issuer"), asset_id: researchId, applicability: z.enum(["applicable", "ordinary_inapplicable"]),
     issuer_id: researchId.nullable(), instrument_id: researchId.nullable(), terms_version: researchId.nullable(),
     active: z.boolean(), backing_transfers_to_pair: z.literal(false) }).strict(),
