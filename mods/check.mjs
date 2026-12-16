@@ -184,6 +184,13 @@ export function checkManifest(m, at = "mod.json") {
   text(errors, `${at}.name`, m.name, 60);
   if (typeof m.name === "string" && /\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(m.name))
     errors.push(`${at}.name: no blank fillers`);
+  // U+0A00, U+0A04, U+0A0B-U+0A0E, U+0A11-U+0A12, U+0A29, U+0A31,
+  // U+0A34, U+0A37, U+0A3A-U+0A3B, U+0A3D, U+0A43-U+0A46,
+  // U+0A49-U+0A4A, U+0A4E-U+0A50, U+0A52-U+0A58, U+0A5D,
+  // U+0A5F-U+0A65 and U+0A77-U+0A7F are unassigned code points in the Gurmukhi block: no glyph of their own, so distinct manifests
+  // could collide on one displayed listing.
+  if (typeof m.name === "string" && /[\u0a00\u0a04\u0a0b-\u0a0e\u0a11-\u0a12\u0a29\u0a31\u0a34\u0a37\u0a3a-\u0a3b\u0a3d\u0a43-\u0a46\u0a49-\u0a4a\u0a4e-\u0a50\u0a52-\u0a58\u0a5d\u0a5f-\u0a65\u0a77-\u0a7f]/u.test(m.name))
+    errors.push(`${at}.name: no unassigned Gurmukhi code points`);
   // U+2061-U+2064 carry meaning in mathematical prose but render invisibly
   // in a catalogue name, so "Neon\u2061Karaoke" would display as a different
   // name than the one validated. backrooms/check.mjs refuses them in room
