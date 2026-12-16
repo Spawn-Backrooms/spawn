@@ -184,6 +184,13 @@ export function checkManifest(m, at = "mod.json") {
   text(errors, `${at}.name`, m.name, 60);
   if (typeof m.name === "string" && /\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(m.name))
     errors.push(`${at}.name: no blank fillers`);
+  // U+0B00, U+0B04, U+0B0D-U+0B0E, U+0B11-U+0B12, U+0B29, U+0B31,
+  // U+0B34, U+0B3A-U+0B3B, U+0B45-U+0B46, U+0B49-U+0B4A,
+  // U+0B4E-U+0B54, U+0B58-U+0B5B, U+0B5E, U+0B64-U+0B65 and
+  // U+0B78-U+0B7F are unassigned code points in the Oriya block: no glyph of their own, so distinct manifests
+  // could collide on one displayed listing.
+  if (typeof m.name === "string" && /[\u0b00\u0b04\u0b0d-\u0b0e\u0b11-\u0b12\u0b29\u0b31\u0b34\u0b3a-\u0b3b\u0b45-\u0b46\u0b49-\u0b4a\u0b4e-\u0b54\u0b58-\u0b5b\u0b5e\u0b64-\u0b65\u0b78-\u0b7f]/u.test(m.name))
+    errors.push(`${at}.name: no unassigned Oriya code points`);
   // U+2061-U+2064 carry meaning in mathematical prose but render invisibly
   // in a catalogue name, so "Neon\u2061Karaoke" would display as a different
   // name than the one validated. backrooms/check.mjs refuses them in room
