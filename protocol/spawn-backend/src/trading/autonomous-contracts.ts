@@ -370,6 +370,12 @@ export const autonomousAdmissionSchema = z
       );
     },
     "Admission deltas must name each pinned market leg once, with one fee reserve per asset",
+    )
+  .refine(
+    // A sell credits gross minus fee: a fee above the gross would
+    // make the admitted sell credit a negative amount.
+    (v) => v.side !== "sell" || BigInt(v.fee_quote_raw) <= BigInt(v.quote_gross_raw),
+    "A sell admission fee must not exceed its gross",
   );
 export type AutonomousAdmission = z.infer<typeof autonomousAdmissionSchema>;
 
