@@ -107,6 +107,14 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
         for (const role of room.residents) {
           if (roles.has(role.id))
             throw new Error(`Duplicate resident ${role.id} in room ${room.id}`);
+          // The resident kind becomes the stage contributor verbatim, and
+          // the coverage schema only allows agent/human contributors, so
+          // refuse another kind here instead of emitting an atlas
+          // assessBullRoomCoverage then rejects with a generic error.
+          if (!["agent", "human"].includes(role.kind))
+            throw new Error(
+              `Resident kind must be agent or human for ${role.id} in room ${room.id}`,
+            );
           roles.set(role.id, role.kind);
         }
         return {
