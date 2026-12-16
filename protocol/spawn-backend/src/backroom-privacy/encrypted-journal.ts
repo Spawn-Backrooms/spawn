@@ -95,7 +95,11 @@ async function digest(bytes: Uint8Array): Promise<string> {
 // visible base stays accepted and stored unchanged either way. Spacing
 // marks (Mc) are not stripped.
 const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\p{Cf}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
-const BLANK_RENDERING_FRESH = /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\p{White_Space}\p{Cc}\p{Cf}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+// Private-use (Co) and noncharacter code points have no assigned glyph,
+// so a fresh key_ref/version/etag made only of them names nothing either;
+// like lone marks they are refused at the fresh-write boundary only, and
+// retained v1 locators keep the legacy strip set above.
+const BLANK_RENDERING_FRESH = /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\p{White_Space}\p{Cc}\p{Cf}\p{Co}\p{Noncharacter_Code_Point}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 function visibleText(x: unknown, fresh: boolean): x is string {
   return typeof x === 'string' && x.replace(fresh ? BLANK_RENDERING_FRESH : BLANK_RENDERING, '').length > 0;
 }
