@@ -29,11 +29,11 @@ describe("a failed historical summary with a non-cost-failure filled timing row 
   it("refuses the summary without the pinned shape", () => {
     expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(30000, "failed", "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED")], [charge("data"), charge("model"), charge("native", "native"), charge("operating"), charge("venue")].filter(c => c.kind !== "native"), { ...{ state: "failed" as const, reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED", coverage_bps: 0, mean_base_weight_bps: null, target_mismatch_bps: null, turnover_value: ratio("25") }, filled: 1 })).success).toBe(false);
   });
-  it("keeps a failed summary whose filled row recorded only the venue charge before a cost-fact refusal", () => {
-    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_COST_FACT_UNAVAILABLE"), row(30000, "failed", "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED")], [charge("venue")], { ...{ state: "failed" as const, reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED", coverage_bps: 0, mean_base_weight_bps: null, target_mismatch_bps: null, turnover_value: ratio("25") }, filled: 1 })).success).toBe(true);
+  it("refuses a failed summary whose filled row recorded only the venue charge before a cost-fact refusal", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_COST_FACT_UNAVAILABLE"), row(30000, "failed", "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED")], [charge("venue")], { ...{ state: "failed" as const, reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED", coverage_bps: 0, mean_base_weight_bps: null, target_mismatch_bps: null, turnover_value: ratio("25") }, filled: 1 })).success).toBe(false);
   });
-  it("keeps a failed summary whose filled row recorded only the venue charge before a cost refusal overwritten by a valuation code", () => {
-    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_MARK_UNAVAILABLE"), row(30000, "failed", "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED")], [charge("venue")], { state: "failed" as const, reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED", coverage_bps: 0, filled: 1, turnover_value: ratio("25") })).success).toBe(true);
+  it("refuses a failed summary whose filled row recorded only the venue charge before a cost refusal overwritten by a valuation code", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_MARK_UNAVAILABLE"), row(30000, "failed", "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED")], [charge("venue")], { state: "failed" as const, reason: "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED", coverage_bps: 0, filled: 1, turnover_value: ratio("25") })).success).toBe(false);
   });
   it("keeps the retained filled/depth/held summary shape with a data-only aggregate", () => {
     expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(20000, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL"), row(30000, "held", "HISTORICAL_NEUTRAL_HOLD")], [charge("data")], { filled: 1, turnover_value: ratio("25") })).success).toBe(true);
