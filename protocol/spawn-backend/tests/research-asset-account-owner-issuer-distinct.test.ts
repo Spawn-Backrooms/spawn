@@ -19,4 +19,8 @@ describe("a research asset account owner must differ from its issuer id", () => 
   it("keeps an ordinary asset with no issuer identity", () => {
     expect(researchAssetSchema.safeParse(asset({ classification: "ordinary", issuer_id: null, instrument_id: null, terms_version: null })).success).toBe(true);
   });
+  it("refuses the issuer named as the token program", () => {
+    expect(researchAssetSchema.safeParse(
+      asset({ token_program: "fixture-issuer" })).success).toBe(false);
+  });
 });

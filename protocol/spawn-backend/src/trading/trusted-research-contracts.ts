@@ -68,6 +68,9 @@ export const researchAssetSchema = z.object({
   // The account owner is the program owning the mint
   // account; the issuer is the party behind the instrument.
   if (v.issuer_id !== null && v.account_owner === v.issuer_id) return false;
+  // Splitting the two program fields must not bypass it:
+  // the issuer is not the token program either.
+  if (v.issuer_id !== null && v.token_program === v.issuer_id) return false;
   return v.classification === "stock_backed" ? identified : unidentified;
 }, "Issuer identity must match asset classification");
 export const researchPayloadSchema = z.discriminatedUnion("kind", [
