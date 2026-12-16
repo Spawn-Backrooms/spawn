@@ -1,5 +1,5 @@
 /** Offline comparison of host-captured tool lists with the published contract. */
-import { constants, realpathSync } from 'node:fs';
+import { constants, realpathSync, statSync } from 'node:fs';
 import { lstat, open, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
@@ -392,7 +392,14 @@ function isCliEntry(entryArg) {
     try { entryPath = fileURLToPath(entryPath); } catch { return false; }
   }
   const self = fileURLToPath(import.meta.url), entry = resolve(entryPath);
-  try { return realpathSync(self) === realpathSync(entry); } catch { return self === entry; }
+  try {
+    if (realpathSync(self) === realpathSync(entry)) return true;
+    // A hard link is the same file under a second name and keeps a distinct
+    // real path, so compare file identity as well as the path (mirrors
+    // examples/bull-commission/cli-entry.mjs).
+    const a = statSync(self, { bigint: true }), b = statSync(entry, { bigint: true });
+    return a.ino !== 0n && a.dev === b.dev && a.ino === b.ino;
+  } catch { return self === entry; }
 }
 
 if (isCliEntry(process.argv[1])) {
