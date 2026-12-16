@@ -239,7 +239,8 @@ export const diagnosticSchema = z
   // legacy nulls keep their meaning, while a diagnostic that says the
   // gateway/provider response was not observed cannot also carry the
   // status, response kind, usage/identity verdicts, request id,
-  // gateway error or settlement that observing it produces.
+  // gateway error, settlement or structured-output rejection facts
+  // that observing it produces.
   .refine((value) => {
     // An explicit false upstream dominates the facts below it, even
     // when an intermediate flag is a legacy null: only the all-null
@@ -266,7 +267,10 @@ export const diagnosticSchema = z
       !(providerFactsRefused &&
         (value.usage_valid !== null || value.identity_match !== null ||
           value.provider_request_id_hash !== null ||
-          value.settlement !== undefined))
+          value.settlement !== undefined ||
+          value.structured_output_rejection !== undefined ||
+          (value.action_schema_issues !== undefined &&
+            value.action_schema_issues.length > 0)))
     );
   });
 export type ModelDiagnostic = z.infer<typeof diagnosticSchema>;
