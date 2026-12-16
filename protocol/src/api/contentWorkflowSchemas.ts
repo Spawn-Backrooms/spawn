@@ -569,6 +569,35 @@ export const comfyGraphInspection = z
           "Structurally valid inspection classes must account for every node",
       });
     }
+    // A null output_count means the class has no reference signature, and
+    // the inspector always says so with an UNKNOWN_NODE_CLASS warning
+    // naming the class. A report that drops that warning presents the
+    // class as merely uncounted, hiding that its outputs, dependencies
+    // and effects are unverified. The warning may legitimately be among
+    // the findings an ISSUES_TRUNCATED report omitted.
+    if (
+      !inspection.issues.some((entry) => entry.code === "ISSUES_TRUNCATED")
+    ) {
+      for (let i = 0; i < inspection.classes.length; i++) {
+        const entry = inspection.classes[i]!;
+        if (
+          entry.output_count === null &&
+          !inspection.issues.some(
+            (issue) =>
+              issue.severity === "warning" &&
+              issue.code === "UNKNOWN_NODE_CLASS" &&
+              issue.message.includes(entry.class_type),
+          )
+        ) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["classes", i, "output_count"],
+            message:
+              "A class with null output_count requires an UNKNOWN_NODE_CLASS warning naming the class",
+          });
+        }
+      }
+    }
   });
 export type ComfyGraphInspection = z.infer<typeof comfyGraphInspection>;
 
