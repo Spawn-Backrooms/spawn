@@ -43,6 +43,33 @@ describe("social publisher request body serialization", () => {
     expect(dispatched).toBe(0);
   });
 
+  it("refuses a method or idempotency key that can never be dispatched, before the guard", async () => {
+    let dispatched = 0;
+    let guarded = 0;
+    const client = makeClient(async () => {
+      dispatched += 1;
+      return new Response("{}");
+    });
+    const guard = async () => {
+      guarded += 1;
+    };
+    for (const method of ["", "GE T", "POST\r\nX-Injected: 1"]) {
+      await expect(
+        client.request(SCOPE, "/v1/posts", { method, guard }),
+      ).rejects.toMatchObject({ code: "SOCIAL_METHOD_INVALID", status: 400 });
+    }
+    for (const key of ["", " key-1", "key-1 ", "key\n1", "key\u00e9"]) {
+      await expect(
+        client.request(SCOPE, "/v1/posts", { method: "POST", key, guard }),
+      ).rejects.toMatchObject({
+        code: "SOCIAL_IDEMPOTENCY_KEY_INVALID",
+        status: 400,
+      });
+    }
+    expect(dispatched).toBe(0);
+    expect(guarded).toBe(0);
+  });
+
   it("dispatches the bytes serialized before the guard, not later mutations", async () => {
     let sentBody = "";
     const client = makeClient(async (request) => {
