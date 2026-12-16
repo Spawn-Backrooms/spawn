@@ -411,6 +411,13 @@ export const stockInstrumentSnapshotSchema = z
   .refine(
     (value) => value.pump_admission.observed_slot === value.observed_slot,
     "Mint and Pump admission must share a finalized slot",
+  )
+  .refine(
+    // The snapshot spreads the verified-identity fields:
+    // issuer and registry evidence stay two records, never
+    // one ref attesting both sides of the cross-check.
+    (value) => value.issuer_evidence_ref !== value.registry_evidence_ref,
+    "Issuer evidence ref must differ from the registry evidence ref",
   );
 export type StockInstrumentSnapshot = z.infer<
   typeof stockInstrumentSnapshotSchema
