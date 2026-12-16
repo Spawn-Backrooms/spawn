@@ -241,10 +241,43 @@ function checkIdentifierOperators(errors, where, value) {
 // catalogue name "NeonRoom" while roomNameKey keeps it a different key —
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
-// (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// (U+200C/U+200D stay allowed: real scripts and emoji sequences need
+// them, and a bidi mark beside right-to-left text keeps its anchoring
+// role; a stray one is refused in the same check.)
+// A bidi mark (U+061C Arabic letter mark, U+200E left-to-right mark,
+// U+200F right-to-left mark) only does work where direction is in play:
+// beside right-to-left text it anchors the neutrals (spaces, punctuation,
+// numbers) around it. With no right-to-left text to anchor -- or doubled,
+// or wedged between two strong letters of one direction, where there is
+// no neutral for it to anchor -- it renders as nothing, so
+// "Neon\u200eRoom" displays as the taken "NeonRoom" while staying a
+// distinct name/identity. Refuse only those stray uses; marks beside
+// Arabic/Hebrew (or other right-to-left) text keep working, as do the
+// surfaces that already refuse every mark in an identity outright.
+function hasStrayBidiMark(value) {
+  if (!/[\u061c\u200e\u200f]/u.test(value)) return false;
+  const rtl = /[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Samaritan}\p{Script=Mandaic}\p{Script=Adlam}\p{Script=Hanifi_Rohingya}\p{Script=Imperial_Aramaic}\p{Script=Palmyrene}\p{Script=Nabataean}\p{Script=Hatran}\p{Script=Elymaic}\p{Script=Old_Sogdian}\p{Script=Sogdian}\p{Script=Old_Uyghur}\p{Script=Chorasmian}\p{Script=Manichaean}\p{Script=Psalter_Pahlavi}\p{Script=Inscriptional_Pahlavi}\p{Script=Inscriptional_Parthian}\p{Script=Avestan}\p{Script=Phoenician}]/u;
+  const bare = value.replace(/[\u061c\u200e\u200f]/gu, "");
+  if (!rtl.test(bare)) return true;
+  const chars = [...value];
+  return chars.some((ch, i) => {
+    if (ch !== "\u061c" && ch !== "\u200e" && ch !== "\u200f") return false;
+    // The Arabic letter mark anchors Arabic text specifically.
+    if (ch === "\u061c" && !/\p{Script=Arabic}/u.test(bare)) return true;
+    const prev = chars[i - 1];
+    const next = chars[i + 1];
+    const isMark = c => c === "\u061c" || c === "\u200e" || c === "\u200f";
+    if (isMark(prev) || isMark(next)) return true;
+    const strong = c => !!c && /\p{L}/u.test(c);
+    if (strong(prev) && strong(next) && rtl.test(prev) === rtl.test(next)) return true;
+    return false;
+  });
+}
 function checkInvisibleFormatCharacters(errors, where, value) {
-  if (typeof value === "string")
+  if (typeof value === "string") {
     check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
+    check(errors, where, !hasStrayBidiMark(value), "must not contain stray bidi marks");
+  }
 }
 function text(errors, where, value, max, { required = true, allowWordBreak = false } = {}) {
   if (!check(errors, where, typeof value === "string", "must be a string")) return;
