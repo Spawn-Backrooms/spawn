@@ -144,6 +144,21 @@ assert.match(result.stderr,/duplicate filter/);
    assert.throws(()=>build(o,repin(o,blank)),/peer direction/,JSON.stringify(request));
   }
  });
+ test('refuses an atlas room with no stages even when the stage total still matches',async ()=>{
+  const {createHash}=await import('node:crypto');
+  // The coverage schema requires stages.min(1) per room, and the atlas
+  // projection refuses an empty workflow, but the register only compared
+  // the stage total: moving one room's stages into another kept every
+  // count and still built contexts for a room with no workflow at all.
+  const repin=(o,a)=>{const b=bytes(a);
+   o.atlas.blob=createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');return b;};
+  const stageless=structuredClone(atlas);
+  const donor=stageless.rooms[0],host=stageless.rooms[1];
+  host.stages.push(...donor.stages.map((s,i)=>({...s,id:'moved-stage-'+i})));
+  donor.stages=[];
+  const o=structuredClone(observation);
+  assert.throws(()=>build(o,repin(o,stageless)),/room definition/);
+ });
 test('does not attribute same-count altered role or peer contexts to the pinned atlas',()=>{
   const changedRole=structuredClone(atlas);changedRole.rooms[0].stages[0].contributor='human';
   assert.throws(()=>build(observation,changedRole),/raw bytes required/);
