@@ -210,3 +210,143 @@ describe("research experiment attempt ledger refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_ATTEMPT_TIME_ORDER");
   });
 });
+
+describe("research experiment decisive comparison refusals", () => {
+  it("refuses a decisive finding comparing a condition with itself", () => {
+    const record = fixture();
+    record.preregistration.conditions[1].intervention = {
+      ...record.preregistration.conditions[0].intervention,
+      ref: "intervention-accepted-knowledge",
+    };
+    record.preregistration.controls.find((item) => item.control === "ordinary_retrieval")!.condition_ids = ["retrieval", "accepted-knowledge"];
+    register(record);
+    expect(refusal(record)).toBe("RESEARCH_DECISIVE_IDENTICAL_CONDITIONS");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DECISIVE_IDENTICAL_CONDITIONS");
+  });
+
+  it("refuses the identical pair under an alias intervention version label", () => {
+    const record = fixture();
+    record.preregistration.conditions[1].intervention = {
+      ...record.preregistration.conditions[0].intervention,
+      ref: "intervention-accepted-knowledge",
+      version: "relisted-v9",
+    };
+    record.preregistration.conditions[1].description = "A reworded label for the same condition.";
+    record.preregistration.controls.find((item) => item.control === "ordinary_retrieval")!.condition_ids = ["retrieval", "accepted-knowledge"];
+    register(record);
+    expect(refusal(record)).toBe("RESEARCH_DECISIVE_IDENTICAL_CONDITIONS");
+  });
+
+  it("accepts the identical pair without a decisive claim", () => {
+    const record = fixture();
+    record.preregistration.conditions[1].intervention = {
+      ...record.preregistration.conditions[0].intervention,
+      ref: "intervention-accepted-knowledge",
+    };
+    record.preregistration.controls.find((item) => item.control === "ordinary_retrieval")!.condition_ids = ["retrieval", "accepted-knowledge"];
+    record.analyses[0].finding = "inconclusive";
+    register(record);
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts a decisive finding when the pair differs in a component", () => {
+    const record = fixture();
+    record.preregistration.models.push({
+      id: "fixture-model-2",
+      provider: "synthetic",
+      name: "fixture-model-2",
+      revision: { status: "pinned", value: "fixture-v2" },
+      configuration_sha256: "sha256:" + "ab".repeat(32),
+    });
+    record.preregistration.conditions[1].intervention = {
+      ...record.preregistration.conditions[0].intervention,
+      ref: "intervention-accepted-knowledge",
+    };
+    record.preregistration.conditions[1].model_ids = ["fixture-model-2"];
+    record.preregistration.matching.find((item) => item.dimension === "model_versions")!.status = "unmatched";
+    register(record);
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts a decisive finding when the pair differs in control exposure", () => {
+    const record = fixture();
+    record.preregistration.conditions[1].intervention = {
+      ...record.preregistration.conditions[0].intervention,
+      ref: "intervention-accepted-knowledge",
+    };
+    // The fixture's ordinary_retrieval control already covers only the
+    // retrieval condition, so the pair keeps a genuine contrast.
+    register(record);
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("refuses a decisive finding when a duplicated model entry is the only difference", () => {
+    const record = fixture();
+    record.preregistration.conditions[1].intervention = {
+      ...record.preregistration.conditions[0].intervention,
+      ref: "intervention-accepted-knowledge",
+    };
+    record.preregistration.conditions[1].model_ids = [
+      ...record.preregistration.conditions[0].model_ids,
+      record.preregistration.conditions[0].model_ids[0],
+    ];
+    record.preregistration.controls.find((item) => item.control === "ordinary_retrieval")!.condition_ids = ["retrieval", "accepted-knowledge"];
+    register(record);
+    // A repeated reference is refused before identity is compared,
+    // and identity itself compares component sets, so the duplicate
+    // cannot split one condition into two.
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_MODEL_REFERENCE");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_MODEL_REFERENCE");
+  });
+
+  it("refuses a decisive finding when a duplicated tool entry is the only difference", () => {
+    const record = fixture();
+    record.preregistration.conditions[1].intervention = {
+      ...record.preregistration.conditions[0].intervention,
+      ref: "intervention-accepted-knowledge",
+    };
+    record.preregistration.conditions[1].tool_ids = [
+      ...record.preregistration.conditions[0].tool_ids,
+      record.preregistration.conditions[0].tool_ids[0],
+    ];
+    record.preregistration.controls.find((item) => item.control === "ordinary_retrieval")!.condition_ids = ["retrieval", "accepted-knowledge"];
+    register(record);
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_TOOL_REFERENCE");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_TOOL_REFERENCE");
+  });
+
+  it("refuses a decisive finding when a duplicated control reference is the only difference", () => {
+    const record = fixture();
+    record.preregistration.conditions[1].intervention = {
+      ...record.preregistration.conditions[0].intervention,
+      ref: "intervention-accepted-knowledge",
+    };
+    record.preregistration.controls.find((item) => item.control === "ordinary_retrieval")!.condition_ids = ["retrieval", "accepted-knowledge", "accepted-knowledge"];
+    register(record);
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_CONTROL_REFERENCE");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_CONTROL_REFERENCE");
+  });
+
+  it("accepts a decisive finding when the pair differs by an added component", () => {
+    const record = fixture();
+    record.preregistration.models.push({
+      id: "fixture-model-2",
+      provider: "synthetic",
+      name: "fixture-model-2",
+      revision: { status: "pinned", value: "fixture-v2" },
+      configuration_sha256: "sha256:" + "ab".repeat(32),
+    });
+    record.preregistration.conditions[1].intervention = {
+      ...record.preregistration.conditions[0].intervention,
+      ref: "intervention-accepted-knowledge",
+    };
+    record.preregistration.conditions[1].model_ids = ["fixture-model", "fixture-model-2"];
+    record.preregistration.matching.find((item) => item.dimension === "model_versions")!.status = "unmatched";
+    register(record);
+    expect(refusal(record)).toBe("accepted");
+  });
+});

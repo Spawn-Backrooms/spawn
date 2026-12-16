@@ -1185,6 +1185,37 @@ export const researchExperimentRecord = z.object({
               "A decisive confirmatory finding requires the frozen sample size",
             params: { researchCode: "RESEARCH_CONFIRMATORY_SAMPLE_INCOMPLETE" },
           });
+        // Identity compares component sets: a duplicated entry is
+        // the same component listed twice, not a distinct condition.
+        const conditionIdentity = (conditionId: string): string => {
+          const condition = plan.conditions.find(
+            (item) => item.condition_id === conditionId,
+          );
+          if (!condition) return `missing:${conditionId}`;
+          return JSON.stringify([
+            condition.intervention.sha256,
+            [...new Set(condition.model_ids)].sort(),
+            [...new Set(condition.tool_ids)].sort(),
+            [
+              ...new Set(
+                plan.controls
+                  .filter((item) => item.condition_ids.includes(conditionId))
+                  .map((item) => item.control),
+              ),
+            ].sort(),
+          ]);
+        };
+        if (
+          conditionIdentity(endpoint.control_condition_id) ===
+          conditionIdentity(endpoint.treatment_condition_id)
+        )
+          ctx.addIssue({
+            code: "custom",
+            path: ["analyses", i, "finding"],
+            message:
+              "A decisive finding requires two distinct compared conditions",
+            params: { researchCode: "RESEARCH_DECISIVE_IDENTICAL_CONDITIONS" },
+          });
       }
     }
   });
