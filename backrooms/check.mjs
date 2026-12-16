@@ -242,9 +242,18 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// Emoji components only render as part of a sequence: a skin-tone
+// modifier needs an emoji modifier base directly before it, a hair
+// component (U+1F9B0-U+1F9B3) needs the ZWJ of a person sequence, and
+// regional indicators only render as a flag in pairs. Stray, each
+// renders as a fallback swatch, a boxed letter or nothing, so a marked
+// name displays as the plain name while roomNameKey keeps it a
+// different key. Complete sequences pass, as in mods/check.mjs.
+const STRAY_EMOJI_COMPONENT = /(?<!\p{Emoji_Modifier_Base})\p{Emoji_Modifier}|(?<!\u200d)[\u{1f9b0}-\u{1f9b3}]|(?:^|[^\p{Regional_Indicator}])(?:\p{Regional_Indicator}\p{Regional_Indicator})*\p{Regional_Indicator}(?!\p{Regional_Indicator})/u;
 function checkInvisibleFormatCharacters(errors, where, value) {
   if (typeof value === "string")
-    check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
+    check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value) &&
+      !STRAY_EMOJI_COMPONENT.test(value), "must not contain invisible format characters");
 }
 function text(errors, where, value, max, { required = true, allowWordBreak = false } = {}) {
   if (!check(errors, where, typeof value === "string", "must be a string")) return;
