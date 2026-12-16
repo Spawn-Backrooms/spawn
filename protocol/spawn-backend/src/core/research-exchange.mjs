@@ -51,8 +51,14 @@ const path = v => {
   // carry a component no receiving filesystem can materialize.
   // Windows also reserves the superscript spellings COM¹-³/LPT¹-³ and the
   // console devices CONIN$/CONOUT$; all name devices, not files.
+  // NTFS also reaches the ".git" directory through spellings retainedPath
+  // does not name: its 8.3 short name "GIT~1" (the alias git's
+  // core.protectNTFS blocks) and ".gıt", since NTFS upcases dotless ı to
+  // I. Fresh admission refuses those segments too; retained reads keep
+  // the previous grammar.
   check(!/["<>|?*]/.test(v) && v.split("/").every(s => utf8Length(s) <= 255 &&
-    !/^(?:con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])$/i.test(s.split(".")[0])));
+    !/^(?:con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])$/i.test(s.split(".")[0]) &&
+    !/^(?:\.g[iı]t|g[iı]t~1)$/i.test(s)));
 };
 // Fresh admission is portable: case-colliding spellings are one file on
 // case-insensitive filesystems, and canonically equivalent spellings
