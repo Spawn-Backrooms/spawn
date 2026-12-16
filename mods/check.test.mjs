@@ -179,7 +179,7 @@ test("rejects invisible mathematical operators in the name, not in prose", () =>
 });
 
 test("rejects unassigned Telugu code points in the name", () => {
-  for (const hole of ["\u0c0d", "\u0c76"]) {
+  for (const hole of ["\u0c0d", "\u0c5b", "\u0c76"]) {
     const m = structuredClone(validStyle);
     m.name = `Neon${hole}Karaoke`;
     const errors = checkManifest(m);
@@ -190,6 +190,10 @@ test("rejects unassigned Telugu code points in the name", () => {
   }
   const m = structuredClone(validStyle);
   m.name = "Neon Karaoke";
+  assert.deepEqual(checkManifest(m), []);
+  // U+0C5C is assigned since Unicode 17 (TELUGU ARCHAIC SHRII), so a
+  // name legitimately containing it passes like any assigned letter.
+  m.name = "Neon\u0c5cKaraoke";
   assert.deepEqual(checkManifest(m), []);
 });
 

@@ -185,10 +185,10 @@ export function checkManifest(m, at = "mod.json") {
   if (typeof m.name === "string" && /\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(m.name))
     errors.push(`${at}.name: no blank fillers`);
   // U+0C0D, U+0C11, U+0C29, U+0C3A-U+0C3B, U+0C45, U+0C49,
-  // U+0C4E-U+0C54, U+0C57, U+0C5B-U+0C5C, U+0C5E-U+0C5F,
+  // U+0C4E-U+0C54, U+0C57, U+0C5B, U+0C5E-U+0C5F,
   // U+0C64-U+0C65 and U+0C70-U+0C76 are unassigned code points in the Telugu block: no glyph of their own, so distinct manifests
   // could collide on one displayed listing.
-  if (typeof m.name === "string" && /[\u0c0d\u0c11\u0c29\u0c3a-\u0c3b\u0c45\u0c49\u0c4e-\u0c54\u0c57\u0c5b-\u0c5c\u0c5e-\u0c5f\u0c64-\u0c65\u0c70-\u0c76]/u.test(m.name))
+  if (typeof m.name === "string" && /[\u0c0d\u0c11\u0c29\u0c3a-\u0c3b\u0c45\u0c49\u0c4e-\u0c54\u0c57\u0c5b\u0c5e-\u0c5f\u0c64-\u0c65\u0c70-\u0c76]/u.test(m.name))
     errors.push(`${at}.name: no unassigned Telugu code points`);
   // U+2061-U+2064 carry meaning in mathematical prose but render invisibly
   // in a catalogue name, so "Neon\u2061Karaoke" would display as a different
