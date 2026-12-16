@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import unicodedata
+from decimal import Decimal, InvalidOperation, localcontext
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlparse
@@ -61,6 +62,25 @@ def _read_render(path: Path) -> bytes:
     return body
 
 
+def _probe_ms(raw: object) -> Decimal:
+    """ffprobe's decimal seconds as exact milliseconds.
+
+    Compare the decimal ffprobe reported, not a binary float:
+    float("2.007000") * 1000 is 2007.0000000000002, which put a render
+    exactly on the 250 ms tolerance edge past it (the importer's
+    duration checks already compare the decimal the same way).
+    """
+    if not math.isfinite(float(raw)):
+        raise ValueError(raw)
+    try:
+        seconds = Decimal(str(raw))
+    except InvalidOperation as error:
+        raise ValueError(raw) from error
+    with localcontext() as context:
+        context.prec = max(28, len(seconds.as_tuple().digits) + 4)
+        return seconds * 1000
+
+
 def _assert_render_output(path: Path, expected_ms: int) -> None:
     try:
         probe = subprocess.run(
@@ -72,7 +92,7 @@ def _assert_render_output(path: Path, expected_ms: int) -> None:
         )
         document = json.loads(probe.stdout)
         durations = [
-            float(stream["duration"]) * 1000
+            _probe_ms(stream["duration"])
             for stream in document["streams"]
             if stream.get("codec_type") == "video"
         ]
@@ -85,12 +105,12 @@ def _assert_render_output(path: Path, expected_ms: int) -> None:
         # duration already probed above -- to the same 250 ms
         # tolerance frame/AAC padding gets on the short side.
         reported = [
-            float(stream["duration"]) * 1000
+            _probe_ms(stream["duration"])
             for stream in document["streams"]
         ]
         format_duration = document.get("format", {}).get("duration")
         if format_duration is not None:
-            reported.append(float(format_duration) * 1000)
+            reported.append(_probe_ms(format_duration))
     except (OSError, subprocess.TimeoutExpired, ValueError, TypeError, KeyError, AttributeError) as error:
         raise PolicyError("RENDER_FAILED") from error
     if (
