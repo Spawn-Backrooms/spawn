@@ -33,6 +33,7 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
     if len(source_segments) > MAX_SEGMENTS:
         raise PolicyError("TRANSCRIPT_SEGMENT_LIMIT")
     segments = []
+    seen_segments = set()
     empty_segments = 0
     text_bytes = 0
     for segment in source_segments:
@@ -65,9 +66,6 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
             raise PolicyError("TRANSCRIPT_TIMING_INVALID")
         if _text_units(text) > MAX_SEGMENT_CHARACTERS:
             raise PolicyError("TRANSCRIPT_SEGMENT_TEXT_LIMIT")
-        text_bytes += len(text.encode("utf-8"))
-        if text_bytes > MAX_TEXT_BYTES:
-            raise PolicyError("TRANSCRIPT_TEXT_LIMIT")
         normalized = {"start_ms": start, "end_ms": end, "text": text}
         raw_words = segment.get("words")
         # The word normalizer retains at most MAX_CAPTION_WORDS words and
@@ -89,6 +87,21 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
                          and has_visible_text(word["text"])
                          and not _forbidden_text_characters(word["text"]) for word in words):
             normalized["words"] = words
+        # An exact repeat of a retained segment (same timing, text and word
+        # timings) is the same speech reported twice, not a second voice:
+        # retaining it counted the evidence twice and the caption merge
+        # joined its text onto itself ("hello hello"). A same-timing segment
+        # with different text or words is a different voice and stays.
+        key = (start, end, text, tuple(
+            (word["start_ms"], word["end_ms"], word["text"])
+            for word in normalized.get("words", [])
+        ))
+        if key in seen_segments:
+            continue
+        seen_segments.add(key)
+        text_bytes += len(text.encode("utf-8"))
+        if text_bytes > MAX_TEXT_BYTES:
+            raise PolicyError("TRANSCRIPT_TEXT_LIMIT")
         segments.append(normalized)
     segments.sort(key=lambda segment: (segment["start_ms"], segment["end_ms"]))
     raw_language = raw.get("language")
