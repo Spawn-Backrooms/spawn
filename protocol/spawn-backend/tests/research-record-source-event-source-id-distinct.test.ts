@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  RESEARCH_FIXTURE_QUALIFICATION, trustedResearchRecordSchema,
+  RESEARCH_FIXTURE_QUALIFICATION, researchWireRecordSchema,
+  trustedResearchRecordSchema,
 } from "../src/trading/trusted-research-contracts";
 const HASH = `sha256:${"a".repeat(64)}`;
 const record = (overrides: Record<string, unknown> = {}) => ({
@@ -41,5 +42,23 @@ describe("a research record source event id must differ from its source id", () 
   });
   it("keeps a linked later revision with distinct ids", () => {
     expect(trustedResearchRecordSchema.safeParse(record({ revision: 2, previous_hash: HASH })).success).toBe(true);
+  });
+});
+
+describe("a research record source event id must differ from its source id (wire form)", () => {
+  const wire = (overrides: Record<string, unknown> = {}) => ({
+    id: "record-1", lineage: "lineage-1", revision: 1, parent_id: null,
+    source_event_id: "event-1", source_id: "source-1",
+    clocks: { event_at_ms: 1000, asserted_first_seen_at_ms: null,
+      historical_first_available_at_ms: null, available_at_ms: null,
+      effective_from_ms: 1000, expires_at_ms: 9000 },
+    payload: { kind: "venue" as const, asset_id: "asset-1", venue_id: "venue-1" },
+    ...overrides,
+  });
+  it("keeps the producer-shaped wire record with distinct ids", () => {
+    expect(researchWireRecordSchema.safeParse(wire()).success).toBe(true);
+  });
+  it("refuses the wire record with the id collision", () => {
+    expect(researchWireRecordSchema.safeParse(wire({ source_id: "event-1" })).success).toBe(false);
   });
 });

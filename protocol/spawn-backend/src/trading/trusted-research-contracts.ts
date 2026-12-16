@@ -125,7 +125,10 @@ export const researchWireRecordSchema = z.object({
     (c.asserted_first_seen_at_ms === null ||
       c.asserted_first_seen_at_ms >= c.event_at_ms) &&
     (v.revision === 1) === (v.parent_id === null) &&
-    v.parent_id !== v.id;
+    v.parent_id !== v.id &&
+    // The serialized form mirrors the trusted record: one id for
+    // both the source event and its source collapses that lookup.
+    v.source_event_id !== v.source_id;
 });
 export const researchCorpusPartSchema = z.object({
   version: z.literal("spawn.research-fixture-corpus.v1"), fixture_id: z.literal("paired-revision-v1"),
