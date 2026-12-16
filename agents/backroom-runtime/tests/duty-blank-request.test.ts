@@ -15,6 +15,11 @@ test('a blank-rendering duty brief, materials or request id never reaches the pr
     { brief: '\u200b\u2060' },
     { materials_and_permissions: '\u2800' },
     { request_id: '\ufeff' },
+    { brief: '\uE000' },
+    { materials_and_permissions: '\uFDD0' },
+    { request_id: '\uFFFE' },
+    { brief: '\u{1FFFE}' },
+    { materials_and_permissions: '\uFFFC' },
   ]) {
     let issued = 0;
     const journal: DutyStageJournal = {
