@@ -276,7 +276,14 @@ export const reviewedStockRegistryEntrySchema = z
     evidence_ref: reference,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // The genesis hash pins the cluster incarnation; the
+    // mint is an account on that cluster, never
+    // the genesis hash itself.
+    (value) => value.identity.mint !== value.genesis_hash,
+    "Mint must differ from the genesis hash",
+  );
 export const stockRegistryEntrySchema = z.union([
   z
     .object({
