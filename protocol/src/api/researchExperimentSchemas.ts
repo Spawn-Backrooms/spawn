@@ -770,7 +770,11 @@ export const researchExperimentRecord = z.object({
     };
     checkUnique(value.assignments, (item) => item.assignment_id, ["assignments"], "assignment_id", "RESEARCH_DUPLICATE_ASSIGNMENT");
     checkUnique(value.assignments, (item) => item.unit_id, ["assignments"], "unit_id", "RESEARCH_DUPLICATE_ASSIGNMENT_UNIT");
-    if (value.preregistration.assignment.unit === "lineage") {
+    // Mirror the domain validator: a repeated lineage is refused for
+    // lineage-unit assignment and, under sharing interference, for
+    // cohort units too -- two units naming one lineage are one
+    // independent unit, not two.
+    if (value.preregistration.assignment.unit === "lineage" || value.preregistration.assignment.sharing_interference) {
       checkUnique(value.assignments, (item) => item.lineage_id, ["assignments"], "lineage_id", "RESEARCH_DUPLICATE_LINEAGE_UNIT");
     }
     checkUnique(value.attempts, (item) => item.attempt_id, ["attempts"], "attempt_id", "RESEARCH_DUPLICATE_ATTEMPT");

@@ -399,7 +399,17 @@ export function validateResearchExperimentRecord(
   assert(recordedAt >= registeredAt, "RESEARCH_RECORD_BEFORE_REGISTRATION", 422);
   unique(record.assignments.map((item) => item.assignment_id), "RESEARCH_DUPLICATE_ASSIGNMENT");
   unique(record.assignments.map((item) => item.unit_id), "RESEARCH_DUPLICATE_ASSIGNMENT_UNIT");
-  if (plan.assignment.unit === "lineage")
+  // A lineage is one independent unit. Lineage-unit assignment already
+  // refuses a repeated lineage; under sharing interference the same
+  // holds for cohort units, because the plan declares that sharing
+  // causes interference and independent lineages or cohorts are the
+  // units analyzed -- two cohort assignments naming one lineage are
+  // one independent unit, and counting both would let a single
+  // lineage meet the frozen independent-unit target twice beneath a
+  // decisive finding. Without sharing interference a repeated lineage
+  // label stays accepted: parallel nonsharing units do not claim
+  // lineage independence.
+  if (plan.assignment.unit === "lineage" || plan.assignment.sharing_interference)
     unique(record.assignments.map((item) => item.lineage_id), "RESEARCH_DUPLICATE_LINEAGE_UNIT");
   unique(record.attempts.map((item) => item.attempt_id), "RESEARCH_DUPLICATE_ATTEMPT");
   const expectedAttempts = record.assignments.flatMap((item) => item.attempt_ids);
