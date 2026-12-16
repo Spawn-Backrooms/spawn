@@ -128,6 +128,73 @@ function binding(order: BullOrder, request: Request, now: number) {
   return { phase, role, ownerId: approval.owner_id, wallet, installationId, fee };
 }
 
+// JSON.parse alone discards duplicate members (last spelling wins), and the
+// field-set/hash/binding checks see only the parsed value, so a stored row
+// carrying two values for one field would read and hash as the pinned value
+// while hiding the first. Refuse it instead. Malformed text is not a
+// duplicate verdict: the existing parse/binding checks still report it as
+// corrupt, so the scanner bails out (false) instead of guessing.
+function duplicateMember(text: string): boolean {
+  let i = 0;
+  const ws = () => {
+    while (i < text.length && " \t\n\r".includes(text[i])) i++;
+  };
+  const string = (): string => {
+    const start = i++;
+    while (i < text.length && text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
+    if (i >= text.length) throw Error("unterminated string");
+    return JSON.parse(text.slice(start, ++i)) as string;
+  };
+  const value = (depth: number): boolean => {
+    if (depth > 64) return true;
+    ws();
+    if (text[i] === "{") {
+      i++;
+      const seen = new Set<string>();
+      ws();
+      if (text[i] === "}") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        ws();
+        const key = string();
+        if (seen.has(key)) return true;
+        seen.add(key);
+        ws();
+        i++; // ':'
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "}") return false;
+      }
+    }
+    if (text[i] === "[") {
+      i++;
+      ws();
+      if (text[i] === "]") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "]") return false;
+      }
+    }
+    if (text[i] === '"') {
+      string();
+      return false;
+    }
+    while (i < text.length && !" \t\n\r,}]".includes(text[i])) i++;
+    return false;
+  };
+  try {
+    return value(0);
+  } catch {
+    return false;
+  }
+}
+
 /** An exact-request sign-only mandate registry, not a wallet, signer, broadcaster,
  * fee-enforcing transport or new approval issuer. Use an independently
  * committed authority database: wallet rollback must never undo revocation.
@@ -151,6 +218,7 @@ export class BaseBullSigningMandates<Subject> {
     const row = rows<Row>(this.sql, "SELECT * FROM bull_base_sign_only_mandates_v1 WHERE grant_id=?", grantId)[0];
     if (!row) return null;
     try {
+      if (duplicateMember(row.pin)) throw Error();
       const raw = JSON.parse(row.pin);
       const pin = pinSchema.parse(raw);
       if (hash(raw) !== hash(pin) || hash(pin) !== row.pin_digest || pin.scope.grantId !== grantId ||
