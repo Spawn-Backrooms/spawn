@@ -242,9 +242,17 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// Elongation marks stretch the letter before them in their own script
+// (U+0640 Arabic tatweel, U+07FD Nko dantayalan, U+180A Mongolian nirugu,
+// U+30FC/U+FF70 kana prolonged sound marks), but stray between unrelated
+// letters each renders as a bare line, so "Neon\u0640Room" displays as a
+// hyphenated name while roomNameKey keeps it a different key. Beside
+// their own script they keep their meaning, as in mods/check.mjs.
+const STRAY_ELONGATION_MARK = /(?<![\p{Script=Arabic}\u0640])\u0640(?!\p{Script=Arabic})|(?<![\p{Script=Nko}\u07fd])\u07fd(?!\p{Script=Nko})|(?<![\p{Script=Mongolian}\u180a])\u180a(?!\p{Script=Mongolian})|(?<![\p{Script=Katakana}\p{Script=Hiragana}\u30fc\uff70])[\u30fc\uff70](?![\p{Script=Katakana}\p{Script=Hiragana}])/u;
 function checkInvisibleFormatCharacters(errors, where, value) {
   if (typeof value === "string")
-    check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
+    check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value) &&
+      !STRAY_ELONGATION_MARK.test(value), "must not contain invisible format characters");
 }
 function text(errors, where, value, max, { required = true, allowWordBreak = false } = {}) {
   if (!check(errors, where, typeof value === "string", "must be a string")) return;
