@@ -216,6 +216,13 @@ export function checkManifest(m, at = "mod.json") {
       errors.push(`${at}.description: no invisible format characters`);
     if (/(?<!\p{Script=Mongolian})\u180e|(?<!\p{Script=Egyptian_Hieroglyphs})[\u{13430}-\u{1343f}]/u.test(prose))
       errors.push(`${at}.description: no invisible format characters`);
+    // U+FFFC (object replacement) only stands for an embedded object and
+    // U+FFFD (replacement character) only marks text that failed to
+    // decode; neither has a glyph of its own in a catalogue listing, so
+    // descriptions differing only by one display as the same text. The
+    // name rule above already refuses both as Specials characters.
+    if (/[\ufffc\ufffd]/u.test(m.description))
+      errors.push(`${at}.description: no replacement characters`);
   }
   if (typeof m.author !== "string" || !/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/.test(m.author)) errors.push(`${at}.author: your GitHub handle`);
   if (!LICENSES.includes(m.license)) errors.push(`${at}.license: one of ${LICENSES.join(", ")}`);
