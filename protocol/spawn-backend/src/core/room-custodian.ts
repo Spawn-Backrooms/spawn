@@ -38,11 +38,24 @@ export function custodianManifest(digest: string) {
 export const custodianRoomId = z
   .string()
   .regex(/^(?:room_[A-Za-z0-9_-]{1,155}|backrooms_main)$/);
-const snapshotSchema = z.strictObject({
-  room_id: custodianRoomId,
-  manifest_sha256: backroomManifestSchema.shape.manifest_sha256,
-  portfolio: z.array(portfolioItem).max(portfolioLimit),
-});
+const snapshotSchema = z
+  .strictObject({
+    room_id: custodianRoomId,
+    manifest_sha256: backroomManifestSchema.shape.manifest_sha256,
+    portfolio: z.array(portfolioItem).max(portfolioLimit),
+  })
+  // One settled entry is one piece of verified work: the ledger keys it by
+  // entry_sha256 and makes acceptance_receipt_sha256 unique, so a snapshot
+  // naming the same entry (or acceptance) twice would list one job as two
+  // and double its receipt hashes in the custodian view and estimate.
+  .refine(
+    (snapshot) =>
+      new Set(snapshot.portfolio.map((item) => item.entry_sha256)).size ===
+        snapshot.portfolio.length &&
+      new Set(
+        snapshot.portfolio.map((item) => item.acceptance_receipt_sha256),
+      ).size === snapshot.portfolio.length,
+  );
 type Snapshot = z.infer<typeof snapshotSchema>;
 
 type RoomOwner = Pick<Principal, "owner_id" | "project_id">;
