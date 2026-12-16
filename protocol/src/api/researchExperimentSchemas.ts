@@ -197,6 +197,55 @@ export const researchPreregistration = z.object({
       "endpoints",
       "endpoint_id",
     );
+    // Two condition ids naming the same pinned intervention and the
+    // same models and tools are one arm listed twice: the domain
+    // validator refuses the repeated definition
+    // (RESEARCH_DUPLICATE_CONDITION), so the schema alone must not
+    // accept a preregistration whose copied arm an endpoint could
+    // compare against itself. Intervention identity is its pinned
+    // content digest; components resolve to their recorded provider,
+    // name, revision and configuration digest, so a copied component
+    // under a second id does not separate the arms. The description
+    // labels the pinned intervention and does not separate the
+    // entries. Tag the issue with the domain code so the parse
+    // boundary keeps that specific refusal.
+    const componentKey = (item: (typeof value.models)[number]) =>
+      JSON.stringify([
+        item.provider.trim(),
+        item.name.trim(),
+        item.revision.status === "pinned"
+          ? ["pinned", item.revision.value.trim()]
+          : ["undisclosed", item.revision.reason.trim()],
+        item.configuration_sha256,
+      ]);
+    const modelKeys = new Map(
+      value.models.map((item) => [item.id, componentKey(item)]),
+    );
+    const toolKeys = new Map(
+      value.tools.map((item) => [item.id, componentKey(item)]),
+    );
+    const conditionDefinitions = new Set<string>();
+    for (let i = 0; i < value.conditions.length; i++) {
+      const condition = value.conditions[i]!;
+      const definition = JSON.stringify([
+        condition.intervention.sha256,
+        condition.model_ids
+          .map((id) => modelKeys.get(id) ?? `id:${id}`)
+          .sort(),
+        condition.tool_ids
+          .map((id) => toolKeys.get(id) ?? `id:${id}`)
+          .sort(),
+      ]);
+      if (conditionDefinitions.has(definition)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["conditions", i, "condition_id"],
+          message: "condition duplicates an earlier condition definition",
+          params: { researchCode: "RESEARCH_DUPLICATE_CONDITION" },
+        });
+      }
+      conditionDefinitions.add(definition);
+    }
     // Reference lists are rosters too: the domain validator rejects a
     // repeated model/tool/control reference (RESEARCH_DUPLICATE_*_REFERENCE),
     // so the schema alone must not accept one either.

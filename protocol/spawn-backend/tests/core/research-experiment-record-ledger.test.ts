@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   researchExperimentRecord,
+  researchPreregistration,
   type ResearchExperimentRecord,
 } from "../../../src/api/researchExperimentSchemas";
 import {
@@ -9,6 +10,7 @@ import {
   hashResearchPreregistration,
   summarizeResearchExperiment,
   validateResearchExperimentRecord,
+  validateResearchPreregistration,
 } from "../../src/core/research-experiment-record";
 
 // Each case changes one fact of the released negative fixture (closed, synthetic,
@@ -36,6 +38,135 @@ function refusal(record: ResearchExperimentRecord): string {
   }
   return "accepted";
 }
+
+describe("research experiment condition definition refusals", () => {
+  /** List the control arm a second time and compare it against itself. */
+  function selfComparison(record: ResearchExperimentRecord): ResearchExperimentRecord {
+    const copy = structuredClone(record.preregistration.conditions[0]);
+    copy.condition_id = "retrieval-copy";
+    copy.description = "Retrieval arm run a second time under a fresh label.";
+    record.preregistration.conditions.push(copy);
+    record.preregistration.endpoints[0].treatment_condition_id = copy.condition_id;
+    record.assignments[1].condition_id = copy.condition_id;
+    record.analyses[0].finding = "positive";
+    record.analyses[0].estimate = 0.5;
+    record.analyses[0].uncertainty = { kind: "interval", lower: 0, upper: 1, level: 0.95 };
+    return record;
+  }
+
+  /** Copy the treatment arm and add a second endpoint against the copy. */
+  function copiedArm(record: ResearchExperimentRecord): ResearchExperimentRecord {
+    const copy = structuredClone(record.preregistration.conditions[1]);
+    copy.condition_id = "accepted-knowledge-copy";
+    copy.description = "Accepted knowledge arm listed again.";
+    record.preregistration.conditions.push(copy);
+    const endpoint = structuredClone(record.preregistration.endpoints[0]);
+    endpoint.endpoint_id = "transfer-success-copy";
+    endpoint.treatment_condition_id = copy.condition_id;
+    record.preregistration.endpoints.push(endpoint);
+    for (const attempt of record.attempts) {
+      const measurement = structuredClone(attempt.measurements[0]);
+      measurement.endpoint_id = endpoint.endpoint_id;
+      attempt.measurements.push(measurement);
+    }
+    for (const [index, source] of [record.attempts[2], record.attempts[3]].entries()) {
+      const attempt = structuredClone(source);
+      attempt.attempt_id = `attempt-${5 + index}`;
+      attempt.assignment_id = "assignment-3";
+      record.attempts.push(attempt);
+    }
+    record.assignments.push({
+      assignment_id: "assignment-3",
+      unit_id: "lineage-3",
+      lineage_id: "lineage-3",
+      condition_id: copy.condition_id,
+      eligibility: "eligible",
+      eligibility_reason: "Synthetic eligible unit.",
+      attempt_ids: ["attempt-5", "attempt-6"],
+    });
+    record.analyses[0].excluded_attempts = [
+      { attempt_id: "attempt-5", reason: "Outside this comparison." },
+      { attempt_id: "attempt-6", reason: "Outside this comparison." },
+    ];
+    const analysis = structuredClone(record.analyses[0]);
+    analysis.endpoint_id = endpoint.endpoint_id;
+    analysis.finding = "positive";
+    analysis.estimate = 0.5;
+    analysis.uncertainty = { kind: "interval", lower: 0, upper: 1, level: 0.95 };
+    analysis.included_attempt_ids = ["attempt-1", "attempt-2", "attempt-5", "attempt-6"];
+    analysis.excluded_attempts = [
+      { attempt_id: "attempt-3", reason: "Outside this comparison." },
+      { attempt_id: "attempt-4", reason: "Outside this comparison." },
+    ];
+    record.analyses.push(analysis);
+    return record;
+  }
+
+  it("refuses one arm listed twice beneath a decisive self-comparison", () => {
+    const record = selfComparison(fixture());
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_CONDITION");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(researchPreregistration.safeParse(record.preregistration).success).toBe(false);
+    expect(() => validateResearchPreregistration(record.preregistration)).toThrow("RESEARCH_DUPLICATE_CONDITION");
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_CONDITION");
+  });
+
+  it("refuses a copied arm carrying a contradictory decisive endpoint", () => {
+    const record = copiedArm(fixture());
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_CONDITION");
+  });
+
+  it("refuses the copied arm when its model is copied under a second id", () => {
+    const record = selfComparison(fixture());
+    const model = structuredClone(record.preregistration.models[0]);
+    model.id = "fixture-model-copy";
+    record.preregistration.models.push(model);
+    record.preregistration.conditions[2].model_ids = [model.id];
+    record.preregistration.matching.find((item) => item.dimension === "model_versions")!.status = "unmatched";
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_CONDITION");
+  });
+
+  it("refuses the copied arm when only the intervention reference and version differ", () => {
+    const record = selfComparison(fixture());
+    record.preregistration.conditions[2].intervention.ref = "intervention-retrieval-alias";
+    record.preregistration.conditions[2].intervention.version = "synthetic-v2";
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_CONDITION");
+  });
+
+  it("keeps the endpoint comparison refusal ahead of the repeated arm", () => {
+    const record = selfComparison(fixture());
+    record.preregistration.endpoints[0].treatment_condition_id =
+      record.preregistration.endpoints[0].control_condition_id;
+    expect(refusal(record)).toBe("RESEARCH_ENDPOINT_COMPARISON");
+  });
+
+  it("keeps the control coverage refusal ahead of the repeated arm", () => {
+    const record = selfComparison(fixture());
+    record.preregistration.controls[1].control = record.preregistration.controls[0].control;
+    expect(refusal(record)).toBe("RESEARCH_CONTROL_COVERAGE");
+  });
+
+  it("accepts a genuine third arm with its own intervention", () => {
+    const record = copiedArm(fixture());
+    record.preregistration.conditions[2].intervention.sha256 = `sha256:${"b".repeat(64)}`;
+    expect(refusal(register(record))).toBe("accepted");
+    expect(summarizeResearchExperiment(record).findings).toEqual([
+      { endpoint_id: "transfer-success", finding: "negative" },
+      { endpoint_id: "transfer-success-copy", finding: "positive" },
+    ]);
+  });
+
+  it("accepts a copied arm running a different pinned model revision", () => {
+    const record = selfComparison(fixture());
+    const model = structuredClone(record.preregistration.models[0]);
+    model.id = "fixture-model-v2";
+    model.revision = { status: "pinned", value: "fixture-v2" };
+    record.preregistration.models.push(model);
+    record.preregistration.conditions[2].model_ids = [model.id];
+    record.preregistration.matching.find((item) => item.dimension === "model_versions")!.status = "unmatched";
+    expect(refusal(register(record))).toBe("accepted");
+  });
+});
 
 describe("research experiment resource accounting refusals", () => {
   it("accepts the unmodified fixture", () => {
