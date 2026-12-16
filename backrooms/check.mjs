@@ -331,6 +331,11 @@ function checkConfig(errors, where, kind, config) {
           check(errors, at + ".shot_id", hasVisibleText(shot.shot_id), "must contain visible text");
           check(errors, at + ".shot_id", !hasTextControl(shot.shot_id), "must not contain control characters");
           check(errors, at + ".shot_id", shot.shot_id.isWellFormed(), "must not contain lone surrogates");
+          // Private-use characters have no agreed glyph (the text() rule
+          // above): "intro\uE003" renders as the taken id "intro" while
+          // duplicateTextKey keeps it distinct, and an id of only
+          // private-use characters displays as nothing.
+          check(errors, at + ".shot_id", !/\p{Co}/u.test(shot.shot_id), "must not contain private-use characters");
           check(errors, at + ".shot_id", !SECRET.some((pattern) => pattern.test(shot.shot_id)), "looks like it contains a secret");
         }
         // Ids compare after trimming, NFKC normalization and internal-
