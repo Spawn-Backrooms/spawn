@@ -57,7 +57,16 @@ export function forkCatalogueRoom(
     // agent membership. The native store guarantees these fresh-row invariants;
     // an external host adapter must prove the same before any fork is retained.
     const room = host.stored(created.room_id);
-    assert(room.visibility === "private" && !room.roles.length &&
+    // The stored row must be the fresh room just created, in this
+    // principal's project and not already owned by someone else (or
+    // carrying a retained token binding): owner_id is assigned below, so
+    // without this a retained empty private room returned by the host
+    // adapter would silently change hands instead of being refused.
+    assert(room.room_id === created.room_id &&
+      room.project_id === host.principal.project_id &&
+      (room.owner_id === undefined || room.owner_id === host.principal.owner_id) &&
+      room.token_binding === undefined &&
+      room.visibility === "private" && !room.roles.length &&
       !room.context.length && !room.linked_tasks.length && !room.artifacts.length &&
       !room.capabilities.length && room.session === null,
     "FORK_LIVE_AUTHORITY_FORBIDDEN", 409);
