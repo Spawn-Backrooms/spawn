@@ -254,7 +254,10 @@ export const autonomousSnapshotSchema = autonomousSnapshotObject.refine(
       v.quote_mark.available_at_ms <= v.decision_at_ms) &&
     (v.base_mark === null ||
       v.quote_mark === null ||
-      v.base_mark.asset_id !== v.quote_mark.asset_id),
+      v.base_mark.asset_id !== v.quote_mark.asset_id) &&
+    // A stock session declared available at decision time is backed by
+    // stock evidence that has not expired by then.
+    (!v.stock_session_available || v.stock_evidence_expires_at_ms > v.decision_at_ms),
   "Snapshot inputs must be available by decision time, with distinct mark assets",
 );
 export type AutonomousSnapshot = z.infer<typeof autonomousSnapshotSchema>;
