@@ -349,6 +349,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
+      RESEARCH_INHERITED_COST_UNACCOUNTED: [6, 1],
       RESEARCH_ANALYSIS_COVERAGE: [7, 0],
       RESEARCH_ANALYSIS_ENDPOINT: [8, 0],
       RESEARCH_ANALYSIS_DROPPED_ATTEMPT: [8, 1],
@@ -481,6 +482,29 @@ export function validateResearchExperimentRecord(
       (generationCoverage?.status !== "recorded" || generationAccounted),
       "RESEARCH_PROVIDER_COST_UNACCOUNTED", 422);
   }
+  // Inherited production cost cannot be declared away as a financial
+  // annotation either: the reported cost includes production and reuse
+  // and the amortization numerator includes recorded production cost,
+  // so each inherited artifact needs an inherited entry recording its
+  // production cost -- an external cost, unresolved money, or recorded
+  // usage with no cash valuation. An artifact whose only inherited
+  // entries are transfer or subsidy annotations, or entries recording
+  // neither usage nor an amount, would otherwise report a complete
+  // actual total and an amortization numerator excluding the very
+  // production cost the inherited entries claim to include. Artifact
+  // identity is the sha256 content digest, as in the holdout-overlap
+  // check; annotations beside an accounted entry stay recordable.
+  const inheritedByArtifact = new Map<string, typeof record.resources.entries>();
+  for (const entry of record.resources.entries) {
+    if (entry.scope !== "inherited_knowledge_production") continue;
+    const digest = entry.knowledge_artifact!.sha256;
+    inheritedByArtifact.set(digest, [...(inheritedByArtifact.get(digest) ?? []), entry]);
+  }
+  for (const inherited of inheritedByArtifact.values())
+    assert(inherited.some((entry) =>
+      entry.money.kind === "external_cost" || entry.money.kind === "unknown" ||
+      (entry.money.kind === "not_applicable" && entry.usage.length > 0)),
+    "RESEARCH_INHERITED_COST_UNACCOUNTED", 422);
   unique(record.analyses.map((item) => item.endpoint_id), "RESEARCH_DUPLICATE_ANALYSIS");
   if (record.record_status === "closed")
     assert(sameMembers(record.analyses.map((item) => item.endpoint_id), [...endpoints.keys()]),
