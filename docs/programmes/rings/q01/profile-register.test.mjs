@@ -144,6 +144,17 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A stray emoji component (skin tone with no base, hair with no ZWJ,
+ // unpaired regional indicator) has no glyph of its own, so a marked
+ // reviewer displays as the plain identity while comparing as a
+ // different one; complete sequences stay meaningful.
+ for (const component of ["\u{1f3fb}", "\u{1f3ff}", "\u{1f9b0}", "\u{1f9b3}", "\u{1f1ee}"]) {
+  test("a stray emoji component cannot disguise the reviewer " + component.codePointAt(0).toString(16), x => {
+   ready(x);
+   x.profiles[0].reviewer = component + "reviewer";
+   for (const e of x.evidence) e.reviewer = component + "reviewer";
+  }, false);
+ }
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
