@@ -29,6 +29,11 @@ describe("common.ts guards", () => {
     expect(noSecrets("ordinary text about tokens and keys")).toBe(true);
   });
 
+  it("noSecrets rejects a bare Bytescale secret API key", () => {
+    expect(noSecrets(`use ${"secret_" + "A1".repeat(12)} here`)).toBe(false);
+    expect(noSecrets("Bytescale secret API keys start secret_ in account settings")).toBe(true);
+  });
+
   it("noSecrets matches AWS key ids case-sensitively, like the mods/backrooms checkers", () => {
     // AWS key ids are upper-case. Real lower-case hostnames such as
     // asianamericanstudies.cornell.edu are four letters plus 16 more, and must pass.
