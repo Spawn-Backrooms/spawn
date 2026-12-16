@@ -184,6 +184,11 @@ export function checkManifest(m, at = "mod.json") {
   text(errors, `${at}.name`, m.name, 60);
   if (typeof m.name === "string" && /\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(m.name))
     errors.push(`${at}.name: no blank fillers`);
+  // U+13F6-U+13F7 and U+13FE-U+13FF are unassigned code points in
+  // the Cherokee block: no glyph of their own, so distinct manifests could collide on one
+  // displayed listing.
+  if (typeof m.name === "string" && /[\u13f6\u13f7\u13fe\u13ff]/u.test(m.name))
+    errors.push(`${at}.name: no unassigned Cherokee code points`);
   // U+2061-U+2064 carry meaning in mathematical prose but render invisibly
   // in a catalogue name, so "Neon\u2061Karaoke" would display as a different
   // name than the one validated. backrooms/check.mjs refuses them in room
