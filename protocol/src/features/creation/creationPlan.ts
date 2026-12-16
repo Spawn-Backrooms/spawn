@@ -237,6 +237,14 @@ export function parseCreationDraft(value: unknown): CreationDraft {
       new Set(draft.rooms.map((room) => room.key)).size === draft.rooms.length,
     "DUPLICATE_CREATION_KEY",
   );
+  // Lineage is the ancestry chain forkCreationDraft appends to: one source
+  // named twice (even with a different digest or license) is a cycle in
+  // that chain and leaves which provenance applies ambiguous.
+  check(
+    new Set(draft.lineage.map((entry) => entry.source_id)).size ===
+      draft.lineage.length,
+    "DUPLICATE_CREATION_LINEAGE",
+  );
   for (const room of draft.rooms) {
     const assigned = new Set<string>();
     const counts = new Map<string, number>();
