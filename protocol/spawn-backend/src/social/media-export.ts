@@ -1105,8 +1105,8 @@ class Mp4Inspection {
    * `alac` box, a reserved word then the fixed 24-byte
    * ALACSpecificConfig. It reads as frames of at least one sample, a
    * compatible version of 0, a bit depth the codec codes (16, 20, 24 or
-   * 32), one to eight channels agreeing with the sample entry, and a
-   * nonzero sample rate. The pb/mb/kb tuning bytes and max run are
+   * 32) agreeing with the sample entry, one to eight channels agreeing
+   * with the sample entry, and a nonzero sample rate. The pb/mb/kb tuning bytes and max run are
    * unused should-values (ffmpeg writes a max run of 0), and a max frame
    * size or average bit rate of 0 means unknown, so none of those is
    * second-guessed; the entry's legacy sample-rate field is capped at
@@ -1122,10 +1122,17 @@ class Mp4Inspection {
       recordVersion === 2
         ? this.u32(entry.data + 40)
         : this.view.getUint16(entry.data + 16);
+    // ffmpeg writes the config's depth into the entry's sample-size
+    // field, and into the version-2 record's bits-per-channel field.
+    const entryBits =
+      recordVersion === 2
+        ? this.u32(entry.data + 48)
+        : this.view.getUint16(entry.data + 18);
     requireValue(
       this.u32(at) > 0 &&
         this.bytes[at + 4] === 0 &&
         [16, 20, 24, 32].includes(this.bytes[at + 5]) &&
+        this.bytes[at + 5] === entryBits &&
         channels >= 1 &&
         channels <= 8 &&
         channels === entryChannels &&

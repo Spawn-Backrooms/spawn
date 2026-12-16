@@ -255,6 +255,13 @@ describe("MP4 ALAC config measurement", () => {
     refusal(mp4([mutated(13, 0)]));
     refusal(mp4([mutated(13, 9)], "alac", 0, 9));
     refusal(mp4([config(ALAC.mono48k)]));
+    // A bit depth the sample entry does not agree with: ffmpeg writes the
+    // config's depth into the entry's sample-size field (24 above, 16 for
+    // the mono/surround records), and into the version-2 record's
+    // bits-per-channel field.
+    refusal(mp4([config(ALAC.stereo96k)], "alac", 0, 2, 16));
+    refusal(mp4([config(ALAC.stereo96k)], "alac", 1, 2, 16));
+    refusal(mp4([config(ALAC.stereo96k)], "alac", 2, 2, 16));
     // A sample rate of zero.
     refusal(mp4([mutated(24, 0, 0, 0, 0)]));
   });
