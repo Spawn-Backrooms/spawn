@@ -178,7 +178,7 @@ test("rejects invisible mathematical operators in the name, not in prose", () =>
   assert.deepEqual(checkManifest(m), []);
 });
 
-test("rejects unassigned Cham code points in the name", () => {
+test("rejects unassigned Cham code points in the name and description", () => {
   for (const hole of ["\uaa37", "\uaa5b"]) {
     const m = structuredClone(validStyle);
     m.name = `Neon${hole}Karaoke`;
@@ -188,8 +188,18 @@ test("rejects unassigned Cham code points in the name", () => {
       `expected a Cham error for ${JSON.stringify(hole)}, got: ${JSON.stringify(errors)}`,
     );
   }
+  for (const hole of ["\uaa37", "\uaa4e", "\uaa5b"]) {
+    const m = structuredClone(validStyle);
+    m.description = `Neon ${hole} karaoke nights`;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".description:") && e.includes("no unassigned Cham code points")),
+      `expected a description Cham error for ${JSON.stringify(hole)}, got: ${JSON.stringify(errors)}`,
+    );
+  }
   const m = structuredClone(validStyle);
   m.name = "Neon Karaoke";
+  m.description = "Neon \uaa00 karaoke nights";
   assert.deepEqual(checkManifest(m), []);
 });
 
