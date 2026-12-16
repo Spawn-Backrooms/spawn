@@ -1168,6 +1168,36 @@ test('rejects private-use characters in display_name and verified_host_version',
   );
 });
 
+test('rejects stray space separators in verified_host_version, keeps display typography', () => {
+  // The verified version is the host build's identity: "1.0\u2007beta"
+  // and "1.0  beta" display as "1.0 beta" yet would compare as distinct
+  // versions. display_name is display text, so a French no-break space
+  // there stays valid, as in mods/check.mjs catalogue names.
+  for (const sep of ['\u00a0', '\u1680', '\u2000', '\u2001', '\u2002', '\u2003', '\u2004', '\u2005', '\u2006', '\u2007', '\u2008', '\u2009', '\u200a', '\u202f', '\u205f', '\u3000']) {
+    assert.throws(
+      () => validateConnectorManifest(
+        makeManifest({ status: 'verified', verified_host_version: `1.0${sep}beta` }), ALLOWED_SCOPES,
+      ),
+      /verified_host_version_invalid/,
+      JSON.stringify(sep),
+    );
+  }
+  assert.throws(
+    () => validateConnectorManifest(
+      makeManifest({ status: 'verified', verified_host_version: '1.0  beta' }), ALLOWED_SCOPES,
+    ),
+    /verified_host_version_invalid/,
+  );
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(
+      makeManifest({ status: 'verified', verified_host_version: 'Example Agent 1.0' }), ALLOWED_SCOPES,
+    ),
+  );
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(makeManifest({ display_name: 'Cœur\u00a0Agent' }), ALLOWED_SCOPES),
+  );
+});
+
 test('setup_command and verified_host_version must contain visible text', () => {
   for (const blank of [' \u200d ', '\u00ad\u034f', '\u2800', '\u3164']) {
     assert.throws(

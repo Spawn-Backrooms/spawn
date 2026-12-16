@@ -459,3 +459,20 @@ test('a pilot manifest with duplicate JSON keys is refused', async t => {
   await writeFile(data.manifestPath, raw);
   await assert.rejects(inspectPilotPackage(data.manifestPath, { now: NOW }), /invalid_json/);
 });
+
+test('stray space separators in opaque references are refused', async t => {
+  // "repo\u00a0name" and "repo  name" display as the taken "repo name"
+  // yet compare as distinct references across records; the rings
+  // identity rule refuses non-space or repeated whitespace the same
+  // way. A single regular space stays a present identity.
+  const data = await fixture(t);
+  for (const sep of ['\u00a0', '\u1680', '\u2000', '\u2001', '\u2002', '\u2003', '\u2004', '\u2005', '\u2006', '\u2007', '\u2008', '\u2009', '\u200a', '\u202f', '\u205f', '\u3000']) {
+    data.manifest.source.repository = `repo${sep}name`;
+    await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(sep));
+  }
+  data.manifest.source.repository = 'repo  name';
+  await assert.rejects(data.inspect(), /invalid_manifest/);
+  data.manifest.source.repository = 'repo name';
+  const report = await data.inspect();
+  assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
+});

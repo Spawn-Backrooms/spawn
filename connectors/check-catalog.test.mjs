@@ -1007,3 +1007,31 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('stray space separators do not bind an identity', () => {
+  // Every space separator other than the regular space, and a doubled
+  // regular space, renders as the one blank between words:
+  // "fixture\u00a0owner" and "fixture  owner" display as the taken
+  // "fixture owner" yet would bind as distinct owners. The rings
+  // profile register already refuses non-space or repeated whitespace
+  // in identity fields; a single regular space stays valid.
+  const { contract, capture } = fixture();
+  for (const sep of ['\u00a0', '\u1680', '\u2000', '\u2001', '\u2002', '\u2003', '\u2004', '\u2005', '\u2006', '\u2007', '\u2008', '\u2009', '\u200a', '\u202f', '\u205f', '\u3000']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${sep}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(sep));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`r${sep}1`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(sep));
+  }
+  const doubled = structuredClone(capture);
+  doubled.before.owner_id = 'fixture  owner';
+  doubled.after = structuredClone(doubled.before);
+  assert.throws(() => checkCatalog(doubled, contract), /identity_binding_missing/);
+  const spaced = structuredClone(capture);
+  spaced.before.owner_id = 'fixture owner';
+  spaced.after = structuredClone(spaced.before);
+  assert.equal(checkCatalog(spaced, contract).overallMatch, true);
+});

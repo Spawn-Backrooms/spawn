@@ -683,6 +683,14 @@ export function validateConnectorManifest(manifest, allowedScopes) {
       120,
       'verified_host_version_invalid',
     );
+    // The verified version is compared and shown as the host build's
+    // identity, so a stray space separator (U+00A0, U+1680, U+2000-U+200A,
+    // U+202F, U+205F, U+3000) or a doubled regular space must not make
+    // "1.0\u2007beta" / "1.0  beta" a distinct version that displays as
+    // "1.0 beta"; the rings identity rule refuses the same. display_name
+    // is display text and keeps its typographic spaces.
+    if (/[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]| {2,}/u.test(verifiedHostVersion))
+      throw new Error('verified_host_version_invalid');
     assertNoSecrets(verifiedHostVersion, 'verified_host_version_contains_secret');
   }
   if (status === 'verified') {
