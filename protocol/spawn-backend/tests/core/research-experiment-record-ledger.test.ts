@@ -210,3 +210,41 @@ describe("research experiment attempt ledger refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_ATTEMPT_TIME_ORDER");
   });
 });
+
+describe("research experiment decisive exclusion refusals", () => {
+  function exclude(record: ResearchExperimentRecord, attemptId: string, reason = "Excluded."): ResearchExperimentRecord {
+    record.analyses[0].included_attempt_ids = record.analyses[0].included_attempt_ids.filter((item) => item !== attemptId);
+    record.analyses[0].excluded_attempts.push({ attempt_id: attemptId, reason });
+    return record;
+  }
+
+  it("refuses a decisive finding excluding an evaluable attempt", () => {
+    const record = exclude(fixture(), "attempt-1", "Outlier removed.");
+    expect(refusal(record)).toBe("RESEARCH_DECISIVE_EXCLUDES_EVALUABLE");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DECISIVE_EXCLUDES_EVALUABLE");
+  });
+
+  it("accepts a decisive finding excluding a missing-measurement attempt", () => {
+    const record = fixture();
+    record.attempts[1].measurements[0].observation = { status: "missing", reason: "Checker failed." };
+    expect(refusal(exclude(record, "attempt-2", "Missing outcome."))).toBe("accepted");
+  });
+
+  it("accepts a decisive finding excluding a contaminated attempt", () => {
+    const record = fixture();
+    record.attempts[1].holdout_exposure = "contaminated";
+    expect(refusal(exclude(record, "attempt-2", "Contaminated."))).toBe("accepted");
+  });
+
+  it("accepts an inconclusive finding excluding an evaluable attempt", () => {
+    const record = fixture();
+    record.analyses[0].finding = "inconclusive";
+    expect(refusal(exclude(record, "attempt-1"))).toBe("accepted");
+  });
+
+  it("keeps the incomplete-comparison refusal ahead of the exclusion refusal", () => {
+    const record = exclude(exclude(fixture(), "attempt-3"), "attempt-4");
+    expect(refusal(record)).toBe("RESEARCH_COMPARISON_INCOMPLETE");
+  });
+});

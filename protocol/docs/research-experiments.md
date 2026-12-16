@@ -51,6 +51,8 @@ The frozen manifest binds assignment identity, lineage, condition and planned ta
 
 Every analysis partitions the full ledger into included and explicitly excluded attempts. Included measurements must be observed and belong to eligible assignments. Confirmatory included tasks must be frozen held-out tasks with unexposed status. A repaired or exposed holdout cannot remain confirmatory evidence under that plan.
 
+A decisive finding rests on the complete evaluable evidence. It must not exclude an attempt that passes every inclusion predicate — an eligible assignment in a compared condition with an observed measurement for the endpoint, on a frozen held-out task with unexposed status when confirmatory — because every exclusion basis the record can express is one of those predicates failing, and a free-text reason alone cannot set evaluable evidence aside beneath a decisive claim. Attempts failing any predicate remain excludable with their reason, and an analysis that must set evaluable attempts aside reports `inconclusive` instead.
+
 Zero eligible cohorts are valid data. Their finding is `not_evaluated`, with no estimate or invented uncertainty interval. A negative result remains negative. A research record cannot activate a capability merely because its analysis is complete.
 
 ## Account for the complete cost
