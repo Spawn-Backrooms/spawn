@@ -37,7 +37,13 @@ export const assetSchema = z
     decimals: z.number().int().min(0).max(18),
     issuer: z.object({ issuer_id: id, instrument_id: id }).strict().nullable(),
   })
-  .strict();
+  .strict()
+  .refine(
+    // The chain names the cluster; the mint lives on
+    // that cluster and is never the cluster label itself.
+    (v) => v.chain !== v.mint,
+    "Chain must differ from the mint",
+  );
 export type Asset = z.infer<typeof assetSchema>;
 const ratio = z
   .object({
