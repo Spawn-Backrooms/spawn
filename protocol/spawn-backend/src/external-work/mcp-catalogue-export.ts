@@ -46,11 +46,22 @@ export const MCP_HOST_CAPABILITY_TOOLS = {
 /** Compose the retained native tools/list capture with the public package's
  * actual optional Bull registrar. No tool callback or network is executed. */
 export function composePublishedMcpCatalogue(native: PublishedMcpCatalogue): PublishedMcpCatalogue {
-  if (native.schema_version !== "spawn.mcp-contract.v1" || !Array.isArray(native.auth.scopes))
+  // The retained capture is parsed JSON, so a truncated or reshaped file must
+  // fail with the catalogue codes below, not a raw TypeError from reading
+  // fields off a value that is not the documented envelope.
+  const record = (value: unknown): value is Record<string, unknown> =>
+    value !== null && typeof value === "object" && !Array.isArray(value);
+  if (!record(native) || native.schema_version !== "spawn.mcp-contract.v1" ||
+      !record(native.auth) || !Array.isArray(native.auth.scopes) ||
+      !native.auth.scopes.every(scope => typeof scope === "string") ||
+      !Array.isArray(native.tools))
     throw new Error("INVALID_NATIVE_MCP_CATALOGUE");
   const tools = new Map<string, PublishedMcpTool>();
   for (const tool of native.tools) {
-    if (tools.has(tool.name) || !tool.required_scopes.every(scope => native.auth.scopes.includes(scope)))
+    if (!record(tool) || typeof tool.name !== "string" ||
+        !Array.isArray(tool.required_scopes) ||
+        !tool.required_scopes.every(scope => typeof scope === "string") ||
+        tools.has(tool.name) || !tool.required_scopes.every(scope => native.auth.scopes.includes(scope)))
       throw new Error("INVALID_NATIVE_MCP_TOOL");
     tools.set(tool.name, structuredClone(tool));
   }
