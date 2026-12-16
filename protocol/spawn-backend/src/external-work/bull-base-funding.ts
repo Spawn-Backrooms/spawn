@@ -318,6 +318,9 @@ async function verifyFunding(
     requireMatch(
       head.number >= finalized.number &&
         head.timestamp >= finalized.timestamp &&
+        (head.number !== finalized.number ||
+          (head.hash === finalized.hash &&
+            head.timestamp === finalized.timestamp)) &&
         head.timestamp < BigInt(terms.expires_at_seconds) &&
         Date.now() < terms.expires_at_seconds * 1000,
     );
