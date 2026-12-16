@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assetSchema, recordSchema } from "../src/trading/causal/domain";
 
-const BLANK = ["", "   ", "\u200b", "\u2800", "\u0085", "\u0007", "\uFFF9", "\u{13430}"];
+const BLANK = ["", "   ", "\u200b", "\u2800", "\u0085", "\u0007", "\uFFF9", "\u{13430}", "\uE000", "\uF8FF", "\uFDD0", "\uFFFE", "\u{1FFFE}"];
 const asset = {
   chain: "solana:mainnet-beta",
   mint: "mint_1",
@@ -30,6 +30,11 @@ describe("causal research identifier visibility", () => {
   it("accepts visible asset identifiers and evidence text", () => {
     expect(assetSchema.safeParse(asset).success).toBe(true);
     expect(recordSchema.safeParse(evidence).success).toBe(true);
+    // A visible identifier carrying an embedded private-use character stays.
+    expect(
+      assetSchema.safeParse({ ...asset, chain: "solana\uE003:mainnet-beta" })
+        .success,
+    ).toBe(true);
   });
 
   it("refuses a blank-rendering asset identifier or evidence field", () => {
