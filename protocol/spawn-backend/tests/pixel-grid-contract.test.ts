@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePixelGridResult, pixelGridResultContract } from "../src/external-work/pixel-grid-contract";
+import { parsePixelGridResult, pixelGridProductionBrief, pixelGridResultContract } from "../src/external-work/pixel-grid-contract";
 
 const original = () => ({
   schema_version: "spawn.pixel-grid.v1",
@@ -52,5 +52,11 @@ describe("bounded original pixel-grid results", () => {
     expect(pixelGridResultContract.output_kind).toBe("text");
     expect(pixelGridResultContract).not.toHaveProperty("service_id");
     expect(pixelGridResultContract).not.toHaveProperty("available");
+  });
+
+  it("refuses a blank-rendering-only design brief before production", () => {
+    for (const brief of ["\u200b\u2800", "\u034f", "   "])
+      expect(() => pixelGridProductionBrief(brief, 65536)).toThrowError("PIXEL_GRID_BRIEF_INVALID");
+    expect(pixelGridProductionBrief("a hero tile", 65536)).toContain("a hero tile");
   });
 });
