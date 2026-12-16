@@ -436,7 +436,7 @@ async function webpContainerOk(readAt, size, header) {
   if (header.length < 30 || header.readUInt32LE(16) !== 10) return false;
   const flags = header[20], animated = !!(flags & 2);
   const canvas = [header.readUIntLE(24,3) + 1, header.readUIntLE(27,3) + 1];
-  let at = 30, imageCount = 0, frameCount = 0, animCount = 0, alpha = false;
+  let at = 30, imageCount = 0, frameCount = 0, animCount = 0, alpha = false, lossless = false;
   const counts = { ICCP: 0, EXIF: 0, "XMP ": 0 };
   const alphaOk = async (offset, length, width, height) => {
     if (length < 2) return false;
@@ -464,6 +464,7 @@ async function webpContainerOk(readAt, size, header) {
     } else if (type === "VP8 " || type === "VP8L") {
       const bytes = await readAt(at + 8, Math.min(10, length));
       if (animated || ++imageCount > 1 || !webpImageChunkOk(type, bytes, length) || type === "VP8L" && alpha) return false;
+      if (type === "VP8L") lossless = true;
       const dims = webpDimensions(type, bytes);
       if (dims[0] !== canvas[0] || dims[1] !== canvas[1]) return false;
     } else if (type === "ANIM") {
@@ -488,6 +489,7 @@ async function webpContainerOk(readAt, size, header) {
         } else if (st === "VP8 " || st === "VP8L") {
           const bytes = await readAt(sub + 8, Math.min(10, sl));
           if (++images > 1 || !webpImageChunkOk(st, bytes, sl) || st === "VP8L" && frameAlpha) return false;
+          if (st === "VP8L") lossless = true;
           const dims = webpDimensions(st, bytes);
           if (dims[0] !== width || dims[1] !== height) return false;
         } else if (!images || ["VP8X","ANIM","ANMF","ICCP","EXIF","XMP "].includes(st)) return false;
@@ -501,8 +503,17 @@ async function webpContainerOk(readAt, size, header) {
   }
   // The VP8L alpha hint is not a reliable transparency test; readers must
   // not use it in place of decoding. ALPH and metadata chunks are explicit.
+  // The VP8X Alpha flag is the file's own index entry for that alpha, like
+  // the ICC/EXIF/XMP flags checked both ways below: an ALPH chunk the flag
+  // does not name was already refused, and a set flag with no alpha source
+  // at all (a lossy VP8 image or animation frames with no ALPH chunk) is
+  // the same mismatch from the other side -- metadata readers report a
+  // transparent preview the bitstream cannot render. A VP8L bitstream
+  // counts as the source, since its alpha is in-band and the hint cannot
+  // prove it absent.
   return at === size && (animated ? frameCount > 0 && animCount === 1 : imageCount === 1) &&
-    (!alpha || !!(flags & 16)) && !!counts.ICCP === !!(flags & 32) &&
+    (!alpha || !!(flags & 16)) && (!(flags & 16) || alpha || lossless) &&
+    !!counts.ICCP === !!(flags & 32) &&
     !!counts.EXIF === !!(flags & 8) && !!counts["XMP "] === !!(flags & 4);
 }
 
