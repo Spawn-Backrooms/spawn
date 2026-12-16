@@ -304,6 +304,21 @@ export const stockIssuerEvidenceSchema = z
   .refine(orderedTimes);
 export type StockIssuerEvidence = z.infer<typeof stockIssuerEvidenceSchema>;
 
+const MAINNET_GENESIS_HASH =
+  "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
+const DEVNET_GENESIS_HASH =
+  "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
+// The genesis hash names the cluster the identity chain claims:
+// a mainnet identity carrying the devnet genesis (or the reverse)
+// pins evidence from a different cluster than it declares.
+function genesisMatchesChain(value: {
+  identity: { chain: string };
+  genesis_hash: string;
+}): boolean {
+  return value.identity.chain === "solana:mainnet-beta"
+    ? value.genesis_hash === MAINNET_GENESIS_HASH
+    : value.genesis_hash === DEVNET_GENESIS_HASH;
+}
 /** Already decoded from a coherent finalized account batch by a trusted adapter. No RPC happens here. */
 export const stockMintEvidenceSchema = z
   .object({
@@ -320,7 +335,8 @@ export const stockMintEvidenceSchema = z
     ...chainObservation,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(genesisMatchesChain, "Genesis hash must match the identity chain");
 export type StockMintEvidence = z.infer<typeof stockMintEvidenceSchema>;
 
 /** QuoteControl is conditional on the admission source, in evidence and in
