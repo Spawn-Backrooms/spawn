@@ -553,6 +553,13 @@ export const stockExecutableTokenPriceSchema = z
       path: ["quote_asset_mint"],
       message: "quote_asset_mint must differ from identity.mint",
     },
+  )
+  .refine(
+    // The quote id names the quote; the evidence ref names
+    // the record attesting it. One value for both lets the
+    // quote attest itself.
+    (value) => value.quote_id !== value.evidence_ref,
+    "Quote id must differ from the evidence ref",
   );
 export type UnderlyingReferencePrice = z.infer<
   typeof stockUnderlyingReferencePriceSchema
