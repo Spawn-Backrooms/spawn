@@ -349,6 +349,8 @@ export function validateResearchExperimentRecord(
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
+      RESEARCH_SERVING_COST_UNACCOUNTED: [6, 1],
+      RESEARCH_NATIVE_GENERATION_UNACCOUNTED: [6, 2],
       RESEARCH_ANALYSIS_COVERAGE: [7, 0],
       RESEARCH_ANALYSIS_ENDPOINT: [8, 0],
       RESEARCH_ANALYSIS_DROPPED_ATTEMPT: [8, 1],
@@ -480,6 +482,56 @@ export function validateResearchExperimentRecord(
     assert(generationCoverage?.status !== "not_applicable" &&
       (generationCoverage?.status !== "recorded" || generationAccounted),
       "RESEARCH_PROVIDER_COST_UNACCOUNTED", 422);
+  }
+  if (record.attempts.some((item) => item.status === "unknown" && item.started_at === null &&
+    (item.evidence_classes.includes("real_provider") ||
+      item.evidence_classes.includes("production_serving") ||
+      item.evidence_classes.includes("native_execution")))) {
+    // An attempt whose outcome is unknown and whose start was never
+    // recorded has unknown dispatch: its evidence class claims
+    // generation through that path, but no start proves the
+    // generation happened or rules it out. Unknown provider dispatch
+    // or unresolved accounting remains unknown, so recorded
+    // generation coverage cannot carry such an attempt on zero
+    // consumption, on another attempt's entry, or on no entry at all
+    // while the summary reports a complete actual total. A bound or
+    // shared experiment entry recording positive
+    // generation-dimension usage, a positive external amount or
+    // unknown money accounts the dispatch (or keeps it honestly
+    // unresolved); started attempts stay with the started-attempt
+    // refusals, and records with no experiment generation accounting
+    // at all stay with the presence refusals above.
+    const generationCoverage = record.resources.coverage.find((item) => item.category === "generation");
+    const generationUnits = new Set(["input_tokens", "output_tokens", "cpu_ms", "gpu_ms", "wall_ms", "requests"]);
+    const positiveAmount = (amount: string): boolean =>
+      /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
+    const generationEntries = record.resources.entries.filter((item) => item.category === "generation" &&
+      item.scope === "experiment" &&
+      item.money.kind !== "internal_transfer" && item.money.kind !== "subsidy");
+    const recordsSubstance = (item: (typeof generationEntries)[number]): boolean =>
+      item.usage.some((usage) => generationUnits.has(usage.unit) && positiveAmount(usage.amount)) ||
+      (item.money.kind === "external_cost" && positiveAmount(item.money.micro_usd)) ||
+      item.money.kind === "unknown";
+    const unknownDispatchUnaccounted = (
+      evidenceClass: (typeof record.attempts)[number]["evidence_classes"][number],
+    ): boolean => record.attempts.some((attempt) =>
+      attempt.status === "unknown" && attempt.started_at === null &&
+      attempt.evidence_classes.includes(evidenceClass) &&
+      !generationEntries.some((item) =>
+        (item.attempt_id === null || item.attempt_id === attempt.attempt_id) && recordsSubstance(item)));
+    const moneyAccountingExists = generationEntries.some((item) =>
+      item.money.kind === "external_cost" || item.money.kind === "unknown");
+    const presenceAccountingExists = generationEntries.some((item) =>
+      item.usage.length > 0 || item.money.kind === "external_cost" || item.money.kind === "unknown");
+    assert(generationCoverage?.status !== "recorded" || !moneyAccountingExists ||
+      !unknownDispatchUnaccounted("real_provider"),
+      "RESEARCH_PROVIDER_COST_UNACCOUNTED", 422);
+    assert(generationCoverage?.status !== "recorded" || !moneyAccountingExists ||
+      !unknownDispatchUnaccounted("production_serving"),
+      "RESEARCH_SERVING_COST_UNACCOUNTED", 422);
+    assert(generationCoverage?.status !== "recorded" || !presenceAccountingExists ||
+      !unknownDispatchUnaccounted("native_execution"),
+      "RESEARCH_NATIVE_GENERATION_UNACCOUNTED", 422);
   }
   unique(record.analyses.map((item) => item.endpoint_id), "RESEARCH_DUPLICATE_ANALYSIS");
   if (record.record_status === "closed")

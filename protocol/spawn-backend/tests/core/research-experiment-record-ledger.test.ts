@@ -162,6 +162,110 @@ describe("research experiment resource accounting refusals", () => {
         entry.money = { kind: "not_applicable", reason: "Local generation; no external cost." };
     expect(refusal(record)).toBe("accepted");
   });
+
+  // Attempt-4 becomes an attempt of unknown outcome whose dispatch is
+  // unknown: no timestamps, missing measurements, excluded from the
+  // analysis. Its generation entry (100 input tokens, observed cost)
+  // is left bound to it unless a case changes it.
+  function unknownRecord(
+    evidenceClass: "real_provider" | "production_serving" | "native_execution",
+  ): ResearchExperimentRecord {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = [evidenceClass];
+    const attempt = record.attempts[3];
+    attempt.status = "unknown";
+    attempt.started_at = null;
+    attempt.ended_at = null;
+    attempt.measurements = attempt.measurements.map((item) => ({
+      endpoint_id: item.endpoint_id,
+      observation: { status: "missing" as const, reason: "attempt outcome unknown" },
+    }));
+    const analysis = record.analyses[0];
+    analysis.included_attempt_ids = analysis.included_attempt_ids.filter((id) => id !== attempt.attempt_id);
+    analysis.excluded_attempts.push({ attempt_id: attempt.attempt_id, reason: "attempt outcome unknown" });
+    return record;
+  }
+
+  it("refuses unknown provider dispatch accounted only by zero consumption", () => {
+    const record = unknownRecord("real_provider");
+    const entry = record.resources.entries.find((item) => item.entry_id === "generation-4")!;
+    entry.usage = [
+      { unit: "input_tokens", amount: "0" },
+      { unit: "requests", amount: "0" },
+    ];
+    entry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: entry.source };
+    expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+  });
+
+  it("refuses unknown serving dispatch accounted only by zero consumption", () => {
+    const record = unknownRecord("production_serving");
+    const entry = record.resources.entries.find((item) => item.entry_id === "generation-4")!;
+    entry.usage = [{ unit: "wall_ms", amount: "0" }];
+    entry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: entry.source };
+    expect(refusal(record)).toBe("RESEARCH_SERVING_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_SERVING_COST_UNACCOUNTED");
+  });
+
+  it("refuses unknown provider dispatch when generation money is bound to another attempt", () => {
+    const record = unknownRecord("real_provider");
+    record.resources.entries.find((item) => item.entry_id === "generation-4")!.attempt_id = "attempt-2";
+    expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses unknown native dispatch accounted only by a zero-amount entry", () => {
+    const record = unknownRecord("native_execution");
+    for (const entry of record.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment") {
+        entry.usage = [{ unit: "cpu_ms", amount: "5000" }];
+        entry.money = { kind: "not_applicable", reason: "Native hardware; no external cost." };
+      }
+    record.resources.entries.find((item) => item.entry_id === "generation-4")!.usage = [
+      { unit: "cpu_ms", amount: "0" },
+    ];
+    expect(refusal(record)).toBe("RESEARCH_NATIVE_GENERATION_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_NATIVE_GENERATION_UNACCOUNTED");
+  });
+
+  it("accepts unknown dispatch accounted by substance or kept honestly unknown", () => {
+    const accounted = unknownRecord("real_provider");
+    const accountedEntry = accounted.resources.entries.find((item) => item.entry_id === "generation-4")!;
+    accountedEntry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: accountedEntry.source };
+    expect(refusal(accounted)).toBe("accepted");
+    expect(summarizeResearchExperiment(accounted).full_actual_external_micro_usd).toBe("1001600");
+    const unresolved = unknownRecord("real_provider");
+    const unresolvedEntry = unresolved.resources.entries.find((item) => item.entry_id === "generation-4")!;
+    unresolvedEntry.usage = [{ unit: "input_tokens", amount: "0" }];
+    unresolvedEntry.money = { kind: "unknown", reason: "Provider dispatch unresolved." };
+    expect(refusal(unresolved)).toBe("accepted");
+    expect(summarizeResearchExperiment(unresolved).full_actual_external_micro_usd).toBeNull();
+    const unmeasured = unknownRecord("real_provider");
+    const unmeasuredEntry = unmeasured.resources.entries.find((item) => item.entry_id === "generation-4")!;
+    unmeasuredEntry.usage = [{ unit: "requests", amount: "0" }];
+    unmeasuredEntry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: unmeasuredEntry.source };
+    unmeasured.resources.coverage.find((item) => item.category === "generation")!.status = "unknown";
+    expect(refusal(unmeasured)).toBe("accepted");
+    expect(summarizeResearchExperiment(unmeasured).full_actual_external_micro_usd).toBeNull();
+    const classless = unknownRecord("real_provider");
+    classless.attempts[3].evidence_classes = [];
+    classless.resources.entries.find((item) => item.entry_id === "generation-4")!.attempt_id = "attempt-2";
+    expect(refusal(classless)).toBe("accepted");
+  });
+
+  it("keeps the provider refusal ahead of the serving refusal for unknown dispatch", () => {
+    const record = unknownRecord("real_provider");
+    for (const attempt of record.attempts) attempt.evidence_classes = ["real_provider", "production_serving"];
+    const entry = record.resources.entries.find((item) => item.entry_id === "generation-4")!;
+    entry.usage = [{ unit: "requests", amount: "0" }];
+    entry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: entry.source };
+    expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
 });
 
 describe("research experiment attempt ledger refusals", () => {
