@@ -83,6 +83,16 @@ function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   // in that script, but cannot invisibly pad unrelated catalogue text.
   if (/(?<!\p{Script=Khmer})[\u17b4\u17b5]|(?<!\p{Script=Mongolian})[\u180b-\u180f]/u.test(value))
     errors.push(`${at}: no invisible format characters outside their script`);
+  // A combining mark (\p{M}) needs a base character: on a letter, digit,
+  // symbol or another mark it is an accent, vowel sign or keycap, but at
+  // the start of the text or after a space or hyphen it has nothing to
+  // render on, so "\u0301Neon" and "Neon \u20ddRoom" display as the plain
+  // name (or with a dotted circle) while remaining distinct catalogue
+  // entries. Variation selectors are excluded: stray selectors are their
+  // own family. A mark on the dotted circle U+25CC is a deliberate
+  // display of the mark and keeps passing, as do decomposed accents.
+  if (/(?:^|(?<=[^\p{L}\p{N}\p{M}\p{S}#*\u200c\u200d]))(?![\ufe00-\ufe0f\u{e0100}-\u{e01ef}])\p{M}/u.test(value))
+    errors.push(`${at}: no combining marks without a base character`);
   // The allowed joiners (U+200C/U+200D) and other default-ignorable format
   // characters render as nothing on their own, as do the blank fillers
   // outside that property (U+2800 Braille blank, U+115F/U+3164/U+FFA0 Hangul fillers, U+FFF9-U+FFFB
