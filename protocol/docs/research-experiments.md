@@ -49,7 +49,7 @@ When sharing causes interference, assign and analyze independent lineages or coh
 
 The frozen manifest binds assignment identity, lineage, condition and planned task allocation. The final ledger must contain exactly those attempts. A completed, failed or abandoned attempt has timestamps and evidence. A planned, unstarted or unknown outcome has explicit missing measurements, never a default success or zero score.
 
-Every analysis partitions the full ledger into included and explicitly excluded attempts. Included measurements must be observed and belong to eligible assignments. Confirmatory included tasks must be frozen held-out tasks with unexposed status. A repaired or exposed holdout cannot remain confirmatory evidence under that plan.
+Every analysis partitions the full ledger into included and explicitly excluded attempts. Included measurements must be observed and belong to eligible assignments. Confirmatory included tasks must be frozen held-out tasks with unexposed status. A repaired or exposed holdout cannot remain confirmatory evidence under that plan. An included attempt is likewise not shown unexposed when a sibling attempt of the same lineage was declared contaminated on the same heldout content beginning at the very instant the included attempt ended, because the record's millisecond time arithmetic cannot show that contamination postdated the included measurement; a sibling whose recorded start strictly postdates it does not defeat the claim.
 
 Zero eligible cohorts are valid data. Their finding is `not_evaluated`, with no estimate or invented uncertainty interval. A negative result remains negative. A research record cannot activate a capability merely because its analysis is complete.
 
