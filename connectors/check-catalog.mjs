@@ -341,7 +341,11 @@ export async function readRegularFileBoundedWithIdentity(filePath, maxBytes) {
   const info = await lstat(filePath);
   requireCondition(info.isFile(), 'file_not_regular');
   requireCondition(info.size <= maxBytes, 'capture_too_large');
-  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW || 0);
+  // O_NONBLOCK: the lstat above cannot stop the path being swapped for a
+  // FIFO or device before this open, and a blocking O_RDONLY open of a
+  // FIFO with no writer would hang the CLI instead of reaching the
+  // isFile refusal below. Regular files ignore O_NONBLOCK.
+  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW || 0) | (constants.O_NONBLOCK || 0);
   const handle = await open(filePath, flags);
   try {
     const fdInfo = await handle.stat();
