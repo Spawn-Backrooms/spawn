@@ -8,10 +8,11 @@ const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/);
 // property (U+2800, U+115F/U+1160/U+3164/U+FFA0) survive trim(), so text
 // made only of them passes a trim-based blank check while displaying as
 // nothing. Strip them from a validation copy only, so joiners inside
-// visible text keep working. Same rule affiliateExecutionSchemas and
-// memeLookSchemas apply.
+// visible text keep working. Private-use and noncharacter code points
+// have no assigned glyph either, so text made only of them is blank too.
+// Same rule affiliateExecutionSchemas and memeLookSchemas apply.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\p{Co}\p{Noncharacter_Code_Point}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const hasVisibleText = (value: string) =>
   value.replace(BLANK_RENDERING, "").trim().length > 0;
 const revision = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
