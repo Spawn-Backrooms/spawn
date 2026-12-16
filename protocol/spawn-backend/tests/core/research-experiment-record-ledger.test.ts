@@ -12,6 +12,7 @@ import {
   validateResearchExperimentRecord,
   validateResearchPreregistration,
 } from "../../src/core/research-experiment-record";
+import { hash } from "../../src/common";
 
 // Each case changes one fact of the released negative fixture (closed, synthetic,
 // four terminal attempts, every resource category declared) and expects the
@@ -245,7 +246,12 @@ describe("research experiment aliased endpoint refusals", () => {
       analysis.uncertainty = { kind: "interval", lower: 0, upper: 1, level: 0.95 };
     }
     record.analyses.push(analysis);
-    return register(record);
+    // Hash the mutated data directly: register() would validate the
+    // preregistration while freezing it and throw the very refusal
+    // these cases assert, before any assertion could run.
+    record.preregistration.assignment_manifest_sha256 = hashResearchAssignmentManifest(record);
+    record.preregistration_sha256 = hash(record.preregistration);
+    return record;
   }
 
   it("refuses one endpoint listed twice under an alias evaluator reference beneath contradictory decisive findings", () => {
@@ -274,11 +280,25 @@ describe("research experiment aliased endpoint refusals", () => {
   });
 
   it("keeps the endpoint comparison refusal ahead of the aliased repeat", () => {
-    const record = aliasedEndpoint(fixture(), (endpoint) => {
+    // The alias pair shares the same self-comparison, so both
+    // refusals are in play; the comparison refusal keeps its place
+    // ahead of the aliased repeat at the preregistration boundary.
+    const input = fixture();
+    const original = input.preregistration.endpoints[0]!;
+    original.treatment_condition_id = original.control_condition_id;
+    const record = aliasedEndpoint(input, (endpoint) => {
       endpoint.evaluator.ref = "frozen-checker-alias";
-      endpoint.treatment_condition_id = endpoint.control_condition_id;
     });
-    expect(refusal(record)).toBe("RESEARCH_ENDPOINT_COMPARISON");
+    const parsed = researchPreregistration.safeParse(record.preregistration);
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(parsed.error.issues).toEqual(expect.arrayContaining([
+        expect.objectContaining({ params: { researchCode: "RESEARCH_DUPLICATE_ENDPOINT" } }),
+        expect.objectContaining({ params: { research_endpoint_comparison: true } }),
+      ]));
+    }
+    expect(() => validateResearchPreregistration(record.preregistration))
+      .toThrow("RESEARCH_ENDPOINT_COMPARISON");
   });
 
   it("accepts a second endpoint with a different evaluator digest", () => {
