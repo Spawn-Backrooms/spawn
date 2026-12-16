@@ -216,6 +216,16 @@ export const paperQuoteObservation = z
     (q) =>
       q.observed_at_ms <= q.available_at_ms &&
       q.available_at_ms <= q.valid_until_ms,
+  )
+  .refine(
+    // quoteCash credits a sell gross minus both fees, and
+    // quoteFailure refuses nonpositive proceeds: a sell quote whose
+    // fees reach the gross can never settle for a positive credit.
+    (q) =>
+      q.side !== "sell" ||
+      BigInt(q.trading_fee_usdc_micros) + BigInt(q.execution_fee_usdc_micros) <
+        BigInt(q.gross_usdc_micros),
+    "A sell quote fees must stay below its gross",
   );
 export type PaperQuoteObservation = z.infer<typeof paperQuoteObservation>;
 export const paperReplayCommand = z
