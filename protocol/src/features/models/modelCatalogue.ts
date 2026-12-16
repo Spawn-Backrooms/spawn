@@ -415,7 +415,7 @@ export function outputPriceSummary(model: CatalogueModel) {
         (price) => price.key === value + "_output",
       );
       return {
-        label: value[0].toUpperCase() + value.slice(1) + " output",
+        label: value.replaceAll("_", " ")[0].toUpperCase() + value.replaceAll("_", " ").slice(1) + " output",
         price: price?.unit ? price.price : "Price not verified",
         unit: price?.unit ?? null,
       };
