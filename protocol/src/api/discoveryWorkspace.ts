@@ -102,8 +102,19 @@ export function discoveryEvidenceValidity(
       continue;
     }
     const evidence = artifacts.find((artifact) => artifact.artifact_id === receipt.artifactId);
+    // The attempt inputs are pinned evidence too: a step whose recorded
+    // attempt consumed an artifact that is no longer accepted at the
+    // pinned revision/hash is not currently valid, even when its own
+    // receipt artifact still is.
+    const attemptInputsValid = (step.attemptInputs ?? []).every((attempt) =>
+      attempt.inputs.every((input) => {
+        const artifact = artifacts.find((candidate) => candidate.artifact_id === input.artifactId);
+        return artifact !== undefined && artifact.status === "accepted" &&
+          artifact.revision >= input.artifactRevision && artifact.content_hash === input.contentHash;
+      }));
     validity.set(step.id, evidence && evidence.status === "accepted" &&
       evidence.revision >= receipt.artifactRevision && evidence.content_hash === receipt.contentHash &&
+      attemptInputsValid &&
       step.inputStepIds.every((id) => validity.get(id) === "valid") ? "valid" : "invalid");
   }
   return validity;
