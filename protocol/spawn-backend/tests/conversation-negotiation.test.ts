@@ -366,7 +366,7 @@ describe("conversation negotiation conformance", () => {
       // (Registered under a third principal: one principal holds one target.)
       expect(conv.registerTarget({ target_ref: "room-z", visibility: "public", label: "A‌B" }, sc).label).toBe("A‌B");
       // Purpose takes the same visible-text rule as the front door's purpose guard.
-      for (const purpose of ["‌", "A‮"]) {
+      for (const purpose of ["‌", "A‮", "\uE000", "\uFDD0", "\uFFFE", "\u{1FFFE}", "\uFFFC"]) {
         expect(errorOf(() => conv.open({ idempotency_key: "o-bad", target_ref: "room-b", terms: { purpose } }, sa))).toBe("CONVERSATION_INVALID");
       }
       const id = activePair(conv);
