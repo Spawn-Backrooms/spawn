@@ -222,12 +222,23 @@ export function parseEnvelope(raw) {
 // retained envelopes keep the previous grammar so a stored original stays
 // readable. Embedded format controls or marks inside visible prose stay
 // allowed, as before.
+// Visible text alone does not make the message readable, though: Cc
+// controls other than tab/newline/CR (NUL, ESC, BEL, DEL, the C1 range)
+// have no prose use and carry terminal escapes into whatever renders or
+// logs the message, the Cc half of conversation-negotiation's
+// FORBIDDEN_TEXT_CHARS. Unicode noncharacters are likewise never
+// interchange text (mods/check.mjs refuses them by the same property), and
+// one made only of them also passed the strip above, since noncharacters
+// are neither default-ignorable nor marks. Refuse both anywhere in fresh
+// payload text; retained envelopes keep the previous grammar.
 const BLANK_RENDERING=/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu;
 const hasVisibleText=v=>typeof v==="string"&&v.replace(BLANK_RENDERING,"").trim().length>0;
+const FORBIDDEN_PAYLOAD_CHARS=/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]|\p{Noncharacter_Code_Point}/u;
+const isReadablePayloadText=v=>hasVisibleText(v)&&!FORBIDDEN_PAYLOAD_CHARS.test(v);
 function checkPayloadText(v){
   const kind=v?.payload?.kind;
-  if(kind==="accept"||kind==="decline"||kind==="cancel"||kind==="withdraw") check(hasVisibleText(v.payload.reason));
-  else if(kind==="clarify"||kind==="progress") check(hasVisibleText(v.payload.text));
+  if(kind==="accept"||kind==="decline"||kind==="cancel"||kind==="withdraw") check(isReadablePayloadText(v.payload.reason));
+  else if(kind==="clarify"||kind==="progress") check(isReadablePayloadText(v.payload.text));
 }
 /** The original v1 path grammar validates stored bytes without granting fresh
  * admission or permission to materialize them on a filesystem. */
