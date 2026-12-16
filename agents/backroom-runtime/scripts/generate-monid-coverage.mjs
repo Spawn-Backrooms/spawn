@@ -145,11 +145,21 @@ function isCliEntry(entryArg) {
   if (import.meta.main === true) return true;
   if (!entryArg || process.execArgv.some((arg) => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
   // A --entry-url entry arrives as a file: URL, not a filesystem path.
-  let entryPath = entryArg;
+  // fileURLToPath drops its query/hash, but a suffixed instance
+  // (generate-monid-coverage.mjs?v=2) is a different module from the plain
+  // one, so the suffixes must match too or both instances write the doc.
+  // Node drops empty delimiters, so a bare "?" or "#" still matches.
+  const moduleUrl = new URL(import.meta.url);
+  let entryPath = entryArg, entrySuffix = '';
   if (entryPath.startsWith('file:')) {
-    try { entryPath = fileURLToPath(entryPath); } catch { return false; }
+    try {
+      const url = new URL(entryPath);
+      entrySuffix = url.search + url.hash;
+      entryPath = fileURLToPath(url);
+    } catch { return false; }
   }
-  const self = fileURLToPath(import.meta.url);
+  if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
+  const self = fileURLToPath(moduleUrl);
   const entry = resolve(entryPath);
   try {
     return realpathSync(self) === realpathSync(entry);
