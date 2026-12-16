@@ -370,6 +370,14 @@ export const autonomousAdmissionSchema = z
       );
     },
     "Admission deltas must name each pinned market leg once, with one fee reserve per asset",
+  )
+  .refine(
+    // The admission id names a record; the analysis snapshot hash is a
+    // hash label pinning the admission inputs. One value
+    // for both collapses that lookup into the hash lookup.
+    (v) => v.admission_id.toLowerCase().replace(/^sha256:/, "") !==
+      v.analysis_snapshot_hash.slice("sha256:".length),
+    "Admission id must differ from the analysis snapshot hash",
   );
 export type AutonomousAdmission = z.infer<typeof autonomousAdmissionSchema>;
 
