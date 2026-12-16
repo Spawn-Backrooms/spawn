@@ -197,6 +197,10 @@ export const datasetSchema = z
       return true;
     });
     return (
+      // An authored synthetic dataset is authored as a named
+      // fixture; without the fixture name its provenance is
+      // the one thing the classification claims to state.
+      (d.classification !== "authored_synthetic" || d.fixture !== null) &&
       lineageConsistent &&
       pinned[0] !== pinned[1] &&
       recordIds.size === d.records.length &&
