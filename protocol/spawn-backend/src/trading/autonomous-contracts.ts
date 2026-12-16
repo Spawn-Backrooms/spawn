@@ -256,7 +256,15 @@ export const autonomousSnapshotSchema = autonomousSnapshotObject.refine(
       v.quote_mark === null ||
       v.base_mark.asset_id !== v.quote_mark.asset_id),
   "Snapshot inputs must be available by decision time, with distinct mark assets",
-);
+)
+  .refine(
+    // The event id names the snapshot; a mark asset id names
+    // a leg being priced. One id for both collapses the
+    // snapshot lookup into the leg lookup.
+    (v) => (v.base_mark === null || v.event_id !== v.base_mark.asset_id) &&
+      (v.quote_mark === null || v.event_id !== v.quote_mark.asset_id),
+    "Event id must differ from the mark asset ids",
+  );
 export type AutonomousSnapshot = z.infer<typeof autonomousSnapshotSchema>;
 /** Execution observations contain no future sentiment, provider opinions or strategy signals. */
 export const autonomousExecutionObservationSchema =
@@ -295,6 +303,13 @@ export const autonomousExecutionObservationSchema =
         v.base_mark.asset_id !== v.quote_mark.asset_id) &&
       v.quote_observed_at_ms < v.quote_expires_at_ms,
     "Execution observation must be causal, with distinct mark assets and a live quote window",
+  )
+  .refine(
+    // Same clause as the snapshot: the event id is never a
+    // mark asset id.
+    (v) => (v.base_mark === null || v.event_id !== v.base_mark.asset_id) &&
+      (v.quote_mark === null || v.event_id !== v.quote_mark.asset_id),
+    "Event id must differ from the mark asset ids",
   );
 export type AutonomousMarketObservation = z.infer<
   typeof autonomousExecutionObservationSchema
