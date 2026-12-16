@@ -36,13 +36,22 @@ const proof = z.strictObject({
   settlement_receipt_sha256: digest,
 });
 function distinctEvidence(entry: z.infer<typeof proof>) {
+  // The hex suffix is the identity; the prefix only names the namespace it
+  // was minted under. `room_artifact_<hex>` and `artifact_<same hex>` are
+  // one artifact spelled two ways, not a specialist contribution distinct
+  // from the final integrated artifact.
+  const suffix = (id: string) => id.slice(id.lastIndexOf("_") + 1);
   return (
-    entry.specialist_contribution_id !== entry.final_integrated_artifact_id &&
+    suffix(entry.specialist_contribution_id) !==
+      suffix(entry.final_integrated_artifact_id) &&
+    // A receipt digest equal to the artifact digest is the artifact itself
+    // presented as its own verification/acceptance/settlement evidence.
     new Set([
+      entry.artifact_digest_sha256,
       entry.verification_receipt_sha256,
       entry.acceptance_receipt_sha256,
       entry.settlement_receipt_sha256,
-    ]).size === 3
+    ]).size === 4
   );
 }
 export const portfolioEntrySchema = proof.extend({ customer: party.strict() });
