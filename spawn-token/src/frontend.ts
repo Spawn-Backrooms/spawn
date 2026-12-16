@@ -1,4 +1,4 @@
-import { createWalletBridge } from './wallet.js';
+import { createWalletBridge,isPreSigningFailure } from './wallet.js';
 import { validatePreparedLaunch } from './launch.js';
 import { LaunchError, cloneStructured, isRecord, requireCondition } from './metadata.js';
 import type { PreparedLaunch,WalletAdapter,LaunchRpc,Clock,ClientMintSigner,LaunchReview,WalletSubmission } from './types.js';
@@ -127,8 +127,20 @@ export function createFrontendWalletBridge(options:FrontendWalletOptions):Fronte
         attempts.delete(envelope.intent_id);
         throw error;
       }
-      const result=await bridge.executeReviewedLaunch({launch,approval:{intent_id:launch.intent_id,message_hash:launch.message_hash,user_approved:true},mint_signer,
-        recordSigned:submission=>recordSigned.call(options,launch.intent_id,{transaction_signature:submission.signature,message_hash:submission.message_hash}),submitSigned:submission=>submitSigned.call(options,submission)});
+      let result;
+      try {
+        result=await bridge.executeReviewedLaunch({launch,approval:{intent_id:launch.intent_id,message_hash:launch.message_hash,user_approved:true},mint_signer,
+          recordSigned:submission=>recordSigned.call(options,launch.intent_id,{transaction_signature:submission.signature,message_hash:submission.message_hash}),submitSigned:submission=>submitSigned.call(options,submission)});
+      } catch (error) {
+        // A failure inside the wallet bridge before the wallet was asked
+        // to sign (transient RPC/fee/simulation, stale quote, abort)
+        // signed and submitted nothing, like the pre-review failures
+        // above: release the intent so a retry can show the review again.
+        // Wallet refusals and everything from signTransaction onward stay
+        // fenced.
+        if (isPreSigningFailure(error)) attempts.delete(envelope.intent_id);
+        throw error;
+      }
       return {transaction_signature:result.submission.signature,outcome:result.status};
     }
   };
