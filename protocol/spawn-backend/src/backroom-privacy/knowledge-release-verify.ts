@@ -1,7 +1,7 @@
 import { createPublicKey, verify } from 'node:crypto';
 import type { VerifiedForkHost } from './knowledge-fork-coordinator.ts';
 import {
-  copyUint8Array, DUAL_RELEASE_PROFILE, dualReleaseSigningBytes, hasOnlyDataFields,
+  copyUint8Array, DUAL_RELEASE_PROFILE, dualReleaseSigningBytes,
   readOwnEnumerableData, snapshotDataFields, snapshotReleaseKeyBinding,
   type ReleaseKeyBinding, type TrustedReleaseKeys,
 } from './knowledge-release-profile.ts';
@@ -81,10 +81,17 @@ function visibleText(value: unknown): value is string {
   return typeof value === 'string' && value.replace(BLANK_RENDERING, '').length > 0;
 }
 
-function isReleaseSource(value: unknown): value is ReleaseSource {
-  if (!hasOnlyDataFields(value, ['ownerId', 'projectId', 'roomId'])) return false;
-  const { ownerId, projectId, roomId } = value;
-  return visibleText(ownerId) && visibleText(projectId) && visibleText(roomId);
+// Snapshot the descriptor values once: validating through descriptors and
+// then destructuring the original would let a Proxy get trap present one
+// source to the visible-text check and a different source to the equality
+// check against the signed release.
+function snapshotReleaseSource(value: unknown): ReleaseSource | null {
+  const fields = snapshotDataFields(value, ['ownerId', 'projectId', 'roomId']);
+  if (!fields) return null;
+  const { ownerId, projectId, roomId } = fields;
+  return visibleText(ownerId) && visibleText(projectId) && visibleText(roomId)
+    ? { ownerId, projectId, roomId }
+    : null;
 }
 
 type ResolveRelease = (
@@ -126,10 +133,14 @@ export function dualReleaseForkAuthorizer(
       const evidenceField = readOwnDataField(snapshot, 'evidence');
       if (!sourceField.ok || !bindingField.ok || !evidenceField.ok) return { state: 'refused' };
       const release = codec.decodeCanonicalKnowledgeReleaseSelection(canonical);
-      const source = sourceField.value;
-      if (!isReleaseSource(source) || !isReleaseSource(release?.source) ||
-          source.ownerId !== release.source.ownerId ||
-          source.projectId !== release.source.projectId || source.roomId !== release.source.roomId) return { state: 'refused' };
+      const source = snapshotReleaseSource(sourceField.value);
+      const releaseSourceField = readOwnEnumerableData(release, 'source');
+      const releaseSource = releaseSourceField.ok
+        ? snapshotReleaseSource(releaseSourceField.value)
+        : null;
+      if (!source || !releaseSource ||
+          source.ownerId !== releaseSource.ownerId ||
+          source.projectId !== releaseSource.projectId || source.roomId !== releaseSource.roomId) return { state: 'refused' };
       const payload = codec.knowledgeReleaseSigningBytes(release);
       const result = verifyDualRelease({
         payload,
