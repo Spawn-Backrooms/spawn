@@ -205,6 +205,34 @@ describe("creator-pipeline-records guards", () => {
     }
   });
 
+it("does not let a twice-spelled cross-room run prove retention eligibility", () => {
+    const { db, sql } = makeDb();
+    try {
+      const records = new CreatorPipelineRecords(sql, scope);
+      const insert = (id: string, room: string, body: string) =>
+        db.prepare("INSERT INTO creator_records VALUES(?,?,?,?,?,?,?)").run(
+          "run", id, scope.owner_id, scope.project_id, room, body,
+          hash(JSON.parse(body)),
+        );
+      // Sound cross-room shared-budget run, no longer running: eligible.
+      insert("sound", "room-2", JSON.stringify({
+        run: { run_id: "sound", pipeline_id: "p1", shared_budget_id: "b1", state: "completed" },
+      }));
+      // SQL json_extract reads the first spelling, JSON.parse the last:
+      // parsed state is "running", so this run must not enter retention.
+      insert("dup-state", "room-2",
+        '{"run":{"run_id":"dup-state","pipeline_id":"p1","shared_budget_id":"b1","state":"completed","st\\u0061te":"running"}}');
+      // Parsed shared_budget_id is null: no shared budget, not eligible.
+      insert("dup-budget", "room-2",
+        '{"run":{"run_id":"dup-budget","pipeline_id":"p1","shared_budget_id":"b1","shared_budget_id":null,"state":"completed"}}');
+      const ids = records.retentionRuns<{ run: { run_id: string } }>("room-1")
+        .map(({ run }) => run.run_id);
+      expect(ids).toEqual(["sound"]);
+    } finally {
+      db.close();
+    }
+  });
+
   it("refuses to archive a proposal that was never stored", () => {
     const { db, sql } = makeDb();
     try {
