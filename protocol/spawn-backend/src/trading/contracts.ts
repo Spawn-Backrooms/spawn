@@ -79,6 +79,9 @@ export const paperStrategyDefinition = z
       s.upper_weight_bps <= s.max_position_bps &&
       s.max_position_bps < 10000 &&
       s.max_order_bps > 0 &&
+      // A daily turnover cap below one max order can never
+      // admit the order size the strategy elsewhere allows.
+      s.daily_turnover_bps >= s.max_order_bps &&
       s.daily_turnover_bps > 0,
   );
 export type PaperStrategyDefinition = z.infer<typeof paperStrategyDefinition>;
