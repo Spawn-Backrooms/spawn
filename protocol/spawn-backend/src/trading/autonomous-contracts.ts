@@ -137,6 +137,9 @@ export const autonomousMandateSchema = z
     (v) =>
       v.target_weight_bps <= v.max_position_bps &&
       v.max_order_bps <= v.max_position_bps &&
+      // A daily turnover cap below one max order can never
+      // admit the order size the mandate elsewhere allows.
+      v.daily_turnover_bps >= v.max_order_bps &&
       /^(0|[1-9][0-9]{0,19})$/.test(v.minimum_order_usdc_micros) &&
       BigInt(v.minimum_order_usdc_micros) <= 1000000000n,
   );
