@@ -84,6 +84,11 @@ function hasControlChars(s) {
     // tag characters U+E0001 and U+E0020-U+E007F: all default-ignorable
     // with no rendering role in a listing name. mods/check.mjs refuses
     // the same set in mod names.
+    // U+FFFC (object replacement) only stands for an embedded object and
+    // U+FFFD (replacement character) only marks text that failed to
+    // decode; neither has a glyph of its own in a listing name, so names
+    // differing only by one display as the same name. mods/check.mjs
+    // already refuses both in catalogue names.
     // Private-use characters (U+E000-U+F8FF, U+F0000-U+FFFFD and
     // U+100000-U+10FFFD) have no agreed glyph without a font mapping the
     // listing does not carry: a name with one renders as a different,
@@ -100,6 +105,7 @@ function hasControlChars(s) {
       (code >= 0x2061 && code <= 0x2064) ||
       (code >= 0x206a && code <= 0x206f) ||
       (code >= 0xfff9 && code <= 0xfffb) ||
+      code === 0xfffc || code === 0xfffd ||
       code === 0xe0001 || (code >= 0xe0020 && code <= 0xe007f) ||
       (code >= 0x13430 && code <= 0x1343f) ||
       code === 0x200b || code === 0x2060 || code === 0xfeff ||
