@@ -1319,7 +1319,27 @@ class Mp4Inspection {
       longestTrack = Math.max(longestTrack, trackTicks);
       const mdia = this.one(children, "mdia");
       const media = this.boxes(mdia.data, mdia.end);
-      const mediaTime = this.time(this.one(media, "mdhd"), false);
+      const mdhd = this.one(media, "mdhd");
+      const mediaTime = this.time(mdhd, false);
+      // The mdhd record past its timescale and duration
+      // (ISO/IEC 14496-12): the flags are 0, the record is exactly 24
+      // bytes (36 in version 1), the language is a zero pad bit and
+      // three 5-bit values each naming a lowercase letter (its ASCII
+      // value less 0x60, so 1 to 26), and pre_defined is 0. The
+      // creation and modification times are the record's own.
+      const mdhdVersion = this.bytes[mdhd.data];
+      const languageAt = mdhd.data + (mdhdVersion ? 32 : 20);
+      const language = this.view.getUint16(languageAt);
+      requireValue(
+        mdhd.end - mdhd.data === (mdhdVersion ? 36 : 24) &&
+          (this.u32(mdhd.data) & 0xffffff) === 0 &&
+          language >> 15 === 0 &&
+          [10, 5, 0].every((shift) => {
+            const letter = (language >> shift) & 0x1f;
+            return letter >= 1 && letter <= 26;
+          }) &&
+          this.view.getUint16(languageAt + 2) === 0,
+      );
       const handler = this.one(media, "hdlr");
       this.full(handler, 24);
       const kind = ascii(this.bytes, handler.data + 8, 4);
