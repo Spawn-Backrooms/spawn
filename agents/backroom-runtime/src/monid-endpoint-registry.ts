@@ -883,6 +883,17 @@ export class MonidEndpointRegistry {
       reviewedMetadataDigest: validated.reviewedMetadataDigest,
       maxCostMinor: validated.billingBounds.maxCostMinor,
     });
+    // qualify() refuses a fixed price above the billing bound, but the
+    // receipt binds only the bound, not the price: without this check a
+    // serialized record with a raised fixed price would restore as
+    // qualified and admit. A metered amount is a rate, not a per-call
+    // total, so it stays exempt, as in qualify().
+    if (
+      validated.priceInterpretation.pricing === 'fixed' &&
+      BigInt(validated.priceInterpretation.amountMinor) > BigInt(validated.billingBounds.maxCostMinor)
+    ) {
+      throw new MonidAdapterError('MONID_REGISTRY_PRICE_EXCEEDS_BOUND', 'Monid fixed price exceeds the billing bound.');
+    }
     this.records.set(validated.recordId, validated);
   }
 }
