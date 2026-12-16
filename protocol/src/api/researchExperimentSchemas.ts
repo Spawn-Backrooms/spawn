@@ -774,6 +774,46 @@ export const researchExperimentRecord = z.object({
       checkUnique(value.assignments, (item) => item.lineage_id, ["assignments"], "lineage_id", "RESEARCH_DUPLICATE_LINEAGE_UNIT");
     }
     checkUnique(value.attempts, (item) => item.attempt_id, ["attempts"], "attempt_id", "RESEARCH_DUPLICATE_ATTEMPT");
+    // One execution listed twice under two attempt ids is still one
+    // execution: the domain validator refuses a repeated attempt
+    // definition (RESEARCH_DUPLICATE_ATTEMPT), so the schema alone
+    // must not accept a second listing of the same task, status,
+    // evidence and measurements standing as another independent
+    // unit. Execution identity is the task, status, holdout
+    // exposure, evidence classes, evidence digests, native
+    // references and measurements, with artifact identity by
+    // content digest. An attempt that has not started records no
+    // execution yet and is not compared. Tag the issue with the
+    // domain duplicate code so the parse boundary keeps that
+    // specific refusal.
+    const executions = new Set<string>();
+    for (let i = 0; i < value.attempts.length; i++) {
+      const attempt = value.attempts[i]!;
+      const carriesExecution = attempt.started_at !== null &&
+        (attempt.evidence.length > 0 ||
+          attempt.measurements.some((item) => item.observation.status === "observed"));
+      if (!carriesExecution) continue;
+      const execution = JSON.stringify([
+        attempt.task_id, attempt.status, attempt.holdout_exposure,
+        [...attempt.evidence_classes].sort(),
+        attempt.evidence.map((item) => item.sha256).sort(),
+        attempt.native_references.map((item) => [item.kind, item.artifact.sha256])
+          .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)),
+        attempt.measurements.map((item) => item.observation.status === "observed"
+          ? [item.endpoint_id, "observed", item.observation.value, item.observation.evidence.sha256]
+          : [item.endpoint_id, "missing", item.observation.reason.trim()])
+          .sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : String(a[0]) > String(b[0]) ? 1 : 0)),
+      ]);
+      if (executions.has(execution)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["attempts", i, "attempt_id"],
+          message: "Duplicate attempt execution in attempts",
+          params: { researchDuplicateCode: "RESEARCH_DUPLICATE_ATTEMPT" },
+        });
+      }
+      executions.add(execution);
+    }
     const assignedAttempts = new Set<string>();
     for (const [assignmentIndex, assignment] of value.assignments.entries()) {
       for (const [attemptIndex, attemptId] of assignment.attempt_ids.entries()) {

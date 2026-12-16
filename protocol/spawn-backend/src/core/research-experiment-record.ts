@@ -406,6 +406,45 @@ export function validateResearchExperimentRecord(
   unique(expectedAttempts, "RESEARCH_ATTEMPT_ASSIGNED_TWICE");
   const attempts = new Map(record.attempts.map((item) => [item.attempt_id, item]));
   assert(sameMembers([...attempts.keys()], expectedAttempts), "RESEARCH_ATTEMPT_LEDGER_INCOMPLETE", 422);
+  // One execution listed twice under two attempt ids is still one
+  // execution: the ledger must contain exactly the manifest attempts,
+  // each recording its own run, so a second listing of the same task,
+  // status, evidence and measurements under a fresh attempt id must
+  // not stand as another independent unit -- or as the other side of
+  // the comparison -- in an analysis. Execution identity is
+  // everything the attempt records about its run -- task, status,
+  // holdout exposure, evidence classes, evidence digests, native
+  // references and measurements -- with artifact identity by content
+  // digest, so an alias reference or version label over the same
+  // evidence does not split one execution into two. The attempt and
+  // assignment ids are the minted identities and do not separate the
+  // entries; the status reason is a label for the recorded outcome.
+  // Timestamps describe the run rather than evidence it, so they do
+  // not separate the entries either. An attempt that has not started
+  // records no execution yet, so planned repeats of one task stay
+  // accepted, as does a genuine rerun carrying its own evidence.
+  // Placed after the ledger completeness assert so a repeated
+  // attempt id and an incomplete ledger keep their refusals.
+  const executions = new Set<string>();
+  for (const attempt of record.attempts) {
+    const carriesExecution = attempt.started_at !== null &&
+      (attempt.evidence.length > 0 ||
+        attempt.measurements.some((item) => item.observation.status === "observed"));
+    if (!carriesExecution) continue;
+    const execution = JSON.stringify([
+      attempt.task_id, attempt.status, attempt.holdout_exposure,
+      [...attempt.evidence_classes].sort(),
+      attempt.evidence.map((item) => item.sha256).sort(),
+      attempt.native_references.map((item) => [item.kind, item.artifact.sha256])
+        .sort((a, b) => compareIds(a[0], b[0]) || compareIds(a[1], b[1])),
+      attempt.measurements.map((item) => item.observation.status === "observed"
+        ? [item.endpoint_id, "observed", item.observation.value, item.observation.evidence.sha256]
+        : [item.endpoint_id, "missing", item.observation.reason.trim()])
+        .sort((a, b) => compareIds(String(a[0]), String(b[0]))),
+    ]);
+    assert(!executions.has(execution), "RESEARCH_DUPLICATE_ATTEMPT", 422);
+    executions.add(execution);
+  }
   const assignments = new Map(record.assignments.map((item) => [item.assignment_id, item]));
   const conditions = new Set(plan.conditions.map((item) => item.condition_id));
   const tasks = new Map(plan.tasks.map((item) => [item.task_id, item]));
