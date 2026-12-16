@@ -135,13 +135,39 @@ export type BackroomCatalogue = v.InferOutput<typeof backroomCatalogueSchema>;
 
 export type DutyTrigger = 'authorized_request' | 'commission' | 'owner_resume' | 'idle_tick';
 
+export function isRealCalendarTimestamp(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
 export const dutyHumanSubmissionSchema = v.strictObject({
   stage_id: identifier,
   submitted_by: nonEmptyText,
   evidence_kind: evidenceKindSchema,
   content: nonEmptyText,
   artifact_ref: nonEmptyText,
-  submitted_at: v.pipe(v.string(), v.isoTimestamp()),
+  // isoTimestamp is shape-only and Date.parse rolls an impossible day
+  // into the next month (2026-02-30 reads as 2026-03-02), so the
+  // finite-parse check in manualReceipt alone would mint human evidence
+  // dated a day that never happened, and any consumer comparing
+  // submitted_at as an instant would read a different day than the one
+  // stored. Require a real calendar date, as every other timestamp in
+  // this runtime does (contracts.ts, monid-contracts.ts).
+  submitted_at: v.pipe(
+    v.string(),
+    v.isoTimestamp(),
+    v.check(isRealCalendarTimestamp, 'INVALID_SUBMITTED_AT'),
+  ),
 });
 export type DutyHumanSubmission = v.InferOutput<typeof dutyHumanSubmissionSchema>;
 

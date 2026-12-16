@@ -3,6 +3,7 @@ import {
   backroomManifestSchema,
   DUTY_RECEIPT_VERSION,
   dutyHumanSubmissionSchema,
+  isRealCalendarTimestamp,
   DutyRuntimeError,
   type BackroomArchetype,
   type BackroomDutyReceipt,
@@ -341,6 +342,7 @@ async function retainedReceiptValid(
         typeof output.artifact_ref !== 'string' || !/\S/.test(output.artifact_ref) ||
         typeof output.submitted_at !== 'string' ||
         !Number.isFinite(Date.parse(output.submitted_at)) ||
+        !isRealCalendarTimestamp(output.submitted_at) ||
         canonicalJson(output.input_stage_ids) !== canonicalJson(inputStageIds) ||
         receipt.summary !== humanSummary(roomId, stage.id, output.content)
       ) return false;
