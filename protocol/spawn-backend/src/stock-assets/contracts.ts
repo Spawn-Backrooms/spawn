@@ -357,6 +357,13 @@ export const stockPumpEvidenceSchema = z
   .refine(
     quoteControlMatchesSource,
     "QuoteControl is conditional on the admission source",
+  )
+  .refine(
+    // The genesis hash pins the cluster incarnation; the
+    // account owner is an account on that cluster, never
+    // the genesis hash itself.
+    (value) => value.account_owner !== value.genesis_hash,
+    "Account owner must differ from the genesis hash",
   );
 export type StockPumpEvidence = z.infer<typeof stockPumpEvidenceSchema>;
 
