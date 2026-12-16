@@ -52,3 +52,31 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses stray elongation marks in new names and symbols', () => {
+  // Tatweel/dantayalan/nirugu/prolonged sound marks stretch the letter
+  // before them in their own script, but stray between Latin letters
+  // each renders as a bare line in wallets, so a marked name displays as
+  // a hyphenated/dashed name while remaining a distinct token identity.
+  it.each([
+    ['U+0640', '\u0640'],
+    ['U+07FD', '\u07fd'],
+    ['U+180A', '\u180a'],
+    ['U+30FC', '\u30fc'],
+    ['U+FF70', '\uff70'],
+  ])('refuses stray %s in a token name or symbol', (_label, mark) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: `Neon${mark}Karaoke` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: `SP${mark}WN` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps elongation marks beside their own script, and stored/visible text readable', () => {
+    expect(() => validateText('\u0633\u0640\u0644\u0627\u0645', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u30ab\u30fc\u30e9\u30aa\u30b1', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('Neon\u0640Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew \u30fc hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+  });
+});
