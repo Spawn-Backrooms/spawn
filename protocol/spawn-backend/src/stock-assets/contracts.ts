@@ -276,7 +276,17 @@ export const reviewedStockRegistryEntrySchema = z
     evidence_ref: reference,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // The pump program, its global account and the quote control
+    // are three distinct accounts by construction; naming one
+    // account in two roles pins a registry no deployment matches.
+    (value) =>
+      value.pump_program !== value.pump_global &&
+      value.pump_program !== value.pump_quote_control &&
+      value.pump_global !== value.pump_quote_control,
+    "Pump program, global and quote control must be distinct accounts",
+  );
 export const stockRegistryEntrySchema = z.union([
   z
     .object({
