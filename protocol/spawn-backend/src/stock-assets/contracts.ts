@@ -276,7 +276,13 @@ export const reviewedStockRegistryEntrySchema = z
     evidence_ref: reference,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // The issuer id and the genesis hash name different
+    // records; one value for both collapses their lookups.
+    (value) => value.identity.issuer_id !== value.genesis_hash,
+    "Issuer id must differ from the genesis hash",
+  );
 export const stockRegistryEntrySchema = z.union([
   z
     .object({
