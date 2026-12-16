@@ -399,7 +399,13 @@ const verifiedIdentityFields = {
 export const verifiedStockIdentitySchema = z
   .object(verifiedIdentityFields)
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // The token program owns the mint account; naming the mint as
+    // its own program pins an identity no deployment matches.
+    (value) => value.token_program !== value.identity.mint,
+    "Token program must differ from the mint",
+  );
 export type VerifiedStockIdentity = z.infer<typeof verifiedStockIdentitySchema>;
 export const stockInstrumentSnapshotSchema = z
   .object({
