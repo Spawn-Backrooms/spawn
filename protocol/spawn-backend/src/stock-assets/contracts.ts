@@ -399,7 +399,14 @@ const verifiedIdentityFields = {
 export const verifiedStockIdentitySchema = z
   .object(verifiedIdentityFields)
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // Issuer evidence and registry evidence are two records
+    // cross-checked against each other; one ref for both
+    // lets a single record attest itself twice.
+    (value) => value.issuer_evidence_ref !== value.registry_evidence_ref,
+    "Issuer evidence ref must differ from the registry evidence ref",
+  );
 export type VerifiedStockIdentity = z.infer<typeof verifiedStockIdentitySchema>;
 export const stockInstrumentSnapshotSchema = z
   .object({
