@@ -19,7 +19,12 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
   value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
-  !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
+  !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value) &&
+  // Stray elongation marks (Arabic tatweel, Nko dantayalan, Mongolian
+  // nirugu, kana prolonged sound marks) render as a bare line between
+  // unrelated letters, spoofing a hyphenated/dashed reference; beside
+  // their own script they keep their meaning, as in mods/check.mjs.
+  !/(?<![\p{Script=Arabic}\u0640])\u0640(?!\p{Script=Arabic})|(?<![\p{Script=Nko}\u07fd])\u07fd(?!\p{Script=Nko})|(?<![\p{Script=Mongolian}\u180a])\u180a(?!\p{Script=Mongolian})|(?<![\p{Script=Katakana}\p{Script=Hiragana}\u30fc\uff70])[\u30fc\uff70](?![\p{Script=Katakana}\p{Script=Hiragana}])/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 const uint = value => Number.isSafeInteger(value) && value >= 0;
 const nullable = (value, predicate) => value === null || predicate(value);
