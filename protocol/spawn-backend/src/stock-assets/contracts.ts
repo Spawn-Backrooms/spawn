@@ -488,6 +488,12 @@ export const instrumentEligibilitySchema = instrumentEligibilityScopeBase
         ? value.beneficiary !== null
         : value.beneficiary === null,
     "Beneficiary is required for fee-recipient eligibility and must be null otherwise",
+  )
+  .refine(
+    // The evidence ref and the instrument id name different
+    // records; one value for both collapses their lookups.
+    (value) => value.evidence_ref !== value.identity.instrument_id,
+    "Evidence ref must differ from the instrument id",
   );
 export type InstrumentEligibility = z.infer<typeof instrumentEligibilitySchema>;
 
