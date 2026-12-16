@@ -65,7 +65,10 @@ export type MonidDispatchKind = v.InferOutput<typeof monidDispatchKindSchema>;
 
 const identifier = v.pipe(v.string(), v.regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/));
 const digest = v.pipe(v.string(), v.regex(/^sha256:[a-f0-9]{64}$/));
-const time = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(Number.MAX_SAFE_INTEGER));
+// Every `time` field is a duration (a stage/proposal deadline, an
+// idempotency window), not an instant: zero milliseconds gives a stage
+// no time to run and an idempotency key no window to deduplicate in.
+const time = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER));
 const moneyMinor = v.pipe(v.string(), v.regex(/^(0|[1-9][0-9]{0,15})$/));
 // Short text is prose a reviewer reads (semantic acceptance, output
 // semantics, rationale, dispatch claim): a blank-rendering-only value
