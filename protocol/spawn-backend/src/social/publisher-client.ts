@@ -67,8 +67,11 @@ export class PublisherFailure extends Error {
 // braille blank, control, interlinear-annotation or Egyptian-format
 // characters) names no failure: trim() alone lets the blank-rendering
 // spellings through as an invisible code/message instead of the fallback.
+// Private-use (Co) and noncharacter code points have no assigned glyph, so
+// a code/message made only of them renders as nothing (or a font-dependent
+// tofu box) and must fall back like the other blank spellings.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\p{Co}\p{Noncharacter_Code_Point}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const hasVisibleText = (value: string) =>
   value.replace(BLANK_RENDERING, "").trim().length > 0;
 // The URL parser strips tab/CR/LF anywhere in the URL and replaces a lone
