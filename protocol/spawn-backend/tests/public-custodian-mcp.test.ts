@@ -89,4 +89,32 @@ describe("public capability discovery MCP", () => {
     const { call } = mount(page, principal, tool);
     expect((await call({})).structuredContent).toEqual({ data: page });
   });
+
+  it("refuses a page whose availability and admission revision disagree", async () => {
+    const item = {
+      room_id, name: "Public room", manifest_sha256: null, campus_id: null, archetype: null,
+      declared_capabilities: [], skills: [], services: [], verified_portfolio_count: 0,
+      commission: "unavailable", authorizes_charge: false,
+    };
+    for (const incoherent of [
+      { ...item, availability: "available", admission_revision: null },
+      { ...item, availability: "unavailable", admission_revision: 7 },
+    ]) {
+      const page = {
+        schema_version: "spawn.public-capabilities.v1",
+        items: [incoherent],
+        next_cursor: null,
+      };
+      await expect(mount(page, principal, tool).call({})).rejects.toMatchObject({
+        code: "INVALID_CAPABILITY_DIRECTORY",
+      });
+    }
+    const coherent = {
+      schema_version: "spawn.public-capabilities.v1",
+      items: [{ ...item, availability: "available", admission_revision: 7 }],
+      next_cursor: null,
+    };
+    expect((await mount(coherent, principal, tool).call({})).structuredContent)
+      .toEqual({ data: coherent });
+  });
 });
