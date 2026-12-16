@@ -76,9 +76,14 @@ const x402Schema = z.object({
       x402Version: z.number().int().positive(),
       extra: z.object({
         assetSymbol: label,
-        asset: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
+        // The zero address is no asset, and a zero window is no dispute
+        // window: neither may be published as a usable x402 kind.
+        asset: z
+          .string()
+          .regex(/^0x[0-9a-fA-F]{40}$/)
+          .refine((a) => !/^0x0{40}$/i.test(a)),
         assetDecimals: z.number().int().min(0).max(255),
-        maxWindowSeconds: z.number().int().nonnegative(),
+        maxWindowSeconds: z.number().int().positive(),
       }),
     }),
   ),
