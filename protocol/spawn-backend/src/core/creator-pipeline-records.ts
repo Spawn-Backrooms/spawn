@@ -370,9 +370,14 @@ export class CreatorPipelineRecords {
   }
 
   retentionRuns<T>(room: string): T[] {
+    // Cross-room eligibility is proven in SQL, where json_extract reads
+    // the first spelling of a field, while read() parses the last. A
+    // twice-spelled body therefore cannot prove eligibility: it stays
+    // out of retention (fail-closed) instead of entering on a state or
+    // shared budget the parsed run does not have.
     return rows<{ id: string; room: string }>(
       this.sql,
-      "SELECT id,room FROM creator_records WHERE kind='run' AND owner=? AND project=? AND (room=? OR CASE WHEN json_valid(body) THEN json_extract(body,'$.run.shared_budget_id') IS NOT NULL AND json_extract(body,'$.run.state')<>'running' ELSE 1 END) ORDER BY rowid LIMIT 200",
+      "SELECT id,room FROM creator_records WHERE kind='run' AND owner=? AND project=? AND (room=? OR CASE WHEN json_valid(body) THEN NOT EXISTS(SELECT 1 FROM json_tree(body) GROUP BY parent,key HAVING count(*)>1) AND json_extract(body,'$.run.shared_budget_id') IS NOT NULL AND json_extract(body,'$.run.state')<>'running' ELSE 1 END) ORDER BY rowid LIMIT 200",
       this.scope.owner_id,
       this.scope.project_id,
       room,
