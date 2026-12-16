@@ -87,7 +87,11 @@ def smooth_scene_camera(
     xs_vals = [_finite_number(v) for v in xs]
     if any(v is None for v in xs_vals):
         return list(xs)
-    radius = min(30, max(1, round(fps_val * 0.2)))
+    # The 400 ms window is a time span, not a frame count: below
+    # 2.5 fps the nearest neighbouring frame is already more than
+    # 200 ms away, so forcing radius 1 blended positions seconds
+    # apart (a 1 fps timelapse smoothed across a 2 s span).
+    radius = min(30, round(fps_val * 0.2))
     measurements = _interpolate_boxes(boxes)
     # Detector box size/centre also jitters. A padded corridor built directly
     # from those samples would reintroduce the steps after filtering the path.
