@@ -210,3 +210,43 @@ describe("research experiment attempt ledger refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_ATTEMPT_TIME_ORDER");
   });
 });
+
+describe("research experiment lineage independence refusals", () => {
+  function cohortUnits(record: ResearchExperimentRecord, sharing = true): ResearchExperimentRecord {
+    record.preregistration.assignment.unit = "cohort";
+    record.preregistration.assignment.analysis_unit = "cohort";
+    record.preregistration.assignment.sharing_interference = sharing;
+    return register(record);
+  }
+
+  it("refuses two cohort units naming one lineage under sharing interference", () => {
+    const record = cohortUnits(fixture());
+    record.assignments[1].lineage_id = record.assignments[0].lineage_id;
+    register(record);
+    // The decisive fixture finding would otherwise meet its frozen
+    // independent-unit target of two by counting one lineage twice.
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_LINEAGE_UNIT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_LINEAGE_UNIT");
+  });
+
+  it("accepts cohort units with distinct lineages under sharing interference", () => {
+    expect(refusal(cohortUnits(fixture()))).toBe("accepted");
+  });
+
+  it("accepts a repeated lineage label for nonsharing cohort units", () => {
+    const record = cohortUnits(fixture(), false);
+    record.assignments[1].lineage_id = record.assignments[0].lineage_id;
+    register(record);
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("keeps the sharing cluster refusal ahead of the lineage refusal for room units", () => {
+    const record = fixture();
+    record.preregistration.assignment.unit = "room";
+    record.preregistration.assignment.analysis_unit = "room";
+    record.assignments[1].lineage_id = record.assignments[0].lineage_id;
+    register(record);
+    expect(refusal(record)).toBe("RESEARCH_SHARING_REQUIRES_CLUSTER");
+  });
+});
