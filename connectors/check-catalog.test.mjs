@@ -963,7 +963,7 @@ test('embedded invisible or control characters do not bind an identity', () => {
   // "fixture\u2800owner" renders with an empty gap yet binds as a
   // distinct owner, and "fixture\ufe0fowner" displays as "fixtureowner".
   const { contract, capture } = fixture();
-  for (const spoof of ['\u00ad', '\u034f', '\u180e', '\u2061', '\u2064', '\u200b', '\u2060', '\ufeff', '\u202e', '\u2066', '\u0007', '\u0085', '\ud800', '\u2800', '\u115f', '\u1160', '\u3164', '\uffa0']) {
+  for (const spoof of ['\u00ad', '\u034f', '\u180e', '\u2061', '\u2064', '\u200b', '\u2060', '\ufeff', '\u202e', '\u2066', '\u0007', '\u0085', '\ud800', '\u2800', '\u115f', '\u1160', '\u3164', '\uffa0', '\ufe0f', '\u{e0100}']) {
     const owner = structuredClone(capture);
     owner.before.owner_id = `fixture${spoof}owner`;
     owner.after = structuredClone(owner.before);
@@ -987,7 +987,7 @@ test('identity validation requires a base character but preserves accents and pr
     next.before.owner_id = owner_id; next.after = structuredClone(next.before);
     assert.throws(() => checkCatalog(next, contract), /identity_binding_missing/);
   }
-  for (const owner_id of ['fixture\u0301owner', 'weather\u2600\ufe0f', '\u1820\u180b', '\u4e00\u{e0100}', '\u115f\u1161', '\u1100\u1160']) {
+  for (const owner_id of ['fixture\u0301owner', 'weather\u2600\ufe0f', '\u1820\u180b', '\u4e00\u{e0100}', '\u115f\u1161', '\u1100\u1160', '1\ufe0f\u20e3owner']) {
     const next = structuredClone(capture);
     next.before.owner_id = owner_id; next.after = structuredClone(next.before);
     assert.equal(checkCatalog(next, contract).overallMatch, true);

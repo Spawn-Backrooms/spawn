@@ -14,6 +14,25 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
+// A variation selector (U+FE00-U+FE0F, U+E0100-U+E01EF) only renders as
+// part of a variation sequence on a base that takes one: an emoji or
+// symbol presentation (heart U+2764 U+FE0F), a Han ideograph
+// (U+79B0 U+E0100) or a keycap (1 U+FE0F U+20E3). At the start, after
+// whitespace, after an ASCII letter, digit or identifier punctuation,
+// or after another selector it has no such base, renders as nothing,
+// and lets a distinct value display as the taken one it differs from:
+// "Neon\uFE0FKaraoke" displays as "NeonKaraoke". Refuse only those
+// stray uses; registered variation sequences keep working.
+function hasStrayVariationSelector(value: string): boolean {
+  const chars = [...value];
+  const isSelector = (ch: string): boolean => {
+    const code = ch.codePointAt(0)!;
+    return (code >= 0xfe00 && code <= 0xfe0f) || (code >= 0xe0100 && code <= 0xe01ef);
+  };
+  return chars.some((ch, i) => isSelector(ch) &&
+    !(i > 0 && /[0-9#*]/.test(chars[i - 1]) && ch === "\ufe0f" && chars[i + 1] === "\u20e3") &&
+    (i === 0 || /[\sA-Za-z0-9#*\-_/.]/.test(chars[i - 1]) || isSelector(chars[i - 1])));
+}
 export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
@@ -45,9 +64,9 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
   // are essential to their visible identity. Exempt recognized sequences
   // in the validation copy, while refusing stray/incomplete invisible tags.
   const formatOk = typeof value === 'string' && (
-    zeroWidth !== 'refuse' || !/(?![\u200c\u200d])\p{Cf}/u.test(
+    zeroWidth !== 'refuse' || (!/(?![\u200c\u200d])\p{Cf}/u.test(
       SUBDIVISION_FLAGS.reduce((text, flag) => text.replaceAll(flag, ''), value),
-    ));
+    ) && !hasStrayVariationSelector(value)));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
   requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);

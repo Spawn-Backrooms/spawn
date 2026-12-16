@@ -1747,6 +1747,20 @@ test("joiners inside a visible room name stay allowed", () => {
   assert.deepEqual(checkTemplate(room, "test", "proposed"), []);
 });
 
+test("stray variation selectors are rejected in room names, registered sequences stay allowed", () => {
+  for (const name of ["Neon\ufe0fRoom", "Neon\u{e0100}Room", "\ufe0fNeon Room"]) {
+    const room = researchTemplate(["Explain the notation."]);
+    room.name = name;
+    assert.deepEqual(checkTemplate(room, "test", "proposed"),
+      ["test.name: must not contain invisible format characters"], JSON.stringify(name));
+  }
+  for (const name of ["Heart \u2764\ufe0f Room", "Han \u79b0\u{e0100} Room", "Keycap 1\ufe0f\u20e3 Room"]) {
+    const room = researchTemplate(["Explain the notation."]);
+    room.name = name;
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [], JSON.stringify(name));
+  }
+});
+
 test("visible mathematical prose can retain its invisible operators", () => {
   const room = researchTemplate(["Explain the notation."]);
   room.description = "Compare f\u2061(x), a\u2062b, x\u2063y and 2\u2064½.";

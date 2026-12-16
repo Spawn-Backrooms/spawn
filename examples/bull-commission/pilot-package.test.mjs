@@ -433,7 +433,7 @@ test('bidi, zero-width and lone-surrogate opaque references are refused', async 
   const data = await fixture(t);
   for (const value of ['repo\u202eevil', 'repo\u200bevil', 'repo\ud800evil', 'repo\u0085evil',
         'repo\u200eevil', 'repo\u061cevil', 'repo\u2061evil', 'repo\u00adevil', 'repo\ufff9evil',
-        'repo\u{e0041}evil', '\u2800', '\u3164']) {
+        'repo\u{e0041}evil', 'repo\ufe0fevil', 'repo\u{e0100}evil', '\u2800', '\u3164']) {
     data.manifest.source.repository = value;
     await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(value));
   }

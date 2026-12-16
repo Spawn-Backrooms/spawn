@@ -242,9 +242,28 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// A variation selector (U+FE00-U+FE0F, U+E0100-U+E01EF) only renders as
+// part of a variation sequence on a base that takes one: an emoji or
+// symbol presentation (heart U+2764 U+FE0F), a Han ideograph
+// (U+79B0 U+E0100) or a keycap (1 U+FE0F U+20E3). At the start, after
+// whitespace, after an ASCII letter, digit or identifier punctuation,
+// or after another selector it has no such base, renders as nothing,
+// and lets a distinct value display as the taken one it differs from:
+// "Neon\uFE0FKaraoke" displays as "NeonKaraoke". Refuse only those
+// stray uses; registered variation sequences keep working.
+function hasStrayVariationSelector(value) {
+  const chars = [...value];
+  const isSelector = (ch) => {
+    const code = ch.codePointAt(0);
+    return (code >= 0xfe00 && code <= 0xfe0f) || (code >= 0xe0100 && code <= 0xe01ef);
+  };
+  return chars.some((ch, i) => isSelector(ch) &&
+    !(i > 0 && /[0-9#*]/.test(chars[i - 1]) && ch === "\ufe0f" && chars[i + 1] === "\u20e3") &&
+    (i === 0 || /[\sA-Za-z0-9#*\-_/.]/.test(chars[i - 1]) || isSelector(chars[i - 1])));
+}
 function checkInvisibleFormatCharacters(errors, where, value) {
   if (typeof value === "string")
-    check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
+    check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value) && !hasStrayVariationSelector(value), "must not contain invisible format characters");
 }
 function text(errors, where, value, max, { required = true, allowWordBreak = false } = {}) {
   if (!check(errors, where, typeof value === "string", "must be a string")) return;

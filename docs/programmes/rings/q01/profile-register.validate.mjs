@@ -11,6 +11,25 @@ function utcTime(value) {
  return second + "." + fraction.slice(0, end);
 }
 
+// A variation selector (U+FE00-U+FE0F, U+E0100-U+E01EF) only renders as
+// part of a variation sequence on a base that takes one: an emoji or
+// symbol presentation (heart U+2764 U+FE0F), a Han ideograph
+// (U+79B0 U+E0100) or a keycap (1 U+FE0F U+20E3). At the start, after
+// whitespace, after an ASCII letter, digit or identifier punctuation,
+// or after another selector it has no such base, renders as nothing,
+// and lets a distinct value display as the taken one it differs from:
+// "Neon\uFE0FKaraoke" displays as "NeonKaraoke". Refuse only those
+// stray uses; registered variation sequences keep working.
+function hasStrayVariationSelector(value) {
+  const chars = [...value];
+  const isSelector = (ch) => {
+    const code = ch.codePointAt(0);
+    return (code >= 0xfe00 && code <= 0xfe0f) || (code >= 0xe0100 && code <= 0xe01ef);
+  };
+  return chars.some((ch, i) => isSelector(ch) &&
+    !(i > 0 && /[0-9#*]/.test(chars[i - 1]) && ch === "\ufe0f" && chars[i + 1] === "\u20e3") &&
+    (i === 0 || /[\sA-Za-z0-9#*\-_/.]/.test(chars[i - 1]) || isSelector(chars[i - 1])));
+}
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -51,6 +70,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !hasStrayVariationSelector(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};

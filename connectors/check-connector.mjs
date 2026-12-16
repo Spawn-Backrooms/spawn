@@ -58,7 +58,27 @@ function readOwn(obj, key, reason) {
   return desc.value;
 }
 
+// A variation selector (U+FE00-U+FE0F, U+E0100-U+E01EF) only renders as
+// part of a variation sequence on a base that takes one: an emoji or
+// symbol presentation (heart U+2764 U+FE0F), a Han ideograph
+// (U+79B0 U+E0100) or a keycap (1 U+FE0F U+20E3). At the start, after
+// whitespace, after an ASCII letter, digit or identifier punctuation,
+// or after another selector it has no such base, renders as nothing,
+// and lets a distinct value display as the taken one it differs from:
+// "Neon\uFE0FKaraoke" displays as "NeonKaraoke". Refuse only those
+// stray uses; registered variation sequences keep working.
+function hasStrayVariationSelector(value) {
+  const chars = [...value];
+  const isSelector = (ch) => {
+    const code = ch.codePointAt(0);
+    return (code >= 0xfe00 && code <= 0xfe0f) || (code >= 0xe0100 && code <= 0xe01ef);
+  };
+  return chars.some((ch, i) => isSelector(ch) &&
+    !(i > 0 && /[0-9#*]/.test(chars[i - 1]) && ch === "\ufe0f" && chars[i + 1] === "\u20e3") &&
+    (i === 0 || /[\sA-Za-z0-9#*\-_/.]/.test(chars[i - 1]) || isSelector(chars[i - 1])));
+}
 function hasControlChars(s) {
+  if (hasStrayVariationSelector(s)) return true;
   // Iterate code points, not UTF-16 units: the tag characters below are
   // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
   // sees their surrogate halves. A lone surrogate iterates as itself and

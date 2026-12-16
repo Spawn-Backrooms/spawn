@@ -17,8 +17,27 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // Opaque refs are identities compared across records and shown to reviewers:
 // bidi/zero-width format characters spoof them, C1 controls corrupt them, and
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
+// A variation selector (U+FE00-U+FE0F, U+E0100-U+E01EF) only renders as
+// part of a variation sequence on a base that takes one: an emoji or
+// symbol presentation (heart U+2764 U+FE0F), a Han ideograph
+// (U+79B0 U+E0100) or a keycap (1 U+FE0F U+20E3). At the start, after
+// whitespace, after an ASCII letter, digit or identifier punctuation,
+// or after another selector it has no such base, renders as nothing,
+// and lets a distinct value display as the taken one it differs from:
+// "Neon\uFE0FKaraoke" displays as "NeonKaraoke". Refuse only those
+// stray uses; registered variation sequences keep working.
+function hasStrayVariationSelector(value) {
+  const chars = [...value];
+  const isSelector = (ch) => {
+    const code = ch.codePointAt(0);
+    return (code >= 0xfe00 && code <= 0xfe0f) || (code >= 0xe0100 && code <= 0xe01ef);
+  };
+  return chars.some((ch, i) => isSelector(ch) &&
+    !(i > 0 && /[0-9#*]/.test(chars[i - 1]) && ch === "\ufe0f" && chars[i + 1] === "\u20e3") &&
+    (i === 0 || /[\sA-Za-z0-9#*\-_/.]/.test(chars[i - 1]) || isSelector(chars[i - 1])));
+}
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
-  value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
+  value.isWellFormed() && !hasStrayVariationSelector(value) && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
   !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 const uint = value => Number.isSafeInteger(value) && value >= 0;

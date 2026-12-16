@@ -199,6 +199,31 @@ test("rejects invisible format characters embedded in the name", () => {
   assert.deepEqual(checkManifest(m), []);
 });
 
+test("rejects stray variation selectors but keeps registered sequences", () => {
+  // A selector after an ASCII letter/digit, whitespace, another selector
+  // or at the start has no base that takes a variation sequence, so it
+  // renders as nothing and the name displays as a different, taken name.
+  for (const name of ["Neon\ufe0fKaraoke", "Neon\ufe00Karaoke", "Neon\u{e0100}Karaoke",
+    "Neon \ufe0fKaraoke", "\ufe0fNeon Karaoke", "Neon1\ufe0fKaraoke", "Neon-\ufe0fKaraoke",
+    "Heart \u2764\ufe0f\ufe0f Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.ok(checkManifest(m).some((e) => e.includes(".name:") && e.includes("no stray variation selectors")),
+      `expected a stray-selector error for ${JSON.stringify(name)}`);
+  }
+  const m = structuredClone(validStyle);
+  m.description = "Lyrics\ufe0ffirst";
+  assert.ok(checkManifest(m).some((e) => e.includes(".description:") && e.includes("no stray variation selectors")));
+  // Registered sequences stay allowed: emoji/symbol presentation, a Han
+  // ideographic variation sequence and a keycap.
+  for (const name of ["Heart \u2764\ufe0f Karaoke", "Sun \u2600\ufe0f Karaoke",
+    "Han \u79b0\u{e0100} Karaoke", "Keycap 1\ufe0f\u20e3 Karaoke", "Cafe\u0301 Karaoke"]) {
+    const ok = structuredClone(validStyle);
+    ok.name = name;
+    assert.deepEqual(checkManifest(ok), [], JSON.stringify(name));
+  }
+});
+
 test("rejects invisible format characters embedded in the description", () => {
   // Same characters as the name test above: in prose they have no shaping
   // or bidi role either, so an embedded one would display as a different
