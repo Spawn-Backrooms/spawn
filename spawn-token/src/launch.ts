@@ -12,7 +12,10 @@ const INPUT_KEYS = ['intent_id','agent_id','agent_version','wallet_public_key','
 const PREPARED_KEYS = [...INPUT_KEYS,'mode','parameters_hash','message_hash','unsigned_message_base64','unsigned_transaction_base64','required_signer_public_keys','blockhash','last_valid_block_height','quote','review'] as const;
 const QUOTE_KEYS = ['platform_fee_lamports','initial_buy_lamports','tip_lamports','account_rent_lamports','network_fee_lamports','estimated_total_lamports','max_user_spend_lamports','wallet_balance_lamports','quoted_at','expires_at','fee_includes_priority','rent_source'] as const;
 function parsePublicKey(value: unknown, code: string): PublicKey {
-  requireCondition(typeof value === 'string', code);
+  // A 32-byte public key or blockhash is at most 44 base58 characters;
+  // refuse overlong input by length before PublicKey base58-decodes it
+  // quadratically.
+  requireCondition(typeof value === 'string' && value.length <= 44, code);
   try {
     const key = new PublicKey(value);
     requireCondition(key.toBase58() === value && !key.equals(PublicKey.default), code);
