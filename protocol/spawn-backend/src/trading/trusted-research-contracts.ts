@@ -98,7 +98,11 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
     impact_bps: z.number().int().min(0).max(10000), execution_available: z.boolean(),
     costs: z.array(z.object({ kind: z.enum(["data", "model", "operating", "failed_attempt"]),
       asset_id: researchId, amount_raw: z.string().regex(/^[0-9]{1,30}$/),
-      price_per_raw_unit: researchRatioSchema, currency: researchId }).strict()).max(4),
+      price_per_raw_unit: researchRatioSchema, currency: researchId }).strict()).max(4)
+      // One cost row per kind: a second row of the same kind
+      // double-counts that charge in the execution accounting.
+      .refine(costs => new Set(costs.map(c => c.kind)).size === costs.length,
+        "Execution cost kinds must be distinct"),
   }).strict(),
   z.object({ kind: z.literal("gap"), interval: researchIntervalSchema, reason: researchId }).strict(),
 ]);
