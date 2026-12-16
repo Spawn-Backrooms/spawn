@@ -70,7 +70,15 @@ export const controlsRegistrationSchema = registrationObjectSchema
       familyArm[r.family] === r.arms[3] &&
       (r.family === "training-matched-controls.v1") ===
         (r.fitting === "training-only-static-exposure.v1") &&
-      r.fixed_register_hash === digest(FIXED_REGISTER)
+      r.fixed_register_hash === digest(FIXED_REGISTER) &&
+      // The estimator is a mean over the trailing samples, so
+      // offset order carries no meaning; two spellings of one
+      // offset set would hash as different registrations, as in
+      // the causal registration schema. Pin ascending order.
+      r.trailing_offsets_ms.every(
+        (offset, index) =>
+          index === 0 || offset > r.trailing_offsets_ms[index - 1],
+      )
     );
   });
 export type ControlsRegistration = z.infer<typeof controlsRegistrationSchema>;
