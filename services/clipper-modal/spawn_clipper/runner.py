@@ -1089,10 +1089,15 @@ def _encode_vertical(source: Path, output: Path, clip: dict, width: int, height:
         clip = compiled_render_clip(clip)
     framing = clip.get("framing", "manual")
     crop = clip.get("crop") or {"x": 0.3, "y": 0, "width": 0.4, "height": 1}
-    x = max(0, min(width - 2, int(crop["x"] * width)))
-    y = max(0, min(height - 2, int(crop["y"] * height)))
-    w = max(2, min(width - x, int(crop["width"] * width)))
-    h = max(2, min(height - y, int(crop["height"] * height)))
+    # Keep the crop rectangle inside the frame: flooring w/h at 2 (and
+    # clamping x/y to width-2/height-2) made a valid 1-pixel-wide or
+    # 1-pixel-high source crop 2 pixels, which ffmpeg's crop filter
+    # rejects as outside the frame. A 1-pixel crop is fine; the
+    # scale=720:1280 below upscales it.
+    x = max(0, min(width - 1, int(crop["x"] * width)))
+    y = max(0, min(height - 1, int(crop["y"] * height)))
+    w = max(1, min(width - x, int(crop["width"] * width)))
+    h = max(1, min(height - y, int(crop["height"] * height)))
     captions = Path(output).with_suffix(".ass")
     captions.write_text(_ass(
         clip.get("captions") or [], clip.get("caption_words"),
