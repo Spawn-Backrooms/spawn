@@ -401,6 +401,12 @@ test('a profile for another room or with the old revision never supersedes this 
   // means for the originals admitted under it.
   const sameRevision = profile({ allowedEffects: ['read', 'artifact', 'financial'], supersedes: D('b') });
   assert.throws(() => supersedeProfile(previous, sameRevision, admitted), /MONID_SUPERSEDE_MISMATCH/);
+  // Another room's original is not this room's admitted operation and must
+  // not be retained under this room's successor profile.
+  const foreignOriginal = original({ roomId: 'room-other-01' });
+  assert.throws(
+    () => supersedeProfile(previous, profile({ profileRevision: D('f'), supersedes: D('b') }), [foreignOriginal]),
+    /MONID_SUPERSEDE_MISMATCH/);
   // A new revision for the same room still supersedes, with a new profile id too.
   const next = profile({ profileId: 'monid-profile-02', profileRevision: D('f'), supersedes: D('b') });
   assert.equal(supersedeProfile(previous, next, admitted).profile, next);
