@@ -276,7 +276,13 @@ export const reviewedStockRegistryEntrySchema = z
     evidence_ref: reference,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // The pump global account is the admission account judging
+    // the mint, never the mint itself.
+    (value) => value.pump_global !== value.identity.mint,
+    "Pump global account must differ from the mint",
+  );
 export const stockRegistryEntrySchema = z.union([
   z
     .object({
