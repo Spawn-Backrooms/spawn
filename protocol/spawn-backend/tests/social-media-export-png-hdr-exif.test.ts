@@ -62,6 +62,8 @@ describe("PNG HDR and EXIF ancillary chunks", () => {
       png([clli([...u32(0), ...u32(0)])]),
       // Big-endian TIFF header: "MM", 42, first IFD at offset 8.
       png([exif([0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0])]),
+      // IFD at offset 8 in a 10-byte chunk: the 2-byte entry count fits.
+      png([exif([0x49, 0x49, 42, 0, 8, 0, 0, 0, 0, 0])]),
     ])
       expect(inspectGeneratedMediaBytes(bytes)).toMatchObject({
         mime_type: "image/png",
@@ -127,6 +129,10 @@ describe("PNG HDR and EXIF ancillary chunks", () => {
       png([exif([0x4d, 0x4d, 0, 43, 0, 0, 0, 8, 0, 0])]),
       png([exif([0x49, 0x49, 42, 0, 0xff, 0, 0, 0, 0, 0])]),
       png([exif([0x49, 0x49, 42, 0, 4, 0, 0, 0, 0, 0])]),
+      // An IFD offset leaving only one byte cannot hold the 2-byte entry
+      // count that opens an IFD, in either byte order.
+      png([exif([0x49, 0x49, 42, 0, 9, 0, 0, 0, 0, 0])]),
+      png([exif([0x4d, 0x4d, 0, 42, 0, 0, 0, 9, 0, 0])]),
     ])
       expect(() => inspectGeneratedMediaBytes(bytes)).toThrow(
         SocialMediaError,

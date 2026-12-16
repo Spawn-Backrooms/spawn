@@ -807,7 +807,10 @@ function png(bytes: Uint8Array): Measurement {
               ? bytes[start + 2] === 42 && bytes[start + 3] === 0
               : bytes[start + 2] === 0 && bytes[start + 3] === 42) &&
               ifd >= 8 &&
-              ifd < length,
+              // The IFD opens with a 2-byte entry count, so an offset
+              // leaving only one byte in the chunk names no readable IFD
+              // (the mods preview checker refuses the same shape).
+              ifd + 2 <= length,
           );
         } else {
           requireValue(!palette);
