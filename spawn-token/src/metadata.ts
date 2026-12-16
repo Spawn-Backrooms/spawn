@@ -14,6 +14,46 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
+// A script-specific combining mark (a Devanagari vowel sign, a Hebrew
+// point, a Thai tone mark, an Arabic vowel sign) only renders on a
+// base letter of its own script. On a base from another script it
+// renders on a dotted circle or as nothing, so "Neon\u093eKaraoke"
+// pads a name with a mark that has no glyph of its own while
+// remaining a distinct identity. Marks of the Inherited and Common
+// scripts (combining acute, enclosing keycap) belong to every
+// script and stay allowed, as do marks on their own script, on the
+// dotted-circle presentation base U+25CC, and the Hangul tone marks
+// U+302E/U+302F and Miao signs U+16FF0/U+16FF1 on Han/Hangul and
+// Miao bases. A mark with no base at all is a separate rule; this
+// refuses only the wrong-script base.
+const SCRIPT_MARK_SCRIPTS = ["Adlam", "Ahom", "Arabic", "Balinese", "Bamum", "Bassa_Vah", "Batak", "Bengali", "Bhaiksuki", "Brahmi", "Buginese", "Buhid", "Chakma", "Cham", "Coptic", "Cyrillic", "Devanagari", "Duployan", "Egyptian_Hieroglyphs", "Ethiopic", "Garay", "Glagolitic", "Grantha", "Greek", "Gujarati", "Gunjala_Gondi", "Gurmukhi", "Han", "Hangul", "Hanifi_Rohingya", "Hanunoo", "Hebrew", "Javanese", "Kaithi", "Kannada", "Kayah_Li", "Kharoshthi", "Khitan_Small_Script", "Khmer", "Khojki", "Khudawadi", "Lao", "Lepcha", "Limbu", "Mahajani", "Makasar", "Malayalam", "Mandaic", "Manichaean", "Marchen", "Masaram_Gondi", "Meetei_Mayek", "Mende_Kikakui", "Miao", "Modi", "Myanmar", "Nag_Mundari", "Nandinagari", "Newa", "Nko", "Old_Permic", "Old_Uyghur", "Oriya", "Rejang", "Samaritan", "Saurashtra", "Sharada", "Siddham", "SignWriting", "Sinhala", "Sogdian", "Soyombo", "Sundanese", "Syloti_Nagri", "Syriac", "Tagalog", "Tagbanwa", "Tai_Tham", "Tai_Viet", "Takri", "Tamil", "Telugu", "Thaana", "Thai", "Tibetan", "Tifinagh", "Tirhuta", "Toto", "Wancho", "Zanabazar_Square", "Kawi"]
+  .map((script) => new RegExp(`\\p{Script=${script}}`, "u"));
+function hasStrayScriptMark(value: string): boolean {
+  const chars = [...value];
+  return chars.some((ch, i) => {
+    if (!/\p{M}/u.test(ch)) return false;
+    // A few script marks carry the Inherited script value: the Arabic
+    // vowel signs U+064B-U+0655/U+0670, the Japanese dakuten/handakuten
+    // U+3099/U+309A and the ideographic tone marks U+302A-U+302D. They
+    // belong to their script just the same.
+    const script = SCRIPT_MARK_SCRIPTS.find((re) => re.test(ch)) ||
+      (/[\u064b-\u0655\u0670]/u.test(ch) ? /\p{Script=Arabic}/u :
+       /[\u3099\u309a]/u.test(ch) ? /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u :
+       /[\u302a-\u302d]/u.test(ch) ? /[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]/u :
+       undefined);
+    if (!script) return false;
+    let j = i - 1;
+    while (j >= 0 && (/\p{M}/u.test(chars[j]) || chars[j] === "\u200c" || chars[j] === "\u200d")) j--;
+    if (j < 0) return false;
+    const base = chars[j];
+    if (base === "\u25cc" || !/[\p{L}\p{N}\p{S}]/u.test(base)) return false;
+    if (script.test(base)) return false;
+    const code = ch.codePointAt(0)!;
+    if ((code === 0x302e || code === 0x302f) && /[\p{Script=Han}\p{Script=Hangul}]/u.test(base)) return false;
+    if ((code === 0x16ff0 || code === 0x16ff1) && /\p{Script=Miao}/u.test(base)) return false;
+    return true;
+  });
+}
 export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
@@ -50,7 +90,15 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A script-specific combining mark on a base from another script
+  // renders on a dotted circle or as nothing in wallets, so a marked
+  // name displays as the plain name while remaining a distinct token
+  // identity. Marks on their own script and Inherited/Common marks
+  // (combining acute) keep passing. New single-line text only, like the
+  // line separators; stored and visible free text keep the old rule.
+  const strayScriptMarkOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || !hasStrayScriptMark(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && strayScriptMarkOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property

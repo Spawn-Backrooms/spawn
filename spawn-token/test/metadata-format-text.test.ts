@@ -52,3 +52,32 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses script-specific combining marks on a wrong-script base', () => {
+  // On a Latin base such a mark renders on a dotted circle or as
+  // nothing in wallets, so a marked name displays as the plain name
+  // while remaining a distinct token identity.
+  it.each([
+    ['U+093E Devanagari vowel sign', '\u093e'],
+    ['U+05B0 Hebrew point', '\u05b0'],
+    ['U+064E Arabic vowel sign', '\u064e'],
+    ['U+0E31 Thai tone mark', '\u0e31'],
+    ['U+0F71 Tibetan vowel sign', '\u0f71'],
+    ['U+0483 Cyrillic titlo', '\u0483'],
+    ['U+3099 dakuten', '\u3099'],
+  ])('refuses stray %s in a token name or symbol', (_label, mark) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: `Neon${mark}Karaoke` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: `SP${mark}WN` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps marks on their own script, and stored/visible text readable', () => {
+    expect(() => validateText('\u0915\u093e Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('Cafe\u0301 Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('Neon\u093eKaraoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u093eKaraoke hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+  });
+});

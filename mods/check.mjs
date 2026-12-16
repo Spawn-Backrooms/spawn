@@ -106,6 +106,46 @@ function exact(errors, at, value, keys) {
 }
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+// A script-specific combining mark (a Devanagari vowel sign, a Hebrew
+// point, a Thai tone mark, an Arabic vowel sign) only renders on a
+// base letter of its own script. On a base from another script it
+// renders on a dotted circle or as nothing, so "Neon\u093eKaraoke"
+// pads a name with a mark that has no glyph of its own while
+// remaining a distinct identity. Marks of the Inherited and Common
+// scripts (combining acute, enclosing keycap) belong to every
+// script and stay allowed, as do marks on their own script, on the
+// dotted-circle presentation base U+25CC, and the Hangul tone marks
+// U+302E/U+302F and Miao signs U+16FF0/U+16FF1 on Han/Hangul and
+// Miao bases. A mark with no base at all is a separate rule; this
+// refuses only the wrong-script base.
+const SCRIPT_MARK_SCRIPTS = ["Adlam", "Ahom", "Arabic", "Balinese", "Bamum", "Bassa_Vah", "Batak", "Bengali", "Bhaiksuki", "Brahmi", "Buginese", "Buhid", "Chakma", "Cham", "Coptic", "Cyrillic", "Devanagari", "Duployan", "Egyptian_Hieroglyphs", "Ethiopic", "Garay", "Glagolitic", "Grantha", "Greek", "Gujarati", "Gunjala_Gondi", "Gurmukhi", "Han", "Hangul", "Hanifi_Rohingya", "Hanunoo", "Hebrew", "Javanese", "Kaithi", "Kannada", "Kayah_Li", "Kharoshthi", "Khitan_Small_Script", "Khmer", "Khojki", "Khudawadi", "Lao", "Lepcha", "Limbu", "Mahajani", "Makasar", "Malayalam", "Mandaic", "Manichaean", "Marchen", "Masaram_Gondi", "Meetei_Mayek", "Mende_Kikakui", "Miao", "Modi", "Myanmar", "Nag_Mundari", "Nandinagari", "Newa", "Nko", "Old_Permic", "Old_Uyghur", "Oriya", "Rejang", "Samaritan", "Saurashtra", "Sharada", "Siddham", "SignWriting", "Sinhala", "Sogdian", "Soyombo", "Sundanese", "Syloti_Nagri", "Syriac", "Tagalog", "Tagbanwa", "Tai_Tham", "Tai_Viet", "Takri", "Tamil", "Telugu", "Thaana", "Thai", "Tibetan", "Tifinagh", "Tirhuta", "Toto", "Wancho", "Zanabazar_Square", "Kawi"]
+  .map((script) => new RegExp(`\\p{Script=${script}}`, "u"));
+function hasStrayScriptMark(value) {
+  const chars = [...value];
+  return chars.some((ch, i) => {
+    if (!/\p{M}/u.test(ch)) return false;
+    // A few script marks carry the Inherited script value: the Arabic
+    // vowel signs U+064B-U+0655/U+0670, the Japanese dakuten/handakuten
+    // U+3099/U+309A and the ideographic tone marks U+302A-U+302D. They
+    // belong to their script just the same.
+    const script = SCRIPT_MARK_SCRIPTS.find((re) => re.test(ch)) ||
+      (/[\u064b-\u0655\u0670]/u.test(ch) ? /\p{Script=Arabic}/u :
+       /[\u3099\u309a]/u.test(ch) ? /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u :
+       /[\u302a-\u302d]/u.test(ch) ? /[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]/u :
+       undefined);
+    if (!script) return false;
+    let j = i - 1;
+    while (j >= 0 && (/\p{M}/u.test(chars[j]) || chars[j] === "\u200c" || chars[j] === "\u200d")) j--;
+    if (j < 0) return false;
+    const base = chars[j];
+    if (base === "\u25cc" || !/[\p{L}\p{N}\p{S}]/u.test(base)) return false;
+    if (script.test(base)) return false;
+    const code = ch.codePointAt(0);
+    if ((code === 0x302e || code === 0x302f) && /[\p{Script=Han}\p{Script=Hangul}]/u.test(base)) return false;
+    if ((code === 0x16ff0 || code === 0x16ff1) && /\p{Script=Miao}/u.test(base)) return false;
+    return true;
+  });
+}
 function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
@@ -149,6 +189,7 @@ function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   // in that script, but cannot invisibly pad unrelated catalogue text.
   if (/(?<!\p{Script=Khmer})[\u17b4\u17b5]|(?<!\p{Script=Mongolian})[\u180b-\u180f]/u.test(value))
     errors.push(`${at}: no invisible format characters outside their script`);
+  if (hasStrayScriptMark(value)) errors.push(`${at}: no script-specific combining marks outside their script`);
   // The allowed joiners (U+200C/U+200D) and other default-ignorable format
   // characters render as nothing on their own, as do the blank fillers
   // outside that property (U+2800 Braille blank, U+115F/U+3164/U+FFA0 Hangul fillers, U+FFF9-U+FFFB

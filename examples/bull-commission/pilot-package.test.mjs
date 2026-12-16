@@ -452,6 +452,17 @@ test('blank-rendering-only opaque references are refused', async t => {
   assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
 });
 
+test('script-specific combining marks on a wrong-script base in opaque references are refused', async t => {
+  const data = await fixture(t);
+  for (const mark of ['\u093e', '\u09be', '\u0bbe', '\u05b0', '\u064e', '\u0730', '\u0e31', '\u0eb1', '\u0f71', '\u102d', '\u17c6', '\u0483', '\u3099']) {
+    data.manifest.source.repository = `repo${mark}name`;
+    await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(mark));
+  }
+  data.manifest.source.repository = '\u0915\u093e-repo';
+  const report = await data.inspect();
+  assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
+});
+
 test('a pilot manifest with duplicate JSON keys is refused', async t => {
   const data = await fixture(t);
   const raw = encoded(data.manifest).toString().replace(
