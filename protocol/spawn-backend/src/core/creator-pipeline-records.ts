@@ -488,24 +488,55 @@ export class CreatorPipelineRecords {
       "CREATOR_RETENTION_INVALID",
       422,
     );
-    assert(
-      !rows(
-        this.sql,
-        "SELECT 1 FROM creator_records WHERE kind='review' AND owner=? AND project=? AND room=? AND NOT json_valid(body) LIMIT 1",
-        this.scope.owner_id,
-        this.scope.project_id,
-        room,
-      ).length,
-      "CREATOR_RECORD_CORRUPT",
-      500,
-    );
-    this.sql.exec(
-      "DELETE FROM creator_records WHERE kind='review' AND owner=? AND project=? AND room=? AND json_valid(body) AND json_extract(body,'$.expires_at')<=?",
+    // Deletion is the one path that must not trust a stored body blindly:
+    // read() refuses a body that is not a JSON object hashing to its
+    // body_hash, so a valid-JSON body edited after storage (or one whose
+    // expires_at is not the positive integer the review schema requires)
+    // must fail closed here too, instead of being silently deleted when
+    // the edited expiry has passed or silently retained forever when
+    // json_extract compares a text/missing expiry against now.
+    const expired: string[] = [];
+    for (const row of rows<RecordRow & { id: string }>(
+      this.sql,
+      "SELECT id,body,body_hash FROM creator_records WHERE kind='review' AND owner=? AND project=? AND room=?",
       this.scope.owner_id,
       this.scope.project_id,
       room,
-      now,
-    );
+    )) {
+      let value: unknown;
+      try {
+        value = JSON.parse(row.body);
+      } catch {
+        throw new DomainError("CREATOR_RECORD_CORRUPT", 500);
+      }
+      assert(
+        value !== null && typeof value === "object" && !Array.isArray(value),
+        "CREATOR_RECORD_CORRUPT",
+        500,
+      );
+      assert(hash(value) === row.body_hash, "CREATOR_RECORD_CORRUPT", 500);
+      const expires = (value as { expires_at?: unknown }).expires_at;
+      assert(
+        typeof expires === "number" && Number.isInteger(expires) && expires > 0,
+        "CREATOR_RECORD_CORRUPT",
+        500,
+      );
+      if (expires <= now) expired.push(row.id);
+    }
+    // Delete by the verified ids, never by re-parsing the body in SQL:
+    // JSON.parse keeps the last duplicate key while SQLite json_extract
+    // returns the first, so a body edited to prepend a past expires_at
+    // (same parsed value, same body_hash) would otherwise be deleted
+    // even though the verified expiry is still in the future.
+    for (const id of expired) {
+      this.sql.exec(
+        "DELETE FROM creator_records WHERE kind='review' AND id=? AND owner=? AND project=? AND room=?",
+        id,
+        this.scope.owner_id,
+        this.scope.project_id,
+        room,
+      );
+    }
   }
 
   archive(
