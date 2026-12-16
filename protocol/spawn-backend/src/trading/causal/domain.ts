@@ -199,6 +199,10 @@ export const datasetSchema = z
     return (
       lineageConsistent &&
       pinned[0] !== pinned[1] &&
+      // The pinned pair is one market's two legs: legs on
+      // different chains name no pair a quote can settle on,
+      // as the autonomous market schema already requires.
+      d.assets[0].chain === d.assets[1].chain &&
       recordIds.size === d.records.length &&
       d.records.every(
         (v) =>
