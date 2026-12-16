@@ -37,7 +37,13 @@ describe("execution tape quote window", () => {
     "refuses a quote observed at 1900 that expires at %i",
     (expires) => expect(check(expires)).toThrow("EXECUTION_TAPE_AMBIGUITY"),
   );
-  it("accepts a quote that expires just after it was observed", () => {
-    expect(check(1901)).toThrow("DUPLICATE_SAMPLE");
+  it("refuses a quote that expires after it was observed but before availability", () => {
+    // Observed 1900, available 2000: expiry at 1901 or 2000 means the
+    // quote was dead when the tape entry became available.
+    expect(check(1901)).toThrow("EXECUTION_TAPE_AMBIGUITY");
+    expect(check(2000)).toThrow("EXECUTION_TAPE_AMBIGUITY");
+  });
+  it("accepts a quote still live when the tape entry becomes available", () => {
+    expect(check(2001)).toThrow("DUPLICATE_SAMPLE");
   });
 });

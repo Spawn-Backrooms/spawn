@@ -353,7 +353,11 @@ export function validate(d: Dataset, r: Registration) {
       v.event_at_ms > v.available_at_ms ||
       v.expires_at_ms <= v.available_at_ms ||
       v.quote_observed_at_ms > v.available_at_ms ||
-      v.quote_expires_at_ms <= v.quote_observed_at_ms
+      v.quote_expires_at_ms <= v.quote_observed_at_ms ||
+      // Twin of the datasetSchema live-at-availability clause:
+      // a quote dead when the entry becomes available was never
+      // usable at the instant the entry claims it.
+      v.quote_expires_at_ms <= v.available_at_ms
     )
       fail("EXECUTION_TAPE_AMBIGUITY");
     executionKeys.add(key);
