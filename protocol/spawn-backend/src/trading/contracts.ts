@@ -79,6 +79,10 @@ export const paperStrategyDefinition = z
       s.upper_weight_bps <= s.max_position_bps &&
       s.max_position_bps < 10000 &&
       s.max_order_bps > 0 &&
+      // One order may not exceed the position cap it builds
+      // toward: the autonomous mandate already requires the
+      // same ordering of its order and position caps.
+      s.max_order_bps <= s.max_position_bps &&
       s.daily_turnover_bps > 0,
   );
 export type PaperStrategyDefinition = z.infer<typeof paperStrategyDefinition>;
