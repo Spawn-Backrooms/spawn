@@ -17,7 +17,17 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // Opaque refs are identities compared across records and shown to reviewers:
 // bidi/zero-width format characters spoof them, C1 controls corrupt them, and
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
+// A space separator other than the regular space (U+00A0, U+1680,
+// U+2000-U+200A, U+202F, U+205F, U+3000), or a doubled regular space,
+// renders as the one blank between words while keeping the value a
+// distinct identity: "fixture\u00a0owner" and "fixture  owner" display
+// as the taken "fixture owner" yet bind/compare as different values.
+// The rings profile register already refuses non-space or repeated
+// whitespace in its identity fields for exactly this reason; display
+// names and prose keep their typographic spaces (a French no-break
+// space in a catalogue name is a positive control in mods/check.mjs).
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
+  !/[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]| {2,}/u.test(value) &&
   value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
   !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);

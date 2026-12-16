@@ -52,3 +52,30 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses stray space separators in new names and symbols', () => {
+  // "Neon\u00a0Karaoke" and "Neon  Karaoke" display as the taken
+  // "Neon Karaoke" in wallets yet are distinct token identities; the
+  // rings identity rule refuses non-space or repeated whitespace the
+  // same way. A single regular space, descriptions (prose) and stored
+  // text keep the old rule.
+  it.each([
+    '\u00a0', '\u1680', '\u2000', '\u2001', '\u2002', '\u2003', '\u2004', '\u2005',
+    '\u2006', '\u2007', '\u2008', '\u2009', '\u200a', '\u202f', '\u205f', '\u3000',
+  ])('refuses U+%s as the word blank in a token name or symbol', sep => {
+    expect(() => validatePublicMetadata({ ...metadata, name: `Neon${sep}Karaoke` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: `SP${sep}WN` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('refuses a doubled regular space but keeps single spaces and prose', () => {
+    expect(() => validateText('Neon  Karaoke', 32, 'INVALID_NAME')).toThrow();
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validatePublicMetadata({ ...metadata, description: 'Cœur\u00a0archivist' })).not.toThrow();
+    expect(() => validateText('Neon\u00a0Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew\u00a0hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+  });
+});

@@ -50,7 +50,18 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A space separator other than the regular space (U+00A0, U+1680,
+  // U+2000-U+200A, U+202F, U+205F, U+3000), or a doubled regular space,
+  // renders as the one blank between words while keeping a new token
+  // name/symbol a distinct identity in wallets: "Neon\u00a0Karaoke" and
+  // "Neon  Karaoke" display as the taken "Neon Karaoke". The rings
+  // identity rule refuses non-space or repeated whitespace the same
+  // way. New single-line text only ('refuse' mode): 'stored' re-reads
+  // and 'visible' free text keep the old rule, and descriptions (prose)
+  // keep their typographic spaces.
+  const spaceSeparatorOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || !/[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]| {2,}/u.test(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && spaceSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property
