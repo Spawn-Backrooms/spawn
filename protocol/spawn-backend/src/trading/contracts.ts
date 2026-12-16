@@ -199,7 +199,10 @@ export const paperSnapshot = makePaperSnapshotSchema(
   (s) =>
     s.session.status !== "regular" ||
     (s.session.opens_at_ms <= s.observed_at_ms &&
-      s.observed_at_ms <= s.session.closes_at_ms),
+      (s.observed_at_ms < s.session.closes_at_ms ||
+        // The retained zero-length session (opens = closes =
+        // observed) stays representable as the ordering pin.
+        s.session.opens_at_ms === s.session.closes_at_ms)),
   {
     path: ["session", "status"],
     message: "a regular session must contain the snapshot observation",

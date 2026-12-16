@@ -21,4 +21,13 @@ describe("a paper snapshot with a regular session must be observed inside that s
   it("keeps a closed session observed before it opens", () => {
     expect(paperSnapshot.safeParse(snapshot({ session: { status: "closed", calendar: "America/New_York", verified: true, opens_at_ms: 1700003600000, closes_at_ms: 1700023400000 } })).success).toBe(true);
   });
+  it("refuses a regular session observed exactly at its close", () => {
+    expect(paperSnapshot.safeParse(snapshot({ observed_at_ms: 1700023400000 })).success).toBe(false);
+  });
+  it("keeps a regular session observed exactly at its open", () => {
+    expect(paperSnapshot.safeParse(snapshot({ observed_at_ms: 1699990000000 })).success).toBe(true);
+  });
+  it("keeps the retained zero-length regular session", () => {
+    expect(paperSnapshot.safeParse(snapshot({ session: { status: "regular", calendar: "America/New_York", verified: true, opens_at_ms: 1700000000000, closes_at_ms: 1700000000000 } })).success).toBe(true);
+  });
 });
