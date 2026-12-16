@@ -59,6 +59,12 @@ describe("conversation draft acceptance criteria", () => {
       ["Tests pass", "Tests\tpass"],
       ["Tests pass", "Tests\u200bpass"],
       ["Tests pass", "\uFF34ests pass"],
+      // Canonically equivalent spellings are the same text, not two
+      // criteria: precomposed vs combining-mark, Hangul syllable vs
+      // jamo sequence, and the ohm sign vs Greek capital omega.
+      ["Café ready", "Cafe\u0301 ready"],
+      ["\uD55C ready", "\u1112\u1161\u11AB ready"],
+      ["\u03A9 ready", "\u2126 ready"],
     ]) {
       const { store, agreed } = makeAgreed();
       expect(() =>

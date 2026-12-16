@@ -402,6 +402,12 @@ describe("conversation negotiation conformance", () => {
         ["Tests pass", "Tests\u200c pass"],
         ["Tests pass", "Tests\u034f pass"],
         ["Tests pass", "Tests pass\ufe0f"],
+        // Canonically equivalent spellings are the same text, not two
+        // criteria: precomposed vs combining-mark, Hangul syllable vs
+        // jamo sequence, and the ohm sign vs Greek capital omega.
+        ["Café ready", "Cafe\u0301 ready"],
+        ["\uD55C ready", "\u1112\u1161\u11AB ready"],
+        ["\u03A9 ready", "\u2126 ready"],
       ];
       dupes.forEach((acceptance_criteria, i) => {
         expect(errorOf(() => conv.draftProposal({ conversation_id: id, idempotency_key: `d-dup-${i}`, transcript_hash: m.transcript_hash, proposal: { title: "T", summary: "s", deliverable: "d", acceptance_criteria } }, sa))).toBe("CONVERSATION_INVALID");
