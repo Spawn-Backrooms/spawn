@@ -411,6 +411,13 @@ export const stockInstrumentSnapshotSchema = z
   .refine(
     (value) => value.pump_admission.observed_slot === value.observed_slot,
     "Mint and Pump admission must share a finalized slot",
+  )
+  .refine(
+    // The admission account is the pump global/quote-control
+    // account judging the mint, never the mint itself, as in
+    // the pump evidence schema.
+    (value) => value.pump_admission.admission_account !== value.identity.mint,
+    "Admission account must differ from the mint",
   );
 export type StockInstrumentSnapshot = z.infer<
   typeof stockInstrumentSnapshotSchema
