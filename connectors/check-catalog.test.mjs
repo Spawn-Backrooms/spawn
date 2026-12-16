@@ -1007,3 +1007,26 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('script-specific combining marks on a wrong-script base do not bind an identity', () => {
+  // On a Latin base such a mark renders on a dotted circle or as
+  // nothing, so a marked identity binds as a distinct value that
+  // displays as the plain identity.
+  const { contract, capture } = fixture();
+  for (const mark of ['\u093e', '\u09be', '\u0bbe', '\u05b0', '\u064e', '\u0730', '\u0e31', '\u0eb1', '\u0f71', '\u102d', '\u17c6', '\u0483', '\u3099']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${mark}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(mark));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`r${mark}1`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(mark));
+  }
+  // Marks on their own script still bind.
+  for (const owner_id of ['\u0915\u093e-owner', 'Cafe\u0301-owner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});
