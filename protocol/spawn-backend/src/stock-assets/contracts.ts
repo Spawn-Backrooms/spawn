@@ -458,6 +458,15 @@ export const instrumentEligibilityScopeSchema =
         path: ["provider_id"],
         message: "Provider id must differ from the principal id",
       });
+    // On fee_recipient the beneficiary is the party being
+    // judged: the provider cannot attest its own eligibility.
+    if (value.beneficiary !== null &&
+        value.beneficiary === value.provider_id)
+      ctx.addIssue({
+        code: "custom",
+        path: ["beneficiary"],
+        message: "Beneficiary must differ from the provider id",
+      });
   });
 export type InstrumentEligibilityScope = z.infer<
   typeof instrumentEligibilityScopeSchema
@@ -491,6 +500,13 @@ export const instrumentEligibilitySchema = instrumentEligibilityScopeBase
     // judged principal never names itself as the provider.
     (value) => value.principal_id !== value.provider_id,
     "Provider id must differ from the principal id",
+  )
+  .refine(
+    // The decision record carries the same judged-party
+    // pair: a fee-recipient beneficiary is never the provider.
+    (value) => value.beneficiary === null ||
+      value.beneficiary !== value.provider_id,
+    "Beneficiary must differ from the provider id",
   );
 export type InstrumentEligibility = z.infer<typeof instrumentEligibilitySchema>;
 

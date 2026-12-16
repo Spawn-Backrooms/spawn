@@ -78,4 +78,17 @@ describe("stock eligibility decision principal provider", () => {
       evidence_ref: "evidence-1",
     }).success).toBe(false);
   });
+  it("refuses a fee-recipient beneficiary naming the provider", () => {
+    const key = "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W";
+    expect(instrumentEligibilityScopeSchema.safeParse(scope({
+      action: "fee_recipient", beneficiary: key, provider_id: key,
+    })).success).toBe(false);
+    expect(instrumentEligibilitySchema.safeParse({
+      ...scope({ action: "fee_recipient", beneficiary: key,
+        provider_id: key }),
+      schema_version: 1, decision: "allowed", reason_code: null,
+      observed_at_ms: 1000, expires_at_ms: 2000,
+      evidence_ref: "evidence-1",
+    }).success).toBe(false);
+  });
 });
