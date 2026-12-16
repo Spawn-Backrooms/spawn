@@ -269,6 +269,9 @@ export const registrationSchema = registrationObjectSchema.refine((r) => {
   const names = ["train", "calibration", "test"];
   return (
     JSON.stringify(r.assets[0]) !== JSON.stringify(r.assets[1]) &&
+    // Distinct spellings over one mint are still one asset in
+    // both legs, as in the dataset schema.
+    r.assets[0].mint !== r.assets[1].mint &&
     new Set(r.trailing_offsets_ms).size === r.trailing_offsets_ms.length &&
     r.splits.every(
       (s, i) =>
