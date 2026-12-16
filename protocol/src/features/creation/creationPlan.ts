@@ -168,7 +168,7 @@ const draftSchema = z
     lineage: z.array(lineage).max(32),
   })
   .strict();
-const rolesByKind: Record<string, RoomRoleName[]> = {
+export const rolesByKind: Record<string, RoomRoleName[]> = {
   trading: ["researcher", "reviewer"],
   coding: ["builder", "reviewer"],
   research: ["researcher", "synthesizer"],
