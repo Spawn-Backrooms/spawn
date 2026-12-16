@@ -731,6 +731,43 @@ describe("funded Bull order through the scoped conversation router", () => {
     );
   });
 
+it("reports a twice-spelled stored order and work receipt as BULL_ORDER_CORRUPT", async () => {
+    const order = await funded(),
+      id = order.terms.order_id;
+    const stored = sql.db
+      .prepare("SELECT body FROM bull_funded_orders WHERE order_id=?")
+      .get(id) as { body: string };
+    // Capacity SQL json_extract reads the first status spelling; JSON.parse
+    // reads the last. A body carrying both must refuse, not split readers.
+    const twice =
+      stored.body.slice(0, -1) +
+      ',"status":"released","st\\u0061tus":' +
+      JSON.stringify(order.status) +
+      "}";
+    sql.db
+      .prepare("UPDATE bull_funded_orders SET body=? WHERE order_id=?")
+      .run(twice, id);
+    expect(() => journal.read(id)).toThrow(
+      expect.objectContaining({ code: "BULL_ORDER_CORRUPT", status: 500 }),
+    );
+    sql.db
+      .prepare("UPDATE bull_funded_orders SET body=? WHERE order_id=?")
+      .run(stored.body, id);
+    journal.recordDelivery(id, delivery);
+    const receipt = sql.db
+      .prepare("SELECT body FROM bull_order_work_receipts WHERE order_id=?")
+      .get(id) as { body: string };
+    sql.db
+      .prepare("UPDATE bull_order_work_receipts SET body=? WHERE order_id=?")
+      .run(
+        receipt.body.slice(0, -1) + ',"revision":99,"re\\u0076ision":1}',
+        id,
+      );
+    expect(() => journal.workHistory(id)).toThrow(
+      expect.objectContaining({ code: "BULL_ORDER_CORRUPT", status: 500 }),
+    );
+  });
+
   it("reports a corrupt stored order as BULL_ORDER_CORRUPT", async () => {
     const order = await reserve(),
       id = order.terms.order_id;
@@ -899,40 +936,4 @@ describe("funded Bull order through the scoped conversation router", () => {
     );
   });
 
-  it("reports a twice-spelled stored order and work receipt as BULL_ORDER_CORRUPT", async () => {
-    const order = await funded(),
-      id = order.terms.order_id;
-    const stored = sql.db
-      .prepare("SELECT body FROM bull_funded_orders WHERE order_id=?")
-      .get(id) as { body: string };
-    // Capacity SQL json_extract reads the first status spelling; JSON.parse
-    // reads the last. A body carrying both must refuse, not split readers.
-    const twice =
-      stored.body.slice(0, -1) +
-      ',"status":"released","st\\u0061tus":' +
-      JSON.stringify(order.status) +
-      "}";
-    sql.db
-      .prepare("UPDATE bull_funded_orders SET body=? WHERE order_id=?")
-      .run(twice, id);
-    expect(() => journal.read(id)).toThrow(
-      expect.objectContaining({ code: "BULL_ORDER_CORRUPT", status: 500 }),
-    );
-    sql.db
-      .prepare("UPDATE bull_funded_orders SET body=? WHERE order_id=?")
-      .run(stored.body, id);
-    journal.recordDelivery(id, delivery);
-    const receipt = sql.db
-      .prepare("SELECT body FROM bull_order_work_receipts WHERE order_id=?")
-      .get(id) as { body: string };
-    sql.db
-      .prepare("UPDATE bull_order_work_receipts SET body=? WHERE order_id=?")
-      .run(
-        receipt.body.slice(0, -1) + ',"revision":99,"re\\u0076ision":1}',
-        id,
-      );
-    expect(() => journal.workHistory(id)).toThrow(
-      expect.objectContaining({ code: "BULL_ORDER_CORRUPT", status: 500 }),
-    );
-  });
 });
