@@ -254,7 +254,10 @@ export const autonomousSnapshotSchema = autonomousSnapshotObject.refine(
       v.quote_mark.available_at_ms <= v.decision_at_ms) &&
     (v.base_mark === null ||
       v.quote_mark === null ||
-      v.base_mark.asset_id !== v.quote_mark.asset_id),
+      v.base_mark.asset_id !== v.quote_mark.asset_id) &&
+    // Nonzero sentiment is measured from independent sources: with none,
+    // there is no source the sentiment could have come from.
+    (v.sentiment_bps === 0 || v.independent_sources > 0),
   "Snapshot inputs must be available by decision time, with distinct mark assets",
 );
 export type AutonomousSnapshot = z.infer<typeof autonomousSnapshotSchema>;
