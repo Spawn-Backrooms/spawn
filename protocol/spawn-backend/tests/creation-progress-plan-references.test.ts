@@ -4,8 +4,10 @@ import {
   creationPlanDigest,
 } from "../../src/features/creation/creationPlan";
 import {
+  beginCreationStep,
   createCreationProgress,
   nextCreationStep,
+  recordCreationStepSuccess,
 } from "../../src/features/creation/creationProgress";
 
 const draft = {
@@ -97,5 +99,21 @@ describe("creation progress plan references", () => {
     forged.steps.push(duplicate);
     forged.digest = creationPlanDigest(forged);
     expect(() => createCreationProgress(forged)).toThrow("CREATION_PLAN_INVALID");
+  });
+
+  it("accepts the same identifier for a created agent and a created room", () => {
+    const plan = buildCreationPlan(draft, "owner-project");
+    let progress = createCreationProgress(plan);
+    progress = beginCreationStep(plan, progress, plan.steps[0].step_id);
+    progress = recordCreationStepSuccess(plan, progress, plan.steps[0].step_id, {
+      agent_id: "entity_1",
+      version: 1,
+    });
+    progress = beginCreationStep(plan, progress, plan.steps[1].step_id);
+    progress = recordCreationStepSuccess(plan, progress, plan.steps[1].step_id, {
+      room_id: "entity_1",
+      revision: 1,
+    });
+    expect(nextCreationStep(plan, progress)?.kind).toBe("role");
   });
 });
