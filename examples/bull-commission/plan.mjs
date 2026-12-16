@@ -33,6 +33,81 @@ function isSolanaAddress(value) {
   return leadingZeros + bytes === 32;
 }
 
+// Keccak-256 (the original Keccak padding, not FIPS SHA3-256), enough to
+// verify an EIP-55 checksum. Node's crypto offers sha3-256 only, whose
+// different domain byte would checksum every address wrongly.
+const KECCAK_RC = [
+  0x0000000000000001n, 0x0000000000008082n, 0x800000000000808an, 0x8000000080008000n,
+  0x000000000000808bn, 0x0000000080000001n, 0x8000000080008081n, 0x8000000000008009n,
+  0x000000000000008an, 0x0000000000000088n, 0x0000000080008009n, 0x000000008000000an,
+  0x000000008000808bn, 0x800000000000008bn, 0x8000000000008089n, 0x8000000000008003n,
+  0x8000000000008002n, 0x8000000000000080n, 0x000000000000800an, 0x800000008000000an,
+  0x8000000080008081n, 0x8000000000008080n, 0x0000000080000001n, 0x8000000080008008n,
+];
+// Rotation offsets r[x][y], indexed x + 5y like the state lanes.
+const KECCAK_ROT = [
+  0, 36, 3, 41, 18, 1, 44, 10, 45, 2, 62, 6, 43, 15, 61,
+  28, 55, 25, 21, 56, 27, 20, 39, 8, 14,
+];
+const MASK64 = (1n << 64n) - 1n;
+const rotl64 = (value, shift) =>
+  shift === 0 ? value : ((value << BigInt(shift)) | (value >> BigInt(64 - shift))) & MASK64;
+
+function keccak256Hex(ascii) {
+  const rate = 136;
+  const bytes = [...ascii].map(char => char.charCodeAt(0));
+  bytes.push(0x01);
+  while (bytes.length % rate !== rate - 1) bytes.push(0);
+  bytes.push(0x80);
+  const state = new Array(25).fill(0n);
+  for (let block = 0; block < bytes.length; block += rate) {
+    for (let i = 0; i < rate; i++) {
+      state[i >> 3] ^= BigInt(bytes[block + i]) << BigInt(8 * (i & 7));
+    }
+    for (const rc of KECCAK_RC) {
+      const column = Array.from({ length: 5 }, (_, x) =>
+        state[x] ^ state[x + 5] ^ state[x + 10] ^ state[x + 15] ^ state[x + 20]);
+      for (let x = 0; x < 5; x++) {
+        const delta = column[(x + 4) % 5] ^ rotl64(column[(x + 1) % 5], 1);
+        for (let y = 0; y < 5; y++) state[x + 5 * y] ^= delta;
+      }
+      const moved = new Array(25);
+      for (let x = 0; x < 5; x++) {
+        for (let y = 0; y < 5; y++) {
+          moved[y + 5 * ((2 * x + 3 * y) % 5)] = rotl64(state[x + 5 * y], KECCAK_ROT[x + 5 * y]);
+        }
+      }
+      for (let y = 0; y < 5; y++) {
+        for (let x = 0; x < 5; x++) {
+          state[x + 5 * y] = moved[x + 5 * y] ^
+            (~moved[((x + 1) % 5) + 5 * y] & moved[((x + 2) % 5) + 5 * y]);
+        }
+      }
+      state[0] ^= rc;
+    }
+  }
+  let hex = '';
+  for (let i = 0; i < 32; i++) {
+    hex += Number((state[i >> 3] >> BigInt(8 * (i & 7))) & 0xffn).toString(16).padStart(2, '0');
+  }
+  return hex;
+}
+
+// A mixed-case EVM address is an EIP-55 checksummed address: the case of
+// each hex letter encodes a checksum nibble, which is what catches a
+// mistyped payout wallet. Lowercasing it without checking, as before,
+// silently accepted a corrupted checksum as a different wallet. Uniform
+// lower/upper spellings carry no checksum and stay accepted.
+function isValidEvmRef(ref) {
+  const hex = ref.slice(2);
+  const lower = hex.toLowerCase();
+  if (hex === lower || hex === hex.toUpperCase()) return true;
+  const digest = keccak256Hex(lower);
+  return [...hex].every((char, i) =>
+    !/[a-f]/i.test(char) ||
+    (char === char.toUpperCase()) === (parseInt(digest[i], 16) >= 8));
+}
+
 function checkCommercialTerms(commercial, now, deadline) {
   const fields = ['payer', 'payee', 'arbiter', 'amount', 'expiryHours'];
   if (!commercial || typeof commercial !== 'object' ||
@@ -43,7 +118,7 @@ function checkCommercialTerms(commercial, now, deadline) {
   const { payer, payee, arbiter, amount, expiryHours } = commercial;
   const hasRef = Object.hasOwn(commercial, 'ref');
   const ref = hasRef ? commercial.ref : undefined;
-  if (hasRef && (typeof ref !== 'string' || !/^0x[\da-fA-F]{40}$/.test(ref) || /^0x0{40}$/.test(ref))) {
+  if (hasRef && (typeof ref !== 'string' || !/^0x[\da-fA-F]{40}$/.test(ref) || /^0x0{40}$/.test(ref) || !isValidEvmRef(ref))) {
     throw new Error('This example accepts the partner payout wallet address form of ref');
   }
   const parties = [payer, payee, arbiter];
