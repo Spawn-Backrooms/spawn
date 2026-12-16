@@ -156,7 +156,12 @@ export const researchSourceSchema = z.object({
   account_authentication: z.literal("unqualified_fixture"), destination_profile_id: z.literal("fixture_local_observation_v1"),
   operation_id: z.literal("read_authored_observation_v1"), producer_policy_hash: researchHash,
   request_hash: researchHash, receipt_id: researchId.nullable(), rights_hash: researchHash,
-  rights_version: z.number().int().positive(), source_universe: z.array(researchId).max(16),
+  rights_version: z.number().int().positive(),   // A source listed twice in the universe is one source: the
+  // universe hash is taken over the set the resolver checks
+  // evidence sources against.
+source_universe: z.array(researchId).max(16).refine(
+    values => new Set(values).size === values.length,
+    "Source universe entries must be distinct"),
   source_universe_hash: researchHash, gaps: z.array(visibleText(256)).max(16),
   exclusions: z.array(visibleText(256)).max(16),
 }).strict();
