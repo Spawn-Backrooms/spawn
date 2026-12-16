@@ -404,6 +404,49 @@ export const researchPreregistration = z.object({
           params: { researchCode: "RESEARCH_HOLDOUT_OVERLAP" },
         });
     }
+    // A comparison and its mirror are one contrast: the domain
+    // validator refuses two endpoint ids naming the same claim,
+    // metric, unit, evaluator, decision rule and uncertainty method
+    // over the same two conditions under a different framing -- the
+    // control/treatment order swapped, the direction flipped, or both
+    // -- because the framing only decides which side a positive
+    // finding favours (RESEARCH_DUPLICATE_ENDPOINT), so the schema
+    // alone must not accept a mirrored endpoint whose analyses could
+    // report both arms as beating each other. An exact repeat under
+    // the same framing is the repeated-definition case, not this one.
+    // Tag the issue with the domain code so the parse boundary keeps
+    // that specific refusal.
+    const contrasts = new Map<string, string>();
+    for (let i = 0; i < value.endpoints.length; i++) {
+      const endpoint = value.endpoints[i]!;
+      const pair = [
+        endpoint.control_condition_id,
+        endpoint.treatment_condition_id,
+      ].sort();
+      const contrast = JSON.stringify([
+        endpoint.claim, endpoint.metric.trim(), endpoint.unit.trim(), pair,
+        endpoint.evaluator.ref, endpoint.evaluator.sha256,
+        endpoint.evaluator.version.trim(),
+        endpoint.decision_rule.ref, endpoint.decision_rule.sha256,
+        endpoint.decision_rule.version.trim(),
+        endpoint.uncertainty_method.ref, endpoint.uncertainty_method.sha256,
+        endpoint.uncertainty_method.version.trim(),
+      ]);
+      const framing = JSON.stringify([
+        endpoint.control_condition_id, endpoint.treatment_condition_id,
+        endpoint.direction,
+      ]);
+      const earlier = contrasts.get(contrast);
+      if (earlier !== undefined && earlier !== framing) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["endpoints", i, "endpoint_id"],
+          message: "endpoint mirrors an earlier endpoint comparison",
+          params: { researchCode: "RESEARCH_DUPLICATE_ENDPOINT" },
+        });
+      }
+      contrasts.set(contrast, framing);
+    }
     if (value.phase !== value.sampling.kind) {
       ctx.addIssue({
         code: "custom",
