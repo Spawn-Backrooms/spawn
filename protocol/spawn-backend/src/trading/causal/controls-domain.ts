@@ -68,6 +68,9 @@ export const controlsRegistrationSchema = registrationObjectSchema
     } as const;
     return (
       familyArm[r.family] === r.arms[3] &&
+      // A split whose window ends at or before it starts
+      // contains no decision time at all.
+      r.splits.every((s) => s.start_ms < s.end_ms) &&
       (r.family === "training-matched-controls.v1") ===
         (r.fitting === "training-only-static-exposure.v1") &&
       r.fixed_register_hash === digest(FIXED_REGISTER)
