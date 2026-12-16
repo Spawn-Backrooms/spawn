@@ -31,7 +31,7 @@ it("keeps a blank-rendering terminal marker eligible for reconciliation", () => 
     orderId: "order-1",
     disposition: "terminal",
   });
-  for (const blank of ["", "   ", "\u200B", "\u2800", "\u0085", "\u0007"]) {
+  for (const blank of ["", "   ", "\u200B", "\u2800", "\u0085", "\u0007", "\uE000", "\uF8FF", "\uFDD0", "\uFFFE", "\u{1FFFE}"]) {
     const blankHash = settled({
       terminal: { kind: "release", agreement_id: "21", transaction_hash: blank },
     });
