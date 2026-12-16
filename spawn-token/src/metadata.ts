@@ -278,15 +278,23 @@ function serializeCanonical(value: unknown, seen: Set<object>, budget: { nodes: 
       }
       return `[${items.join(',')}]`;
     }
-    let proto: unknown;
     let ownKeys: (string | symbol)[];
+    let plain = false;
     try {
-      proto = Object.getPrototypeOf(value);
-      ownKeys = proto === Object.prototype ? Reflect.ownKeys(value) : [];
+      const proto: unknown = Object.getPrototypeOf(value);
+      // A plain object from another realm carries that realm's
+      // Object.prototype (whose own prototype is null), and a
+      // null-prototype object is plain JSON data too; both serialize by
+      // their own enumerable data fields below, like local plain objects.
+      // Class, Date and Map prototypes chain to a non-null
+      // Object.prototype and stay refused.
+      plain = proto === Object.prototype || proto === null ||
+        Object.getPrototypeOf(proto as object) === null;
+      ownKeys = plain ? Reflect.ownKeys(value) : [];
     } catch {
       throw new LaunchError('NON_CANONICAL_VALUE');
     }
-    requireCondition(proto === Object.prototype, 'NON_CANONICAL_VALUE');
+    requireCondition(plain, 'NON_CANONICAL_VALUE');
     const entries: [string, unknown][] = [];
     for (const key of ownKeys) {
       requireCondition(typeof key === 'string', 'NON_CANONICAL_VALUE');
