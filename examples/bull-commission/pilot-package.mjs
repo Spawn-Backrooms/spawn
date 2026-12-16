@@ -17,8 +17,48 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // Opaque refs are identities compared across records and shown to reviewers:
 // bidi/zero-width format characters spoof them, C1 controls corrupt them, and
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
+// A script-specific combining mark (a Devanagari vowel sign, a Hebrew
+// point, a Thai tone mark, an Arabic vowel sign) only renders on a
+// base letter of its own script. On a base from another script it
+// renders on a dotted circle or as nothing, so "Neon\u093eKaraoke"
+// pads a name with a mark that has no glyph of its own while
+// remaining a distinct identity. Marks of the Inherited and Common
+// scripts (combining acute, enclosing keycap) belong to every
+// script and stay allowed, as do marks on their own script, on the
+// dotted-circle presentation base U+25CC, and the Hangul tone marks
+// U+302E/U+302F and Miao signs U+16FF0/U+16FF1 on Han/Hangul and
+// Miao bases. A mark with no base at all is a separate rule; this
+// refuses only the wrong-script base.
+const SCRIPT_MARK_SCRIPTS = ["Adlam", "Ahom", "Arabic", "Balinese", "Bamum", "Bassa_Vah", "Batak", "Bengali", "Bhaiksuki", "Brahmi", "Buginese", "Buhid", "Chakma", "Cham", "Coptic", "Cyrillic", "Devanagari", "Duployan", "Egyptian_Hieroglyphs", "Ethiopic", "Garay", "Glagolitic", "Grantha", "Greek", "Gujarati", "Gunjala_Gondi", "Gurmukhi", "Han", "Hangul", "Hanifi_Rohingya", "Hanunoo", "Hebrew", "Javanese", "Kaithi", "Kannada", "Kayah_Li", "Kharoshthi", "Khitan_Small_Script", "Khmer", "Khojki", "Khudawadi", "Lao", "Lepcha", "Limbu", "Mahajani", "Makasar", "Malayalam", "Mandaic", "Manichaean", "Marchen", "Masaram_Gondi", "Meetei_Mayek", "Mende_Kikakui", "Miao", "Modi", "Myanmar", "Nag_Mundari", "Nandinagari", "Newa", "Nko", "Old_Permic", "Old_Uyghur", "Oriya", "Rejang", "Samaritan", "Saurashtra", "Sharada", "Siddham", "SignWriting", "Sinhala", "Sogdian", "Soyombo", "Sundanese", "Syloti_Nagri", "Syriac", "Tagalog", "Tagbanwa", "Tai_Tham", "Tai_Viet", "Takri", "Tamil", "Telugu", "Thaana", "Thai", "Tibetan", "Tifinagh", "Tirhuta", "Toto", "Wancho", "Zanabazar_Square", "Kawi"]
+  .map((script) => new RegExp(`\\p{Script=${script}}`, "u"));
+function hasStrayScriptMark(value) {
+  const chars = [...value];
+  return chars.some((ch, i) => {
+    if (!/\p{M}/u.test(ch)) return false;
+    // A few script marks carry the Inherited script value: the Arabic
+    // vowel signs U+064B-U+0655/U+0670, the Japanese dakuten/handakuten
+    // U+3099/U+309A and the ideographic tone marks U+302A-U+302D. They
+    // belong to their script just the same.
+    const script = SCRIPT_MARK_SCRIPTS.find((re) => re.test(ch)) ||
+      (/[\u064b-\u0655\u0670]/u.test(ch) ? /\p{Script=Arabic}/u :
+       /[\u3099\u309a]/u.test(ch) ? /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u :
+       /[\u302a-\u302d]/u.test(ch) ? /[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]/u :
+       undefined);
+    if (!script) return false;
+    let j = i - 1;
+    while (j >= 0 && (/\p{M}/u.test(chars[j]) || chars[j] === "\u200c" || chars[j] === "\u200d")) j--;
+    if (j < 0) return false;
+    const base = chars[j];
+    if (base === "\u25cc" || !/[\p{L}\p{N}\p{S}]/u.test(base)) return false;
+    if (script.test(base)) return false;
+    const code = ch.codePointAt(0);
+    if ((code === 0x302e || code === 0x302f) && /[\p{Script=Han}\p{Script=Hangul}]/u.test(base)) return false;
+    if ((code === 0x16ff0 || code === 0x16ff1) && /\p{Script=Miao}/u.test(base)) return false;
+    return true;
+  });
+}
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
-  value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
+  value.isWellFormed() && !hasStrayScriptMark(value) && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
   !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 const uint = value => Number.isSafeInteger(value) && value >= 0;
