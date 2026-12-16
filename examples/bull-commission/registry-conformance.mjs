@@ -170,8 +170,14 @@ export function checkRegistry({ registry, catalogs, recipeIndex, project, trade,
   for (const token of project.tokens) {
     check(token !== null && typeof token === 'object' && !Array.isArray(token),
       'registered token entry');
+    // Blank-rendering text (zero-width format characters, braille blank,
+    // lone combining marks) and a lone surrogate name nothing either, so
+    // strip them from a validation copy before requiring visible text,
+    // as the sibling catalogue checkers do; an accented symbol keeps its
+    // base letter and stays an identity.
     check(['symbol', 'address', 'mint', 'id'].some(field =>
-      typeof token[field] === 'string' && token[field].trim().length > 0),
+      typeof token[field] === 'string' && token[field].isWellFormed() &&
+      token[field].replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0),
       'registered token identity');
     // An EVM address is the same identity in checksum and lowercase form
     // (canonicalAddress above folds contract addresses the same way), so
