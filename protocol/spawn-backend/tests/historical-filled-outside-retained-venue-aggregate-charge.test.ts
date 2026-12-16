@@ -29,7 +29,10 @@ describe("a historical summary with a filled timing row outside the retained sha
   it("refuses the summary without the pinned shape", () => {
     expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(20000, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL")], [charge("data"), charge("model"), charge("native", "native"), charge("operating"), charge("venue")].filter(c => c.kind !== "venue"), { filled: 1, turnover_value: ratio("25") })).success).toBe(false);
   });
-  it("keeps the retained filled/depth/held summary shape with a data-only aggregate", () => {
-    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(20000, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL"), row(30000, "held", "HISTORICAL_NEUTRAL_HOLD")], [charge("data")], { filled: 1, turnover_value: ratio("25") })).success).toBe(true);
+  it("refuses the retained filled/depth/held summary shape with a data-only aggregate", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(20000, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL"), row(30000, "held", "HISTORICAL_NEUTRAL_HOLD")], [charge("data")], { filled: 1, turnover_value: ratio("25") })).success).toBe(false);
+  });
+  it("keeps the retained filled/depth/held summary shape with a venue aggregate charge", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(20000, "no_fill", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL"), row(30000, "held", "HISTORICAL_NEUTRAL_HOLD")], [charge("data"), charge("venue")], { filled: 1, turnover_value: ratio("25") })).success).toBe(true);
   });
 });
