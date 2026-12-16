@@ -68,6 +68,11 @@ export const controlsRegistrationSchema = registrationObjectSchema
     } as const;
     return (
       familyArm[r.family] === r.arms[3] &&
+      // Adjacent splits keep the embargo plus horizon gap
+      // the causal registration schema requires.
+      r.splits.every((s, i) =>
+        i === 0 ||
+        s.start_ms >= r.splits[i - 1].end_ms + r.embargo_ms + r.horizon_ms) &&
       (r.family === "training-matched-controls.v1") ===
         (r.fitting === "training-only-static-exposure.v1") &&
       r.fixed_register_hash === digest(FIXED_REGISTER)
