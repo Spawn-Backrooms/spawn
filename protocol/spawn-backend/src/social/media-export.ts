@@ -1146,6 +1146,33 @@ class Mp4Inspection {
       }
     }
     requireValue(countedSamples === samples && ticks === mdhdTicks);
+    // A saiz (ISO/IEC 14496-12 SampleAuxiliaryInformationSizesBox,
+    // version 0) sizes one kind of this track's sample auxiliary
+    // information: flags bit 0 adds an aux_info_type and
+    // aux_info_type_parameter pair naming that kind, then a one-byte
+    // default_sample_info_size, the track's sample_count, and one size
+    // byte per sample only when the default size is 0. A box counting
+    // samples this track does not have, carrying sizes its default
+    // leaves no room for, or repeating a kind another saiz already
+    // sizes does not read as this track's saiz.
+    const auxKinds = new Set<string>();
+    for (const saiz of stbl.filter((box) => box.type === "saiz")) {
+      this.full(saiz, 4);
+      const flags = this.u32(saiz.data) & 0xffffff;
+      requireValue(flags <= 1);
+      const at = saiz.data + 4 + (flags ? 8 : 0);
+      requireValue(saiz.end - at >= 5);
+      const kind = flags
+        ? `${this.u32(saiz.data + 4)}/${this.u32(saiz.data + 8)}`
+        : "";
+      requireValue(!auxKinds.has(kind));
+      auxKinds.add(kind);
+      const defaultSize = this.bytes[at];
+      requireValue(
+        this.u32(at + 1) === samples &&
+          saiz.end - at === 5 + (defaultSize ? 0 : samples),
+      );
+    }
     if (editStart !== undefined && !stbl.some((box) => box.type === "ctts")) {
       // ffmpeg writes a unit-rate edit list for video even without a B-frame
       // delay (`-bf 0`, baseline, zerolatency, ultrafast, mpeg4): its media time
