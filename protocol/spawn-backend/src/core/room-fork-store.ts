@@ -89,6 +89,9 @@ export function saveRoomSkills(
   assert(room.visibility === "private" &&
     (room.owner_id === undefined || room.owner_id === host.principal.owner_id), "ROOM_NOT_OWNER", 403);
   room.owner_id = host.principal.owner_id;
-  Object.assign(room, skills);
+  // The retained room must not alias the caller's manifest: mutating the
+  // input after save would otherwise rewrite the saved skills (and break
+  // their verified hash) without a revision or event.
+  Object.assign(room, structuredClone(skills));
   return host.changed(room, "room.skills_updated", { skills_manifest_sha256: skills.skills_manifest_sha256 });
 }
