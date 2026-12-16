@@ -1792,6 +1792,26 @@ test("invisible format characters are rejected in section headings, coding label
   assert.match(result.stderr, /source\.path: must not contain invisible format characters/);
 });
 
+test("combining marks without a base are rejected in room names and headings, kept on a base", () => {
+  // A combining mark at the start or after a space or hyphen has nothing
+  // to render on, so "\u0301Neon" displays as the plain name while
+  // roomNameKey keeps it a different key.
+  for (const mark of ["\u0301", "\u20dd", "\u093e", "\u05b0", "\u0e31", "\u20e3"]) {
+    const room = researchTemplate(["Only one question?"]);
+    room.name = mark + "Neon Room";
+    room.output_sections = ["Summary " + mark + "Findings"];
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [
+      "test.name: must not contain invisible format characters",
+      "test.output_sections[0]: must not contain invisible format characters",
+    ], JSON.stringify(mark));
+  }
+  for (const name of ["Cafe\u0301 Room", "\u0915\u093e Room", "1\u20e3 Room", "#\u20e3 Room", "\u25cc\u0301 Room"]) {
+    const room = researchTemplate(["Only one question?"]);
+    room.name = name;
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [], name);
+  }
+});
+
 test('filler removal precedes normalization and final trimming in room keys', () => {
   for (const filler of ['\u2800', '\u115f', '\u1160', '\u3164', '\uffa0', '\uFFF9', '\u{13430}']) {
     assert.equal(roomNameKey(`${filler} Neon ${filler}`), roomNameKey('Neon'));
