@@ -119,3 +119,39 @@ describe("session fence: a stored row whose binding or revocation no longer pars
     expect(() => fence.assertUnrevoked(BINDING, SCOPE)).not.toThrow();
   });
 });
+
+describe("session fence: a stored row spelled twice or with extra fields", () => {
+  it("reports a row with an extra top-level field as SESSION_FENCE_CORRUPT", () => {
+    const row = {
+      binding: BINDING,
+      state: "active",
+      epoch: 5,
+      activation_id: "act_1",
+      revocation: null,
+      extra: true,
+    };
+    const fence = new WorkspaceSessionFence(
+      fakeSql(new Map([["sess_1", JSON.stringify(row)]])),
+    );
+    expect(thrownBy(() => fence.assertUnrevoked(BINDING, SCOPE))).toMatchObject(
+      CORRUPT,
+    );
+  });
+
+  it("reports a row spelling state revoked first and active second as corrupt", () => {
+    // JSON.parse reads the duplicated member last-wins, so without the
+    // duplicate-member guard this body resurrects a revoked fence.
+    const body =
+      `{"binding":${JSON.stringify(BINDING)},"state":"revoked","epoch":6,` +
+      `"activation_id":"act_1","revocation":null,"state":"active","epoch":5}`;
+    const fence = new WorkspaceSessionFence(
+      fakeSql(new Map([["sess_1", body]])),
+    );
+    expect(thrownBy(() => fence.assertUnrevoked(BINDING, SCOPE))).toMatchObject(
+      CORRUPT,
+    );
+    expect(
+      thrownBy(() => fence.assertCurrent(BINDING, SCOPE, 1_000)),
+    ).toMatchObject(CORRUPT);
+  });
+});
