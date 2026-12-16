@@ -32,4 +32,17 @@ describe("sessionData expansion budget", () => {
       b: shared,
     });
   });
+
+  it("refuses a chain past the depth cap however the copy is invoked", () => {
+    let deep: unknown = "x";
+    for (let i = 0; i < 20; i++) deep = { a: deep };
+    expect(() => sessionData(deep)).toThrow(
+      expect.objectContaining({ code: "INVALID_SESSION_INPUT", status: 422 }),
+    );
+    // A negative starting depth used to widen the cap by that much; the
+    // exported copy no longer takes one, so the extra argument is inert.
+    expect(() => sessionData(deep, -20 as never)).toThrow(
+      expect.objectContaining({ code: "INVALID_SESSION_INPUT", status: 422 }),
+    );
+  });
 });
