@@ -2306,6 +2306,7 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
   const exif = encodedWebpChunk("EXIF",Buffer.from("Exif\0\0","latin1"));
   const xmp = encodedWebpChunk("XMP ",Buffer.from("<x:xmpmeta/>"));
   const profile = encodedWebpChunk("ICCP",Buffer.from("AAACTGxjbXMEQAAAbW50clJHQiBYWVogB+oADAAOAAgAAwA2YWNzcEFQUEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1sY21zAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALZGVzYwAAAQgAAAA2Y3BydAAAAUAAAABMd3RwdAAAAYwAAAAUY2hhZAAAAaAAAAAsclhZWgAAAcwAAAAUYlhZWgAAAeAAAAAUZ1hZWgAAAfQAAAAUclRSQwAAAggAAAAgZ1RSQwAAAggAAAAgYlRSQwAAAggAAAAgY2hybQAAAigAAAAkbWx1YwAAAAAAAAABAAAADGVuVVMAAAAaAAAAHABzAFIARwBCACAAYgB1AGkAbAB0AC0AaQBuAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAADAAAAAcAE4AbwAgAGMAbwBwAHkAcgBpAGcAaAB0ACwAIAB1AHMAZQAgAGYAcgBlAGUAbAB5WFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDEIAAAXe///zJQAAB5MAAP2Q///7of///aIAAAPcAADAblhZWiAAAAAAAABvoAAAOPUAAAOQWFlaIAAAAAAAACSfAAAPhAAAtsNYWVogAAAAAAAAYpcAALeHAAAY2XBhcmEAAAAAAAMAAAACZmYAAPKnAAANWQAAE9AAAApbY2hybQAAAAAAAwAAAACj1wAAVHsAAEzNAACZmgAAJmYAAA9c","base64"));
+  const lossy = webpChunks(decoded.lossy)[0];
   const alpha = webpChunks(decoded.alpha);
   const badAlpha = Buffer.from(alpha[1]); badAlpha[8] = (badAlpha[8]&~3)|2;
   const reservedAlpha = Buffer.from(alpha[1]); reservedAlpha[8] |= 0xc0;
@@ -2337,6 +2338,12 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
     ["reserved alpha bits ignored", encodedWebpFile([alpha[0],reservedAlpha,alpha[2]]),0],
     ["duplicate alpha", encodedWebpFile([alpha[0],alpha[1],alpha[1],alpha[2]]),1],
     ["alpha after image", encodedWebpFile([alpha[0],alpha[2],alpha[1]]),1],
+    // The VP8X Alpha flag names alpha data the file must actually carry,
+    // like the ICC/EXIF/XMP flags above: a lossy frame with no ALPH chunk
+    // has no alpha source for the flag to index. A lossless bitstream
+    // carries its alpha in-band, so the same flag over VP8L stays valid.
+    ["alpha flag without alpha data", extended(16,lossy),1],
+    ["alpha flag over lossless image", extended(16,image),0],
   );
   checkEncodedPreviews(cases,"webp");
 });
