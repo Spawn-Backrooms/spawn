@@ -1809,3 +1809,32 @@ test('question keys retain mathematical operators while normalizing filler split
   const template = researchTemplate(['Cafe\u2800\u0301?', 'Café?']);
   assert.ok(checkTemplate(template, 'test', 'proposed').some(error => error.includes('without duplicates')));
 });
+
+for (const stray of ["\u180b", "\u180c", "\u180d", "\u180f", "\u17b4", "\u17b5"]) {
+  const code = "U+" + stray.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
+  test(code + " stray in a room name, shot ID and catalogue ID is rejected", () => {
+    // Mongolian free variation selectors and Khmer inherent aq/aa are
+    // non-spacing marks, not format characters: after a letter of their
+    // own script they spell a glyph variant or the inherent vowel, but
+    // stray in "Neon<mark>Room" each renders nothing while roomNameKey
+    // keeps it a different key from the taken name it displays as.
+    const room = videoTemplate([{ shot_id: "intro" + stray + "scene", description: "A quiet setting.", duration_seconds: null }]);
+    room.name = "Neon" + stray + "Room";
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [
+      "test.name: must not contain stray script-specific invisible marks",
+      "test.config.shots[0].shot_id: must not contain stray script-specific invisible marks",
+    ]);
+    const result = runChecker((catalogue) => { catalogue.catalogue_id = "spawn" + stray + "-demo"; });
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /catalogue_id: must not contain stray script-specific invisible marks/);
+  });
+}
+
+test("script-specific marks after a letter of their own script stay allowed", () => {
+  for (const name of ["Room \u1820\u180b", "Room \u1820\u180c", "Room \u1820\u180d",
+      "Room \u1820\u180f", "Room \u1780\u17b4", "Room \u1780\u17b5", "Cafe\u0301 Room"]) {
+    const room = researchTemplate(["Only one question?"]);
+    room.name = name;
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [], JSON.stringify(name));
+  }
+});

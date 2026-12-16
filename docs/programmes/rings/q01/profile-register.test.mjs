@@ -144,6 +144,23 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // Mongolian free variation selectors and Khmer inherent aq/aa are
+ // non-spacing marks, not format characters: stray after a Latin letter
+ // each renders nothing yet keeps an identity distinct from the one it
+ // displays as, while after a letter of its own script it spells a
+ // glyph variant or the inherent vowel and stays a real identity.
+ for (const stray of ["\u180b", "\u180c", "\u180d", "\u180f", "\u17b4", "\u17b5"]) {
+  test("a stray script-specific invisible mark " + stray.codePointAt(0).toString(16) + " cannot disguise the reviewer", x => {
+   ready(x);
+   x.profiles[0].reviewer = "reviewer" + stray;
+   for (const e of x.evidence) e.reviewer = "reviewer" + stray;
+  }, false);
+ }
+ test("in-script Mongolian and Khmer marks stay a real reviewer identity", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u1820\u180b \u1780\u17b4";
+  for (const e of x.evidence) e.reviewer = "reviewer \u1820\u180b \u1780\u17b4";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);

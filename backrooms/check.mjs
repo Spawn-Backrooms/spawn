@@ -242,9 +242,20 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// Script-specific spelling marks are non-spacing marks, not format
+// characters, so the check below misses them: Mongolian free variation
+// selectors (U+180B-U+180D and U+180F) pick a glyph variant after a
+// Mongolian letter, and Khmer inherent aq/aa (U+17B4/U+17B5) spell the
+// inherent vowel after a Khmer letter, but stray after any other
+// character each renders nothing yet keeps a name distinct from the
+// taken name it displays as. One contextual pattern refuses the stray
+// uses and keeps the in-script ones, the same rule mods/check.mjs
+// applies to mod display text.
 function checkInvisibleFormatCharacters(errors, where, value) {
-  if (typeof value === "string")
+  if (typeof value === "string") {
+    check(errors, where, !/(?<!\p{Script=Khmer})[\u17b4\u17b5]|(?<!\p{Script=Mongolian})[\u180b-\u180d\u180f]/u.test(value), "must not contain stray script-specific invisible marks");
     check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
+  }
 }
 function text(errors, where, value, max, { required = true, allowWordBreak = false } = {}) {
   if (!check(errors, where, typeof value === "string", "must be a string")) return;

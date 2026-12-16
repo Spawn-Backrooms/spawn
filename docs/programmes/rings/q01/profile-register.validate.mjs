@@ -48,9 +48,18 @@ export function validate(data,schema,at=new Date().toISOString()){
  // with no visible text: combining marks (Mn/Me) are stripped too, since
  // a lone mark renders nothing, while an accented letter (e + U+0301)
  // stays visible. U+200C/U+200D stay allowed inside visible text: real
- // scripts and emoji sequences need them.
+ // scripts and emoji sequences need them. Script-specific spelling
+ // marks are non-spacing marks, not format characters, so the set below
+ // misses them: Mongolian free variation selectors (U+180B-U+180D and
+ // U+180F) pick a glyph variant after a Mongolian letter, and Khmer
+ // inherent aq/aa (U+17B4/U+17B5) spell the inherent vowel after a
+ // Khmer letter, but stray after any other character each renders
+ // nothing yet keeps an identity distinct from the one it displays as.
+ // One contextual pattern refuses the stray uses and keeps the
+ // in-script ones, the same rule mods/check.mjs applies to mod names.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !/(?<!\p{Script=Khmer})[\u17b4\u17b5]|(?<!\p{Script=Mongolian})[\u180b-\u180d\u180f]/u.test(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};

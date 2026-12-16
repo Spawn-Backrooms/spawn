@@ -459,3 +459,22 @@ test('a pilot manifest with duplicate JSON keys is refused', async t => {
   await writeFile(data.manifestPath, raw);
   await assert.rejects(inspectPilotPackage(data.manifestPath, { now: NOW }), /invalid_json/);
 });
+
+test('stray script-specific invisible marks in opaque references are refused', async t => {
+  // Mongolian free variation selectors (U+180B-U+180D, U+180F) and
+  // Khmer inherent aq/aa (U+17B4/U+17B5) are non-spacing marks, not
+  // format characters: after a letter of their own script they spell
+  // a glyph variant or the inherent vowel, but stray in an opaque
+  // ref each renders nothing yet keeps it distinct from the ref it
+  // displays as.
+  const data = await fixture(t);
+  for (const stray of ['\u180b', '\u180c', '\u180d', '\u180f', '\u17b4', '\u17b5']) {
+    data.manifest.source.repository = `repo${stray}name`;
+    await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(stray));
+  }
+  for (const repository of ['repo\u1820\u180bname', 'repo\u1780\u17b4name']) {
+    data.manifest.source.repository = repository;
+    const report = await data.inspect();
+    assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1', JSON.stringify(repository));
+  }
+});
