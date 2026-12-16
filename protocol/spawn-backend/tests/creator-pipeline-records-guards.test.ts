@@ -507,5 +507,4 @@ it("does not let a twice-spelled cross-room run prove retention eligibility", ()
     }
   });
 
-
 });
