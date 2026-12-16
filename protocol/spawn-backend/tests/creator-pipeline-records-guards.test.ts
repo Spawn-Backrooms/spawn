@@ -139,11 +139,15 @@ describe("creator-pipeline-records guards", () => {
       ).toThrow(expect.objectContaining({ code: "CREATOR_RECORD_INVALID", status: 422 }));
       // Blank-rendering-only ids survive trim() but name no pipeline a
       // reader can see; they must not be indexed as a run's pipeline.
-      for (const blank of ["\u2800", "\u200B", "\u115F", "\u0085"]) {
+      for (const blank of ["\u2800", "\u200B", "\u115F", "\u0085", "\uE000", "\uF8FF", "\uFDD0", "\uFFFE", "\u{1FFFE}"]) {
         expect(() =>
           records.put("run", "room-1", "r-blank", { run: { pipeline_id: blank } }),
         ).toThrow(expect.objectContaining({ code: "CREATOR_RECORD_INVALID", status: 422 }));
       }
+      // A visible pipeline_id carrying an embedded private-use character stays.
+      records.put("run", "room-1", "r-embedded", {
+        run: { pipeline_id: "pipe\uE003-1" },
+      });
       for (const badNext of [Number.NaN, Number.POSITIVE_INFINITY, -10, 0, 1.5, "100"]) {
         expect(() =>
           records.put("run", "room-1", "r3", {
