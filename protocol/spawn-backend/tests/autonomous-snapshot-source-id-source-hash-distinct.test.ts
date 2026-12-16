@@ -52,4 +52,10 @@ describe("an autonomous snapshot source id must differ from its source hash", ()
     expect(autonomousSnapshotSchema.safeParse(snapshot({ base_mark: null, quote_mark: null })).success).toBe(true);
     expect(autonomousExecutionObservationSchema.safeParse(observation({ base_mark: null, quote_mark: null })).success).toBe(true);
   });
+  it("refuses the uppercase and bare-digest forms in both schemas", () => {
+    expect(autonomousSnapshotSchema.safeParse(snapshot({ source_id: "SHA256:" + "C".repeat(64) })).success).toBe(false);
+    expect(autonomousSnapshotSchema.safeParse(snapshot({ source_id: "C".repeat(64) })).success).toBe(false);
+    expect(autonomousExecutionObservationSchema.safeParse(observation({ source_id: "SHA256:" + "C".repeat(64) })).success).toBe(false);
+    expect(autonomousExecutionObservationSchema.safeParse(observation({ source_id: "C".repeat(64) })).success).toBe(false);
+  });
 });

@@ -261,7 +261,8 @@ export const autonomousSnapshotSchema = autonomousSnapshotObject.refine(
     // The source id names a record; the source hash is a hash
     // label pinning the snapshot inputs. One value for both
     // collapses that lookup into the hash lookup.
-    (v) => v.source_id !== v.source_hash,
+    (v) => v.source_id.toLowerCase().replace(/^sha256:/, "") !==
+      v.source_hash.slice("sha256:".length),
     "Source id must differ from the source hash",
   );
 export type AutonomousSnapshot = z.infer<typeof autonomousSnapshotSchema>;
@@ -306,7 +307,8 @@ export const autonomousExecutionObservationSchema =
   .refine(
     // Same clause as the snapshot: the source id is never
     // the source hash.
-    (v) => v.source_id !== v.source_hash,
+    (v) => v.source_id.toLowerCase().replace(/^sha256:/, "") !==
+      v.source_hash.slice("sha256:".length),
     "Source id must differ from the source hash",
   );
 export type AutonomousMarketObservation = z.infer<
