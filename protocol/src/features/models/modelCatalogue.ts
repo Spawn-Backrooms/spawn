@@ -348,6 +348,14 @@ export function executionRoute(
         route.authorized !== false &&
         route.configured === true &&
         route.available === true &&
+        // A route that admits no input or can emit no output cannot run,
+        // however priced/configured it claims to be: the route schema
+        // admits a zero token limit, so eligibility must exclude it here
+        // too instead of reporting the model as configured.
+        Number.isSafeInteger(route.input_token_limit) &&
+        route.input_token_limit > 0 &&
+        Number.isSafeInteger(route.output_token_limit) &&
+        route.output_token_limit > 0 &&
         route.pricing_version !== null &&
         hasVisibleContent(route.pricing_version) &&
         route.input_micro_usd_per_token !== null &&
