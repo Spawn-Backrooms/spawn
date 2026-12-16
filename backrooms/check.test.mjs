@@ -1792,6 +1792,27 @@ test("invisible format characters are rejected in section headings, coding label
   assert.match(result.stderr, /source\.path: must not contain invisible format characters/);
 });
 
+test("stray elongation marks are rejected in room names and headings, kept beside their script", () => {
+  // Tatweel/dantayalan/nirugu/prolonged sound marks stretch the letter
+  // before them in their own script, but stray between Latin letters
+  // each renders as a bare line, so "Neon\u0640Room" displays as a
+  // hyphenated name while roomNameKey keeps it a different key.
+  for (const mark of ["\u0640", "\u07fd", "\u180a", "\u30fc", "\uff70"]) {
+    const room = researchTemplate(["Only one question?"]);
+    room.name = "Neon" + mark + "Room";
+    room.output_sections = ["Summary" + mark];
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [
+      "test.name: must not contain invisible format characters",
+      "test.output_sections[0]: must not contain invisible format characters",
+    ], JSON.stringify(mark));
+  }
+  for (const name of ["\u0633\u0640\u0644\u0627\u0645", "\u30ab\u30fc\u30e9\u30aa\u30b1", "\u1820\u180a\u1820", "Café Room"]) {
+    const room = researchTemplate(["Only one question?"]);
+    room.name = name;
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [], name);
+  }
+});
+
 test('filler removal precedes normalization and final trimming in room keys', () => {
   for (const filler of ['\u2800', '\u115f', '\u1160', '\u3164', '\uffa0', '\uFFF9', '\u{13430}']) {
     assert.equal(roomNameKey(`${filler} Neon ${filler}`), roomNameKey('Neon'));

@@ -50,7 +50,16 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // Elongation marks stretch the letter before them in their own script
+  // (U+0640 Arabic tatweel, U+07FD Nko dantayalan, U+180A Mongolian
+  // nirugu, U+30FC/U+FF70 kana prolonged sound marks), but stray between
+  // unrelated letters each renders as a bare line in wallets, so a marked
+  // name displays as a hyphenated/dashed name while remaining a distinct
+  // token identity. Beside their own script they keep their meaning.
+  // New single-line text only, like the line separators above.
+  const elongationOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || !/(?<![\p{Script=Arabic}\u0640])\u0640(?!\p{Script=Arabic})|(?<![\p{Script=Nko}\u07fd])\u07fd(?!\p{Script=Nko})|(?<![\p{Script=Mongolian}\u180a])\u180a(?!\p{Script=Mongolian})|(?<![\p{Script=Katakana}\p{Script=Hiragana}\u30fc\uff70])[\u30fc\uff70](?![\p{Script=Katakana}\p{Script=Hiragana}])/u.test(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && elongationOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property

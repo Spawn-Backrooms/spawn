@@ -58,7 +58,16 @@ function readOwn(obj, key, reason) {
   return desc.value;
 }
 
+// Elongation marks stretch the letter before them in their own script
+// (U+0640 Arabic tatweel, U+07FD Nko dantayalan, U+180A Mongolian nirugu,
+// U+30FC/U+FF70 kana prolonged sound marks), but stray between unrelated
+// letters each renders as a bare line, so a marked name displays as a
+// hyphenated/dashed name while naming a different connector. Beside
+// their own script they keep their meaning, as in mods/check.mjs.
+const STRAY_ELONGATION_MARK = /(?<![\p{Script=Arabic}\u0640])\u0640(?!\p{Script=Arabic})|(?<![\p{Script=Nko}\u07fd])\u07fd(?!\p{Script=Nko})|(?<![\p{Script=Mongolian}\u180a])\u180a(?!\p{Script=Mongolian})|(?<![\p{Script=Katakana}\p{Script=Hiragana}\u30fc\uff70])[\u30fc\uff70](?![\p{Script=Katakana}\p{Script=Hiragana}])/u;
+
 function hasControlChars(s) {
+  if (STRAY_ELONGATION_MARK.test(s)) return true;
   // Iterate code points, not UTF-16 units: the tag characters below are
   // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
   // sees their surrogate halves. A lone surrogate iterates as itself and

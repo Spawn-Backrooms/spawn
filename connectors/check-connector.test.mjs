@@ -1149,6 +1149,26 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects stray elongation marks in display_name, keeps them beside their script', () => {
+  // Tatweel/dantayalan/nirugu/prolonged sound marks stretch the letter
+  // before them in their own script, but stray between Latin letters
+  // each renders as a bare line, so a marked name displays as a
+  // hyphenated/dashed name while naming a different connector.
+  for (const mark of ['\u0640', '\u07fd', '\u180a', '\u30fc', '\uff70']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name: `Example${mark}Agent` }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(mark),
+    );
+  }
+  for (const display_name of ['\u0633\u0640\u0644\u0627\u0645 Agent', '\uff76\uff70 Agent', '\u07d4\u07fd Agent', 'Example-Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(

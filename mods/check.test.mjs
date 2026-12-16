@@ -236,6 +236,31 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects stray elongation marks outside their script, keeps them beside it", () => {
+  // U+0640 tatweel, U+07FD dantayalan, U+180A nirugu and U+30FC/U+FF70
+  // prolonged sound marks stretch the letter before them in their own
+  // script, but stray between Latin letters each renders as a bare line:
+  // "Neon\u0640Karaoke" displays as a hyphenated name while remaining a
+  // distinct catalogue entry.
+  for (const mark of ["\u0640", "\u07fd", "\u180a", "\u30fc", "\uff70"]) {
+    for (const field of ["name", "description"]) {
+      const m = structuredClone(validStyle);
+      m[field] = `Neon${mark}Karaoke`;
+      const errors = checkManifest(m);
+      assert.ok(
+        errors.some((e) => e.includes(`.${field}:`) && e.includes("no stray elongation marks")),
+        `expected a stray-elongation error for ${field} ${JSON.stringify(mark)}, got: ${JSON.stringify(errors)}`,
+      );
+    }
+  }
+  // Beside their own script the marks keep their meaning.
+  for (const name of ["\u0633\u0640\u0644\u0627\u0645", "\u30ab\u30fc\u30e9\u30aa\u30b1", "\uff76\uff70", "\u1820\u180a\u1820", "\u07d4\u07fd", "Neon-Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
