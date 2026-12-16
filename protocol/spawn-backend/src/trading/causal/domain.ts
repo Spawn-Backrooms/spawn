@@ -281,13 +281,80 @@ function snapshotBytes(bytes: unknown, maxBytes: number): Uint8Array {
   return out;
 }
 
+// JSON.parse alone discards duplicate members (last spelling wins), and the
+// schema/digest checks downstream see only the parsed value, so a serialized
+// dataset or registration carrying two values for one field would parse and
+// hash as the pinned value while hiding the first. Refuse it instead.
+// Malformed text is not a duplicate verdict: the existing parse check still
+// reports it as INVALID_JSON, so the scanner bails out (false) instead of
+// guessing.
+function duplicateMember(text: string): boolean {
+  let i = 0;
+  const ws = () => {
+    while (i < text.length && " \t\n\r".includes(text[i])) i++;
+  };
+  const string = (): string => {
+    const start = i++;
+    while (i < text.length && text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
+    if (i >= text.length) throw Error("unterminated string");
+    return JSON.parse(text.slice(start, ++i)) as string;
+  };
+  const value = (depth: number): boolean => {
+    if (depth > 64) return true;
+    ws();
+    if (text[i] === "{") {
+      i++;
+      const seen = new Set<string>();
+      ws();
+      if (text[i] === "}") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        ws();
+        const key = string();
+        if (seen.has(key)) return true;
+        seen.add(key);
+        ws();
+        i++; // ':'
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "}") return false;
+      }
+    }
+    if (text[i] === "[") {
+      i++;
+      ws();
+      if (text[i] === "]") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "]") return false;
+      }
+    }
+    if (text[i] === '"') {
+      string();
+      return false;
+    }
+    while (i < text.length && !" \t\n\r,}]".includes(text[i])) i++;
+    return false;
+  };
+  try {
+    return value(0);
+  } catch {
+    return false;
+  }
+}
 export function parse<T>(bytes: Uint8Array, schema: z.ZodType<T>): T {
   const snapshot = snapshotBytes(bytes, LIMITS.bytes);
   let value: unknown;
   try {
-    value = JSON.parse(
-      new TextDecoder("utf-8", { fatal: true }).decode(snapshot),
-    );
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(snapshot);
+    if (duplicateMember(text)) fail("INVALID_JSON");
+    value = JSON.parse(text);
   } catch {
     fail("INVALID_JSON");
   }
