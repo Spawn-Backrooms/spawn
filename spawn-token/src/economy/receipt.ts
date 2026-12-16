@@ -5,7 +5,7 @@ import {pumpIdl,PUMP_PROGRAM_ID,PUMP_EVENT_AUTHORITY_PDA,bondingCurvePda,feeShar
 import bs58 from 'bs58';
 import {LaunchError,canonicalJson,requireCondition,sha256} from '../metadata.js';
 import {amount,lamports,frozen} from './policy.js';
-import {distributionInstructions,policyRecipients} from './pump.js';
+import {distributionInstructions,policyRecipients,sameRecipientAllocations} from './pump.js';
 import type {EconomyBinding,EconomyPolicy,UnsignedEconomyPlan,EconomyReceiptRpc,EconomyFeeResult,FeeRecipient} from './types.js';
 const eventTag=Buffer.from([228,69,165,46,81,203,154,29]);
 class RpcReadError extends Error{}
@@ -44,8 +44,13 @@ export async function verifyEconomyFeeReceipt(binding:EconomyBinding,policy:Econ
   // policy.ts applies the same bound to its callers.
   requireCondition(typeof binding.mint_address==='string'&&binding.mint_address.length<=44,'MALFORMED_FEE_TRANSACTION_OR_EVENT');
   requireCondition(plan.sharing_config_address===feeSharingConfigPda(new PublicKey(binding.mint_address)).toBase58(),'SHARING_CONFIG_MISMATCH');
-  const recipients=policyRecipients(policy);requireCondition(canonicalJson(plan.recipient_shares)===canonicalJson(recipients),'PLAN_SHARE_MISMATCH');
-  const expected=await distributionInstructions(binding.mint_address,plan.fee_payer,plan.phase,recipients);requireCondition(canonicalJson(expected)===canonicalJson(plan.instructions),'PLAN_INSTRUCTION_MISMATCH');
+  const recipients=policyRecipients(policy);
+  // A distribution plan records the on-chain shareholder order, which can
+  // differ from policy order for the same allocation; compare allocations
+  // as address -> share_bps and rebuild the expected instruction in the
+  // plan's recorded order.
+  requireCondition(Array.isArray(plan.recipient_shares)&&sameRecipientAllocations(plan.recipient_shares,recipients),'PLAN_SHARE_MISMATCH');
+  const expected=await distributionInstructions(binding.mint_address,plan.fee_payer,plan.phase,plan.recipient_shares);requireCondition(canonicalJson(expected)===canonicalJson(plan.instructions),'PLAN_INSTRUCTION_MISMATCH');
   requireCondition(await read(()=>rpc.getGenesisHash())===binding.genesis_hash,'NETWORK_GENESIS_MISMATCH');
   const rawStatus=await read(()=>rpc.getSignatureStatus(signature));if(rawStatus===null||rawStatus===undefined)return {status:'inconclusive',reason:'SIGNATURE_HISTORY_UNKNOWN'};
   requireCondition(typeof rawStatus==='object'&&!Array.isArray(rawStatus),'FINALITY_SLOT_MISMATCH');
@@ -88,7 +93,7 @@ export async function verifyEconomyFeeReceipt(binding:EconomyBinding,policy:Econ
   requireCondition(events.length===1,'OFFICIAL_DISTRIBUTION_EVENT_REQUIRED');const {event,index}=events[0]!;
   requireCondition(key(event.mint)===binding.mint_address&&key(event.bonding_curve)===bondingCurvePda(new PublicKey(binding.mint_address)).toBase58()&&key(event.sharing_config)===plan.sharing_config_address&&key(event.quote_mint)===NATIVE_MINT.toBase58(),'FEE_EVENT_IDENTITY_MISMATCH');
   const shares=(event.shareholders as {address:PublicKey;share_bps:number}[]).map(item=>({address:key(item.address),share_bps:item.share_bps})) satisfies FeeRecipient[];
-  requireCondition(canonicalJson(shares)===canonicalJson(recipients),'FEE_EVENT_SHARE_MISMATCH');
+  requireCondition(sameRecipientAllocations(shares,recipients),'FEE_EVENT_SHARE_MISMATCH');
   const distributed=lamports(String(event.distributed));
   requireCondition(Array.isArray(transaction.balances),'MALFORMED_FEE_TRANSACTION_OR_EVENT');
   const seenBalances=new Set<string>();
