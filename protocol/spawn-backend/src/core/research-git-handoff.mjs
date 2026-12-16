@@ -31,8 +31,11 @@ const path=x=>retainedPath(x)&&!/["<>|?*]/.test(x)&&x.split('/').every(p=>new Te
 // Same portable duplicate key as research-exchange: case-colliding and
 // canonically equivalent (NFC vs NFD) spellings are one file on case- or
 // normalization-insensitive filesystems, so fresh capture refuses both.
+// HFS+ comparison also ignores U+200C-200F, U+202A-202E, U+206A-206F and
+// U+FEFF completely, so spellings differing only by those code points are
+// one file there too; the key drops them (see research-exchange).
 // Retained reads keep the exact-spelling key below.
-const portablePaths={validate:path,key:x=>x.normalize("NFC").toLowerCase().normalize("NFC")};
+const portablePaths={validate:path,key:x=>x.replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g,'').normalize("NFC").toLowerCase().normalize("NFC")};
 const retainedPaths={validate:retainedPath,key:x=>x};
 function source(s,paths=portablePaths){
   need(shape(s,['kind','repo_ref','base','commit','tree','files'])&&s.kind==='git'&&id(s.repo_ref)&&[s.base,s.commit,s.tree].every(oid)&&s.base.length===s.commit.length&&s.commit.length===s.tree.length&&Array.isArray(s.files)&&s.files.length>0&&s.files.length<=MAX_FILES,'RESEARCH_GIT_SOURCE');
