@@ -223,6 +223,24 @@ export const run = z
       message: "run.attempt_count must be at least run.attempts.length",
     },
   )
+  // Attempts are numbered from 1, so a listed attempt numbered 5 is the
+  // fifth attempt: attempt_count below that number contradicts the
+  // history it counts, even when the truncated list itself is shorter
+  // than the count. A count above the highest listed number stays
+  // valid: the history may omit later attempts.
+  .refine(
+    (value) =>
+      value.attempt_count === undefined ||
+      value.attempts === undefined ||
+      value.attempts.every(
+        (attempt) => value.attempt_count! >= attempt.number,
+      ),
+    {
+      path: ["attempt_count"],
+      message:
+        "run.attempt_count must be at least the highest run.attempts number",
+    },
+  )
   // usage mirrors the top-level amounts (the transform below fills each
   // from the other), so a payload carrying both spellings of one amount
   // must not disagree about what was spent or held.
