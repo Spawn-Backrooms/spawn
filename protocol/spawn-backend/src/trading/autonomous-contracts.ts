@@ -176,7 +176,15 @@ export const autonomousStartSchema = z
     strategy_id: autonomousStrategyId,
     mandate: autonomousMandateSchema,
   })
-  .strict();
+  .strict()
+  .refine(
+    // The market id names a market; the expected options hash is a
+    // hash label pinning the start options. One value for both
+    // collapses that lookup into the hash lookup.
+    (v) => v.market_id.toLowerCase().replace(/^sha256:/, "") !==
+      v.expected_options_hash.slice("sha256:".length),
+    "Start market id must differ from the expected options hash",
+  );
 export const autonomousRunCommandSchema = z
   .object({ expected_run_revision: z.number().int().positive() })
   .strict();
