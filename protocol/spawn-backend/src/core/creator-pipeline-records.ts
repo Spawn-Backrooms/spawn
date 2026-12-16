@@ -12,8 +12,10 @@ export const CREATOR_RETENTION = {
 // Same blank-rendering set as providerDisplaySchema's hasVisibleContent:
 // trim() removes none of U+2800/U+200B/U+115F/U+0085, so a pipeline_id of
 // only those characters names no pipeline a reader can see.
+// Private-use (Co) and noncharacter code points have no assigned glyph,
+// so a pipeline_id made only of them names no pipeline either.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\p{Co}\p{Noncharacter_Code_Point}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const hasVisibleContent = (value: string): boolean =>
   value.replace(BLANK_RENDERING, "").trim().length > 0;
 
