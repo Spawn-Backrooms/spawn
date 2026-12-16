@@ -270,6 +270,12 @@ export const registrationSchema = registrationObjectSchema.refine((r) => {
   return (
     JSON.stringify(r.assets[0]) !== JSON.stringify(r.assets[1]) &&
     new Set(r.trailing_offsets_ms).size === r.trailing_offsets_ms.length &&
+    // The estimator is a mean over the trailing samples, so offset
+    // order carries no meaning; two spellings of one offset set
+    // would hash as different registrations. Pin ascending order.
+    r.trailing_offsets_ms.every(
+      (offset, index) => index === 0 || offset > r.trailing_offsets_ms[index - 1],
+    ) &&
     r.splits.every(
       (s, i) =>
         s.name === names[i] &&
