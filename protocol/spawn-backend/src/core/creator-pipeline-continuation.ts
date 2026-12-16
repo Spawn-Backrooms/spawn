@@ -23,6 +23,67 @@ const exists = (sql: SqlLike) =>
     "SELECT 1 FROM sqlite_master WHERE type='table' AND name='creator_run_continuations'",
   ).length > 0;
 
+// JSON.parse discards duplicate object members last-wins while SQL
+// json_extract readers of the same creator_records body (retention) see the
+// first value, so a stored run carrying two values for one field (decoded
+// names, any depth) is corrupt, not the last value. The body hash binds only
+// the parsed value, so it cannot catch the second spelling.
+function duplicateMember(text: string): boolean {
+  let i = 0;
+  const ws = () => {
+    while (i < text.length && " \t\n\r".includes(text[i])) i++;
+  };
+  const string = (): string => {
+    const start = i++;
+    while (text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
+    return JSON.parse(text.slice(start, ++i)) as string;
+  };
+  const value = (depth: number): boolean => {
+    if (depth > 64) return true;
+    ws();
+    if (text[i] === "{") {
+      i++;
+      const seen = new Set<string>();
+      ws();
+      if (text[i] === "}") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        ws();
+        const key = string();
+        if (seen.has(key)) return true;
+        seen.add(key);
+        ws();
+        i++; // ':'
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "}") return false;
+      }
+    }
+    if (text[i] === "[") {
+      i++;
+      ws();
+      if (text[i] === "]") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "]") return false;
+      }
+    }
+    if (text[i] === '"') {
+      string();
+      return false;
+    }
+    while (i < text.length && !" \t\n\r,}]".includes(text[i])) i++;
+    return false;
+  };
+  return value(0);
+}
+
 function parseStoredRunRecord(
   body: string,
   bodyHash: string,
@@ -33,6 +94,7 @@ function parseStoredRunRecord(
   } catch {
     assert(false, "CREATOR_RECORD_CORRUPT", 500);
   }
+  assert(!duplicateMember(body), "CREATOR_RECORD_CORRUPT", 500);
   assert(hash(parsed) === bodyHash, "CREATOR_RECORD_CORRUPT", 500);
   assert(
     parsed !== null && typeof parsed === "object" && !Array.isArray(parsed),
