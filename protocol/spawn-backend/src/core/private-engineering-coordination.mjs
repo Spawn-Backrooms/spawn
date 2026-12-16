@@ -40,6 +40,49 @@ export function isEngineeringReviewVerification(value) {
   }
 }
 
+// JSON.parse alone discards duplicate members (last spelling wins), and the
+// state-column/terms-hash/shape checks in #load see only the parsed body, so
+// a stored grant carrying two values for one field would read as the pinned
+// value while hiding the first. Refuse it instead. Malformed text is not a
+// duplicate verdict: the existing parse check still reports it as changed,
+// so the scanner bails out (false) instead of guessing.
+function duplicateMember(text){
+  let i=0;
+  const ws=()=>{while(i<text.length&&' \t\n\r'.includes(text[i]))i++;};
+  const string=()=>{
+    const start=i++;
+    while(i<text.length&&text[i]!=='"')i+=text[i]==='\\'?2:1;
+    if(i>=text.length)throw Error('unterminated string');
+    return JSON.parse(text.slice(start,++i));
+  };
+  const value=depth=>{
+    if(depth>64)return true;
+    ws();
+    if(text[i]==='{'){
+      i++;const seen=new Set();ws();
+      if(text[i]==='}'){i++;return false;}
+      for(;;){
+        ws();const key=string();
+        if(seen.has(key))return true;
+        seen.add(key);ws();i++; // ':'
+        if(value(depth+1))return true;
+        ws();if(text[i++]==='}')return false;
+      }
+    }
+    if(text[i]==='['){
+      i++;ws();
+      if(text[i]===']'){i++;return false;}
+      for(;;){
+        if(value(depth+1))return true;
+        ws();if(text[i++]===']')return false;
+      }
+    }
+    if(text[i]==='"'){string();return false;}
+    while(i<text.length&&!' \t\n\r,}]'.includes(text[i]))i++;
+    return false;
+  };
+  try{return value(0);}catch{return false;}
+}
 export class PrivateEngineeringCoordination {
   constructor({sql,atomic,canonicalJson,hash,ports,assignments,now=Date.now}){
     Object.assign(this,{sql,atomic,canonicalJson,hash,ports,assignments,now});
@@ -51,7 +94,7 @@ export class PrivateEngineeringCoordination {
   #H(v){return this.hash(this.canonicalJson(v))}
   #load(id){
     need(digest(id));const row=this.#one(`SELECT body,state FROM ${table} WHERE id=?`,id);
-    need(row,'PRIVATE_ENGINEERING_NOT_FOUND');let r;try{r=JSON.parse(row.body)}catch{need(false,'PRIVATE_ENGINEERING_ORIGINAL_CHANGED')}
+    need(row,'PRIVATE_ENGINEERING_NOT_FOUND');let r;try{if(duplicateMember(row.body))throw Error();r=JSON.parse(row.body)}catch{need(false,'PRIVATE_ENGINEERING_ORIGINAL_CHANGED')}
     let termsHash;
     try{
       need(r!==null&&typeof r==='object'&&!Array.isArray(r)&&r.terms!==null&&typeof r.terms==='object'&&!Array.isArray(r.terms),'PRIVATE_ENGINEERING_ORIGINAL_CHANGED');

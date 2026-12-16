@@ -236,3 +236,30 @@ test("a stored grant whose terms pin a valid coordinator but lack engineering fa
     f.close();
   }
 });
+
+test("a stored grant body carrying two state values refuses instead of collapsing last-wins", () => {
+  const f = createFixture();
+  try {
+    const g = f.store.offer("eng-session", baseTerms);
+    const row = f.sql.exec(
+      "SELECT body FROM private_engineering_coordination_v1 WHERE id=?",
+      g.grant_id,
+    )[0] as { body: string };
+    // A first, revoked state hides behind the pinned offered state spelled
+    // last (escaped), so the parsed body still matches the state column,
+    // the terms hash/id binding, and the terms shape.
+    const tampered =
+      '{"state":"revoked",' +
+      row.body.slice(1).replace('"state":"offered"', '"st\\u0061te":"offered"');
+    f.sql.exec(
+      "UPDATE private_engineering_coordination_v1 SET body=? WHERE id=?",
+      tampered,
+      g.grant_id,
+    );
+    const code = "PRIVATE_ENGINEERING_ORIGINAL_CHANGED";
+    expect(() => f.store.offer("eng-session", baseTerms)).toThrow(code);
+    expect(() => f.store.accept("coord-session", g.grant_id)).toThrow(code);
+  } finally {
+    f.close();
+  }
+});
