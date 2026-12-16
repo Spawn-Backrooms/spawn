@@ -1809,3 +1809,19 @@ test('question keys retain mathematical operators while normalizing filler split
   const template = researchTemplate(['Cafe\u2800\u0301?', 'Café?']);
   assert.ok(checkTemplate(template, 'test', 'proposed').some(error => error.includes('without duplicates')));
 });
+
+test("the checker still runs for an uppercase FILE: URL entry when preloaded", () => {
+  // URL schemes are case-insensitive and Node accepts --entry-url with an
+  // uppercase FILE: scheme, keeping argv[1] as typed. A preloaded module
+  // (import.meta.main === false) whose entry check only recognised
+  // lowercase file: compared the FILE: URL as a relative path, matched
+  // nothing, and exited 0 without validating anything.
+  const script = join(here, "check.mjs");
+  const result = spawnSync(
+    process.execPath,
+    ["--import", script, "--entry-url", "FILE://" + script],
+    { encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /rooms/);
+});
