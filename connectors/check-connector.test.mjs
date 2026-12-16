@@ -1666,3 +1666,37 @@ test('host_id refuses trailing or doubled hyphens like the other id validators',
     assert.equal(validateConnectorManifest(manifest, ALLOWED_SCOPES).host_id, host_id);
   }
 });
+
+test('rejects Bearer tokens spelled with the full b64token alphabet', () => {
+  // RFC 6750 b64token also carries ~ + / and = padding, so this token
+  // breaks into two-character runs under the old [A-Za-z0-9._-] class and
+  // passed the secret scan; mods/check.mjs and backrooms/check.mjs
+  // already refuse it in catalogue text.
+  const token = 'a1+b2/c3=d4~e5+f6/g7=h8~i9';
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({
+          setup_command: `example-agent mcp add spawn --header "Authorization: Bearer ${token}"`,
+        }),
+        ALLOWED_SCOPES,
+      ),
+    /setup_command_contains_secret/,
+  );
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({ display_name: `Example Bearer ${token}` }),
+        ALLOWED_SCOPES,
+      ),
+    /display_name_contains_secret/,
+  );
+  // Controls: a short bearer word and the plain setup command still pass.
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(
+      makeManifest({ display_name: 'Bearer short' }),
+      ALLOWED_SCOPES,
+    ),
+  );
+  assert.doesNotThrow(() => validateConnectorManifest(makeManifest(), ALLOWED_SCOPES));
+});
