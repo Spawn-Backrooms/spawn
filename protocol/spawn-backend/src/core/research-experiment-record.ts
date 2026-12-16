@@ -358,6 +358,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_CONFIRMATORY_HOLDOUT_INVALID: [8, 5],
       RESEARCH_COMPARISON_INCOMPLETE: [8, 6],
       RESEARCH_CONFIRMATORY_SAMPLE_INCOMPLETE: [8, 7],
+      RESEARCH_DECISIVE_IDENTICAL_CONDITIONS: [8, 9],
     };
     const tagged = parsed.error.issues.map((issue) => {
       const params = (
@@ -519,6 +520,33 @@ export function validateResearchExperimentRecord(
       if (plan.sampling.kind === "confirmatory")
         assert(includedUnits.size >= plan.sampling.target_assignment_units,
           "RESEARCH_CONFIRMATORY_SAMPLE_INCOMPLETE", 422);
+      // A decisive finding compares two conditions, so the compared
+      // pair must be two conditions: the same intervention artifact,
+      // the same model and tool components and the same control
+      // exposure under two condition ids is one condition listed
+      // twice, and a decisive claim over it compares a condition
+      // with itself while the summary still reports the finding.
+      // Condition identity is everything the plan freezes about a
+      // condition -- the intervention digest, its components and
+      // the controls it carries -- so an alias reference or version
+      // label over the same intervention, or a reworded description,
+      // does not split one condition into two. A pair differing in
+      // intervention, in any component or in control exposure stays
+      // a genuine contrast, and an identical pair without a
+      // decisive claim stays recordable as inconclusive.
+      const conditionIdentity = (conditionId: string): string => {
+        const condition = plan.conditions.find((item) => item.condition_id === conditionId)!;
+        return JSON.stringify([
+          condition.intervention.sha256,
+          [...condition.model_ids].sort(),
+          [...condition.tool_ids].sort(),
+          plan.controls.filter((item) => item.condition_ids.includes(conditionId))
+            .map((item) => item.control).sort(),
+        ]);
+      };
+      assert(conditionIdentity(endpoint.control_condition_id) !==
+        conditionIdentity(endpoint.treatment_condition_id),
+      "RESEARCH_DECISIVE_IDENTICAL_CONDITIONS", 422);
     }
     if (analysis.uncertainty.kind === "interval")
       assert(analysis.uncertainty.lower <= analysis.uncertainty.upper && analysis.estimate !== null &&
