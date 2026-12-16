@@ -399,7 +399,14 @@ const verifiedIdentityFields = {
 export const verifiedStockIdentitySchema = z
   .object(verifiedIdentityFields)
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // The genesis hash pins the cluster incarnation; the
+    // registry version names a version or evidence record, never
+    // the genesis hash itself.
+    (value) => value.registry_version !== value.genesis_hash,
+    "Registry version must differ from the genesis hash",
+  );
 export type VerifiedStockIdentity = z.infer<typeof verifiedStockIdentitySchema>;
 export const stockInstrumentSnapshotSchema = z
   .object({
@@ -411,6 +418,13 @@ export const stockInstrumentSnapshotSchema = z
   .refine(
     (value) => value.pump_admission.observed_slot === value.observed_slot,
     "Mint and Pump admission must share a finalized slot",
+  )
+  .refine(
+    // The genesis hash pins the cluster incarnation; the
+    // registry version names a version or evidence record, never
+    // the genesis hash itself.
+    (value) => value.registry_version !== value.genesis_hash,
+    "Registry version must differ from the genesis hash",
   );
 export type StockInstrumentSnapshot = z.infer<
   typeof stockInstrumentSnapshotSchema
