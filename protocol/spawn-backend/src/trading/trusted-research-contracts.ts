@@ -200,6 +200,10 @@ export const researchDatasetSchema = z.object({
   v.partitions[1].partition === "calibration" &&
   v.partitions[2].partition === "final" &&
   v.assets[0].asset_id !== v.assets[1].asset_id &&
+  // The asset pair is one market's two legs: legs on different
+  // chains name no pair a quote can settle on, as the causal
+  // dataset and autonomous market schemas already require.
+  v.assets[0].chain === v.assets[1].chain &&
   // A sealed dataset is the one the resolver and kernel will read: it
   // must carry the seal time and manifest hash sealing produced, its
   // positional intervals must not overlap the next partition's, and a
