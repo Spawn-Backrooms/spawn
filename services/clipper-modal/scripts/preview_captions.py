@@ -20,6 +20,10 @@ from spawn_clipper.runner import _encode_vertical
 
 def _decode_s16le(raw: bytes) -> array.array:
     """Decode ffmpeg's s16le samples explicitly, not in host byte order."""
+    if len(raw) % 2:
+        # A truncated final sample is a corrupt fixture stream; name it
+        # instead of letting struct.unpack fail on the buffer size.
+        raise RuntimeError("Fixture speech is truncated: odd s16le byte count")
     return array.array("h", struct.unpack(f"<{len(raw) // 2}h", raw))
 
 
