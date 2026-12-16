@@ -185,8 +185,13 @@ export async function capabilityPage(
   const validated = capabilityQuerySchema.parse(query);
   const { limit, cursor } = validated;
   const batch = ids.slice(0, limit);
+  // The window carries one lookahead id past the batch: it is the first
+  // candidate of the next page, so a lookahead repeating a batch id would
+  // list that room again there. Uniqueness covers the whole window, not
+  // only the batch this page reads.
+  const window = ids.slice(0, limit + 1);
   assert(
-    new Set(batch).size === batch.length,
+    new Set(window).size === window.length,
     "INVALID_CAPABILITY_DIRECTORY",
     503,
   );
