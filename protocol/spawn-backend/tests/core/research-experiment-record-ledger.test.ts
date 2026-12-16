@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   researchExperimentRecord,
+  researchPreregistration,
   type ResearchExperimentRecord,
 } from "../../../src/api/researchExperimentSchemas";
 import {
@@ -9,6 +10,7 @@ import {
   hashResearchPreregistration,
   summarizeResearchExperiment,
   validateResearchExperimentRecord,
+  validateResearchPreregistration,
 } from "../../src/core/research-experiment-record";
 
 // Each case changes one fact of the released negative fixture (closed, synthetic,
@@ -164,6 +166,79 @@ describe("research experiment resource accounting refusals", () => {
   });
 });
 
+describe("research experiment mirrored endpoint refusals", () => {
+  /** List the fixture comparison again under a new id with control and treatment swapped. */
+  function mirrorEndpoint(record: ResearchExperimentRecord): ResearchExperimentRecord {
+    const endpoint = structuredClone(record.preregistration.endpoints[0]);
+    endpoint.endpoint_id = "transfer-success-mirror";
+    [endpoint.control_condition_id, endpoint.treatment_condition_id] =
+      [endpoint.treatment_condition_id, endpoint.control_condition_id];
+    record.preregistration.endpoints.push(endpoint);
+    for (const attempt of record.attempts) {
+      const measurement = structuredClone(attempt.measurements[0]);
+      measurement.endpoint_id = endpoint.endpoint_id;
+      attempt.measurements.push(measurement);
+    }
+    const analysis = structuredClone(record.analyses[0]);
+    analysis.endpoint_id = endpoint.endpoint_id;
+    record.analyses.push(analysis);
+    return record;
+  }
+
+  it("refuses a mirrored endpoint beneath findings that report both arms as losing", () => {
+    const record = mirrorEndpoint(fixture());
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ENDPOINT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(researchPreregistration.safeParse(record.preregistration).success).toBe(false);
+    expect(() => validateResearchPreregistration(record.preregistration)).toThrow("RESEARCH_DUPLICATE_ENDPOINT");
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ENDPOINT");
+  });
+
+  it("refuses the mirror when the direction flips with the order", () => {
+    const record = mirrorEndpoint(fixture());
+    record.preregistration.endpoints[1].direction = "lower_is_better";
+    record.analyses[1].finding = "positive";
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ENDPOINT");
+  });
+
+  it("refuses the same pair listed again with only the direction flipped", () => {
+    const record = mirrorEndpoint(fixture());
+    const endpoint = record.preregistration.endpoints[1];
+    [endpoint.control_condition_id, endpoint.treatment_condition_id] =
+      [endpoint.treatment_condition_id, endpoint.control_condition_id];
+    endpoint.direction = "lower_is_better";
+    record.analyses[1].finding = "positive";
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ENDPOINT");
+  });
+
+  it("keeps the endpoint comparison refusal ahead of the mirror", () => {
+    const record = mirrorEndpoint(fixture());
+    record.preregistration.endpoints[1].treatment_condition_id =
+      record.preregistration.endpoints[1].control_condition_id;
+    expect(refusal(record)).toBe("RESEARCH_ENDPOINT_COMPARISON");
+  });
+
+  it("accepts a mirrored pair measuring a different metric", () => {
+    const record = mirrorEndpoint(fixture());
+    record.preregistration.endpoints[1].metric = "Held-out task completion time under a frozen checker";
+    expect(refusal(register(record))).toBe("accepted");
+    expect(summarizeResearchExperiment(record).findings).toEqual([
+      { endpoint_id: "transfer-success", finding: "negative" },
+      { endpoint_id: "transfer-success-mirror", finding: "negative" },
+    ]);
+  });
+
+  it("accepts a mirrored pair with its own decision rule", () => {
+    const record = mirrorEndpoint(fixture());
+    record.preregistration.endpoints[1].decision_rule = {
+      ref: "noninferiority-margin-rule",
+      sha256: `sha256:${"a".repeat(64)}`,
+      version: "synthetic-v1",
+    };
+    expect(refusal(register(record))).toBe("accepted");
+  });
+});
+
 describe("research experiment attempt ledger refusals", () => {
   it("refuses a record dated before its registration", () => {
     const record = fixture();
@@ -210,3 +285,4 @@ describe("research experiment attempt ledger refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_ATTEMPT_TIME_ORDER");
   });
 });
+
