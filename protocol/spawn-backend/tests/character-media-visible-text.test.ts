@@ -17,7 +17,7 @@ describe("character public work title must be visible", () => {
     expect(characterConsent.safeParse(makeConsent("Launch film")).success).toBe(true);
   });
 
-  it.each(["\u200b", "\u2800", "\uFFF9", "\u{13430}"])(
+  it.each(["\u200b", "\u2800", "\uFFF9", "\u{13430}", "\uE000", "\uFDD0", "\uFFFE"])(
     "rejects a blank-rendering title %j",
     (title) => {
       expect(characterConsent.safeParse(makeConsent(title)).success).toBe(false);
