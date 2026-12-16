@@ -54,11 +54,17 @@ const openRouter = v.strictObject({
   guardrail_safety_retention: v.picklist(['allow', 'zdr_only', 'not_applicable']),
   endpoint_tier: v.picklist(['zdr', 'safety', 'retaining']),
 });
-const qualification = v.strictObject({
+// The gate only matches inside [observed_at_ms, expires_at_ms), so a
+// window expiring at or before its observation contains no instant: an
+// eligible qualification carrying one can never match, at any now. That
+// is malformed input, not stale evidence -- refuse it at parse time
+// instead of denying stale_evidence forever. A merely old window
+// (observed < expires <= now) still parses and stays stale_evidence.
+const qualification = v.pipe(v.strictObject({
   scope: v.strictObject(scope), subject: edge, evidence_hash: digest, eligible: v.boolean(), observed_at_ms: integer,
   expires_at_ms: integer, retention_seconds: integer, supported_parameters: setOf(identifier),
   openrouter: v.nullable(openRouter),
-});
+}), v.check(q => q.expires_at_ms > q.observed_at_ms));
 const snapshotSchema = v.strictObject({
   plan: planSchema, qualifications: v.pipe(v.array(qualification), v.minLength(1), v.maxLength(256)),
 });
