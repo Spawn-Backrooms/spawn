@@ -720,11 +720,22 @@ export class MonidEndpointRegistry {
       // Metadata-only refresh: the latest observation moves, but the
       // reviewed evidence does not — `reviewedMetadataDigest` is left
       // untouched, so the record still restores against the original
-      // receipt without rewriting the evidence.
+      // receipt without rewriting the evidence. Deprecation is part of
+      // that observation (it feeds the metadata digest), so a sunset
+      // declared after qualification is stored too; otherwise the
+      // admission-time retirement check would never see it and the
+      // endpoint would keep admitting past its sunset.
       updated = {
         ...stored,
         inspectedAt: fresh.inspectedAt,
         inspectedMetadataDigest: fresh.metadataDigest,
+        deprecation:
+          fresh.deprecation === undefined
+            ? undefined
+            : {
+                message: fresh.deprecation.message,
+                sunsetAt: fresh.deprecation.sunsetAt,
+              },
       };
     } else {
       updated = stored;
