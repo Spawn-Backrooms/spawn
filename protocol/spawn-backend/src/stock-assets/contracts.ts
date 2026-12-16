@@ -106,7 +106,15 @@ export const stockInstrumentIdentitySchema = z
     issuer_id: id,
     instrument_id: id,
   })
-  .strict();
+  .strict()
+  .refine(
+    // The chain names the network the mint lives on; the
+    // instrument id names who/what stands behind it. One value
+    // for both collapses the identity pair every evidence
+    // record cross-checks field-by-field.
+    (value) => value.chain !== value.instrument_id,
+    "Chain must differ from the instrument id",
+  );
 export type StockInstrumentIdentity = z.infer<
   typeof stockInstrumentIdentitySchema
 >;
