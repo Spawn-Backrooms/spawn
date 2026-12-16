@@ -282,6 +282,26 @@ describe("Custodian grounding", () => {
       await expect(custodianQuestion(request)).rejects.toThrow("INVALID_BODY");
     }
   });
+  it("refuses a snapshot naming one portfolio entry twice", () => {
+    publish();
+    const [item] = read();
+    expect(item).toBeDefined();
+    expect(
+      custodianView(id, { ...snapshot, portfolio: [item] }).portfolio,
+    ).toHaveLength(1);
+    expect(() =>
+      custodianView(id, { ...snapshot, portfolio: [item, item] }),
+    ).toThrow("CUSTODIAN_UNAVAILABLE");
+    expect(() =>
+      custodianView(id, {
+        ...snapshot,
+        portfolio: [
+          item,
+          { ...item, entry_sha256: "9".repeat(64) },
+        ],
+      }),
+    ).toThrow("CUSTODIAN_UNAVAILABLE");
+  });
   it("discards a valid portfolio when room publication is withdrawn during the Workspace read", async () => {
     publish();
     const principal = { ...seller, wallet_public_key: "1".repeat(32) };
