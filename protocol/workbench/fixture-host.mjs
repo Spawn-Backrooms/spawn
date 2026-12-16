@@ -13,9 +13,21 @@ const same=(a,b)=>endpointKey(a)===endpointKey(b);
 // Each subject is an opaque object; identity is resolved by the host closure.
 export function openFixtureWorkbench(dir,options={}){
   const obj=x=>{if(x===null||typeof x!=='object')return false;try{return !Array.isArray(x);}catch{return false;}};
-  if(!obj(options))throw Error('FIXTURE_OPTIONS');
+  // An empty dir joins to bare filenames resolved against the process cwd,
+  // so the stores would open (or be created) wherever the caller happens to
+  // run instead of the scratch directory it named; a non-string dir threw a
+  // raw TypeError from join(). Refuse both up front, like the conversation
+  // host refuses an empty path, before reopen() creates any store.
+  if(typeof dir!=='string'||dir.length===0||!obj(options))throw Error('FIXTURE_OPTIONS');
   let limit;
-  try{limit=options.capacity??8;}catch{throw Error('FIXTURE_OPTIONS');}
+  try{
+    // An unknown field is a typo'd option, not a default: {capcity: 2} would
+    // otherwise run at the default capacity 8 the caller never asked for.
+    // The conversation host and capacity manifest refuse unknown fields the
+    // same way; Reflect.ownKeys also catches symbol-keyed fields.
+    if(Reflect.ownKeys(options).some(k=>k!=='capacity'))throw Error('FIXTURE_OPTIONS');
+    limit=options.capacity??8;
+  }catch{throw Error('FIXTURE_OPTIONS');}
   // Validate before reopen() creates any store: an out-of-range capacity
   // otherwise fails inside the first workspace constructor, after the
   // control store has recorded a 'preparing' topology, and every later open
