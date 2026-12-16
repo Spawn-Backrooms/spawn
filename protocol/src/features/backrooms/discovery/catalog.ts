@@ -132,7 +132,25 @@ export const discoveryDistricts: readonly DiscoveryDistrict[] = deepFreeze([
  * against the directory visible to the visitor before offering navigation. */
 // Resolve native peers from the directory authorized for the current visitor.
 // A shared catalogue contains no live workspace IDs or inherited access.
-export const nativeExchangeTargets: ReadonlyMap<string, string> = new Map();
+// A Map cannot be frozen against set/delete/clear, and this exported
+// catalogue constant is read as the atlas export's native-target list: one
+// caller writing through it would register a native peer the shared
+// catalogue does not carry, for every later reader in the process. The
+// read-only type is the contract; enforce it at runtime too, like the
+// deep-frozen districts and rooms above.
+class ImmutableNativeExchangeTargets extends Map<string, string> {
+  set(): this {
+    throw new TypeError("nativeExchangeTargets is read-only");
+  }
+  delete(): boolean {
+    throw new TypeError("nativeExchangeTargets is read-only");
+  }
+  clear(): void {
+    throw new TypeError("nativeExchangeTargets is read-only");
+  }
+}
+export const nativeExchangeTargets: ReadonlyMap<string, string> =
+  new ImmutableNativeExchangeTargets();
 
 export function resolveNativeExchangeTarget(
   id: string,
