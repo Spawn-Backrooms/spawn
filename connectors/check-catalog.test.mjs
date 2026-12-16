@@ -1007,3 +1007,23 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('CLI still runs once for an uppercase FILE: URL entry when preloaded', () => {
+  // URL schemes are case-insensitive and Node accepts --entry-url with an
+  // uppercase FILE: scheme, keeping argv[1] as typed. A preloaded module
+  // (import.meta.main === false) whose entry check only recognised
+  // lowercase file: compared the FILE: URL as a relative path, matched
+  // nothing, and exited 0, which qualification.md defines as
+  // "everything matched". A suffixed entry is a distinct module identity
+  // from the plain preload, so it must also report exactly once instead
+  // of both instances running the comparison.
+  const url = pathToFileURL(CLI_PATH).href;
+  const upper = 'FILE://' + url.slice('file://'.length);
+  for (const entry of [upper, url + '?v=2']) {
+    const result = spawnSync(process.execPath,
+      ['--import', CLI_PATH, '--entry-url', entry], { encoding: 'utf8' });
+    assert.equal(result.status, 2, entry + ': ' + result.stderr);
+    assert.equal(result.stderr.split('"reason":"usage_error"').length - 1, 1,
+      entry + ': ' + result.stderr);
+  }
+});
