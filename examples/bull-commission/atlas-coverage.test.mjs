@@ -48,6 +48,10 @@ test('projection rejects duplicate residents and unknown stage roles', t => {
     [[{ id: 'resident-1', kind: 'agent' }, { id: 'resident-1', kind: 'human' }],
       /Duplicate resident resident-1/],
     [[{ id: 'other', kind: 'agent' }], /Unknown resident resident-1/],
+    // The resident kind becomes the stage contributor verbatim, and the
+    // coverage schema only allows agent/human contributors.
+    [[{ id: 'resident-1', kind: 'robot' }],
+      /Resident kind must be agent or human for resident-1/],
   ]) {
     writeFileSync(importer,
       `const { projectBullCatalogue } = await import(${JSON.stringify(new URL('./atlas-coverage.mjs', import.meta.url).href)});\n` +
