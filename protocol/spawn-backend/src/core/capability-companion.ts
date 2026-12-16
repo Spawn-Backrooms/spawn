@@ -108,9 +108,11 @@ export function capabilityCompanion(
   ) {
     return null;
   }
+  // The retained body must be the queried room's own body: a body naming a
+  // different room cannot prove this room's visibility or kind.
   const manifest = seededCapability(sql, owner, entry.manifest);
   assert(
-    manifest && manifest.archetype === room.kind,
+    manifest && manifest.archetype === room.kind && room.room_id === roomId,
     "CAPABILITY_BINDING_STALE",
     409,
   );
