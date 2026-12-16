@@ -54,6 +54,25 @@ describe("creator-media-policy guards", () => {
     expect(() => assertCreatorVideoHeader(makeMp4Header(), "video/mp4")).not.toThrow();
   });
 
+  it("accepts an MP4 ftyp in largesize form and refuses a truncated one", () => {
+    // size=1, type, 64-bit largesize, then major brand + minor + one
+    // compatible brand: 28 bytes total.
+    const mp4 = new Uint8Array(28);
+    const view = new DataView(mp4.buffer);
+    view.setUint32(0, 1);
+    mp4.set([0x66, 0x74, 0x79, 0x70], 4); // ftyp
+    view.setBigUint64(8, 28n);
+    mp4.set([0x69, 0x73, 0x6f, 0x6d], 16); // isom
+    expect(() => assertCreatorVideoHeader(mp4, "video/mp4")).not.toThrow();
+    // A largesize naming more box than the header carries is still refused.
+    view.setBigUint64(8, 4096n);
+    expect(() => assertCreatorVideoHeader(mp4, "video/mp4")).toThrow(DomainError);
+    // As is a largesize form cut off before the 64-bit size ends.
+    expect(() =>
+      assertCreatorVideoHeader(mp4.slice(0, 12), "video/mp4"),
+    ).toThrow(DomainError);
+  });
+
   it("rejects non-zero offset and invalid expected.bytes for mp4/webm in assertCreatorSourceHeader", () => {
     const mp4 = makeMp4Header();
     const sha256 = creatorBytesDigest(mp4);
