@@ -208,11 +208,11 @@ export const researchDatasetSchema = z.object({
     (v.seal_at_ms !== null && v.manifest_hash !== null)) &&
   v.intervals[1].start_ms >= v.intervals[0].end_ms &&
   v.intervals[2].start_ms >= v.intervals[1].end_ms &&
-  new Set(v.source_event_ids).size === v.source_event_ids.length,
+  new Set(v.source_event_ids).size === v.source_event_ids.length &&
   // A record hash listed twice in one partition is one
   // record counted twice in the sealed manifest.
   v.partitions.every(p =>
-    new Set(p.record_hashes).size === p.record_hashes.length) &&
+    new Set(p.record_hashes).size === p.record_hashes.length),
   "Dataset partitions must be train, calibration, final with distinct assets");
 export type ResearchDataset = z.infer<typeof researchDatasetSchema>;
 export type ResearchDatasetSelector = Pick<ResearchDataset, "id" | "state" | "manifest_hash" | "qualification" | "reason">;
