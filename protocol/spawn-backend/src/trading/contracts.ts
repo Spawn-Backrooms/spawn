@@ -85,10 +85,12 @@ export const paperStrategyDefinition = z
     // Retries are calls beyond the first read: a data budget that
     // allows retries but no calls at all can never spend one, and
     // the budget check counts 1 + retry_count against max_calls.
-    (s) => s.data_budget.max_retries === 0 || s.data_budget.max_calls > 0,
+    (s) =>
+      s.data_budget.max_retries === 0 ||
+      s.data_budget.max_calls > s.data_budget.max_retries,
     {
       path: ["data_budget", "max_calls"],
-      message: "a data budget allowing retries must allow calls",
+      message: "a data budget allowing retries must allow more calls than retries",
     },
   );
 export type PaperStrategyDefinition = z.infer<typeof paperStrategyDefinition>;
