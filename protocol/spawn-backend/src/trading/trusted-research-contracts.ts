@@ -176,7 +176,14 @@ export const trustedResearchRecordSchema = z.object({
   // record's hash. A first revision carrying a previous_hash, or a
   // later revision without one, breaks that chain in serialized form.
   (v.revision === 1) === (v.previous_hash === null),
-  "A first revision has no previous hash; later revisions must name one");
+  "A first revision has no previous hash; later revisions must name one")
+  .refine(
+    // The dataset id names the record's dataset/record; the
+    // scope project id names the scope it is keyed under. One id
+    // for both collapses that lookup into the scope lookup.
+    (v) => v.dataset_id !== v.scope.project_id,
+    "Dataset id must differ from the scope project id",
+  );
 export type TrustedResearchRecord = z.infer<typeof trustedResearchRecordSchema>;
 export const researchDatasetSchema = z.object({
   version: z.literal("spawn.trusted-research-dataset.v1"), id: researchId, scope,
