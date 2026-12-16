@@ -38,4 +38,14 @@ describe("a causal dataset asset pair must name distinct mints", () => {
   it("keeps a historical dataset with distinct mints", () => {
     expect(datasetSchema.safeParse(dataset({ classification: "historical" })).success).toBe(true);
   });
+  it("refuses one mint padded with blank rendering in both legs", () => {
+    expect(datasetSchema.safeParse(
+      dataset({ assets: [asset("mint-base"), asset("mint-base\u200b", 8)] }),
+    ).success).toBe(false);
+  });
+  it("keeps distinct mints one of which is padded", () => {
+    expect(datasetSchema.safeParse(
+      dataset({ assets: [asset("mint-base\u200b"), asset("mint-quote")] }),
+    ).success).toBe(true);
+  });
 });

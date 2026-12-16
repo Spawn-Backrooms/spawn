@@ -24,6 +24,10 @@ const BLANK_RENDERING =
   /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 export const hasVisibleText = (value: string) =>
   value.replace(BLANK_RENDERING, "").trim().length > 0;
+// Blank-rendering padding does not rename an identifier: two
+// spellings differing only by such padding name the same mint.
+const unpadded = (value: string) =>
+  value.replace(BLANK_RENDERING, "").trim();
 const id = z
   .string()
   .min(1)
@@ -200,8 +204,9 @@ export const datasetSchema = z
       lineageConsistent &&
       pinned[0] !== pinned[1] &&
       // Distinct spellings over one mint (different decimals or
-      // program) are still one asset in both legs.
-      d.assets[0].mint !== d.assets[1].mint &&
+      // program) are still one asset in both legs; padding a
+      // mint with blank rendering does not rename it.
+      unpadded(d.assets[0].mint) !== unpadded(d.assets[1].mint) &&
       recordIds.size === d.records.length &&
       d.records.every(
         (v) =>
