@@ -186,9 +186,18 @@ export function buildPlatformRoomSeedPacket(input: {
     );
     for (const role of template.roles) {
       const key = platformSeedAgentKey(template.seed_id, role.role);
-      const route = input.model_route_ids[key];
+      const selectedRoute = input.model_route_ids[key];
+      // A route id is an identifier, not prose: padding around the explicit
+      // selection names the same route (the recommendation schema trims its
+      // model ids the same way). Keeping the padding in the draft made the
+      // packet build successfully yet inspect as MODEL_UNAVAILABLE, because
+      // the catalogue lookup compares route ids exactly.
+      const route =
+        typeof selectedRoute === "string"
+          ? selectedRoute.trim()
+          : selectedRoute;
       requireValue(
-        typeof route === "string" && route.trim().length > 0,
+        typeof route === "string" && route.length > 0,
         "SEED_MODEL_SELECTION_REQUIRED",
       );
       selectedRoutes.add(key);
