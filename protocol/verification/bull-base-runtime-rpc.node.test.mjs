@@ -265,3 +265,20 @@ test('preloading the module itself does not suppress the intended CLI invocation
   assert.equal(plain.stdout, direct.stdout);
   assert.equal(plain.stderr.split(direct.stderr).length - 1, 1, plain.stderr);
 });
+
+test('preloading the module does not suppress an uppercase FILE: entry URL', () => {
+  // URL schemes are case-insensitive and Node accepts --entry-url with an
+  // uppercase FILE: scheme, keeping argv[1] as typed. A preloaded module
+  // (import.meta.main === false) whose entry check only recognised
+  // lowercase file: compared the FILE: URL as a relative path, matched
+  // nothing, and exited 0 without reading the fixture, calling either
+  // endpoint or printing the held disposition.
+  const script = fileURLToPath(new URL('./bull-base-runtime-rpc.mjs', import.meta.url));
+  const env = { ...process.env, BULL_BASE_RPC_A:'', BULL_BASE_RPC_B:'' };
+  const url = pathToFileURL(script).href;
+  const upper = 'FILE://' + url.slice('file://'.length);
+  const result = spawnSync(process.execPath,
+    ['--import', script, '--entry-url', upper], { encoding:'utf8', env });
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(result.stderr.split('BULL_BASE_RUNTIME_OBSERVATION_HELD').length - 1, 1, result.stderr);
+});
