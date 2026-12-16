@@ -22,6 +22,10 @@ const visibleText = (max: number) =>
       (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
       "Must contain visible text",
     );
+// Declared gaps/exclusions compare by visible content: spacing
+// or blank-rendering variants of one entry are one entry.
+const normalizedDeclared = (value: string) =>
+  value.replace(BLANK_RENDERING, " ").trim().replace(/\s+/g, " ");
 export const researchClock = z.number().int().nonnegative().max(8_640_000_000_000_000);
 export const researchPartition = z.enum(["train", "calibration", "final"]);
 export type ResearchPartition = z.infer<typeof researchPartition>;
@@ -161,7 +165,10 @@ export const researchSourceSchema = z.object({
   // A gap declared twice is one gap: the list is the set of
   // declared source gaps, like the source universe (#5081).
   gaps: z.array(visibleText(256)).max(16).refine(
-    values => new Set(values).size === values.length,
+    // Spacing variants of one gap are one gap: compare
+    // blank-stripped, whitespace-collapsed spellings.
+    values => new Set(values.map(normalizedDeclared)).size ===
+      values.length,
     "Declared gaps must be distinct"),
   exclusions: z.array(visibleText(256)).max(16),
 }).strict();

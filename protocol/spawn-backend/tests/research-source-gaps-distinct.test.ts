@@ -23,4 +23,9 @@ describe("a research source must declare each gap once", () => {
   it("keeps a source with no declared gaps", () => {
     expect(researchSourceSchema.safeParse(source({ gaps: [] })).success).toBe(true);
   });
+  it("refuses one gap declared twice under spacing variants", () => {
+    expect(researchSourceSchema.safeParse(
+      source({ gaps: ["missing venue", "missing  venue "] }),
+    ).success).toBe(false);
+  });
 });
