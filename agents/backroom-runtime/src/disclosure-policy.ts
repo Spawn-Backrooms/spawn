@@ -22,9 +22,13 @@ const identifier = v.pipe(v.string(), v.regex(/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,15
 // (Hyphen compounds such as "auto-scaling-endpoint" stay concrete.)
 const concrete = v.pipe(identifier, v.check(value => {
   const trimmed = value.replace(/[._:/-]+$/, '');
-  return !/^(unknown|any|all|default|auto|unresolved|openrouter\/auto)$/i.test(trimmed) &&
+  // 'none'/'null'/'pending' and friends name the absence of a recipient the
+  // same way 'unknown' does; they were accepted as concrete destinations,
+  // endpoints, models and readers on every input at once.
+  const placeholder = /^(unknown|any|all|default|auto|unresolved|none|null|undefined|pending|placeholder|tbd|missing|unset|unspecified)$/i;
+  return !placeholder.test(trimmed) && !/^openrouter\/auto$/i.test(trimmed) &&
     !trimmed.split(/[/:._]+/).some(segment =>
-      /^(unknown|any|all|default|auto|unresolved)$/i.test(segment.replace(/[._:/-]+$/, '')));
+      placeholder.test(segment.replace(/[._:/-]+$/, '')));
 }));
 const integer = v.pipe(v.number(), v.safeInteger(), v.minValue(0));
 const group = v.picklist(['anthropic', 'openai', 'google', 'xai', 'other']);
