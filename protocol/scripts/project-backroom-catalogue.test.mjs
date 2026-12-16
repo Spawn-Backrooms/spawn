@@ -45,6 +45,16 @@ test("rejects new private fields and corrupt source hashes before projection", (
   assert.throws(() => projectBackroomCatalogue(corrupt), /digest mismatch/);
 });
 
+test("rejects a duplicated room_id instead of emitting a catalogue the loader refuses", () => {
+  // Copying one manifest over another keeps every digest valid and the
+  // count at 111, but room_id keys the runtime index, which throws
+  // DUPLICATE_BACKROOM_MANIFEST on a repeat.
+  const duplicate = nativeFixture();
+  duplicate.manifests[1] = structuredClone(duplicate.manifests[0]);
+  assert.throws(() => projectBackroomCatalogue(duplicate),
+    /Duplicate backroom manifest room_id: /);
+});
+
 test("CLI check fails when native source changed and never rewrites the retained public file", () => {
   const directory = mkdtempSync(join(tmpdir(), "spawn-catalogue-projection-"));
   try {
