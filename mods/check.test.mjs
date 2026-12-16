@@ -236,6 +236,31 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects compatibility respellings mixed into a plain name, keeps wholly respelled names", () => {
+  // A fullwidth, enclosed or mathematical letter mixed into a plain name
+  // reads as the plain name while cataloguing as a different one.
+  for (const form of ["\uff2e", "\uff11", "\u24c3", "\u2460", "\u24dd", "\u{1d40d}", "\u{1d7d9}", "\u{1d4a9}", "\u212a", "\u2160", "\u{1fbf1}", "\u24b6", "\u{1f13d}"]) {
+    const m = structuredClone(validStyle);
+    m.name = `Neon${form}Karaoke`;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no compatibility respellings mixed into a plain name")),
+      `expected a compatibility-respelling error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `Neon${form}Karaoke, x\u00b2 and \u00bd.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // Wholly respelled names, halfwidth kana, position-meaning forms and
+  // accents keep passing.
+  for (const name of ["\uff2e\uff25\uff2f\uff2e", "\u24c3\u24ba\u24c4\u24c3", "\u{1d40d}\u{1d404}\u{1d40e}\u{1d40d}", "\uff76\uff80\uff76\uff85 Neon", "x\u00b2 Neon", "H\u2082O Neon", "1\u00aa Neon", "Neon\u2122 Karaoke", "Cafe\u0301 Neon", "\u2460 Neon", "Neon Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
