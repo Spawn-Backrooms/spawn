@@ -160,3 +160,25 @@ describe("baseBullV5PoolLayoutAuthority fail-closed guards", () => {
     ).toBeNull();
   });
 });
+
+describe("baseBullV5PoolLayoutAuthority __proto__ members", () => {
+  it("does not drop an own __proto__ member the hashes never committed", () => {
+    const authority = baseBullV5PoolLayoutAuthority();
+    const { order, request } = validFixture();
+    expect(authority.verify(order, request)).not.toBeNull();
+
+    const hostileRequest = JSON.parse(JSON.stringify(request));
+    Object.defineProperty(hostileRequest, "__proto__", {
+      value: { destination: "0x" + "99".repeat(20) },
+      enumerable: true,
+    });
+    expect(authority.verify(order, hostileRequest)).toBeNull();
+
+    const hostileOrder = JSON.parse(JSON.stringify(order));
+    Object.defineProperty(hostileOrder.terms, "__proto__", {
+      value: { amount_micro: "1" },
+      enumerable: true,
+    });
+    expect(authority.verify(hostileOrder, request)).toBeNull();
+  });
+});
