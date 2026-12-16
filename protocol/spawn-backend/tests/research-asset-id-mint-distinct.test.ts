@@ -19,4 +19,12 @@ describe("a research asset id must differ from its mint", () => {
   it("keeps an asset under another dataset-local id", () => {
     expect(researchAssetSchema.safeParse(asset({ asset_id: "ordinary-base" })).success).toBe(true);
   });
+  it("reports the id/mint collision with its own message", () => {
+    const result = researchAssetSchema.safeParse(
+      asset({ asset_id: "fixture-quote-mint" }));
+    expect(result.success).toBe(false);
+    if (!result.success)
+      expect(result.error.issues.map((i) => i.message))
+        .toContain("Asset id must differ from mint");
+  });
 });

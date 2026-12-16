@@ -65,11 +65,14 @@ export const researchAssetSchema = z.object({
     .every(field => field !== null);
   const unidentified = [v.issuer_id, v.instrument_id, v.terms_version]
     .every(field => field === null);
-  // The asset id is the dataset-local name; the mint is
-  // the on-chain account it resolves to.
-  if (v.asset_id === v.mint) return false;
   return v.classification === "stock_backed" ? identified : unidentified;
-}, "Issuer identity must match asset classification");
+}, "Issuer identity must match asset classification")
+  .refine(
+    // The asset id is the dataset-local name; the mint is
+    // the on-chain account it resolves to.
+    (v) => v.asset_id !== v.mint,
+    "Asset id must differ from mint",
+  );
 export const researchPayloadSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("identity"), asset: researchAssetSchema }).strict(),
   z.object({ kind: z.literal("controls"), asset_id: researchId, profile: researchId,
