@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseCommissioningJson } from "../common";
 import { idSchema, type EngineeringCoordinatorFlags, type ExternalPrincipal } from "./contracts";
 
 type ExternalOwner = Pick<ExternalPrincipal, "owner_id" | "project_id">;
@@ -47,7 +48,11 @@ export function engineeringPilot(env: EngineeringCoordinatorFlags) {
   )
     return undefined;
   try {
-    const p = policy.parse(JSON.parse(env.EXTERNAL_ENGINEERING_PILOT_JSON));
+    // Strict parse, not JSON.parse: a duplicated field (two expires_at_ms
+    // or two coordinator seats) must not collapse last-wins into a pilot
+    // configuration nobody reviewed. Malformed or duplicated operator
+    // configuration admits nobody, like every other refusal here.
+    const p = policy.parse(parseCommissioningJson(env.EXTERNAL_ENGINEERING_PILOT_JSON));
     return p.expires_at_ms > Date.now() ? p : undefined;
   } catch {
     return undefined;
