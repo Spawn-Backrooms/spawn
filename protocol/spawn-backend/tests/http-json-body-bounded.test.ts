@@ -50,6 +50,26 @@ describe("jsonBody bounded read", () => {
     ).rejects.toMatchObject({ code: "JSON_REQUIRED", status: 415 });
   });
 
+  it("refuses duplicate object members instead of collapsing last-wins", async () => {
+    await expect(
+      jsonBody(post('{"amount":1,"amount":2}')),
+    ).rejects.toMatchObject({ code: "INVALID_JSON", status: 400 });
+    await expect(
+      jsonBody(post('{"outer":{"amount":1,"amount":2}}')),
+    ).rejects.toMatchObject({ code: "INVALID_JSON", status: 400 });
+  });
+
+  it("refuses a non-finite number and a lone-surrogate string", async () => {
+    await expect(jsonBody(post('{"x":1e999}'))).rejects.toMatchObject({
+      code: "INVALID_JSON",
+      status: 400,
+    });
+    await expect(jsonBody(post('{"x":"\\ud800"}'))).rejects.toMatchObject({
+      code: "INVALID_JSON",
+      status: 400,
+    });
+  });
+
   it("still parses an ordinary JSON body", async () => {
     await expect(jsonBody(post('{"ok":true}'))).resolves.toEqual({ ok: true });
   });
