@@ -640,7 +640,10 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
     # at the actual duration's rate; if that encode overshoots the size
     # headroom, queue one 0.8 fallback below it. Attempts stay bounded
     # (rate, 0.8*rate, refit, 0.8*refit) and the rate never rises.
-    attempts = [rate, int(rate * 0.8)]
+    # Clamp the 0.8 fallback to the floor: for rates of 121-149 kbps the
+    # raw step lands at 96-119, below MIN_VIDEO_KBPS, and the loop would
+    # skip it and give up while the legal minimum rate was never tried.
+    attempts = [rate, max(MIN_VIDEO_KBPS, int(rate * 0.8))]
     tried: set[int] = set()
     while attempts and len(tried) < 4:
         attempt = attempts.pop(0)
@@ -689,7 +692,7 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
                 # headroom (single-pass libx264, -maxrate 1.2x). Queue
                 # the same 0.8 fallback the first rate pair uses rather
                 # than giving up while a lower rate fits.
-                fallback = int(attempt * 0.8)
+                fallback = max(MIN_VIDEO_KBPS, int(attempt * 0.8))
                 if fallback not in tried and fallback not in attempts:
                     attempts.append(fallback)
     raise PolicyError("IMPORT_TOO_LARGE")
