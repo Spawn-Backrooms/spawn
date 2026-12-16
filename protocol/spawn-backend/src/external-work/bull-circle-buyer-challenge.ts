@@ -95,6 +95,73 @@ function verifiedSigned(request: BullBuyerWalletRequest, raw: string) {
   } catch { throw new DomainError("BULL_CIRCLE_CHALLENGE_SIGNATURE_MISMATCH", 409); }
 }
 
+// JSON.parse alone discards duplicate members (last spelling wins), and the
+// field-set/hash/binding checks see only the parsed value, so a stored row
+// carrying two values for one field would read and hash as the pinned value
+// while hiding the first. Refuse it instead. Malformed text is not a
+// duplicate verdict: the existing parse/binding checks still report it as
+// corrupt, so the scanner bails out (false) instead of guessing.
+function duplicateMember(text: string): boolean {
+  let i = 0;
+  const ws = () => {
+    while (i < text.length && " \\t\\n\\r".includes(text[i])) i++;
+  };
+  const string = (): string => {
+    const start = i++;
+    while (i < text.length && text[i] !== '"') i += text[i] === "\\\\" ? 2 : 1;
+    if (i >= text.length) throw Error("unterminated string");
+    return JSON.parse(text.slice(start, ++i)) as string;
+  };
+  const value = (depth: number): boolean => {
+    if (depth > 64) return true;
+    ws();
+    if (text[i] === "{") {
+      i++;
+      const seen = new Set<string>();
+      ws();
+      if (text[i] === "}") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        ws();
+        const key = string();
+        if (seen.has(key)) return true;
+        seen.add(key);
+        ws();
+        i++; // ':'
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "}") return false;
+      }
+    }
+    if (text[i] === "[") {
+      i++;
+      ws();
+      if (text[i] === "]") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "]") return false;
+      }
+    }
+    if (text[i] === '"') {
+      string();
+      return false;
+    }
+    while (i < text.length && !" \\t\\n\\r,}]".includes(text[i])) i++;
+    return false;
+  };
+  try {
+    return value(0);
+  } catch {
+    return false;
+  }
+}
+
 /** Host-private journal; share the wallet journal's SQLite storage and atomic
  * transaction implementation across all processes. No network calls, SDK callbacks,
  * raw-signature export, or broadcaster are provided. A lost create response is held.
@@ -125,6 +192,7 @@ export class CircleBuyerChallengeJournal<Subject> {
     const row = rows<Row>(this.sql, "SELECT * FROM bull_circle_buyer_challenges_v1 WHERE request_id=?", requestId)[0];
     if (!row) return null;
     try {
+      if (duplicateMember(row.pin)) throw Error();
       const pin = JSON.parse(row.pin) as Pin;
       unsigned(pin.request);
       if (hash(pin.scope) !== hash(scopeShape(pin.scope)) || pin.scope.walletAddress !== pin.request.sender ||
