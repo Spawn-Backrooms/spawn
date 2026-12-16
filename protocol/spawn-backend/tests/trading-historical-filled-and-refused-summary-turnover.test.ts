@@ -36,4 +36,10 @@ describe("a historical summary with filled and refused timing rows must carry po
     expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(20000, "refused", "HISTORICAL_EXECUTION_FACT_UNAVAILABLE", null)], [charge("data"), charge("model"), charge("native", "native"), charge("operating"), charge("venue")], { filled: 1, turnover_value: ratio("1.5") })).success).toBe(false);
     expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(20000, "refused", "HISTORICAL_EXECUTION_FACT_UNAVAILABLE", null)], [charge("data"), charge("model"), charge("native", "native"), charge("operating"), charge("venue")], { filled: 1, turnover_value: ratio("1e3") })).success).toBe(false);
   });
+  it("refuses a filled-and-failed summary with zero turnover", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL"), row(30000, "failed", "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED")], [charge("data"), charge("model"), charge("native", "native"), charge("operating"), charge("venue")], { filled: 1, turnover_value: ratio("0") })).success).toBe(false);
+  });
+  it("keeps the retained all-filled report-cell shape with zero turnover", () => {
+    expect(historicalCellSummarySchema.safeParse(summary([row(10000, "filled", "HISTORICAL_HYPOTHETICAL_FILL")], [], { filled: 1, coverage_bps: 10000 })).success).toBe(true);
+  });
 });

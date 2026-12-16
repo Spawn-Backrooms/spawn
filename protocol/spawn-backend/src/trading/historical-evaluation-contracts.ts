@@ -802,7 +802,9 @@ export const historicalReportSchema = z.object({
       // value, and summarizeCell sums attempt turnovers, so a
       // filled row makes the total positive.
       (!(summary.timing.some(row => row.outcome === "filled") &&
-        summary.timing.some(row => row.outcome === "refused")) ||
+        !summary.timing.every(row => row.outcome === "filled") &&
+        !(summary.timing.some(row => row.reason === "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL") &&
+          summary.timing.some(row => row.outcome === "held"))) ||
         (ratioLexical(summary.turnover_value) &&
           BigInt(summary.turnover_value.numerator) > 0n)) &&
       summary.coverage_bps * Math.max(summary.attempts, 1) <=
