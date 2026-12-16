@@ -1146,6 +1146,78 @@ class Mp4Inspection {
       }
     }
     requireValue(countedSamples === samples && ticks === mdhdTicks);
+    // A cslg (ISO/IEC 14496-12 CompositionToDecodeBox) summarises this
+    // track's composition timeline: version 0, flags 0, then the shift
+    // added to composition times, the smallest and largest composition
+    // offset in the ctts (every offset is 0 when there is no ctts), the
+    // smallest composition time of any sample, and that of the last
+    // composing sample plus its composition duration, or 0 when that end
+    // is unknown. A summary naming offsets or composition times this
+    // track does not have, or a shift that would move a composition time
+    // before its decode time, does not read as this track's cslg.
+    const composition = stbl.filter((box) => box.type === "cslg");
+    requireValue(composition.length <= 1);
+    if (composition.length === 1) {
+      const cslg = composition[0];
+      requireValue(cslg.end - cslg.data === 24 && this.u32(cslg.data) === 0);
+      const shift = this.view.getInt32(cslg.data + 4);
+      const least = this.view.getInt32(cslg.data + 8);
+      const greatest = this.view.getInt32(cslg.data + 12);
+      const start = this.view.getInt32(cslg.data + 16);
+      const end = this.view.getInt32(cslg.data + 20);
+      requireValue(least <= greatest && shift + least >= 0);
+      const offsets = stbl.filter((box) => box.type === "ctts");
+      requireValue(offsets.length <= 1);
+      let leastOffset = 0;
+      let greatestOffset = 0;
+      let firstComposition = 0;
+      let lastComposition = ticks - this.u32(stts.data + 4 + timingCount * 8);
+      if (offsets.length === 1) {
+        const ctts = offsets[0];
+        requireValue(
+          ctts.end - ctts.data >= 8 &&
+            this.u32(ctts.data) === 0 &&
+            ctts.end - ctts.data === 8 + this.u32(ctts.data + 4) * 8,
+        );
+        const entries = this.u32(ctts.data + 4);
+        leastOffset = Infinity;
+        greatestOffset = -Infinity;
+        firstComposition = Infinity;
+        lastComposition = -Infinity;
+        let decode = 0;
+        let timing = 0;
+        let timed = 0;
+        let covered = 0;
+        for (let i = 0; i < entries; i++) {
+          const count = this.u32(ctts.data + 8 + i * 8);
+          const offset = this.u32(ctts.data + 12 + i * 8);
+          requireValue(count > 0 && covered + count <= samples);
+          leastOffset = Math.min(leastOffset, offset);
+          greatestOffset = Math.max(greatestOffset, offset);
+          for (let j = 0; j < count; j++) {
+            while (timed === this.u32(stts.data + 8 + timing * 8)) {
+              timing++;
+              timed = 0;
+            }
+            const compositionTime = decode + offset;
+            requireValue(Number.isSafeInteger(compositionTime));
+            firstComposition = Math.min(firstComposition, compositionTime);
+            lastComposition = Math.max(lastComposition, compositionTime);
+            decode += this.u32(stts.data + 12 + timing * 8);
+            timed++;
+          }
+          covered += count;
+          requireValue(covered <= samples);
+        }
+        requireValue(covered === samples);
+      }
+      requireValue(
+        least === leastOffset &&
+          greatest === greatestOffset &&
+          start === firstComposition &&
+          (end === 0 || end > lastComposition),
+      );
+    }
     if (editStart !== undefined && !stbl.some((box) => box.type === "ctts")) {
       // ffmpeg writes a unit-rate edit list for video even without a B-frame
       // delay (`-bf 0`, baseline, zerolatency, ultrafast, mpeg4): its media time
