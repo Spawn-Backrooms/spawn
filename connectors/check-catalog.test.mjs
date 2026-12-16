@@ -1007,3 +1007,27 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('stray emoji components do not bind an identity', () => {
+  // A skin-tone modifier with no base, a hair component with no ZWJ and
+  // an unpaired regional indicator have no glyph of their own, so a
+  // marked identity binds as a distinct value that displays as the plain
+  // identity.
+  const { contract, capture } = fixture();
+  for (const component of ['\u{1f3fb}', '\u{1f3ff}', '\u{1f9b0}', '\u{1f9b3}', '\u{1f1ee}']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `${component}fixture-owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(component));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`r ${component}1`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(component));
+  }
+  // Complete sequences still bind.
+  for (const owner_id of ['Wave-\u{1f44b}\u{1f3fd}-owner', 'Flags-\u{1f1ee}\u{1f1e9}-owner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});
