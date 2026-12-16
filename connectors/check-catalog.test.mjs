@@ -574,6 +574,32 @@ test('CLI still compares when it is reached through a symlinked directory', () =
   });
 });
 
+test('CLI still compares when it is reached through a hard link', () => {
+  // A hard link is the same file under a second name, so its real path differs
+  // from import.meta.url's. On a Node without import.meta.main, or when the
+  // module was preloaded (import.meta.main === false for the entry point), the
+  // real-path comparison alone skipped run() and exited 0 with no output,
+  // which qualification.md defines as "everything matched".
+  const allScopes = [...new Set(REAL_CONTRACT.tools.flatMap(t => t.required_scopes))].sort();
+  withTempDir(dir => {
+    const hardCli = join(dir, 'check-catalog-hardlink.mjs');
+    linkSync(CLI_PATH, hardCli);
+    assert.notEqual(realpathSync(hardCli), realpathSync(CLI_PATH));
+
+    for (const args of [[hardCli], ['--import', hardCli, hardCli]]) {
+      const usageRes = spawnSync(process.execPath, args, { encoding: 'utf8' });
+      assert.equal(usageRes.status, 2, usageRes.stderr);
+      assert.deepEqual(JSON.parse(usageRes.stderr), { status: 'comparison_refused', reason: 'usage_error' });
+    }
+
+    const okFile = join(dir, 'ok.json');
+    writeFileSync(okFile, JSON.stringify(realContractCapture(allScopes)));
+    const okRes = spawnSync(process.execPath, ['--import', hardCli, hardCli, okFile], { encoding: 'utf8' });
+    assert.equal(okRes.status, 0, okRes.stderr);
+    assert.equal(JSON.parse(okRes.stdout).overallMatch, true);
+  });
+});
+
 test('CLI does not run when imported by an inline caller', () => {
   // The inline caller's first argument lands in process.argv[1]; comparing it
   // to this file alone mistook the import for a CLI run, printing
