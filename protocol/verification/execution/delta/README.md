@@ -33,6 +33,8 @@ for name in pass reject quad; do
 done
 ```
 
+One Delta suite needs no native verifier and runs in CI's `protocol` job: `delta/byte-inputs.test.mjs` checks that `prepareDelta` and the byte entry points reject detached `ArrayBuffer`s, spoofed `Uint8Array`s and non-cloneable deliveries. Run it from `protocol/verification/execution` with `node --test delta/byte-inputs.test.mjs`.
+
 The pinned image ID is `1221a0f923666c3e11bc3837379b21849c98c3c309a1f90a9d1389f6d1532ff3`. Compare the program and verifier binary hashes against [profile.json](profile.json). The test independently checks the old count-LF proof against this program and exercises changed assignment, stage, candidate, policy, mission and result. The native equivalence script compares 1,233 cases between the extracted upstream Python function and the actual Rust guest kernel built for the host CPU. It includes all single-byte perturbations with values 0–9 around a valid four-signature example and seeded certificates up to the bound. These comparisons exercise a bounded port and do not constitute a formal equivalence proof.
 
 To produce a new receipt for the four-signature fixture, run:
