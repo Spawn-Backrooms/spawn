@@ -92,6 +92,16 @@ const endpoint = z.object({
   uncertainty_method: researchArtifactReference,
 }).strict();
 
+// Endpoint metric and unit are display text naming one measure, so two
+// spellings the shared workflowTagKey fold renders as one entry (an
+// internal whitespace run, a tab, an invisible format character, a
+// compatibility spelling) name the same measure. The fold preserves
+// case and marks superscript/subscript position, so a differently
+// cased or differently quantified label stays a different entry.
+// Single-sourced here so the schema and domain endpoint-identity
+// checks cannot drift apart.
+export const endpointTextKey = workflowTagKey;
+
 export const researchPreregistration = z.object({
   schema_version: z.literal("spawn.research-preregistration.v1"),
   experiment_id: id,
@@ -197,6 +207,44 @@ export const researchPreregistration = z.object({
       "endpoints",
       "endpoint_id",
     );
+    // Two endpoint ids whose metric/unit text differs only by a
+    // respelling the endpoint text fold erases, over the same claim,
+    // direction, comparison and evaluator/decision/uncertainty
+    // artifacts, are one endpoint listed twice: the domain validator
+    // refuses the repeat (RESEARCH_DUPLICATE_ENDPOINT), so the schema
+    // alone must not accept a preregistration whose copies could
+    // carry contradictory decisive findings. An exact repeat keeps
+    // its own refusal; tag the issue with the domain code so the
+    // parse boundary keeps that specific refusal.
+    const endpointTextIdentities = new Map<string, string>();
+    for (let i = 0; i < value.endpoints.length; i++) {
+      const endpoint = value.endpoints[i]!;
+      const identity = (metric: string, unit: string) => JSON.stringify([
+        endpoint.claim, metric, unit, endpoint.direction,
+        endpoint.control_condition_id, endpoint.treatment_condition_id,
+        endpoint.evaluator.ref, endpoint.evaluator.sha256,
+        endpoint.evaluator.version.trim(),
+        endpoint.decision_rule.ref, endpoint.decision_rule.sha256,
+        endpoint.decision_rule.version.trim(),
+        endpoint.uncertainty_method.ref, endpoint.uncertainty_method.sha256,
+        endpoint.uncertainty_method.version.trim(),
+      ]);
+      const folded = identity(
+        endpointTextKey(endpoint.metric),
+        endpointTextKey(endpoint.unit),
+      );
+      const trimmed = identity(endpoint.metric.trim(), endpoint.unit.trim());
+      const earlier = endpointTextIdentities.get(folded);
+      if (earlier !== undefined && earlier !== trimmed) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["endpoints", i, "metric"],
+          message: "endpoint duplicates an earlier endpoint under a respelled metric or unit",
+          params: { researchCode: "RESEARCH_DUPLICATE_ENDPOINT" },
+        });
+      }
+      if (earlier === undefined) endpointTextIdentities.set(folded, trimmed);
+    }
     // Reference lists are rosters too: the domain validator rejects a
     // repeated model/tool/control reference (RESEARCH_DUPLICATE_*_REFERENCE),
     // so the schema alone must not accept one either.
