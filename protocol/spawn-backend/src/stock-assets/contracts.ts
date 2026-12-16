@@ -450,6 +450,12 @@ export const instrumentEligibilityScopeSchema =
         path: ["beneficiary"],
         message: "Beneficiary must be null for non-fee-recipient eligibility",
       });
+    if (!(value.policy_version !== value.identity.mint))
+      ctx.addIssue({
+        code: "custom",
+        path: ["policy_version"],
+        message: "Policy version must differ from the mint",
+      });
   });
 export type InstrumentEligibilityScope = z.infer<
   typeof instrumentEligibilityScopeSchema
@@ -477,6 +483,12 @@ export const instrumentEligibilitySchema = instrumentEligibilityScopeBase
         ? value.beneficiary !== null
         : value.beneficiary === null,
     "Beneficiary is required for fee-recipient eligibility and must be null otherwise",
+  )
+  .refine(
+    // The policy version and the mint name different
+    // records; one value for both collapses their lookups.
+    (value) => value.policy_version !== value.identity.mint,
+    "Policy version must differ from the mint",
   );
 export type InstrumentEligibility = z.infer<typeof instrumentEligibilitySchema>;
 
