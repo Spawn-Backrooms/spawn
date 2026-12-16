@@ -31,6 +31,7 @@ function saved(sql: SqlLike, id: string) {
   const row = rows<Row>(sql, "SELECT * FROM bull_attestation_wallet_requests WHERE order_id=?", id)[0];
   if (!row) return null;
   try {
+    if (duplicateMember(row.body) || (row.receipt !== null && duplicateMember(row.receipt))) throw Error();
     const request = JSON.parse(row.body) as BullBaseAttestationRequest;
     const { request_id, ...body } = request;
     const tx = Transaction.from(request.unsigned_transaction);
@@ -60,6 +61,73 @@ function saved(sql: SqlLike, id: string) {
       !Number.isSafeInteger(receipt.block_number) || receipt.block_number <= request.anchor_block_number)) throw Error();
     return { request, transaction_hash: row.tx_hash, receipt };
   } catch { throw new DomainError("BULL_ATTESTATION_RESERVATION_CORRUPT", 500); }
+}
+
+// JSON.parse alone discards duplicate members (last spelling wins), and the
+// field-set/hash/binding checks see only the parsed value, so a stored row
+// carrying two values for one field would read and hash as the pinned value
+// while hiding the first. Refuse it instead. Malformed text is not a
+// duplicate verdict: the existing parse/binding checks still report it as
+// corrupt, so the scanner bails out (false) instead of guessing.
+function duplicateMember(text: string): boolean {
+  let i = 0;
+  const ws = () => {
+    while (i < text.length && " \t\n\r".includes(text[i])) i++;
+  };
+  const string = (): string => {
+    const start = i++;
+    while (i < text.length && text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
+    if (i >= text.length) throw Error("unterminated string");
+    return JSON.parse(text.slice(start, ++i)) as string;
+  };
+  const value = (depth: number): boolean => {
+    if (depth > 64) return true;
+    ws();
+    if (text[i] === "{") {
+      i++;
+      const seen = new Set<string>();
+      ws();
+      if (text[i] === "}") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        ws();
+        const key = string();
+        if (seen.has(key)) return true;
+        seen.add(key);
+        ws();
+        i++; // ':'
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "}") return false;
+      }
+    }
+    if (text[i] === "[") {
+      i++;
+      ws();
+      if (text[i] === "]") {
+        i++;
+        return false;
+      }
+      for (;;) {
+        if (value(depth + 1)) return true;
+        ws();
+        if (text[i++] === "]") return false;
+      }
+    }
+    if (text[i] === '"') {
+      string();
+      return false;
+    }
+    while (i < text.length && !" \t\n\r,}]".includes(text[i])) i++;
+    return false;
+  };
+  try {
+    return value(0);
+  } catch {
+    return false;
+  }
 }
 
 /** Retain the full maximum even for an unsigned or unconfirmed attestation.

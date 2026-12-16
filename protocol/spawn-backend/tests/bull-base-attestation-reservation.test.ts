@@ -80,6 +80,38 @@ it("recovers the exact signed attestation and reserves its cost before releasing
     prior_gas_bound_wei:"240300", aggregate_gas_bound_wei:"320500" });
 });
 
+it("refuses a stored attestation request or receipt carrying two values for one field", async () => {
+  const x = await mounted();
+  const request = await x.attest.prepare(x.id, gas, "100", allow, x.rpc);
+  expect(x.attest.read(x.id)?.request).toEqual(request);
+  const row = x.sql.db.prepare("SELECT body FROM bull_attestation_wallet_requests WHERE order_id=?")
+    .get(x.id) as { body: string };
+  // First sender is another wallet, the pinned sender is spelled last
+  // (escaped): JSON.parse collapses to the pinned request, so the field
+  // set, hash(body) === request_id and sender binding all still pass.
+  const attacker = "0x" + "11".repeat(20);
+  const dupBody = '{"sender":"' + attacker + '",' + row.body.slice(1, -1) +
+    ',"send\\u0065r":"' + request.sender + '"}';
+  expect(JSON.parse(dupBody)).toEqual(request);
+  x.sql.exec("UPDATE bull_attestation_wallet_requests SET body=? WHERE order_id=?", dupBody, x.id);
+  expect(() => x.attest.read(x.id)).toThrow("BULL_ATTESTATION_RESERVATION_CORRUPT");
+  x.sql.exec("UPDATE bull_attestation_wallet_requests SET body=? WHERE order_id=?", row.body, x.id);
+  expect(x.attest.read(x.id)?.request).toEqual(request);
+  // Same for the stored receipt: a foreign transaction hash first, the
+  // pinned hash last, must not read back as this row's finalized receipt.
+  const signed = await x.arbiter.signTransaction(Transaction.from(request.unsigned_transaction));
+  const txHash = x.attest.acceptSignature(x.id, signed, allow);
+  x.mine(txHash);
+  const receipt = await x.attest.confirm(x.id, x.rpc);
+  const stored = x.sql.db.prepare("SELECT receipt FROM bull_attestation_wallet_requests WHERE order_id=?")
+    .get(x.id) as { receipt: string };
+  const dupReceipt = '{"transaction_hash":"0x' + "22".repeat(32) + '",' +
+    stored.receipt.slice(1, -1) + ',"transaction_\\u0068ash":"' + txHash + '"}';
+  expect(JSON.parse(dupReceipt)).toEqual(receipt);
+  x.sql.exec("UPDATE bull_attestation_wallet_requests SET receipt=? WHERE order_id=?", dupReceipt, x.id);
+  expect(() => x.attest.read(x.id)).toThrow("BULL_ATTESTATION_RESERVATION_CORRUPT");
+});
+
 it("rejects conflicting nonces and preserves unconfirmed exposure through expiry", async () => {
   const x = await mounted();
   x.sql.exec("INSERT INTO bull_settlement_wallet_requests(order_id,sender,nonce,body) VALUES(?,?,?,?)",
