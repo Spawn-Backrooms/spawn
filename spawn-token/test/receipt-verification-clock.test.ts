@@ -39,6 +39,7 @@ describe('verifyLaunchReceipt reads its clock the way prepareLaunch does',()=>{
   if(result.status!=='finalized')throw new Error('missing receipt');
   expect(result.receipt.verified_at).toBe('2026-10-04T00:00:00.000Z');
  });
+ it('refuses a verification clock before the launch was quoted',async()=>{const f=await fixture();expect(f.launch.quote.quoted_at).toBe('2026-10-03T21:20:00.000Z');expect(await api.verifyLaunchReceipt(f.launch,f.signature,f.provider,{now:()=>new Date('2026-10-03T21:19:59.999Z')})).toEqual({status:'rejected',reason:'INVALID_VERIFICATION_CLOCK'});const atQuote=await api.verifyLaunchReceipt(f.launch,f.signature,f.provider,{now:()=>new Date('2026-10-03T21:20:00.000Z')});expect(atQuote.status).toBe('finalized');});
  it('still refuses malformed clocks with INVALID_VERIFICATION_CLOCK',async()=>{
   const f=await fixture();
   for(const badClock of [null,{}, {now:'2026-10-04T00:00:00.000Z'}, {now:()=>Date.parse('2026-10-04T00:00:00.000Z')}, {now:()=>'2026-10-04T00:00:00.000Z'}, {now:()=>new Date(Number.NaN)}]){

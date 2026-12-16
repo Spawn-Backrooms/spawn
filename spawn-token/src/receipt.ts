@@ -151,6 +151,12 @@ export async function verifyLaunchReceipt(launch:PreparedLaunch,signature:string
     const expectedIso=new Date(ms).toISOString();
     const iso=toIsoFn.call(verifiedAt);
     requireCondition(typeof iso === 'string' && iso === expectedIso,'INVALID_VERIFICATION_CLOCK');
+    // Verification cannot predate the launch it verifies: the quote is the
+    // earliest moment this prepared launch existed. A clock before it (a
+    // 1970 stamp on a 2026 quote) is a broken clock, not a receipt.
+    // Verification after expires_at stays valid: an expired signed message
+    // may still finalize, so expiry is not the lower bound.
+    requireCondition(ms>=Date.parse(launch.quote.quoted_at),'INVALID_VERIFICATION_CLOCK');
     return {status:'finalized',receipt:{intent_id:launch.intent_id,parameters_hash:launch.parameters_hash,message_hash:launch.message_hash,transaction_signature:signature,network:launch.network,genesis_hash:genesis,slot:observationSlot,verified_at:expectedIso,wallet_public_key:launch.wallet_public_key,creator_public_key:launch.wallet_public_key,mint_address:launch.mint_address,metadata_uri:launch.metadata_uri,metadata_hash:launch.metadata_hash,pump_program:OFFICIAL_PUMP_PROGRAM,token_program:TOKEN_PROGRAM,decimals:6,bonding_curve_address:curveAddress,status:'finalized'}};
   }catch(error){
     if(error instanceof RpcReadError) return {status:'inconclusive',reason:error.message};
