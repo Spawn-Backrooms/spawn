@@ -51,7 +51,10 @@ export const autonomousAssetSchema = z
   .refine(
     (v) =>
       v.asset_id === `${v.chain}:${v.mint}` &&
-      (v.kind === "stock_backed") === (v.issuer !== null),
+      (v.kind === "stock_backed") === (v.issuer !== null) &&
+      // The token program owns the mint account: naming the mint
+      // as its own program pins an asset no deployment matches.
+      v.mint !== v.token_program,
   );
 export type AutonomousAsset = z.infer<typeof autonomousAssetSchema>;
 
