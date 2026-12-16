@@ -491,10 +491,39 @@ export function cashFlow(
       amount,
     );
     day.deposits_usdc_micros = add(day.deposits_usdc_micros, amount);
-    state.benchmark.cash_usdc_micros = add(
-      state.benchmark.cash_usdc_micros,
-      amount,
-    );
+    // The benchmark is a 50/50 buy-and-hold with the same admitted cash
+    // flows: a deposit admitted after it started invests half at the last
+    // mark, exactly as a deposit admitted before it started is half
+    // invested at initialization. Leaving the whole deposit in benchmark
+    // cash would make the comparison depend on deposit timing alone.
+    const benchmark = state.benchmark;
+    if (
+      benchmark.initialized_at_ms !== null &&
+      benchmark.unavailable_reason === null &&
+      state.last_mark
+    ) {
+      const allocation = amount / 2n;
+      const capacity =
+        MAX_STOCK_RAW_UNITS - BigInt(benchmark.stock_raw_units);
+      const raw = rawForNotional(allocation, state.last_mark, capacity);
+      const value = ceilRatio(markedValue(raw, state.last_mark));
+      if (
+        BigInt(raw) === 0n ||
+        (BigInt(raw) === capacity && value < allocation)
+      ) {
+        benchmark.initialized_at_ms = null;
+        benchmark.unavailable_reason = "BENCHMARK_RAW_CAPACITY";
+        benchmark.cash_usdc_micros = add(benchmark.cash_usdc_micros, amount);
+      } else {
+        benchmark.stock_raw_units = add(benchmark.stock_raw_units, raw);
+        benchmark.cash_usdc_micros = add(
+          benchmark.cash_usdc_micros,
+          amount - value,
+        );
+      }
+    } else {
+      benchmark.cash_usdc_micros = add(benchmark.cash_usdc_micros, amount);
+    }
   } else if (input.kind === "withdrawal") {
     state.owner_withdrawals_usdc_micros = add(
       state.owner_withdrawals_usdc_micros,
