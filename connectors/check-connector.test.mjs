@@ -1110,6 +1110,9 @@ test('rejects bidi controls, C1 controls and lone surrogates in display_name but
     'A\u{e0020}gent',
     'A\u{e0041}gent',
     'A\u{e007f}gent',
+    // U+FFFC/U+FFFD replacement characters have no glyph of their own.
+    'A\ufffcgent',
+    'A\ufffdgent',
   ]) {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
