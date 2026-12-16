@@ -113,7 +113,17 @@ function assertBoundedString(v, minLen, maxLen, reason) {
   // A lone surrogate is not a Unicode scalar value: UTF-8 encoding writes
   // it as U+FFFD, so the listing would show a different name than the one
   // validated — the same reason backrooms/check.mjs rejects them.
-  if (typeof v !== 'string' || hasControlChars(v) || !v.isWellFormed()) throw new Error(reason);
+  // Unassigned code points (\p{Cn}) have no glyph of their own in any
+  // block: the reserved holes in Tamil (U+0B80), Cherokee (U+13F6) and
+  // every other block render as the same box or nothing, so a display
+  // name carrying one renders as a different, taken name while the
+  // manifest keeps it distinct, and a name of only unassigned code
+  // points displays nothing. One category check covers every block
+  // instead of a range list per block, and follows the runtime's
+  // Unicode version as blocks fill in. Same rule mods/check.mjs and
+  // backrooms/check.mjs apply to catalogue text; assigned characters
+  // (emoji, joiners, accents, variation selectors) are not Cn.
+  if (typeof v !== 'string' || hasControlChars(v) || !v.isWellFormed() || /\p{Cn}/u.test(v)) throw new Error(reason);
   const trimmed = v.trim();
   if (trimmed.length < minLen || v.length > maxLen) throw new Error(reason);
   return v;

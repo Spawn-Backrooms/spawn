@@ -592,6 +592,56 @@ test("template text rejects private-use characters", () => {
   assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
 });
 
+test("template text rejects unassigned code points from any block", () => {
+  // Unassigned code points (\p{Cn}) have no glyph of their own in any
+  // block: the reserved holes in Tamil (U+0B80), Cherokee (U+13F6),
+  // Greek (U+038B) and every other block render as the same box or
+  // nothing, so "Neon\u0B80Room" displays as the taken name "NeonRoom"
+  // (or with a box) while roomNameKey keeps it distinct, and a name of
+  // only unassigned code points displays as nothing. One category
+  // check covers every block instead of a range list per block, the
+  // same consolidation mods/check.mjs applies to mod display text.
+  // Noncharacters (U+FDD0, U+FFFE) are Cn too and are refused with
+  // the rest of the category.
+  const template = researchTemplate(["Only one question?"]);
+  for (const hole of ["\u0B80", "\u13F6", "\u038B", "\u0895", "\u{1F848}", "\u{E0002}", "\uFDD0", "\uFFFE"]) {
+    template.name = `Neon${hole}Room`;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"),
+      ["test.name: must not contain unassigned code points"], JSON.stringify(hole));
+  }
+  template.name = "Neon\u0B80Room";
+  template.description = "A test\u13F6 room.";
+  template.purpose = "Answer\u038B questions.";
+  const errors = checkTemplate(template, "test", "proposed");
+  assert.equal(errors.filter((error) => error.includes("must not contain unassigned code points")).length, 3);
+  template.name = "\u0B80\u13F6";
+  template.description = "A test room.";
+  template.purpose = "Answer questions.";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"),
+    ["test.name: must not contain unassigned code points"]);
+  // Assigned characters keep working: an assigned Tamil sign, emoji,
+  // a variation selector, a CJK variation selector, a Mongolian free
+  // variation selector after a Mongolian letter and a combining
+  // accent are not Cn.
+  for (const name of ["Neon Room", "Neon\u0B82Room", "Neon \u{1F600} Room", "Weather \u2600\uFE0F Room", "Room \u4E00\u{E0100}", "Room \u1820\u180B", "Cafe\u0301 Room"]) {
+    template.name = name;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"), [], JSON.stringify(name));
+  }
+  // Shot ids are checked inline, not through text(), so they carry
+  // the same guard.
+  const shots = videoTemplate([{ shot_id: "intro\u0B80", description: "Open.", duration_seconds: 5 }]);
+  assert.ok(checkTemplate(shots, "test", "proposed").some(
+    (error) => error.includes(".config.shots[0].shot_id:") && error.includes("unassigned code points")));
+  const cleanShots = videoTemplate([{ shot_id: "intro", description: "Open.", duration_seconds: 5 }]);
+  assert.deepEqual(checkTemplate(cleanShots, "test", "proposed"), []);
+});
+
+test("catalogue_id rejects unassigned code points", () => {
+  const result = runChecker((catalogue) => { catalogue.catalogue_id = "spawn-demo\u0B80rooms"; });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /catalogue_id: must not contain unassigned code points/);
+});
+
 test("research rooms need at least one question", () => {
   const errors = checkTemplate(researchTemplate([]), "test", "proposed");
   assert.ok(errors.some((error) => error.includes(".config.questions") && error.includes("1-16")));

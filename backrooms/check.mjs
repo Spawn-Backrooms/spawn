@@ -267,6 +267,19 @@ function text(errors, where, value, max, { required = true, allowWordBreak = fal
   // private-use characters displays as nothing. Same rule mods/check.mjs
   // applies to mod display text.
   check(errors, where, !/\p{Co}/u.test(value), "must not contain private-use characters");
+  // Unassigned code points (\p{Cn}) have no glyph of their own in any
+  // block: the reserved holes in Tamil (U+0B80), Cherokee (U+13F6) and
+  // every other block render as the same box or nothing, so
+  // "Neon\u0B80Room" displays as the taken name "NeonRoom" (or with a
+  // box) while roomNameKey keeps it distinct, and a name of only
+  // unassigned code points displays as nothing. One category check
+  // covers every block instead of a range list per block, and follows
+  // the runtime's Unicode version as blocks fill in. Same rule
+  // mods/check.mjs applies to mod display text; assigned characters
+  // (emoji, variation selectors, script marks) are not Cn and keep
+  // their existing treatment. Noncharacters are Cn too, so they are
+  // refused here as well.
+  check(errors, where, !/\p{Cn}/u.test(value), "must not contain unassigned code points");
   check(errors, where, !hasTextControl(value, allowWordBreak), "must not contain control characters");
   check(errors, where, !SECRET.some((pattern) => pattern.test(value)), "looks like it contains a secret");
 }
@@ -331,6 +344,7 @@ function checkConfig(errors, where, kind, config) {
           check(errors, at + ".shot_id", hasVisibleText(shot.shot_id), "must contain visible text");
           check(errors, at + ".shot_id", !hasTextControl(shot.shot_id), "must not contain control characters");
           check(errors, at + ".shot_id", shot.shot_id.isWellFormed(), "must not contain lone surrogates");
+          check(errors, at + ".shot_id", !/\p{Cn}/u.test(shot.shot_id), "must not contain unassigned code points");
           check(errors, at + ".shot_id", !SECRET.some((pattern) => pattern.test(shot.shot_id)), "looks like it contains a secret");
         }
         // Ids compare after trimming, NFKC normalization and internal-
@@ -591,6 +605,7 @@ async function main() {
       check(errors, `${catalogueWhere}.catalogue_id`, hasVisibleText(catalogue.catalogue_id), "must contain visible text");
       check(errors, `${catalogueWhere}.catalogue_id`, !hasTextControl(catalogue.catalogue_id), "must not contain control characters");
       check(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id.isWellFormed(), "must not contain lone surrogates");
+      check(errors, `${catalogueWhere}.catalogue_id`, !/\p{Cn}/u.test(catalogue.catalogue_id), "must not contain unassigned code points");
       check(errors, `${catalogueWhere}.catalogue_id`, !SECRET.some((pattern) => pattern.test(catalogue.catalogue_id)), "looks like it contains a secret");
     }
     check(errors, `${catalogueWhere}.catalogue_version`,

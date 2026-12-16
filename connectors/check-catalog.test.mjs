@@ -1007,3 +1007,38 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('unassigned code points do not bind an identity', () => {
+  // Unassigned code points (\p{Cn}) have no glyph of their own in any
+  // block: the reserved holes in Tamil (U+0B80), Cherokee (U+13F6),
+  // Greek (U+038B) and every other block render as the same box or
+  // nothing, so an identity or set entry carrying one binds as a
+  // distinct value that displays as the plain identity, and one made
+  // only of them names nothing. One category check covers every
+  // block instead of a range list per block, the same consolidation
+  // mods/check.mjs and backrooms/check.mjs apply to catalogue text.
+  // Noncharacters (U+FDD0, U+FFFE) are Cn too.
+  const { contract, capture } = fixture();
+  for (const hole of ['\u0b80', '\u13f6', '\u038b', '\u0895', '\u{1f848}', '\u{e0002}', '\ufdd0', '\ufffe']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${hole}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(hole));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`r${hole}1`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(hole));
+    const blankOwner = structuredClone(capture);
+    blankOwner.before.owner_id = hole;
+    blankOwner.after = structuredClone(blankOwner.before);
+    assert.throws(() => checkCatalog(blankOwner, contract), /identity_binding_missing/, JSON.stringify(hole));
+  }
+  // Assigned characters keep binding: joiners, accents, variation
+  // selectors and a Mongolian free variation selector are not Cn.
+  for (const owner_id of ['fixture_owner', 'fixture\u200cowner', 'fixture\u0301owner', 'weather\u2600\ufe0f', '\u1820\u180b', '\u4e00\u{e0100}']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id;
+    next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, JSON.stringify(owner_id));
+  }
+});

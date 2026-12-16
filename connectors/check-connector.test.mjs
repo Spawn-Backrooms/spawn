@@ -1168,6 +1168,45 @@ test('rejects private-use characters in display_name and verified_host_version',
   );
 });
 
+test('rejects unassigned code points in display_name, verified_host_version and setup_command', () => {
+  // Unassigned code points (\p{Cn}) have no glyph of their own in any
+  // block: the reserved holes in Tamil (U+0B80), Cherokee (U+13F6),
+  // Greek (U+038B) and every other block render as the same box or
+  // nothing, so a display name carrying one renders as a different,
+  // taken name while the manifest keeps it distinct, and a name of
+  // only unassigned code points displays nothing. One category check
+  // covers every block instead of a range list per block, the same
+  // consolidation mods/check.mjs and backrooms/check.mjs apply to
+  // catalogue text. Noncharacters (U+FDD0, U+FFFE) are Cn too.
+  for (const hole of ['\u0b80', '\u13f6', '\u038b', '\u0895', '\u{1f848}', '\u{e0002}', '\ufdd0', '\ufffe']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name: `Example${hole}Agent` }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(hole),
+    );
+  }
+  assert.throws(
+    () => validateConnectorManifest(
+      makeManifest({ status: 'verified', verified_host_version: '1.0\u0b80' }), ALLOWED_SCOPES,
+    ),
+    /verified_host_version_invalid/,
+  );
+  assert.throws(
+    () => validateConnectorManifest(
+      makeManifest({ setup_command: 'example-agent\u13f6 mcp add spawn' }), ALLOWED_SCOPES,
+    ),
+    /setup_command_invalid/,
+  );
+  // Assigned characters keep working: emoji ZWJ sequences, accents, a
+  // variation selector and an assigned Tamil sign are not Cn.
+  for (const display_name of ['Example Agent', 'Family \u{1F468}\u200d\u{1F469}\u200d\u{1F467} Agent', 'Cafe\u0301 Agent', 'Weather \u2600\ufe0f Agent', 'Example\u0b82Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      JSON.stringify(display_name),
+    );
+  }
+});
+
 test('setup_command and verified_host_version must contain visible text', () => {
   for (const blank of [' \u200d ', '\u00ad\u034f', '\u2800', '\u3164']) {
     assert.throws(
