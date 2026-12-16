@@ -56,8 +56,10 @@ export type GatewayErrorDiagnostic = z.infer<typeof gatewayErrorSchema>;
 // only U+2800 + U+0085 otherwise survived the whitespace guard below.
 // The stored value is unchanged, so visible script shaping (a ZWNJ
 // inside a name) still passes.
+// Private-use (Co) and noncharacter code points have no assigned glyph,
+// so a settlement identity made only of them names no model either.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\p{Co}\p{Noncharacter_Code_Point}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 // The identity is stored and shown as the settlement's accounting label,
 // so embedded controls are refused even beside visible text: a BEL or
 // newline splits the label, a bidi override/isolate (Cf) spoofs what it
