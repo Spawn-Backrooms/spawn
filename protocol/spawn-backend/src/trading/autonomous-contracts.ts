@@ -370,6 +370,14 @@ export const autonomousAdmissionSchema = z
       );
     },
     "Admission deltas must name each pinned market leg once, with one fee reserve per asset",
+  )
+  .refine(
+    // The pinned market id names a market; the strategy hash is a
+    // hash label pinning the admission inputs. One value
+    // for both collapses that lookup into the hash lookup.
+    (v) => v.market_pin.market_id.toLowerCase().replace(/^sha256:/, "") !==
+      v.strategy_hash.slice("sha256:".length),
+    "Pinned market id must differ from the strategy hash",
   );
 export type AutonomousAdmission = z.infer<typeof autonomousAdmissionSchema>;
 
