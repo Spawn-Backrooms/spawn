@@ -3,7 +3,7 @@ import { matchBaseBullIndirectTrace } from "../src/external-work/bull-base-indir
 
 const addr = (byte: string) => "0x" + byte.repeat(20);
 const topic = (byte: string) => "0x" + byte.repeat(32);
-const BLANK = ["", "   ", "\u200b", "\u2800", "\u0085", "\u0007", "\uFFF9", "\u{13430}"];
+const BLANK = ["", "   ", "\u200b", "\u2800", "\u0085", "\u0007", "\uFFF9", "\u{13430}", "\uE000", "\uF8FF", "\uFDD0", "\uFFFE", "\u{1FFFE}"];
 
 function traceWith(leaf: Record<string, unknown>) {
   const terminalLog = {
@@ -60,6 +60,14 @@ describe("indirect trace frame failure visibility", () => {
   it("accepts a visible frame error and revert reason", () => {
     const result = matchBaseBullIndirectTrace(
       traceWith({ error: "execution reverted", revertReason: "insufficient balance" }),
+      expected,
+    );
+    expect(result.call_path).toEqual([0]);
+  });
+
+  it("keeps a visible frame error carrying an embedded private-use character", () => {
+    const result = matchBaseBullIndirectTrace(
+      traceWith({ error: "execution\uE003 reverted" }),
       expected,
     );
     expect(result.call_path).toEqual([0]);
