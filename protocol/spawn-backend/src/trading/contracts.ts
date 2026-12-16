@@ -245,8 +245,15 @@ export const paperReplayCommand = z
   .refine(
     // decide() refuses a snapshot observed after the decision as
     // not yet available: a replay command is the decision input,
-    // so a future snapshot is lookahead in serialized form.
-    (v) => v.snapshot.observed_at_ms <= v.decision_at_ms,
+    // so a future snapshot is lookahead in serialized form. The
+    // mark is the price decide() trades on and markIsFresh
+    // refuses a mark observed after the decision the same way,
+    // so it carries the same bound; quote availability is the
+    // sibling refine in #4974.
+    (v) =>
+      v.snapshot.observed_at_ms <= v.decision_at_ms &&
+      (v.snapshot.mark === null ||
+        v.snapshot.mark.observed_at_ms <= v.decision_at_ms),
     {
       path: ["snapshot", "observed_at_ms"],
       message: "snapshot must be observed by decision time",

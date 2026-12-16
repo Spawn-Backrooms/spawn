@@ -38,4 +38,15 @@ describe("a paper replay snapshot must be observed by decision time", () => {
   it("keeps a replay snapshot observed exactly at decision time", () => {
     expect(paperReplayCommand.safeParse({ ...replay(), snapshot: { ...replay().snapshot, observed_at_ms: 1700000005000 } }).success).toBe(true);
   });
+  it("refuses a replay mark observed after decision time", () => {
+    const value = replay();
+    value.snapshot.mark.observed_at_ms = 1700000005001;
+    value.snapshot.mark.valid_until_ms = 1700000065001;
+    expect(paperReplayCommand.safeParse(value).success).toBe(false);
+  });
+  it("keeps a replay mark observed exactly at decision time", () => {
+    const value = replay();
+    value.snapshot.mark.observed_at_ms = 1700000005000;
+    expect(paperReplayCommand.safeParse(value).success).toBe(true);
+  });
 });
