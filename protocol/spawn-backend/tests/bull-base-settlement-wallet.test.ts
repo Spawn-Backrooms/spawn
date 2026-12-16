@@ -139,6 +139,33 @@ describe("durable direct Base Bull settlement", () => {
     await expect(journal.sign(id, {...mandate, signOnly})).rejects.toThrow("BULL_SETTLEMENT_WALLET_REQUEST_CORRUPT");
     expect(signOnly).not.toHaveBeenCalled();
   });
+  it("reports a twice-spelled stored settlement request as BULL_SETTLEMENT_WALLET_REQUEST_CORRUPT", async () => {
+    await fund();
+    const req = journal.prepare(id, "refund", terminalGas, "7000", mandate);
+    const stored = sql.db
+      .prepare("SELECT body FROM bull_settlement_wallet_requests WHERE order_id=?")
+      .get(id) as { body: string };
+    // request_id hashes only the parsed request, where the last spelling
+    // wins: a body carrying kind twice ("release" first, the pinned
+    // "refund" last) hashes and reads as the original request, hiding the
+    // first value from the mandate. It must refuse instead.
+    const twice =
+      stored.body.slice(0, -1) +
+      ',"kind":"release","k\\u0069nd":' +
+      JSON.stringify(req.kind) +
+      "}";
+    sql.db
+      .prepare("UPDATE bull_settlement_wallet_requests SET body=? WHERE order_id=?")
+      .run(twice, id);
+    expect(() => journal.read(id)).toThrow(
+      expect.objectContaining({ code: "BULL_SETTLEMENT_WALLET_REQUEST_CORRUPT", status: 500 }),
+    );
+    const signOnly = vi.fn(mandate.signOnly);
+    await expect(journal.sign(id, {...mandate, signOnly})).rejects.toThrow(
+      "BULL_SETTLEMENT_WALLET_REQUEST_CORRUPT",
+    );
+    expect(signOnly).not.toHaveBeenCalled();
+  });
   it("mounts a current exact buyer refund grant without supplying submission authority", async () => {
     await fund();
     const request = journal.prepare(id,"refund",terminalGas,"7000",mandate);
