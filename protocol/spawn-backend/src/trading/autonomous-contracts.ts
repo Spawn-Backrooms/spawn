@@ -256,7 +256,14 @@ export const autonomousSnapshotSchema = autonomousSnapshotObject.refine(
       v.quote_mark === null ||
       v.base_mark.asset_id !== v.quote_mark.asset_id),
   "Snapshot inputs must be available by decision time, with distinct mark assets",
-);
+)
+  .refine(
+    // The source id and the market id name different
+    // things the snapshot is keyed under; one id for
+    // both collapses the lookup.
+    (v) => v.source_id !== v.market_id,
+    "Source id must differ from the market id",
+  );
 export type AutonomousSnapshot = z.infer<typeof autonomousSnapshotSchema>;
 /** Execution observations contain no future sentiment, provider opinions or strategy signals. */
 export const autonomousExecutionObservationSchema =
@@ -295,6 +302,12 @@ export const autonomousExecutionObservationSchema =
         v.base_mark.asset_id !== v.quote_mark.asset_id) &&
       v.quote_observed_at_ms < v.quote_expires_at_ms,
     "Execution observation must be causal, with distinct mark assets and a live quote window",
+  )
+  .refine(
+    // Same clause as the snapshot: the source id and
+    // the market id are never one id.
+    (v) => v.source_id !== v.market_id,
+    "Source id must differ from the market id",
   );
 export type AutonomousMarketObservation = z.infer<
   typeof autonomousExecutionObservationSchema
