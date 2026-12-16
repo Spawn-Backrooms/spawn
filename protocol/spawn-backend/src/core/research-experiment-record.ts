@@ -530,7 +530,9 @@ export function validateResearchExperimentRecord(
       // condition -- the intervention digest, its components and
       // the controls it carries -- so an alias reference or version
       // label over the same intervention, or a reworded description,
-      // does not split one condition into two. A pair differing in
+      // does not split one condition into two. Component lists
+      // compare as sets, so a duplicated entry does not split one
+      // condition into two either. A pair differing in
       // intervention, in any component or in control exposure stays
       // a genuine contrast, and an identical pair without a
       // decisive claim stays recordable as inconclusive.
@@ -538,10 +540,10 @@ export function validateResearchExperimentRecord(
         const condition = plan.conditions.find((item) => item.condition_id === conditionId)!;
         return JSON.stringify([
           condition.intervention.sha256,
-          [...condition.model_ids].sort(),
-          [...condition.tool_ids].sort(),
-          plan.controls.filter((item) => item.condition_ids.includes(conditionId))
-            .map((item) => item.control).sort(),
+          [...new Set(condition.model_ids)].sort(),
+          [...new Set(condition.tool_ids)].sort(),
+          [...new Set(plan.controls.filter((item) => item.condition_ids.includes(conditionId))
+            .map((item) => item.control))].sort(),
         ]);
       };
       assert(conditionIdentity(endpoint.control_condition_id) !==
