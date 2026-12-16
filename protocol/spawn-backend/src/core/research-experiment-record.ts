@@ -349,6 +349,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
+      RESEARCH_SERVING_COST_UNACCOUNTED: [6, 1],
       RESEARCH_ANALYSIS_COVERAGE: [7, 0],
       RESEARCH_ANALYSIS_ENDPOINT: [8, 0],
       RESEARCH_ANALYSIS_DROPPED_ATTEMPT: [8, 1],
@@ -480,6 +481,24 @@ export function validateResearchExperimentRecord(
     assert(generationCoverage?.status !== "not_applicable" &&
       (generationCoverage?.status !== "recorded" || generationAccounted),
       "RESEARCH_PROVIDER_COST_UNACCOUNTED", 422);
+  }
+  if (record.attempts.some((item) => item.evidence_classes.includes("production_serving"))) {
+    // Production serving is generation performed by the serving path:
+    // declaring generation not applicable, at coverage level or entry
+    // by entry through not_applicable money beside recorded usage,
+    // would report a complete actual total excluding the serving
+    // generation the attempts' evidence claims happened. The per-entry
+    // money check is deliberately stricter than the real_provider rule
+    // above: a serving entry is the generation being served, so its own
+    // money must account it, while provider cost is accounted at
+    // coverage level against the provider bill. A self-hosted serving
+    // setup with no external spend records external_cost 0 or unknown.
+    const generationCoverage = record.resources.coverage.find((item) => item.category === "generation");
+    const generationAccounted = record.resources.entries.some((item) => item.category === "generation" &&
+      (item.money.kind === "external_cost" || item.money.kind === "unknown"));
+    assert(generationCoverage?.status !== "not_applicable" &&
+      (generationCoverage?.status !== "recorded" || generationAccounted),
+      "RESEARCH_SERVING_COST_UNACCOUNTED", 422);
   }
   unique(record.analyses.map((item) => item.endpoint_id), "RESEARCH_DUPLICATE_ANALYSIS");
   if (record.record_status === "closed")
