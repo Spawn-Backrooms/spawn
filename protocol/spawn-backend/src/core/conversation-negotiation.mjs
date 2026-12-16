@@ -69,6 +69,58 @@ function shape(x, required, optional = []) {
 }
 /** Canonical plain-JSON copy; canonical-form failures become a typed refusal. */
 function clean(raw, code = 'CONVERSATION_INVALID') { try { return JSON.parse(canonicalJson(raw)); } catch { fail(code); } }
+
+// The text already parsed as JSON, so this only walks its shape: object
+// member names (decoded, so escaped spellings count) must not repeat.
+function duplicateMember(text) {
+  let i = 0;
+  const ws = () => { while (i < text.length && ' \t\n\r'.includes(text[i])) i++; };
+  const string = () => {
+    const start = i++;
+    while (text[i] !== '"') i += text[i] === '\\' ? 2 : 1;
+    return JSON.parse(text.slice(start, ++i));
+  };
+  const value = depth => {
+    if (depth > 64) return true;
+    ws();
+    if (text[i] === '{') {
+      i++; const seen = new Set(); ws();
+      if (text[i] === '}') { i++; return false; }
+      for (;;) {
+        ws(); const key = string();
+        if (seen.has(key)) return true;
+        seen.add(key); ws(); i++; // ':'
+        if (value(depth + 1)) return true;
+        ws(); if (text[i++] === '}') return false;
+      }
+    }
+    if (text[i] === '[') {
+      i++; ws();
+      if (text[i] === ']') { i++; return false; }
+      for (;;) {
+        if (value(depth + 1)) return true;
+        ws(); if (text[i++] === ']') return false;
+      }
+    }
+    if (text[i] === '"') { string(); return false; }
+    while (i < text.length && !',}] \t\n\r'.includes(text[i])) i++;
+    return false;
+  };
+  return value(0);
+}
+
+// A stored row carrying two values for one field collapses last-wins in
+// JSON.parse: a thread "closed" then "active" would read back active, a
+// member "left" then "joined" would read back joined (participant() binds
+// the principal, not the status), and a message author spelled twice is
+// read first-wins by writers()' SQL json_extract but last-wins here.
+// Refuse duplicate members (including escaped spellings) at any depth;
+// other non-canonical rows keep their existing handling.
+function parseRowStrict(raw) {
+  const parsed = parseRow(raw);
+  if (duplicateMember(raw)) fail('CONVERSATION_CORRUPT');
+  return parsed;
+}
 function text(x, max) { check(typeof x === 'string' && x.isWellFormed() && x.length > 0 && [...x].length <= max); return x; }
 // Prose permits U+200B word breaks; labels stay single-line. Script-shaping
 // joiners are allowed in either, provided visible text remains.
@@ -195,20 +247,20 @@ export class ConversationNegotiation {
     if (typeof id !== 'string' || !CONVERSATION_ID.test(id)) return null;
     const row = one(this.sql, 'SELECT body FROM conversation_threads_v1 WHERE id=?', id);
     if (!row) return null;
-    const t = parseRow(row.body);
+    const t = parseRowStrict(row.body);
     check(plain(t) && t.id === id && ['invited', 'active', 'closed'].includes(t.state) && isCount(t.seq) && isDigest(t.transcript_hash) && isDigest(t.terms_sha256) && Array.isArray(t.parties) && t.parties.length === 2 && principal(t.parties[0]) && principal(t.parties[1]) && principalKey(t.parties[0]) !== principalKey(t.parties[1]), 'CONVERSATION_CORRUPT');
     return t;
   }
   member(conversationId, who) {
     const row = one(this.sql, 'SELECT body FROM conversation_members_v1 WHERE conversation_id=? AND principal_key=?', conversationId, principalKey(who));
     if (!row) return null;
-    const m = parseRow(row.body);
+    const m = parseRowStrict(row.body);
     check(plain(m) && ['invited', 'joined', 'left'].includes(m.status) && principal(m.principal) && principalKey(m.principal) === principalKey(who), 'CONVERSATION_CORRUPT');
     return m;
   }
   members(conversationId) {
     return Array.from(this.sql.exec('SELECT principal_key,body FROM conversation_members_v1 WHERE conversation_id=? ORDER BY principal_key', conversationId), r => {
-      const m = parseRow(r.body);
+      const m = parseRowStrict(r.body);
       check(plain(m) && ['invited', 'joined', 'left'].includes(m.status) && principal(m.principal) && principalKey(m.principal) === r.principal_key, 'CONVERSATION_CORRUPT');
       return m;
     });
@@ -231,7 +283,7 @@ export class ConversationNegotiation {
     const row = one(this.sql, 'SELECT request_sha256,response FROM conversation_originals_v1 WHERE id=?', id);
     if (!row) return {id, digest, prior: null};
     check(row.request_sha256 === digest, 'CONVERSATION_ORIGINAL_CONFLICT');
-    const prior = parseRow(row.response);
+    const prior = parseRowStrict(row.response);
     check(validOriginalResponse(op, prior, request), 'CONVERSATION_CORRUPT');
     return {id, digest, prior};
   }
@@ -265,7 +317,7 @@ export class ConversationNegotiation {
     if (typeof ref !== 'string' || !CONVERSATION_ID.test(ref)) return null;
     const row = one(this.sql, 'SELECT body FROM conversation_targets_v1 WHERE target_ref=?', ref);
     if (!row) return null;
-    const t = parseRow(row.body);
+    const t = parseRowStrict(row.body);
     check(plain(t) && t.target_ref === ref && principal(t.principal) && ['public', 'private'].includes(t.visibility), 'CONVERSATION_CORRUPT');
     return t.visibility === 'public' || t.principal.project_ref === who.project_ref ? t : null;
   }
@@ -277,7 +329,7 @@ export class ConversationNegotiation {
       const rows = Array.from(this.sql.exec('SELECT target_ref,body FROM conversation_targets_v1 WHERE target_ref>? ORDER BY target_ref', after ?? ''));
       const out = [];
       for (const row of rows) {
-        const t = parseRow(row.body);
+        const t = parseRowStrict(row.body);
         check(plain(t) && t.target_ref === row.target_ref && principal(t.principal), 'CONVERSATION_CORRUPT');
         if (t.visibility !== 'public') continue;
         if (out.length === limit) return {targets: out, next: out[out.length - 1].target_ref};
@@ -394,7 +446,7 @@ export class ConversationNegotiation {
       check(after <= t.seq, 'CONVERSATION_INVALID');
       const rows = Array.from(this.sql.exec('SELECT seq,body FROM conversation_messages_v1 WHERE conversation_id=? AND seq>? ORDER BY seq LIMIT ?', t.id, after, limit + 1));
       const messages = rows.slice(0, limit).map(row => {
-        const m = parseRow(row.body);
+        const m = parseRowStrict(row.body);
         check(plain(m) && m.seq === row.seq && principal(m.author) && typeof m.body === 'string' && m.body_sha256 === hash(m.body), 'CONVERSATION_CORRUPT');
         return {seq: m.seq, message_id: m.message_id, author: m.author, body: m.body, transcript_hash: m.transcript_hash};
       });
@@ -510,7 +562,7 @@ export class ConversationNegotiation {
     const row = typeof requestId === 'string' && CONVERSATION_ID.test(requestId) ? one(this.sql, 'SELECT conversation_id,body FROM conversation_requests_v1 WHERE id=?', requestId) : null;
     if (!row) fail('CONVERSATION_NOT_AUTHORIZED');
     const {t} = this.participant(row.conversation_id, who);
-    const q = parseRow(row.body);
+    const q = parseRowStrict(row.body);
     check(plain(q) && q.request_id === requestId && q.conversation_id === t.id && ['requested', 'submitted', 'accepted'].includes(q.state) && principal(q.requester) && principal(q.responder), 'CONVERSATION_CORRUPT');
     this.recheck(action, subject, who, t.id);
     return {t, q};
