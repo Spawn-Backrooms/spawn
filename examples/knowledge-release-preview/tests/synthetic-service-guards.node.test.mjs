@@ -15,6 +15,31 @@ test('createSyntheticService rejects non-function clock and non-finite/negative 
   }
 });
 
+test('createSyntheticService refuses a malformed constructor source instead of crashing or leaking a foreign error', () => {
+  // The clock argument was already guarded; the source argument was not:
+  // a null source was accepted, then list() threw a raw TypeError from
+  // releaseSourceKey, and an extra field / roomRevision 0 / malformed
+  // workflow was refused later by the protocol error, not this service's.
+  for (const bad of [
+    null,
+    'not-an-object',
+    { ...fixtureSource, extra: 1 },
+    { ...fixtureSource, roomRevision: 0 },
+    { ...fixtureSource, ownerId: 'bad id!' },
+    { ...fixtureSource, workflow: undefined },
+    { ...fixtureSource, workflow: null },
+    { ...fixtureSource, workflow: { libraryId: 'x', definitionHash: 'nope' } },
+    { ...fixtureSource, workflow: { libraryId: 'x', definitionHash: 'sha256:' + 'a'.repeat(64), extra: 1 } },
+    { ...fixtureSource, roomId: () => 1 },
+  ]) {
+    assert.throws(() => createSyntheticService(bad, () => 1000), REFUSAL);
+  }
+  // Omitted workflow and the fixture itself stay valid.
+  const { workflow: _omitted, ...noWorkflowSource } = fixtureSource;
+  assert.doesNotThrow(() => createSyntheticService(noWorkflowSource, () => 1000));
+  assert.doesNotThrow(() => createSyntheticService(fixtureSource, () => 1000));
+});
+
 test('port.list and port.preview refuse malformed request, selection items, and missing signal instead of throwing raw TypeError', async () => {
   let clock = 1000;
   const service = createSyntheticService(fixtureSource, () => clock);
