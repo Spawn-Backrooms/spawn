@@ -20,6 +20,18 @@ class CameraPathTest(unittest.TestCase):
             out=smooth_scene_camera([0]*40,[face]*40,30,320,1280)
             self.assertTrue(all(0<=x<=960 for x in out))
 
+    def test_low_frame_rate_does_not_blend_seconds_apart(self):
+        # The smoothing window is 400 ms wide. At 1-2 fps the nearest
+        # neighbouring frame is already outside it, so each accepted
+        # position stands on its own instead of being pulled halfway
+        # toward positions a second or more away.
+        xs = [0, 100, 0]
+        self.assertEqual(smooth_scene_camera(xs, [None] * 3, 1, 320, 1280), xs)
+        self.assertEqual(smooth_scene_camera(xs, [None] * 3, 2, 320, 1280), xs)
+        # At 5 fps the neighbours sit exactly on the window edge and
+        # smoothing still applies.
+        self.assertNotEqual(smooth_scene_camera(xs, [None] * 3, 5, 320, 1280), xs)
+
     def test_missing_data_and_invalid_input(self):
         self.assertEqual(_interpolate_boxes([None,(1,2,3,4),None,(100,2,3,4)]),[None,(1,2,3,4),None,(100,2,3,4)])
         self.assertEqual(smooth_scene_camera([1,2],[],30,320,1280),[1,2])
