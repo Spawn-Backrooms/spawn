@@ -357,6 +357,13 @@ export const stockPumpEvidenceSchema = z
   .refine(
     quoteControlMatchesSource,
     "QuoteControl is conditional on the admission source",
+  )
+  .refine(
+    // The genesis hash pins the cluster incarnation; the
+    // quote control is an account on that cluster, never
+    // the genesis hash itself.
+    (value) => value.quote_control === null || value.quote_control !== value.genesis_hash,
+    "Quote control must differ from the genesis hash",
   );
 export type StockPumpEvidence = z.infer<typeof stockPumpEvidenceSchema>;
 
@@ -411,6 +418,14 @@ export const stockInstrumentSnapshotSchema = z
   .refine(
     (value) => value.pump_admission.observed_slot === value.observed_slot,
     "Mint and Pump admission must share a finalized slot",
+  )
+  .refine(
+    // The genesis hash pins the cluster incarnation; the
+    // quote control is an account on that cluster, never
+    // the genesis hash itself.
+    (value) => value.pump_admission.quote_control === null ||
+      value.pump_admission.quote_control !== value.genesis_hash,
+    "Quote control must differ from the genesis hash",
   );
 export type StockInstrumentSnapshot = z.infer<
   typeof stockInstrumentSnapshotSchema
