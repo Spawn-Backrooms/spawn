@@ -1062,7 +1062,20 @@ export class MonidHttpAdapter {
         `Monid run response is malformed (${source}).`,
       );
     switch (status) {
-      case 'COMPLETED':
+      case 'COMPLETED': {
+        // A present-but-malformed billedUnits/resultCount is unknown
+        // billing/output, not a run with nothing billed or counted:
+        // refuse it instead of silently dropping it to undefined. Only
+        // an absent field keeps the no-count reading; a numeric value
+        // still reaches the schema bounds (minValue/integer) below.
+        for (const field of ['billedUnits', 'resultCount'] as const) {
+          if (json[field] !== undefined && typeof json[field] !== 'number') {
+            throw new MonidAdapterError(
+              'MONID_MALFORMED_RESPONSE',
+              `Monid run ${field} is not a number (${source}).`,
+            );
+          }
+        }
         return parseResult({
           kind: 'completed',
           ...base,
@@ -1075,6 +1088,7 @@ export class MonidHttpAdapter {
           billedUnits: typeof json['billedUnits'] === 'number' ? json['billedUnits'] : undefined,
           resultCount: typeof json['resultCount'] === 'number' ? json['resultCount'] : undefined,
         });
+      }
       case 'BLOCKED':
         return parseResult({
           kind: 'blocked',
