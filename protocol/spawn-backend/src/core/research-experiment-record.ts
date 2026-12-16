@@ -500,8 +500,34 @@ export function validateResearchExperimentRecord(
         "RESEARCH_ANALYSIS_WRONG_COMPARISON", 422);
       assert(attempt.measurements.find((item) => item.endpoint_id === analysis.endpoint_id)?.observation.status === "observed",
         "RESEARCH_MISSING_MEASUREMENT_INCLUDED", 422);
-      if (plan.phase === "confirmatory") assert(tasks.get(attempt.task_id)?.split === "heldout" &&
-        attempt.holdout_exposure === "unexposed", "RESEARCH_CONFIRMATORY_HOLDOUT_INVALID", 422);
+      if (plan.phase === "confirmatory") {
+        // Heldout content is identified by its artifact digest, as
+        // RESEARCH_HOLDOUT_OVERLAP already treats it across splits: a
+        // plan may list the same heldout content under two task ids,
+        // and a lineage contaminated on one listing has seen the
+        // content the other listing measures. An included attempt is
+        // refused when a started attempt declared contaminated on a
+        // different task id carrying the same artifact digest began
+        // before this attempt ended, in the same assignment or, under
+        // sharing interference, another assignment of the same
+        // lineage. Contamination on different content, in another
+        // lineage, after this attempt ended, or on an attempt that
+        // never started exposes nothing this attempt measured.
+        const digest = tasks.get(attempt.task_id)?.artifact.sha256;
+        const aliased = digest !== undefined && attempt.ended_at !== null &&
+          record.attempts.some((other) =>
+            other.attempt_id !== attempt.attempt_id &&
+            other.task_id !== attempt.task_id &&
+            tasks.get(other.task_id)?.artifact.sha256 === digest &&
+            other.holdout_exposure === "contaminated" &&
+            other.started_at !== null &&
+            Date.parse(other.started_at) < Date.parse(attempt.ended_at!) &&
+            (other.assignment_id === attempt.assignment_id ||
+              (plan.assignment.sharing_interference &&
+                assignments.get(other.assignment_id)?.lineage_id === assignment.lineage_id)));
+        assert(tasks.get(attempt.task_id)?.split === "heldout" &&
+          attempt.holdout_exposure === "unexposed" && !aliased, "RESEARCH_CONFIRMATORY_HOLDOUT_INVALID", 422);
+      }
       includedConditions.add(assignment.condition_id);
       includedUnits.add(assignment.unit_id);
     }

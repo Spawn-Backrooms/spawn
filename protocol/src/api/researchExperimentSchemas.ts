@@ -1149,7 +1149,37 @@ export const researchExperimentRecord = z.object({
         if (
           plan.phase === "confirmatory" &&
           (tasksById.get(attempt.task_id)?.split !== "heldout" ||
-            attempt.holdout_exposure !== "unexposed")
+            attempt.holdout_exposure !== "unexposed" ||
+            // Heldout content is identified by its artifact digest,
+            // as RESEARCH_HOLDOUT_OVERLAP already treats it across
+            // splits: listing the same heldout content under two task
+            // ids does not reset exposure. A started contaminated
+            // attempt on a different task id carrying the same digest,
+            // by the same unit (or, under sharing interference, the
+            // same lineage), that began before this attempt ended
+            // means the lineage had seen the content this attempt
+            // measures, so it cannot stay confirmatory evidence as
+            // "unexposed" by excluding the contaminated listing.
+            // Mirrors the domain validator's
+            // RESEARCH_CONFIRMATORY_HOLDOUT_INVALID.
+            (attempt.ended_at !== null &&
+              tasksById.get(attempt.task_id)?.artifact.sha256 !==
+                undefined &&
+              value.attempts.some(
+                (other) =>
+                  other.attempt_id !== attempt.attempt_id &&
+                  other.task_id !== attempt.task_id &&
+                  tasksById.get(other.task_id)?.artifact.sha256 ===
+                    tasksById.get(attempt.task_id)?.artifact.sha256 &&
+                  other.holdout_exposure === "contaminated" &&
+                  other.started_at !== null &&
+                  Date.parse(other.started_at) <
+                    Date.parse(attempt.ended_at!) &&
+                  (other.assignment_id === attempt.assignment_id ||
+                    (plan.assignment.sharing_interference &&
+                      assignmentsById.get(other.assignment_id)
+                        ?.lineage_id === assignment.lineage_id)),
+              )))
         )
           ctx.addIssue({
             code: "custom",
