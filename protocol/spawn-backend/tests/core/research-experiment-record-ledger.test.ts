@@ -210,3 +210,52 @@ describe("research experiment attempt ledger refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_ATTEMPT_TIME_ORDER");
   });
 });
+
+describe("research experiment decisive finding refusals", () => {
+  it("refuses a positive finding whose interval never rises above zero under higher_is_better", () => {
+    const record = fixture();
+    record.analyses[0].finding = "positive";
+    expect(refusal(record)).toBe("RESEARCH_DECISIVE_FINDING_CONTRADICTED");
+  });
+
+  it("refuses a decisive finding carried by a zero-width zero interval", () => {
+    const record = fixture();
+    record.analyses[0].estimate = 0;
+    record.analyses[0].uncertainty = { kind: "interval", lower: 0, upper: 0, level: 0.95 };
+    record.analyses[0].finding = "positive";
+    expect(refusal(record)).toBe("RESEARCH_DECISIVE_FINDING_CONTRADICTED");
+    record.analyses[0].finding = "negative";
+    expect(refusal(record)).toBe("RESEARCH_DECISIVE_FINDING_CONTRADICTED");
+  });
+
+  it("refuses a negative finding whose interval never falls below zero under higher_is_better", () => {
+    const record = fixture();
+    record.analyses[0].estimate = 0.5;
+    record.analyses[0].uncertainty = { kind: "interval", lower: 0, upper: 1, level: 0.95 };
+    expect(refusal(record)).toBe("RESEARCH_DECISIVE_FINDING_CONTRADICTED");
+  });
+
+  it("reads the claimed side through the endpoint direction", () => {
+    const record = fixture();
+    record.preregistration.endpoints[0].direction = "lower_is_better";
+    register(record);
+    expect(refusal(record)).toBe("RESEARCH_DECISIVE_FINDING_CONTRADICTED");
+    record.analyses[0].finding = "positive";
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts decisive findings whose interval reaches the claimed side, straddling zero included", () => {
+    const record = fixture();
+    record.analyses[0].finding = "positive";
+    record.analyses[0].estimate = 0.1;
+    record.analyses[0].uncertainty = { kind: "interval", lower: -0.5, upper: 0.5, level: 0.95 };
+    expect(refusal(record)).toBe("accepted");
+    record.analyses[0].finding = "negative";
+    record.analyses[0].estimate = -0.1;
+    expect(refusal(record)).toBe("accepted");
+    record.analyses[0].finding = "inconclusive";
+    record.analyses[0].estimate = -0.5;
+    record.analyses[0].uncertainty = { kind: "interval", lower: -1, upper: 0, level: 0.95 };
+    expect(refusal(record)).toBe("accepted");
+  });
+});

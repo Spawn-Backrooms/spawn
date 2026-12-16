@@ -358,6 +358,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_CONFIRMATORY_HOLDOUT_INVALID: [8, 5],
       RESEARCH_COMPARISON_INCOMPLETE: [8, 6],
       RESEARCH_CONFIRMATORY_SAMPLE_INCOMPLETE: [8, 7],
+      RESEARCH_DECISIVE_FINDING_CONTRADICTED: [8, 8],
     };
     const tagged = parsed.error.issues.map((issue) => {
       const params = (
@@ -524,6 +525,28 @@ export function validateResearchExperimentRecord(
       assert(analysis.uncertainty.lower <= analysis.uncertainty.upper && analysis.estimate !== null &&
         analysis.uncertainty.lower <= analysis.estimate && analysis.estimate <= analysis.uncertainty.upper,
       "RESEARCH_UNCERTAINTY_INTERVAL", 422);
+    if ((analysis.finding === "positive" || analysis.finding === "negative") &&
+      analysis.uncertainty.kind === "interval") {
+      // A decisive finding is a claim about which side of no effect the
+      // comparison landed on, read through the endpoint direction. When
+      // the record's own interval lies entirely on the opposite side --
+      // a positive finding whose interval never rises above zero under
+      // higher_is_better, or never falls below zero under
+      // lower_is_better, and the mirror for a negative finding -- the
+      // interval contradicts the finding on the record's own terms, and
+      // the summary would still report the decisive finding. An interval
+      // straddling zero stays accepted: whether it is decisive is the
+      // prespecified decision rule's call, and no estimate is recomputed
+      // from measurements here.
+      const reachesFavorable = endpoint.direction === "higher_is_better"
+        ? analysis.uncertainty.upper > 0
+        : analysis.uncertainty.lower < 0;
+      const reachesUnfavorable = endpoint.direction === "higher_is_better"
+        ? analysis.uncertainty.lower < 0
+        : analysis.uncertainty.upper > 0;
+      assert(analysis.finding === "positive" ? reachesFavorable : reachesUnfavorable,
+        "RESEARCH_DECISIVE_FINDING_CONTRADICTED", 422);
+    }
   }
   return record;
 }
