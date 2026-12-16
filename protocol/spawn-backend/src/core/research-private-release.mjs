@@ -24,7 +24,36 @@ const copy=x=>structuredClone(x);
 function offerShape(x){try{fail(shape(x,fields)&&x.version===V&&[x.selection_id,x.approval_sha256,x.record_sha256,x.source_sha256].every(dig)&&addr(x.source)&&addr(x.recipient)&&!scope(x.source,x.recipient)&&assign(x.assignment)&&purposes.includes(x.purpose)&&nat(x.size_bytes)&&x.size_bytes>0&&x.size_bytes<=MAX&&nat(x.expires_at_ms),'PRIVATE_RELEASE_OFFER');return copy(x);}catch{throw Error('PRIVATE_RELEASE_OFFER');}}
 function same(a,b,hash){try{return hash(a)===hash(b);}catch{return false;}}
 const plain=x=>{try{return x!==null&&typeof x==='object'&&!Array.isArray(x)&&[Object.prototype,null].includes(Object.getPrototypeOf(x));}catch{return false;}};
-function stored(body){let r;try{r=JSON.parse(body);}catch{fail(false,'PRIVATE_RELEASE_CORRUPT');}fail(plain(r),'PRIVATE_RELEASE_CORRUPT');return r;}
+// The text already parsed as JSON, so this only walks its shape: object
+// member names (decoded, so escaped spellings count) must not repeat. A
+// body carrying two values for one field collapses last-wins in
+// JSON.parse while SQL json_extract (state/expiry capacity and purge
+// filters) reads the first, and the #load checks only bind the offer
+// hash of the collapsed value, leaving state/permit/receipt unbound.
+function duplicateMember(text){
+  let i=0;
+  const ws=()=>{while(i<text.length&&' \t\n\r'.includes(text[i]))i++;};
+  const string=()=>{const start=i++;while(text[i]!=='"')i+=text[i]==='\\'?2:1;return JSON.parse(text.slice(start,++i));};
+  const value=depth=>{
+    if(depth>64)return true;
+    ws();
+    if(text[i]==='{'){
+      i++;const seen=new Set();ws();
+      if(text[i]==='}'){i++;return false;}
+      for(;;){ws();const key=string();if(seen.has(key))return true;seen.add(key);ws();i++;if(value(depth+1))return true;ws();if(text[i++]==='}')return false;}
+    }
+    if(text[i]==='['){
+      i++;ws();
+      if(text[i]===']'){i++;return false;}
+      for(;;){if(value(depth+1))return true;ws();if(text[i++]===']')return false;}
+    }
+    if(text[i]==='"'){string();return false;}
+    while(i<text.length&&!',}] \t\n\r'.includes(text[i]))i++;
+    return false;
+  };
+  return value(0);
+}
+function stored(body){let r;try{r=JSON.parse(body);}catch{fail(false,'PRIVATE_RELEASE_CORRUPT');}fail(plain(r)&&!duplicateMember(body),'PRIVATE_RELEASE_CORRUPT');return r;}
 function bytes(text,o,hash){fail(typeof text==='string'&&text.length<=MAX&&!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(text)&&new TextEncoder().encode(text).length===o.size_bytes&&hash(text)===o.source_sha256,'PRIVATE_RELEASE_BYTES');}
 function qualify(ports,o,now){fail(nat(now)&&now>0,'PRIVATE_RELEASE_EXPIRED');const q=ports.qualification(o,now);fail(shape(q,['policy_sha256','expires_at_ms'])&&dig(q.policy_sha256)&&nat(q.expires_at_ms)&&q.expires_at_ms>=o.expires_at_ms&&q.expires_at_ms>now,'PRIVATE_RELEASE_UNQUALIFIED');return q.policy_sha256;}
 /** Derive the offer from the retained, verified source selection, never a

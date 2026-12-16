@@ -167,6 +167,44 @@ describe("research-private-release stored rows", () => {
     expect(() => source.status(offer, "owner-a")).toThrow("PRIVATE_RELEASE_CORRUPT");
   });
 
+
+  it("reports a destination row carrying two state values as PRIVATE_RELEASE_CORRUPT", () => {
+    const sql = open();
+    const dest = new PrivateResearchDestination(sql, hash, ports, () => 1000);
+    dest.accept(offer, "owner-b");
+    dest.revoke(offer, "owner-b");
+    // JSON.parse collapses duplicate members last-wins, so this row reads
+    // as accepted in JS while SQL json_extract(body,'$.state') (admission
+    // capacity) reads the first value, revoked. #load only binds the
+    // offer hash + policy digest, so state is unbound: a revoked consent
+    // must not revive to issue a permit.
+    const row = sql.exec("SELECT body FROM research_private_received_v1")[0] as { body: string };
+    expect(row.body).toContain('"state":"revoked"');
+    sql.exec(
+      "UPDATE research_private_received_v1 SET body=?",
+      row.body.replace('"state":"revoked"', '"state":"revoked","state":"accepted"'),
+    );
+    expect(() => dest.permit(offer, "svc")).toThrow("PRIVATE_RELEASE_CORRUPT");
+    expect(() => dest.accept(offer, "owner-b")).toThrow("PRIVATE_RELEASE_CORRUPT");
+  });
+
+  it("reports a source row carrying two state values as PRIVATE_RELEASE_CORRUPT", () => {
+    const sql = open();
+    const source = new PrivateResearchSource(sql, hash, ports, () => 1000);
+    expect(source.status(offer, "owner-a")).toBeNull();
+    // SQL capacity reads the first state (recorded, slot freed) while
+    // JSON.parse reads the last (issued_unknown); #load binds the offer
+    // but not which state value the row names.
+    const body = JSON.stringify({
+      offer,
+      offer_sha256: hash(offer),
+      permit: { permit_sha256: hash("p1"), issued_at_ms: 1000, valid_until_ms: 2000 },
+      state: "recorded",
+      receipt: null,
+    }).replace('"state":"recorded"', '"state":"recorded","state":"issued_unknown"');
+    sql.exec("INSERT INTO research_private_issued_v1 VALUES(?,?,?,?)", hash(offer), "owner-a", "proj-a", body);
+    expect(() => source.status(offer, "owner-a")).toThrow("PRIVATE_RELEASE_CORRUPT");
+  });
 });
 
 describe("research-private-release purge of stored rows", () => {
