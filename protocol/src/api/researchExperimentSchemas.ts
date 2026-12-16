@@ -258,6 +258,51 @@ export const researchPreregistration = z.object({
         });
       }
     }
+    // Two endpoint ids naming the same claim, metric, unit and
+    // comparison over the same evaluator, decision-rule and
+    // uncertainty-method content are one endpoint listed twice, even
+    // when those artifacts are relabelled under alias references or
+    // version labels: the domain validator refuses the aliased repeat
+    // (RESEARCH_DUPLICATE_ENDPOINT), so the schema alone must not
+    // accept a preregistration whose aliased endpoints could carry
+    // contradictory decisive findings. Artifact identity is the
+    // sha256 content digest; an exact repeat under the same
+    // references, and a mirror under the same references, keep their
+    // own refusals. Tag the issue with the domain code so the parse
+    // boundary keeps that specific refusal.
+    const endpointContrasts = new Map<string, string>();
+    for (let i = 0; i < value.endpoints.length; i++) {
+      const endpoint = value.endpoints[i]!;
+      const pair = [
+        endpoint.control_condition_id,
+        endpoint.treatment_condition_id,
+      ].sort();
+      const digestContrast = JSON.stringify([
+        endpoint.claim, endpoint.metric.trim(), endpoint.unit.trim(), pair,
+        endpoint.evaluator.sha256, endpoint.decision_rule.sha256,
+        endpoint.uncertainty_method.sha256,
+      ]);
+      const referenceContrast = JSON.stringify([
+        endpoint.claim, endpoint.metric.trim(), endpoint.unit.trim(), pair,
+        endpoint.evaluator.ref, endpoint.evaluator.sha256,
+        endpoint.evaluator.version.trim(),
+        endpoint.decision_rule.ref, endpoint.decision_rule.sha256,
+        endpoint.decision_rule.version.trim(),
+        endpoint.uncertainty_method.ref, endpoint.uncertainty_method.sha256,
+        endpoint.uncertainty_method.version.trim(),
+      ]);
+      const earlier = endpointContrasts.get(digestContrast);
+      if (earlier !== undefined && earlier !== referenceContrast) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["endpoints", i, "endpoint_id"],
+          message: "endpoint duplicates an earlier endpoint under aliased artifact references",
+          params: { researchCode: "RESEARCH_DUPLICATE_ENDPOINT" },
+        });
+      }
+      if (earlier === undefined)
+        endpointContrasts.set(digestContrast, referenceContrast);
+    }
     // Conditions and controls name roster entries too: the domain
     // validator rejects a condition naming a model/tool outside the
     // roster (RESEARCH_COMPONENT_REFERENCE), a control naming a

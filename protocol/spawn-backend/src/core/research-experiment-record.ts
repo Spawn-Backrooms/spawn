@@ -98,6 +98,7 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
       "RESEARCH_PHASE_SAMPLING_MISMATCH",
       "RESEARCH_SAMPLE_SIZE_NOT_FROZEN",
       "RESEARCH_HOLDOUT_REQUIRED",
+      "RESEARCH_DUPLICATE_ENDPOINT",
     ];
     const taggedOnly =
       issues.length > 0 &&
@@ -156,6 +157,36 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
     ["TASK", plan.tasks.map((item) => item.task_id)],
     ["ENDPOINT", plan.endpoints.map((item) => item.endpoint_id)],
   ] as const) unique(values, `RESEARCH_DUPLICATE_${kind}`);
+  // Two endpoint ids naming the same claim, metric, unit and comparison
+  // over the same evaluator, decision-rule and uncertainty-method
+  // content are one endpoint listed twice, even when those artifacts
+  // are relabelled under alias references or version labels: artifact
+  // identity in this contract is the sha256 content digest (the
+  // holdout-overlap precedent), so an alias does not create a second
+  // evaluator. The unordered condition pair makes the mirrored framing
+  // the same contrast. An exact repeat under the same references, and
+  // a mirror under the same references, keep their own refusals; this
+  // covers the alias remainder, whose copies could otherwise carry
+  // contradictory decisive findings for the identical contrast.
+  const endpointContrasts = new Map<string, string>();
+  for (const endpoint of plan.endpoints) {
+    const pair = [endpoint.control_condition_id, endpoint.treatment_condition_id].sort();
+    const digestContrast = JSON.stringify([
+      endpoint.claim, endpoint.metric.trim(), endpoint.unit.trim(), pair,
+      endpoint.evaluator.sha256, endpoint.decision_rule.sha256,
+      endpoint.uncertainty_method.sha256,
+    ]);
+    const referenceContrast = JSON.stringify([
+      endpoint.claim, endpoint.metric.trim(), endpoint.unit.trim(), pair,
+      endpoint.evaluator.ref, endpoint.evaluator.sha256, endpoint.evaluator.version.trim(),
+      endpoint.decision_rule.ref, endpoint.decision_rule.sha256, endpoint.decision_rule.version.trim(),
+      endpoint.uncertainty_method.ref, endpoint.uncertainty_method.sha256, endpoint.uncertainty_method.version.trim(),
+    ]);
+    const earlier = endpointContrasts.get(digestContrast);
+    assert(earlier === undefined || earlier === referenceContrast,
+      "RESEARCH_DUPLICATE_ENDPOINT", 422);
+    if (earlier === undefined) endpointContrasts.set(digestContrast, referenceContrast);
+  }
   assert(sameMembers(plan.controls.map((item) => item.control), RESEARCH_CONTROLS),
     "RESEARCH_CONTROL_COVERAGE", 422);
   assert(sameMembers(plan.matching.map((item) => item.dimension), RESEARCH_MATCHING_DIMENSIONS),
@@ -329,6 +360,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_PHASE_SAMPLING_MISMATCH: [0, 1],
       RESEARCH_SAMPLE_SIZE_NOT_FROZEN: [0, 1],
       RESEARCH_HOLDOUT_REQUIRED: [0, 1],
+      RESEARCH_DUPLICATE_ENDPOINT: [0, 1],
       RESEARCH_ATTEMPT_LEDGER_INCOMPLETE: [1, 0],
       RESEARCH_ASSIGNMENT_CONDITION: [2, 0],
       RESEARCH_ATTEMPT_ASSIGNMENT: [3, 0],
