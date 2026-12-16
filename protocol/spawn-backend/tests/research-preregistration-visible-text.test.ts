@@ -84,6 +84,20 @@ describe("researchPreregistration visible text", () => {
     ).toBe(false);
   });
 
+  it("rejects a question of only private-use/noncharacter code points", () => {
+    const plan = basePreregistration();
+    for (const blank of ["\uE000", "\uF8FF", "\uFDD0", "\uFFFE", "\u{1FFFE}"]) {
+      expect(
+        researchPreregistration.safeParse({ ...plan, question: blank }).success,
+      ).toBe(false);
+    }
+    // Visible text carrying an embedded private-use character stays.
+    expect(
+      researchPreregistration.safeParse({ ...plan, question: "Does \uE003 it hold?" })
+        .success,
+    ).toBe(true);
+  });
+
   it("keeps visible text with an internal joiner", () => {
     const plan = basePreregistration();
     const question = "گزارش پژوهش‌گران";
