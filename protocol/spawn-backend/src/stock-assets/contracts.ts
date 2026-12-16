@@ -276,7 +276,14 @@ export const reviewedStockRegistryEntrySchema = z
     evidence_ref: reference,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // The pump global account is pump admission machinery; the token
+    // program owns the mint account. One account naming
+    // both pins admission evidence that cannot exist.
+    (value) => value.pump_global !== value.token_program,
+    "Pump global account must differ from the token program",
+  );
 export const stockRegistryEntrySchema = z.union([
   z
     .object({
