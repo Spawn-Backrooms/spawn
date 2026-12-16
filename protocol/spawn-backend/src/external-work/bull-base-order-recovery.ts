@@ -119,7 +119,7 @@ function duplicateMember(text: string): boolean {
   };
   const string = (): string => {
     const start = i++;
-    while (i < text.length && text[i] !== '"') i += text[i] === "\\\\" ? 2 : 1;
+    while (i < text.length && text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
     if (i >= text.length) throw Error("unterminated string");
     return JSON.parse(text.slice(start, ++i)) as string;
   };

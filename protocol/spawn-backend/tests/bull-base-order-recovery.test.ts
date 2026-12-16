@@ -182,7 +182,7 @@ describe("durable exact-original Base recovery accounting", () => {
     // A foreign sender first, the pinned sender spelled last (escaped):
     // JSON.parse collapses to the pinned witness, so the schema, evidence
     // hash and every sender/request/fee binding still pass.
-    const dup = '{"sender":"0x' + "11".repeat(20) + '",' + saved.body.slice(1, -1) +
+    const dup = '{"sender":"0x\\"' + "11".repeat(20) + '",' + saved.body.slice(1, -1) +
       ',"send\\u0065r":"' + witness.sender + '"}';
     expect(JSON.parse(dup)).toEqual(witness);
     f.mounted.sql.exec("UPDATE bull_base_revert_observations_v1 SET body=?", dup);
