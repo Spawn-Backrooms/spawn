@@ -589,6 +589,12 @@ async function main() {
       checkIdentifierOperators(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       checkInvisibleFormatCharacters(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       check(errors, `${catalogueWhere}.catalogue_id`, hasVisibleText(catalogue.catalogue_id), "must contain visible text");
+      // Private-use characters have no agreed glyph without a font mapping
+      // the portable catalogue does not carry, so text() refuses them in
+      // template names; the id needs the same guard or "spawn\uE003demo"
+      // (or an id of only private-use characters, which hasVisibleText
+      // counts as visible) renders as a different, taken id or as nothing.
+      check(errors, `${catalogueWhere}.catalogue_id`, !/\p{Co}/u.test(catalogue.catalogue_id), "must not contain private-use characters");
       check(errors, `${catalogueWhere}.catalogue_id`, !hasTextControl(catalogue.catalogue_id), "must not contain control characters");
       check(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id.isWellFormed(), "must not contain lone surrogates");
       check(errors, `${catalogueWhere}.catalogue_id`, !SECRET.some((pattern) => pattern.test(catalogue.catalogue_id)), "looks like it contains a secret");
