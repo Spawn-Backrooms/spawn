@@ -210,3 +210,51 @@ describe("research experiment attempt ledger refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_ATTEMPT_TIME_ORDER");
   });
 });
+
+describe("research experiment evaluable not_evaluated refusals", () => {
+  function notEvaluated(record: ResearchExperimentRecord): ResearchExperimentRecord {
+    record.analyses[0].finding = "not_evaluated";
+    record.analyses[0].estimate = null;
+    record.analyses[0].uncertainty = { kind: "not_estimated", reason: "Not evaluated." };
+    record.analyses[0].evidence = null;
+    record.analyses[0].excluded_attempts = record.analyses[0].included_attempt_ids.map(
+      (attempt_id) => ({ attempt_id, reason: "Not evaluated." }),
+    );
+    record.analyses[0].included_attempt_ids = [];
+    return record;
+  }
+
+  it("refuses not_evaluated on a closed record with an evaluable comparison on both conditions", () => {
+    const record = notEvaluated(fixture());
+    expect(refusal(record)).toBe("RESEARCH_EVALUABLE_NOT_EVALUATED");
+  });
+
+  it("accepts not_evaluated when no assignment is eligible", () => {
+    const record = fixture();
+    for (const assignment of record.assignments) assignment.eligibility = "ineligible";
+    register(record);
+    expect(refusal(notEvaluated(record))).toBe("accepted");
+  });
+
+  it("accepts not_evaluated when only the control side is evaluable", () => {
+    const record = fixture();
+    for (const assignment of record.assignments)
+      if (assignment.condition_id === "accepted-knowledge") assignment.eligibility = "ineligible";
+    register(record);
+    expect(refusal(notEvaluated(record))).toBe("accepted");
+  });
+
+  it("accepts not_evaluated when the confirmatory treatment side is contaminated", () => {
+    const record = fixture();
+    for (const attempt of record.attempts)
+      if (attempt.attempt_id === "attempt-3" || attempt.attempt_id === "attempt-4")
+        attempt.holdout_exposure = "contaminated";
+    expect(refusal(notEvaluated(record))).toBe("accepted");
+  });
+
+  it("accepts not_evaluated on a record still collecting", () => {
+    const record = fixture();
+    record.record_status = "collecting";
+    expect(refusal(notEvaluated(record))).toBe("accepted");
+  });
+});
