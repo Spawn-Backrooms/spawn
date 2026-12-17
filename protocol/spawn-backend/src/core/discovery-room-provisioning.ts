@@ -121,6 +121,12 @@ export function discoveryRoute(store: WorkspaceStore) {
       value.transport === "gateway" &&
       value.purpose === "generation" &&
       value.enabled &&
+      // An explicitly unauthorized route is not usable for the residents
+      // installDiscovery creates (modelUsable and executionRoute both
+      // refuse authorized === false), so skip to a later authorized
+      // route instead of provisioning onto this one. The field is
+      // optional; an absent value keeps its existing meaning.
+      value.authorized !== false &&
       value.configured &&
       value.available &&
       // An unpriced route cannot meter the residents installDiscovery
