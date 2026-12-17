@@ -452,6 +452,17 @@ test('blank-rendering-only opaque references are refused', async t => {
   assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
 });
 
+test('halfwidth forms mixed into opaque references are refused', async t => {
+  const data = await fixture(t);
+  for (const form of ['\u30cd\uff75\u30f3', '\uff88\u30aa\u30f3', '\u30cd\u30aa\uff9d', '\u30ab\uff80\u30ab\u30ca', '\u30cf\uff9f', '\u30cf\uff9e', '\ud55c\uffa1\uae00', '\uffa1\ud55c\uae00', '\ud55c\uae00\uffa1', '\ud55c\uffc2\uae00']) {
+    data.manifest.source.repository = `repo${form}name`;
+    await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(form));
+  }
+  data.manifest.source.repository = 'repo-42-name';
+  const report = await data.inspect();
+  assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
+});
+
 test('a pilot manifest with duplicate JSON keys is refused', async t => {
   const data = await fixture(t);
   const raw = encoded(data.manifest).toString().replace(
