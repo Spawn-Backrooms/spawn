@@ -1007,3 +1007,25 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('stray enclosing marks in an identity do not bind', () => {
+  // An enclosing mark around an identity letter binds as a distinct
+  // value that reads as the plain one.
+  const { contract, capture } = fixture();
+  for (const form of ['\u0488', '\u0489', '\u1abe', '\u20dd', '\u20de', '\u20df', '\u20e0', '\u20e2', '\u20e3', '\u20e4', '\ua670', '\ua671', '\ua672']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${form}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(form));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`r${form}oom`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(form));
+  }
+  // A keycap digit and a Cyrillic numeral enclosure still bind.
+  for (const owner_id of ['fixture-1\ufe0f\u20e3-owner', '\u0444\u0438\u043a\u0441\u0442\u0443\u0440\u0430\u0488-owner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});
