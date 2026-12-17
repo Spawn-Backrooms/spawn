@@ -208,8 +208,12 @@ export class ResearchThreadTransport {
           }
         }
         const t=this.#getThread(p.envelope.thread_id);
+        // append() writes the thread row atomically with every outbox row, so a
+        // missing row is corruption: without it a cancel/withdraw stop cannot be
+        // proven, and leasing again would resurrect stopped work.
+        require(t,'RESEARCH_THREAD_CORRUPT');
         if(r.attempts>=r.max_attempts || p.envelope.expires_at_ms<=this.#clock() ||
-          (stopsWork(t?.state) && p.envelope.payload.kind!==t.state)){
+          (stopsWork(t.state) && p.envelope.payload.kind!==t.state)){
           this.#sql.exec("UPDATE research_outbox_v1 SET state='blocked' WHERE ns=? AND id=?",this.#ns,p.delivery_id);continue;
         }
         this.#sql.exec("UPDATE research_outbox_v1 SET state='leased',attempts=?,due=? WHERE ns=? AND id=?",r.attempts+1,this.#clock()+Math.min(300000,LEASE_MS*2**r.attempts),this.#ns,p.delivery_id);
@@ -226,8 +230,9 @@ export class ResearchThreadTransport {
       const r=this.#one('SELECT packet,state,attempts,max_attempts FROM research_outbox_v1 WHERE ns=? AND id=?',this.#ns,id);
       require(r&&r.state==='blocked'&&r.max_attempts===MAX_ATTEMPTS,'RESEARCH_RETRY');
       const p=this.#stored(r.packet);require(p.delivery_id===id,'RESEARCH_OUTBOX_BINDING');this.#gate('retry',subject,p);
-      const state=this.#getThread(p.envelope.thread_id)?.state;
-      require(!stopsWork(state)||p.envelope.payload.kind===state,'RESEARCH_THREAD_CLOSED');
+      const t=this.#getThread(p.envelope.thread_id);
+      require(t,'RESEARCH_THREAD_CORRUPT');
+      require(!stopsWork(t.state)||p.envelope.payload.kind===t.state,'RESEARCH_THREAD_CLOSED');
       require(p.envelope.expires_at_ms>this.#clock(),'RESEARCH_EXPIRED');
       this.#sql.exec("UPDATE research_outbox_v1 SET state='queued',max_attempts=?,due=? WHERE ns=? AND id=?",MAX_MANUAL_ATTEMPTS,this.#clock(),this.#ns,id);
       this.#gate('retry',subject,p);return this.#receipt(p);
