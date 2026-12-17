@@ -298,9 +298,58 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// Braille patterns (U+2800-U+28FF, 256 code points)
+// respell print letters and signs (\u281d is n, \u2801
+// is a, \u283c is the number sign, \u2800 is the blank
+// cell) and none of them NFKC-folds onto the print
+// spelling. A word written wholly in Braille keeps
+// its use (\u281d\u2811\u2815\u281d), as does a standalone pattern,
+// a Braille word beside a print word, and a pattern
+// after a digit (Room 4\u2801). Fusing one into a print
+// word (Neon\u281d, \u281deon, \u6771\u4eac\u281d) respells that word
+// while comparing as a different identity wherever
+// names are compared exactly, and the backrooms
+// room-name key does not fold it back either; the
+// blank cell glued inside a word (Neon\u2800Karaoke)
+// is an invisible join. The test is word-level: a
+// sequence of letters, combining marks, joiners and
+// Braille patterns holding both a pattern and a
+// letter is stray, so a combining mark or joiner
+// glued between them does not break the word, while
+// whitespace, punctuation and digits separate words.
+// Duplicated verbatim in the standalone checkers (mods/check.mjs,
+// backrooms/check.mjs, connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasStrayBraille(value) {
+  let wordBraille = false;
+  let wordLetter = false;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    if (cp >= 0x2800 && cp <= 0x28ff) {
+      wordBraille = true;
+    } else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) wordLetter = true;
+    } else {
+      wordBraille = false;
+      wordLetter = false;
+      continue;
+    }
+    if (wordBraille && wordLetter) return true;
+  }
+  return false;
+}
 function checkInvisibleFormatCharacters(errors, where, value) {
-  if (typeof value === "string")
+  if (typeof value === "string") {
     check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
+    // A Braille pattern fused into a print identifier
+    // (Neon⠝) respells it while the room-name key,
+    // which does not fold Braille, keeps it a different
+    // key; a wholly Braille word and prose keep working.
+    check(errors, where, !hasStrayBraille(value), "must not contain a Braille pattern mixed into a print word");
+  }
 }
 function text(errors, where, value, max, { required = true, allowWordBreak = false } = {}) {
   if (!check(errors, where, typeof value === "string", "must be a string")) return;
