@@ -661,6 +661,7 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
     `rk_test_${"b".repeat(24)}`,
     `${"AKIA"}${"ABCDEFGH23456789"}`,
     `${"ASIA"}${"ABCDEFGH23456789"}`,
+    `SK${"a1".repeat(16)}`,
   ]) {
     const manifest = structuredClone(validStyle);
     manifest.description = `Use ${secret}`;
