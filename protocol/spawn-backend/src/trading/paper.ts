@@ -3,6 +3,7 @@ import {
   ACCOUNTING_VERSION,
   PAPER_VERSION,
   paperStrategyDefinition,
+  historicalPaperStrategyDefinition,
   paperReplayCommand,
   historicalPaperReplayCommand,
   paperQuoteObservation,
@@ -275,8 +276,14 @@ export function settleDecision(
 ) {
   assertPaperPortfolioBoundary(original);
   assertPaperAttemptBoundary(originalAttempt);
-  parsePaper(paperStrategyDefinition, original.strategy.definition);
-  parsePaper(paperStrategyDefinition, originalAttempt.strategy.definition);
+  // Both retained definitions were admitted before the fresh-admission
+  // refinement; settle them under the pre-refinement schema so a
+  // pending attempt still releases its reservation.
+  parsePaper(historicalPaperStrategyDefinition, original.strategy.definition);
+  parsePaper(
+    historicalPaperStrategyDefinition,
+    originalAttempt.strategy.definition,
+  );
   parsePaper(historicalPaperReplayCommand, originalAttempt.input);
   assert(originalAttempt.input.expected_strategy_version === originalAttempt.strategy.version,
     "TRADING_ATTEMPT_STRATEGY_MISMATCH", 409);
