@@ -1149,6 +1149,25 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects modifier Cyrillic letters mixed into display_name', () => {
+  // A modifier Cyrillic letter mixed into a plain
+  // name spells the same letters while naming a
+  // different connector.
+  for (const form of ['М\u{1e03c}сква Neon', 'Москв\u{1e030} Neon', '\u{1e03c}сква Neon', 'Москва\u{1e035} Neon', 'Н\u{1e035}он Neon', 'Москв\u{1e051} Neon', 'М\u{1e05c}сква Neon', 'Москва\u{1e04b} Neon', 'Москва\u{1e050} Neon', 'Москва\u{1e04a} Neon', 'Москва\u{1e06b} Neon', 'Москва\u{1e06c} Neon', 'Москва\u{1e067} Neon', 'М\u0301\u{1e03c}сква Neon', 'Neon М\u{1e03c}сква', 'N\u{1e03c}on Karaoke']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name: form }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(form),
+    );
+  }
+  for (const display_name of ['Example Agent', 'Москва Agent', '\u{1e03b}\u{1e03c} Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(
