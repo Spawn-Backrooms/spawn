@@ -59,7 +59,62 @@ const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
 // controls: embedded in an identity they bind a distinct value that
 // renders as the plain identity, so visibleString must refuse them
 // rather than let a marked identity bind.
-const visibleString = v => string(v) && v.isWellFormed() &&
+// Hentaigana (U+1B002-U+1B11E) are variant forms of
+// the modern kana syllables (\u{1b002} is a, \u{1b017} is
+// ka), and U+1B000/U+1B001 and U+1B11F-U+1B122 are the
+// archaic kana; 291 such code points are assigned and
+// none of them NFKC-folds onto the modern kana. A word
+// written wholly in variant kana keeps its historic use
+// (\u{1b002}\u{1b006}\u{1b00a}), as does a modern kana word
+// (\u306d\u304a\u3093, \u30cd\u30aa\u30f3) and a variant kana beside kanji
+// (\u6771\u4eac\u{1b002}). Mixing one into a modern kana word
+// (\u306d\u{1b002}\u3093, \u30cd\u{1b002}\u30f3) reads as that modern
+// spelling while comparing as a different identity
+// wherever names are compared exactly, and the backrooms
+// room-name key does not fold it back either. The
+// halfwidth consolidation #6351 covered halfwidth kana
+// touching fullwidth; it does not reach a variant kana.
+// The test is word-level: a letter sequence (letters,
+// combining marks and joiners) holding both a variant
+// kana and a modern kana is stray, so a combining mark
+// or joiner glued between them does not break the word,
+// while whitespace and punctuation separate words.
+// Duplicated verbatim in the standalone checkers (mods/check.mjs,
+// backrooms/check.mjs, connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasStrayHentaigana(value) {
+  const variant = (ch) => {
+    const cp = ch.codePointAt(0);
+    return cp >= 0x1b000 && cp <= 0x1b122;
+  };
+  const modern = (ch) => {
+    const cp = ch.codePointAt(0);
+    return (cp >= 0x3041 && cp <= 0x3096) ||
+      (cp >= 0x309d && cp <= 0x309f) ||
+      (cp >= 0x30a1 && cp <= 0x30fa) ||
+      (cp >= 0x30fc && cp <= 0x30ff) ||
+      (cp >= 0x31f0 && cp <= 0x31ff) || cp === 0x1b132 ||
+      (cp >= 0x1b150 && cp <= 0x1b152) || cp === 0x1b155 ||
+      (cp >= 0x1b164 && cp <= 0x1b167);
+  };
+  let wordVariant = false;
+  let wordModern = false;
+  for (const ch of value) {
+    if (!/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      wordVariant = false;
+      wordModern = false;
+      continue;
+    }
+    if (variant(ch)) wordVariant = true;
+    if (modern(ch)) wordModern = true;
+    if (wordVariant && wordModern) return true;
+  }
+  return false;
+}
+const visibleString = v => string(v) && v.isWellFormed() && !hasStrayHentaigana(v) &&
   !/\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(v) &&
   !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u206a-\u206f\u{e0001}\u{e0020}-\u{e007f}]/u.test(v) &&
   v.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0;

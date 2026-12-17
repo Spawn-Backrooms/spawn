@@ -144,6 +144,21 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A hentaigana mixed into a modern kana name
+ // disguises the reviewer identity as the modern
+ // spelling; a wholly variant word stays valid.
+ for (const form of ["ね\u{1b002}ん Neon", "ネ\u{1b002}ン Neon", "\u{1b002}ねん Neon", "ねお\u{1b002} Neon", "か\u{1b017} Neon", "\u{1b017}か Neon", "ね\u{1b001}ん Neon", "ネ\u{1b000}ン Neon", "ね\u{1b11f}ん Neon", "ネ\u{1b120}ン Neon", "ネ\u{1b122}ン Neon", "ね\u0301\u{1b002}ん Neon", "ね\u200d\u{1b002}ん Neon", "Neon ね\u{1b002}ん", "東京ね\u{1b002}ん Neon", "ㇰ\u{1b002} Neon"]) {
+  test("a hentaigana cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly variant-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{1b002}\u{1b006}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{1b002}\u{1b006}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);

@@ -236,6 +236,48 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects hentaigana mixed into the name, keeps wholly variant words", () => {
+  // A hentaigana mixed into a modern kana name reads
+  // as the modern spelling while cataloguing as a
+  // different one.
+  for (const form of ["ね\u{1b002}ん Neon", "ネ\u{1b002}ン Neon", "\u{1b002}ねん Neon", "ねお\u{1b002} Neon", "か\u{1b017} Neon", "\u{1b017}か Neon", "ね\u{1b001}ん Neon", "ネ\u{1b000}ン Neon", "ね\u{1b11f}ん Neon", "ネ\u{1b120}ン Neon", "ネ\u{1b122}ン Neon", "ね\u0301\u{1b002}ん Neon", "ね\u200d\u{1b002}ん Neon", "Neon ね\u{1b002}ん", "東京ね\u{1b002}ん Neon", "ㇰ\u{1b002} Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no hentaigana mixed into a modern kana name")),
+      `expected a hentaigana error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // Wholly variant words, modern kana words, standalone
+  // variant kana, separate words, kanji beside a variant
+  // kana and notation pass.
+  for (const name of ["Neon Karaoke", "ねおん Neon", "ネオン Neon", "\u{1b002}\u{1b006}\u{1b00a} Neon", "\u{1b002} Neon", "ねおん \u{1b002}\u{1b006} Neon", "東京タワー Neon", "東京\u{1b002} Neon", "Café Neon", "x² Neon", "H₂O Neon", "Neon \u{1b002}\u{1b006}", "ㇰㇱ Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every hentaigana or archaic kana in a
+  // modern hiragana or katakana word is refused, and
+  // every one inside a wholly variant word keeps passing.
+  for (let cp = 0x1b000; cp <= 0x1b122; cp++) {
+    const c = String.fromCodePoint(cp);
+    const bad = structuredClone(validStyle);
+    bad.name = "ね" + c + "ん Neon";
+    assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+    const badKatakana = structuredClone(validStyle);
+    badKatakana.name = "ネ" + c + "ン Neon";
+    assert.ok(checkManifest(badKatakana).length > 0, c.codePointAt(0).toString(16));
+    const good = structuredClone(validStyle);
+    good.name = "\u{1b002}" + c + " Neon";
+    assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of

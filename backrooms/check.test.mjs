@@ -1741,6 +1741,47 @@ for (const invisible of ["\u00ad", "\u034f", "\u180e", "\u206a", "\u206f", "\uff
   });
 }
 
+test("hentaigana mixed into a modern kana word is rejected in identifiers, kept in prose", () => {
+  // A hentaigana mixed into a modern kana identifier
+  // reads as the modern spelling while roomNameKey,
+  // which does not fold variant kana, keeps it a
+  // different key, defeating the catalogue
+  // name-uniqueness rule.
+  for (const form of ["ね\u{1b002}ん", "ネ\u{1b002}ン", "\u{1b002}ねん", "か\u{1b017}", "ね\u{1b001}ん"]) {
+    const room = videoTemplate([{ shot_id: "intro" + form + "scene", description: "A quiet setting.", duration_seconds: null }]);
+    room.name = form + " Room";
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [
+      "test.name: must not contain hentaigana mixed into a modern kana word",
+      "test.config.shots[0].shot_id: must not contain hentaigana mixed into a modern kana word",
+    ], JSON.stringify(form));
+  }
+  const room = researchTemplate(["Explain the notation."]);
+  room.output_sections = ["Summary", "ね\u{1b002}ん"];
+  assert.deepEqual(checkTemplate(room, "test", "proposed"),
+    ["test.output_sections[1]: must not contain hentaigana mixed into a modern kana word"]);
+  const coding = wordBreakCodingTemplate();
+  coding.config.language = "ね\u{1b002}ん";
+  coding.config.repository_label = "ネ\u{1b002}ン";
+  assert.deepEqual(checkTemplate(coding, "test", "proposed"), [
+    "test.config.language: must not contain hentaigana mixed into a modern kana word",
+    "test.config.repository_label: must not contain hentaigana mixed into a modern kana word",
+  ]);
+  const result = runChecker((catalogue) => { catalogue.catalogue_id = "spawn-ね\u{1b002}ん-demo"; });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /catalogue_id: must not contain hentaigana mixed into a modern kana word/);
+  const pin = runChecker((catalogue) => { catalogue.source.path = "src/ね\u{1b002}ん/api/demo.ts"; });
+  assert.equal(pin.status, 1, pin.stdout);
+  assert.match(pin.stderr, /source\.path: must not contain hentaigana mixed into a modern kana word/);
+  // Wholly variant words, modern kana words, separate
+  // words, kanji beside a variant kana and prose quoting
+  // the mixing keep passing.
+  for (const name of ["ねおん Room", "ネオン Room", "\u{1b002}\u{1b006}\u{1b00a} Room", "ねおん \u{1b002}\u{1b006} Room", "東京\u{1b002} Room"]) {
+    const good = researchTemplate(["Quoted as written: ね\u{1b002}ん."]);
+    good.name = name;
+    assert.deepEqual(checkTemplate(good, "test", "proposed"), [], name);
+  }
+});
+
 test("joiners inside a visible room name stay allowed", () => {
   const room = researchTemplate(["Explain the notation."]);
   room.name = "Family \u{1F468}\u200d\u{1F469} Room";

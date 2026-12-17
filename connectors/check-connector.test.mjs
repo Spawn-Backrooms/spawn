@@ -1149,6 +1149,25 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects hentaigana mixed into display_name', () => {
+  // A hentaigana mixed into a modern kana name reads
+  // as the modern spelling while naming a different
+  // connector.
+  for (const form of ['ね\u{1b002}ん Neon', 'ネ\u{1b002}ン Neon', '\u{1b002}ねん Neon', 'ねお\u{1b002} Neon', 'か\u{1b017} Neon', '\u{1b017}か Neon', 'ね\u{1b001}ん Neon', 'ネ\u{1b000}ン Neon', 'ね\u{1b11f}ん Neon', 'ネ\u{1b120}ン Neon', 'ネ\u{1b122}ン Neon', 'ね\u0301\u{1b002}ん Neon', 'ね\u200d\u{1b002}ん Neon', 'Neon ね\u{1b002}ん', '東京ね\u{1b002}ん Neon', 'ㇰ\u{1b002} Neon']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name: form }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(form),
+    );
+  }
+  for (const display_name of ['Example Agent', 'ねおん Agent', '\u{1b002}\u{1b006} Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(

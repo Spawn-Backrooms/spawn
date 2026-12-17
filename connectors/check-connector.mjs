@@ -113,7 +113,63 @@ function readOwn(obj, key, reason) {
   return desc.value;
 }
 
+// Hentaigana (U+1B002-U+1B11E) are variant forms of
+// the modern kana syllables (\u{1b002} is a, \u{1b017} is
+// ka), and U+1B000/U+1B001 and U+1B11F-U+1B122 are the
+// archaic kana; 291 such code points are assigned and
+// none of them NFKC-folds onto the modern kana. A word
+// written wholly in variant kana keeps its historic use
+// (\u{1b002}\u{1b006}\u{1b00a}), as does a modern kana word
+// (\u306d\u304a\u3093, \u30cd\u30aa\u30f3) and a variant kana beside kanji
+// (\u6771\u4eac\u{1b002}). Mixing one into a modern kana word
+// (\u306d\u{1b002}\u3093, \u30cd\u{1b002}\u30f3) reads as that modern
+// spelling while comparing as a different identity
+// wherever names are compared exactly, and the backrooms
+// room-name key does not fold it back either. The
+// halfwidth consolidation #6351 covered halfwidth kana
+// touching fullwidth; it does not reach a variant kana.
+// The test is word-level: a letter sequence (letters,
+// combining marks and joiners) holding both a variant
+// kana and a modern kana is stray, so a combining mark
+// or joiner glued between them does not break the word,
+// while whitespace and punctuation separate words.
+// Duplicated verbatim in the standalone checkers (mods/check.mjs,
+// backrooms/check.mjs, connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasStrayHentaigana(value) {
+  const variant = (ch) => {
+    const cp = ch.codePointAt(0);
+    return cp >= 0x1b000 && cp <= 0x1b122;
+  };
+  const modern = (ch) => {
+    const cp = ch.codePointAt(0);
+    return (cp >= 0x3041 && cp <= 0x3096) ||
+      (cp >= 0x309d && cp <= 0x309f) ||
+      (cp >= 0x30a1 && cp <= 0x30fa) ||
+      (cp >= 0x30fc && cp <= 0x30ff) ||
+      (cp >= 0x31f0 && cp <= 0x31ff) || cp === 0x1b132 ||
+      (cp >= 0x1b150 && cp <= 0x1b152) || cp === 0x1b155 ||
+      (cp >= 0x1b164 && cp <= 0x1b167);
+  };
+  let wordVariant = false;
+  let wordModern = false;
+  for (const ch of value) {
+    if (!/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      wordVariant = false;
+      wordModern = false;
+      continue;
+    }
+    if (variant(ch)) wordVariant = true;
+    if (modern(ch)) wordModern = true;
+    if (wordVariant && wordModern) return true;
+  }
+  return false;
+}
 function hasControlChars(s) {
+  if (hasStrayHentaigana(s)) return true;
   // Iterate code points, not UTF-16 units: the tag characters below are
   // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
   // sees their surrogate halves. A lone surrogate iterates as itself and

@@ -14,7 +14,62 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// Hentaigana (U+1B002-U+1B11E) are variant forms of
+// the modern kana syllables (\u{1b002} is a, \u{1b017} is
+// ka), and U+1B000/U+1B001 and U+1B11F-U+1B122 are the
+// archaic kana; 291 such code points are assigned and
+// none of them NFKC-folds onto the modern kana. A word
+// written wholly in variant kana keeps its historic use
+// (\u{1b002}\u{1b006}\u{1b00a}), as does a modern kana word
+// (\u306d\u304a\u3093, \u30cd\u30aa\u30f3) and a variant kana beside kanji
+// (\u6771\u4eac\u{1b002}). Mixing one into a modern kana word
+// (\u306d\u{1b002}\u3093, \u30cd\u{1b002}\u30f3) reads as that modern
+// spelling while comparing as a different identity
+// wherever names are compared exactly, and the backrooms
+// room-name key does not fold it back either. The
+// halfwidth consolidation #6351 covered halfwidth kana
+// touching fullwidth; it does not reach a variant kana.
+// The test is word-level: a letter sequence (letters,
+// combining marks and joiners) holding both a variant
+// kana and a modern kana is stray, so a combining mark
+// or joiner glued between them does not break the word,
+// while whitespace and punctuation separate words.
+// Duplicated verbatim in the standalone checkers (mods/check.mjs,
+// backrooms/check.mjs, connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasStrayHentaigana(value: string): boolean {
+  const variant = (ch: string) => {
+    const cp = ch.codePointAt(0) as number;
+    return cp >= 0x1b000 && cp <= 0x1b122;
+  };
+  const modern = (ch: string) => {
+    const cp = ch.codePointAt(0) as number;
+    return (cp >= 0x3041 && cp <= 0x3096) ||
+      (cp >= 0x309d && cp <= 0x309f) ||
+      (cp >= 0x30a1 && cp <= 0x30fa) ||
+      (cp >= 0x30fc && cp <= 0x30ff) ||
+      (cp >= 0x31f0 && cp <= 0x31ff) || cp === 0x1b132 ||
+      (cp >= 0x1b150 && cp <= 0x1b152) || cp === 0x1b155 ||
+      (cp >= 0x1b164 && cp <= 0x1b167);
+  };
+  let wordVariant = false;
+  let wordModern = false;
+  for (const ch of value) {
+    if (!/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      wordVariant = false;
+      wordModern = false;
+      continue;
+    }
+    if (variant(ch)) wordVariant = true;
+    if (modern(ch)) wordModern = true;
+    if (wordVariant && wordModern) return true;
+  }
+  return false;
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, hentaigana = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; hentaigana?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +105,18 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A hentaigana mixed into a modern kana name
+  // (ね𛀂ん) reads as the modern spelling in wallets
+  // while remaining a distinct token identity; a wholly
+  // variant word keeps passing. New single-line text
+  // only, like the line separators: stored and visible
+  // free text keep the old rule, and hentaigana:'stored'
+  // waives only this rule for historical reconstruction
+  // and exact receipt replay, where every other check
+  // still applies as before.
+  const hentaiganaOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || hentaigana === 'stored' || !hasStrayHentaigana(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && hentaiganaOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property
