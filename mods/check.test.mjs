@@ -236,6 +236,46 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects mathematical Arabic letters mixed into the name, keeps wholly styled words", () => {
+  // A mathematical Arabic letter mixed into a plain Arabic
+  // name reads as the plain spelling while cataloguing as a
+  // different one.
+  for (const form of ["\u{1ee0e}\u0644\u0627\u0645 Neon", "\u0633\u{1ee0b}\u0627\u0645 Neon", "\u0633\u0644\u{1ee00}\u0645 Neon", "\u0633\u0644\u0627\u{1ee0c} Neon", "\u{1ee80}\u0644\u0627\u0645 Neon", "\u0633\u{1ee8b}\u0627\u0645 Neon", "\u0633\u0644\u0627\u{1eeab} Neon", "\u0645\u{1ee0d}\u062f Neon", "\u0633\u064e\u{1ee0b}\u0627\u0645 Neon", "Neon \u0633\u{1ee0b}\u0627\u0645", "\u0627\u0644\u0633\u{1ee0b}\u0627\u0645 Neon", "\u0633\u0644\u0627\u0645\u{1ee00} Neon", "\u{1ee13}\u0648\u0645 Neon", "\u0646\u0648\u{1ee0d} Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no mathematical Arabic letters mixed into a plain name")),
+      `expected a mathematical-Arabic error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // Wholly styled words, styled initial/medial/final forms,
+  // standalone letters, separate words and notation pass.
+  for (const name of ["Neon Karaoke", "\u0633\u0644\u0627\u0645 Neon", "\u{1ee0e}\u{1ee0b}\u{1ee00}\u{1ee0c} Neon", "\u{1ee80}\u{1ee8b}\u{1eeab} Neon", "\u{1ee0e} Neon", "\u0633\u0644\u0627\u0645 \u{1ee0e}\u{1ee0b}\u{1ee00}\u{1ee0c} Neon", "Neon \u0633\u0644\u0627\u0645", "\u0645\u0631\u062d\u0628\u0627 Neon", "\u05e9\u05dc\u05d5\u05dd Neon", "\u6771\u4eac\u30bf\u30ef\u30fc Neon", "Caf\u00e9 Neon", "x\u00b2 Neon", "\u{1eef0} Neon", "Neon \u{1ee0e}"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every mathematical Arabic letter touching a
+  // plain Arabic word is refused, and every one inside a
+  // wholly styled word keeps passing.
+  for (let cp = 0x1ee00; cp <= 0x1eeff; cp++) {
+    const c = String.fromCodePoint(cp);
+    const fold = c.normalize("NFKC");
+    if (fold === c || !/^\p{Script=Arabic}$/u.test(fold)) continue;
+    const bad = structuredClone(validStyle);
+    bad.name = "\u0633" + c + "\u0645 Neon";
+    assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+    const good = structuredClone(validStyle);
+    good.name = "\u{1ee0e}" + c + "\u{1ee0c} Neon";
+    assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
