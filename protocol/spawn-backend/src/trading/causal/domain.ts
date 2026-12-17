@@ -105,7 +105,11 @@ export const recordSchema = z.discriminatedUnion("kind", [
       data_cost_usdc_micros: z.string().regex(/^[0-9]{1,12}$/),
     })
     .strict(),
-]);
+]).refine(
+  // The record parent and the asset token program name different records;
+  // one value for both collapses their lookups.
+  (v) => v.kind === "policy" || (v.parent === null || v.parent !== v.asset.token_program),
+  "Record parent must differ from the asset token program");
 export type Record = z.infer<typeof recordSchema>;
 const executionSchema = z
   .object({
