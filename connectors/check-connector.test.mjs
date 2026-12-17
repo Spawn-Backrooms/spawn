@@ -1000,6 +1000,13 @@ test('rejects AWS access key IDs and api-key assignments like the sibling checke
       ),
     /display_name_contains_secret/,
   );
+  for (const display_name of ['Example shpca_' + 'a'.repeat(32), 'Example shpss_' + 'b'.repeat(32)]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      /display_name_contains_secret/,
+      display_name,
+    );
+  }
   // Controls: prose that merely resembles the prefixes still passes.
   assert.doesNotThrow(() =>
     validateConnectorManifest(
