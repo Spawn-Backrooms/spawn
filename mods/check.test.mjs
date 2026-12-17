@@ -1757,6 +1757,12 @@ test("CLI validates HDR and EXIF chunks in a preview PNG", () => {
     const badMdcvData = Buffer.from(mdcvData);
     badMdcvData.writeUInt16BE(50001, 0);
     const clli = chunk("cLLI", Buffer.alloc(8));
+    const clliData = (maxCll, maxFall) => {
+      const data = Buffer.alloc(8);
+      data.writeUInt32BE(maxCll, 0);
+      data.writeUInt32BE(maxFall, 4);
+      return chunk("cLLI", data);
+    };
     // Little-endian TIFF header ("II", 42, first IFD at offset 8) plus an
     // empty IFD entry count, so the IFD offset lies inside the chunk.
     const exif = chunk("eXIf", Buffer.from([0x49, 0x49, 42, 0, 8, 0, 0, 0, 0, 0]));
@@ -1772,6 +1778,9 @@ test("CLI validates HDR and EXIF chunks in a preview PNG", () => {
       ["mDCV truncated", beforeIdat(chunk("mDCV", Buffer.alloc(23))), 1],
       ["duplicate cLLI", beforeIdat(clli, clli), 1],
       ["cLLI truncated", beforeIdat(chunk("cLLI", Buffer.alloc(7))), 1],
+      ["cLLI frame average above content maximum", beforeIdat(clliData(1000, 5000)), 1],
+      ["cLLI frame average within content maximum", beforeIdat(clliData(1000, 400)), 0],
+      ["cLLI unindicated content maximum", beforeIdat(clliData(0, 400)), 0],
       ["duplicate eXIf", beforeIdat(exif, exif), 1],
       ["eXIf after IDAT", afterIdat(exif), 1],
       ["eXIf without a TIFF header", beforeIdat(chunk("eXIf", Buffer.alloc(10))), 1],
