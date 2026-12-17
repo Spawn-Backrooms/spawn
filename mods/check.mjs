@@ -476,6 +476,33 @@ async function pngImageDataOk(readAt, size, header) {
   } catch { return false; }
 }
 
+// An iCCP profile is zlib-compressed ICC data: inflate it (bounded, never
+// retaining more than the 40 header bytes checked) and require a readable
+// ICC header -- at least the 128-byte header, its size word naming the
+// decompressed length, and the "acsp" signature at offset 36. A truncated
+// or garbage stream behind a well-formed profile name is not a profile a
+// colour reader can apply.
+async function pngIccpProfileOk(readAt, start, length) {
+  let total = 0;
+  const head = [];
+  async function* input() {
+    for (let at = 0; at < length; at += 65_536)
+      yield await readAt(start + at, Math.min(65_536, length - at));
+  }
+  try {
+    await pipeline(Readable.from(input()), createInflate(), new Writable({
+      write(bytes, _encoding, done) {
+        if (total < 40) head.push(bytes.subarray(0, 40 - total));
+        total += bytes.length;
+        done(total > 134_217_728 ? new Error("ICC profile too large") : undefined);
+      },
+    }));
+  } catch { return false; }
+  const header = Buffer.concat(head);
+  return total >= 128 && header.readUInt32BE(0) === total &&
+    header.toString("ascii", 36, 40) === "acsp";
+}
+
 function webpDimensions(type, bytes) {
   if (type === "VP8L") {
     const packed = bytes.readUInt32LE(1);
@@ -955,6 +982,9 @@ async function main() {
                       (b, i, a) =>
                         (b >= 32 && b <= 126 || b >= 161) &&
                         !(b === 32 && (i === 0 || i === a.length - 1 || a[i - 1] === 32)),
+                    ) &&
+                    await pngIccpProfileOk(
+                      readAt, offset + 8 + iccpNameEnd + 2, chunkLength - iccpNameEnd - 2,
                     ));
                 const sbitOk =
                   chunkType !== "sBIT" ||
