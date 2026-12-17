@@ -144,6 +144,21 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Greek respelling mixed into a plain name disguises the
+ // reviewer identity as the plain spelling; a wholly styled
+ // word stays meaningful.
+ for (const form of ["\u03b1\u{1d6c3}\u03b3 Neon", "Neon\u{1d6c3}Karaoke", "\u{1d6fc}lpha Neon", "\u03b1\u{1d738}\u03b4 Neon", "\u03b1\u{1d773}\u03b3 Neon", "\u03b1\u{1d7ae}\u03b3 Neon", "\u0391\u{1d6af}\u0393 Neon", "\u0391\u{1d6fa}\u0393 Neon", "\u03b1\u03d1\u03b3 Neon", "\u03b1\u03d5\u03b3 Neon", "\u03b1\u03d6\u03b3 Neon", "\u03b1\u03f5\u03b3 Neon", "\u03b1\u03f0\u03b3 Neon", "\u0391\u03f4\u0393 Neon"]) {
+  test("a Greek respelling cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly styled reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{1d6fc}\u{1d6fd}\u{1d6fe}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{1d6fc}\u{1d6fd}\u{1d6fe}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
