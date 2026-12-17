@@ -38,7 +38,13 @@ export const assetSchema = z
     issuer: z.object({ issuer_id: id, instrument_id: id }).strict().nullable(),
   })
   .strict()
-  .refine((v) => v.mint !== v.token_program, "Asset mint must differ from token_program");
+  .refine((v) => v.mint !== v.token_program, "Asset mint must differ from token_program")
+  .refine(
+    // The token program and the instrument id name different
+    // records; one value for both collapses their lookups.
+    (value) => value.issuer === null || value.token_program !== value.issuer.instrument_id,
+    "Token program must differ from the instrument id",
+  );
 export type Asset = z.infer<typeof assetSchema>;
 const ratio = z
   .object({
