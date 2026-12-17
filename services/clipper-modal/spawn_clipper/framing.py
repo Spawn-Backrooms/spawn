@@ -222,6 +222,8 @@ def reframe_clip(source: Path, output: Path, core_root: str, mode: str = "auto")
         os.environ[key] = "0"
     os.environ["REFRAME_ENGINE"] = "v2"
     os.environ["GENERAL_CONTENT_HEIGHT_RATIO"] = "0"
+    layout_modules = None
+    previous_layout = None
     try:
         import main
         import reframe_v2
@@ -229,6 +231,18 @@ def reframe_clip(source: Path, output: Path, core_root: str, mode: str = "auto")
         import split_layout
         import active_speaker
         import layout_picker
+        # The cached-module overrides below are scoped to this call too,
+        # like the environment and sys.path above: the modules stay in
+        # sys.modules for the process, so leaving their layout flags
+        # disabled (and the GENERAL ratio at zero) would silently
+        # reconfigure every later user of the loaded core, even though
+        # the environment that set those flags is restored in finally.
+        layout_modules = (reframe_v2, screencast_layout, split_layout,
+                          active_speaker, layout_picker)
+        previous_layout = (reframe_v2.GENERAL_CONTENT_HEIGHT_RATIO,
+                           screencast_layout.ENABLED, split_layout.ENABLED,
+                           active_speaker.ENABLED, active_speaker.CUT_MODE,
+                           layout_picker.ENABLED, layout_picker.SHADOW)
         # Upstream defaults GENERAL to a 42%-height foreground, cropping
         # ~24% of landscape width. Here no-face/group means retain ALL content.
         reframe_v2.GENERAL_CONTENT_HEIGHT_RATIO = 0.0
@@ -268,6 +282,13 @@ def reframe_clip(source: Path, output: Path, core_root: str, mode: str = "auto")
         _whole_frame(source, output)
         return "whole_frame_fallback"
     finally:
+        if layout_modules is not None and previous_layout is not None:
+            (reframe_v2, screencast_layout, split_layout,
+             active_speaker, layout_picker) = layout_modules
+            (reframe_v2.GENERAL_CONTENT_HEIGHT_RATIO,
+             screencast_layout.ENABLED, split_layout.ENABLED,
+             active_speaker.ENABLED, active_speaker.CUT_MODE,
+             layout_picker.ENABLED, layout_picker.SHADOW) = previous_layout
         for key, value in previous_env.items():
             if value is None:
                 os.environ.pop(key, None)
