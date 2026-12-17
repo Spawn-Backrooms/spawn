@@ -1001,6 +1001,17 @@ async function main() {
                       ? data[2] === 42 && data[3] === 0
                       : data[2] === 0 && data[3] === 42) &&
                     ifd >= 8 && ifd + 2 <= chunkLength;
+                  // The entry count at the IFD offset is not the whole IFD:
+                  // its declared entries (12 bytes each) and the next-IFD
+                  // offset must also fit before the chunk ends, or no
+                  // metadata reader can parse the packet.
+                  if (shapeOk) {
+                    const countBytes = await readAt(offset + 8 + ifd, 2);
+                    const entries = countBytes.length === 2
+                      ? (little ? countBytes.readUInt16LE(0) : countBytes.readUInt16BE(0))
+                      : Infinity;
+                    shapeOk = ifd + 2 + entries * 12 + 4 <= chunkLength;
+                  }
                 }
                 if (
                   pngHdrExifChunkCounts[chunkType] > 1 ||
