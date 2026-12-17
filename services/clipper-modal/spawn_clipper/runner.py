@@ -431,10 +431,23 @@ def _frame(source: Path) -> dict | None:
         return None
     capture = cv2.VideoCapture(str(source))
     try:
-        width = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
-        height = int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
+        raw_width = capture.get(cv2.CAP_PROP_FRAME_WIDTH)
+        raw_height = capture.get(cv2.CAP_PROP_FRAME_HEIGHT)
     finally:
         capture.release()
+    # A non-finite dimension is no frame, like the non-finite fps/PTS
+    # readings _face_sample refuses from the same capture: int(NaN) raises
+    # ValueError and int(Infinity) OverflowError, failing the whole
+    # suggestion job instead of taking the no-frame fallback below.
+    if not all(
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+        for value in (raw_width, raw_height)
+    ):
+        return None
+    width = int(raw_width)
+    height = int(raw_height)
     if width <= 0 or height <= 0:
         return None
     return {"width": width, "height": height}
