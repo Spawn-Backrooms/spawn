@@ -2318,6 +2318,10 @@ test("APNG repair accepts empty fdAT chunks but still requires frame data", () =
     ["empty fdAT before data", png(fd(2), fd(3, frameData)), 0],
     ["empty fdAT after data", png(fd(2, frameData), fd(3)), 0],
     ["only empty fdAT", png(fd(2)), 1],
+    ["garbage fdAT frame data", png(fd(2, Buffer.from([1, 2, 3, 4]))), 1],
+    ["fdAT frame data of the wrong length", png(fd(2, deflateSync(Buffer.from([0, 0])))), 1],
+    ["fdAT frame data with a bad filter byte", png(fd(2, deflateSync(Buffer.from([5, 0, 0, 255, 255])))), 1],
+    ["fdAT frame data split across chunks", png(fd(2, frameData.subarray(0, 3)), fd(3, frameData.subarray(3))), 0],
     ["empty fdAT sequence gap", png(fd(3), fd(4, frameData)), 1],
   ]);
 });
