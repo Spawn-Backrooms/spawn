@@ -1,4 +1,5 @@
 import {
+  attemptTextKey,
   RESEARCH_CONTROLS,
   RESEARCH_EXPERIMENT_LIMITS,
   RESEARCH_MATCHING_DIMENSIONS,
@@ -406,6 +407,66 @@ export function validateResearchExperimentRecord(
   unique(expectedAttempts, "RESEARCH_ATTEMPT_ASSIGNED_TWICE");
   const attempts = new Map(record.attempts.map((item) => [item.attempt_id, item]));
   assert(sameMembers([...attempts.keys()], expectedAttempts), "RESEARCH_ATTEMPT_LEDGER_INCOMPLETE", 422);
+  // One execution listed twice under two attempt ids is still one
+  // execution when the second listing runs an alias listing of the
+  // same heldout content, respells the missing-measurement reason, or
+  // lists the same evidence twice: the ledger must contain exactly
+  // the manifest attempts, each recording its own run, so a re-listed
+  // execution must not stand as another independent unit -- or as the
+  // other side of the comparison -- in an analysis. Task identity is
+  // the heldout content digest, as holdout overlap and the
+  // contamination rules already treat it across listings; evidence
+  // classes, evidence, and native references are compared as sets,
+  // so listing one class or artifact twice does not split one
+  // execution into two; measurements are ordered by their whole
+  // entry, so reordering two measurements on one endpoint does not
+  // split one either; and a missing reason is compared under the
+  // attempt text fold, so a respelled reason names the same recorded
+  // outcome. The attempt
+  // and assignment ids are the minted identities and do not separate
+  // the entries; the status reason is a label for the recorded
+  // outcome, and timestamps describe the run rather than evidence
+  // it. An attempt that has not started records no execution yet, so
+  // planned repeats of one task stay accepted, as does a genuine
+  // rerun carrying its own evidence. An exact re-listing under the
+  // same task and labels keeps its own refusal: this covers the
+  // remainder whose content definition repeats while its exact
+  // definition differs. Placed after the ledger completeness assert
+  // so a repeated attempt id and an incomplete ledger keep their
+  // refusals.
+  const taskDigests = new Map(plan.tasks.map((item) => [item.task_id, item.artifact.sha256]));
+  const executions = new Map<string, string>();
+  for (const attempt of record.attempts) {
+    const carriesExecution = attempt.started_at !== null &&
+      (attempt.evidence.length > 0 ||
+        attempt.measurements.some((item) => item.observation.status === "observed"));
+    if (!carriesExecution) continue;
+    const exact = JSON.stringify([
+      attempt.task_id, attempt.status, attempt.holdout_exposure,
+      [...attempt.evidence_classes].sort(),
+      attempt.evidence.map((item) => item.sha256).sort(),
+      attempt.native_references.map((item) => [item.kind, item.artifact.sha256])
+        .sort((a, b) => compareIds(a[0], b[0]) || compareIds(a[1], b[1])),
+      attempt.measurements.map((item) => item.observation.status === "observed"
+        ? [item.endpoint_id, "observed", item.observation.value, item.observation.evidence.sha256]
+        : [item.endpoint_id, "missing", item.observation.reason.trim()])
+        .sort((a, b) => compareIds(String(a[0]), String(b[0])) || compareIds(JSON.stringify(a), JSON.stringify(b))),
+    ]);
+    const content = JSON.stringify([
+      taskDigests.get(attempt.task_id) ?? `id:${attempt.task_id}`,
+      attempt.status, attempt.holdout_exposure,
+      [...new Set(attempt.evidence_classes)].sort(),
+      [...new Set(attempt.evidence.map((item) => item.sha256))].sort(),
+      [...new Set(attempt.native_references.map((item) => JSON.stringify([item.kind, item.artifact.sha256])))].sort(),
+      attempt.measurements.map((item) => item.observation.status === "observed"
+        ? [item.endpoint_id, "observed", item.observation.value, item.observation.evidence.sha256]
+        : [item.endpoint_id, "missing", attemptTextKey(item.observation.reason)])
+        .sort((a, b) => compareIds(String(a[0]), String(b[0])) || compareIds(JSON.stringify(a), JSON.stringify(b))),
+    ]);
+    const earlier = executions.get(content);
+    assert(earlier === undefined || earlier === exact, "RESEARCH_DUPLICATE_ATTEMPT", 422);
+    if (earlier === undefined) executions.set(content, exact);
+  }
   const assignments = new Map(record.assignments.map((item) => [item.assignment_id, item]));
   const conditions = new Set(plan.conditions.map((item) => item.condition_id));
   const tasks = new Map(plan.tasks.map((item) => [item.task_id, item]));
