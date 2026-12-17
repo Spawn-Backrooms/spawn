@@ -367,6 +367,12 @@ export const autonomousAdmissionSchema = z
       );
     },
     "Admission deltas must name each pinned market leg once, with one fee reserve per asset",
+  )
+  .refine(
+    // The room id and the pinned market id name different
+    // records; one value for both collapses their lookups.
+    (v) => v.room_id !== v.market_pin.market_id,
+    "Room id must differ from the pinned market id",
   );
 export type AutonomousAdmission = z.infer<typeof autonomousAdmissionSchema>;
 
