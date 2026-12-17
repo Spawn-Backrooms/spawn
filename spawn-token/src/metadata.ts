@@ -14,7 +14,42 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// An enclosed form is a respelling of plain text: a parenthesised
+// letter or number (\u249c, \u2474), a dotted number (\u2488), a circled
+// two-digit number (\u3251, \u32bf), a parenthesised or circled ideograph,
+// kana or hangul form (\u3231, \u32a5, \u32d4, \u3260), a squared CJK word or
+// unit (\u3300, \u33a1) each NFKC-folds onto the plain spelling. Standing
+// apart it keeps its enumeration use (\u249c Neon, \u3251 Neon), but mixed
+// into an otherwise plain name or number (Neon\u249cKaraoke, Room4\u32512,
+// \u6771\u4eac\u3300) it reads as that plain spelling while comparing as a
+// different identity wherever names are compared exactly. 535 such
+// code points fold this way in the enclosed blocks; the enclosed
+// forms folding to one ASCII letter or digit and those folding to
+// several ASCII letters are separate families and stay outside
+// this test. backrooms/check.mjs needs no such rule: its room-name
+// and duplicate keys already NFKC-fold these spellings onto the
+// plain one.
+function hasStrayEnclosedForm(value: string): boolean {
+  const chars = [...value];
+  const enclosed = (ch: string) => {
+    const cp = ch.codePointAt(0) as number;
+    return (cp >= 0x2460 && cp <= 0x24ff) ||
+      (cp >= 0x3200 && cp <= 0x33ff) ||
+      (cp >= 0x1f100 && cp <= 0x1f1ff);
+  };
+  for (let i = 0; i < chars.length; i++) {
+    if (!enclosed(chars[i])) continue;
+    const fold = chars[i].normalize("NFKC");
+    if (fold === chars[i] || /^[A-Za-z0-9]$/.test(fold) ||
+        /^[A-Za-z]{2,}$/.test(fold)) continue;
+    const touchesPlain = [chars[i - 1], chars[i + 1]].some(
+      (ch) => ch !== undefined && !enclosed(ch) &&
+        /[\p{L}\p{N}]/u.test(ch));
+    if (touchesPlain) return true;
+  }
+  return false;
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, enclosedForm = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; enclosedForm?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +85,16 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // An enclosed form mixed into a plain name (Neon\u249cKaraoke) reads
+  // as the plain spelling in wallets while remaining a distinct
+  // token identity; a standalone enumeration keeps passing. New
+  // single-line text only, like the line separators: stored and
+  // visible free text keep the old rule, and enclosedForm:'stored'
+  // waives only this rule for historical reconstruction and exact
+  // receipt replay, where every other check still applies as before.
+  const enclosedFormOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || enclosedForm === 'stored' || !hasStrayEnclosedForm(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && enclosedFormOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property

@@ -17,8 +17,43 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // Opaque refs are identities compared across records and shown to reviewers:
 // bidi/zero-width format characters spoof them, C1 controls corrupt them, and
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
+// An enclosed form is a respelling of plain text: a parenthesised
+// letter or number (\u249c, \u2474), a dotted number (\u2488), a circled
+// two-digit number (\u3251, \u32bf), a parenthesised or circled ideograph,
+// kana or hangul form (\u3231, \u32a5, \u32d4, \u3260), a squared CJK word or
+// unit (\u3300, \u33a1) each NFKC-folds onto the plain spelling. Standing
+// apart it keeps its enumeration use (\u249c Neon, \u3251 Neon), but mixed
+// into an otherwise plain name or number (Neon\u249cKaraoke, Room4\u32512,
+// \u6771\u4eac\u3300) it reads as that plain spelling while comparing as a
+// different identity wherever names are compared exactly. 535 such
+// code points fold this way in the enclosed blocks; the enclosed
+// forms folding to one ASCII letter or digit and those folding to
+// several ASCII letters are separate families and stay outside
+// this test. backrooms/check.mjs needs no such rule: its room-name
+// and duplicate keys already NFKC-fold these spellings onto the
+// plain one.
+function hasStrayEnclosedForm(value) {
+  const chars = [...value];
+  const enclosed = (ch) => {
+    const cp = ch.codePointAt(0);
+    return (cp >= 0x2460 && cp <= 0x24ff) ||
+      (cp >= 0x3200 && cp <= 0x33ff) ||
+      (cp >= 0x1f100 && cp <= 0x1f1ff);
+  };
+  for (let i = 0; i < chars.length; i++) {
+    if (!enclosed(chars[i])) continue;
+    const fold = chars[i].normalize("NFKC");
+    if (fold === chars[i] || /^[A-Za-z0-9]$/.test(fold) ||
+        /^[A-Za-z]{2,}$/.test(fold)) continue;
+    const touchesPlain = [chars[i - 1], chars[i + 1]].some(
+      (ch) => ch !== undefined && !enclosed(ch) &&
+        /[\p{L}\p{N}]/u.test(ch));
+    if (touchesPlain) return true;
+  }
+  return false;
+}
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
-  value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
+  value.isWellFormed() && !hasStrayEnclosedForm(value) && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
   !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 const uint = value => Number.isSafeInteger(value) && value >= 0;

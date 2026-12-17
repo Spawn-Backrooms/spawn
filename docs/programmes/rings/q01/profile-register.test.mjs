@@ -144,6 +144,21 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // An enclosed form mixed into a plain name disguises the
+ // reviewer identity as the plain spelling; a standalone
+ // enumeration stays meaningful.
+ for (const form of ["Neon\u249cKaraoke", "Room4\u24742", "Room4\u24882", "Room4\u32512", "Room\u32bf2 Neon", "Neon\u3231Karaoke", "Neon\u32a5Karaoke", "Neon\u32d4Karaoke", "Neon\u3260Karaoke", "\u6771\u4eac\u3300 Neon", "Neon\u33a1Karaoke", "Neon\u32c0Karaoke"]) {
+  test("an enclosed form cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a standalone enclosed enumeration keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u3251 Neon";
+  for (const e of x.evidence) e.reviewer = "reviewer \u3251 Neon";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
