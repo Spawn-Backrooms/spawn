@@ -7,7 +7,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm, symlink } from "node:fs/promises";
+import { link, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, win32 } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -225,6 +225,29 @@ test("CLI runs once when a suffixed instance is preloaded alongside the plain en
     });
     const mapping = JSON.parse(await readFile(join(out, ".app.json"), "utf8"));
     assert.deepEqual(mapping, { apps: { spawn: { id: BARE } } });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("CLI still runs when the entry point is a hard link to the script", async () => {
+  // A hard link is the same file under a second name with a distinct real
+  // path, so the real-path fallback alone (Node 24.0/24.1 without
+  // import.meta.main, or a preloaded module whose main stays false) read
+  // the hard-linked entry as a different file and exited 0 silently
+  // without running the CLI body. Preloading the hard link forces that
+  // fallback on any Node, and it must still report its usage exactly once.
+  const script = join(HERE, "prepare-registered.mjs");
+  const dir = await mkdtemp(join(tmpdir(), "spawn-prepare-hardlink-"));
+  try {
+    const hardLink = join(dir, "prepare-registered.mjs");
+    await link(script, hardLink);
+    const usage = spawnSync(process.execPath, ["--import", hardLink, hardLink], {
+      encoding: "utf8",
+    });
+    assert.equal(usage.status, 1);
+    assert.match(usage.stderr, /^Usage: node connectors\/openai\/prepare-registered\.mjs /);
+    assert.equal(usage.stdout, "");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
