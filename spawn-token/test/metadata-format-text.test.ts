@@ -52,3 +52,41 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses Greek respellings mixed into new text', () => {
+  // A Greek respelling mixed into a plain name reads as the
+  // plain spelling in wallets while remaining a distinct token
+  // identity. A wholly styled word keeps passing.
+  it.each([
+    ['bold small beta', '\u03b1\u{1d6c3}\u03b3 Neon'],
+    ['italic small alpha', '\u{1d6fc}lpha Neon'],
+    ['bold capital theta', '\u0391\u{1d6af}\u0393 Neon'],
+    ['theta symbol', '\u03b1\u03d1\u03b3 Neon'],
+    ['phi symbol', '\u03b1\u03d5\u03b3 Neon'],
+    ['lunate epsilon symbol', '\u03b1\u03f5\u03b3 Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: `S${form}` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly styled words, plain spellings and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u03b1\u03b2\u03b3 Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{1d6fc}\u{1d6fd}\u{1d6fe} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{1d6c3} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('\u03b1\u{1d6c3}\u03b3 Neon', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew \u03b1\u{1d6c3}\u03b3 hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('\u03b1\u{1d6c3}\u03b3 Neon', 32, 'INVALID_NAME', { greekRespelling: 'stored' })).not.toThrow();
+    // The waiver does not reopen zero-width or line-separator text.
+    expect(() => validateText('\u03b1\u{1d6c3}\u03b3 Neon\u200b', 32, 'INVALID_NAME', { greekRespelling: 'stored' })).toThrow();
+    expect(() => validateText('\u03b1\u{1d6c3}\u03b3 Neon\u2028Live', 32, 'INVALID_NAME', { greekRespelling: 'stored' })).toThrow();
+  });
+});
