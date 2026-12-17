@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, linkSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -136,4 +136,30 @@ test('a suffixed entry-url demo runs exactly once after a plain preload', () => 
     assert.equal(result.status, 0, entry + ': ' + result.stderr);
     assert.equal(JSON.parse(result.stdout).profile, 'local-synthetic-only', entry + ' did not print exactly one summary');
   }
+});
+
+// A hard link is the same file under a second name with a distinct real
+// path, so the real-path fallback alone (Node 24.0/24.1 without
+// import.meta.main, or a preloaded module whose main stays false) read the
+// hard-linked entry as a different file and exited 0 silently without
+// running the demo or its usage check. Preloading the hard link forces that
+// fallback on any Node, and it must still print its summary exactly once.
+test('a hard-linked demo entry still runs when preloaded', (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'spawn-demo-hardlink-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const hardLink = join(home, 'demo.mjs');
+  try {
+    linkSync(script, hardLink);
+  } catch {
+    t.skip('hard links are not available for this checkout');
+    return;
+  }
+  // The demo imports ./fixture-host.mjs relative to its own location.
+  symlinkSync(fileURLToPath(new URL('./fixture-host.mjs', import.meta.url)), join(home, 'fixture-host.mjs'));
+  const ok = spawnSync(process.execPath, ['--import', hardLink, hardLink], { encoding: 'utf8' });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(JSON.parse(ok.stdout).profile, 'local-synthetic-only', 'hard-linked entry printed no demo summary');
+  const bad = spawnSync(process.execPath, ['--import', hardLink, hardLink, '--unknown'], { encoding: 'utf8' });
+  assert.notEqual(bad.status, 0, 'hard-linked entry accepted an unknown flag');
+  assert.ok(bad.stderr.includes('Usage: node protocol/workbench/demo.mjs [--keep]'), 'hard-linked entry printed no usage error');
 });
