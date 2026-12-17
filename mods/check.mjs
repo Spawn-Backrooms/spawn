@@ -506,10 +506,18 @@ async function webpContainerOk(readAt, size, header) {
   const counts = { ICCP: 0, EXIF: 0, "XMP ": 0 };
   const alphaOk = async (offset, length, width, height) => {
     if (length < 2) return false;
-    const b = (await readAt(offset, 1))[0];
+    const head = await readAt(offset, Math.min(length, 6));
+    const b = head[0];
     // Reserved bits are ignored by readers. Only the compression method
     // changes the payload representation; raw alpha needs one byte/pixel.
-    return (b & 3) <= 1 && ((b & 3) !== 0 || length === 1 + width * height);
+    // Compressed alpha (method 1) is a VP8L bitstream after the header
+    // byte: it must carry the lossless signature and name this frame's
+    // dimensions, or no decoder can reconstruct the alpha plane from it.
+    if ((b & 3) === 0) return length === 1 + width * height;
+    if ((b & 3) !== 1 || head.length < 6) return false;
+    const dims = webpImageChunkOk("VP8L", head.subarray(1), length - 1)
+      ? webpDimensions("VP8L", head.subarray(1)) : null;
+    return dims !== null && dims[0] === width && dims[1] === height;
   };
   while (at < size) {
     const h = await readAt(at, Math.min(8, size - at));
