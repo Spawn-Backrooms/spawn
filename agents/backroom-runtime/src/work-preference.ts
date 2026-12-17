@@ -4,9 +4,11 @@ import { canonicalJson, requireCondition, type AcceptedWorkPreference } from './
 /** The preference is quoted data inside the ordinary user task. It supplies no system instructions or tools. */
 // Blank-rendering means nothing remains once default-ignorable code points
 // (zero-width/format/bidi controls, variation selectors, Hangul fillers),
-// white space, C0/C1 controls, the braille blank U+2800, and the invisible
-// format controls outside Default_Ignorable (interlinear annotation
-// anchors U+FFF9-U+FFFB, Egyptian format controls U+13430-U+1343F) are
+// white space, C0/C1 controls, format controls (Cf -- including the ones
+// outside Default_Ignorable such as U+0600 ARABIC NUMBER SIGN, interlinear
+// annotation anchors U+FFF9-U+FFFB and Egyptian format controls
+// U+13430-U+1343F, as protocol/src/api/visibleText.ts treats them), and
+// the braille blank U+2800 are
 // removed -- the same set sibling #1507 guards. Mn/Me combining marks are
 // stripped too: a lone mark has no base character to render on, so a value
 // of only combining marks is blank even though they are not
@@ -15,7 +17,7 @@ import { canonicalJson, requireCondition, type AcceptedWorkPreference } from './
 // emoji, newlines, marks on a base) still passes; only an all-invisible
 // string is refused.
 const visibleText = (value: string) =>
-  value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, '').length > 0;
+  value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Cf}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, '').length > 0;
 
 /** Validate the known task before any authority side-effect records intent. */
 export function assertPreferenceTask(task: string): void {

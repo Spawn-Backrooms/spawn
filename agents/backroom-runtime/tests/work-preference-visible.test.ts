@@ -24,7 +24,7 @@ const pinFor = (text: string): AcceptedWorkPreference => ({
 // nothing; both were accepted when the pin hash matched the blank text.
 test('preferenceTaskMessage refuses a blank-rendering task', () => {
   const text = 'Prefer concise checklists.';
-  for (const task of ['   ', '\n\t ', '\u200b', '\u2060\ufeff', '\u2800', '\u200c', '\u200d', '\u00ad', '\u034f', '\u115f\u1160', '\u3164', '\uffa0', '\ufe0f', '\u0000', '\uFFF9', '\uFFFA\uFFFB', '\u{13430}', '\u{1343F}']) {
+  for (const task of ['   ', '\n\t ', '\u200b', '\u2060\ufeff', '\u2800', '\u200c', '\u200d', '\u00ad', '\u034f', '\u115f\u1160', '\u3164', '\uffa0', '\ufe0f', '\u0000', '\uFFF9', '\uFFFA\uFFFB', '\u{13430}', '\u{1343F}', '\u0600', '\u06dd', ' \u070f ']) {
     assert.throws(
       () => preferenceTaskMessage(task, text, pinFor(text)),
       /NATIVE_PREFERENCE_TASK_INVALID/,
@@ -44,7 +44,7 @@ test('preferenceTaskMessage refuses a blank-rendering task', () => {
 });
 
 test('preferenceTaskMessage refuses a blank-rendering preference text', () => {
-  for (const text of ['   ', '\u200b', '\u2060\ufeff', '\u2800', '\u200c', '\uFFF9', '\u{13430}', '\u0301', '\u20d0']) {
+  for (const text of ['   ', '\u200b', '\u2060\ufeff', '\u2800', '\u200c', '\uFFF9', '\u{13430}', '\u0301', '\u20d0', '\u0600', '\u0890']) {
     assert.throws(
       () => preferenceTaskMessage('run checks', text, pinFor(text)),
       /NATIVE_PREFERENCE_CONTENT_CHANGED/,
