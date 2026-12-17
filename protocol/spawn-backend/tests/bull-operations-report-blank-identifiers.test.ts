@@ -43,12 +43,20 @@ it("downgrades exposure whose lock or terminal identifiers render blank", () => 
       { funding_tx: blank, lock: null });
     // A visible original lock still reports locked.
     put("e", "funded", "locked", {});
+    // A legitimate released_unreviewed order (observed settlement receipt is
+    // this agreement's release, review chronology unproven) still reports
+    // released, not unclassified.
+    put("f", "released_unreviewed", "released",
+      { terminal: { kind: "release", agreement_id: "f", transaction_hash: "tx-rel-f" },
+        settlement_check: "confirmed",
+        observed_settlement: { review_chronology: "unproven",
+          receipt: { kind: "release", agreement_id: "f" } } });
     const r = readBullOperationsSnapshot(sql, tx, journal,
       (order) => facts.get(order.terms.order_id) ?? null, 100_000, 1000);
     expect(r.totals.byExposure).toMatchObject(
-      { locked: 1, released: 0, effect_unknown: 0, unclassified: 4 });
+      { locked: 1, released: 1, effect_unknown: 0, unclassified: 4 });
     expect(r.totals).toMatchObject({ inconsistentFacts: 4, unresolvedOriginals: 5 });
     expect(r.principalByAsset[0].exposureMicro).toMatchObject(
-      { locked: "25000000", released: "0", unclassified: "100000000" });
+      { locked: "25000000", released: "25000000", unclassified: "100000000" });
   } finally { sql.db.close(); }
 });
