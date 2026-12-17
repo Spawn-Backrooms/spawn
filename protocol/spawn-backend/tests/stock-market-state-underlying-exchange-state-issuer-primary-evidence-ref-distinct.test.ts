@@ -37,3 +37,9 @@ describe("a stock market state underlying exchange state must differ from its is
     expect(stockMarketStateSchema.safeParse(marketState({ issuer_primary: null })).success).toBe(true);
   });
 });
+
+describe("null branches of the compared venues", () => {
+  it("keeps a market state with underlying_exchange null", () => {
+    expect(stockMarketStateSchema.safeParse(marketState({ underlying_exchange: null })).success).toBe(true);
+  });
+});
