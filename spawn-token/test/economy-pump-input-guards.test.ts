@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PublicKey } from '@solana/web3.js';
+import { bondingCurvePda, canonicalPumpPoolPda, feeSharingConfigPda } from '@pump-fun/pump-sdk';
 import { NATIVE_MINT } from '@solana/spl-token';
 import {
   buildUnsignedEconomyPlan,
@@ -86,6 +87,20 @@ describe('economy pump input and snapshot guards', () => {
         { address: PLATFORM, share_bps: 5000 },
       ]),
     ).rejects.toMatchObject({ name: 'LaunchError', code: 'DUPLICATE_RECIPIENT' });
+  });
+
+  it('rejects a fee payer that is the mint, sharing-config PDA, bonding-curve PDA, or canonical pool PDA', async () => {
+    const mint = new PublicKey(MINT);
+    for (const feePayer of [MINT, feeSharingConfigPda(mint).toBase58(), bondingCurvePda(mint).toBase58(), canonicalPumpPoolPda(mint).toBase58()]) {
+      await expect(
+        distributionInstructions(MINT, feePayer, 'bonding_curve', validRecipients),
+      ).rejects.toMatchObject({ name: 'LaunchError', code: 'INVALID_FEE_PAYER' });
+      await expect(buildUnsignedEconomyPlan(baseBinding, basePolicy, baseState, {
+        plan_id: 'plan_01',
+        fee_payer: feePayer,
+        action: 'setup_fee_sharing',
+      })).rejects.toMatchObject({ name: 'LaunchError', code: 'INVALID_FEE_PAYER' });
+    }
   });
 
   it('rejects non-object policy, non-array other_recipients, and non-2000 platform_share_bps in policyRecipients with LaunchError', () => {
