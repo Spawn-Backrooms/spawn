@@ -570,6 +570,36 @@ test("template text rejects zero-width format characters", () => {
     ["test.description: must contain visible text"]);
 });
 
+test("identifier text rejects excessive combining-mark stacks", () => {
+  // The marks survive every fold roomNameKey applies, so a zalgo
+  // room name or heading renders as the plain spelling under a
+  // towering stack, catalogued under a different key.
+  for (const stack of ["\u030d\u030e\u0304\u0305\u033f\u0311", "\u0316\u0317\u0318\u0319\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326", "\u0334\u0335\u0336\u035c\u035d\u035e", "\u030d\u030e\u0304\u0316\u0317\u0318\u0334\u0335"]) {
+    const named = researchTemplate(["Only one question?"]);
+    named.name = `N${stack}eonRoom-04`;
+    assert.ok(
+      checkTemplate(named, "test", "proposed").some((error) => error.includes(".name:") && error.includes("must not carry excessive combining-mark stacks")),
+      JSON.stringify(named.name),
+    );
+    const headed = researchTemplate(["Only one question?"]);
+    headed.output_sections = [`F${stack}indings`];
+    assert.ok(
+      checkTemplate(headed, "test", "proposed").some((error) => error.includes(".output_sections[0]:") && error.includes("must not carry excessive combining-mark stacks")),
+      JSON.stringify(headed.output_sections),
+    );
+  }
+  // A keycap digit, the five-mark boundary, and prose quoting a
+  // zalgo spelling keep working.
+  for (const name of ["Neon-1\ufe0f\u20e3", "N\u030d\u030e\u0304\u0305\u033feon-04", "Neon Karaoke-04"]) {
+    const template = researchTemplate(["Only one question?"]);
+    template.name = name;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"), [], name);
+  }
+  const prose = researchTemplate(["Only one question?"]);
+  prose.description = "Quoting N\u030d\u030e\u0304\u0305\u033f\u0311eon as written.";
+  assert.deepEqual(checkTemplate(prose, "test", "proposed"), []);
+});
+
 test("template text rejects private-use characters", () => {
   // Private-use characters (category Co) have no agreed glyph: they need a
   // separately agreed font mapping the catalogue does not carry, so
