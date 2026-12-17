@@ -31,7 +31,7 @@ describe("a stock registry instrument id must differ from its pump quote control
     expect(reviewedStockRegistryEntrySchema.safeParse(registryEntry()).success).toBe(true);
   });
   it("refuses the inconsistent record", () => {
-    expect(reviewedStockRegistryEntrySchema.safeParse(registryEntry({ identity: identity({ instrument_id: "inst-1", instrument_id: MAINNET_GENESIS }) })).success).toBe(false);
+    expect(reviewedStockRegistryEntrySchema.safeParse(registryEntry({ identity: identity({ instrument_id: MAINNET_GENESIS }) })).success).toBe(false);
   });
   it("keeps a six-decimal registry entry with distinct identity ids", () => {
     expect(reviewedStockRegistryEntrySchema.safeParse(registryEntry({ decimals: 6 })).success).toBe(true);
