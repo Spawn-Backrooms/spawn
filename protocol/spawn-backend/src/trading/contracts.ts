@@ -236,6 +236,12 @@ export const paperReplayCommand = z
       message:
         "quote_observations snapshot_id must match snapshot.snapshot_id",
     },
+  )
+  .refine(
+    // The quote id and the snapshot instrument id name different
+    // records; one value for both collapses their lookups.
+    (value) => value.quote_observations.every((q) => q.quote_id !== value.snapshot.instrument.instrument_id),
+    "Quote id must differ from the snapshot instrument id",
   );
 export const historicalPaperReplayCommand = z
   .object({
