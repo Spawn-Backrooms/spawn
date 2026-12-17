@@ -1007,3 +1007,25 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('punctuation lookalikes between letters in an identity do not bind', () => {
+  // A respelling between letters binds as a distinct value that
+  // displays as the plain punctuated identity in every listing.
+  const { contract, capture } = fixture();
+  for (const form of ['\uff0d', '\ufe63', '\u2010', '\u2011', '\u2212', '\uff0f', '\u2215', '\u2044', '\uff0e', '\u2024', '\uff1a', '\u2236', '\uff3f', '\uff20', '\ufe6b', '\uff03']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${form}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(form));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`room${form}04`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(form));
+  }
+  // ASCII punctuation and an en dash still bind.
+  for (const owner_id of ['fixture-owner', 'fixture\u2013owner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});
