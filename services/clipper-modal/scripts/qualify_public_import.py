@@ -17,10 +17,16 @@ from spawn_clipper.policy import classify_import_url
 
 
 def _evidence_source_url(url):
-    """Strip query, fragment, and userinfo from the recorded source URL.
+    """Record only the origin of the source URL in evidence.
 
     A signed direct-import URL must not leak its credentials into
     evidence.json or stdout; the fetch itself still uses the full URL.
+    Credentials are not confined to the query, fragment, or userinfo:
+    signed CDN URLs also carry tokens in path segments, matrix
+    parameters, and file names, and classify_import_url admits any
+    path. No path spelling can be proven credential-free, so the
+    recorded source is the origin alone; the evidence bytes, sha256,
+    and duration identify the fetched object.
     """
     parts = urlsplit(url)
     host = parts.hostname or ""
@@ -29,7 +35,7 @@ def _evidence_source_url(url):
     netloc = host
     if parts.port is not None:
         netloc = f"{netloc}:{parts.port}"
-    return urlunsplit((parts.scheme, netloc, parts.path, "", ""))
+    return urlunsplit((parts.scheme, netloc, "", "", ""))
 
 
 def main():
