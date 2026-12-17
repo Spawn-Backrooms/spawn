@@ -170,9 +170,14 @@ export function validateProjection(data, { requireReconciled = false } = {}) {
     check(handoffs.has(row.canonical_work.handoff_id), `${row.id}: unknown canonical handoff`);
     check(row.current_requirement.state === 'unresolved' ? row.current_requirement.decision_ref === null : typeof row.current_requirement.decision_ref === 'string' && row.current_requirement.decision_ref.trim().length > 0, `${row.id}: requirement decision is missing or inconsistent`);
     check(row.canonical_work.state === 'public_issue' ? /^https:\/\/github\.com\/Spawn-Backrooms\/[^/]+\/issues\/[1-9]\d*$/.test(row.canonical_work.public_issue_url ?? '') : row.canonical_work.public_issue_url === null, `${row.id}: canonical work state and URL disagree`);
+    // Distinct, non-blank evidence refs are required in every state, not
+    // only once fulfilled: an open or unreconciled row listing one ref
+    // twice, or a whitespace-only ref, otherwise carries evidence that
+    // names nothing twice over. Fulfilled rows additionally need a ref.
+    unique(row.residual_acceptance.evidence_refs, `${row.id} residual acceptance evidence`);
+    check(row.residual_acceptance.evidence_refs.every((ref) => typeof ref === 'string' && ref.trim().length > 0), `${row.id}: residual acceptance has no evidence`);
     if (['fulfilled', 'not_applicable'].includes(row.residual_acceptance.state)) {
-      check(row.residual_acceptance.evidence_refs.length > 0 && row.residual_acceptance.evidence_refs.every((ref) => typeof ref === 'string' && ref.trim().length > 0), `${row.id}: residual acceptance has no evidence`);
-      unique(row.residual_acceptance.evidence_refs, `${row.id} residual acceptance evidence`);
+      check(row.residual_acceptance.evidence_refs.length > 0, `${row.id}: residual acceptance has no evidence`);
     }
   }
   for (const group of data.linked_acceptance_groups) unique(group, 'linked acceptance group');
