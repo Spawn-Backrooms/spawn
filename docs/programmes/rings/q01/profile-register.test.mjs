@@ -144,6 +144,21 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // An Arabic or Hebrew presentation form inside a plain word
+ // disguises the reviewer identity as the plain spelling; one
+ // spelling per word stays meaningful.
+ for (const form of ["\u0627\u0644\u0633\ufee0\u0627\u0645 Neon", "\ufeb3\u0644\u0633\u0644\u0627\u0645 Neon", "\u0627\u0644\u0633\u0644\u0627\ufedf Neon", "\u0645\ufe8e\u062d\u0645\u062f Neon", "\u0627\u0644\ufdf2 Neon", "\u05e9\ufb2a\u05dc\u05d5\u05dd Neon", "\ufb2a\u05dc\u05d5\u05dd Neon", "\u05e9\u05dc\u05d5\ufb26 Neon"]) {
+  test("a presentation form cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a pure presentation-form reviewer name keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \ufeb3\ufedf\ufeb3\ufefc\ufedf";
+  for (const e of x.evidence) e.reviewer = "reviewer \ufeb3\ufedf\ufeb3\ufefc\ufedf";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
