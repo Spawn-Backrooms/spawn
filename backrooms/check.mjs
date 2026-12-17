@@ -273,8 +273,11 @@ function exactKeys(errors, where, value, required, optional = []) {
 // prose fields only reach this check, so without them a description of
 // only anchors passed and displayed blank. Anchors around visible
 // annotation text keep working, since that text remains in the copy.
+// Noncharacters strip too: permanently unassigned, they render as nothing
+// of their own, so a name of only U+FDD0 displayed blank; text() also
+// refuses them outright, as mods/check.mjs does.
 function hasVisibleText(value) {
-  return value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
+  return value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}\p{Noncharacter_Code_Point}]/gu, "").trim().length > 0;
 }
 // U+200B can separate words in sentence or instruction prose (e.g. Thai).
 // Names, headings and identifiers must reject it even within visible text.
@@ -316,6 +319,14 @@ function text(errors, where, value, max, { required = true, allowWordBreak = fal
   // would collide on the same replacement character. Same guard
   // mods/check.mjs applies to mod display text.
   check(errors, where, value.isWellFormed(), "must not contain lone surrogates");
+  // A noncharacter (U+FDD0-U+FDEF, U+FFFE, U+FFFF, and the plane-end
+  // xFFFE/xFFFF) is permanently unassigned and renders as nothing of its
+  // own, but it is neither a format character nor Default_Ignorable, so it
+  // survived every check above: a name of only U+FDD0 displayed blank, and
+  // "Neon\uFDD0Room" rendered as "NeonRoom" while roomNameKey kept it a
+  // different key, passing the uniqueness rule under one rendered name.
+  // mods/check.mjs refuses noncharacters in catalogue text outright.
+  check(errors, where, !/\p{Noncharacter_Code_Point}/u.test(value), "must not contain Unicode noncharacters");
   // Private-use characters (category Co) have no agreed glyph: they need a
   // separately agreed font mapping, which the portable catalogue does not
   // carry, so "Neon\uE003Room" renders as the taken name "NeonRoom" (or
@@ -387,6 +398,7 @@ function checkConfig(errors, where, kind, config) {
           check(errors, at + ".shot_id", hasVisibleText(shot.shot_id), "must contain visible text");
           check(errors, at + ".shot_id", !hasTextControl(shot.shot_id), "must not contain control characters");
           check(errors, at + ".shot_id", shot.shot_id.isWellFormed(), "must not contain lone surrogates");
+          check(errors, at + ".shot_id", !/\p{Noncharacter_Code_Point}/u.test(shot.shot_id), "must not contain Unicode noncharacters");
           check(errors, at + ".shot_id", !SECRET.some((pattern) => pattern.test(shot.shot_id)), "looks like it contains a secret");
         }
         // Ids compare after trimming, NFKC normalization and internal-
@@ -449,7 +461,7 @@ export function checkTemplate(template, where, status) {
         // holding only marks names no field a customer can see or fill in.
     check(errors, where + ".input_brief",
       [...template.input_brief.matchAll(/\[([^\[\]\n]*)\]/g)].some((match) =>
-        match[1].replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0),
+        match[1].replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}\p{Noncharacter_Code_Point}]/gu, "").trim().length > 0),
       "must contain at least one [placeholder]");
   text(errors, where + ".deliverable_brief", template.deliverable_brief, 16384, { allowWordBreak: true });
   checkConfig(errors, where + ".config", template.kind, template.config);
@@ -647,6 +659,7 @@ async function main() {
       check(errors, `${catalogueWhere}.catalogue_id`, hasVisibleText(catalogue.catalogue_id), "must contain visible text");
       check(errors, `${catalogueWhere}.catalogue_id`, !hasTextControl(catalogue.catalogue_id), "must not contain control characters");
       check(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id.isWellFormed(), "must not contain lone surrogates");
+      check(errors, `${catalogueWhere}.catalogue_id`, !/\p{Noncharacter_Code_Point}/u.test(catalogue.catalogue_id), "must not contain Unicode noncharacters");
       check(errors, `${catalogueWhere}.catalogue_id`, !SECRET.some((pattern) => pattern.test(catalogue.catalogue_id)), "looks like it contains a secret");
     }
     check(errors, `${catalogueWhere}.catalogue_version`,
