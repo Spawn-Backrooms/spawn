@@ -105,7 +105,11 @@ export const recordSchema = z.discriminatedUnion("kind", [
       data_cost_usdc_micros: z.string().regex(/^[0-9]{1,12}$/),
     })
     .strict(),
-]);
+]).refine(
+  // The record lineage and the asset issuer id name different records;
+  // one value for both collapses their lookups.
+  (v) => v.kind === "policy" || (v.asset.issuer === null || v.lineage !== v.asset.issuer.issuer_id),
+  "Record lineage must differ from the asset issuer id");
 export type Record = z.infer<typeof recordSchema>;
 const executionSchema = z
   .object({
