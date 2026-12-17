@@ -200,7 +200,16 @@ export function assertCreatorSourceHeader(
     return { state: "verified" };
   }
   if (text(bytes, 4, "moov") || text(bytes, 4, "mdat")) return { state: "verified" };
-  assert(text(bytes, 4, "wide") || text(bytes, 4, "free") || text(bytes, 4, "skip"), "CREATOR_SOURCE_CONTAINER_INVALID", 422);
+  // QTFF basic atoms also include the preview atom ("pnot") and, in a
+  // single-fork file, its preview data atom (typically "PICT"); atoms
+  // may appear in any order when no ftyp precedes them, so walk past
+  // them like the free-space atoms instead of refusing the source.
+  assert(
+    text(bytes, 4, "wide") || text(bytes, 4, "free") || text(bytes, 4, "skip") ||
+      text(bytes, 4, "pnot") || text(bytes, 4, "PICT"),
+    "CREATOR_SOURCE_CONTAINER_INVALID",
+    422,
+  );
   assert(offset + size < expectedBytes, "CREATOR_SOURCE_CONTAINER_INVALID", 422);
   return { state: "next", offset: offset + size };
 }
