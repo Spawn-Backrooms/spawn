@@ -576,6 +576,11 @@ def windows_from_transcript(
     # next window starts there instead of re-suggesting covered speech
     # in an overlapping clip.
     covered_until = 0
+    # An exact repeat of a segment (same span, same text) is the same
+    # speech listed twice; covered_until only dedupes repeats that land
+    # after a flush, so a repeat inside the first window was appended
+    # again and its text doubled in the caption.
+    seen_segments: set[tuple[int, int, str]] = set()
     def append_usable(window_start: int, speech_end: int) -> None:
         nonlocal covered_until
         clip = _window(window_start, speech_end, texts, duration_ms)
@@ -602,6 +607,10 @@ def windows_from_transcript(
             # The segment's speech lies entirely inside a clip already
             # suggested; suggesting it again would only duplicate it.
             continue
+        segment_key = (seg_start, seg_end, text)
+        if segment_key in seen_segments:
+            continue
+        seen_segments.add(segment_key)
         if start is None:
             start = max(seg_start, covered_until)
         if seg_end - start > 45_000 and last_end is not None:
