@@ -20,11 +20,11 @@ export function policyRecipients(policy:EconomyPolicy):readonly FeeRecipient[]{
  const recipients=[{address:snapshot.platform_recipient,share_bps:snapshot.platform_share_bps},...snapshot.other_recipients];validateRecipients(recipients,10000);return recipients;
 }
 /** The fee payer must be a human-owned wallet that can sign and pay. The mint and its
- * program-derived accounts (sharing config, bonding curve) can never sign a transaction,
- * so a plan naming one as fee payer could never be executed. */
+ * program-derived accounts (sharing config, bonding curve, canonical pool) can never sign
+ * a transaction, so a plan naming one as fee payer could never be executed. */
 function validateFeePayer(mintAddress:string,feePayer:string):void{
  publicKey(feePayer);const mint=new PublicKey(mintAddress);
- requireCondition(feePayer!==mintAddress&&feePayer!==feeSharingConfigPda(mint).toBase58()&&feePayer!==bondingCurvePda(mint).toBase58(),'INVALID_FEE_PAYER');
+ requireCondition(feePayer!==mintAddress&&feePayer!==feeSharingConfigPda(mint).toBase58()&&feePayer!==bondingCurvePda(mint).toBase58()&&feePayer!==canonicalPumpPoolPda(mint).toBase58(),'INVALID_FEE_PAYER');
 }
 export async function distributionInstructions(mintAddress:string,feePayer:string,phase:'bonding_curve'|'graduated',recipients:readonly FeeRecipient[]):Promise<InstructionDto[]>{
  publicKey(mintAddress);validateFeePayer(mintAddress,feePayer);
