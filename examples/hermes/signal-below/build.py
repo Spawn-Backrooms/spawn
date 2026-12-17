@@ -26,8 +26,15 @@ def load_json(path):
             require(key not in result, 'duplicate JSON field')
             result[key] = value
         return result
-    return json.loads(read_bounded(path, 1024*1024, 'input export exceeds 1 MiB').decode('utf-8'), object_pairs_hook=pairs,
-                      parse_constant=lambda _: (_ for _ in ()).throw(ValueError('invalid JSON number')))
+    try:
+        return json.loads(read_bounded(path, 1024*1024, 'input export exceeds 1 MiB').decode('utf-8'), object_pairs_hook=pairs,
+                          parse_constant=lambda _: (_ for _ in ()).throw(ValueError('invalid JSON number')))
+    except RecursionError:
+        # A supplied export well under the 1 MiB cap can still nest arrays
+        # or objects deep enough to exhaust the decoder's recursion; that
+        # is invalid input like a duplicate field, not a crash, so report
+        # it through the same ValueError channel main() already handles.
+        raise ValueError('input export is nested too deeply') from None
 def load_art(path):
     data = load_json(path); source = read_bounded(path, 1024*1024, 'input export exceeds 1 MiB').decode('utf-8')
     require(len(json.dumps(source, ensure_ascii=False).encode()) <= 65536, 'art exceeds contract byte bound')
