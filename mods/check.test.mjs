@@ -1758,8 +1758,9 @@ test("CLI validates HDR and EXIF chunks in a preview PNG", () => {
     badMdcvData.writeUInt16BE(50001, 0);
     const clli = chunk("cLLI", Buffer.alloc(8));
     // Little-endian TIFF header ("II", 42, first IFD at offset 8) plus an
-    // empty IFD entry count, so the IFD offset lies inside the chunk.
-    const exif = chunk("eXIf", Buffer.from([0x49, 0x49, 42, 0, 8, 0, 0, 0, 0, 0]));
+    // empty IFD (entry count 0 and a next-IFD offset), so the whole IFD
+    // lies inside the chunk.
+    const exif = chunk("eXIf", Buffer.from([0x49, 0x49, 42, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
     for (const [label, png, status] of [
       ["cICP, mDCV, cLLI and eXIf before IDAT", beforeIdat(cicp, mdcv, clli, exif), 0],
       ["duplicate cICP", beforeIdat(cicp, cicp), 1],
@@ -1779,6 +1780,12 @@ test("CLI validates HDR and EXIF chunks in a preview PNG", () => {
         beforeIdat(chunk("eXIf", Buffer.from([0x49, 0x49, 42, 0, 10, 0, 0, 0, 0, 0]))), 1],
     ["eXIf IFD offset leaving one byte",
       beforeIdat(chunk("eXIf", Buffer.from([0x49, 0x49, 42, 0, 9, 0, 0, 0, 0, 0]))), 1],
+      ["eXIf IFD without its next-IFD offset",
+        beforeIdat(chunk("eXIf", Buffer.from([0x49, 0x49, 42, 0, 8, 0, 0, 0, 0, 0]))), 1],
+      ["eXIf IFD entry truncated",
+        beforeIdat(chunk("eXIf", Buffer.from([0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0, 0, 0]))), 1],
+      ["eXIf big-endian TIFF header",
+        beforeIdat(chunk("eXIf", Buffer.from([0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0]))), 0],
     ]) {
       writeFileSync(join(modDir, "preview.png"), png);
       const result = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], {
