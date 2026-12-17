@@ -5,6 +5,7 @@ import {
   researchPreregistration,
   type ResearchExperimentRecord,
 } from "../../../src/api/researchExperimentSchemas";
+import { hash } from "../../src/common";
 import {
   hashResearchAssignmentManifest,
   hashResearchPreregistration,
@@ -27,6 +28,18 @@ function fixture(): ResearchExperimentRecord {
 function register(record: ResearchExperimentRecord): ResearchExperimentRecord {
   record.preregistration.assignment_manifest_sha256 = hashResearchAssignmentManifest(record);
   record.preregistration_sha256 = hashResearchPreregistration(record.preregistration);
+  return record;
+}
+
+/**
+ * Re-freeze a negative fixture without validating the plan:
+ * hashResearchPreregistration refuses the very defect under test
+ * during setup, so the digests are taken over the raw plan and
+ * the assertions below observe the validator's own refusal.
+ */
+function freezeRaw(record: ResearchExperimentRecord): ResearchExperimentRecord {
+  record.preregistration.assignment_manifest_sha256 = hashResearchAssignmentManifest(record);
+  record.preregistration_sha256 = hash(record.preregistration);
   return record;
 }
 
@@ -218,6 +231,7 @@ describe("research experiment aliased respelled endpoint refusals", () => {
   function aliasedRespelledEndpoint(
     record: ResearchExperimentRecord,
     mutate: (endpoint: ResearchExperimentRecord["preregistration"]["endpoints"][number]) => void,
+    freeze: (record: ResearchExperimentRecord) => ResearchExperimentRecord = freezeRaw,
   ): ResearchExperimentRecord {
     const endpoint = structuredClone(record.preregistration.endpoints[0]);
     endpoint.endpoint_id = "transfer-success-alias-copy";
@@ -235,7 +249,7 @@ describe("research experiment aliased respelled endpoint refusals", () => {
     analysis.estimate = 0.5;
     analysis.uncertainty = { kind: "interval", lower: 0, upper: 1, level: 0.95 };
     record.analyses.push(analysis);
-    return register(record);
+    return freeze(record);
   }
 
   it("refuses an aliased endpoint under a respelled metric beneath contradictory findings", () => {
@@ -263,22 +277,76 @@ describe("research experiment aliased respelled endpoint refusals", () => {
       endpoint.unit = "success  proportion difference";
     });
     record.preregistration.endpoints[0].unit = "success proportion difference";
-    register(record);
+    freezeRaw(record);
     expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ENDPOINT");
   });
 
   it("keeps the endpoint comparison refusal ahead of the aliased respelled repeat", () => {
+    // A genuine aliased respelled pair plus an independent invalid
+    // comparison: the domain validator refuses the comparison
+    // first, so the duplicate never masks it.
     const record = aliasedRespelledEndpoint(fixture(), (endpoint) => {
       endpoint.metric = endpoint.metric.replace("task success", "task  success");
-      endpoint.treatment_condition_id = endpoint.control_condition_id;
     });
-    expect(refusal(record)).toBe("RESEARCH_ENDPOINT_COMPARISON");
+    const invalid = structuredClone(record.preregistration.endpoints[0]);
+    invalid.endpoint_id = "self-comparison-endpoint";
+    invalid.metric = "Held-out task completion time under a frozen checker";
+    invalid.treatment_condition_id = invalid.control_condition_id;
+    record.preregistration.endpoints.push(invalid);
+    for (const attempt of record.attempts) {
+      const measurement = structuredClone(attempt.measurements[0]);
+      measurement.endpoint_id = invalid.endpoint_id;
+      attempt.measurements.push(measurement);
+    }
+    const analysis = structuredClone(record.analyses[0]);
+    analysis.endpoint_id = invalid.endpoint_id;
+    record.analyses.push(analysis);
+    freezeRaw(record);
+    expect(() => validateResearchPreregistration(record.preregistration))
+      .toThrow("RESEARCH_ENDPOINT_COMPARISON");
+    expect(refusal(record)).not.toBe("accepted");
+  });
+
+  it("refuses the three-endpoint alias and respelling split in either order", () => {
+    // Original first: an evaluator-version-only alias and a
+    // nonbreaking-space-only metric copy each share one field
+    // with the original yet differ from each other in both.
+    // First-candidate-only comparison accepted this order.
+    for (const respelledFirst of [false, true]) {
+      const record = fixture();
+      const original = record.preregistration.endpoints[0];
+      const alias = structuredClone(original);
+      alias.endpoint_id = "version-alias-endpoint";
+      alias.evaluator.version = `${alias.evaluator.version}-alias`;
+      const respelled = structuredClone(original);
+      respelled.endpoint_id = "respelled-endpoint";
+      respelled.metric = original.metric.replace("task success", "task\u00A0success");
+      for (const endpoint of [alias, respelled]) {
+        record.preregistration.endpoints.push(endpoint);
+        for (const attempt of record.attempts) {
+          const measurement = structuredClone(attempt.measurements[0]);
+          measurement.endpoint_id = endpoint.endpoint_id;
+          attempt.measurements.push(measurement);
+        }
+        const analysis = structuredClone(record.analyses[0]);
+        analysis.endpoint_id = endpoint.endpoint_id;
+        record.analyses.push(analysis);
+      }
+      if (respelledFirst)
+        record.preregistration.endpoints = [respelled, original, alias];
+      freezeRaw(record);
+      expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ENDPOINT");
+      expect(researchPreregistration.safeParse(record.preregistration).success).toBe(false);
+      expect(() => validateResearchPreregistration(record.preregistration))
+        .toThrow("RESEARCH_DUPLICATE_ENDPOINT");
+      expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ENDPOINT");
+    }
   });
 
   it("accepts an aliased pair measuring a different metric", () => {
     const record = aliasedRespelledEndpoint(fixture(), (endpoint) => {
       endpoint.metric = "Held-out task completion time under a frozen checker";
-    });
+    }, register);
     expect(refusal(record)).toBe("accepted");
   });
 
@@ -290,14 +358,14 @@ describe("research experiment aliased respelled endpoint refusals", () => {
         sha256: `sha256:${"a".repeat(64)}`,
         version: "synthetic-v1",
       };
-    });
+    }, register);
     expect(refusal(record)).toBe("accepted");
   });
 
   it("accepts an aliased pair whose metric differs only by case", () => {
     const record = aliasedRespelledEndpoint(fixture(), (endpoint) => {
       endpoint.metric = endpoint.metric.toLowerCase();
-    });
+    }, register);
     expect(refusal(record)).toBe("accepted");
   });
 });

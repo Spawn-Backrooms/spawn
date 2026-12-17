@@ -212,7 +212,13 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
   // fold preserves case and marks superscript/subscript position,
   // so a differently cased or differently quantified label stays
   // a different entry.
-  const aliasedRespelled = new Map<string, { trimmed: string; references: string }>();
+  // Every prior candidate for a contrast is retained: with the
+  // original first, an alias-only copy and a respelled-only copy
+  // each share one field with the original yet differ from each
+  // other in both, so comparing only against the first candidate
+  // would accept the same duplicate set in one order and refuse
+  // it in another.
+  const aliasedRespelled = new Map<string, { trimmed: string; references: string }[]>();
   for (const endpoint of plan.endpoints) {
     const pair = [endpoint.control_condition_id, endpoint.treatment_condition_id].sort(compareIds);
     const contrast = JSON.stringify([
@@ -227,10 +233,12 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
       endpoint.decision_rule.ref, endpoint.decision_rule.version.trim(),
       endpoint.uncertainty_method.ref, endpoint.uncertainty_method.version.trim(),
     ]);
-    const earlier = aliasedRespelled.get(contrast);
-    assert(earlier === undefined || earlier.trimmed === trimmed || earlier.references === references,
-      "RESEARCH_DUPLICATE_ENDPOINT", 422);
-    if (earlier === undefined) aliasedRespelled.set(contrast, { trimmed, references });
+    const earlier = aliasedRespelled.get(contrast) ?? [];
+    assert(earlier.every((candidate) =>
+      candidate.trimmed === trimmed || candidate.references === references),
+    "RESEARCH_DUPLICATE_ENDPOINT", 422);
+    earlier.push({ trimmed, references });
+    aliasedRespelled.set(contrast, earlier);
   }
   return plan;
 }

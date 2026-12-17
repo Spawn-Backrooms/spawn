@@ -219,7 +219,12 @@ export const researchPreregistration = z.object({
     // and a respelled repeat under the same references keep their
     // own refusals; tag the issue with the domain code so the parse
     // boundary keeps that refusal.
-    const aliasedRespelled = new Map<string, { trimmed: string; references: string }>();
+    // Retain every prior candidate per contrast, mirroring the
+    // domain validator: an alias-only copy and a respelled-only
+    // copy each share one field with the original yet differ from
+    // each other in both, so first-candidate-only comparison
+    // would make the refusal depend on endpoint order.
+    const aliasedRespelled = new Map<string, { trimmed: string; references: string }[]>();
     for (let i = 0; i < value.endpoints.length; i++) {
       const endpoint = value.endpoints[i]!;
       const pair = [
@@ -241,8 +246,9 @@ export const researchPreregistration = z.object({
         endpoint.uncertainty_method.ref,
         endpoint.uncertainty_method.version.trim(),
       ]);
-      const earlier = aliasedRespelled.get(contrast);
-      if (earlier !== undefined && earlier.trimmed !== trimmed && earlier.references !== references) {
+      const earlier = aliasedRespelled.get(contrast) ?? [];
+      if (earlier.some((candidate) =>
+        candidate.trimmed !== trimmed && candidate.references !== references)) {
         ctx.addIssue({
           code: "custom",
           path: ["endpoints", i, "endpoint_id"],
@@ -250,7 +256,8 @@ export const researchPreregistration = z.object({
           params: { researchCode: "RESEARCH_DUPLICATE_ENDPOINT" },
         });
       }
-      if (earlier === undefined) aliasedRespelled.set(contrast, { trimmed, references });
+      earlier.push({ trimmed, references });
+      aliasedRespelled.set(contrast, earlier);
     }
     // Reference lists are rosters too: the domain validator rejects a
     // repeated model/tool/control reference (RESEARCH_DUPLICATE_*_REFERENCE),
