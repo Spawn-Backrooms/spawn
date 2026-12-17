@@ -236,6 +236,31 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects CJK radical and compatibility forms mixed into the name, keeps one spelling per word", () => {
+  // A Kangxi radical or CJK compatibility ideograph inside a
+  // plain Han word reads as the plain name while cataloguing as
+  // a different one.
+  for (const form of ["\u6771\u4eac\u2f08 Neon", "\u2f3c\u6771\u4eac Neon", "\u6771\uf974\u4eac Neon", "\u6771\u4eac\uf902 Neon", "\uf902\u6771\u4eac Neon", "\u6771\u{2f800}\u4eac Neon", "\u6771\u4eac\u2e9f Neon", "\u5317\u4eac\uf974 Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no CJK radical or compatibility ideographs")),
+      `expected a CJK compatibility-form error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // One spelling per word, separate words and plain names keep passing.
+  for (const name of ["Neon Karaoke", "\u6771\u4eac Neon", "\u2f08\u2f12 Neon", "\uf974\uf974 Neon", "\u6771\u4eac \u2f08", "\u5317\u4eac Neon", "\u6771\u4eac\u30bf\u30ef\u30fc Neon", "\ud55c\uae00 Neon", "Cafe\u0301 Neon", "O\u2019Brien Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
