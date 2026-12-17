@@ -207,4 +207,12 @@ with tempfile.TemporaryDirectory() as tmp:
     try:builder.post_qa_evidence(zero_link,fix_path,source)
     except ValueError:pass
     else:raise AssertionError('unbounded /dev/zero reviewed source accepted')
+    # An export under the 1 MiB cap can still nest deep enough to exhaust
+    # the JSON decoder's recursion; load_json must refuse it as invalid
+    # input (ValueError, which main reports cleanly), not crash with a
+    # RecursionError traceback.
+    deep=tmp/'deep-receipt.json';deep.write_text('['*100000+']'*100000)
+    try:builder.load_json(deep)
+    except ValueError:pass
+    else:raise AssertionError('deeply nested export accepted by load_json')
 print('PASS exact final-source and explicit post-QA-fix packages, canonical ZIP, source hashes, retained two receipts, local final-byte tests and expanded provenance/argument rejection cases; no authenticity assertion')
