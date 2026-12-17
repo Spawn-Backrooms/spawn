@@ -106,6 +106,32 @@ function exact(errors, at, value, keys) {
 }
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+// Cyrillic, Greek, Armenian, Cherokee and Coptic all carry letters
+// that are visual lookalikes of Latin ones -- Cyrillic \u0435/\u043e/\u0430/\u0440,
+// Greek \u03bf/\u0391/\u03bd, Armenian \u0585, Cherokee \u13aa, Coptic \u2c9f read as
+// e/o/a/p, o/A/v, o, A and o. One mixed into an otherwise Latin word
+// ("N\u0435on", "\u0410lpha") binds a distinct value that reads as the plain
+// Latin spelling wherever identities are compared exactly, and no
+// normalisation folds it back: NFKC and case folding keep the scripts
+// apart, so a room-name or duplicate key does not save it either. A
+// word written wholly in one of those scripts is a deliberate spelling
+// and stays allowed, as do separate words ("Neon \u041c\u043e\u0441\u043a\u0432\u0430",
+// "Neon-\u03b1") and a Greek letter standing with a digit ("\u03b12"): only a
+// lookalike-script letter touching a Latin letter inside one word is
+// stray. Combining marks and joiners do not break the word.
+function hasMixedScriptLookalike(value) {
+  let prev = null;
+  for (const ch of value) {
+    if (/\p{M}/u.test(ch) || ch === "\u200c" || ch === "\u200d") continue;
+    const kind = !/\p{L}/u.test(ch) ? null
+      : /\p{Script=Latin}/u.test(ch) ? "latin"
+      : /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Cherokee}\p{Script=Coptic}]/u.test(ch) ? "lookalike"
+      : null;
+    if (kind && prev && kind !== prev) return true;
+    prev = kind;
+  }
+  return false;
+}
 function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
@@ -272,6 +298,11 @@ export function checkManifest(m, at = "mod.json") {
   // one display. U+FFF9-U+FFFB are refused just above.
   if (typeof m.name === "string" && /[\ufff0-\ufff8\ufffc-\uffff]/u.test(m.name))
     errors.push(`${at}.name: no Specials characters`);
+  // A Cyrillic/Greek/Armenian/Cherokee/Coptic lookalike letter mixed into
+  // a Latin name reads as the plain name while cataloguing as a different
+  // one; a wholly non-Latin word and the prose description keep working.
+  if (typeof m.name === "string" && hasMixedScriptLookalike(m.name))
+    errors.push(`${at}.name: no lookalike-script letters mixed into a Latin name`);
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.description === "string") {
     // Emoji tag sequences are meaningful flags, not invisible padding.
