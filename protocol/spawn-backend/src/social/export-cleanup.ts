@@ -9,6 +9,7 @@ import type {
 
 const BATCH = 32;
 const RECHECK_MS = 3600000;
+const MAX_TIME_MS = 8.64e15;
 const KEY = /^social-exports\/v1\/[a-f0-9]{64}$/;
 const HASH = /^[a-f0-9]{64}$/;
 const identity = (value: unknown): value is string =>
@@ -20,7 +21,7 @@ const validClock = (value: unknown): value is number =>
   typeof value === "number" &&
   Number.isSafeInteger(value) &&
   value > 0 &&
-  value <= 8.64e15;
+  value <= MAX_TIME_MS;
 
 function snapshotDataFields<K extends string>(
   value: unknown,
@@ -235,17 +236,27 @@ export class SocialExportLedger {
   due(scope: SocialScope, now: number): ReceiptRow[] {
     return rows<ReceiptRow>(
       this.sql,
-      "SELECT * FROM social_export_receipts WHERE owner_id=? AND project_id=? AND next_check_at_ms<=? ORDER BY next_check_at_ms,key LIMIT ?",
+      // A stored deadline past the Date range can never become due by
+      // waiting: validClock() caps now at MAX_TIME_MS, so next_check_at_ms
+      // would stay greater than every accepted clock value and the receipt
+      // would be stranded forever. Treat such a row as due so run() can
+      // re-defer it at a representable time (the expiry check in run()
+      // still prevents deleting an unexpired export).
+      "SELECT * FROM social_export_receipts WHERE owner_id=? AND project_id=? AND (next_check_at_ms<=? OR next_check_at_ms>?) ORDER BY next_check_at_ms,key LIMIT ?",
       scope.owner_id,
       scope.project_id,
       now,
+      MAX_TIME_MS,
       BATCH,
     );
   }
   defer(receipt: ReceiptRow, until: number): void {
     this.sql.exec(
       "UPDATE social_export_receipts SET next_check_at_ms=? WHERE key=? AND owner_id=? AND project_id=?",
-      until,
+      // Saturate at the largest representable clock value: storing
+      // now + RECHECK_MS past MAX_TIME_MS would strand the receipt,
+      // because no accepted clock value can ever reach that deadline.
+      Math.min(MAX_TIME_MS, until),
       receipt.key,
       receipt.owner_id,
       receipt.project_id,
@@ -552,7 +563,15 @@ export class SocialExportCleanup {
       ...result,
       ...(due === undefined
         ? {}
-        : { next_at_ms: Math.max(endNow + 1000, due) }),
+        : {
+            // The wake-up time must stay inside the Date range the clock
+            // guard accepts, even at MAX_TIME_MS or with a legacy stored
+            // deadline past it.
+            next_at_ms: Math.min(
+              MAX_TIME_MS,
+              Math.max(endNow + 1000, due),
+            ),
+          }),
     };
   }
 }
