@@ -439,12 +439,28 @@ export class PublisherClient {
               else if (structured?.code === "admission_unavailable")
                 failureCategory = "admission_unavailable";
             }
+            // Visible text alone is not a bound: the reply may be up to
+            // the 2 MiB cap, and a code/message carrying control
+            // characters (newlines, escape sequences) would forge log
+            // lines wherever this failure is recorded. U+2028/U+2029
+            // break displayed lines without being Cc, and bidi
+            // controls reorder the recorded text, so reject those too
+            // (but not format characters such as ZWJ in ordinary text).
+            // Keep only a short, control-free code/message; fall back
+            // otherwise, as with a blank-rendering one.
+            const lineBreakingOrReordering =
+              /[\p{Cc}\p{Zl}\p{Zp}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u;
             const errorCode =
-              typeof structured?.code === "string" && hasVisibleText(structured.code)
+              typeof structured?.code === "string" &&
+              structured.code.length <= 128 &&
+              !lineBreakingOrReordering.test(structured.code) &&
+              hasVisibleText(structured.code)
                 ? structured.code
                 : "PUBLISHER_UNAVAILABLE";
             const errorMessage =
               typeof structured?.message === "string" &&
+              structured.message.length <= 1024 &&
+              !lineBreakingOrReordering.test(structured.message) &&
               hasVisibleText(structured.message)
                 ? structured.message
                 : "Publisher unavailable.";
