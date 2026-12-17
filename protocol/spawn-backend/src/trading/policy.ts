@@ -206,8 +206,13 @@ export function decide(
     BigInt(day.deposits_usdc_micros) * d +
     BigInt(day.withdrawals_usdc_micros) * d;
   const opening = BigInt(day.opening_equity_usdc_micros);
+  // The latch is for the risk day that tripped it: opening equity and
+  // turnover already reset per risk day, so a pause from an earlier day
+  // must not refuse every later day (nothing ever clears the timestamp).
+  // Within the day it still latches, so a recovery cannot resume trading.
   if (
-    state.loss_paused_at_ms !== null ||
+    (state.loss_paused_at_ms !== null &&
+      riskDay(state.loss_paused_at_ms) === riskDay(at)) ||
     (opening > 0n &&
       (opening * d - adjustedNumerator) * BPS >=
         opening * d * BigInt(s.daily_loss_bps))

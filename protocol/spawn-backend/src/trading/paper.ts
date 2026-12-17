@@ -210,7 +210,15 @@ export function prepareDecision(
       reason: "ORIGINAL_ORDER_PENDING",
     };
   }
-  if (decision.reason === "DAILY_LOSS_PAUSED") state.loss_paused_at_ms ??= at;
+  // Record the first pause of each risk day: keeping an earlier day's
+  // timestamp would leave a fresh pause today unlatched once equity
+  // recovered, because decide() only honours a same-day latch.
+  if (
+    decision.reason === "DAILY_LOSS_PAUSED" &&
+    (state.loss_paused_at_ms === null ||
+      riskDay(state.loss_paused_at_ms) !== riskDay(at))
+  )
+    state.loss_paused_at_ms = at;
   // Only a read at a scheduled time inside the session uses the decision slot. A refused read before
   // the open or between scheduled times must not delay the next scheduled decision.
   const session = input.snapshot.session,
