@@ -106,6 +106,55 @@ function exact(errors, at, value, keys) {
 }
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+// Deseret (U+10400-U+1044F, 80 letters) and Shavian
+// (U+10450-U+1047F, 48 letters) are alphabets invented
+// to write English phonetically (\u{10428} is long i,
+// \u{1044c} is n, \u{10450} is p, \u{1046f} is n), and no
+// letter in either NFKC-folds onto the Latin spelling.
+// A word written wholly in one of them keeps its use
+// (\u{1044c}\u{10429}\u{1042c}\u{1044c}, \u{1046f}\u{10470}\u{10474}\u{1046f}), as does a
+// standalone letter, a Deseret or Shavian word beside
+// a print word, and a letter after a digit (Room
+// 4\u{10428}). Fusing one into a word of another alphabet
+// (Neon\u{10428}, \u{10450}eon, \u{6771}\u{4eac}\u{10428}, and even Deseret
+// fused with Shavian, \u{10428}\u{10450}) respells that word while
+// comparing as a different identity wherever names are
+// compared exactly, and the backrooms room-name key
+// does not fold it back either. The test is word-level:
+// a sequence of letters, combining marks and joiners
+// holding letters from two of {Deseret, Shavian, any
+// other alphabet} is stray, so a combining mark or
+// joiner glued between them does not break the word,
+// while whitespace, punctuation and digits separate
+// words. Duplicated verbatim in the standalone
+// checkers (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasMixedPhoneticAlphabet(value) {
+  let deseret = false;
+  let shavian = false;
+  let other = false;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    if (cp >= 0x10400 && cp <= 0x1044f) {
+      deseret = true;
+    } else if (cp >= 0x10450 && cp <= 0x1047f) {
+      shavian = true;
+    } else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) other = true;
+    } else {
+      deseret = false;
+      shavian = false;
+      other = false;
+      continue;
+    }
+    if ((deseret ? 1 : 0) + (shavian ? 1 : 0) + (other ? 1 : 0) >= 2) return true;
+  }
+  return false;
+}
 function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
@@ -272,6 +321,12 @@ export function checkManifest(m, at = "mod.json") {
   // one display. U+FFF9-U+FFFB are refused just above.
   if (typeof m.name === "string" && /[\ufff0-\ufff8\ufffc-\uffff]/u.test(m.name))
     errors.push(`${at}.name: no Specials characters`);
+  // A Deseret or Shavian letter fused into a print
+  // name (Neon𐐨) respells it while cataloguing as a
+  // different name; a wholly Deseret or Shavian word
+  // and the prose description keep working.
+  if (typeof m.name === "string" && hasMixedPhoneticAlphabet(m.name))
+    errors.push(`${at}.name: no Deseret or Shavian letter mixed into a print name`);
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.description === "string") {
     // Emoji tag sequences are meaningful flags, not invisible padding.

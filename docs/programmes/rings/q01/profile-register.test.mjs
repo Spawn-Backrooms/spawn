@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Deseret or Shavian letter fused into a print
+ // name disguises the reviewer identity; a wholly
+ // Deseret or Shavian word stays valid.
+ for (const form of ["Neon\u{10428} Karaoke", "\u{10450}eon Karaoke", "Neo\u{10450} Karaoke", "Neon\u{10400} Karaoke", "Café\u{10428} Neon", "Neon\u0301\u{10428} Karaoke", "Neon\u200d\u{10428} Karaoke", "東京\u{10428} Neon", "Москва\u{10450} Neon", "αβ\u{10428} Neon", "ねおん\u{10450} Neon", "Neon \u{10450}araoke", "\u{1044f}Neon Karaoke", "Neon\u{1047f} Karaoke", "Karaoke\u{10428}", "\u{10428}\u{10450} Neon"]) {
+  test("a Deseret or Shavian letter cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Deseret-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{1044c}\u{10429}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{1044c}\u{10429}";
+ }, true);
+ test("a wholly Shavian-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{1046f}\u{10470}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{1046f}\u{10470}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
