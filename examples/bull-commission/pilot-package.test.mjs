@@ -454,7 +454,7 @@ test('blank-rendering-only opaque references are refused', async t => {
 
 test('khutsuri Georgian letters mixed into opaque references are refused', async t => {
   const data = await fixture(t);
-  for (const form of ['\u10d0\u10a1\u10d2', '\u10d0\u2d01\u10d2', '\u10a0\u10d1\u10d2', '\u10d0\u10d1\u2d02', '\u1c90\u2d01']) {
+  for (const form of ['\u10d0\u10a1\u10d2', '\u10d0\u2d01\u10d2', '\u10a0\u10d1\u10d2', '\u10d0\u10d1\u2d02', '\u1c90\u2d01', '\u10d0\u0301\u10a1\u0301\u10d2', '\u10d0\u200d\u10a1\u200d\u10d2']) {
     data.manifest.source.repository = `repo${form}name`;
     await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(form));
   }

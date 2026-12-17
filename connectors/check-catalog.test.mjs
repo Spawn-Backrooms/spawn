@@ -1012,7 +1012,7 @@ test('khutsuri Georgian letters mixed into an identity do not bind', () => {
   // A khutsuri letter fused into a modern Georgian identity
   // binds as a distinct value that reads as the modern spelling.
   const { contract, capture } = fixture();
-  for (const form of ['\u10d0\u10a1\u10d2', '\u10d0\u2d01\u10d2', '\u10a0\u10d1\u10d2', '\u10d0\u10d1\u2d02', '\u1c90\u2d01']) {
+  for (const form of ['\u10d0\u10a1\u10d2', '\u10d0\u2d01\u10d2', '\u10a0\u10d1\u10d2', '\u10d0\u10d1\u2d02', '\u1c90\u2d01', '\u10d0\u0301\u10a1\u0301\u10d2', '\u10d0\u200d\u10a1\u200d\u10d2']) {
     const owner = structuredClone(capture);
     owner.before.owner_id = `fixture${form}owner`;
     owner.after = structuredClone(owner.before);

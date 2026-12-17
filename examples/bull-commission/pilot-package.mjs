@@ -34,7 +34,6 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // Mtavruli ranges are not Script=Georgian and stay outside
 // this test, as does the paragraph separator U+10FB.
 function hasStrayGeorgianRespelling(value) {
-  const chars = [...value];
   const khutsuri = (ch) => {
     const cp = ch.codePointAt(0);
     return ((cp >= 0x10a0 && cp <= 0x10c5) ||
@@ -48,11 +47,17 @@ function hasStrayGeorgianRespelling(value) {
       (cp >= 0x1c90 && cp <= 0x1cbf)) &&
       /\p{Script=Georgian}/u.test(ch);
   };
-  for (let i = 0; i < chars.length; i++) {
-    if (!khutsuri(chars[i])) continue;
-    const touchesModern = [chars[i - 1], chars[i + 1]].some(
-      (ch) => ch !== undefined && modern(ch));
-    if (touchesModern) return true;
+  // Word level, not adjacency: a combining mark or a
+  // default-ignorable joiner between the letters
+  // (\u10d0\u0301\u10a1\u0301\u10d2, \u10d0\u200d\u10a1\u200d\u10d2) still
+  // reads as one modern word, so any letter sequence
+  // (letters, combining marks and default-ignorable code
+  // points) holding both a khutsuri and a modern letter is
+  // refused. Whitespace and punctuation separate words, so
+  // a wholly khutsuri word beside a modern one still passes.
+  for (const word of value.match(/[\p{L}\p{M}\p{Default_Ignorable_Code_Point}]+/gu) ?? []) {
+    const letters = [...word];
+    if (letters.some(khutsuri) && letters.some(modern)) return true;
   }
   return false;
 }

@@ -574,7 +574,7 @@ test("identifier text rejects khutsuri Georgian letters mixed into a modern word
   // NFKC does not fold khutsuri onto the modern letter, so a
   // respelled room name or heading reads as the modern
   // spelling, catalogued under a different key.
-  for (const form of ["\u10d0\u10a1\u10d2 Neon", "\u10d0\u2d01\u10d2 Neon", "\u10a0\u10d1\u10d2 Neon", "\u2d00\u10d1\u10d2 Neon", "\u10d0\u10d1\u10a2 Neon", "\u10d0\u10d1\u2d02 Neon", "\u10a0\u1c91 Neon", "\u1c90\u2d01 Neon", "\u10d4\u10a0\u10da Neon", "\u10d0\u2d27\u10d2 Neon", "\u10f1\u10a9\u10f3 Neon", "\u10d0\u10d1\u10d2\u2d1a Neon", "Neon \u10d0\u10a1\u10d2", "\u10d2\u10a0\u10d4\u10da Neon"]) {
+  for (const form of ["\u10d0\u10a1\u10d2 Neon", "\u10d0\u2d01\u10d2 Neon", "\u10a0\u10d1\u10d2 Neon", "\u2d00\u10d1\u10d2 Neon", "\u10d0\u10d1\u10a2 Neon", "\u10d0\u10d1\u2d02 Neon", "\u10a0\u1c91 Neon", "\u1c90\u2d01 Neon", "\u10d4\u10a0\u10da Neon", "\u10d0\u2d27\u10d2 Neon", "\u10f1\u10a9\u10f3 Neon", "\u10d0\u10d1\u10d2\u2d1a Neon", "Neon \u10d0\u10a1\u10d2", "\u10d2\u10a0\u10d4\u10da Neon", "\u10d0\u0301\u10a1\u10d2 Neon", "\u10d0\u200d\u10a1\u10d2 Neon", "\u10d0\u0301\u10a1\u0301\u10d2 Neon", "\u10d0\u200d\u10a1\u200d\u10d2 Neon"]) {
     const named = researchTemplate(["Only one question?"]);
     named.name = form;
     assert.ok(
@@ -590,7 +590,7 @@ test("identifier text rejects khutsuri Georgian letters mixed into a modern word
   }
   // A wholly khutsuri word, a Mtavruli capital opening a modern
   // word, and prose quoting a respelling keep working.
-  for (const name of ["\u10a0\u10a1\u10a2 Neon", "\u1c90\u10d1\u10d2 Neon", "Neon Karaoke"]) {
+  for (const name of ["\u10a0\u10a1\u10a2 Neon", "\u1c90\u10d1\u10d2 Neon", "Neon Karaoke", "\u10a0\u0301\u10a1\u10a2 Neon", "\u10a0\u200d\u10a1\u10a2 Neon", "\u10d0\u0301\u10d1\u10d2 Neon"]) {
     const template = researchTemplate(["Only one question?"]);
     template.name = name;
     assert.deepEqual(checkTemplate(template, "test", "proposed"), [], name);

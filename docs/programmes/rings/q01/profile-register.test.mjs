@@ -147,7 +147,7 @@ function cases(register,schema,validate){
  // A khutsuri letter fused into a modern Georgian name
  // disguises the reviewer identity as the modern spelling; a
  // wholly khutsuri word stays meaningful.
- for (const form of ["\u10d0\u10a1\u10d2 Neon", "\u10d0\u2d01\u10d2 Neon", "\u10a0\u10d1\u10d2 Neon", "\u2d00\u10d1\u10d2 Neon", "\u10d0\u10d1\u10a2 Neon", "\u10d0\u10d1\u2d02 Neon", "\u10a0\u1c91 Neon", "\u1c90\u2d01 Neon", "\u10d4\u10a0\u10da Neon", "\u10d0\u2d27\u10d2 Neon", "\u10f1\u10a9\u10f3 Neon", "\u10d0\u10d1\u10d2\u2d1a Neon", "Neon \u10d0\u10a1\u10d2", "\u10d2\u10a0\u10d4\u10da Neon"]) {
+ for (const form of ["\u10d0\u10a1\u10d2 Neon", "\u10d0\u2d01\u10d2 Neon", "\u10a0\u10d1\u10d2 Neon", "\u2d00\u10d1\u10d2 Neon", "\u10d0\u10d1\u10a2 Neon", "\u10d0\u10d1\u2d02 Neon", "\u10a0\u1c91 Neon", "\u1c90\u2d01 Neon", "\u10d4\u10a0\u10da Neon", "\u10d0\u2d27\u10d2 Neon", "\u10f1\u10a9\u10f3 Neon", "\u10d0\u10d1\u10d2\u2d1a Neon", "Neon \u10d0\u10a1\u10d2", "\u10d2\u10a0\u10d4\u10da Neon", "\u10d0\u0301\u10a1\u10d2 Neon", "\u10d0\u200d\u10a1\u10d2 Neon", "\u10d0\u0301\u10a1\u0301\u10d2 Neon", "\u10d0\u200d\u10a1\u200d\u10d2 Neon"]) {
   test("a khutsuri Georgian letter cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
    ready(x);
    x.profiles[0].reviewer = form;

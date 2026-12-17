@@ -239,7 +239,7 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
 test("rejects khutsuri Georgian letters mixed into the name, keeps wholly khutsuri words", () => {
   // A khutsuri letter fused into a modern Georgian name reads
   // as the modern spelling while cataloguing as a different one.
-  for (const form of ["\u10d0\u10a1\u10d2 Neon", "\u10d0\u2d01\u10d2 Neon", "\u10a0\u10d1\u10d2 Neon", "\u2d00\u10d1\u10d2 Neon", "\u10d0\u10d1\u10a2 Neon", "\u10d0\u10d1\u2d02 Neon", "\u10a0\u1c91 Neon", "\u1c90\u2d01 Neon", "\u10d4\u10a0\u10da Neon", "\u10d0\u2d27\u10d2 Neon", "\u10f1\u10a9\u10f3 Neon", "\u10d0\u10d1\u10d2\u2d1a Neon", "Neon \u10d0\u10a1\u10d2", "\u10d2\u10a0\u10d4\u10da Neon"]) {
+  for (const form of ["\u10d0\u10a1\u10d2 Neon", "\u10d0\u2d01\u10d2 Neon", "\u10a0\u10d1\u10d2 Neon", "\u2d00\u10d1\u10d2 Neon", "\u10d0\u10d1\u10a2 Neon", "\u10d0\u10d1\u2d02 Neon", "\u10a0\u1c91 Neon", "\u1c90\u2d01 Neon", "\u10d4\u10a0\u10da Neon", "\u10d0\u2d27\u10d2 Neon", "\u10f1\u10a9\u10f3 Neon", "\u10d0\u10d1\u10d2\u2d1a Neon", "Neon \u10d0\u10a1\u10d2", "\u10d2\u10a0\u10d4\u10da Neon", "\u10d0\u0301\u10a1\u10d2 Neon", "\u10d0\u200d\u10a1\u10d2 Neon", "\u10d0\u0301\u10a1\u0301\u10d2 Neon", "\u10d0\u200d\u10a1\u200d\u10d2 Neon"]) {
     const m = structuredClone(validStyle);
     m.name = form;
     const errors = checkManifest(m);
@@ -254,7 +254,7 @@ test("rejects khutsuri Georgian letters mixed into the name, keeps wholly khutsu
   }
   // Wholly khutsuri words, the khutsuri pair, a Mtavruli capital
   // opening a modern word, standalone letters and notation pass.
-  for (const name of ["Neon Karaoke", "\u10d0\u10d1\u10d2 Neon", "\u1c90\u10d1\u10d2 Neon", "\u1c90\u1c91\u1c92 Neon", "\u10a0\u10a1\u10a2 Neon", "\u2d00\u2d01\u2d02 Neon", "\u10a0\u2d01\u10a2\u2d02 Neon", "\u10a0 Neon", "\u2d00 Neon", "\u10d0\u10d1\u10d2 \u10a0\u10a1\u10a2 Neon", "\u10f1\u10f2\u10f3 Neon", "\u6771\u4eac\u30bf\u30ef\u30fc Neon", "Caf\u00e9 Neon", "x\u00b2 Neon"]) {
+  for (const name of ["Neon Karaoke", "\u10d0\u10d1\u10d2 Neon", "\u1c90\u10d1\u10d2 Neon", "\u1c90\u1c91\u1c92 Neon", "\u10a0\u10a1\u10a2 Neon", "\u2d00\u2d01\u2d02 Neon", "\u10a0\u2d01\u10a2\u2d02 Neon", "\u10a0 Neon", "\u2d00 Neon", "\u10d0\u10d1\u10d2 \u10a0\u10a1\u10a2 Neon", "\u10f1\u10f2\u10f3 Neon", "\u6771\u4eac\u30bf\u30ef\u30fc Neon", "Caf\u00e9 Neon", "x\u00b2 Neon", "\u10a0\u0301\u10a1\u10a2 Neon", "\u10a0\u200d\u10a1\u10a2 Neon", "\u10d0\u0301\u10d1\u10d2 Neon"]) {
     const m = structuredClone(validStyle);
     m.name = name;
     assert.deepEqual(checkManifest(m), [], name);

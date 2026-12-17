@@ -1152,14 +1152,14 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
 test('rejects khutsuri Georgian letters mixed into display_name', () => {
   // A khutsuri letter fused into a modern Georgian name reads
   // as the modern spelling while naming a different connector.
-  for (const form of ['\u10d0\u10a1\u10d2 Neon', '\u10d0\u2d01\u10d2 Neon', '\u10a0\u10d1\u10d2 Neon', '\u2d00\u10d1\u10d2 Neon', '\u10d0\u10d1\u10a2 Neon', '\u10d0\u10d1\u2d02 Neon', '\u10a0\u1c91 Neon', '\u1c90\u2d01 Neon', '\u10d4\u10a0\u10da Neon', '\u10d0\u2d27\u10d2 Neon', '\u10f1\u10a9\u10f3 Neon', '\u10d0\u10d1\u10d2\u2d1a Neon', 'Neon \u10d0\u10a1\u10d2', '\u10d2\u10a0\u10d4\u10da Neon']) {
+  for (const form of ['\u10d0\u10a1\u10d2 Neon', '\u10d0\u2d01\u10d2 Neon', '\u10a0\u10d1\u10d2 Neon', '\u2d00\u10d1\u10d2 Neon', '\u10d0\u10d1\u10a2 Neon', '\u10d0\u10d1\u2d02 Neon', '\u10a0\u1c91 Neon', '\u1c90\u2d01 Neon', '\u10d4\u10a0\u10da Neon', '\u10d0\u2d27\u10d2 Neon', '\u10f1\u10a9\u10f3 Neon', '\u10d0\u10d1\u10d2\u2d1a Neon', 'Neon \u10d0\u10a1\u10d2', '\u10d2\u10a0\u10d4\u10da Neon', '\u10d0\u0301\u10a1\u10d2 Neon', '\u10d0\u200d\u10a1\u10d2 Neon', '\u10d0\u0301\u10a1\u0301\u10d2 Neon', '\u10d0\u200d\u10a1\u200d\u10d2 Neon']) {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ display_name: form }), ALLOWED_SCOPES),
       /display_name_invalid/,
       JSON.stringify(form),
     );
   }
-  for (const display_name of ['Example Agent', '\u10a0\u10a1\u10a2 Agent', '\u1c90\u10d1\u10d2 Agent']) {
+  for (const display_name of ['Example Agent', '\u10a0\u10a1\u10a2 Agent', '\u1c90\u10d1\u10d2 Agent', '\u10a0\u0301\u10a1\u10a2 Agent', '\u10a0\u200d\u10a1\u10a2 Agent']) {
     assert.doesNotThrow(
       () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
       display_name,
