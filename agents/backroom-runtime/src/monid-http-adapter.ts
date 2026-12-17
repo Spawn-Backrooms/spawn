@@ -1,6 +1,10 @@
 import { createHash } from 'node:crypto';
 import * as v from 'valibot';
-import { isValidMonidEndpointPath, type MonidQualifiedRoute } from './monid-contracts.ts';
+import {
+  MONID_KNOWN_ROUTE_VERSIONS,
+  isValidMonidEndpointPath,
+  type MonidQualifiedRoute,
+} from './monid-contracts.ts';
 
 export { isValidMonidEndpointPath };
 
@@ -45,7 +49,7 @@ export const MONID_ADAPTER_VERSION = 'spawn.monid-http-adapter.v1' as const;
 /** Revision of this adapter + its pinned API snapshot. Bump on any change.
  * Digest recipe: docs/monid-http-adapter.md, "Adapter revision". */
 export const MONID_ADAPTER_REVISION =
-  'sha256:4298cc94ddbfddaf9ec1b773b9112ee1ff63c005975f84d0dffce6882a9c0479' as const;
+  'sha256:9290c3fd1842a97c1061928d283865986dfa7a841cc0ba35b172a06c6707e9a0' as const;
 export const MONID_KNOWN_ADAPTER_VERSIONS = [MONID_ADAPTER_VERSION] as const;
 
 /** Run lifecycle statuses, exactly as the Monid API returns them (case-sensitive). */
@@ -920,6 +924,17 @@ export class MonidHttpAdapter {
 
   /** Refuse before calling when the supplied M01 route cannot pay for this run. */
   private precheckRoute(route: MonidQualifiedRoute, maxCost: number | undefined): void {
+    // A route record built or retained without parseQualifiedRoute never
+    // passed the schema's version literal or USD-only price bound:
+    // isRouteExecutableForRoom refuses an unknown version, and run() is
+    // the spending boundary, so it must not read a bound denominated in
+    // another currency (or under an unknown contract) as a USD cap.
+    if (!MONID_KNOWN_ROUTE_VERSIONS.includes(route.version as never)) {
+      throw new MonidAdapterError('MONID_ROUTE_NOT_QUALIFIED', 'Monid route version is unknown.');
+    }
+    if (route.priceBound?.currency !== 'USD') {
+      throw new MonidAdapterError('MONID_ROUTE_NOT_QUALIFIED', 'Monid route price bound is not in USD.');
+    }
     if (route.lifecycle !== 'qualified' && route.lifecycle !== 'enabled') {
       throw new MonidAdapterError('MONID_ROUTE_NOT_QUALIFIED', 'Monid route is not qualified/enabled.');
     }
@@ -946,6 +961,12 @@ export class MonidHttpAdapter {
       maxCostMinor = dollarsToMinor(maxCost);
     } catch {
       throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid run maxCost is out of range.');
+    }
+    // Same moneyMinor grammar the route schema and isRouteExecutableForRoom
+    // apply: BigInt alone would read '0x10'/' 10 '/'+10' leniently and
+    // throw a raw SyntaxError on 'abc' instead of a typed refusal.
+    if (!/^(0|[1-9][0-9]{0,15})$/.test(route.priceBound.maxCostMinor)) {
+      throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid route price bound is malformed.');
     }
     if (BigInt(maxCostMinor) > BigInt(route.priceBound.maxCostMinor)) {
       throw new MonidAdapterError('MONID_MAX_COST_EXCEEDED', 'Monid run maxCost exceeds the route price bound.');
