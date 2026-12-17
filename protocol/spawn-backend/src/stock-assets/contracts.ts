@@ -409,7 +409,13 @@ export const verifiedStockIdentitySchema = z
   .object(verifiedIdentityFields)
   .strict()
   .refine(orderedTimes)
-  .refine(distinctMintAndProgram, "Asset mint must differ from token_program");
+  .refine(distinctMintAndProgram, "Asset mint must differ from token_program")
+  .refine(
+    // The mint and the genesis hash name different
+    // records; one value for both collapses their lookups.
+    (value) => value.identity.mint !== value.genesis_hash,
+    "Mint must differ from the genesis hash",
+  );
 export type VerifiedStockIdentity = z.infer<typeof verifiedStockIdentitySchema>;
 export const stockInstrumentSnapshotSchema = z
   .object({
@@ -422,6 +428,12 @@ export const stockInstrumentSnapshotSchema = z
   .refine(
     (value) => value.pump_admission.observed_slot === value.observed_slot,
     "Mint and Pump admission must share a finalized slot",
+  )
+  .refine(
+    // The mint and the genesis hash name different
+    // records; one value for both collapses their lookups.
+    (value) => value.identity.mint !== value.genesis_hash,
+    "Mint must differ from the genesis hash",
   );
 export type StockInstrumentSnapshot = z.infer<
   typeof stockInstrumentSnapshotSchema
