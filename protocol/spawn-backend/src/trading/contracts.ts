@@ -76,6 +76,12 @@ export const paperStrategyDefinition = z
       s.max_position_bps < 10000 &&
       s.max_order_bps > 0 &&
       s.daily_turnover_bps > 0,
+  )
+  .refine(
+    // The preset and the instrument issuer id name different
+    // records; one value for both collapses their lookups.
+    (s) => s.preset !== s.instrument.issuer_id,
+    "Preset must differ from the instrument issuer id",
   );
 export type PaperStrategyDefinition = z.infer<typeof paperStrategyDefinition>;
 export interface PaperStrategy {
