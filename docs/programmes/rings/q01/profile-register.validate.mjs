@@ -11,6 +11,39 @@ function utcTime(value) {
  return second + "." + fraction.slice(0, end);
 }
 
+// A character that NFKC-folds to several plain letters, mixed
+// into an otherwise plain word ("Neon \ufb01le", "o\ufb03ce",
+// "Neon\u2167", "Neon\u33cf"), reads as the plain spelling
+// while comparing as a different identity wherever names are
+// compared exactly. 122 such code points fold this way: the
+// alphabetic ligatures, multi-letter roman numerals, squared
+// Latin abbreviations and units, enclosed Latin supplements
+// and \u2116/\u2121/\u213b. Standing apart from any plain
+// letter they keep their notation meaning ("Room \u2167",
+// "5 \u338f", a standalone ligature), as do the trademark
+// signs, fractions and real digraph orthography (Dutch \u0132),
+// which are outside these ranges; only one touching a plain
+// ASCII letter is stray. backrooms/check.mjs needs no such
+// rule: its room-name and duplicate keys already fold these
+// spellings (ligatures explicitly, the rest via NFKC) onto the
+// plain one.
+function hasStrayMultiLetterFold(value) {
+  const chars = [...value];
+  return chars.some((ch, i) => {
+    const code = ch.codePointAt(0);
+    if (!(code === 0x2116 || code === 0x2121 || code === 0x213b ||
+        (code >= 0x2160 && code <= 0x217b) ||
+        (code >= 0x3250 && code <= 0x32ff) ||
+        (code >= 0x3300 && code <= 0x33ff) ||
+        (code >= 0xfb00 && code <= 0xfb06) ||
+        (code >= 0x1f100 && code <= 0x1f1ff)))
+      return false;
+    if (!/^[A-Za-z]{2,}$/.test(ch.normalize("NFKC"))) return false;
+    const prev = chars[i - 1], next = chars[i + 1];
+    return (prev !== undefined && /[A-Za-z]/.test(prev)) ||
+      (next !== undefined && /[A-Za-z]/.test(next));
+  });
+}
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -51,6 +84,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !hasStrayMultiLetterFold(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};
