@@ -211,6 +211,12 @@ export const paperQuoteObservation = z
     (q) =>
       q.observed_at_ms <= q.available_at_ms &&
       q.available_at_ms <= q.valid_until_ms,
+  )
+  .refine(
+    // The quote id and the source id name different
+    // records; one value for both collapses their lookups.
+    (value) => value.quote_id !== value.source_id,
+    "Quote id must differ from the source id",
   );
 export type PaperQuoteObservation = z.infer<typeof paperQuoteObservation>;
 export const paperReplayCommand = z
