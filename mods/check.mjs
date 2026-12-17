@@ -106,6 +106,47 @@ function exact(errors, at, value, keys) {
 }
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+// Kangxi radicals (U+2F00-U+2FD5), the two folding CJK
+// radicals-supplement forms, and CJK compatibility ideographs
+// (U+F900-U+FAFF, U+2F800-U+2FA1F) are duplicate encodings of
+// plain Han ideographs: each NFKC-folds onto the unified
+// spelling (\u2f08 -> \u4eba, \uf974 -> \u82e5, \u{2f800} -> \u4e3d). A whole
+// word in radical or compatibility forms is a coherent legacy
+// spelling (\u2f08\u2f12, \uf974\uf974), and one standing as its own word
+// (\u6771\u4eac \u2f08) keeps its dictionary use. Mixing one into a
+// plain Han word (\u6771\u4eac\u2f08, \u6771\uf974\u4eac) reads as the plain
+// name while comparing as a different identity wherever names
+// are compared exactly; 1,218 assigned code points fold this
+// way (the unassigned holes in the ranges are already refused
+// as unassigned, and the non-folding radical forms are outside
+// the fold test). Only a radical or compatibility form
+// touching a plain Han ideograph is stray; combining marks and
+// joiners do not break the word. backrooms/check.mjs needs no
+// such rule: its room-name and duplicate keys already
+// NFKC-fold these forms onto the plain spelling.
+function hasStrayCjkCompatForm(value) {
+  const chars = [...value];
+  const compat = (code) =>
+    (code >= 0x2e80 && code <= 0x2fd5) ||
+    (code >= 0xf900 && code <= 0xfaff) ||
+    (code >= 0x2f800 && code <= 0x2fa1f);
+  const neighbour = (i, step) => {
+    let j = i + step;
+    while (chars[j] !== undefined &&
+        (/\p{M}/u.test(chars[j]) || chars[j] === "\u200c" || chars[j] === "\u200d"))
+      j += step;
+    return chars[j];
+  };
+  return chars.some((ch, i) => {
+    if (!compat(ch.codePointAt(0))) return false;
+    const fold = ch.normalize("NFKC");
+    if (fold === ch || [...fold].length !== 1 ||
+        !/\p{Script=Han}/u.test(fold)) return false;
+    const plain = (n) => n !== undefined &&
+      !compat(n.codePointAt(0)) && /\p{Script=Han}/u.test(n);
+    return plain(neighbour(i, -1)) || plain(neighbour(i, 1));
+  });
+}
 function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
@@ -272,6 +313,12 @@ export function checkManifest(m, at = "mod.json") {
   // one display. U+FFF9-U+FFFB are refused just above.
   if (typeof m.name === "string" && /[\ufff0-\ufff8\ufffc-\uffff]/u.test(m.name))
     errors.push(`${at}.name: no Specials characters`);
+  // A Kangxi radical or CJK compatibility ideograph mixed into
+  // a plain Han word (\u6771\u4eac\u2f08) reads as the plain name while
+  // cataloguing as a different one; a wholly radical or
+  // compatibility word and the prose description keep working.
+  if (typeof m.name === "string" && hasStrayCjkCompatForm(m.name))
+    errors.push(`${at}.name: no CJK radical or compatibility ideographs mixed into a plain name`);
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.description === "string") {
     // Emoji tag sequences are meaningful flags, not invisible padding.
