@@ -14,7 +14,54 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// Arabic presentation forms (U+FB50-U+FDFF, U+FE70-U+FEFE) and
+// Hebrew presentation forms (U+FB1D-U+FB4F) are the legacy
+// pre-shaped glyphs of the same letters: each NFKC-folds onto
+// the plain spelling (\ufee0 -> \u0644, \ufb2a -> \u05e9\u05c1). A whole
+// word in presentation forms is a coherent legacy spelling
+// (\ufeb3\ufedf\ufeb3\ufefc\ufedf, \ufb21\ufb25\ufb26), and a presentation
+// form standing as its own word (\u0645\u062d\u0645\u062f \ufdfa) keeps its
+// conventional use. Mixing one into a plain word
+// (\u0627\u0644\u0633\ufee0\u0627\u0645, \u05e9\ufb2a\u05dc\u05d5\u05dd) reads as the plain
+// name while comparing as a different identity wherever names
+// are compared exactly; 750 assigned code points fold this
+// way (706 Arabic, 44 Hebrew; the unassigned holes in the
+// ranges are already refused as unassigned, and phrase
+// ligatures that fold to several words, like U+FDFA, are
+// outside the fold test). Only a presentation form touching
+// a plain letter of its own script is stray; combining marks
+// and joiners do not break the word. backrooms/check.mjs
+// needs no such rule: its room-name and duplicate keys
+// already NFKC-fold presentation forms onto the plain
+// spelling.
+function hasStrayPresentationForm(value: string): boolean {
+  const chars = [...value];
+  const scriptOf = (code: number) =>
+    (code >= 0xfb50 && code <= 0xfdff) || (code >= 0xfe70 && code <= 0xfefe)
+      ? "Arabic"
+      : code >= 0xfb1d && code <= 0xfb4f ? "Hebrew" : null;
+  const neighbour = (i: number, step: number) => {
+    let j = i + step;
+    while (chars[j] !== undefined &&
+        (/\p{M}/u.test(chars[j]) || chars[j] === "\u200c" || chars[j] === "\u200d"))
+      j += step;
+    return chars[j];
+  };
+  return chars.some((ch, i) => {
+    const script = scriptOf(ch.codePointAt(0) as number);
+    if (!script) return false;
+    const fold = ch.normalize("NFKC");
+    if (fold === ch || !/^[\p{L}\p{M}]+$/u.test(fold)) return false;
+    if (script === "Arabic"
+        ? !/^[\p{Script=Arabic}\p{M}]+$/u.test(fold)
+        : !/^[\p{Script=Hebrew}\p{M}]+$/u.test(fold)) return false;
+    const plain = (n: string | undefined) => n !== undefined &&
+      scriptOf(n.codePointAt(0) as number) === null && /\p{L}/u.test(n) &&
+      (script === "Arabic" ? /\p{Script=Arabic}/u : /\p{Script=Hebrew}/u).test(n);
+    return plain(neighbour(i, -1)) || plain(neighbour(i, 1));
+  });
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, presentationForm = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; presentationForm?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +97,17 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // An Arabic or Hebrew presentation form mixed into a plain
+  // word (\u0627\u0644\u0633\ufee0\u0627\u0645) reads as the plain spelling in
+  // wallets while remaining a distinct token identity; a wholly
+  // presentation-form word keeps passing. New single-line text only, like the line separators:
+  // stored and visible free text keep the old rule, and
+  // presentationForm:'stored' waives only this rule for historical
+  // reconstruction and exact receipt replay, where every other
+  // check still applies as before.
+  const presentationFormOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || presentationForm === 'stored' || !hasStrayPresentationForm(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && presentationFormOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property
