@@ -14,7 +14,36 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// A modifier, superscript or subscript letter mixed into an
+// otherwise plain word ("N\u1d49on", "Ne\u2092n", "\u1d2cgent")
+// reads as the plain spelling while comparing as a different
+// identity wherever names are compared exactly. 59 such code
+// points NFKC-fold to a single ASCII letter. Their position is
+// only meaningful as notation beside a symbol, so superscript
+// and subscript digits (x\u00b2, H\u2082O, Room \u2084\u2082),
+// ordinal indicators (1\u00aa) and a modifier letter standing
+// apart from any plain letter keep passing; only one touching
+// a plain ASCII letter is stray. backrooms/check.mjs needs no
+// such rule: its room-name and duplicate keys already
+// NFKC-fold these spellings onto the plain one.
+function hasStrayModifierLetter(value: string): boolean {
+  const chars = [...value];
+  return chars.some((ch, i) => {
+    const code = ch.codePointAt(0) as number;
+    if (!((code >= 0x2b0 && code <= 0x2b8) ||
+        (code >= 0x2e0 && code <= 0x2e4) ||
+        (code >= 0x1d2c && code <= 0x1d6a) ||
+        (code >= 0x1d9b && code <= 0x1dbf) ||
+        (code >= 0x2070 && code <= 0x207f) ||
+        (code >= 0x2090 && code <= 0x209c)))
+      return false;
+    if (!/^[A-Za-z]$/.test(ch.normalize("NFKC"))) return false;
+    const prev = chars[i - 1], next = chars[i + 1];
+    return (prev !== undefined && /[A-Za-z]/.test(prev)) ||
+      (next !== undefined && /[A-Za-z]/.test(next));
+  });
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, modifierLetter = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; modifierLetter?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +79,16 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A modifier letter mixed into a plain word (N\u1d49on) reads as
+  // the plain spelling in wallets while remaining a distinct token
+  // identity; notation (x\u00b2, H\u2082O) keeps passing. New
+  // single-line text only, like the line separators: stored and
+  // visible free text keep the old rule, and modifierLetter:'stored'
+  // waives only this rule for historical reconstruction and exact
+  // receipt replay, where every other check still applies as before.
+  const modifierLetterOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || modifierLetter === 'stored' || !hasStrayModifierLetter(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && modifierLetterOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property

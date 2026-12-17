@@ -52,3 +52,44 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses modifier letters mixed into new text', () => {
+  // A modifier letter inside a plain word reads as the plain
+  // spelling in wallets while remaining a distinct token identity.
+  // Notation keeps passing.
+  it.each([
+    ['modifier e', 'N\u1d49on'],
+    ['modifier o', 'Ne\u1d52n'],
+    ['modifier k initial', '\u1d4faraoke'],
+    ['subscript e', 'N\u2091on'],
+    ['subscript o', 'Ne\u2092n'],
+    ['modifier h trailing', 'Neon\u02b0'],
+    ['modifier capital a', '\u1d2cgent'],
+    ['modifier c', 'N\u1d9con'],
+    ['superscript i', 'Neon\u2071'],
+    ['subscript t trailing', 'Neon\u209c'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: `S${form}` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps notation and plain names', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('x\u00b2 Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('Room \u2084\u2082', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('N\u1d49on', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew N\u1d49on hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('N\u1d49on', 32, 'INVALID_NAME', { modifierLetter: 'stored' })).not.toThrow();
+    // The waiver does not reopen zero-width or line-separator text.
+    expect(() => validateText('N\u1d49on\u200b', 32, 'INVALID_NAME', { modifierLetter: 'stored' })).toThrow();
+    expect(() => validateText('N\u1d49on\u2028Live', 32, 'INVALID_NAME', { modifierLetter: 'stored' })).toThrow();
+  });
+});

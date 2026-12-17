@@ -11,6 +11,35 @@ function utcTime(value) {
  return second + "." + fraction.slice(0, end);
 }
 
+// A modifier, superscript or subscript letter mixed into an
+// otherwise plain word ("N\u1d49on", "Ne\u2092n", "\u1d2cgent")
+// reads as the plain spelling while comparing as a different
+// identity wherever names are compared exactly. 59 such code
+// points NFKC-fold to a single ASCII letter. Their position is
+// only meaningful as notation beside a symbol, so superscript
+// and subscript digits (x\u00b2, H\u2082O, Room \u2084\u2082),
+// ordinal indicators (1\u00aa) and a modifier letter standing
+// apart from any plain letter keep passing; only one touching
+// a plain ASCII letter is stray. backrooms/check.mjs needs no
+// such rule: its room-name and duplicate keys already
+// NFKC-fold these spellings onto the plain one.
+function hasStrayModifierLetter(value) {
+  const chars = [...value];
+  return chars.some((ch, i) => {
+    const code = ch.codePointAt(0);
+    if (!((code >= 0x2b0 && code <= 0x2b8) ||
+        (code >= 0x2e0 && code <= 0x2e4) ||
+        (code >= 0x1d2c && code <= 0x1d6a) ||
+        (code >= 0x1d9b && code <= 0x1dbf) ||
+        (code >= 0x2070 && code <= 0x207f) ||
+        (code >= 0x2090 && code <= 0x209c)))
+      return false;
+    if (!/^[A-Za-z]$/.test(ch.normalize("NFKC"))) return false;
+    const prev = chars[i - 1], next = chars[i + 1];
+    return (prev !== undefined && /[A-Za-z]/.test(prev)) ||
+      (next !== undefined && /[A-Za-z]/.test(next));
+  });
+}
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -51,6 +80,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !hasStrayModifierLetter(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};

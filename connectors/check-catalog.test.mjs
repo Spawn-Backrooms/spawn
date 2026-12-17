@@ -1007,3 +1007,25 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('modifier letters mixed into an identity do not bind', () => {
+  // A modifier letter inside a plain word binds as a distinct value
+  // that reads as the plain spelling in every listing.
+  const { contract, capture } = fixture();
+  for (const form of ['N\u1d49on', 'Ne\u1d52n', '\u1d4faraoke', 'N\u2091on', 'Ne\u2092n', 'Neon\u02b0', '\u02e2araoke', 'Neon\u02b3', '\u1d2cgent', 'Ne\u1d3cn', 'N\u1d9con', 'Neon\u1dbb', '\u02e1ive', '\u02e3enon', 'Neon\u2071', 'Neon\u209c']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${form}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(form));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`room${form}`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(form));
+  }
+  // Notation still binds.
+  for (const owner_id of ['fixture42owner', 'fixture\u2084\u2082owner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});

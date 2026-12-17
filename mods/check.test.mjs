@@ -236,6 +236,30 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects modifier letters mixed into the name, keeps notation", () => {
+  // A modifier letter inside a plain word reads as the plain name
+  // while cataloguing as a different one.
+  for (const form of ["N\u1d49on", "Ne\u1d52n", "\u1d4faraoke", "N\u2091on", "Ne\u2092n", "Neon\u02b0", "\u02e2araoke", "Neon\u02b3", "\u1d2cgent", "Ne\u1d3cn", "N\u1d9con", "Neon\u1dbb", "\u02e1ive", "\u02e3enon", "Neon\u2071", "Neon\u209c"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no modifier letters")),
+      `expected a modifier-letter error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // Notation, accents and plain names all keep passing.
+  for (const name of ["Neon Karaoke", "Cafe\u0301 Neon", "O\u2019Brien Neon", "Room 42", "x\u00b2 Neon", "H\u2082O Neon", "E=mc\u00b2", "Room \u2084\u2082", "1\u00aa Neon", "Neon \u00bd Live", "Neon \u30cd\u30aa\u30f3", "\u1d3a eon"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
