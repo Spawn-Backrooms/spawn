@@ -275,6 +275,16 @@ export function friendlyRouteName(
     (candidate) => candidate.id === model.model,
   );
   if (matched) return friendlyModelName(matched.display.name);
+  // A variant route (:free/:batch) is the catalogue base model under a
+  // different billing variant: name it from that entry and keep the
+  // suffix, instead of dropping to the slug-derived label.
+  const variant = /:(free|batch)$/.exec(model.model);
+  if (variant) {
+    const base = catalogue?.models.find(
+      (candidate) => candidate.id === model.model.slice(0, -variant[0].length),
+    );
+    if (base) return `${friendlyModelName(base.display.name)}${variant[0]}`;
+  }
   // A variant suffix is meaningful; never reduce :free/:batch to the suffix alone.
   const shown = (model.model.split("/").at(-1) || model.model)
     .replace(/[-_]/g, " ")
