@@ -52,3 +52,43 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses halfwidth forms mixed into new text', () => {
+  // A halfwidth kana or jamo inside a fullwidth word reads as the
+  // fullwidth spelling in wallets while remaining a distinct token
+  // identity. One width per word keeps passing.
+  it.each([
+    ['halfwidth kana medial', '\u30cd\uff75\u30f3'],
+    ['halfwidth kana initial', '\uff88\u30aa\u30f3'],
+    ['halfwidth kana trailing', '\u30cd\u30aa\uff9d'],
+    ['halfwidth prolonged mark', '\u30cd\uff70\u30aa\u30f3'],
+    ['halfwidth handakuten', '\u30cf\uff9f'],
+    ['halfwidth jamo medial', '\ud55c\uffa1\uae00'],
+    ['halfwidth jamo initial', '\uffa1\ud55c\uae00'],
+    ['halfwidth jamo trailing', '\ud55c\uae00\uffa1'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: `S${form}` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps one width per word and plain names', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u30cd\u30aa\u30f3', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\uff88\uff75\uff9d', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u6771\u4eac\uff80\uff9c\uff70', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\ud55c\uae00', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('\u30cd\uff75\u30f3', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew \u30cd\uff75\u30f3 hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('\u30cd\uff75\u30f3', 32, 'INVALID_NAME', { halfwidthForm: 'stored' })).not.toThrow();
+    // The waiver does not reopen zero-width or line-separator text.
+    expect(() => validateText('\u30cd\uff75\u30f3\u200b', 32, 'INVALID_NAME', { halfwidthForm: 'stored' })).toThrow();
+    expect(() => validateText('\u30cd\uff75\u30f3\u2028Live', 32, 'INVALID_NAME', { halfwidthForm: 'stored' })).toThrow();
+  });
+});
