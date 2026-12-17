@@ -43,6 +43,20 @@ test("rejects new private fields and corrupt source hashes before projection", (
   assert.throws(() => projectBackroomCatalogue(nested), /fields changed/);
   const corrupt = nativeFixture(); corrupt.manifests[0].custodian.persona += " changed";
   assert.throws(() => projectBackroomCatalogue(corrupt), /digest mismatch/);
+  // A recomputed manifest digest does not make an off-profile manifest
+  // publishable: visibility and the definition/registry bindings are
+  // checked against the published profile, not just carried through.
+  for (const mutate of [
+    (m) => { m.visibility_default = "public"; },
+    (m) => { m.definition_sha256 = "not-a-digest"; },
+    (m) => { m.registry_room_sha256 = 123; },
+  ]) {
+    const offProfile = nativeFixture();
+    mutate(offProfile.manifests[0]);
+    const { manifest_sha256: _old, ...payload } = offProfile.manifests[0];
+    offProfile.manifests[0].manifest_sha256 = catalogueDigest(payload);
+    assert.throws(() => projectBackroomCatalogue(offProfile), /Invalid source manifest profile/);
+  }
 });
 
 test("CLI check fails when native source changed and never rewrites the retained public file", () => {
