@@ -35,11 +35,15 @@ function record(value: unknown): value is Record<string, unknown> {
 // Reuse the actual journal guard, not a second cross-rail policy or a cached
 // release decision. A terminal marker alone is insufficient in shared storage.
 // Only known per-original failures become held slots; SQL/authority errors escape.
-function guardedTerminalHeld(sql: SqlLike, row: IndexedOriginal): boolean {
+function guardedTerminalHeld(sql: SqlLike, row: IndexedOriginal, expectedSeller?: string): boolean {
   let order: unknown;
   try { order = JSON.parse(row.body); }
   catch (error) { if (error instanceof SyntaxError) return true; throw error; }
   if (!record(order) || !record(order.terms) || !record(order.lock) || !record(order.terminal)) return true;
+  // The row was selected by the SQL-extracted seller; JSON1 and JSON.parse
+  // can disagree on a damaged row with duplicate keys, and a terminal
+  // release parsed as another seller must not free this seller's slot.
+  if (expectedSeller !== undefined && order.terms.seller_installation !== expectedSeller) return true;
   try {
     requireBaseBullOrderLockIndex(sql, row, {
       terms: { order_id: order.terms.order_id, chain: order.terms.chain },
@@ -82,7 +86,7 @@ function additionalHeldTerminalSlots(sql: SqlLike, seller: string): number {
       ? rows<IndexedOriginal>(sql, prefix + " ORDER BY order_id LIMIT ?", seller, limit)
       : rows<IndexedOriginal>(sql, prefix + " AND order_id>? ORDER BY order_id LIMIT ?", seller, after, limit);
     if (checked + page.length > terminalCheckLimit) throw new DomainError("BULL_PROVIDER_CAPACITY_UNVERIFIED", 409);
-    for (const row of page) if (guardedTerminalHeld(sql, row)) held++;
+    for (const row of page) if (guardedTerminalHeld(sql, row, seller)) held++;
     checked += page.length;
     if (page.length < limit) return held;
     after = page[page.length - 1].order_id;
