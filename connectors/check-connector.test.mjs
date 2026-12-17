@@ -1149,6 +1149,25 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects stray enclosing marks in display_name', () => {
+  // An enclosing mark around a name letter respells the plain name
+  // while naming a different connector.
+  for (const form of ['\u0488', '\u0489', '\u1abe', '\u20dd', '\u20de', '\u20df', '\u20e0', '\u20e2', '\u20e3', '\u20e4', '\ua670', '\ua671', '\ua672']) {
+    const display_name = `Example${form}Agent`;
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(display_name),
+    );
+  }
+  for (const display_name of ['Neon 1\ufe0f\u20e3 Agent', '\u0430\u0488 Agent', 'Cafe\u0301 Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(
