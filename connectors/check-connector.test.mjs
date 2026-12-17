@@ -1074,6 +1074,36 @@ test('rejects a connection-string password in manifest text, like noSecrets', ()
   }
 });
 
+test('rejects a labeled password assignment in manifest text, like the sibling checkers', () => {
+  for (const setup_command of [
+    'example-agent mcp add spawn --password=hunter2hunter',
+    'example-agent mcp add spawn --passwd: hunter2hunter',
+    'example-agent mcp add spawn --db-password="hunter2hunter"',
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+      setup_command,
+    );
+  }
+  assert.throws(
+    () => validateConnectorManifest(
+      makeManifest({ display_name: 'Example password=hunter2hunter' }), ALLOWED_SCOPES),
+    /display_name_contains_secret/,
+  );
+  for (const setup_command of [
+    'example-agent mcp add spawn --password=redacted',
+    'example-agent mcp add spawn --password=placeholder',
+    'example-agent mcp add spawn --password=short',
+    'example-agent mcp add spawn --password-policy strict',
+  ]) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      setup_command,
+    );
+  }
+});
+
 test('rejects bidi controls, C1 controls and lone surrogates in display_name but keeps plain RTL text', () => {
   // A display name is rendered in the connector listing, so the same
   // spoof backrooms/check.mjs rejects in template text applies here:
