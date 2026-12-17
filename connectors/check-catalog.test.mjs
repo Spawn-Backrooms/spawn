@@ -1007,3 +1007,26 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('CJK radical and compatibility forms mixed into an identity do not bind', () => {
+  // A Kangxi radical or CJK compatibility ideograph inside a
+  // plain Han word binds as a distinct value that reads as the
+  // plain spelling.
+  const { contract, capture } = fixture();
+  for (const form of ['\u6771\u4eac\u2f08', '\u2f3c\u6771\u4eac', '\u6771\uf974\u4eac', '\u6771\u4eac\uf902', '\uf902\u6771\u4eac', '\u6771\u{2f800}\u4eac', '\u6771\u4eac\u2e9f']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${form}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(form));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`room${form}`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(form));
+  }
+  // Plain identities still bind.
+  for (const owner_id of ['fixture42owner', 'fixture-42-owner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});
