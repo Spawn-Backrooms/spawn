@@ -20,6 +20,11 @@ from spawn_clipper.runner import _encode_vertical
 
 def _decode_s16le(raw: bytes) -> array.array:
     """Decode ffmpeg's s16le samples explicitly, not in host byte order."""
+    # A truncated pipe can end mid-sample; refuse the dangling byte
+    # explicitly instead of surfacing a bare struct.error whose
+    # message does not say the speech fixture was cut short.
+    if len(raw) % 2:
+        raise ValueError("s16le speech fixture is truncated mid-sample")
     return array.array("h", struct.unpack(f"<{len(raw) // 2}h", raw))
 
 
