@@ -12,6 +12,17 @@ import {
   privateAgentSelectorSchema,
 } from './private-agent-schemas.ts';
 
+function hasMethods(value: unknown, methods: readonly string[]): boolean {
+  try {
+    if (value === null || typeof value !== 'object' || Array.isArray(value))
+      return false;
+    const record = value as Record<string, unknown>;
+    return methods.every((method) => typeof record[method] === 'function');
+  } catch {
+    return false;
+  }
+}
+
 export class PrivateAgentBridge {
   private native: PrivateAgentAuthority;
   private conversation: (id: string) => RuntimeConversation;
@@ -19,8 +30,35 @@ export class PrivateAgentBridge {
     native: PrivateAgentAuthority,
     conversation: (id: string) => RuntimeConversation,
   ) {
+    // The native and research bridges validate their authority and
+    // conversation handles up front; the private bridge trusted both, so
+    // a malformed binding or a throwing conversation factory escaped as a
+    // raw TypeError (or the factory's own message) instead of the typed
+    // private-runtime code the entrypoint already uses for a missing
+    // authority.
+    requireCondition(
+      hasMethods(native, ['resolve', 'admission', 'admitted', 'stop']),
+      'PRIVATE_ROOM_RUNTIME_AUTHORITY_UNAVAILABLE',
+    );
+    requireCondition(
+      typeof conversation === 'function',
+      'PRIVATE_ROOM_RUNTIME_CONVERSATION_UNAVAILABLE',
+    );
     this.native = native;
     this.conversation = conversation;
+  }
+  private openConversation(id: string): RuntimeConversation {
+    let conversation: RuntimeConversation;
+    try {
+      conversation = this.conversation(id);
+    } catch {
+      throw new Error('PRIVATE_ROOM_RUNTIME_CONVERSATION_UNAVAILABLE');
+    }
+    requireCondition(
+      hasMethods(conversation, ['dispatch', 'read', 'abort']),
+      'PRIVATE_ROOM_RUNTIME_CONVERSATION_UNAVAILABLE',
+    );
+    return conversation;
   }
   async send(input: PrivateAgentSelector) {
     const selector = v.parse(privateAgentSelectorSchema, input);
@@ -51,7 +89,7 @@ export class PrivateAgentBridge {
     };
     const receipt = v.parse(
       privateAgentAdmissionSchema,
-      await this.conversation(binding.conversation_id).dispatch({
+      await this.openConversation(binding.conversation_id).dispatch({
         message: PRIVATE_AGENT_MESSAGE,
         initialData: {
           binding_ref: binding.binding_ref,
@@ -76,7 +114,7 @@ export class PrivateAgentBridge {
       privateAgentAdmissionSchema,
       await this.native.admission(selector),
     );
-    return this.conversation(binding.conversation_id).read(
+    return this.openConversation(binding.conversation_id).read(
       receipt.submissionId,
     );
   }
@@ -90,6 +128,6 @@ export class PrivateAgentBridge {
       'PRIVATE_ROOM_RUNTIME_SCOPE_CHANGED',
     );
     await this.native.stop(selector);
-    await this.conversation(binding.conversation_id).abort();
+    await this.openConversation(binding.conversation_id).abort();
   }
 }
