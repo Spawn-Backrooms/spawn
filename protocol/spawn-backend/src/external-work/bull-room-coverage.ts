@@ -347,7 +347,7 @@ export async function assessBullRoomCoverage(
         (o) =>
           o.card.room_id === target &&
           o.target_template_id === target &&
-          typeof o.room_id === "string" && hasVisibleLabel(o.room_id) &&
+          !!o.room_id &&
           digest.safeParse(o.enrollment_revision).success &&
           digest.safeParse(o.definition_hash).success,
         budget,

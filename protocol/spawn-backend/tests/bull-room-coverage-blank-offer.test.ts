@@ -115,3 +115,35 @@ it("refuses a qualified offer with a blank-rendering service revision or reviewe
     ).rejects.toThrow("Invalid Bull discovery response");
   }
 });
+
+it("skips a paused installed offer with an invisible installation ID", async () => {
+  // An unavailable installed offer is skipped like a full provider, so its
+  // blank-rendering room_id must not abort the census before that skip when
+  // another offer for the template qualifies. Visibility is enforced on
+  // available offers in the shared validation block after the skip.
+  const publicReader = fixture() as unknown as {
+    page: (id: string, after: string) => Promise<{ offers: Record<string, unknown>[] }>;
+    acceptedQualification: () => Promise<unknown>;
+  };
+  const { offers: [offer] } = await publicReader.page("room-alpha", "");
+  const installed = {
+    ...offer!,
+    target_template_id: "room-alpha",
+    room_id: "install-1",
+    room_source: "materialized_blueprint",
+    definition_hash: catalogue.rooms[0].definition_hash,
+    enrollment_revision: hash("enrollment"),
+  };
+  const paused = {
+    ...installed,
+    room_id: "\u200b",
+    card: { ...(offer!.card as Record<string, unknown>), availability: "unavailable" },
+  };
+  const reader = {
+    discover: async () => ({ offers: [paused, installed], next_cursor: null }),
+    acceptedQualification: publicReader.acceptedQualification,
+  } as unknown as BullCoverageReader;
+  const report = await assessBullRoomCoverage(catalogue, reader);
+  expect(report.rooms[0]?.status).toBe("qualified_offer");
+  expect(report.rooms[0]?.qualified[0]?.room_id).toBe("install-1");
+});
