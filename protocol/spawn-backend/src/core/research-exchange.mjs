@@ -59,7 +59,18 @@ const path = v => {
 // (composed vs decomposed "caf\u00e9") are one file on normalization-
 // insensitive filesystems (default APFS), so both share one duplicate key.
 // Retained reads keep the exact-spelling key below.
-const portablePaths = {validate:path,key:v=>v.normalize("NFC").toLowerCase().normalize("NFC")};
+// Bidi/format/C1 and other default-ignorable characters let a selected
+// file masquerade as another name (extension spoofing, visually identical
+// duplicates); fresh admission refuses them, retained reads keep the old
+// grammar. ZWJ/ZWNJ stay allowed for script shaping and emoji, so they are
+// stripped before the default-ignorable test (both carry that property).
+// U+2800, U+FFF9-FFFB and U+13430-1343F render blank without the property.
+const freshPath = v => {
+  path(v);
+  check(!/[\u0080-\u009f\u061c\u200b\u200e\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\ufeff\u2800\ufff9-\ufffb\u{13430}-\u{1343f}\p{Default_Ignorable_Code_Point}]/u
+    .test(v.replace(/[\u200c\u200d]/g,"")));
+};
+const portablePaths = {validate:freshPath,key:v=>v.normalize("NFC").toLowerCase().normalize("NFC")};
 const retainedPaths = {validate:retainedPath,key:v=>v};
 function source(v, paths) {
   if (v?.kind === "file") {
