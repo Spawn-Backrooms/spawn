@@ -59,7 +59,33 @@ const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
 // controls: embedded in an identity they bind a distinct value that
 // renders as the plain identity, so visibleString must refuse them
 // rather than let a marked identity bind.
-const visibleString = v => string(v) && v.isWellFormed() &&
+// An enclosing mark (general category Me -- the whole category is
+// thirteen code points) draws a shape around the character before
+// it: a circle, square, diamond, screen, triangle or keycap frame
+// (U+20DD-U+20E4), parentheses (U+1ABE), or the Cyrillic numeral
+// enclosures (U+0488/U+0489, U+A670-U+A672). Wrapped around a name
+// letter it respells the plain name -- "Neon\u20dd" and "N\u20e3eon" read as
+// decorated spellings of Neon while comparing as different values,
+// and no normalisation folds the combining spelling back onto the
+// plain one the way it folds the precomposed enclosed letters.
+// Two uses are real spellings and stay allowed: a keycap sequence
+// on a digit, "#" or "*" ("1\ufe0f\u20e3"), and a Cyrillic numeral enclosure
+// on a Cyrillic letter. Every other enclosing mark in an identity
+// is stray, including one with no base at all and a doubled keycap.
+function hasStrayEnclosingMark(value) {
+  let base = null;
+  for (const ch of value) {
+    if (!/\p{Me}/u.test(ch)) {
+      if (!/\p{M}/u.test(ch)) base = ch;
+      continue;
+    }
+    if (ch === "\u20e3" && base !== null && /[#*0-9]/u.test(base)) { base = null; continue; }
+    if (/[\u0488\u0489\ua670-\ua672]/u.test(ch) && base !== null && /\p{Script=Cyrillic}/u.test(base)) { base = null; continue; }
+    return true;
+  }
+  return false;
+}
+const visibleString = v => string(v) && v.isWellFormed() && !hasStrayEnclosingMark(v) &&
   !/\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(v) &&
   !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u206a-\u206f\u{e0001}\u{e0020}-\u{e007f}]/u.test(v) &&
   v.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0;
