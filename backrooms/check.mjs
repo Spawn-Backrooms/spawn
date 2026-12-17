@@ -298,6 +298,42 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// Cyrillic, Greek, Armenian, Cherokee and Coptic all carry letters
+// that are visual lookalikes of Latin ones -- Cyrillic \u0435/\u043e/\u0430/\u0440,
+// Greek \u03bf/\u0391/\u03bd, Armenian \u0585, Cherokee \u13aa, Coptic \u2c9f read as
+// e/o/a/p, o/A/v, o, A and o. One mixed into an otherwise Latin word
+// ("N\u0435on", "\u0410lpha") binds a distinct value that reads as the plain
+// Latin spelling wherever identities are compared exactly, and no
+// normalisation folds it back: NFKC and case folding keep the scripts
+// apart, so a room-name or duplicate key does not save it either. A
+// word written wholly in one of those scripts is a deliberate spelling
+// and stays allowed, as do separate words ("Neon \u041c\u043e\u0441\u043a\u0432\u0430",
+// "Neon-\u03b1") and a Greek letter standing with a digit ("\u03b12"): only a
+// lookalike-script letter touching a Latin letter inside one word is
+// stray. Combining marks and joiners do not break the word.
+function hasMixedScriptLookalike(value) {
+  let prev = null;
+  for (const ch of value) {
+    if (/\p{M}/u.test(ch) || ch === "\u200c" || ch === "\u200d") continue;
+    const kind = !/\p{L}/u.test(ch) ? null
+      : /\p{Script=Latin}/u.test(ch) ? "latin"
+      : /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Cherokee}\p{Script=Coptic}]/u.test(ch) ? "lookalike"
+      : null;
+    if (kind && prev && kind !== prev) return true;
+    prev = kind;
+  }
+  return false;
+}
+// The same lookalike mixing defeats the room-name uniqueness rule:
+// roomNameKey NFKC- and case-folds, but neither fold maps Cyrillic
+// \u0435 onto Latin e, so "N\u0435on-04" and "Neon-04" render as one room
+// name under two keys. Identifier fields refuse it; prose fields keep
+// quoting mixed-script words, and a wholly Cyrillic or Greek word, or
+// one separated by a space or hyphen, stays a deliberate spelling.
+function checkMixedScriptLookalikes(errors, where, value) {
+  if (typeof value === "string")
+    check(errors, where, !hasMixedScriptLookalike(value), "must not mix lookalike-script letters into a Latin word");
+}
 function checkInvisibleFormatCharacters(errors, where, value) {
   if (typeof value === "string")
     check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
@@ -337,9 +373,11 @@ function checkConfig(errors, where, kind, config) {
       nullableText(errors, where + ".language", config.language, 100);
       checkIdentifierOperators(errors, where + ".language", config.language);
       checkInvisibleFormatCharacters(errors, where + ".language", config.language);
+      checkMixedScriptLookalikes(errors, where + ".language", config.language);
       nullableText(errors, where + ".repository_label", config.repository_label, 200);
       checkIdentifierOperators(errors, where + ".repository_label", config.repository_label);
       checkInvisibleFormatCharacters(errors, where + ".repository_label", config.repository_label);
+      checkMixedScriptLookalikes(errors, where + ".repository_label", config.repository_label);
       break;
     case "research":
       if (!exactKeys(errors, where, config, ["kind", "questions", "citation_policy"])) return;
@@ -384,6 +422,7 @@ function checkConfig(errors, where, kind, config) {
           // here.
           checkIdentifierOperators(errors, at + ".shot_id", shot.shot_id);
           checkInvisibleFormatCharacters(errors, at + ".shot_id", shot.shot_id);
+          checkMixedScriptLookalikes(errors, at + ".shot_id", shot.shot_id);
           check(errors, at + ".shot_id", hasVisibleText(shot.shot_id), "must contain visible text");
           check(errors, at + ".shot_id", !hasTextControl(shot.shot_id), "must not contain control characters");
           check(errors, at + ".shot_id", shot.shot_id.isWellFormed(), "must not contain lone surrogates");
@@ -426,6 +465,7 @@ export function checkTemplate(template, where, status) {
   text(errors, where + ".name", template.name, 400);
   checkIdentifierOperators(errors, where + ".name", template.name);
   checkInvisibleFormatCharacters(errors, where + ".name", template.name);
+  checkMixedScriptLookalikes(errors, where + ".name", template.name);
   check(errors, where + ".name", typeof template.name === "string" && Array.from(template.name).length <= 100, "must be at most 100 characters");
   text(errors, where + ".description", template.description, 2048, { allowWordBreak: true });
   check(errors, where + ".mapping_status", template.mapping_status === status, `must be "${status}"`);
@@ -482,6 +522,7 @@ export function checkTemplate(template, where, status) {
       // room-name and shot-id guards.
       checkIdentifierOperators(errors, `${where}.output_sections[${i}]`, section);
       checkInvisibleFormatCharacters(errors, `${where}.output_sections[${i}]`, section);
+      checkMixedScriptLookalikes(errors, `${where}.output_sections[${i}]`, section);
       if (typeof section !== "string" || errors.length !== previousErrors) continue;
       const sectionKey = duplicateTextKey(section);
       check(errors, `${where}.output_sections[${i}]`, !seenSections.has(sectionKey), "must not repeat a section heading");
@@ -644,6 +685,7 @@ async function main() {
       // checkTemplate, so it needs them here.
       checkIdentifierOperators(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       checkInvisibleFormatCharacters(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
+      checkMixedScriptLookalikes(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       check(errors, `${catalogueWhere}.catalogue_id`, hasVisibleText(catalogue.catalogue_id), "must contain visible text");
       check(errors, `${catalogueWhere}.catalogue_id`, !hasTextControl(catalogue.catalogue_id), "must not contain control characters");
       check(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id.isWellFormed(), "must not contain lone surrogates");
@@ -662,6 +704,7 @@ async function main() {
       // would make it render as a different path than the one validated.
       checkIdentifierOperators(errors, `${catalogueWhere}.source.path`, catalogue.source.path);
       checkInvisibleFormatCharacters(errors, `${catalogueWhere}.source.path`, catalogue.source.path);
+      checkMixedScriptLookalikes(errors, `${catalogueWhere}.source.path`, catalogue.source.path);
       // The pin names a file in the source repository. An absolute path, a
       // ".." escape, a backslash spelling or a URL does not identify that
       // file, so the catalogue would claim a provenance nobody can check.
