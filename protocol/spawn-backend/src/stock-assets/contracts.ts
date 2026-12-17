@@ -291,7 +291,13 @@ export const stockRegistryEntrySchema = z.union([
       identity: stockInstrumentIdentitySchema,
       reason: reference,
     })
-    .strict(),
+    .strict()
+  .refine(
+    // The reason and the mint name different
+    // records; one value for both collapses their lookups.
+    (value) => value.reason !== value.identity.mint,
+    "Reason must differ from the mint",
+  ),
   reviewedStockRegistryEntrySchema,
 ]);
 export type StockRegistryEntry = z.infer<typeof stockRegistryEntrySchema>;
