@@ -464,8 +464,14 @@ export function validateResearchExperimentRecord(
   // A same-attempt partial overlap and a full re-binding to a
   // second attempt keep their own refusals; a genuinely separate
   // receipt (its own source or evidence), a split dividing both
-  // sides, and a money-only split recording no usage stay
-  // accepted. Transfers and subsidies carry no usage, so no
+  // sides with no side repeating exactly, and a money-only split
+  // recording no usage stay accepted. An equal share on one side
+  // (usage 50+50 with amounts 60+40, or usage 60+40 with amounts
+  // 50+50) is refused with the repeats: the record carries no
+  // receipt total, so an equal share cannot be told from that
+  // side repeated in full, and the ledger refuses it rather than
+  // guess; the producer records the receipt once as a shared
+  // entry or with its actual unequal shares. Transfers and subsidies carry no usage, so no
   // partial overlap exists for them. For unresolved money there
   // is no amount to divide, so a usage repeated in full under a
   // reworded reason on a second attempt is the same fact listed

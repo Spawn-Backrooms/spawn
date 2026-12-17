@@ -255,6 +255,28 @@ describe("research experiment cross-attempt partial-overlap economic fact refusa
     expect(researchExperimentRecord.safeParse(record).success).toBe(false);
   });
 
+  it("refuses equal usage shares across attempts with the amount divided unevenly", () => {
+    // Usage 50+50 with amounts 60+40 could divide a 100-token receipt,
+    // but the record carries no receipt total, so the equal shares
+    // cannot be told from the full 50-token usage repeated under a
+    // second attempt; the ledger refuses rather than guess.
+    const record = splitGeneration(
+      { usage: "50", microUsd: "60" },
+      { attemptId: "attempt-2", usage: "50", microUsd: "40" },
+    );
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses equal amount shares across attempts with the usage divided unevenly", () => {
+    const record = splitGeneration(
+      { usage: "60", microUsd: "50" },
+      { attemptId: "attempt-2", usage: "40", microUsd: "50" },
+    );
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
   it("refuses the full amount re-bound as shared with only the usage divided", () => {
     const record = splitGeneration(
       { usage: "60", microUsd: "100" },

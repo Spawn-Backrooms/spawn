@@ -800,7 +800,9 @@ export const researchExperimentRecord = z.object({
     // observed/estimated basis is a claim about the same receipt
     // rather than a second receipt, so it does not separate the
     // entries, and an unresolved reason is compared under the
-    // shared text fold. Inherited-scope entries bound to an
+    // shared text fold. An equal share on one side is refused
+    // with the repeats: the record carries no receipt total, so
+    // it cannot be told from that side repeated in full. Inherited-scope entries bound to an
     // attempt keep their binding refusal. Tag the issue with the
     // domain duplicate code so the parse boundary keeps that
     // refusal.
