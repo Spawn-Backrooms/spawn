@@ -20,6 +20,17 @@ import {
   type PendingHumanStage,
 } from './duty-contracts.ts';
 
+// trim() removes neither default-ignorable format characters (U+200B,
+// U+2060, joiners on their own) nor blank fillers (U+2800) nor lone
+// combining marks (Mn/Me, e.g. U+034F), so a stage summary made only of
+// them passed the blank check while naming nothing visible in the
+// receipt. Strip them from a validation copy only, so marks on a
+// visible base keep working and the summary itself is unchanged.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const hasVisibleText = (value: string): boolean =>
+  value.replace(BLANK_RENDERING, '').trim().length > 0;
+
 function isWellFormedUtf16(text: string): boolean {
   for (let i = 0; i < text.length; i++) {
     const code = text.charCodeAt(i);
@@ -243,7 +254,7 @@ async function agentReceipt(
     typeof result.checks_passed !== 'boolean' ||
     result.evidence_kind !== stage.evidence ||
     typeof result.summary !== 'string' ||
-    !result.summary.trim() ||
+    !hasVisibleText(result.summary) ||
     !result.output ||
     typeof result.output !== 'object' ||
     Array.isArray(result.output)
