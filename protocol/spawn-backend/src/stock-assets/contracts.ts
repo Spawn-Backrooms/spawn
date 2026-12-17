@@ -412,8 +412,13 @@ export const verifiedStockIdentitySchema = z
   .refine(distinctMintAndProgram, "Asset mint must differ from token_program")
   .refine(
     // The instrument id and the registry evidence ref name different
-    // records; one value for both collapses their lookups.
-    (value) => value.identity.instrument_id !== value.registry_evidence_ref,
+    // records; one value for both collapses their lookups. The ref is
+    // visibleText, so compare after trimming and stripping
+    // blank-rendering characters an id cannot carry.
+    (value) => value.identity.instrument_id !==
+      value.registry_evidence_ref
+        .trim()
+        .replace(/[\u200b-\u200d\u2060\ufe00-\ufe0f\ufeff]/g, ""),
     "Instrument id must differ from the registry evidence ref",
   );
 export type VerifiedStockIdentity = z.infer<typeof verifiedStockIdentitySchema>;
@@ -431,8 +436,13 @@ export const stockInstrumentSnapshotSchema = z
   )
   .refine(
     // The instrument id and the registry evidence ref name different
-    // records; one value for both collapses their lookups.
-    (value) => value.identity.instrument_id !== value.registry_evidence_ref,
+    // records; one value for both collapses their lookups. The ref is
+    // visibleText, so compare after trimming and stripping
+    // blank-rendering characters an id cannot carry.
+    (value) => value.identity.instrument_id !==
+      value.registry_evidence_ref
+        .trim()
+        .replace(/[\u200b-\u200d\u2060\ufe00-\ufe0f\ufeff]/g, ""),
     "Instrument id must differ from the registry evidence ref",
   );
 export type StockInstrumentSnapshot = z.infer<

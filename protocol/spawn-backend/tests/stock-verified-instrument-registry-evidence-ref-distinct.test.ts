@@ -45,6 +45,12 @@ describe("a verified stock instrument id must differ from its registry evidence 
     expect(verifiedStockIdentitySchema.safeParse(verifiedIdentity({ identity: identity({ instrument_id: "ref-reg" }) })).success).toBe(false);
     expect(stockInstrumentSnapshotSchema.safeParse(snapshot({ identity: identity({ instrument_id: "ref-reg" }) })).success).toBe(false);
   });
+  it("refuses a blank-padded registry evidence ref in both schemas", () => {
+    for (const registry_evidence_ref of ["inst-1\u200b", "inst-1 "]) {
+      expect(verifiedStockIdentitySchema.safeParse(verifiedIdentity({ registry_evidence_ref })).success).toBe(false);
+      expect(stockInstrumentSnapshotSchema.safeParse(snapshot({ registry_evidence_ref })).success).toBe(false);
+    }
+  });
   it("keeps a paused verified identity and snapshot", () => {
     expect(verifiedStockIdentitySchema.safeParse(verifiedIdentity({ transfers_paused: true })).success).toBe(true);
     expect(stockInstrumentSnapshotSchema.safeParse(snapshot({ transfers_paused: true })).success).toBe(true);
