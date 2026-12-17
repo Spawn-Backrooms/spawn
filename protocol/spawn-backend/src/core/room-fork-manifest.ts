@@ -55,6 +55,10 @@ export function resolveForkManifest(id: string): BackroomManifest | undefined {
 /** Only public, inert inputs. Resolve the actual definition bytes and check
  * the entire selection again at the point of materialization. */
 export function forkDependencies(m: BackroomManifest) {
+  // A null/undefined selection (a missing manifest row, an absent
+  // lookup result) crashed with a TypeError on m.room_id instead of
+  // the typed fail-closed refusal every other substitution gets.
+  assert(m !== null && typeof m === "object" && !Array.isArray(m), incomplete, 409);
   const original = published(m.room_id);
   const { manifest_sha256, ...selection } = m;
   assert(
