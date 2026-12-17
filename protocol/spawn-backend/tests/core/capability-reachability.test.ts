@@ -99,13 +99,20 @@ function fixture() {
       quoted_brief: "Review supplied evidence " + i,
     },
   });
-  const inbox = (i: number, cursor = 0) =>
-    bus.run(claims[i].binding, {
+  const inbox = async (i: number, cursor = 0) => {
+    const page = await bus.run(claims[i].binding, {
       action: "inbox",
       room_id: claims[i].pin.room_id,
       cursor,
     });
+    if (!("items" in page)) throw Error("expected an inbox page");
+    return page;
+  };
   return { sql, state, claims, create, bus, enable, send, inbox };
+}
+function sent(result: Awaited<ReturnType<CapabilityReachability["run"]>>) {
+  if (!("audit" in result)) throw Error("expected a send receipt");
+  return result;
 }
 
 describe("scoped capability exchange", () => {
@@ -120,10 +127,12 @@ describe("scoped capability exchange", () => {
         for (const [j, to] of claims.entries()) {
           if (j === i) continue;
           const body = send(i, j, "target-" + j);
-          const receipt = await bus.run(from.binding, {
-            ...body,
-            room_id: from.pin.room_id,
-          });
+          const receipt = sent(
+            await bus.run(from.binding, {
+              ...body,
+              room_id: from.pin.room_id,
+            }),
+          );
           if (
             receipt.audit.used.room_id !== to.pin.room_id ||
             receipt.audit.authorizing_principal_id !==
@@ -172,7 +181,7 @@ describe("scoped capability exchange", () => {
     for (let i = 0; i < claims.length; i++) {
       await enable(i);
       const j = (i + 1) % claims.length;
-      const receipt = await bus.run(claims[j].binding, send(j, i));
+      const receipt = sent(await bus.run(claims[j].binding, send(j, i)));
       expect(receipt.audit.used).toMatchObject({
         room_id: claims[i].pin.room_id,
         manifest_sha256: claims[i].pin.manifest_sha256,
@@ -265,5 +274,112 @@ describe("scoped capability exchange", () => {
     await expect(bus.run(session, send(0, 1, "new"))).resolves.toMatchObject({
       state: "committed",
     });
+  });
+  it("fails closed with typed codes when retained rows are corrupt", async () => {
+    const { bus, enable, send, claims, sql, inbox } = fixture();
+    await enable(1);
+    await enable(2);
+    const receipt = sent(await bus.run(claims[0].binding, send(0, 1)));
+    const follow = (key: string) => ({
+      action: "send",
+      room_id: claims[1].pin.room_id,
+      key,
+      body: {
+        expected_revision: 1,
+        admission_revision: 1,
+        target_room_id: claims[2].pin.room_id,
+        service_id: claims[2].pin.services[0],
+        quoted_brief: "Follow on from the first inquiry",
+        parent_request_id: receipt.request_id,
+      },
+    });
+    await expect(bus.run(claims[1].binding, follow("follow"))).resolves.toMatchObject({
+      state: "committed",
+    });
+    // A corrupt or misshapen lineage chain is a parent-authority failure,
+    // never a raw parse error.
+    sql.exec(
+      "UPDATE capability_inbox SET chain='not-json' WHERE request=?",
+      receipt.request_id,
+    );
+    await expect(bus.run(claims[1].binding, follow("follow-2"))).rejects.toThrow(
+      "CAPABILITY_PARENT_DENIED",
+    );
+    sql.exec(
+      "UPDATE capability_inbox SET chain='[1,2]' WHERE request=?",
+      receipt.request_id,
+    );
+    await expect(bus.run(claims[1].binding, follow("follow-3"))).rejects.toThrow(
+      "CAPABILITY_PARENT_DENIED",
+    );
+    // A corrupt retained message fails the page closed instead of being
+    // dropped or leaking a SyntaxError.
+    sql.exec(
+      "UPDATE capability_inbox SET message='{' WHERE request=?",
+      receipt.request_id,
+    );
+    await expect(inbox(1)).rejects.toThrow("CAPABILITY_INBOX_CORRUPT");
+    sql.exec(
+      "UPDATE capability_inbox SET message='42' WHERE request=?",
+      receipt.request_id,
+    );
+    await expect(inbox(1)).rejects.toThrow("CAPABILITY_INBOX_CORRUPT");
+    // A parseable object without the written message shape is corruption
+    // too, not a deliverable inquiry.
+    sql.exec(
+      "UPDATE capability_inbox SET message='{}' WHERE request=?",
+      receipt.request_id,
+    );
+    await expect(inbox(1)).rejects.toThrow("CAPABILITY_INBOX_CORRUPT");
+    // A corrupt receipt neither replays nor reports status, and corruption
+    // is never read as absence: the key stays closed and nothing redelivers.
+    sql.exec(
+      "UPDATE capability_receipts SET receipt='not-json' WHERE receipt LIKE '%request_id%'",
+    );
+    await expect(bus.run(claims[0].binding, send(0, 1))).rejects.toThrow(
+      "CAPABILITY_RECEIPT_CORRUPT",
+    );
+    await expect(
+      bus.run(claims[0].binding, {
+        action: "status",
+        room_id: "room_sender_0",
+        key: "one",
+      }),
+    ).rejects.toThrow("CAPABILITY_RECEIPT_CORRUPT");
+    sql.exec(
+      "UPDATE capability_receipts SET receipt='42' WHERE receipt='not-json'",
+    );
+    await expect(bus.run(claims[0].binding, send(0, 1))).rejects.toThrow(
+      "CAPABILITY_RECEIPT_CORRUPT",
+    );
+    // Parseable objects without the written receipt shape (no state or
+    // request_id) are corruption too: neither replay nor status may return
+    // a committed-looking result.
+    sql.exec(
+      "UPDATE capability_receipts SET receipt='{}' WHERE receipt='42'",
+    );
+    await expect(bus.run(claims[0].binding, send(0, 1))).rejects.toThrow(
+      "CAPABILITY_RECEIPT_CORRUPT",
+    );
+    await expect(
+      bus.run(claims[0].binding, {
+        action: "status",
+        room_id: "room_sender_0",
+        key: "one",
+      }),
+    ).rejects.toThrow("CAPABILITY_RECEIPT_CORRUPT");
+    sql.exec(
+      `UPDATE capability_receipts SET receipt='{"foo":1}' WHERE receipt='{}'`,
+    );
+    await expect(bus.run(claims[0].binding, send(0, 1))).rejects.toThrow(
+      "CAPABILITY_RECEIPT_CORRUPT",
+    );
+    expect(
+      rows(
+        sql,
+        "SELECT count(*) AS n FROM capability_inbox WHERE destination=?",
+        claims[1].pin.room_id,
+      ),
+    ).toEqual([{ n: 1 }]);
   });
 });
