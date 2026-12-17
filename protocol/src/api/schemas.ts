@@ -89,7 +89,9 @@ export const agent = z.object({
   owner_id: visibleText("agent.owner_id", true).optional(),
   version: z.number().int().positive(),
   status: z.enum(["active", "disabled"]),
-  name: id,
+  // An agent whose name renders as nothing names no one, the same
+  // rule publicAgent.name already follows.
+  name: visibleText("agent.name"),
   model_route_id: visibleText("agent.model_route_id"),
   system_instructions: str,
   backstory: str,
