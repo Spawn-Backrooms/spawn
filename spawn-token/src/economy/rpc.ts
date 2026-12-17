@@ -97,6 +97,15 @@ export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc
    requireCondition(keys!=null&&typeof keys==='object'&&typeof keys.get==='function'&&Number.isSafeInteger(keys.length)&&keys.length>=0,'MALFORMED_TRANSACTION_MESSAGE');
    const account=(index:number)=>{requireCondition(typeof index==='number'&&Number.isSafeInteger(index)&&index>=0&&index<keys.length,'MISSING_TRANSACTION_ACCOUNT');const key=keys.get(index) as {toBase58?:unknown}|undefined;requireCondition(key!=null&&typeof key==='object','MISSING_TRANSACTION_ACCOUNT');const toBase58=key.toBase58;requireCondition(typeof toBase58==='function','MALFORMED_TRANSACTION_MESSAGE');const encoded=toBase58.call(key);requireCondition(typeof encoded==='string'&&encoded.length>0,'MALFORMED_TRANSACTION_MESSAGE');return encoded;};
    const flag=(value:unknown)=>{requireCondition(typeof value==='boolean','MALFORMED_TRANSACTION_MESSAGE');return value;};
+   const networkFee=safe(meta.fee);
+   // A landed transaction always pays the protocol base fee of 5,000
+   // lamports per signature (priority fees only add to it, and the fee
+   // is charged even when execution fails), so a smaller meta.fee
+   // cannot come from the chain. Receipt reconciliation adds this fee
+   // back to the fee payer's balance delta, so admitting an
+   // understated fee would understate the payer-recipient's received
+   // lamports and overstate source dust in the finalized receipt.
+   requireCondition(BigInt(networkFee)>=5000n*BigInt(signatures.length),'INVALID_TRANSACTION_FEE');
    const preBalances=denseArray<number>(meta.preBalances,'INCOMPLETE_TRANSACTION_BALANCES');
    const postBalances=denseArray<number>(meta.postBalances,'INCOMPLETE_TRANSACTION_BALANCES');
    requireCondition(preBalances.length===keys.length&&postBalances.length===keys.length,'INCOMPLETE_TRANSACTION_BALANCES');
@@ -126,7 +135,7 @@ export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc
      });
     });
    }
-   return {slot,signatures:signatures as string[],fee_payer:account(0),meta_err:metaErr,network_fee_lamports:safe(meta.fee),instructions,inner_instructions,
+   return {slot,signatures:signatures as string[],fee_payer:account(0),meta_err:metaErr,network_fee_lamports:networkFee,instructions,inner_instructions,
     balances:Array.from({length:keys.length},(_,index)=>({address:account(index),pre_lamports:safe(preBalances[index]!),post_lamports:safe(postBalances[index]!)}))};
   }
  };
