@@ -1,6 +1,6 @@
 import { OAuthError } from "@cloudflare/workers-oauth-provider";
 import { z } from "zod";
-import { assert, hash } from "../common";
+import { assert, hasVisibleLabel, hash } from "../common";
 import { capabilityQuerySchema } from "../core/capability-directory";
 import { backroomManifestSchema } from "../core/platform-room-seed-manifest";
 import { custodianQuestionSchema, custodianRoomId, custodianView } from "../core/room-custodian";
@@ -21,7 +21,7 @@ const publicCapabilityPage = z.strictObject({
   schema_version: z.literal("spawn.public-capabilities.v1"),
   items: z.array(z.strictObject({
     room_id: custodianRoomId,
-    name: z.string().min(1).max(200),
+    name: z.string().min(1).max(200).refine(hasVisibleLabel),
     manifest_sha256: manifest.manifest_sha256.nullable(),
     campus_id: manifest.campus_id.nullable(),
     archetype: manifest.archetype.nullable(),
