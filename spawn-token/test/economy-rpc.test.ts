@@ -5,6 +5,7 @@ import { LaunchError } from '../src/metadata.js';
 
 function baseTransaction(overrides: {
   slot?: number;
+  fee?: unknown;
   preBalances?: unknown;
   postBalances?: unknown;
   innerInstructions?: unknown;
@@ -29,7 +30,7 @@ function baseTransaction(overrides: {
     },
     meta: {
       err: null,
-      fee: 5000,
+      fee: 'fee' in overrides ? overrides.fee : 5000,
       loadedAddresses: undefined,
       preBalances: 'preBalances' in overrides ? overrides.preBalances : [100_000, 1],
       postBalances: 'postBalances' in overrides ? overrides.postBalances : [95_000, 1],
@@ -168,5 +169,43 @@ describe('createEconomyRpcAdapter malformed RPC payload guards', () => {
       },
     } as unknown as Connection);
     await expect(emptySignatures.getFeeTransaction('sig')).rejects.toMatchObject({ code: 'INVALID_TRANSACTION_SIGNATURES' });
+  });
+});
+
+describe('createEconomyRpcAdapter balance conservation', () => {
+  const adapterFor = (overrides: Parameters<typeof baseTransaction>[0]) =>
+    createEconomyRpcAdapter({ getTransaction: async () => baseTransaction(overrides) } as unknown as Connection);
+
+  it('accepts balance sheets whose net change is exactly the fee', async () => {
+    // Payer funds a 100-lamport transfer and the 5000 fee: net change -5000.
+    const transfer = await adapterFor({ postBalances: [94_900, 101] }).getFeeTransaction('sig');
+    expect(transfer?.network_fee_lamports).toBe('5000');
+    expect(transfer?.balances.map((balance) => balance.post_lamports)).toEqual(['94900', '101']);
+    // Zero-fee sheet: the transfer alone conserves lamports.
+    await expect(adapterFor({ fee: 0, postBalances: [99_900, 101] }).getFeeTransaction('sig')).resolves.not.toBeNull();
+  });
+
+  it('rejects balance sheets that invent or hide lamports', async () => {
+    // Inflated recipient post: a 100-lamport credit funded by nothing.
+    await expect(adapterFor({ postBalances: [95_000, 101] }).getFeeTransaction('sig')).rejects.toMatchObject({ code: 'MALFORMED_TRANSACTION_MESSAGE' });
+    // Deflated payer post: 100 lamports destroyed beyond the fee.
+    await expect(adapterFor({ postBalances: [94_900, 1] }).getFeeTransaction('sig')).rejects.toMatchObject({ code: 'MALFORMED_TRANSACTION_MESSAGE' });
+    // Fee misstated by one lamport in either direction.
+    await expect(adapterFor({ fee: 4999 }).getFeeTransaction('sig')).rejects.toMatchObject({ code: 'MALFORMED_TRANSACTION_MESSAGE' });
+    await expect(adapterFor({ fee: 5001 }).getFeeTransaction('sig')).rejects.toMatchObject({ code: 'MALFORMED_TRANSACTION_MESSAGE' });
+    // Zero fee cannot cover a net debit.
+    await expect(adapterFor({ fee: 0 }).getFeeTransaction('sig')).rejects.toMatchObject({ code: 'MALFORMED_TRANSACTION_MESSAGE' });
+  });
+
+  it('keeps existing refusals ahead of the conservation check', async () => {
+    // Unsafe balances still fail as unsafe, not as non-conserving.
+    await expect(adapterFor({ postBalances: [94_900, Number.MAX_SAFE_INTEGER + 1] }).getFeeTransaction('sig')).rejects.toMatchObject({ code: 'UNSAFE_RPC_LAMPORT_AMOUNT' });
+    // Malformed inner instructions still fail first.
+    await expect(
+      adapterFor({
+        postBalances: [95_000, 101],
+        innerInstructions: [{ index: -1, instructions: [{ programIdIndex: 1, accounts: [0], data: '11' }] }],
+      }).getFeeTransaction('sig'),
+    ).rejects.toMatchObject({ code: 'MALFORMED_INNER_INSTRUCTION' });
   });
 });
