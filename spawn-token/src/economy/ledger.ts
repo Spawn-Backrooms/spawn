@@ -16,6 +16,17 @@ function requireReceiptAmounts(receipt:FinalizedFeeReceipt):void{
  const received=lamports(receipt.eligible_received_lamports),platform=lamports(receipt.platform_received_lamports),distributed=lamports(receipt.source_distributed_lamports),dust=lamports(receipt.source_dust_lamports);
  requireCondition(platform<=received&&received+dust===distributed,'INCONSISTENT_FEE_AMOUNTS');
 }
+// verifyEconomyFeeReceipt counts a platform credit only for the policy's
+// platform recipient, so under a policy naming no platform recipient the
+// platform amount it records is always zero — in the legacy reading too,
+// where a pre-#101 '' recipient matches no address. A receipt claiming a
+// platform credit under such a policy is not one the verifier produced,
+// and counting it would credit lamports to a recipient that does not
+// exist. A zero platform amount stays admissible, as the legacy ledgers
+// written before #101 require.
+function requirePlatformCredit(receipt:FinalizedFeeReceipt,policy:EconomyPolicy):void{
+ if(policy.platform_recipient===null)requireCondition(lamports(receipt.platform_received_lamports)===0n,'INCONSISTENT_FEE_AMOUNTS');
+}
 export function validateBinding(binding:unknown,{zeroWidth='refuse'}:{zeroWidth?:'refuse'|'visible'|'stored'}={}):EconomyBinding{
  onlyFields(binding as object,['economy_id','agent_id','owner_id','launch_intent_id','network','genesis_hash','mint_address','creator_public_key','launch_signature','launch_slot'],'INVALID_ECONOMY_BINDING');
  const b=binding as EconomyBinding;
@@ -75,7 +86,7 @@ function requireLedger(ledger:unknown):ValidatedLedgerSnapshot{
  const receipts=cloneStructured(rawReceipts,'INVALID_ECONOMY_LEDGER') as FinalizedFeeReceipt[];
  const ids=new Set<string>(),sources=new Set<string>();
  for(const receipt of receipts){
-  try{requireReceiptRecord(receipt,binding,{zeroWidth:'stored'});requireReceiptAmounts(receipt);}
+  try{requireReceiptRecord(receipt,binding,{zeroWidth:'stored'});requireReceiptAmounts(receipt);if(receipt.policy_version===policy.version)requirePlatformCredit(receipt,policy);}
   catch(error){
    if(error instanceof LaunchError)throw new LaunchError('INVALID_ECONOMY_LEDGER');
    throw error;
@@ -134,6 +145,7 @@ export function reconcileEconomyFee(ledger:EconomyLedger,receipt:FinalizedFeeRec
  }
  requireCondition(candidateReceipt.policy_version===snapshot.normalizedPolicy.version,'FEE_IDENTITY_MISMATCH');
  requireReceiptAmounts(candidateReceipt);
+ requirePlatformCredit(candidateReceipt,snapshot.normalizedPolicy);
  requireCondition(!snapshot.receipts.some(item=>sourceCoordinate(item)===sourceCoordinate(candidateReceipt)),'FEE_SOURCE_ALREADY_ACCOUNTED');
  return frozen({binding:snapshot.binding,policy:snapshot.storedPolicy,receipts:[...snapshot.receipts.map(item=>frozen(item)),frozen(candidateReceipt)]});
 }
