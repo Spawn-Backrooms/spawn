@@ -128,8 +128,10 @@ export function reconcileEconomyFee(ledger:EconomyLedger,receipt:FinalizedFeeRec
  if(sameSignature){
   // At the stored coordinate a different receipt_id stays the conflict it
   // has always been; only a shifted coordinate can be the same distribution
-  // re-observed, and only when every other field still matches.
-  requireCondition(sameSignature.event_index!==candidateReceipt.event_index&&canonicalJson(distribution(sameSignature))===canonicalJson(distribution(candidateReceipt)),'FEE_SOURCE_ALREADY_ACCOUNTED');
+  // re-observed, and only when every other field (including a valid positive
+  // integer policy_version, matching the stored-coordinate replay above) still
+  // holds.
+  requireCondition(sameSignature.event_index!==candidateReceipt.event_index&&Number.isSafeInteger(candidateReceipt.policy_version)&&candidateReceipt.policy_version>0&&canonicalJson(distribution(sameSignature))===canonicalJson(distribution(candidateReceipt)),'FEE_SOURCE_ALREADY_ACCOUNTED');
   return alreadyNormalized?ledger:frozen({binding:snapshot.binding,policy:snapshot.storedPolicy,receipts:snapshot.receipts.map(item=>frozen(item))});
  }
  requireCondition(candidateReceipt.policy_version===snapshot.normalizedPolicy.version,'FEE_IDENTITY_MISMATCH');
