@@ -7,6 +7,9 @@ import type { BullServiceRegistry } from "./bull-services";
 // them through.
 const BLANK_RENDERING =
   /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const hasVisibleLabel = (value: unknown): value is string =>
+  typeof value === "string" &&
+  value.replace(BLANK_RENDERING, "").trim().length > 0;
 const name = z
   .string()
   .min(1)
@@ -227,6 +230,24 @@ async function collectPages<T extends Offer | InstalledOffer>(
         offer.chain !== "base"
       )
         throw new Error("Invalid Bull discovery response");
+      // The qualified reference copies these identities verbatim, so a
+      // blank-rendering service/room/reviewer or a non-digest revision or
+      // evidence hash names nothing a reviewer can read or verify, like
+      // the blank catalogue ids refused above. A corrupt discovery page
+      // must refuse instead of qualifying such an offer.
+      if (
+        typeof offer.card.service_id !== "string" ||
+        !hasVisibleLabel(offer.card.service_id) ||
+        typeof offer.card.room_id !== "string" ||
+        !hasVisibleLabel(offer.card.room_id) ||
+        typeof offer.reviewer_id !== "string" ||
+        !hasVisibleLabel(offer.reviewer_id) ||
+        !digest.safeParse(offer.service_revision).success ||
+        !digest.safeParse(offer.qualification_evidence_hash).success ||
+        ("room_id" in offer &&
+          (typeof offer.room_id !== "string" || !hasVisibleLabel(offer.room_id)))
+      )
+        throw new Error("Invalid Bull discovery response");
       // A full provider is not a candidate; unknown capacity must not be
       // reported as proof that no available provider exists.
       if (slots === null) {
@@ -310,7 +331,7 @@ export async function assessBullRoomCoverage(
         (o) =>
           o.card.room_id === target &&
           o.target_template_id === target &&
-          !!o.room_id &&
+          typeof o.room_id === "string" && hasVisibleLabel(o.room_id) &&
           digest.safeParse(o.enrollment_revision).success &&
           digest.safeParse(o.definition_hash).success,
         budget,
