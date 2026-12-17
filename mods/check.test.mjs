@@ -236,6 +236,49 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects modifier Cyrillic letters mixed into the name, keeps wholly modifier words", () => {
+  // A modifier Cyrillic letter mixed into a plain
+  // name spells the same letters while cataloguing
+  // as a different one.
+  for (const form of ["М\u{1e03c}сква Neon", "Москв\u{1e030} Neon", "\u{1e03c}сква Neon", "Москва\u{1e035} Neon", "Н\u{1e035}он Neon", "Москв\u{1e051} Neon", "М\u{1e05c}сква Neon", "Москва\u{1e04b} Neon", "Москва\u{1e050} Neon", "Москва\u{1e04a} Neon", "Москва\u{1e06b} Neon", "Москва\u{1e06c} Neon", "Москва\u{1e067} Neon", "М\u0301\u{1e03c}сква Neon", "Neon М\u{1e03c}сква", "N\u{1e03c}on Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no modifier Cyrillic letters mixed into a plain name")),
+      `expected a modifier-Cyrillic error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // Wholly modifier words, plain Cyrillic words,
+  // standalone modifier letters, separate words and
+  // notation pass.
+  for (const name of ["Neon Karaoke", "Москва Neon", "\u{1e03b}\u{1e03c}\u{1e03f}\u{1e039}\u{1e032}\u{1e030} Neon", "\u{1e05b}\u{1e05c} Neon", "\u{1e03c} Neon", "Москва \u{1e03b}\u{1e03c} Neon", "Neon Москва", "Київ Neon", "東京タワー Neon", "Café Neon", "x² Neon", "H₂O Neon", "Neon \u{1e03b}\u{1e03c}"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every modifier or subscript Cyrillic
+  // letter touching a plain Cyrillic or Latin letter is
+  // refused, and every one inside a wholly modifier word
+  // keeps passing.
+  for (let cp = 0x1e030; cp <= 0x1e06d; cp++) {
+    const c = String.fromCodePoint(cp);
+    const bad = structuredClone(validStyle);
+    bad.name = "Москва" + c + " Neon";
+    assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+    const badLatin = structuredClone(validStyle);
+    badLatin.name = "N" + c + "on Neon";
+    assert.ok(checkManifest(badLatin).length > 0, c.codePointAt(0).toString(16));
+    const good = structuredClone(validStyle);
+    good.name = "\u{1e03b}" + c + " Neon";
+    assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
