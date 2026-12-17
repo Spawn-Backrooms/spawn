@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { creatorProposal } from "../../src/api/creatorPipelineSchemas";
 
 const digest = `sha256:${"a".repeat(64)}`;
-const blanks = ["", "   ", "\u200b", "\u2800", "\u0085", "\u0007", "\uFFF9", "\u{13430}"];
+const blanks = ["", "   ", "\u200b", "\u2800", "\u0085", "\u0007", "\uFFF9", "\u{13430}", "\uE000", "\uFDD0", "\uFFFE", "\uFFFC", "\u0301"];
 
 function makeProposal() {
   return {

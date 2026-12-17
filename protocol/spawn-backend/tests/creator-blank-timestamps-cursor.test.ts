@@ -6,7 +6,7 @@ import {
 } from "../../src/api/creatorPipelineSchemas";
 
 const digest = `sha256:${"a".repeat(64)}`;
-const blanks = ["", "  ", "\u200b", "\u2800", "\u0085", "\u0007", "\uFFF9", "\u{13430}"];
+const blanks = ["", "  ", "\u200b", "\u2800", "\u0085", "\u0007", "\uFFF9", "\u{13430}", "\uE000", "\uFDD0", "\uFFFE", "\uFFFC", "\u0301"];
 const definition = {
   version: 1 as const,
   name: "Creator flow",

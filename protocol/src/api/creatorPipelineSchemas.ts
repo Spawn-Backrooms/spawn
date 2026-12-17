@@ -293,16 +293,7 @@ export type CreatorLocalSource = z.infer<typeof creatorLocalSource>;
 // next page; null already spells "none" where the field is nullable.
 // Validation only: the stored value is unchanged (no trim).
 const visibleField = (message: string) =>
-  z.string().refine(
-    (v) =>
-      v
-        .replace(
-          /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
-          "",
-        )
-        .trim().length > 0,
-    message,
-  );
+  z.string().refine(hasVisibleText, message);
 export const creatorDraft = z
   .object({
     affiliate: affiliateCreatorContext.optional(),
@@ -442,16 +433,9 @@ export type CreatorReview = z.infer<typeof creatorReview>;
 const visibleProposalField = (field: string) =>
   z
     .string()
-    .refine(
-      (value) =>
-        value
-          .replace(
-            /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
-            "",
-          )
-          .trim().length > 0,
-      { message: `creatorProposal.${field} must contain visible text` },
-    );
+    .refine(hasVisibleText, {
+      message: `creatorProposal.${field} must contain visible text`,
+    });
 export const creatorLocalOutput = z
   .object({
     provenance: z.literal("browser_reported_local"),
