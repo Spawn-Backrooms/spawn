@@ -329,7 +329,13 @@ export const stockMintEvidenceSchema = z
   })
   .strict()
   .refine(orderedTimes)
-  .refine(distinctMintAndProgram, "Asset mint must differ from token_program");
+  .refine(distinctMintAndProgram, "Asset mint must differ from token_program")
+  .refine(
+    // The issuer id and the mint name different
+    // records; one value for both collapses their lookups.
+    (value) => value.identity.issuer_id !== value.identity.mint,
+    "Issuer id must differ from the mint",
+  );
 export type StockMintEvidence = z.infer<typeof stockMintEvidenceSchema>;
 
 /** QuoteControl is conditional on the admission source, in evidence and in
