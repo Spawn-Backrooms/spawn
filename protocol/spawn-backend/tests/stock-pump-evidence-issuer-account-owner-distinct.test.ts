@@ -39,3 +39,25 @@ describe("a stock pump evidence issuer id must differ from its account owner", (
     expect(stockPumpEvidenceSchema.safeParse(pumpEvidence({ admitted: false })).success).toBe(true);
   });
 });
+
+describe("issuer id vs mint and quote control", () => {
+  it("refuses the mint as issuer id with a distinct owner", () => {
+    expect(stockPumpEvidenceSchema.safeParse(pumpEvidence({
+      account_owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      identity: identity({ instrument_id: "inst-1", issuer_id: "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W" }),
+    })).success).toBe(false);
+  });
+  it("refuses the quote control as issuer id with a distinct owner and mint", () => {
+    expect(stockPumpEvidenceSchema.safeParse(pumpEvidence({
+      source: "quote_control" as const,
+      admission_account: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", quote_control: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      identity: identity({ instrument_id: "inst-1", issuer_id: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" }),
+    })).success).toBe(false);
+  });
+  it("keeps quote-control admission with a distinct issuer id", () => {
+    expect(stockPumpEvidenceSchema.safeParse(pumpEvidence({
+      source: "quote_control" as const,
+      admission_account: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", quote_control: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    })).success).toBe(true);
+  });
+});
