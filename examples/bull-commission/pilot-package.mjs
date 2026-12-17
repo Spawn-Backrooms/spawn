@@ -17,8 +17,29 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // Opaque refs are identities compared across records and shown to reviewers:
 // bidi/zero-width format characters spoof them, C1 controls corrupt them, and
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
+// Stacking combining marks on one base letter is how real scripts
+// spell: Vietnamese stacks a vowel quality and a tone, polytonic
+// Greek a breathing, an accent and an iota subscript, pointed
+// Hebrew a vowel, a dagesh and a cantillation accent, Tibetan
+// subjoined consonants under a vowel sign -- never more than a
+// handful on a single base. A run of six or more marks on one
+// character is the zalgo spelling: the marks tower above and
+// below the line, overprinting the rows around the name in lists
+// and catalogues, while the value still compares as a distinct
+// identity from the plain name it decorates. Refuse the run, not
+// the marks: five or fewer in a row keep passing, so every real
+// stacked spelling above, accents and keycap digits included,
+// is untouched.
+function hasExcessiveMarkStack(value) {
+  let run = 0;
+  for (const ch of value) {
+    run = /\p{M}/u.test(ch) ? run + 1 : 0;
+    if (run > 5) return true;
+  }
+  return false;
+}
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
-  value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
+  value.isWellFormed() && !hasExcessiveMarkStack(value) && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
   !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 const uint = value => Number.isSafeInteger(value) && value >= 0;
