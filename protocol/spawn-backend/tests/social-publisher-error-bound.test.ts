@@ -28,6 +28,7 @@ describe("social publisher structured error bounds", () => {
       { code: "E".repeat(200), message: "boom" },
       { code: "UPSTREAM\nERROR", message: "boom" },
       { code: "UPSTREAM\u0000ERROR", message: "boom" },
+      { code: "UPSTREAM\u2028ERROR", message: "boom" },
     ];
     for (const error of cases) {
       await expect(
@@ -45,6 +46,9 @@ describe("social publisher structured error bounds", () => {
       { code: "UPSTREAM_ERROR", message: "x".repeat(2000) },
       { code: "UPSTREAM_ERROR", message: "boom\nfake log line" },
       { code: "UPSTREAM_ERROR", message: "boom\u001b[31mred" },
+      { code: "UPSTREAM_ERROR", message: "boom\u2028fake log line" },
+      { code: "UPSTREAM_ERROR", message: "boom\u2029fake log line" },
+      { code: "UPSTREAM_ERROR", message: "boom \u202Egnikrow ton\u202C" },
     ];
     for (const error of cases) {
       await expect(
