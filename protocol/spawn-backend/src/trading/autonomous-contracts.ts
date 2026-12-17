@@ -292,6 +292,12 @@ export const autonomousExecutionObservationSchema =
         v.base_mark.asset_id !== v.quote_mark.asset_id) &&
       v.quote_observed_at_ms < v.quote_expires_at_ms,
     "Execution observation must be causal, with distinct mark assets and a live quote window",
+  )
+  .refine(
+    // The mark asset id and the source hash name different
+    // records; one value for both collapses their lookups.
+    (v) => (v.base_mark === null || v.base_mark.asset_id !== v.source_hash) && (v.quote_mark === null || v.quote_mark.asset_id !== v.source_hash),
+    { path: ["base_mark"], message: "Mark asset id must differ from the source hash" },
   );
 export type AutonomousMarketObservation = z.infer<
   typeof autonomousExecutionObservationSchema
