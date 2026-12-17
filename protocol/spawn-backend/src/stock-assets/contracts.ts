@@ -212,6 +212,14 @@ export function stockControlProfileProblem(
     profile.permanent_delegate === null
   )
     return "STOCK_PERMANENT_DELEGATE_UNAVAILABLE";
+  // A MetadataPointer that names no metadata account points at nothing:
+  // the profile claims the extension, yet no metadata can be resolved
+  // through it, so admission evidence built on it names no metadata.
+  if (
+    profile.extensions.includes("MetadataPointer") &&
+    profile.metadata_address === null
+  )
+    return "STOCK_METADATA_POINTER_UNAVAILABLE";
   return null;
 }
 export const stockMintControlProfileSchema =
