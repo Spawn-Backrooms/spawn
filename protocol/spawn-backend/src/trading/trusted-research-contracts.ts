@@ -66,7 +66,13 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("identity"), asset: researchAssetSchema }).strict(),
   z.object({ kind: z.literal("controls"), asset_id: researchId, profile: researchId,
     mint_authority: researchId.nullable(), freeze_authority: researchId.nullable(),
-    transfer_paused: z.boolean(), extensions: z.array(researchId).max(16), supported: z.boolean() }).strict(),
+    transfer_paused: z.boolean(), extensions: z.array(researchId).max(16), supported: z.boolean() }).strict()
+  .refine(
+    // The controls mint authority and the extensions name different
+    // records; one value for both collapses their lookups.
+    (value) => value.mint_authority === null || !value.extensions.includes(value.mint_authority),
+    "Controls mint authority must differ from the extensions",
+  ),
   z.object({ kind: z.literal("issuer"), asset_id: researchId, applicability: z.enum(["applicable", "ordinary_inapplicable"]),
     issuer_id: researchId.nullable(), instrument_id: researchId.nullable(), terms_version: researchId.nullable(),
     active: z.boolean(), backing_transfers_to_pair: z.literal(false) }).strict(),
