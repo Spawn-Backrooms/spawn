@@ -2396,3 +2396,47 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
   );
   checkEncodedPreviews(cases,"webp");
 });
+
+test("CLI refuses a compressed ALPH chunk that is not a VP8L alpha plane", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mods-check-alph-"));
+  try {
+    const modDir = join(dir, validStyle.id);
+    mkdirSync(modDir);
+    writeFileSync(join(modDir, "mod.json"), JSON.stringify(validStyle));
+    const chunk = (type, payload) => {
+      const head = Buffer.alloc(8);
+      head.write(type);
+      head.writeUInt32LE(payload.length, 4);
+      return Buffer.concat([head, payload, Buffer.alloc(payload.length % 2)]);
+    };
+    const webp = (alphaPayload) => {
+      const body = Buffer.concat([
+        Buffer.from("WEBP"),
+        // VP8X: alpha flag, 1x1 canvas.
+        chunk("VP8X", Buffer.from([0x10, 0, 0, 0, 0, 0, 0, 0, 0, 0])),
+        chunk("ALPH", alphaPayload),
+        // VP8 keyframe header naming 1x1.
+        chunk("VP8 ", Buffer.from([0x10, 0, 0, 0x9d, 0x01, 0x2a, 1, 0, 1, 0])),
+      ]);
+      const riff = Buffer.alloc(8);
+      riff.write("RIFF");
+      riff.writeUInt32LE(body.length, 4);
+      return Buffer.concat([riff, body]);
+    };
+    const run = (bytes) => {
+      writeFileSync(join(modDir, "preview.webp"), bytes);
+      return spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], { encoding: "utf8" });
+    };
+    // Compression method 1 with garbage after the header byte: no VP8L
+    // signature, so no decoder can reconstruct the alpha plane.
+    const garbage = run(webp(Buffer.from([0x01, 0xde, 0xad, 0xbe, 0xef])));
+    assert.equal(garbage.status, 1, garbage.stdout);
+    assert.match(garbage.stderr, /preview[.]webp: preview image must be a WebP file/);
+    // The same chunk carrying a VP8L header for the 1x1 canvas, and a raw
+    // one-byte alpha plane, are previews.
+    assert.equal(run(webp(Buffer.from([0x01, 0x2f, 0, 0, 0, 0]))).status, 0);
+    assert.equal(run(webp(Buffer.from([0x00, 0xff]))).status, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
