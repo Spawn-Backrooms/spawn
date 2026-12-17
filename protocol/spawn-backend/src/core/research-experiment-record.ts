@@ -8,6 +8,7 @@ import {
   type ResearchExperimentRecord,
   type ResearchPreregistration,
 } from "../../../src/api/researchExperimentSchemas";
+import { workflowTagKey } from "../../../src/api/contentWorkflowSchemas";
 import { assert, DomainError, hash } from "../common";
 
 function unique(values: readonly string[], code: string): void {
@@ -446,6 +447,71 @@ export function validateResearchExperimentRecord(
     "RESEARCH_RESOURCE_COVERAGE", 422);
   unique(record.resources.entries.map((item) => item.entry_id), "RESEARCH_DUPLICATE_RESOURCE_ENTRY");
   unique(record.resources.entries.map((item) => item.economic_fact_id), "RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  // A receipt re-bound to a second attempt with only one side
+  // divided is still one economic fact: the summary sums usage and
+  // money over every entry regardless of the attempt binding, so
+  // entries recording the same source receipt and money evidence
+  // under different attempt bindings, where the usage rows repeat
+  // in full while the amount is split, or the amount repeats in
+  // full while the usage rows are split, count the repeated side
+  // twice into the reported totals. A cost divided across attempts
+  // divides both sides; repeating one side in full under a second
+  // attempt is not a share of the fact, however the entry and fact
+  // IDs, the category or scope, or the knowledge-artifact binding
+  // differ. Receipt identity is the source digest and the money
+  // evidence; the observed/estimated basis is a claim about the
+  // same receipt, so re-stating it does not separate the entries.
+  // A same-attempt partial overlap and a full re-binding to a
+  // second attempt keep their own refusals; a genuinely separate
+  // receipt (its own source or evidence), a split dividing both
+  // sides with no side repeating exactly, and a money-only split
+  // recording no usage stay accepted. An equal share on one side
+  // (usage 50+50 with amounts 60+40, or usage 60+40 with amounts
+  // 50+50) is refused with the repeats: the record carries no
+  // receipt total, so an equal share cannot be told from that
+  // side repeated in full, and the ledger refuses it rather than
+  // guess; the producer records the receipt once as a shared
+  // entry or with its actual unequal shares. Transfers and subsidies carry no usage, so no
+  // partial overlap exists for them. For unresolved money there
+  // is no amount to divide, so a usage repeated in full under a
+  // reworded reason on a second attempt is the same fact listed
+  // twice; the reason is compared under the shared text fold, and
+  // a usage split under one reason stays accepted.
+  // Inherited-scope entries bound to an attempt are skipped:
+  // their binding refusal below already governs them.
+  const crossPartialExternal = new Map<string, { attempt_id: string | null; usage: string; micro_usd: string }[]>();
+  const crossPartialUnresolved = new Map<string, { attempt_id: string | null; usage: string; reason: string }[]>();
+  for (const entry of record.resources.entries) {
+    if (entry.scope === "inherited_knowledge_production" && entry.attempt_id !== null) continue;
+    const money = entry.money;
+    if (money.kind === "internal_transfer" || money.kind === "subsidy") continue;
+    const usage = JSON.stringify(entry.usage.map((item) => [item.unit, item.amount])
+      .sort((a, b) => compareIds(a[0], b[0]) || compareIds(a[1], b[1])));
+    if (money.kind === "external_cost") {
+      const key = JSON.stringify([entry.source.sha256, money.evidence.sha256]);
+      const prior = crossPartialExternal.get(key) ?? [];
+      for (const other of prior) {
+        if (other.attempt_id === entry.attempt_id) continue;
+        assert(!(other.usage === usage && entry.usage.length > 0 && other.micro_usd !== money.micro_usd),
+          "RESEARCH_DUPLICATE_ECONOMIC_FACT", 422);
+        assert(!(other.micro_usd === money.micro_usd && other.usage !== usage),
+          "RESEARCH_DUPLICATE_ECONOMIC_FACT", 422);
+      }
+      prior.push({ attempt_id: entry.attempt_id, usage, micro_usd: money.micro_usd });
+      crossPartialExternal.set(key, prior);
+    } else {
+      const key = JSON.stringify([entry.source.sha256, money.kind]);
+      const reason = workflowTagKey(money.reason);
+      const prior = crossPartialUnresolved.get(key) ?? [];
+      for (const other of prior) {
+        if (other.attempt_id === entry.attempt_id) continue;
+        assert(!(other.usage === usage && other.reason !== reason),
+          "RESEARCH_DUPLICATE_ECONOMIC_FACT", 422);
+      }
+      prior.push({ attempt_id: entry.attempt_id, usage, reason });
+      crossPartialUnresolved.set(key, prior);
+    }
+  }
   for (const entry of record.resources.entries) {
     assert(entry.attempt_id === null || attempts.has(entry.attempt_id), "RESEARCH_RESOURCE_ATTEMPT", 422);
     assert(entry.scope !== "inherited_knowledge_production" ||

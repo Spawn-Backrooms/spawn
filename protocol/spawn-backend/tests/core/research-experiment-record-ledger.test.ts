@@ -210,3 +210,224 @@ describe("research experiment attempt ledger refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_ATTEMPT_TIME_ORDER");
   });
 });
+
+describe("research experiment cross-attempt partial-overlap economic fact refusals", () => {
+  /** Split the generation-1 receipt (100 input tokens, 100 micro-USD) across two bindings. */
+  function splitGeneration(
+    first: { usage: string; microUsd: string },
+    second: { attemptId: string | null; usage: string; microUsd: string; basis?: "observed" | "estimated"; evidenceSha?: string; category?: "generation" | "review" },
+  ): ResearchExperimentRecord {
+    const record = fixture();
+    const entry = record.resources.entries[1];
+    entry.usage = [{ unit: "input_tokens", amount: first.usage }];
+    if (entry.money.kind === "external_cost") entry.money.micro_usd = first.microUsd;
+    const share = structuredClone(entry);
+    share.entry_id = "generation-1-cross-share";
+    share.economic_fact_id = "fact-generation-1-cross-share";
+    share.attempt_id = second.attemptId;
+    share.usage = [{ unit: "input_tokens", amount: second.usage }];
+    if (share.money.kind === "external_cost") {
+      share.money.micro_usd = second.microUsd;
+      if (second.basis) share.money.basis = second.basis;
+      if (second.evidenceSha) share.money.evidence.sha256 = second.evidenceSha;
+    }
+    if (second.category) share.category = second.category;
+    record.resources.entries.push(share);
+    return record;
+  }
+
+  it("refuses the full amount re-bound to a second attempt with only the usage divided", () => {
+    const record = splitGeneration(
+      { usage: "60", microUsd: "100" },
+      { attemptId: "attempt-2", usage: "40", microUsd: "100" },
+    );
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses the full usage re-bound to a second attempt with only the amount divided", () => {
+    const record = splitGeneration(
+      { usage: "100", microUsd: "60" },
+      { attemptId: "attempt-2", usage: "100", microUsd: "40" },
+    );
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses equal usage shares across attempts with the amount divided unevenly", () => {
+    // Usage 50+50 with amounts 60+40 could divide a 100-token receipt,
+    // but the record carries no receipt total, so the equal shares
+    // cannot be told from the full 50-token usage repeated under a
+    // second attempt; the ledger refuses rather than guess.
+    const record = splitGeneration(
+      { usage: "50", microUsd: "60" },
+      { attemptId: "attempt-2", usage: "50", microUsd: "40" },
+    );
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses equal amount shares across attempts with the usage divided unevenly", () => {
+    const record = splitGeneration(
+      { usage: "60", microUsd: "50" },
+      { attemptId: "attempt-2", usage: "40", microUsd: "50" },
+    );
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses the full amount re-bound as shared with only the usage divided", () => {
+    const record = splitGeneration(
+      { usage: "60", microUsd: "100" },
+      { attemptId: null, usage: "40", microUsd: "100" },
+    );
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses the full usage re-bound to a second attempt and re-stated as an estimate", () => {
+    const record = splitGeneration(
+      { usage: "100", microUsd: "60" },
+      { attemptId: "attempt-2", usage: "100", microUsd: "40", basis: "estimated" },
+    );
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses the full amount re-bound to a second attempt under a second category", () => {
+    const record = splitGeneration(
+      { usage: "60", microUsd: "100" },
+      { attemptId: "attempt-2", usage: "40", microUsd: "100", category: "review" },
+    );
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses a shared receipt re-bound to an attempt with only the usage divided", () => {
+    const record = fixture();
+    const coordination = structuredClone(record.resources.entries.find((item) => item.category === "coordination")!);
+    coordination.entry_id = "coordination-cross-share";
+    coordination.economic_fact_id = "fact-coordination-cross-share";
+    coordination.attempt_id = "attempt-1";
+    coordination.usage = [{ unit: "requests", amount: "2" }];
+    record.resources.entries.push(coordination);
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses the inherited receipt re-bound to an attempt with only the usage divided", () => {
+    const record = fixture();
+    const entry = record.resources.entries[0];
+    entry.usage = [{ unit: "input_tokens", amount: "600" }];
+    const share = structuredClone(entry);
+    share.entry_id = "knowledge-production-cross-share";
+    share.economic_fact_id = "fact-knowledge-production-cross-share";
+    share.scope = "experiment";
+    share.knowledge_artifact = null;
+    share.attempt_id = "attempt-1";
+    share.usage = [{ unit: "input_tokens", amount: "400" }];
+    record.resources.entries.push(share);
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses the full human effort re-bound to a second attempt under a reworded reason", () => {
+    const record = fixture();
+    const human = structuredClone(record.resources.entries.find((item) => item.category === "human")!);
+    human.entry_id = "human-cross-share";
+    human.economic_fact_id = "fact-human-cross-share";
+    human.attempt_id = "attempt-2";
+    human.money = { kind: "not_applicable", reason: "Operator time logged by hand; no cash value assigned." };
+    record.resources.entries.push(human);
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses the full amount re-bound to a second attempt with the usage recorded on one side only", () => {
+    const record = fixture();
+    const entry = record.resources.entries[1];
+    entry.usage = [];
+    const share = structuredClone(entry);
+    share.entry_id = "generation-1-cross-share";
+    share.economic_fact_id = "fact-generation-1-cross-share";
+    share.attempt_id = "attempt-2";
+    share.usage = [{ unit: "input_tokens", amount: "100" }];
+    record.resources.entries.push(share);
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("accepts a receipt divided across two attempts dividing usage and amount in the same shares", () => {
+    const record = splitGeneration(
+      { usage: "60", microUsd: "60" },
+      { attemptId: "attempt-2", usage: "40", microUsd: "40" },
+    );
+    expect(refusal(record)).toBe("accepted");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(true);
+    const summary = summarizeResearchExperiment(record);
+    expect(summary.usage.input_tokens).toBe("1400");
+    expect(summary.full_actual_external_micro_usd).toBe("1002000");
+  });
+
+  it("accepts a usage repeated on a second attempt under a separate money evidence", () => {
+    const record = splitGeneration(
+      { usage: "60", microUsd: "100" },
+      { attemptId: "attempt-2", usage: "40", microUsd: "100", evidenceSha: `sha256:${"b".repeat(64)}` },
+    );
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts a money-only split across attempts recording no usage", () => {
+    const record = fixture();
+    const entry = record.resources.entries[1];
+    entry.usage = [];
+    if (entry.money.kind === "external_cost") entry.money.micro_usd = "60";
+    const share = structuredClone(entry);
+    share.entry_id = "generation-1-cross-share";
+    share.economic_fact_id = "fact-generation-1-cross-share";
+    share.attempt_id = "attempt-2";
+    if (share.money.kind === "external_cost") share.money.micro_usd = "40";
+    record.resources.entries.push(share);
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts human effort split across attempts under one reason", () => {
+    const record = fixture();
+    const human = record.resources.entries.find((item) => item.category === "human")!;
+    human.usage = [{ unit: "human_ms", amount: "36000" }];
+    const share = structuredClone(human);
+    share.entry_id = "human-cross-share";
+    share.economic_fact_id = "fact-human-cross-share";
+    share.attempt_id = "attempt-2";
+    share.usage = [{ unit: "human_ms", amount: "24000" }];
+    record.resources.entries.push(share);
+    expect(refusal(record)).toBe("accepted");
+    expect(summarizeResearchExperiment(record).usage.human_ms).toBe("60000");
+  });
+
+  it("leaves a same-attempt partial overlap to its own refusal", () => {
+    const record = splitGeneration(
+      { usage: "60", microUsd: "100" },
+      { attemptId: "attempt-1", usage: "40", microUsd: "100" },
+    );
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("leaves a full re-binding to a second attempt to its own refusal", () => {
+    const record = splitGeneration(
+      { usage: "100", microUsd: "100" },
+      { attemptId: "attempt-2", usage: "100", microUsd: "100" },
+    );
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("leaves an inherited receipt bound to an attempt to the binding refusal", () => {
+    const record = fixture();
+    const entry = record.resources.entries[0];
+    entry.usage = [{ unit: "input_tokens", amount: "600" }];
+    const share = structuredClone(entry);
+    share.entry_id = "knowledge-production-cross-share";
+    share.economic_fact_id = "fact-knowledge-production-cross-share";
+    share.attempt_id = "attempt-1";
+    share.usage = [{ unit: "input_tokens", amount: "400" }];
+    record.resources.entries.push(share);
+    expect(refusal(record)).toBe("RESEARCH_INHERITED_COST_BINDING");
+  });
+});
