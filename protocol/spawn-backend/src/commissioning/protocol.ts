@@ -453,6 +453,22 @@ const WORK_ORDER_PHASES = new Set<string>([
   "failed",
 ]);
 
+// The remaining CommissionStatus vocabularies (contracts.ts). Unlike
+// phase and budget they are preserved verbatim by every cancellation
+// branch, so a stored value outside the union -- "delivered " or
+// "approved " differing only by padding or case -- would be blessed
+// into the returned status, where exact-match readers see neither a
+// delivered transport nor an approved review. Absence stays tolerated:
+// legacy records in the existing tests carry neither field.
+const TRANSPORT_STATES = new Set<string>(["none", "pending", "delivered", "failed"]);
+const REVIEW_STATES = new Set<string>([
+  "none",
+  "pending",
+  "approved",
+  "changes_requested",
+  "rejected",
+]);
+
 const POST_DISPATCH_PHASES = new Set<string>([
   "queued",
   "executing",
@@ -480,6 +496,8 @@ export function cancellationStatus(
       // fall through to release_pending.
       typeof status.budget === "string" &&
       /^[a-z][a-z0-9_]*$/.test(status.budget) &&
+      (status.transport === undefined || TRANSPORT_STATES.has(status.transport)) &&
+      (status.review === undefined || REVIEW_STATES.has(status.review)) &&
       typeof dispatchCommitted === "boolean",
     "COMMISSION_CONTRACT_INVALID",
     422,
