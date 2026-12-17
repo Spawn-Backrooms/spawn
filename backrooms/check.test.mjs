@@ -570,6 +570,37 @@ test("template text rejects zero-width format characters", () => {
     ["test.description: must contain visible text"]);
 });
 
+test("identifier text rejects stray enclosing marks", () => {
+  // roomNameKey folds the keycap mark and precomposed enclosed letters
+  // onto the plain spelling, but a combining circle, square or
+  // triangle survives the fold, so an enclosed room name or heading
+  // renders as the plain spelling under a different key.
+  for (const form of ["\u0488", "\u0489", "\u1abe", "\u20dd", "\u20de", "\u20df", "\u20e0", "\u20e2", "\u20e3", "\u20e4", "\ua670", "\ua671", "\ua672"]) {
+    const named = researchTemplate(["Only one question?"]);
+    named.name = `Neon${form}Room-04`;
+    assert.ok(
+      checkTemplate(named, "test", "proposed").some((error) => error.includes(".name:") && error.includes("must not carry stray enclosing marks")),
+      JSON.stringify(named.name),
+    );
+    const headed = researchTemplate(["Only one question?"]);
+    headed.output_sections = [`Find${form}ngs`];
+    assert.ok(
+      checkTemplate(headed, "test", "proposed").some((error) => error.includes(".output_sections[0]:") && error.includes("must not carry stray enclosing marks")),
+      JSON.stringify(headed.output_sections),
+    );
+  }
+  // A keycap digit, a Cyrillic numeral enclosure, and prose quoting an
+  // enclosed spelling keep working.
+  for (const name of ["Neon-1\ufe0f\u20e3", "\u0430\u0488-04", "Neon Karaoke-04"]) {
+    const template = researchTemplate(["Only one question?"]);
+    template.name = name;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"), [], name);
+  }
+  const prose = researchTemplate(["Only one question?"]);
+  prose.description = "Quoting Neon\u20dd as written.";
+  assert.deepEqual(checkTemplate(prose, "test", "proposed"), []);
+});
+
 test("template text rejects private-use characters", () => {
   // Private-use characters (category Co) have no agreed glyph: they need a
   // separately agreed font mapping the catalogue does not carry, so

@@ -45,8 +45,12 @@ function validateVerifiedReceipt(value:unknown,mode:'new'|'replay'):asserts valu
   // sha256: digest, and verified_at is a canonical ISO timestamp. A forged
   // row carrying 'not-a-hash' hashes, an http://localhost metadata URI or a
   // prose verified_at was previously accepted as a verified receipt.
-  validateText(r.intent_id,128,'UNVERIFIED_RECEIPT');
-  validateText(r.genesis_hash,256,'UNVERIFIED_RECEIPT');
+  // Exact replay of an already-linked receipt retains the prior text
+  // checks, so an intent ID recorded before the enclosing-mark rule
+  // still reads as the same duplicate; a new link keeps refusing it.
+  const textOptions = mode==='replay' ? {enclosingMark:'stored'} as const : {};
+  validateText(r.intent_id,128,'UNVERIFIED_RECEIPT',textOptions);
+  validateText(r.genesis_hash,256,'UNVERIFIED_RECEIPT',textOptions);
   for(const field of ['parameters_hash','message_hash','metadata_hash'] as const)
     requireCondition(typeof r[field]==='string'&&/^sha256:[0-9a-f]{64}$/.test(r[field]),'UNVERIFIED_RECEIPT');
   requireCondition(typeof r.verified_at==='string'&&Number.isFinite(Date.parse(r.verified_at))&&new Date(r.verified_at).toISOString()===r.verified_at,'UNVERIFIED_RECEIPT');

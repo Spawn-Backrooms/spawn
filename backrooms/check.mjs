@@ -298,6 +298,45 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// An enclosing mark (general category Me -- the whole category is
+// thirteen code points) draws a shape around the character before
+// it: a circle, square, diamond, screen, triangle or keycap frame
+// (U+20DD-U+20E4), parentheses (U+1ABE), or the Cyrillic numeral
+// enclosures (U+0488/U+0489, U+A670-U+A672). Wrapped around a name
+// letter it respells the plain name -- "Neon\u20dd" and "N\u20e3eon" read as
+// decorated spellings of Neon while comparing as different values,
+// and no normalisation folds the combining spelling back onto the
+// plain one the way it folds the precomposed enclosed letters.
+// Two uses are real spellings and stay allowed: a keycap sequence
+// on a digit, "#" or "*" ("1\ufe0f\u20e3"), and a Cyrillic numeral enclosure
+// on a Cyrillic letter. Every other enclosing mark in an identity
+// is stray, including one with no base at all and a doubled keycap.
+function hasStrayEnclosingMark(value) {
+  let base = null;
+  for (const ch of value) {
+    if (!/\p{Me}/u.test(ch)) {
+      if (!/\p{M}/u.test(ch)) base = ch;
+      continue;
+    }
+    if (ch === "\u20e3" && base !== null && /[#*0-9]/u.test(base)) { base = null; continue; }
+    if (/[\u0488\u0489\ua670-\ua672]/u.test(ch) && base !== null && /\p{Script=Cyrillic}/u.test(base)) { base = null; continue; }
+    return true;
+  }
+  return false;
+}
+// The same enclosing respelling defeats the room-name uniqueness
+// rule: roomNameKey folds the keycap mark and the precomposed enclosed
+// letters onto the plain spelling, but a combining circle, square or
+// triangle (U+20DD/U+20DE/U+20E4) survives the fold, so "Neon\u20dd-04"
+// and "Neon-04" render as one decorated name under two keys, and a
+// keycap frame on a letter ("N\u20e3eon") is not folded either.
+// Identifier fields refuse stray enclosing marks; prose fields keep
+// quoting them, and a keycap digit or a Cyrillic numeral enclosure
+// stays a deliberate spelling.
+function checkStrayEnclosingMarks(errors, where, value) {
+  if (typeof value === "string")
+    check(errors, where, !hasStrayEnclosingMark(value), "must not carry stray enclosing marks");
+}
 function checkInvisibleFormatCharacters(errors, where, value) {
   if (typeof value === "string")
     check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
@@ -337,9 +376,11 @@ function checkConfig(errors, where, kind, config) {
       nullableText(errors, where + ".language", config.language, 100);
       checkIdentifierOperators(errors, where + ".language", config.language);
       checkInvisibleFormatCharacters(errors, where + ".language", config.language);
+      checkStrayEnclosingMarks(errors, where + ".language", config.language);
       nullableText(errors, where + ".repository_label", config.repository_label, 200);
       checkIdentifierOperators(errors, where + ".repository_label", config.repository_label);
       checkInvisibleFormatCharacters(errors, where + ".repository_label", config.repository_label);
+      checkStrayEnclosingMarks(errors, where + ".repository_label", config.repository_label);
       break;
     case "research":
       if (!exactKeys(errors, where, config, ["kind", "questions", "citation_policy"])) return;
@@ -384,6 +425,7 @@ function checkConfig(errors, where, kind, config) {
           // here.
           checkIdentifierOperators(errors, at + ".shot_id", shot.shot_id);
           checkInvisibleFormatCharacters(errors, at + ".shot_id", shot.shot_id);
+          checkStrayEnclosingMarks(errors, at + ".shot_id", shot.shot_id);
           check(errors, at + ".shot_id", hasVisibleText(shot.shot_id), "must contain visible text");
           check(errors, at + ".shot_id", !hasTextControl(shot.shot_id), "must not contain control characters");
           check(errors, at + ".shot_id", shot.shot_id.isWellFormed(), "must not contain lone surrogates");
@@ -426,6 +468,7 @@ export function checkTemplate(template, where, status) {
   text(errors, where + ".name", template.name, 400);
   checkIdentifierOperators(errors, where + ".name", template.name);
   checkInvisibleFormatCharacters(errors, where + ".name", template.name);
+  checkStrayEnclosingMarks(errors, where + ".name", template.name);
   check(errors, where + ".name", typeof template.name === "string" && Array.from(template.name).length <= 100, "must be at most 100 characters");
   text(errors, where + ".description", template.description, 2048, { allowWordBreak: true });
   check(errors, where + ".mapping_status", template.mapping_status === status, `must be "${status}"`);
@@ -482,6 +525,7 @@ export function checkTemplate(template, where, status) {
       // room-name and shot-id guards.
       checkIdentifierOperators(errors, `${where}.output_sections[${i}]`, section);
       checkInvisibleFormatCharacters(errors, `${where}.output_sections[${i}]`, section);
+      checkStrayEnclosingMarks(errors, `${where}.output_sections[${i}]`, section);
       if (typeof section !== "string" || errors.length !== previousErrors) continue;
       const sectionKey = duplicateTextKey(section);
       check(errors, `${where}.output_sections[${i}]`, !seenSections.has(sectionKey), "must not repeat a section heading");
@@ -644,6 +688,7 @@ async function main() {
       // checkTemplate, so it needs them here.
       checkIdentifierOperators(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       checkInvisibleFormatCharacters(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
+      checkStrayEnclosingMarks(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       check(errors, `${catalogueWhere}.catalogue_id`, hasVisibleText(catalogue.catalogue_id), "must contain visible text");
       check(errors, `${catalogueWhere}.catalogue_id`, !hasTextControl(catalogue.catalogue_id), "must not contain control characters");
       check(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id.isWellFormed(), "must not contain lone surrogates");
@@ -662,6 +707,7 @@ async function main() {
       // would make it render as a different path than the one validated.
       checkIdentifierOperators(errors, `${catalogueWhere}.source.path`, catalogue.source.path);
       checkInvisibleFormatCharacters(errors, `${catalogueWhere}.source.path`, catalogue.source.path);
+      checkStrayEnclosingMarks(errors, `${catalogueWhere}.source.path`, catalogue.source.path);
       // The pin names a file in the source repository. An absolute path, a
       // ".." escape, a backslash spelling or a URL does not identify that
       // file, so the catalogue would claim a provenance nobody can check.

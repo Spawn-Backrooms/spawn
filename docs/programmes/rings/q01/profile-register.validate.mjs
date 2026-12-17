@@ -11,6 +11,32 @@ function utcTime(value) {
  return second + "." + fraction.slice(0, end);
 }
 
+// An enclosing mark (general category Me -- the whole category is
+// thirteen code points) draws a shape around the character before
+// it: a circle, square, diamond, screen, triangle or keycap frame
+// (U+20DD-U+20E4), parentheses (U+1ABE), or the Cyrillic numeral
+// enclosures (U+0488/U+0489, U+A670-U+A672). Wrapped around a name
+// letter it respells the plain name -- "Neon\u20dd" and "N\u20e3eon" read as
+// decorated spellings of Neon while comparing as different values,
+// and no normalisation folds the combining spelling back onto the
+// plain one the way it folds the precomposed enclosed letters.
+// Two uses are real spellings and stay allowed: a keycap sequence
+// on a digit, "#" or "*" ("1\ufe0f\u20e3"), and a Cyrillic numeral enclosure
+// on a Cyrillic letter. Every other enclosing mark in an identity
+// is stray, including one with no base at all and a doubled keycap.
+function hasStrayEnclosingMark(value) {
+  let base = null;
+  for (const ch of value) {
+    if (!/\p{Me}/u.test(ch)) {
+      if (!/\p{M}/u.test(ch)) base = ch;
+      continue;
+    }
+    if (ch === "\u20e3" && base !== null && /[#*0-9]/u.test(base)) { base = null; continue; }
+    if (/[\u0488\u0489\ua670-\ua672]/u.test(ch) && base !== null && /\p{Script=Cyrillic}/u.test(base)) { base = null; continue; }
+    return true;
+  }
+  return false;
+}
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -51,6 +77,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !hasStrayEnclosingMark(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};

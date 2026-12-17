@@ -236,6 +236,30 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects stray enclosing marks in the name, keeps keycap digits", () => {
+  // An enclosing mark around a name letter respells the plain name
+  // while cataloguing as a different one.
+  for (const form of ["\u0488", "\u0489", "\u1abe", "\u20dd", "\u20de", "\u20df", "\u20e0", "\u20e2", "\u20e3", "\u20e4", "\ua670", "\ua671", "\ua672"]) {
+    const m = structuredClone(validStyle);
+    m.name = `Neon${form}Karaoke`;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no stray enclosing marks")),
+      `expected a stray-enclosing-mark error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `Neon${form}Karaoke, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // A keycap digit, a Cyrillic numeral enclosure and accents pass.
+  for (const name of ["Neon 1\ufe0f\u20e3", "Neon #\ufe0f\u20e3", "Neon 7\u20e3", "\u0430\u0488 Neon", "\u0432\u0489 Neon", "\u0433\ua670 Neon", "Cafe\u0301 Neon", "Ti\u1ebfng Vi\u1ec7t Neon", "\u30cd\u30aa\u30f3 Neon", "Neon Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of

@@ -17,8 +17,34 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // Opaque refs are identities compared across records and shown to reviewers:
 // bidi/zero-width format characters spoof them, C1 controls corrupt them, and
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
+// An enclosing mark (general category Me -- the whole category is
+// thirteen code points) draws a shape around the character before
+// it: a circle, square, diamond, screen, triangle or keycap frame
+// (U+20DD-U+20E4), parentheses (U+1ABE), or the Cyrillic numeral
+// enclosures (U+0488/U+0489, U+A670-U+A672). Wrapped around a name
+// letter it respells the plain name -- "Neon\u20dd" and "N\u20e3eon" read as
+// decorated spellings of Neon while comparing as different values,
+// and no normalisation folds the combining spelling back onto the
+// plain one the way it folds the precomposed enclosed letters.
+// Two uses are real spellings and stay allowed: a keycap sequence
+// on a digit, "#" or "*" ("1\ufe0f\u20e3"), and a Cyrillic numeral enclosure
+// on a Cyrillic letter. Every other enclosing mark in an identity
+// is stray, including one with no base at all and a doubled keycap.
+function hasStrayEnclosingMark(value) {
+  let base = null;
+  for (const ch of value) {
+    if (!/\p{Me}/u.test(ch)) {
+      if (!/\p{M}/u.test(ch)) base = ch;
+      continue;
+    }
+    if (ch === "\u20e3" && base !== null && /[#*0-9]/u.test(base)) { base = null; continue; }
+    if (/[\u0488\u0489\ua670-\ua672]/u.test(ch) && base !== null && /\p{Script=Cyrillic}/u.test(base)) { base = null; continue; }
+    return true;
+  }
+  return false;
+}
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
-  value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
+  value.isWellFormed() && !hasStrayEnclosingMark(value) && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
   !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 const uint = value => Number.isSafeInteger(value) && value >= 0;

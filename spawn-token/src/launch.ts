@@ -64,14 +64,18 @@ export function validateLaunchInput(input:LaunchInput):void {
 }
 function validateInput(input:LaunchInput,mode:'new'|'receipt'):void {
   const safe = snapshotOwnInput(input);
-  validateText(safe.intent_id,128,'INVALID_INTENT'); validateText(safe.agent_id,128,'INVALID_AGENT');
+  // Receipt mode reconstructs a launch prepared before the enclosing-mark
+  // rule: retain the prior text checks there so a finalized creation stays
+  // reconcilable. New preparation and signing keep refusing stray marks.
+  const textOptions = mode==='receipt' ? {enclosingMark:'stored'} as const : {};
+  validateText(safe.intent_id,128,'INVALID_INTENT',textOptions); validateText(safe.agent_id,128,'INVALID_AGENT',textOptions);
   requireCondition(Number.isSafeInteger(safe.agent_version) && safe.agent_version > 0,'INVALID_AGENT_VERSION');
   requireCondition(safe.network === 'mainnet-beta' || safe.network === 'devnet','UNSUPPORTED_NETWORK');
-  validateText(safe.expected_genesis_hash,128,'INVALID_NETWORK_GENESIS');
+  validateText(safe.expected_genesis_hash,128,'INVALID_NETWORK_GENESIS',textOptions);
   const wallet = parsePublicKey(safe.wallet_public_key, 'INVALID_MINT_OR_WALLET');
   const mint = parsePublicKey(safe.mint_address, 'INVALID_MINT_OR_WALLET');
   requireCondition(!mint.equals(wallet),'INVALID_MINT_OR_WALLET');
-  validateText(safe.name,32,'INVALID_NAME'); validateText(safe.symbol,13,'INVALID_SYMBOL');
+  validateText(safe.name,32,'INVALID_NAME',textOptions); validateText(safe.symbol,13,'INVALID_SYMBOL',textOptions);
   if(mode==='receipt')validateStoredLaunchUri(safe.metadata_uri);
   else validatePublicHttps(safe.metadata_uri,200);
   requireCondition(typeof safe.metadata_hash === 'string' && /^sha256:[0-9a-f]{64}$/.test(safe.metadata_hash),'INVALID_METADATA_HASH');
