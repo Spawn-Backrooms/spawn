@@ -52,3 +52,42 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses hentaigana mixed into new text', () => {
+  // A hentaigana mixed into a modern kana name reads
+  // as the modern spelling in wallets while remaining
+  // a distinct token identity. A wholly variant word
+  // keeps passing.
+  it.each([
+    ['variant kana in hiragana word', 'ね\u{1b002}ん Neon'],
+    ['variant kana in katakana word', 'ネ\u{1b002}ン Neon'],
+    ['variant kana before word', '\u{1b002}ねん Neon'],
+    ['variant kana after word', 'ねお\u{1b002} Neon'],
+    ['archaic ye in hiragana word', 'ね\u{1b001}ん Neon'],
+    ['archaic katakana e in katakana word', 'ネ\u{1b000}ン Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: 'ね\u{1b002}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly variant words, modern kana and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('ねおん Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{1b002}\u{1b006} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{1b002} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('ね\u{1b002}ん Neon', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew ね\u{1b002}ん hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('ね\u{1b002}ん Neon', 32, 'INVALID_NAME', { hentaigana: 'stored' })).not.toThrow();
+    // The waiver does not reopen zero-width or line-separator text.
+    expect(() => validateText('ね\u{1b002}ん Neon\u200b', 32, 'INVALID_NAME', { hentaigana: 'stored' })).toThrow();
+    expect(() => validateText('ね\u{1b002}ん Neon\u2028Live', 32, 'INVALID_NAME', { hentaigana: 'stored' })).toThrow();
+  });
+});
