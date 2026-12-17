@@ -673,6 +673,27 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
   }
 });
 
+test("rejects labeled token and secret assignments like common.ts noSecrets", () => {
+  for (const description of [
+    "access_token=abcdefgh12345678",
+    "refresh_token: abcdefgh12345678",
+    "webhook_secret=abcdefgh12345678",
+    'api_key: "abcdefgh12345678"',
+  ]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = description;
+    assert.ok(
+      checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  for (const prose of ["access_token=redacted", "refresh_token: placeholder", "secret recipes for captions"]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = prose;
+    assert.deepEqual(checkManifest(manifest), [], prose);
+  }
+});
+
 test("rejects a bare JWT, the same credential it rejects after Bearer", () => {
   const jwt = `eyJ${"a1".repeat(10)}.${"b2".repeat(10)}.${"c3".repeat(10)}`;
   for (const description of [`Use ${jwt}`, `"${jwt}"`, `${jwt}.`]) {
