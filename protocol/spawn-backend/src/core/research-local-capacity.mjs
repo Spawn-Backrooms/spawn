@@ -132,14 +132,28 @@ export function indexLocalResearchDelivery(sql,workspace,coordinator,packet,term
     FROM research_outbox_v1 WHERE ns=? AND thread=? LIMIT 66`,coordinator,threadId)):
     [{id:deliveryId,target:JSON.stringify([targetProjectRef,targetRoomRef]),valid_json:1,ref:grantRef}];
   if(rows.length>65)throw Error('RESEARCH_WORKSPACE_THREAD_CORRUPT');
+  const indexedConsents=new Set();
   for(const row of rows){
     if(terminal&&(!row.valid_json||!nonEmpty(row.id)||!nonEmpty(row.target)))
       throw Error('RESEARCH_WORKSPACE_THREAD_CORRUPT');
     indexRows(sql,'outbox',coordinator,'id=?',row.id);
     indexRows(sql,'inbox',row.target,'id=?',row.id);
-    if(nonEmpty(row.ref))indexRows(sql,'consent',workspace,'ref=?',row.ref);
+    if(nonEmpty(row.ref)){indexRows(sql,'consent',workspace,'ref=?',row.ref);indexedConsents.add(row.ref);}
   }
-  sql.exec(`UPDATE research_capacity_generation_v1 SET watermark=(${latestConsent}) WHERE id=1`);
+  // The watermark is prepare's only signal that an earlier binary wrote while
+  // rolled back. Advancing it past consents this call did not index would hide
+  // those writes from the generation bump, leaving their slots uncharged once
+  // backfill is complete. Advance only when no consent is new, or the single
+  // new consent is exactly one indexed above; otherwise leave the watermark
+  // so the next prepare rechecks every scope.
+  if(hasTable(sql,'research_capacity_generation_v1')&&hasTable(sql,'research_workspace_consents_v1')){
+    const generation=one(sql,'SELECT watermark FROM research_capacity_generation_v1 WHERE id=1');
+    const latest=one(sql,'SELECT rowid,ns,ref FROM research_workspace_consents_v1 ORDER BY rowid DESC LIMIT 1');
+    const latestRowid=latest?.rowid??0;
+    if(generation&&(latestRowid===generation.watermark||
+      (latestRowid===generation.watermark+1&&latest.ns===workspace&&indexedConsents.has(latest.ref))))
+      sql.exec('UPDATE research_capacity_generation_v1 SET watermark=? WHERE id=1',latestRowid);
+  }
 }
 
 /** Admission only needs counts through the largest reserve. During backfill,
