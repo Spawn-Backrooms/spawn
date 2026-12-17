@@ -20,7 +20,11 @@ export function validateBinding(binding:unknown,{zeroWidth='refuse'}:{zeroWidth?
  onlyFields(binding as object,['economy_id','agent_id','owner_id','launch_intent_id','network','genesis_hash','mint_address','creator_public_key','launch_signature','launch_slot'],'INVALID_ECONOMY_BINDING');
  const b=binding as EconomyBinding;
  for(const field of ['economy_id','agent_id','owner_id','launch_intent_id','genesis_hash','launch_signature'] as const)validateText(b[field],160,'INVALID_ECONOMY_BINDING',{zeroWidth});
- requireCondition((b.network==='mainnet-beta'||b.network==='devnet')&&Number.isSafeInteger(b.launch_slot)&&b.launch_slot>=0,'INVALID_ECONOMY_BINDING');
+ // A launch_slot is copied from a finalized launch transaction, and slot 0
+ // (genesis) carries no transactions, so no producible binding names it;
+ // admitting it would also admit slot-0 receipts through the coordinate
+ // check below, which no finalized distribution can satisfy either.
+ requireCondition((b.network==='mainnet-beta'||b.network==='devnet')&&Number.isSafeInteger(b.launch_slot)&&b.launch_slot>=1,'INVALID_ECONOMY_BINDING');
  publicKey(b.mint_address);publicKey(b.creator_public_key);
  return b;
 }
