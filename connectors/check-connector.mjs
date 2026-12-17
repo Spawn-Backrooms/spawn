@@ -113,7 +113,38 @@ function readOwn(obj, key, reason) {
   return desc.value;
 }
 
+// Small-form phonetic letters are respellings of plain letters:
+// a small capital (\u1d0b, \u1d00, \u1d1c), a small Greek or turned
+// phonetic letter (\u1d6b, \u1d78) and a small letter with a hook
+// or tail (\u1d80, \u1d8f, \u1d9a) each read as the plain letter
+// they depict. A wholly small-form word keeps its transcription
+// use (\u1d0e\u1d07\u1d0f\u1d0e, \u1d0b Neon), but one mixed into an otherwise
+// plain word (Neon\u1d0bKaraoke, \u03b1\u1d6c\u03b3) reads as that plain
+// spelling while comparing as a different identity wherever names
+// are compared exactly; 92 such code points sit in U+1D00-U+1D2B
+// and U+1D6B-U+1D9A, and NFKC does not fold them onto the plain
+// letter (only \u1d78 folds, onto Cyrillic). The modifier letters
+// of U+1D2C-U+1D6A and U+1D9B-U+1DBF are a separate family and
+// stay outside this test, as do IPA letters that serve as
+// ordinary orthography (\u0259, \u014b).
+function hasStrayPhoneticLetter(value) {
+  const chars = [...value];
+  const phonetic = (ch) => {
+    const cp = ch.codePointAt(0);
+    return (cp >= 0x1d00 && cp <= 0x1d2b) ||
+      (cp >= 0x1d6b && cp <= 0x1d9a);
+  };
+  for (let i = 0; i < chars.length; i++) {
+    if (!phonetic(chars[i])) continue;
+    const touchesPlain = [chars[i - 1], chars[i + 1]].some(
+      (ch) => ch !== undefined && !phonetic(ch) &&
+        /\p{L}/u.test(ch));
+    if (touchesPlain) return true;
+  }
+  return false;
+}
 function hasControlChars(s) {
+  if (hasStrayPhoneticLetter(s)) return true;
   // Iterate code points, not UTF-16 units: the tag characters below are
   // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
   // sees their surrogate halves. A lone surrogate iterates as itself and
