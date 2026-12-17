@@ -281,6 +281,7 @@ describe("common.ts guards", () => {
       `pplx-${"aB1c".repeat(12)}`,
       `figd_${"aB1c".repeat(10)}`,
       `ntn_${"aB1c".repeat(10)}`,
+      `sb_secret_${"aB1c".repeat(5)}xY_${"aB1c".repeat(2)}`,
     ];
     for (const s of bareSecrets) {
       expect(noSecrets(`config uses ${s}`), s).toBe(false);
