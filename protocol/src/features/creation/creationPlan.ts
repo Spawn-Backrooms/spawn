@@ -2,6 +2,7 @@ import { z } from "zod";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import type { RoomRoleName } from "../../api/roomTypes";
+import { hasVisibleLabel } from "../../api/visibleText";
 import { researchConfigForWrite } from "../../api/roomSchemas";
 import { modelUsable, utf8Bytes } from "../agents/validation";
 import type {
@@ -33,9 +34,13 @@ const text = (max: number) =>
     .string()
     .refine((value) => utf8Bytes(value) <= max)
     .refine(noKnownSecrets);
+// trim() alone admits a name, question, instruction, token label or
+// license made only of private-use/noncharacter code points, which
+// render as nothing; require a visible label like the other schemas.
 const title = text(400)
   .trim()
   .min(1)
+  .refine(hasVisibleLabel)
   .refine((value) => Array.from(value).length <= 100);
 const kind = z.enum([
   "coding",
@@ -73,7 +78,7 @@ const config = z.discriminatedUnion("kind", [
   z
     .object({
       kind: z.literal("research"),
-      questions: z.array(text(2048).trim().min(1)).max(16),
+      questions: z.array(text(2048).trim().min(1).refine(hasVisibleLabel)).max(16),
       citation_policy: z.literal("provided_sources_only"),
     })
     .strict(),
@@ -112,7 +117,7 @@ const agentInput = z
   .object({
     name: title,
     model_route_id: ref,
-    system_instructions: text(8192).refine((value) => value.trim().length > 0),
+    system_instructions: text(8192).refine(hasVisibleLabel),
     backstory: text(8192),
     visibility: z.literal("private"),
   })
@@ -127,8 +132,8 @@ const roomInput = z
     config: config.optional(),
     token_identity: z
       .object({
-        name: text(128).trim().min(1).max(32),
-        symbol: text(40).trim().min(1).max(10),
+        name: text(128).trim().min(1).max(32).refine(hasVisibleLabel),
+        symbol: text(40).trim().min(1).max(10).refine(hasVisibleLabel),
       })
       .strict()
       .optional(),
@@ -144,7 +149,7 @@ const lineage = z
     source_id: ref,
     source_version: positive,
     source_digest: digest,
-    license: text(2048).trim().min(1),
+    license: text(2048).trim().min(1).refine(hasVisibleLabel),
     attribution: text(2048),
   })
   .strict();
