@@ -10,6 +10,7 @@ class CameraPathGuardsTest(unittest.TestCase):
             "crop@c x 0;\n0.00000000 evil",
             "crop@c;evil",
             "crop c",
+            "all",
             None,
             123,
         ]:

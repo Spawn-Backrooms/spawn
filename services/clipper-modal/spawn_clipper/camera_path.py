@@ -157,7 +157,9 @@ def frame_aligned_commands(xs: Sequence[int], fps: float, target: str = "crop@c"
     fps_val = _finite_number(fps)
     if fps_val is None or fps_val <= 0:
         raise ValueError("Invalid camera frame rate")
-    if not isinstance(target, str) or not _SAFE_TARGET.match(target):
+    # "all" is FFmpeg sendcmd's broadcast target: it would apply the crop x
+    # command to every filter in the graph, not only the crop instance.
+    if not isinstance(target, str) or target == "all" or not _SAFE_TARGET.match(target):
         raise ValueError("Invalid camera command target")
     lines, previous = [], None
     for i, x in enumerate(xs):
