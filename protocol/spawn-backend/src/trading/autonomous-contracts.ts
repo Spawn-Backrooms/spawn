@@ -49,6 +49,12 @@ export const autonomousAssetSchema = z
       v.asset_id === `${v.chain}:${v.mint}` &&
       v.mint !== v.token_program &&
       (v.kind === "stock_backed") === (v.issuer !== null),
+  )
+  .refine(
+    // The name and the mint name different
+    // records; one value for both collapses their lookups.
+    (value) => value.name !== value.mint,
+    "Name must differ from the mint",
   );
 export type AutonomousAsset = z.infer<typeof autonomousAssetSchema>;
 
