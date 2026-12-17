@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assert, hash } from "../common";
+import { assert, hasVisibleText, hash } from "../common";
 import { pixelGridResultContract } from "../external-work/pixel-grid-contract";
 
 export const PIXEL_GRID_SOURCE_SERVICE_ID="index-09";
@@ -11,7 +11,7 @@ export const pixelGridServiceSchema=z.object({
   source_room_revision:z.number().int().positive().safe(),source_agent_version:z.number().int().positive().safe(),
   model_route_hash:evidence,production_instructions_hash:evidence,result_contract:z.literal("pixel_grid_v1"),result_contract_hash:evidence,
   maximum_serialized_bytes:z.literal(65536),output_kind:z.literal("text"),requires_external_parent:z.literal(true),
-  available:z.boolean(),blockers:z.array(z.string().min(1).max(160)).max(8),
+  available:z.boolean(),blockers:z.array(z.string().min(1).max(160).refine(hasVisibleText)).max(8),
 }).strict();
 export type PixelGridService=z.infer<typeof pixelGridServiceSchema>;
 
