@@ -1819,6 +1819,7 @@ test('refuses consolidated provider secret patterns without false positives on p
     `hf_${'aB1c'.repeat(9)}`,
     `gsk_${'aB1c'.repeat(13)}`,
     `glpat-${'aB1c-'.repeat(4)}z9`,
+    `sb_secret_${'aB1c'.repeat(5)}ab_${'xY9z'.repeat(2)}`,
     `npm_${'aB1c'.repeat(9)}`,
     `xai-${'aB1c'.repeat(12)}`,
     `pplx-${'aB1c'.repeat(12)}`,
