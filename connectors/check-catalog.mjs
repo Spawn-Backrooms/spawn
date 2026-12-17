@@ -59,7 +59,58 @@ const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
 // controls: embedded in an identity they bind a distinct value that
 // renders as the plain identity, so visibleString must refuse them
 // rather than let a marked identity bind.
-const visibleString = v => string(v) && v.isWellFormed() &&
+// A precomposed letter (\u00e9, \ud55c, \u03ac, \u0439) and its decomposed
+// spelling (e + U+0301, Hangul jamo, \u03b1 + U+0301, \u0438 + U+0306)
+// are canonically equivalent: they render identically and every
+// normalising reader folds them onto one spelling. A whole word
+// in either form is a coherent spelling (R\u00e9sum\u00e9, Re\u0301sume\u0301,
+// \ud55c\uae00, \u1112\u1161\u11ab\u1100\u1173\u11af), and separate words may each keep
+// their own form. Mixing the two inside one word (R\u00e9sume\u0301,
+// \ud55c\u1100\u1173\u11af, a partly composed \ud558\u11ab or \u00ea\u0301) reads as the
+// plain name while comparing as a different identity wherever
+// names are compared exactly; 12,109 precomposed letters have a
+// decomposed spelling (11,172 Hangul syllables and 937 others;
+// singleton canonical respellings such as the letterlike symbols
+// are a different family and stay outside this test). Only a word
+// holding both a precomposed letter and a sequence that NFC
+// composes (a base plus combining marks, a jamo syllable, or an
+// LV syllable plus a trailing jamo) is mixed. backrooms/check.mjs
+// needs no such rule: its room-name and duplicate keys already
+// NFKC-fold canonically equivalent spellings onto one key.
+function hasMixedCanonicalForm(value) {
+  for (const word of value.match(/[\p{L}\p{M}]+/gu) ?? []) {
+    const chars = [...word];
+    if (!chars.some((ch) => /\p{L}/u.test(ch) &&
+        [...ch.normalize("NFD")].length >= 2)) continue;
+    for (let i = 0; i < chars.length; i++) {
+      const code = chars[i].codePointAt(0);
+      const next = chars[i + 1]?.codePointAt(0);
+      let cluster = chars[i];
+      if (code >= 0x1100 && code <= 0x115f &&
+          next !== undefined && next >= 0x1160 && next <= 0x11a7) {
+        // A jamo syllable: choseong + jungseong (+ jongseong).
+        cluster += chars[i + 1];
+        const tail = chars[i + 2]?.codePointAt(0);
+        if (tail !== undefined && tail >= 0x11a8 && tail <= 0x11ff)
+          cluster += chars[i + 2];
+      } else if (code >= 0xac00 && code <= 0xd7a3 &&
+          (code - 0xac00) % 28 === 0 &&
+          next !== undefined && next >= 0x11a8 && next <= 0x11ff) {
+        // A partly composed syllable: LV syllable + trailing jamo.
+        cluster += chars[i + 1];
+      } else {
+        let j = i + 1;
+        while (chars[j] !== undefined && /\p{M}/u.test(chars[j]))
+          cluster += chars[j++];
+      }
+      if ([...cluster].length > 1 &&
+          [...cluster.normalize("NFC")].length < [...cluster].length)
+        return true;
+    }
+  }
+  return false;
+}
+const visibleString = v => string(v) && v.isWellFormed() && !hasMixedCanonicalForm(v) &&
   !/\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(v) &&
   !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u206a-\u206f\u{e0001}\u{e0020}-\u{e007f}]/u.test(v) &&
   v.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0;
