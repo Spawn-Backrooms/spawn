@@ -59,7 +59,59 @@ const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
 // controls: embedded in an identity they bind a distinct value that
 // renders as the plain identity, so visibleString must refuse them
 // rather than let a marked identity bind.
-const visibleString = v => string(v) && v.isWellFormed() &&
+// Mathematical Arabic letters (U+1EE00-U+1EEBB) are styled
+// spellings of plain Arabic letters: each NFKC-folds onto the
+// plain letter it depicts (\u{1ee0e} -> \u0633, \u{1ee0b} -> \u0644,
+// \u{1ee00} -> \u0627), including the styled initial, medial and
+// final forms (\u{1ee80}, \u{1ee8b}, \u{1eeab}). A wholly styled word
+// keeps its notation use (\u{1ee0e}\u{1ee0b}\u{1ee00}\u{1ee0c}, \u{1ee0e} Neon),
+// but one mixed into an otherwise plain Arabic word
+// (\u0633\u{1ee0b}\u0627\u0645) reads as that plain spelling while
+// comparing as a different identity wherever names are
+// compared exactly; 141 such code points fold this way. The
+// two mathematical operators in the block (U+1EEF0, U+1EEF1)
+// fold to no letter and stay outside this test, as do the
+// Arabic presentation forms, a separate family. Only a
+// mathematical letter touching a plain Arabic letter is
+// stray; combining marks and joiners do not break the word.
+// backrooms/check.mjs needs no such rule: its room-name and
+// duplicate keys already NFKC-fold these spellings onto the
+// plain one.
+// Duplicated verbatim in the standalone checkers (mods/check.mjs,
+// connectors/check-connector.mjs, connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasStrayArabicMathRespelling(value) {
+  const chars = [...value];
+  const respelling = (ch) => {
+    const cp = ch.codePointAt(0);
+    if (cp < 0x1ee00 || cp > 0x1eeff) return false;
+    const fold = ch.normalize("NFKC");
+    return fold !== ch && /^\p{Script=Arabic}$/u.test(fold);
+  };
+  const plainArabic = (ch) => {
+    const cp = ch.codePointAt(0);
+    return !(cp >= 0x1ee00 && cp <= 0x1eeff) &&
+      /\p{L}/u.test(ch) && /\p{Script=Arabic}/u.test(ch);
+  };
+  // A combining mark or joiner on the neighbouring letter does
+  // not break the word, so the neighbour that decides is the
+  // nearest base character past them, in either order.
+  const base = (i, step) => {
+    for (let j = i + step; j >= 0 && j < chars.length; j += step)
+      if (!/[\u200c\u200d\p{M}]/u.test(chars[j])) return chars[j];
+    return undefined;
+  };
+  for (let i = 0; i < chars.length; i++) {
+    if (!respelling(chars[i])) continue;
+    const touchesPlain = [base(i, -1), base(i, 1)].some(
+      (ch) => ch !== undefined && plainArabic(ch));
+    if (touchesPlain) return true;
+  }
+  return false;
+}
+const visibleString = v => string(v) && v.isWellFormed() && !hasStrayArabicMathRespelling(v) &&
   !/\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(v) &&
   !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u206a-\u206f\u{e0001}\u{e0020}-\u{e007f}]/u.test(v) &&
   v.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0;
