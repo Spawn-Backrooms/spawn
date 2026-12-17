@@ -60,6 +60,11 @@ function validateVerifiedReceipt(value:unknown,mode:'new'|'replay'):asserts valu
   requireCondition(r.pump_program===OFFICIAL_PUMP_PROGRAM&&r.token_program===TOKEN_PROGRAM&&r.decimals===6&&r.creator_public_key===r.wallet_public_key,'UNVERIFIED_RECEIPT');
   // verifyLaunchReceipt checks the create_v2 curve key against this PDA and records exactly it.
   requireCondition(r.bonding_curve_address===bondingCurvePda(new PublicKey(r.mint_address)).toBase58(),'UNVERIFIED_RECEIPT');
+  // Launch validation refuses a mint equal to the wallet, and the verified
+  // transaction carries two distinct signers (wallet and mint) over a
+  // Token-2022-owned mint account the fee-paying wallet account cannot be,
+  // so no receipt verifyLaunchReceipt produces names the wallet as its mint.
+  requireCondition(r.mint_address!==r.wallet_public_key,'UNVERIFIED_RECEIPT');
 }
 /** Runs only against backend-controlled RPC and immutable stored intents. Expired signed messages may still finalize. */
 export async function verifyLaunchReceipt(launch:PreparedLaunch,signature:string,rpc:ReceiptRpc,clock:Clock={now:()=>new Date()}):Promise<ReceiptResult>{
