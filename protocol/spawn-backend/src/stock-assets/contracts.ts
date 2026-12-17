@@ -309,7 +309,13 @@ export const stockIssuerEvidenceSchema = z
   })
   .strict()
   .refine(orderedTimes)
-  .refine(distinctMintAndProgram, "Asset mint must differ from token_program");
+  .refine(distinctMintAndProgram, "Asset mint must differ from token_program")
+  .refine(
+    // The issuer id and the token program name different
+    // records; one value for both collapses their lookups.
+    (value) => value.identity.issuer_id !== value.token_program,
+    "Issuer id must differ from the token program",
+  );
 export type StockIssuerEvidence = z.infer<typeof stockIssuerEvidenceSchema>;
 
 /** Already decoded from a coherent finalized account batch by a trusted adapter. No RPC happens here. */
