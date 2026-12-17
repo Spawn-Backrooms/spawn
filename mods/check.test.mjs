@@ -236,6 +236,45 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects compatibility jamo mixed into the name, keeps wholly compatibility-jamo words", () => {
+  // A compatibility jamo mixed into a syllable
+  // name spells the same Korean letters while cataloguing
+  // as a different one.
+  for (const form of ["\ud55c\u3131\u3161\u3139 Neon", "\ud55c\u3131 Neon", "\u3131\ud55c Neon", "\ud55c\uae00\u3139 Neon", "\ud55c\u314f Neon", "\ud55c\u3133 Neon", "\ud55c\u318d Neon", "\u1100\u1161\u3139 Neon", "\ud55c\u0301\u3131 Neon", "Neon \ud55c\u3131\u3161\u3139", "\uc11c\uc6b8\u3131 Neon", "\ud55c\u3131\uae00 Neon", "\uac00\u3134\ub098 Neon", "\ubd80\uc0b0\u314e Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no compatibility jamo mixed into a syllable name")),
+      `expected a compatibility-jamo error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // Wholly compatibility-jamo words, syllable words,
+  // standalone jamo, separate words and notation pass.
+  for (const name of ["Neon Karaoke", "\ud55c\uae00 Neon", "\u3131\u3145 Neon", "\u314b\u314b\u314b Neon", "\u3131 Neon", "\ud55c\uae00 \u3131\u3145 Neon", "Neon \ud55c\uae00", "\uc11c\uc6b8 Neon", "\u6771\u4eac\u30bf\u30ef\u30fc Neon", "Caf\u00e9 Neon", "x\u00b2 Neon", "\u1100\u1161\u11ab Neon", "\u3131\u3161\u3139 Neon", "Neon \u3131\u3145"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every compatibility jamo touching a
+  // Hangul syllable is refused, and every one inside a
+  // wholly compatibility-jamo word keeps passing.
+  for (let cp = 0x3131; cp <= 0x318e; cp++) {
+    const c = String.fromCodePoint(cp);
+    if (cp === 0x3164) continue;
+    const bad = structuredClone(validStyle);
+    bad.name = "\ud55c" + c + " Neon";
+    assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+    const good = structuredClone(validStyle);
+    good.name = "\u3131" + c + " Neon";
+    assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
