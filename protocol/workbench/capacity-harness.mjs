@@ -428,7 +428,15 @@ function validateManifest(raw) {
     try { isArr = Array.isArray(x); } catch { fail(); }
     if (!isArr) fail();
     const len = read(x, 'length');
-    if (!Number.isSafeInteger(len) || len <= 0) fail();
+    // Every checkpoint runs a full scan (a retained-history checkpoint
+    // probes and reopens the store; a research checkpoint creates a temp
+    // directory and SQLite database and inserts its rows), so the count
+    // needs a bound of its own: the per-entry caps alone let a manifest
+    // name 1,000,001 research checkpoints (0..1,000,000, strictly
+    // increasing) and start billions of row inserts instead of being
+    // refused up front like the other over-budget manifests above. The
+    // defaults use 4 checkpoints per list, so 32 leaves ample headroom.
+    if (!Number.isSafeInteger(len) || len <= 0 || len > 32) fail();
     const out = [];
     for (let i = 0; i < len; i++) {
       let has;

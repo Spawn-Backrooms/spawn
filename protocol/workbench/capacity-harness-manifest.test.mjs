@@ -64,3 +64,18 @@ test('runCapacityHarness rejects histories whose cumulative admission probes exc
     /HARNESS_MANIFEST/,
   );
 });
+
+test('runCapacityHarness rejects checkpoint lists longer than 32 entries', () => {
+  // Every entry is individually in range and strictly increasing, so only
+  // the checkpoint count is over budget: each entry would otherwise run a
+  // full retained-history or research scan.
+  const checkpoints = Array.from({ length: 33 }, (_, i) => i);
+  assert.throws(
+    () => runCapacityHarness({ samples: 1, capacity: 2, histories: checkpoints, researchRows: [0], competing: { a: 2, b: 1, c: 1 } }),
+    /HARNESS_MANIFEST/,
+  );
+  assert.throws(
+    () => runCapacityHarness({ samples: 1, capacity: 2, histories: [0], researchRows: checkpoints, competing: { a: 2, b: 1, c: 1 } }),
+    /HARNESS_MANIFEST/,
+  );
+});
