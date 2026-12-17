@@ -54,9 +54,6 @@ function snapshotScope(v: unknown): CorrectionScope | null {
   if (!s || !opaque(s.ownerId) || !opaque(s.projectId) || !opaque(s.childId)) return null;
   return { ownerId: s.ownerId, projectId: s.projectId, childId: s.childId };
 }
-function scope(v: unknown): v is CorrectionScope {
-  return snapshotScope(v) !== null;
-}
 function sameScope(a: CorrectionScope,b: CorrectionScope): boolean {
   return a.ownerId === b.ownerId && a.projectId === b.projectId && a.childId === b.childId;
 }
@@ -202,20 +199,42 @@ export function mapCorrection(records: readonly LineageRecord[], target: string)
 
 export type ReuseFence = Readonly<{scope:CorrectionScope; candidate:string; epoch:number; sources:readonly string[]}>;
 export type CurrentCorrectionStatus = Readonly<ReuseFence & {state:"current"|"blocked"|"unknown"}>;
+function snapshotSources(v: unknown): string[] | null {
+  try {
+    if (!Array.isArray(v) || v.length < 1 || v.length > 128) return null;
+    const pins: string[] = [];
+    for (let i = 0; i < v.length; i++) {
+      const desc = Object.getOwnPropertyDescriptor(v, i);
+      if (!desc?.enumerable || !("value" in desc) || !digest(desc.value)) return null;
+      if (i > 0 && !(pins[i - 1]! < desc.value)) return null;
+      pins.push(desc.value);
+    }
+    return pins;
+  } catch {
+    return null;
+  }
+}
 /** Local predicate, not a grant. Host checks authoritative status and consumes
  * this fence atomically with retrieval/admission; never cache an allow decision. */
 export function correctionFenceAllows(expected: ReuseFence, status: CurrentCorrectionStatus | null): boolean {
-  if (!expected || typeof expected !== "object" || Array.isArray(expected) ||
-      !status || typeof status !== "object" || Array.isArray(status) || status.state!=="current" ||
-      !scope(expected.scope) || !scope(status.scope) ||
-      !sameScope(expected.scope,status.scope) || !digest(expected.candidate) || status.candidate!==expected.candidate ||
-      !Number.isSafeInteger(expected.epoch) || expected.epoch<0 || expected.epoch!==status.epoch ||
-      !Array.isArray(expected.sources) || !Array.isArray(status.sources) ||
-      expected.sources.length<1 || expected.sources.length>128 || expected.sources.length!==status.sources.length) return false;
-  for (let i = 0; i < expected.sources.length; i++) {
-    if (!Object.hasOwn(expected.sources, i) || !Object.hasOwn(status.sources, i)) return false;
-    const pin = expected.sources[i];
-    if (!digest(pin) || (i > 0 && !(expected.sources[i-1]! < pin)) || status.sources[i] !== pin) return false;
+  // Snapshot own data fields like deliverCorrection/mapCorrection above:
+  // accessor fields or source elements could present matching values on
+  // each read while the retained fence/status differs, so fail closed
+  // without invoking getters.
+  const e = snapshotDataFields(expected, ["scope", "candidate", "epoch", "sources"]);
+  const s = snapshotDataFields(status, ["scope", "candidate", "epoch", "sources", "state"]);
+  if (!e || !s || s.state !== "current") return false;
+  const expectedScope = snapshotScope(e.scope);
+  const statusScope = snapshotScope(s.scope);
+  const expectedSources = snapshotSources(e.sources);
+  const statusSources = snapshotSources(s.sources);
+  if (!expectedScope || !statusScope || !sameScope(expectedScope, statusScope) ||
+      !digest(e.candidate) || s.candidate !== e.candidate ||
+      !Number.isSafeInteger(e.epoch) || (e.epoch as number) < 0 || e.epoch !== s.epoch ||
+      !expectedSources || !statusSources ||
+      expectedSources.length !== statusSources.length) return false;
+  for (let i = 0; i < expectedSources.length; i++) {
+    if (statusSources[i] !== expectedSources[i]) return false;
   }
   return true;
 }
