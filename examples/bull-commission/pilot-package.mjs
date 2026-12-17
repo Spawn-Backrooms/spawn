@@ -17,8 +17,67 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // Opaque refs are identities compared across records and shown to reviewers:
 // bidi/zero-width format characters spoof them, C1 controls corrupt them, and
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
+// The historic European alphabets -- Glagolitic
+// (U+2C00-U+2C5F, 96 letters), Runic (U+16A0-U+16EA
+// and U+16F1-U+16F8, 83), Ogham (U+1681-U+169A, 26),
+// Gothic (U+10330-U+10340 and U+10342-U+10349, 25)
+// and Old Italic (U+10300-U+1031F and
+// U+1032D-U+1032F, 35); 265 letters in all -- are
+// alphabets a reader sounds out as ordinary letters
+// (\u{16be} is n, \u{2c30} is a, \u{1681} is b,
+// \u{10330} is a, \u{10300} is a), and no letter in
+// any of them NFKC-folds onto the Latin spelling.
+// A word written wholly in one of them keeps its
+// use (\u{16b1}\u{16a2}\u{16be},
+// \u{2c30}\u{2c32}\u{2c3c}, \u{1681}\u{1682}\u{1683}),
+// as does a standalone letter, a historic-alphabet
+// word beside a print word, and a letter after a
+// digit (Room 4\u{16be}). Fusing one into a word of
+// another alphabet (Neon\u{16be}, \u{2c30}eon,
+// \u{6771}\u{4eac}\u{16be}, and even one historic
+// alphabet fused with another, \u{16be}\u{2c30})
+// respells that word while comparing as a different
+// identity wherever names are compared exactly, and
+// the backrooms room-name key does not fold it back
+// either. The test is word-level: a sequence of
+// letters, combining marks and joiners holding
+// letters from two of {Glagolitic, Runic, Ogham,
+// Gothic, Old Italic, any other alphabet} is stray,
+// so a combining mark or joiner glued between them
+// does not break the word, while whitespace,
+// punctuation and digits separate words. Duplicated
+// verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasMixedHistoricAlphabet(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if (cp >= 0x2c00 && cp <= 0x2c5f) g = 1;
+    else if ((cp >= 0x16a0 && cp <= 0x16ea) || (cp >= 0x16f1 && cp <= 0x16f8)) g = 2;
+    else if (cp >= 0x1681 && cp <= 0x169a) g = 3;
+    else if ((cp >= 0x10330 && cp <= 0x10340) || (cp >= 0x10342 && cp <= 0x10349)) g = 4;
+    else if ((cp >= 0x10300 && cp <= 0x1031f) || (cp >= 0x1032d && cp <= 0x1032f)) g = 5;
+    else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 6;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
-  value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
+  value.isWellFormed() && !hasMixedHistoricAlphabet(value) && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
   !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 const uint = value => Number.isSafeInteger(value) && value >= 0;
