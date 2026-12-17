@@ -259,10 +259,24 @@ export async function prepareModelRequest(binding: NativeWorkBinding, bindingHas
   try {
     for (const message of snapshotMessages) {
       if (message.role !== 'system') continue;
-      for (const removed of message.toolsRemoved ?? []) currentTools.delete(removed.name);
+      // A malformed removal must not silently keep the tool it meant to
+      // take off the wire: a non-array list, or an entry without a valid
+      // tool name, deleted nothing and the tool stayed offered.
+      const rawRemoved = readOptionalOwnData(message, 'toolsRemoved', 'NATIVE_TOOL_PARAMETERS_INVALID');
+      if (rawRemoved !== undefined) {
+        for (const removed of readDenseParts(rawRemoved, 'NATIVE_TOOL_PARAMETERS_INVALID')) {
+          requireCondition(removed !== null && typeof removed === 'object' && !Array.isArray(removed),
+            'NATIVE_TOOL_PARAMETERS_INVALID');
+          const name = readOwnData(removed, 'name', 'NATIVE_TOOL_NAME_INVALID');
+          requireCondition(typeof name === 'string' && TOOL_NAME_PATTERN.test(name),
+            'NATIVE_TOOL_NAME_INVALID');
+          currentTools.delete(name);
+        }
+      }
       for (const tool of message.toolsAdded ?? []) currentTools.set(tool.name, tool);
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && /^NATIVE_[A-Z_]+$/.test(error.message)) throw error;
     throw new Error('NATIVE_TOOL_PARAMETERS_INVALID');
   }
   // Only the sections that survive replay reach the prompt (a later message
