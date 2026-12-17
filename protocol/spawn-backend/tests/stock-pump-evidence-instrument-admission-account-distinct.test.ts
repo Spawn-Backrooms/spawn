@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stockPumpEvidenceSchema } from "../src/stock-assets/contracts";
+import { stockPumpEvidenceSchema, stockInstrumentSnapshotSchema } from "../src/stock-assets/contracts";
 const profile = {
   extensions: [] as string[], mint_authority: null, freeze_authority: null,
   metadata_pointer_authority: null, metadata_address: null,
@@ -37,5 +37,34 @@ describe("a stock pump evidence instrument id must differ from its admission acc
   });
   it("keeps a not-admitted pump evidence row with distinct identity ids", () => {
     expect(stockPumpEvidenceSchema.safeParse(pumpEvidence({ admitted: false })).success).toBe(true);
+  });
+});
+
+const snapshot = (overrides: Record<string, unknown> = {}) => ({
+  schema_version: 1 as const, registry_version: "v1",
+  identity: identity({ instrument_id: "inst-1" }), symbol: "SPYX",
+  name: "Sample Stock", token_program: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", decimals: 8,
+  control_profile: profile,
+  multiplier: { active: { value: { numerator: "1", denominator: "1" }, effective_from_ms: 500 }, pending: null },
+  transfers_paused: false, terms_version: "terms-1",
+  genesis_hash: MAINNET_GENESIS, evidence_kind: "synthetic_fixture" as const,
+  observed_slot: 100, observed_at_ms: 1000, expires_at_ms: 2000,
+  issuer_evidence_ref: "ref-issuer", registry_evidence_ref: "ref-reg",
+  pump_admission: { source: "global" as const,
+    admission_account: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", quote_control: null,
+    initial_virtual_quote_reserves: "1000", observed_slot: 100,
+    evidence_ref: "ref-pump" },
+  ...overrides,
+});
+
+describe("snapshot twin: instrument id vs admission account", () => {
+  it("keeps the producer-shaped snapshot", () => {
+    expect(stockInstrumentSnapshotSchema.safeParse(snapshot()).success).toBe(true);
+  });
+  it("refuses the admission account as instrument id in the snapshot", () => {
+    expect(stockInstrumentSnapshotSchema.safeParse(snapshot({ identity: identity({ instrument_id: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" }) })).success).toBe(false);
+  });
+  it("keeps a paused snapshot with a distinct instrument id", () => {
+    expect(stockInstrumentSnapshotSchema.safeParse(snapshot({ transfers_paused: true })).success).toBe(true);
   });
 });

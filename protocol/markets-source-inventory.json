@@ -8,7 +8,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/stock-assets/contracts.ts",
-      "git_blob_sha1": "6b12a4ee238e2561ed98763f5e7c137bddc060ef"
+      "git_blob_sha1": "1c96bb75d388340a46dd16313fefcc5c25b1953f"
     },
     {
       "path": "protocol/spawn-backend/src/stock-assets/xstocks.ts",
