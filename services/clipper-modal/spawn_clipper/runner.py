@@ -343,12 +343,21 @@ def _refused_language_label(language: str) -> bool:
     caption refused set, the line/paragraph separators split it like a
     newline, the blank fillers and the combining grapheme joiner render
     blank, and every Cf character except ZWNJ/ZWJ (which real scripts
-    need) makes distinct labels render as the same label.
+    need) makes distinct labels render as the same label. An unassigned
+    code point (category Cn, e.g. U+0378) is no character at all, so it
+    likewise displays as nothing alone and collides embedded;
+    noncharacters and the Specials block stay with their own guards.
     """
     return _refused_transcript_text(language) or any(
         ord(char) < 0x20
         or char in "\u2028\u2029\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0\u034f"
         or (unicodedata.category(char) == "Cf" and char not in "\u200c\u200d")
+        or (
+            unicodedata.category(char) == "Cn"
+            and not 0xFDD0 <= ord(char) <= 0xFDEF
+            and ord(char) & 0xFFFE != 0xFFFE
+            and not 0xFFF0 <= ord(char) <= 0xFFFD
+        )
         for char in language
     )
 
