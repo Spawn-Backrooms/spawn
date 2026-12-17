@@ -4,7 +4,7 @@ import {NATIVE_MINT} from '@solana/spl-token';
 import {pumpIdl,PUMP_PROGRAM_ID,PUMP_EVENT_AUTHORITY_PDA,bondingCurvePda,feeSharingConfigPda} from '@pump-fun/pump-sdk';
 import bs58 from 'bs58';
 import {LaunchError,canonicalJson,requireCondition,sha256} from '../metadata.js';
-import {amount,lamports,frozen} from './policy.js';
+import {amount,lamports,frozen,onlyFields} from './policy.js';
 import {distributionInstructions,policyRecipients} from './pump.js';
 import type {EconomyBinding,EconomyPolicy,UnsignedEconomyPlan,EconomyReceiptRpc,EconomyFeeResult,FeeRecipient} from './types.js';
 const eventTag=Buffer.from([228,69,165,46,81,203,154,29]);
@@ -34,6 +34,13 @@ export async function verifyEconomyFeeReceipt(binding:EconomyBinding,policy:Econ
   binding=structuredClone(binding);policy=structuredClone(policy);plan=structuredClone(plan);
   assertValidSignature(signature);
   requireCondition(plan.action==='distribute_creator_fees','SETUP_SWEEP_REQUIRES_SEPARATE_ALLOCATION');
+  // plan_hash only proves the stored body is self-consistent: a tampered
+  // plan with a recomputed hash could claim signing/execution authority
+  // (or carry unknown fields) and still verify. Hold it to the shape
+  // buildUnsignedEconomyPlan produces for a distribute plan, as the
+  // stored proposal audit and ledger readers hold their entries.
+  onlyFields(plan,['plan_id','economy_id','agent_id','owner_id','policy_version','network','genesis_hash','mint_address','fee_payer','action','phase','observed_slot','instructions','plan_hash','recipient_shares','sharing_config_address','requires_human_review','can_sign','can_execute','irreversible_admin_revocation','warnings'],'PLAN_AUTHORITY_MISMATCH');
+  requireCondition(plan.requires_human_review===true&&plan.can_sign===false&&plan.can_execute===false&&plan.irreversible_admin_revocation===false,'PLAN_AUTHORITY_MISMATCH');
   const {plan_hash,...unsigned}=plan;requireCondition(plan_hash===await sha256(canonicalJson(unsigned)),'PLAN_HASH_MISMATCH');
   requireCondition(plan.economy_id===binding.economy_id&&plan.agent_id===binding.agent_id&&plan.owner_id===binding.owner_id&&plan.policy_version===policy.version&&plan.network===binding.network&&plan.genesis_hash===binding.genesis_hash&&plan.mint_address===binding.mint_address&&policy.economy_id===binding.economy_id&&policy.owner_id===binding.owner_id&&policy.fee_basis==='creator_fees_received'&&policy.platform_share_bps===2000,'PLAN_IDENTITY_MISMATCH');
   requireCondition(Number.isSafeInteger(binding.launch_slot)&&binding.launch_slot>=0&&Number.isSafeInteger(plan.observed_slot)&&plan.observed_slot>=binding.launch_slot,'FINALITY_SLOT_MISMATCH');
