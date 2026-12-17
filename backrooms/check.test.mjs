@@ -1435,6 +1435,27 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
   }
 });
 
+test("labeled token and secret assignments are rejected like common.ts noSecrets", () => {
+  for (const secret of [
+    "access_token=abcdefgh12345678",
+    "refresh_token: abcdefgh12345678",
+    "webhook_secret=abcdefgh12345678",
+    'api_key: "abcdefgh12345678"',
+  ]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.input_brief = `Draw [reference]. ${secret}`;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.input_brief: looks like it contains a secret"),
+      secret,
+    );
+  }
+  for (const prose of ["access_token=redacted", "refresh_token: placeholder", "secret recipes for the guild."]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.description = prose;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"), [], prose);
+  }
+});
+
 test("a bare JWT is rejected, the same credential rejected after Bearer", () => {
   const jwt = `eyJ${"a1".repeat(10)}.${"b2".repeat(10)}.${"c3".repeat(10)}`;
   for (const brief of [`Draw [reference]. ${jwt}`, `Draw [reference]. "${jwt}"`]) {
