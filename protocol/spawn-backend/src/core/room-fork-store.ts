@@ -7,11 +7,31 @@ import { forkDependencies } from "./room-fork-manifest";
 import { inheritedSkills, type RoomSkills } from "./room-skills";
 import type { RoomLifecycleWorkspacePort } from "./room-lifecycle-ports";
 
+// A created room name is a visible label: an embedded C0/C1 control,
+// line/paragraph separator, or bidi embedding/override/isolate makes it
+// render reordered or split wherever it is listed, and a lone surrogate
+// is not a Unicode scalar value — UTF-8 storage rewrites it to U+FFFD,
+// collapsing distinct names into one stored name. Refuse that set (the
+// same refusal sibling label schemas apply) after trimming, so padding
+// trim() already removes stays accepted; ordinary spaces, marks on a
+// base character, and astral characters stay valid.
+// String.prototype.isWellFormed is ES2024, outside this package's lib,
+// so lone surrogates are refused with the regex the sibling guards use:
+// a high surrogate not followed by a low one, or a low one not preceded
+// by a high.
+const NAME_SPOOF = /[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]/u;
+const LONE_SURROGATE =
+  /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u;
+
 /** The native RoomStore name bound, including UTF-8 and secret checks. */
 export const roomCreateNameSchema = z.string()
   .refine((value) => bytes(value) <= 400).refine(noSecrets)
   .trim().min(1).refine((value) => Array.from(value).length <= 100)
   .refine(hasVisibleLabel, "Must contain visible text");
+  .refine(
+    (value) => !NAME_SPOOF.test(value) && !LONE_SURROGATE.test(value),
+    "Room name must not contain control, bidi or lone-surrogate characters",
+  );
 
 /** Same-SQL room storage adapter. create() must create a fresh private room;
  * stored() returns its undecorated row. enrollPrivate() may retain private setup
