@@ -357,7 +357,20 @@ export async function assessBullRoomCoverage(
     }[] = [];
     let hasVisibleBinding: boolean | undefined;
     let complete = true;
-    if (reader && "discover" in reader) {
+    // An explicit withdrawal known before the census suppresses every
+    // candidate for this room, so scanning it first only burns the
+    // aggregate budget (and can fail on directory reads whose results
+    // would be discarded), starving later rooms into census_incomplete.
+    // The withdrawal is checked again after the scan below, because it
+    // can also arrive while a sample is being reviewed.
+    const withheldBefore = reader?.operatorWithheld
+      ? await reader.operatorWithheld(blueprint.id, blueprint.definition_hash)
+      : false;
+    if (withheldBefore) {
+      // The room was deliberately not scanned; the aggregate census
+      // must not claim completeness for it.
+      budget.incomplete = true;
+    } else if (reader && "discover" in reader) {
       const scan = await installedOffers(blueprint.id, reader);
       complete = scan.complete;
       for (const offer of scan.offers) {
@@ -455,9 +468,11 @@ export async function assessBullRoomCoverage(
           stages: sample.stages,
         });
     }
-    const withheld = reader?.operatorWithheld
-      ? await reader.operatorWithheld(blueprint.id, blueprint.definition_hash)
-      : false;
+    const withheld =
+      withheldBefore ||
+      (reader?.operatorWithheld
+        ? await reader.operatorWithheld(blueprint.id, blueprint.definition_hash)
+        : false);
     const status: Availability = !reader
       ? "directory_not_checked"
       : withheld
