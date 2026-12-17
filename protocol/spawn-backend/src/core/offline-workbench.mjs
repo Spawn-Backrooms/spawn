@@ -9,7 +9,43 @@ const integer = x => Number.isSafeInteger(x)&&x>=0;
 const digest = x => typeof x==='string'&&/^sha256:[a-f0-9]{64}$/.test(x);
 const identity = x => typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/.test(x);
 const isObject = x => x!==null&&typeof x==='object'&&!Array.isArray(x);
-function parseJson(raw,code){require(typeof raw==='string',code);try{return JSON.parse(raw);}catch{throw Error(code);}}
+// JSON.parse discards duplicate object members last-wins while SQL
+// json_extract readers see the first value, so a stored row carrying two
+// values for one field (decoded names, any depth) is corrupt, not the
+// last value. Deliberately narrower than an exact round-trip check.
+function duplicateMember(text){
+  let i=0;
+  const ws=()=>{while(i<text.length&&' \t\n\r'.includes(text[i]))i++;};
+  const string=()=>{const start=i++;while(text[i]!=='"')i+=text[i]==='\\'?2:1;return JSON.parse(text.slice(start,++i));};
+  const value=depth=>{
+    if(depth>64)return true;
+    ws();
+    if(text[i]==='{'){
+      i++;const seen=new Set();ws();
+      if(text[i]==='}'){i++;return false;}
+      for(;;){
+        ws();const key=string();
+        if(seen.has(key))return true;
+        seen.add(key);ws();i++; // ':'
+        if(value(depth+1))return true;
+        ws();if(text[i++]==='}')return false;
+      }
+    }
+    if(text[i]==='['){
+      i++;ws();
+      if(text[i]===']'){i++;return false;}
+      for(;;){
+        if(value(depth+1))return true;
+        ws();if(text[i++]===']')return false;
+      }
+    }
+    if(text[i]==='"'){string();return false;}
+    while(i<text.length&&!' \t\n\r,}]'.includes(text[i]))i++;
+    return false;
+  };
+  return value(0);
+}
+function parseJson(raw,code){require(typeof raw==='string',code);let parsed;try{parsed=JSON.parse(raw);}catch{throw Error(code);}require(!duplicateMember(raw),code);return parsed;}
 function canonicalClone(raw,code){try{return JSON.parse(wire.canonicalJson(raw));}catch{throw Error(code);}}
 function researchRef(raw){const r=canonicalClone(raw,'OFFLINE_OBSERVATION_CHANGED');require(isObject(r)&&Object.keys(r).length===4&&digest(r.delivery_id)&&digest(r.envelope_sha256)&&[r.coordinator,r.target].every(e=>isObject(e)&&Object.keys(e).length===2&&identity(e.project_ref)&&identity(e.room_ref)),'OFFLINE_OBSERVATION_CHANGED');return r;}
 function researchResult(ref,status,reason){const binding={delivery_id:ref.delivery_id,envelope_sha256:ref.envelope_sha256};return status==='APPLIED'?{...binding,status,receipt:binding}:{...binding,status,reason};}
