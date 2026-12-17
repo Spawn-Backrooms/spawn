@@ -59,7 +59,41 @@ const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
 // controls: embedded in an identity they bind a distinct value that
 // renders as the plain identity, so visibleString must refuse them
 // rather than let a marked identity bind.
-const visibleString = v => string(v) && v.isWellFormed() &&
+// A Greek respelling is a styled spelling of a plain Greek
+// letter: a mathematical Greek letter (\u{1d6c3}, \u{1d6fc},
+// \u{1d6af}) or a Greek symbol variant (\u03d1, \u03d5, \u03f5)
+// each NFKC-folds onto the plain Greek letter it depicts. A
+// wholly styled word keeps its notation use (\u{1d6fc}\u{1d6fd}\u{1d6fe},
+// \u{1d6c3} Neon), but one mixed into an otherwise plain word
+// (\u03b1\u{1d6c3}\u03b3, \u03b1\u03d1\u03b3, Neon\u{1d6c3}Karaoke) reads as that
+// plain spelling while comparing as a different identity
+// wherever names are compared exactly; 294 such code points
+// fold this way (282 mathematical Greek letters in
+// U+1D6A8-U+1D7CB and 12 Greek symbol variants). The styled
+// nabla and partial differential in the same block fold to
+// notation symbols, not letters, and stay outside this test,
+// as do the mathematical Latin letters and digits, whose
+// single-ASCII folds are a separate family, and archaic Greek
+// letters with no fold (\u03d7, \u03dd).
+function hasStrayGreekRespelling(value) {
+  const chars = [...value];
+  const respelling = (ch) => {
+    const cp = ch.codePointAt(0);
+    if (!((cp >= 0x1d6a8 && cp <= 0x1d7cb) ||
+          (cp >= 0x3d0 && cp <= 0x3f5))) return false;
+    const fold = ch.normalize("NFKC");
+    return fold !== ch && /^\p{Script=Greek}$/u.test(fold);
+  };
+  for (let i = 0; i < chars.length; i++) {
+    if (!respelling(chars[i])) continue;
+    const touchesPlain = [chars[i - 1], chars[i + 1]].some(
+      (ch) => ch !== undefined && !respelling(ch) &&
+        /\p{L}/u.test(ch));
+    if (touchesPlain) return true;
+  }
+  return false;
+}
+const visibleString = v => string(v) && v.isWellFormed() && !hasStrayGreekRespelling(v) &&
   !/\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(v) &&
   !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u206a-\u206f\u{e0001}\u{e0020}-\u{e007f}]/u.test(v) &&
   v.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0;
