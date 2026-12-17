@@ -94,6 +94,7 @@ const SECRET = [
   /\bhf_[A-Za-z0-9]{34,}/,
   /\bgsk_[A-Za-z0-9]{52,}/,
   /\bglpat-[A-Za-z0-9_-]{20,}/,
+  /(?<![A-Za-z0-9])ATATT3[A-Za-z0-9_=-]{50,}/,
   /\bshpat_[0-9a-fA-F]{32,}/,
   /\bpypi-[A-Za-z0-9_-]{50,}/,
   /\bdo[opr]_v1_[0-9a-f]{64,}/,
