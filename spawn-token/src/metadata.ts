@@ -14,7 +14,59 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// Mathematical Arabic letters (U+1EE00-U+1EEBB) are styled
+// spellings of plain Arabic letters: each NFKC-folds onto the
+// plain letter it depicts (\u{1ee0e} -> \u0633, \u{1ee0b} -> \u0644,
+// \u{1ee00} -> \u0627), including the styled initial, medial and
+// final forms (\u{1ee80}, \u{1ee8b}, \u{1eeab}). A wholly styled word
+// keeps its notation use (\u{1ee0e}\u{1ee0b}\u{1ee00}\u{1ee0c}, \u{1ee0e} Neon),
+// but one mixed into an otherwise plain Arabic word
+// (\u0633\u{1ee0b}\u0627\u0645) reads as that plain spelling while
+// comparing as a different identity wherever names are
+// compared exactly; 141 such code points fold this way. The
+// two mathematical operators in the block (U+1EEF0, U+1EEF1)
+// fold to no letter and stay outside this test, as do the
+// Arabic presentation forms, a separate family. Only a
+// mathematical letter touching a plain Arabic letter is
+// stray; combining marks and joiners do not break the word.
+// backrooms/check.mjs needs no such rule: its room-name and
+// duplicate keys already NFKC-fold these spellings onto the
+// plain one.
+// Duplicated verbatim in the standalone checkers (mods/check.mjs,
+// connectors/check-connector.mjs, connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasStrayArabicMathRespelling(value: string): boolean {
+  const chars = [...value];
+  const respelling = (ch: string) => {
+    const cp = ch.codePointAt(0) as number;
+    if (cp < 0x1ee00 || cp > 0x1eeff) return false;
+    const fold = ch.normalize("NFKC");
+    return fold !== ch && /^\p{Script=Arabic}$/u.test(fold);
+  };
+  const plainArabic = (ch: string) => {
+    const cp = ch.codePointAt(0) as number;
+    return !(cp >= 0x1ee00 && cp <= 0x1eeff) &&
+      /\p{L}/u.test(ch) && /\p{Script=Arabic}/u.test(ch);
+  };
+  // A combining mark or joiner on the neighbouring letter does
+  // not break the word, so the neighbour that decides is the
+  // nearest base character past them, in either order.
+  const base = (i: number, step: number) => {
+    for (let j = i + step; j >= 0 && j < chars.length; j += step)
+      if (!/[\u200c\u200d\p{M}]/u.test(chars[j])) return chars[j];
+    return undefined;
+  };
+  for (let i = 0; i < chars.length; i++) {
+    if (!respelling(chars[i])) continue;
+    const touchesPlain = [base(i, -1), base(i, 1)].some(
+      (ch) => ch !== undefined && plainArabic(ch));
+    if (touchesPlain) return true;
+  }
+  return false;
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, arabicMathRespelling = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; arabicMathRespelling?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +102,17 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A mathematical Arabic letter mixed into a plain Arabic name
+  // (\u0633\u{1ee0b}\u0627\u0645) reads as the plain spelling in wallets
+  // while remaining a distinct token identity; a wholly styled
+  // word keeps passing. New single-line text only, like the
+  // line separators: stored and visible free text keep the old
+  // rule, and arabicMathRespelling:'stored' waives only this
+  // rule for historical reconstruction and exact receipt
+  // replay, where every other check still applies as before.
+  const arabicMathRespellingOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || arabicMathRespelling === 'stored' || !hasStrayArabicMathRespelling(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && arabicMathRespellingOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property
