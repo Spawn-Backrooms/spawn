@@ -335,6 +335,11 @@ export class PublisherClient {
     // caller mutating the body object while the guard runs cannot change
     // what is dispatched after the guard approved the request.
     const method = input.method ?? "GET";
+    // Snapshot the key with the method and serialized body: the guard runs
+    // after validation, and a guard (or caller) mutating the options object
+    // while it runs must not clear or swap the validated idempotency key
+    // before dispatch.
+    const key = input.key;
     // A method that is not an HTTP token, or an idempotency key that is not
     // a printable header value, can never be dispatched: the Request and
     // Headers constructors refuse both. Refuse them here, before the guard
@@ -351,8 +356,8 @@ export class PublisherClient {
     )
       throw new PublisherFailure("SOCIAL_METHOD_INVALID", 400);
     if (
-      input.key !== undefined &&
-      (typeof input.key !== "string" || !/^[!-~]+$/.test(input.key))
+      key !== undefined &&
+      (typeof key !== "string" || !/^[!-~]+$/.test(key))
     )
       throw new PublisherFailure("SOCIAL_IDEMPOTENCY_KEY_INVALID", 400);
     let serializedBody: string | undefined;
@@ -398,7 +403,7 @@ export class PublisherClient {
     });
     if (serializedBody !== undefined)
       headers.set("Content-Type", "application/json");
-    if (input.key) headers.set("Idempotency-Key", input.key);
+    if (key) headers.set("Idempotency-Key", key);
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const deadline = new Promise<never>((_, reject) => {
