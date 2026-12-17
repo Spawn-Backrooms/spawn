@@ -280,6 +280,13 @@ export class SocialExportLedger {
     );
   }
   async backfill(scope: SocialScope, origin: string): Promise<boolean> {
+    // An origin the exporter itself refuses derives no key for any row:
+    // that is a configuration failure, not malformed stored data, so it
+    // must not consume the one-pass cursor below. Advancing past every
+    // legacy review would leak those exports permanently, because fixing
+    // the origin afterwards could never re-register them.
+    if (!canonicalHttpsOrigin(origin))
+      throw new Error("SOCIAL_EXPORT_ORIGIN_INVALID");
     const cursor =
       rows<{ after_rowid: number }>(
         this.sql,
