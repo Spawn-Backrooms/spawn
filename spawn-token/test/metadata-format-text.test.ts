@@ -52,3 +52,40 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses excessive combining-mark stacks in new text', () => {
+  // Six or more marks on one character is the zalgo spelling: it
+  // towers over the token name or symbol in wallets while remaining
+  // a distinct identity. Real stacked spellings keep passing.
+  it.each([
+    ['six above', '\u030d\u030e\u0304\u0305\u033f\u0311'],
+    ['twelve below', '\u0316\u0317\u0318\u0319\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326'],
+    ['six overlay', '\u0334\u0335\u0336\u035c\u035d\u035e'],
+    ['mixed eight', '\u030d\u030e\u0304\u0316\u0317\u0318\u0334\u0335'],
+  ])('refuses %s in a token name or symbol', (_label, stack) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: `N${stack}eon` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: `S${stack}PWN` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps real stacked spellings, keycap digits and the five-mark boundary', () => {
+    expect(() => validateText('Tie\u0302\u0301ng Vie\u0323\u0302t', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u05d1\u05b0\u05bc\u05b8\u0591 Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u0f56\u0f92\u0fb2\u0f71 Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('Neon 1\ufe0f\u20e3', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('N\u030d\u030e\u0304\u0305\u033feon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    const stack = '\u030d\u030e\u0304\u0305\u033f\u0311';
+    expect(() => validateText(`N${stack}eon`, 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText(`Renew N${stack}eon hosting`, 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText(`N${stack}eon`, 32, 'INVALID_NAME', { markStack: 'stored' })).not.toThrow();
+    // The waiver does not reopen zero-width or line-separator text.
+    expect(() => validateText(`N${stack}eon\u200b`, 32, 'INVALID_NAME', { markStack: 'stored' })).toThrow();
+    expect(() => validateText(`N${stack}eon\u2028Karaoke`, 32, 'INVALID_NAME', { markStack: 'stored' })).toThrow();
+  });
+});
