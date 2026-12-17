@@ -1149,6 +1149,24 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects enclosed forms mixed into display_name', () => {
+  // An enclosed form mixed into a plain name reads as the plain
+  // spelling while naming a different connector.
+  for (const form of ['Neon\u249cKaraoke', 'Room4\u24742', 'Room4\u24882', 'Room4\u32512', 'Room\u32bf2 Neon', 'Neon\u3231Karaoke', 'Neon\u32a5Karaoke', 'Neon\u32d4Karaoke', 'Neon\u3260Karaoke', '\u6771\u4eac\u3300 Neon', 'Neon\u33a1Karaoke', 'Neon\u32c0Karaoke']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name: form }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(form),
+    );
+  }
+  for (const display_name of ['Example Agent', '\u249c Agent', '\u3251 Agent', 'Room 21 Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(
