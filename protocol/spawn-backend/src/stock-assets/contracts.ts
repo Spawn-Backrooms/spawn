@@ -522,7 +522,13 @@ export const stockMarketStateSchema = z
       .refine(orderedTimes)
       .nullable(),
   })
-  .strict();
+  .strict()
+  .refine(
+    // The secondary venue state and the secondary venue evidence ref name different
+    // records; one value for both collapses their lookups.
+    (value) => value.secondary_venue === null || value.secondary_venue.state !== value.secondary_venue.evidence_ref,
+    "Secondary venue state must differ from the secondary venue evidence ref",
+  );
 export type StockMarketState = z.infer<typeof stockMarketStateSchema>;
 
 export const stockUnderlyingReferencePriceSchema = z
