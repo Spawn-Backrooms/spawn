@@ -34,6 +34,11 @@ const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
 // needs no such rule: its room-name and duplicate keys
 // already NFKC-fold presentation forms onto the plain
 // spelling.
+// Duplicated verbatim in the standalone checkers (mods/check.mjs,
+// connectors/check-connector.mjs, connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
 function hasStrayPresentationForm(value: string): boolean {
   const chars = [...value];
   const scriptOf = (code: number) =>

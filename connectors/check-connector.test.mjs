@@ -1142,7 +1142,7 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
       JSON.stringify(display_name),
     );
   }
-  for (const display_name of ['Example Agent', '\u0627\u0644\u0633\u0644\u0627\u0645 Agent', '\ufeb3\ufedf\ufeb3\ufefc\ufedf Agent', '\u05e9\u05dc\u05d5\u05dd Agent', '\ufb21\ufb25\ufb26 Agent']) {
+  for (const display_name of ['Family \u{1F468}\u200d\u{1F469}\u200d\u{1F467} Agent', 'می\u200cخواهم', 'Cafe\u0301 Agent', 'Example Agent', '\u0627\u0644\u0633\u0644\u0627\u0645 Agent', '\ufeb3\ufedf\ufeb3\ufefc\ufedf Agent', '\u05e9\u05dc\u05d5\u05dd Agent', '\ufb21\ufb25\ufb26 Agent']) {
     assert.doesNotThrow(() =>
       validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
     );

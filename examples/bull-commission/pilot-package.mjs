@@ -37,6 +37,11 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // needs no such rule: its room-name and duplicate keys
 // already NFKC-fold presentation forms onto the plain
 // spelling.
+// Duplicated verbatim in the standalone checkers (mods/check.mjs,
+// connectors/check-connector.mjs, connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
 function hasStrayPresentationForm(value) {
   const chars = [...value];
   const scriptOf = (code) =>
