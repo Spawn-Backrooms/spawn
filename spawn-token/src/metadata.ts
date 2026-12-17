@@ -14,7 +14,66 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// The historic European alphabets -- Glagolitic
+// (U+2C00-U+2C5F, 96 letters), Runic (U+16A0-U+16EA
+// and U+16F1-U+16F8, 83), Ogham (U+1681-U+169A, 26),
+// Gothic (U+10330-U+10340 and U+10342-U+10349, 25)
+// and Old Italic (U+10300-U+1031F and
+// U+1032D-U+1032F, 35); 265 letters in all -- are
+// alphabets a reader sounds out as ordinary letters
+// (\u{16be} is n, \u{2c30} is a, \u{1681} is b,
+// \u{10330} is a, \u{10300} is a), and no letter in
+// any of them NFKC-folds onto the Latin spelling.
+// A word written wholly in one of them keeps its
+// use (\u{16b1}\u{16a2}\u{16be},
+// \u{2c30}\u{2c32}\u{2c3c}, \u{1681}\u{1682}\u{1683}),
+// as does a standalone letter, a historic-alphabet
+// word beside a print word, and a letter after a
+// digit (Room 4\u{16be}). Fusing one into a word of
+// another alphabet (Neon\u{16be}, \u{2c30}eon,
+// \u{6771}\u{4eac}\u{16be}, and even one historic
+// alphabet fused with another, \u{16be}\u{2c30})
+// respells that word while comparing as a different
+// identity wherever names are compared exactly, and
+// the backrooms room-name key does not fold it back
+// either. The test is word-level: a sequence of
+// letters, combining marks and joiners holding
+// letters from two of {Glagolitic, Runic, Ogham,
+// Gothic, Old Italic, any other alphabet} is stray,
+// so a combining mark or joiner glued between them
+// does not break the word, while whitespace,
+// punctuation and digits separate words. Duplicated
+// verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasMixedHistoricAlphabet(value: string): boolean {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0) as number;
+    let g = 0;
+    if (cp >= 0x2c00 && cp <= 0x2c5f) g = 1;
+    else if ((cp >= 0x16a0 && cp <= 0x16ea) || (cp >= 0x16f1 && cp <= 0x16f8)) g = 2;
+    else if (cp >= 0x1681 && cp <= 0x169a) g = 3;
+    else if ((cp >= 0x10330 && cp <= 0x10340) || (cp >= 0x10342 && cp <= 0x10349)) g = 4;
+    else if ((cp >= 0x10300 && cp <= 0x1031f) || (cp >= 0x1032d && cp <= 0x1032f)) g = 5;
+    else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 6;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, historicAlphabet = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; historicAlphabet?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +109,19 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A historic-alphabet letter fused into a print
+  // name (Neonᚾ) respells it in wallets while
+  // remaining a distinct token identity; a wholly
+  // historic-alphabet word keeps passing. New
+  // single-line text only, like the line separators:
+  // stored and visible free text keep the old rule,
+  // and historicAlphabet:'stored' waives only this rule for
+  // historical reconstruction and exact receipt
+  // replay, where every other check still applies
+  // as before.
+  const historicOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || historicAlphabet === 'stored' || !hasMixedHistoricAlphabet(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && historicOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property

@@ -236,6 +236,55 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects historic-alphabet letters mixed into the name, keeps wholly historic-alphabet words", () => {
+  for (const form of ["Neon\u{16be} Karaoke", "\u{2c30}eon Karaoke", "Neo\u{1681} Karaoke", "Neon\u{10330} Karaoke", "Neon\u{10300} Karaoke", "Café\u{16be} Neon", "Neon\u0301\u{16be} Karaoke", "Neon\u200d\u{2c30} Karaoke", "東京\u{16be} Neon", "Москва\u{2c30} Neon", "αβ\u{1681} Neon", "ねおん\u{10330} Neon", "Neon \u{10300}araoke", "\u{2c00}Neon Karaoke", "Karaoke\u{16f8}", "\u{16be}\u{2c30} Neon", "\u{10330}\u{10300} Neon", "Neon \u{1681}araoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no historic-alphabet letter mixed into a print name")),
+      `expected a historic-alphabet error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  for (const name of ["Neon Karaoke", "\u{16b1}\u{16a2}\u{16be} Neon", "\u{2c30}\u{2c32}\u{2c3c} Neon", "\u{1681}\u{1682}\u{1683} Neon", "\u{10332}\u{1033f}\u{10344} Neon", "\u{10310}\u{10300}\u{10302} Neon", "\u{16be} Neon", "Neon \u{16b1}\u{16a2}", "\u{2c30}\u{2c32} Neon \u{1681}\u{1682}", "Neon-\u{16be} Karaoke", "Room 4\u{16be} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{16b1}\u{16a2}, Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every Glagolitic, Runic, Ogham,
+  // Gothic and Old Italic letter (265) in a Latin or
+  // Han word is refused, every non-Runic historic
+  // letter fused into a Runic word is refused, and
+  // every letter inside a word wholly in its own
+  // alphabet keeps passing.
+  const ranges = [[0x2c00, 0x2c5f, 0x2c30], [0x16a0, 0x16ea, 0x16b1],
+    [0x16f1, 0x16f8, 0x16b1], [0x1681, 0x169a, 0x1681],
+    [0x10330, 0x10340, 0x10330], [0x10342, 0x10349, 0x10330],
+    [0x10300, 0x1031f, 0x10300], [0x1032d, 0x1032f, 0x10300]];
+  for (const [lo, hi, base] of ranges) {
+    for (let cp = lo; cp <= hi; cp++) {
+      const c = String.fromCodePoint(cp);
+      const bad = structuredClone(validStyle);
+      bad.name = "Neon" + c + " Karaoke";
+      assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+      const badHan = structuredClone(validStyle);
+      badHan.name = "東京" + c + " Neon";
+      assert.ok(checkManifest(badHan).length > 0, c.codePointAt(0).toString(16));
+      const good = structuredClone(validStyle);
+      good.name = String.fromCodePoint(base) + c + " Neon";
+      assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+      if (!(cp >= 0x16a0 && cp <= 0x16f8)) {
+        const cross = structuredClone(validStyle);
+        cross.name = "\u{16b1}" + c + " Neon";
+        assert.ok(checkManifest(cross).length > 0, c.codePointAt(0).toString(16));
+      }
+    }
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of

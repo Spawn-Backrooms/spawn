@@ -11,6 +11,65 @@ function utcTime(value) {
  return second + "." + fraction.slice(0, end);
 }
 
+// The historic European alphabets -- Glagolitic
+// (U+2C00-U+2C5F, 96 letters), Runic (U+16A0-U+16EA
+// and U+16F1-U+16F8, 83), Ogham (U+1681-U+169A, 26),
+// Gothic (U+10330-U+10340 and U+10342-U+10349, 25)
+// and Old Italic (U+10300-U+1031F and
+// U+1032D-U+1032F, 35); 265 letters in all -- are
+// alphabets a reader sounds out as ordinary letters
+// (\u{16be} is n, \u{2c30} is a, \u{1681} is b,
+// \u{10330} is a, \u{10300} is a), and no letter in
+// any of them NFKC-folds onto the Latin spelling.
+// A word written wholly in one of them keeps its
+// use (\u{16b1}\u{16a2}\u{16be},
+// \u{2c30}\u{2c32}\u{2c3c}, \u{1681}\u{1682}\u{1683}),
+// as does a standalone letter, a historic-alphabet
+// word beside a print word, and a letter after a
+// digit (Room 4\u{16be}). Fusing one into a word of
+// another alphabet (Neon\u{16be}, \u{2c30}eon,
+// \u{6771}\u{4eac}\u{16be}, and even one historic
+// alphabet fused with another, \u{16be}\u{2c30})
+// respells that word while comparing as a different
+// identity wherever names are compared exactly, and
+// the backrooms room-name key does not fold it back
+// either. The test is word-level: a sequence of
+// letters, combining marks and joiners holding
+// letters from two of {Glagolitic, Runic, Ogham,
+// Gothic, Old Italic, any other alphabet} is stray,
+// so a combining mark or joiner glued between them
+// does not break the word, while whitespace,
+// punctuation and digits separate words. Duplicated
+// verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasMixedHistoricAlphabet(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if (cp >= 0x2c00 && cp <= 0x2c5f) g = 1;
+    else if ((cp >= 0x16a0 && cp <= 0x16ea) || (cp >= 0x16f1 && cp <= 0x16f8)) g = 2;
+    else if (cp >= 0x1681 && cp <= 0x169a) g = 3;
+    else if ((cp >= 0x10330 && cp <= 0x10340) || (cp >= 0x10342 && cp <= 0x10349)) g = 4;
+    else if ((cp >= 0x10300 && cp <= 0x1031f) || (cp >= 0x1032d && cp <= 0x1032f)) g = 5;
+    else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 6;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -51,6 +110,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !hasMixedHistoricAlphabet(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};

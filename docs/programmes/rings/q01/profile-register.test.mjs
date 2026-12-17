@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A historic-alphabet letter fused into a print
+ // name disguises the reviewer identity; a wholly
+ // historic-alphabet word stays valid.
+ for (const form of ["Neon\u{16be} Karaoke", "\u{2c30}eon Karaoke", "Neo\u{1681} Karaoke", "Neon\u{10330} Karaoke", "Neon\u{10300} Karaoke", "Café\u{16be} Neon", "Neon\u0301\u{16be} Karaoke", "Neon\u200d\u{2c30} Karaoke", "東京\u{16be} Neon", "Москва\u{2c30} Neon", "αβ\u{1681} Neon", "ねおん\u{10330} Neon", "Neon \u{10300}araoke", "\u{2c00}Neon Karaoke", "Karaoke\u{16f8}", "\u{16be}\u{2c30} Neon", "\u{10330}\u{10300} Neon", "Neon \u{1681}araoke"]) {
+  test("a historic-alphabet letter cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Runic-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{16b1}\u{16a2}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{16b1}\u{16a2}";
+ }, true);
+ test("a wholly Glagolitic-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{2c30}\u{2c32}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{2c30}\u{2c32}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
