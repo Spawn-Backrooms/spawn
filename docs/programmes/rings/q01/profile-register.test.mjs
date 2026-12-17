@@ -144,6 +144,21 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A lookalike-script letter mixed into a Latin reviewer identity reads
+ // as the plain identity while comparing as a different one; a wholly
+ // Cyrillic identity stays meaningful.
+ for (const form of ["\u0435", "\u043e", "\u0430", "\u0440", "\u0410", "\u0412", "\u03bf", "\u0391", "\u03bd", "\u03c1", "\u0585", "\u0578", "\u13aa", "\u13b3", "\u2c9f"]) {
+  test("a lookalike-script letter cannot disguise the reviewer " + form.codePointAt(0).toString(16), x => {
+   ready(x);
+   x.profiles[0].reviewer = "reviewer" + form;
+   for (const e of x.evidence) e.reviewer = "reviewer" + form;
+  }, false);
+ }
+ test("a wholly Cyrillic reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "\u0440\u0435\u0432\u044c\u044e\u0435\u0440";
+  for (const e of x.evidence) e.reviewer = "\u0440\u0435\u0432\u044c\u044e\u0435\u0440";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
