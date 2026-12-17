@@ -178,6 +178,12 @@ export function validateProjection(data, { requireReconciled = false } = {}) {
   for (const group of data.linked_acceptance_groups) unique(group, 'linked acceptance group');
   for (const handoff of data.handoffs) {
     ownerValid(handoff.accountable_owner, handoff.id);
+    // The schema pattern allows any non-space tail after issues/pull/blob, so
+    // a reconciled verdict could name a mutable branch file (blob/main/...)
+    // that changes after validation, or an issue/pull form GitHub cannot
+    // resolve. Like the trackers above and the immutable source_refs, a
+    // receipt must be a numbered issue/pull or a blob at a commit pin.
+    check(handoff.public_receipt === null || /^https:\/\/github\.com\/Spawn-Backrooms\/(?:spawn|backroom-rings)\/(?:(?:issues|pull)\/[1-9]\d*|blob\/[a-f0-9]{40}\/[^\s]+)$/.test(handoff.public_receipt), `${handoff.id}: public receipt is not a canonical issue, pull request or pinned blob`);
     if (handoff.state === 'reconciled') check(handoff.accountable_owner.state === 'assigned' && handoff.public_receipt !== null, `${handoff.id}: reconciled handoff lacks owner or public verdict`);
   }
   const firstWaveIds = ['Q02', 'Q03', 'Q05', 'K01', 'E03'];
