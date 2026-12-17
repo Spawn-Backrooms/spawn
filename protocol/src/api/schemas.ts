@@ -202,7 +202,9 @@ export const run = z
     clarification: z
       .object({
         clarification_id: visibleText("run.clarification.clarification_id"),
-        question: str,
+        // A clarification question of only private-use/noncharacter
+        // code points asks nothing visible, like a blank question.
+        question: visibleText("run.clarification.question"),
       })
       .nullable()
       .optional(),
