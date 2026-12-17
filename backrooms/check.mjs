@@ -298,6 +298,48 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// Small-form phonetic letters are respellings of plain letters:
+// a small capital (\u1d0b, \u1d00, \u1d1c), a small Greek or turned
+// phonetic letter (\u1d6b, \u1d78) and a small letter with a hook
+// or tail (\u1d80, \u1d8f, \u1d9a) each read as the plain letter
+// they depict. A wholly small-form word keeps its transcription
+// use (\u1d0e\u1d07\u1d0f\u1d0e, \u1d0b Neon), but one mixed into an otherwise
+// plain word (Neon\u1d0bKaraoke, \u03b1\u1d6c\u03b3) reads as that plain
+// spelling while comparing as a different identity wherever names
+// are compared exactly; 92 such code points sit in U+1D00-U+1D2B
+// and U+1D6B-U+1D9A, and NFKC does not fold them onto the plain
+// letter (only \u1d78 folds, onto Cyrillic). The modifier letters
+// of U+1D2C-U+1D6A and U+1D9B-U+1DBF are a separate family and
+// stay outside this test, as do IPA letters that serve as
+// ordinary orthography (\u0259, \u014b).
+function hasStrayPhoneticLetter(value) {
+  const chars = [...value];
+  const phonetic = (ch) => {
+    const cp = ch.codePointAt(0);
+    return (cp >= 0x1d00 && cp <= 0x1d2b) ||
+      (cp >= 0x1d6b && cp <= 0x1d9a);
+  };
+  for (let i = 0; i < chars.length; i++) {
+    if (!phonetic(chars[i])) continue;
+    const touchesPlain = [chars[i - 1], chars[i + 1]].some(
+      (ch) => ch !== undefined && !phonetic(ch) &&
+        /\p{L}/u.test(ch));
+    if (touchesPlain) return true;
+  }
+  return false;
+}
+// The same respelling defeats the room-name uniqueness rule:
+// NFKC does not fold a small-form phonetic letter onto the plain
+// letter, so it survives every fold roomNameKey applies and a
+// room name or heading carrying one renders as the plain
+// spelling, catalogued under a different key from the plain
+// room. Identifier fields refuse small-form phonetic letters
+// mixed into a plain word; prose fields keep quoting them, and
+// a wholly small-form word passes.
+function checkPhoneticLetters(errors, where, value) {
+  if (typeof value === "string")
+    check(errors, where, !hasStrayPhoneticLetter(value), "must not carry small-form phonetic letters mixed into a plain word");
+}
 function checkInvisibleFormatCharacters(errors, where, value) {
   if (typeof value === "string")
     check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
@@ -337,9 +379,11 @@ function checkConfig(errors, where, kind, config) {
       nullableText(errors, where + ".language", config.language, 100);
       checkIdentifierOperators(errors, where + ".language", config.language);
       checkInvisibleFormatCharacters(errors, where + ".language", config.language);
+      checkPhoneticLetters(errors, where + ".language", config.language);
       nullableText(errors, where + ".repository_label", config.repository_label, 200);
       checkIdentifierOperators(errors, where + ".repository_label", config.repository_label);
       checkInvisibleFormatCharacters(errors, where + ".repository_label", config.repository_label);
+      checkPhoneticLetters(errors, where + ".repository_label", config.repository_label);
       break;
     case "research":
       if (!exactKeys(errors, where, config, ["kind", "questions", "citation_policy"])) return;
@@ -384,6 +428,7 @@ function checkConfig(errors, where, kind, config) {
           // here.
           checkIdentifierOperators(errors, at + ".shot_id", shot.shot_id);
           checkInvisibleFormatCharacters(errors, at + ".shot_id", shot.shot_id);
+          checkPhoneticLetters(errors, at + ".shot_id", shot.shot_id);
           check(errors, at + ".shot_id", hasVisibleText(shot.shot_id), "must contain visible text");
           check(errors, at + ".shot_id", !hasTextControl(shot.shot_id), "must not contain control characters");
           check(errors, at + ".shot_id", shot.shot_id.isWellFormed(), "must not contain lone surrogates");
@@ -426,6 +471,7 @@ export function checkTemplate(template, where, status) {
   text(errors, where + ".name", template.name, 400);
   checkIdentifierOperators(errors, where + ".name", template.name);
   checkInvisibleFormatCharacters(errors, where + ".name", template.name);
+  checkPhoneticLetters(errors, where + ".name", template.name);
   check(errors, where + ".name", typeof template.name === "string" && Array.from(template.name).length <= 100, "must be at most 100 characters");
   text(errors, where + ".description", template.description, 2048, { allowWordBreak: true });
   check(errors, where + ".mapping_status", template.mapping_status === status, `must be "${status}"`);
@@ -482,6 +528,7 @@ export function checkTemplate(template, where, status) {
       // room-name and shot-id guards.
       checkIdentifierOperators(errors, `${where}.output_sections[${i}]`, section);
       checkInvisibleFormatCharacters(errors, `${where}.output_sections[${i}]`, section);
+      checkPhoneticLetters(errors, `${where}.output_sections[${i}]`, section);
       if (typeof section !== "string" || errors.length !== previousErrors) continue;
       const sectionKey = duplicateTextKey(section);
       check(errors, `${where}.output_sections[${i}]`, !seenSections.has(sectionKey), "must not repeat a section heading");
@@ -644,6 +691,7 @@ async function main() {
       // checkTemplate, so it needs them here.
       checkIdentifierOperators(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       checkInvisibleFormatCharacters(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
+      checkPhoneticLetters(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       check(errors, `${catalogueWhere}.catalogue_id`, hasVisibleText(catalogue.catalogue_id), "must contain visible text");
       check(errors, `${catalogueWhere}.catalogue_id`, !hasTextControl(catalogue.catalogue_id), "must not contain control characters");
       check(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id.isWellFormed(), "must not contain lone surrogates");
@@ -662,6 +710,7 @@ async function main() {
       // would make it render as a different path than the one validated.
       checkIdentifierOperators(errors, `${catalogueWhere}.source.path`, catalogue.source.path);
       checkInvisibleFormatCharacters(errors, `${catalogueWhere}.source.path`, catalogue.source.path);
+      checkPhoneticLetters(errors, `${catalogueWhere}.source.path`, catalogue.source.path);
       // The pin names a file in the source repository. An absolute path, a
       // ".." escape, a backslash spelling or a URL does not identify that
       // file, so the catalogue would claim a provenance nobody can check.
