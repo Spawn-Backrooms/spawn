@@ -196,6 +196,20 @@ class PolicyTest(unittest.TestCase):
         self.assertFalse(document["render_clips"])
         self.assertNotIn("secret", json.dumps(document))
 
+    def test_transcript_windows_do_not_double_count_exact_repeat_segment(self):
+        # The same segment listed twice is one piece of speech: its text
+        # must appear once in the suggested caption, not doubled.
+        segment = {"start_ms": 0, "end_ms": 10_000, "text": "hello"}
+        clips = windows_from_transcript([segment, dict(segment)], 60_000, 3)
+        self.assertEqual(len(clips), 1)
+        self.assertEqual(clips[0]["captions"][0]["text"], "hello")
+        # Overlapping segments with distinct text are distinct speech.
+        clips = windows_from_transcript(
+            [segment, {"start_ms": 0, "end_ms": 10_000, "text": "world"}],
+            60_000, 3,
+        )
+        self.assertEqual(clips[0]["captions"][0]["text"], "hello world")
+
     def test_transcript_windows_end_at_last_speech(self):
         # A window groups speech; dead air after its last segment is not speech.
         # One 8s burst in a 30-minute video must suggest 0-8s, not 0-60s.
