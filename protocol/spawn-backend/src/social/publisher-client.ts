@@ -357,12 +357,23 @@ export class PublisherClient {
               else if (structured?.code === "admission_unavailable")
                 failureCategory = "admission_unavailable";
             }
+            // Visible text alone is not a bound: the reply may be up to
+            // the 2 MiB cap, and a code/message carrying control
+            // characters (newlines, escape sequences) would forge log
+            // lines wherever this failure is recorded. Keep only a
+            // short, control-free code/message; fall back otherwise,
+            // as with a blank-rendering one.
             const errorCode =
-              typeof structured?.code === "string" && hasVisibleText(structured.code)
+              typeof structured?.code === "string" &&
+              structured.code.length <= 128 &&
+              !/\p{Cc}/u.test(structured.code) &&
+              hasVisibleText(structured.code)
                 ? structured.code
                 : "PUBLISHER_UNAVAILABLE";
             const errorMessage =
               typeof structured?.message === "string" &&
+              structured.message.length <= 1024 &&
+              !/\p{Cc}/u.test(structured.message) &&
               hasVisibleText(structured.message)
                 ? structured.message
                 : "Publisher unavailable.";
