@@ -48,6 +48,26 @@ class CaptionBlankRenderingTest(unittest.TestCase):
         validate_captions([{"from_ms": 0, "to_ms": 1000, "text": text}], 1000)
         validate_caption_words([{"from_ms": 0, "to_ms": 1000, "text": text}], 1000)
 
+    def test_unassigned_only_caption_and_word_are_refused(self):
+        # Unassigned code points (category Cn, including noncharacters)
+        # have no glyph at all: a caption or word of only those burns a
+        # blank/tofu subtitle line, but they are not whitespace/Cf/blank
+        # fillers, so they passed has_visible_text.
+        for text in ("\u0378", "\ufff0", "\ufdd0", " \u0378 "):
+            with self.subTest(text=text):
+                with self.assertRaises(PolicyError):
+                    validate_captions(
+                        [{"from_ms": 0, "to_ms": 1000, "text": text}], 1000)
+                with self.assertRaises(PolicyError):
+                    validate_caption_words(
+                        [{"from_ms": 0, "to_ms": 1000, "text": text}], 1000)
+
+    def test_visible_text_with_unassigned_still_passes(self):
+        text = "Hi\u0378"
+        validate_captions([{"from_ms": 0, "to_ms": 1000, "text": text}], 1000)
+        validate_caption_words(
+            [{"from_ms": 0, "to_ms": 1000, "text": text}], 1000)
+
     def test_blank_rendering_manifest_cues_are_refused(self):
         fixture = json.loads(
             (Path(__file__).parent / "fixtures" / "clip-edit-v2.json").read_text())
