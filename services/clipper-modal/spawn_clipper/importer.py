@@ -648,17 +648,29 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
             continue
         tried.add(attempt)
         height = 720 if attempt >= 1500 else 480 if attempt >= 450 else 360
+        long_side = height * 16 // 9 // 2 * 2
         _ffmpeg(
             [
                 "-i", str(source), "-t", limit, *maps,
                 # The tier caps the short side, so a portrait recording keeps 720x1280
-                # rather than 406x720. libx264 with yuv420p needs even sides: round an
-                # odd one down one row, and derive the other with -2. A one-pixel side
-                # would round to 0, which scale reads as "keep the odd side" and the
-                # encoder then rejects, so floor the capped side at two pixels.
+                # rather than 406x720. It caps the long side at the same 16:9 frame
+                # too: capping only the short side left a 720x2880 source at full
+                # height, a frame far larger than any render it feeds. When the
+                # long side is the binding cap it is set explicitly and the short
+                # side derives with -2. libx264 with yuv420p needs even sides: round
+                # an odd one down one row, and derive the other with -2. A one-pixel
+                # side would round to 0, which scale reads as "keep the odd side"
+                # and the encoder then rejects, so floor the capped side at two
+                # pixels.
                 "-vf", (
-                    f"scale=w='if(gte(iw,ih),-2,min({height},max(2,trunc(iw/2)*2)))'"
-                    f":h='if(gte(iw,ih),min({height},max(2,trunc(ih/2)*2)),-2)'"
+                    f"scale=w='if(gte(iw,ih),if(gt(iw,{long_side}),"
+                    f"{long_side},-2),"
+                    f"if(gt(ih,{long_side}),-2,"
+                    f"min({height},max(2,trunc(iw/2)*2))))'"
+                    f":h='if(gte(iw,ih),if(gt(iw,{long_side}),-2,"
+                    f"min({height},max(2,trunc(ih/2)*2))),"
+                    f"if(gt(ih,{long_side}),"
+                    f"{long_side},-2))'"
                 ),
                 "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "main", "-pix_fmt", "yuv420p",
                 "-b:v", f"{attempt}k", "-maxrate", f"{int(attempt * 1.2)}k", "-bufsize", f"{attempt * 2}k",
