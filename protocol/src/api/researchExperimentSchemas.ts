@@ -790,6 +790,55 @@ export const researchExperimentRecord = z.object({
     checkUnique(value.resources.coverage, (item) => item.category, ["resources", "coverage"], "category", "RESEARCH_RESOURCE_COVERAGE");
     checkUnique(value.resources.entries, (item) => item.entry_id, ["resources", "entries"], "entry_id", "RESEARCH_DUPLICATE_RESOURCE_ENTRY");
     checkUnique(value.resources.entries, (item) => item.economic_fact_id, ["resources", "entries"], "economic_fact_id", "RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    // A receipt listed twice with only one side divided is still
+    // one economic fact: the domain validator refuses the partial
+    // re-listing (RESEARCH_DUPLICATE_ECONOMIC_FACT), so the schema
+    // alone must not accept entries summing the repeated usage or
+    // amount twice. Receipt identity is the attempt binding, the
+    // source digest and the money evidence; the observed/estimated
+    // basis is a claim about the same receipt rather than a second
+    // receipt, so it does not separate the entries, and an
+    // unresolved reason is compared under the shared text fold.
+    // Tag the issue with the domain duplicate code so the parse
+    // boundary keeps that refusal.
+    const partialUsageAmounts = new Map<string, Set<string>>();
+    const partialMoneyUsages = new Map<string, Set<string>>();
+    const partialReasonUsages = new Map<string, Set<string>>();
+    for (let i = 0; i < value.resources.entries.length; i++) {
+      const entry = value.resources.entries[i]!;
+      const money = entry.money;
+      if (money.kind === "internal_transfer" || money.kind === "subsidy") continue;
+      const usage = JSON.stringify(entry.usage.map((item) => [item.unit, item.amount])
+        .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)));
+      let partial = false;
+      if (money.kind === "external_cost") {
+        const usageKey = JSON.stringify([entry.attempt_id, entry.source.sha256, money.evidence.sha256, usage]);
+        const moneyKey = JSON.stringify([entry.attempt_id, entry.source.sha256, money.evidence.sha256, money.micro_usd]);
+        const amounts = partialUsageAmounts.get(usageKey);
+        const usages = partialMoneyUsages.get(moneyKey);
+        partial = (entry.usage.length > 0 && amounts !== undefined && !amounts.has(money.micro_usd))
+          || (usages !== undefined && !usages.has(usage));
+        if (amounts === undefined) partialUsageAmounts.set(usageKey, new Set([money.micro_usd]));
+        else amounts.add(money.micro_usd);
+        if (usages === undefined) partialMoneyUsages.set(moneyKey, new Set([usage]));
+        else usages.add(usage);
+      } else {
+        const reasonKey = JSON.stringify([entry.attempt_id, entry.source.sha256, money.kind, usage]);
+        const reason = workflowTagKey(money.reason);
+        const reasons = partialReasonUsages.get(reasonKey);
+        partial = reasons !== undefined && !reasons.has(reason);
+        if (reasons === undefined) partialReasonUsages.set(reasonKey, new Set([reason]));
+        else reasons.add(reason);
+      }
+      if (partial) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "entries", i, "economic_fact_id"],
+          message: "Duplicate economic fact in resources.entries",
+          params: { researchDuplicateCode: "RESEARCH_DUPLICATE_ECONOMIC_FACT" },
+        });
+      }
+    }
     checkUnique(value.analyses, (item) => item.endpoint_id, ["analyses"], "endpoint_id", "RESEARCH_DUPLICATE_ANALYSIS");
     // The record is a ledger against its preregistration roster: the
     // domain validator refuses a record recorded before registration, an
