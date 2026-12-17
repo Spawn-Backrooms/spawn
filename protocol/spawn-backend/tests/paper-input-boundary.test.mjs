@@ -109,3 +109,17 @@ test("quote selection preserves absent expiry and refuses only expired observati
   v.quote_observations=[expired];
   assert.equal(selectPaperAdmissionQuote(v,decision),null);
 });
+test("an expired first fill observation does not shadow a later still-valid one",()=>{
+  const v=input();
+  v.quote_observations=[quote("a"),{...quote("expired",700),valid_until_ms:650},quote("valid",800)];
+  const q=selectPaperAdmissionQuote(v,decision);
+  assert.equal(selectPaperFillObservation(v,q,500).quote_id,"valid");
+  v.quote_observations=v.quote_observations.filter(x=>x.quote_id!=="valid");
+  assert.equal(selectPaperFillObservation(v,q,500),null);
+  // Expiry is inclusive at availability, matching quoteFailure at settledAt.
+  v.quote_observations=[quote("a"),{...quote("edge",700),valid_until_ms:700}];
+  assert.equal(selectPaperFillObservation(v,q,500).quote_id,"edge");
+  const missing={...quote("no-expiry",700)};delete missing.valid_until_ms;
+  v.quote_observations=[quote("a"),missing];
+  assert.equal(selectPaperFillObservation(v,q,500).quote_id,"no-expiry");
+});
