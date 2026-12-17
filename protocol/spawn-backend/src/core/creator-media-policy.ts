@@ -116,6 +116,15 @@ export function assertCreatorVideoHeader(
     let value = keepMarker ? first : first & ((1 << (8 - width)) - 1);
     for (let i = 1; i < width; i++) value = value * 256 + bytes[offset + i];
     assert(Number.isSafeInteger(value), "CREATOR_CLIP_CONTAINER_INVALID", 422);
+    // An all-ones data value is the reserved unknown-size marker
+    // (RFC 8794), not a length: no element inside the EBML header may
+    // use it, and reading it as 127 (width 1) verifies an extent a
+    // conforming reader does not consume.
+    assert(
+      keepMarker || value !== 2 ** (7 * width) - 1,
+      "CREATOR_CLIP_CONTAINER_INVALID",
+      422,
+    );
     return { width, value };
   };
   const header = vint(4);
