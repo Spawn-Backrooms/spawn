@@ -494,7 +494,7 @@ export const instrumentEligibilitySchema = instrumentEligibilityScopeBase
         ? value.beneficiary !== null
         : value.beneficiary === null,
     "Beneficiary is required for fee-recipient eligibility and must be null otherwise",
-  
+  )
   .refine(
     // The beneficiary and the mint name different
     // records; one value for both collapses their lookups.
