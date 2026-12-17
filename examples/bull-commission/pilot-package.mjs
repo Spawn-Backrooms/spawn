@@ -17,8 +17,57 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // Opaque refs are identities compared across records and shown to reviewers:
 // bidi/zero-width format characters spoof them, C1 controls corrupt them, and
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
+// Deseret (U+10400-U+1044F, 80 letters) and Shavian
+// (U+10450-U+1047F, 48 letters) are alphabets invented
+// to write English phonetically (\u{10428} is long i,
+// \u{1044c} is n, \u{10450} is p, \u{1046f} is n), and no
+// letter in either NFKC-folds onto the Latin spelling.
+// A word written wholly in one of them keeps its use
+// (\u{1044c}\u{10429}\u{1042c}\u{1044c}, \u{1046f}\u{10470}\u{10474}\u{1046f}), as does a
+// standalone letter, a Deseret or Shavian word beside
+// a print word, and a letter after a digit (Room
+// 4\u{10428}). Fusing one into a word of another alphabet
+// (Neon\u{10428}, \u{10450}eon, \u{6771}\u{4eac}\u{10428}, and even Deseret
+// fused with Shavian, \u{10428}\u{10450}) respells that word while
+// comparing as a different identity wherever names are
+// compared exactly, and the backrooms room-name key
+// does not fold it back either. The test is word-level:
+// a sequence of letters, combining marks and joiners
+// holding letters from two of {Deseret, Shavian, any
+// other alphabet} is stray, so a combining mark or
+// joiner glued between them does not break the word,
+// while whitespace, punctuation and digits separate
+// words. Duplicated verbatim in the standalone
+// checkers (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasMixedPhoneticAlphabet(value) {
+  let deseret = false;
+  let shavian = false;
+  let other = false;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    if (cp >= 0x10400 && cp <= 0x1044f) {
+      deseret = true;
+    } else if (cp >= 0x10450 && cp <= 0x1047f) {
+      shavian = true;
+    } else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) other = true;
+    } else {
+      deseret = false;
+      shavian = false;
+      other = false;
+      continue;
+    }
+    if ((deseret ? 1 : 0) + (shavian ? 1 : 0) + (other ? 1 : 0) >= 2) return true;
+  }
+  return false;
+}
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
-  value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
+  value.isWellFormed() && !hasMixedPhoneticAlphabet(value) && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
   !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 const uint = value => Number.isSafeInteger(value) && value >= 0;
