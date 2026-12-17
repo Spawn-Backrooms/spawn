@@ -38,7 +38,32 @@ for (let i = 0; i < args.length; i++) {
   else throw Error(usage);
 }
 
-const report = runCapacityHarness({ ...DEFAULT_MANIFEST, ...manifest });
+const merged = { ...DEFAULT_MANIFEST, ...manifest };
+// The harness refuses an out-of-range manifest with a bare
+// HARNESS_MANIFEST, which tells the operator neither which flag nor what
+// range was expected. Mirror its bounds here so a typo'd flag fails with
+// the usage line, like every other malformed argument above.
+const inRange = (n, lo, hi) => n >= lo && n <= hi;
+const increasing = (list, hi) =>
+  list.every((n, i) => inRange(n, 0, hi) && (i === 0 || n > list[i - 1]));
+let retained = 0;
+const per = Math.max(1, Math.min(merged.samples, 100));
+const historiesFit = merged.histories.every(target => {
+  retained = Math.max(retained, target);
+  if (retained + per > 2048) return false;
+  retained += per;
+  return true;
+});
+if (!inRange(merged.samples, 1, 512) || !inRange(merged.capacity, 1, 512)
+    || !increasing(merged.histories, 1948) || !historiesFit
+    || !increasing(merged.researchRows, 1_000_000)
+    || !inRange(merged.competing.a, 1, 512)
+    || !inRange(merged.competing.b, 1, 511)
+    || !inRange(merged.competing.c, 1, 512)
+    || merged.competing.a <= merged.competing.b
+    || merged.competing.c > merged.competing.a)
+  throw Error(usage);
+const report = runCapacityHarness(merged);
 if (json) {
   console.log(JSON.stringify(report, null, 2));
 } else {
