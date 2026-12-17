@@ -463,24 +463,14 @@ export function validateResearchExperimentRecord(
   // receipt rather than a second receipt, so it does not separate
   // the entries. A genuinely separate receipt, a split amount, or
   // the same fact bound to a second attempt stays accepted. An
-  // exact re-listing under the same labels keeps its own refusal:
-  // this covers the remainder whose content definition repeats
-  // while its exact definition differs.
-  const facts = new Map<string, string>();
+  // exact re-listing under fresh entry and fact ids repeats the
+  // same content definition, so it is refused here as well: no
+  // other layer refuses it, and the summary would sum it twice.
+  const facts = new Set<string>();
   for (const entry of record.resources.entries) {
     const money = entry.money;
     const usage = entry.usage.map((item) => [item.unit, item.amount])
       .sort((a, b) => compareIds(a[0], b[0]) || compareIds(a[1], b[1]));
-    const exact = JSON.stringify([
-      entry.attempt_id, entry.category, entry.scope,
-      entry.knowledge_artifact?.sha256 ?? null, usage, money.kind,
-      money.kind === "external_cost"
-        ? [money.micro_usd, money.basis, money.evidence.sha256]
-        : money.kind === "internal_transfer" || money.kind === "subsidy"
-          ? [money.micro_usd, money.evidence.sha256]
-          : [money.reason.trim()],
-      entry.source.sha256,
-    ]);
     const content = JSON.stringify([
       entry.attempt_id, entry.category, entry.scope,
       entry.knowledge_artifact?.sha256 ?? null, usage, money.kind,
@@ -491,9 +481,8 @@ export function validateResearchExperimentRecord(
           : [resourceTextKey(money.reason)],
       entry.source.sha256,
     ]);
-    const earlier = facts.get(content);
-    assert(earlier === undefined || earlier === exact, "RESEARCH_DUPLICATE_ECONOMIC_FACT", 422);
-    if (earlier === undefined) facts.set(content, exact);
+    assert(!facts.has(content), "RESEARCH_DUPLICATE_ECONOMIC_FACT", 422);
+    facts.add(content);
   }
   for (const entry of record.resources.entries) {
     assert(entry.attempt_id === null || attempts.has(entry.attempt_id), "RESEARCH_RESOURCE_ATTEMPT", 422);

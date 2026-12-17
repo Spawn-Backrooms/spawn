@@ -813,25 +813,16 @@ export const researchExperimentRecord = z.object({
     // unresolved reason is compared under the resource text fold,
     // and the observed/estimated basis is a claim about the same
     // receipt rather than a second receipt, so it does not
-    // separate the entries. An exact re-listing under the same
-    // labels keeps its own refusal; tag the issue with the domain
+    // separate the entries. An exact re-listing under fresh entry
+    // and fact ids repeats the same content definition, so it is
+    // refused here as well; tag the issue with the domain
     // duplicate code so the parse boundary keeps that refusal.
-    const facts = new Map<string, string>();
+    const facts = new Set<string>();
     for (let i = 0; i < value.resources.entries.length; i++) {
       const entry = value.resources.entries[i]!;
       const money = entry.money;
       const usage = entry.usage.map((item) => [item.unit, item.amount])
         .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
-      const exact = JSON.stringify([
-        entry.attempt_id, entry.category, entry.scope,
-        entry.knowledge_artifact?.sha256 ?? null, usage, money.kind,
-        money.kind === "external_cost"
-          ? [money.micro_usd, money.basis, money.evidence.sha256]
-          : money.kind === "internal_transfer" || money.kind === "subsidy"
-            ? [money.micro_usd, money.evidence.sha256]
-            : [money.reason.trim()],
-        entry.source.sha256,
-      ]);
       const content = JSON.stringify([
         entry.attempt_id, entry.category, entry.scope,
         entry.knowledge_artifact?.sha256 ?? null, usage, money.kind,
@@ -842,8 +833,7 @@ export const researchExperimentRecord = z.object({
             : [resourceTextKey(money.reason)],
         entry.source.sha256,
       ]);
-      const earlier = facts.get(content);
-      if (earlier !== undefined && earlier !== exact) {
+      if (facts.has(content)) {
         ctx.addIssue({
           code: "custom",
           path: ["resources", "entries", i, "economic_fact_id"],
@@ -851,7 +841,7 @@ export const researchExperimentRecord = z.object({
           params: { researchDuplicateCode: "RESEARCH_DUPLICATE_ECONOMIC_FACT" },
         });
       }
-      if (earlier === undefined) facts.set(content, exact);
+      facts.add(content);
     }
     checkUnique(value.analyses, (item) => item.endpoint_id, ["analyses"], "endpoint_id", "RESEARCH_DUPLICATE_ANALYSIS");
     // The record is a ledger against its preregistration roster: the

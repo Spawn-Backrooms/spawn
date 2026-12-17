@@ -315,14 +315,16 @@ describe("research experiment re-listed economic fact refusals", () => {
     expect(researchExperimentRecord.safeParse(record).success).toBe(true);
   });
 
-  it("leaves an exact re-listing under the same labels to the exact-repeat refusal", () => {
+  it("refuses an exact re-listing under fresh entry and fact ids", () => {
     const record = fixture();
     record.resources.entries.push({
       ...structuredClone(record.resources.entries[1]),
       entry_id: "generation-1-relisted",
       economic_fact_id: "fact-generation-1-relisted",
     });
-    expect(refusal(record)).toBe("accepted");
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ECONOMIC_FACT");
   });
 
   it("leaves a fact re-bound to a second attempt to the attempt-binding partition", () => {
