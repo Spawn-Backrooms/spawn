@@ -1142,9 +1142,27 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
       JSON.stringify(display_name),
     );
   }
-  for (const display_name of ['Family \u{1F468}\u200d\u{1F469}\u200d\u{1F467} Agent', 'می\u200cخواهم', 'Cafe\u0301 Agent']) {
+  for (const display_name of ['Example Agent', '\u0627\u0644\u0633\u0644\u0627\u0645 Agent', '\ufeb3\ufedf\ufeb3\ufefc\ufedf Agent', '\u05e9\u05dc\u05d5\u05dd Agent', '\ufb21\ufb25\ufb26 Agent']) {
     assert.doesNotThrow(() =>
       validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+    );
+  }
+});
+
+test('rejects presentation forms mixed into display_name', () => {
+  // An Arabic or Hebrew presentation form inside a plain word
+  // reads as the plain name while naming a different connector.
+  for (const form of ['\u0627\u0644\u0633\ufee0\u0627\u0645 Neon', '\ufeb3\u0644\u0633\u0644\u0627\u0645 Neon', '\u0627\u0644\u0633\u0644\u0627\ufedf Neon', '\u0645\ufe8e\u062d\u0645\u062f Neon', '\u0627\u0644\ufdf2 Neon', '\u05e9\ufb2a\u05dc\u05d5\u05dd Neon', '\ufb2a\u05dc\u05d5\u05dd Neon', '\u05e9\u05dc\u05d5\ufb26 Neon']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name: form }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(form),
+    );
+  }
+  for (const display_name of ['Example Agent', '\u30cd\u30aa\u30f3 Agent', '\uff88\uff75\uff9d Agent', '\u6771\u4eac\uff80\uff9c\uff70 Agent', '\ud55c\uae00 Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
     );
   }
 });
