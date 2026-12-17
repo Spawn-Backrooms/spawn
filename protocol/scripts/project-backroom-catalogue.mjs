@@ -29,7 +29,17 @@ function knownManifest(m) {
   requireValue(catalogueDigest(body) === manifest_sha256, "Source manifest digest mismatch");
   shape(m.custodian, ["name", "persona", "duties"]);
   requireValue(Array.isArray(m.services) && Array.isArray(m.skills) && Array.isArray(m.native_stages), "Invalid source manifest collections");
-  for (const s of m.skills) shape(s, ["skill_id", "version", "service_id", "dependency_digests"]);
+  for (const s of m.skills) {
+    shape(s, ["skill_id", "version", "service_id", "dependency_digests"]);
+    // Dependency digests bind the skill to exact dependency bytes, like
+    // the manifest digest above: a non-digest, a repeated digest or a
+    // bare string in place of the list binds nothing, so refuse it
+    // instead of projecting it verbatim.
+    requireValue(Array.isArray(s.dependency_digests) &&
+      s.dependency_digests.every((d) => typeof d === "string" && digest.test(d)) &&
+      new Set(s.dependency_digests).size === s.dependency_digests.length,
+    "Skill dependency digests must be distinct SHA-256 digests");
+  }
   for (const s of m.native_stages) shape(s, ["id", "contributor", "evidence", "roleId", "action", "roleName"], ["manualEvidence", "inputStepIds"]);
   for (const s of m.services) {
     shape(s, ["service_id", "title", "required_inputs_schema", "permitted_outputs_and_rights",
