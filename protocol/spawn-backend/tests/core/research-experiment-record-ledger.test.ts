@@ -494,7 +494,7 @@ describe("research experiment second-artifact economic fact refusals", () => {
     expect(summarizeResearchExperiment(record).usage.human_ms).toBe("120000");
   });
 
-  it("leaves an exact re-listing under the same artifact binding to the same-binding refusal", () => {
+  it("accepts an exact re-listing under the same artifact binding (a same-binding refusal is out of scope here)", () => {
     const record = fixture();
     record.resources.entries.push({
       ...structuredClone(record.resources.entries[0]),
@@ -504,7 +504,7 @@ describe("research experiment second-artifact economic fact refusals", () => {
     expect(refusal(record)).toBe("accepted");
   });
 
-  it("leaves a respelled re-listing under the same artifact binding to the same-binding refusal", () => {
+  it("accepts a respelled re-listing under the same artifact binding (a same-binding refusal is out of scope here)", () => {
     const record = fixture();
     const human = record.resources.entries.find((item) => item.category === "human")!;
     human.knowledge_artifact = {
@@ -523,7 +523,7 @@ describe("research experiment second-artifact economic fact refusals", () => {
     expect(refusal(record)).toBe("accepted");
   });
 
-  it("leaves a receipt re-filed under a second category and scope to the classification refusal", () => {
+  it("accepts a receipt re-filed under a second category and scope (a classification refusal is out of scope here)", () => {
     const record = fixture();
     record.resources.entries.push({
       ...structuredClone(record.resources.entries[0]),
@@ -536,7 +536,7 @@ describe("research experiment second-artifact economic fact refusals", () => {
     expect(refusal(record)).toBe("accepted");
   });
 
-  it("leaves a receipt re-bound to a second attempt and credited to an artifact to the attempt-binding partition", () => {
+  it("accepts a receipt re-bound to a second attempt and credited to an artifact (an attempt-binding partition is out of scope here)", () => {
     const record = fixture();
     record.resources.entries.push({
       ...structuredClone(record.resources.entries[1]),
