@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { DomainError } from "../src/common";
-import { validateResearchPreregistration } from "../src/core/research-experiment-record";
+import {
+  validateResearchExperimentRecord,
+  validateResearchPreregistration,
+} from "../src/core/research-experiment-record";
 
 // A shared-object DAG is acyclic and tiny in memory (one object per level),
 // but its JSON encoding doubles at every level. The byte bound must refuse
@@ -71,5 +74,25 @@ describe("research record byte bound on shared-object inputs", () => {
     }
     expect(caught).toBeInstanceOf(DomainError);
     expect((caught as DomainError).code).toBe("RESEARCH_RECORD_NOT_JSON");
+  });
+
+  it("reports primitive and boxed BigInts as non-JSON through either validator", () => {
+    const actual: string[] = [];
+    for (const validate of [
+      validateResearchPreregistration,
+      validateResearchExperimentRecord,
+    ]) {
+      for (const value of [1n, Object(1n), { nested: Object(1n) }]) {
+        try {
+          validate(value);
+          actual.push("accepted");
+        } catch (error) {
+          expect(error).toBeInstanceOf(DomainError);
+          expect((error as DomainError).status).toBe(422);
+          actual.push((error as DomainError).code);
+        }
+      }
+    }
+    expect(actual).toEqual(Array<string>(6).fill("RESEARCH_RECORD_NOT_JSON"));
   });
 });

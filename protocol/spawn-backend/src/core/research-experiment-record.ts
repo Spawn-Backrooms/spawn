@@ -96,6 +96,16 @@ function bounded(value: unknown): void {
     if (path.has(object) ||
         (raw !== null && typeof raw === "object" && path.has(raw)))
       notJson();
+    // JSON.stringify throws on a boxed BigInt just like a primitive one;
+    // verify the internal slot so a spoofed Symbol.toStringTag is not enough.
+    if (Object.prototype.toString.call(object) === "[object BigInt]") {
+      try {
+        BigInt.prototype.valueOf.call(object);
+        notJson();
+      } catch (err) {
+        if (err instanceof DomainError) throw err;
+      }
+    }
     if (object instanceof Number || object instanceof Boolean) {
       const primitive = object.valueOf();
       charge(typeof primitive === "number"
