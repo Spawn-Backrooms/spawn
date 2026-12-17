@@ -72,6 +72,12 @@ export const autonomousMarketSchema = z
           base_asset: v.base_asset,
           quote_asset: v.quote_asset,
         }),
+  )
+  .refine(
+    // The market id and the quote mint name different
+    // records; one value for both collapses their lookups.
+    (value) => value.market_id !== value.quote_asset.mint,
+    "Market id must differ from the quote mint",
   );
 export type AutonomousMarket = z.infer<typeof autonomousMarketSchema>;
 export function marketVersion(
