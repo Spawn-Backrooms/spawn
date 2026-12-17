@@ -14,7 +14,56 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// Deseret (U+10400-U+1044F, 80 letters) and Shavian
+// (U+10450-U+1047F, 48 letters) are alphabets invented
+// to write English phonetically (\u{10428} is long i,
+// \u{1044c} is n, \u{10450} is p, \u{1046f} is n), and no
+// letter in either NFKC-folds onto the Latin spelling.
+// A word written wholly in one of them keeps its use
+// (\u{1044c}\u{10429}\u{1042c}\u{1044c}, \u{1046f}\u{10470}\u{10474}\u{1046f}), as does a
+// standalone letter, a Deseret or Shavian word beside
+// a print word, and a letter after a digit (Room
+// 4\u{10428}). Fusing one into a word of another alphabet
+// (Neon\u{10428}, \u{10450}eon, \u{6771}\u{4eac}\u{10428}, and even Deseret
+// fused with Shavian, \u{10428}\u{10450}) respells that word while
+// comparing as a different identity wherever names are
+// compared exactly, and the backrooms room-name key
+// does not fold it back either. The test is word-level:
+// a sequence of letters, combining marks and joiners
+// holding letters from two of {Deseret, Shavian, any
+// other alphabet} is stray, so a combining mark or
+// joiner glued between them does not break the word,
+// while whitespace, punctuation and digits separate
+// words. Duplicated verbatim in the standalone
+// checkers (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasMixedPhoneticAlphabet(value: string): boolean {
+  let deseret = false;
+  let shavian = false;
+  let other = false;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0) as number;
+    if (cp >= 0x10400 && cp <= 0x1044f) {
+      deseret = true;
+    } else if (cp >= 0x10450 && cp <= 0x1047f) {
+      shavian = true;
+    } else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) other = true;
+    } else {
+      deseret = false;
+      shavian = false;
+      other = false;
+      continue;
+    }
+    if ((deseret ? 1 : 0) + (shavian ? 1 : 0) + (other ? 1 : 0) >= 2) return true;
+  }
+  return false;
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, phoneticAlphabet = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; phoneticAlphabet?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +99,19 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A Deseret or Shavian letter fused into a print
+  // name (Neon𐐨) respells it in wallets while
+  // remaining a distinct token identity; a wholly
+  // Deseret or Shavian word keeps passing. New
+  // single-line text only, like the line separators:
+  // stored and visible free text keep the old rule,
+  // and phoneticAlphabet:'stored' waives only this rule for
+  // historical reconstruction and exact receipt
+  // replay, where every other check still applies
+  // as before.
+  const phoneticOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || phoneticAlphabet === 'stored' || !hasMixedPhoneticAlphabet(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && phoneticOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property
