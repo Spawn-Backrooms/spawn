@@ -289,6 +289,7 @@ const PROVIDER_SECRET_PATTERNS: readonly RegExp[] = [
   /\bhf_[A-Za-z0-9]{34,}/,
   /\bgsk_[A-Za-z0-9]{52,}/,
   /\bglpat-[A-Za-z0-9_-]{20,}/,
+  /\b(?:fo1_[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])|(?:FlyV1\s+)?(?:fm1[ar]_|fm2_)[A-Za-z0-9+/=_-]{50,})/,
   /\bshpat_[0-9a-fA-F]{32,}/,
   /\bpypi-[A-Za-z0-9_-]{50,}/,
   /\bdo[opr]_v1_[0-9a-f]{64,}/,
