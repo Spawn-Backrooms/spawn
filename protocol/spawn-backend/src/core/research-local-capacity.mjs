@@ -30,7 +30,10 @@ const one = (sql,query,...args) => Array.from(sql.exec(query,...args))[0];
 const hasTable = (sql,name) => Boolean(one(sql,"SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name=?",name));
 const nonEmpty = value => typeof value==='string' && value.length>0;
 function validateScope(kind,ns) {
-  if(!Object.hasOwn(sources,kind)||!nonEmpty(ns))throw Error('RESEARCH_CAPACITY_SCOPE');
+  // Object.hasOwn coerces its key: an array, String object, or toString
+  // object naming a real kind would pass here and crash raw when bound as
+  // a SQL parameter, so the kind itself must be the string.
+  if(typeof kind!=='string'||!Object.hasOwn(sources,kind)||!nonEmpty(ns))throw Error('RESEARCH_CAPACITY_SCOPE');
 }
 const progress = (sql,kind,ns) => hasTable(sql,'research_capacity_cursor_v1')&&hasTable(sql,'research_capacity_generation_v1')
   ? one(sql,`SELECT cursor,complete FROM research_capacity_cursor_v1
