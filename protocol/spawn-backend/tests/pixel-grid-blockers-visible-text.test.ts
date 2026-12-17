@@ -34,4 +34,12 @@ describe("pixel-grid service blockers visible text", () => {
       expect(() => validatePixelGridService(service([blank]))).toThrow();
     }
   });
+
+  it("refuses a blocker of only combining marks, with no base character", () => {
+    for (const markOnly of ["\u0301", "\u20D0", "\u20DD"]) {
+      expect(() => validatePixelGridService(service([markOnly]))).toThrow();
+    }
+    expect(validatePixelGridService(service(["e\u0301 down"])).blockers)
+      .toEqual(["e\u0301 down"]);
+  });
 });
