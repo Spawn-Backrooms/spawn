@@ -52,3 +52,36 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses Canadian syllabic letters mixed into new text', () => {
+  it.each([
+    ['syllabic letter in Latin word', 'Neon\u{14d0} Karaoke'],
+    ['syllable before word', '\u{14c0}on Karaoke'],
+    ['extended syllabic in word', 'Neo\u{18b0} Karaoke'],
+    ['syllabic letter in Han word', '東京\u{14d0} Neon'],
+    ['extended-A syllabic in word', 'Neon\u{11ab0} Karaoke'],
+    ['syllabic fused with accent', '\u{14c0}é Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: 'Neon\u{14d0}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly syllabics words, print words and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{14c0}\u{1405}\u{14d0} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{1403}\u{14c4}\u{1483}\u{144e}\u{1450}\u{1466} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon\u{14d0} Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u{14d0} hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon\u{14d0} Karaoke', 32, 'INVALID_NAME', { canadianSyllabic: 'stored' })).not.toThrow();
+    expect(() => validateText('Neon\u{14d0} Karaoke\u200b', 32, 'INVALID_NAME', { canadianSyllabic: 'stored' })).toThrow();
+    expect(() => validateText('Neon\u{14d0} Karaoke\u2028Live', 32, 'INVALID_NAME', { canadianSyllabic: 'stored' })).toThrow();
+  });
+});
