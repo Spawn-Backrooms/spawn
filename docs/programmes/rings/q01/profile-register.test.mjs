@@ -144,6 +144,20 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A zalgo stack disguises the reviewer identity under a tower of
+ // marks; the five-mark boundary stays meaningful.
+ for (const stack of ["\u030d\u030e\u0304\u0305\u033f\u0311", "\u0316\u0317\u0318\u0319\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326", "\u0334\u0335\u0336\u035c\u035d\u035e", "\u030d\u030e\u0304\u0316\u0317\u0318\u0334\u0335"]) {
+  test("an excessive combining-mark stack cannot disguise the reviewer " + stack.length, x => {
+   ready(x);
+   x.profiles[0].reviewer = "r" + stack + "eviewer";
+   for (const e of x.evidence) e.reviewer = "r" + stack + "eviewer";
+  }, false);
+ }
+ test("a five-mark reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "r\u030d\u030e\u0304\u0305\u033feviewer";
+  for (const e of x.evidence) e.reviewer = "r\u030d\u030e\u0304\u0305\u033feviewer";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
