@@ -11,6 +11,58 @@ function utcTime(value) {
  return second + "." + fraction.slice(0, end);
 }
 
+// Arabic presentation forms (U+FB50-U+FDFF, U+FE70-U+FEFE) and
+// Hebrew presentation forms (U+FB1D-U+FB4F) are the legacy
+// pre-shaped glyphs of the same letters: each NFKC-folds onto
+// the plain spelling (\ufee0 -> \u0644, \ufb2a -> \u05e9\u05c1). A whole
+// word in presentation forms is a coherent legacy spelling
+// (\ufeb3\ufedf\ufeb3\ufefc\ufedf, \ufb21\ufb25\ufb26), and a presentation
+// form standing as its own word (\u0645\u062d\u0645\u062f \ufdfa) keeps its
+// conventional use. Mixing one into a plain word
+// (\u0627\u0644\u0633\ufee0\u0627\u0645, \u05e9\ufb2a\u05dc\u05d5\u05dd) reads as the plain
+// name while comparing as a different identity wherever names
+// are compared exactly; 750 assigned code points fold this
+// way (706 Arabic, 44 Hebrew; the unassigned holes in the
+// ranges are already refused as unassigned, and phrase
+// ligatures that fold to several words, like U+FDFA, are
+// outside the fold test). Only a presentation form touching
+// a plain letter of its own script is stray; combining marks
+// and joiners do not break the word. backrooms/check.mjs
+// needs no such rule: its room-name and duplicate keys
+// already NFKC-fold presentation forms onto the plain
+// spelling.
+// Duplicated verbatim in the standalone checkers (mods/check.mjs,
+// connectors/check-connector.mjs, connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasStrayPresentationForm(value) {
+  const chars = [...value];
+  const scriptOf = (code) =>
+    (code >= 0xfb50 && code <= 0xfdff) || (code >= 0xfe70 && code <= 0xfefe)
+      ? "Arabic"
+      : code >= 0xfb1d && code <= 0xfb4f ? "Hebrew" : null;
+  const neighbour = (i, step) => {
+    let j = i + step;
+    while (chars[j] !== undefined &&
+        (/\p{M}/u.test(chars[j]) || chars[j] === "\u200c" || chars[j] === "\u200d"))
+      j += step;
+    return chars[j];
+  };
+  return chars.some((ch, i) => {
+    const script = scriptOf(ch.codePointAt(0));
+    if (!script) return false;
+    const fold = ch.normalize("NFKC");
+    if (fold === ch || !/^[\p{L}\p{M}]+$/u.test(fold)) return false;
+    if (script === "Arabic"
+        ? !/^[\p{Script=Arabic}\p{M}]+$/u.test(fold)
+        : !/^[\p{Script=Hebrew}\p{M}]+$/u.test(fold)) return false;
+    const plain = (n) => n !== undefined &&
+      scriptOf(n.codePointAt(0)) === null && /\p{L}/u.test(n) &&
+      (script === "Arabic" ? /\p{Script=Arabic}/u : /\p{Script=Hebrew}/u).test(n);
+    return plain(neighbour(i, -1)) || plain(neighbour(i, 1));
+  });
+}
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -51,6 +103,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !hasStrayPresentationForm(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};

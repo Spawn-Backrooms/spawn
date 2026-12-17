@@ -236,6 +236,30 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects presentation forms mixed into the name, keeps one spelling per word", () => {
+  // An Arabic or Hebrew presentation form inside a plain word
+  // reads as the plain name while cataloguing as a different one.
+  for (const form of ["\u0627\u0644\u0633\ufee0\u0627\u0645 Neon", "\ufeb3\u0644\u0633\u0644\u0627\u0645 Neon", "\u0627\u0644\u0633\u0644\u0627\ufedf Neon", "\u0645\ufe8e\u062d\u0645\u062f Neon", "\u0627\u0644\ufdf2 Neon", "\u05e9\ufb2a\u05dc\u05d5\u05dd Neon", "\ufb2a\u05dc\u05d5\u05dd Neon", "\u05e9\u05dc\u05d5\ufb26 Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no Arabic or Hebrew presentation forms")),
+      `expected a presentation-form error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // One spelling per word, separate words and plain names keep passing.
+  for (const name of ["Neon Karaoke", "\u0627\u0644\u0633\u0644\u0627\u0645 Neon", "\ufeb3\ufedf\ufeb3\ufefc\ufedf Neon", "\u0627\u0644\u0633\u0644\u0627\u0645 \ufeb3\ufedf\ufeb3\ufefc\ufedf", "\u05e9\u05dc\u05d5\u05dd Neon", "\ufb21\ufb25\ufb26 Neon", "\u05e9\u05dc\u05d5\u05dd \ufb21\ufb25\ufb26", "\u0645\u062d\u0645\u062f \ufdfa Neon", "Cafe\u0301 Neon", "O\u2019Brien Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of

@@ -106,6 +106,58 @@ function exact(errors, at, value, keys) {
 }
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+// Arabic presentation forms (U+FB50-U+FDFF, U+FE70-U+FEFE) and
+// Hebrew presentation forms (U+FB1D-U+FB4F) are the legacy
+// pre-shaped glyphs of the same letters: each NFKC-folds onto
+// the plain spelling (\ufee0 -> \u0644, \ufb2a -> \u05e9\u05c1). A whole
+// word in presentation forms is a coherent legacy spelling
+// (\ufeb3\ufedf\ufeb3\ufefc\ufedf, \ufb21\ufb25\ufb26), and a presentation
+// form standing as its own word (\u0645\u062d\u0645\u062f \ufdfa) keeps its
+// conventional use. Mixing one into a plain word
+// (\u0627\u0644\u0633\ufee0\u0627\u0645, \u05e9\ufb2a\u05dc\u05d5\u05dd) reads as the plain
+// name while comparing as a different identity wherever names
+// are compared exactly; 750 assigned code points fold this
+// way (706 Arabic, 44 Hebrew; the unassigned holes in the
+// ranges are already refused as unassigned, and phrase
+// ligatures that fold to several words, like U+FDFA, are
+// outside the fold test). Only a presentation form touching
+// a plain letter of its own script is stray; combining marks
+// and joiners do not break the word. backrooms/check.mjs
+// needs no such rule: its room-name and duplicate keys
+// already NFKC-fold presentation forms onto the plain
+// spelling.
+// Duplicated verbatim in the standalone checkers (mods/check.mjs,
+// connectors/check-connector.mjs, connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasStrayPresentationForm(value) {
+  const chars = [...value];
+  const scriptOf = (code) =>
+    (code >= 0xfb50 && code <= 0xfdff) || (code >= 0xfe70 && code <= 0xfefe)
+      ? "Arabic"
+      : code >= 0xfb1d && code <= 0xfb4f ? "Hebrew" : null;
+  const neighbour = (i, step) => {
+    let j = i + step;
+    while (chars[j] !== undefined &&
+        (/\p{M}/u.test(chars[j]) || chars[j] === "\u200c" || chars[j] === "\u200d"))
+      j += step;
+    return chars[j];
+  };
+  return chars.some((ch, i) => {
+    const script = scriptOf(ch.codePointAt(0));
+    if (!script) return false;
+    const fold = ch.normalize("NFKC");
+    if (fold === ch || !/^[\p{L}\p{M}]+$/u.test(fold)) return false;
+    if (script === "Arabic"
+        ? !/^[\p{Script=Arabic}\p{M}]+$/u.test(fold)
+        : !/^[\p{Script=Hebrew}\p{M}]+$/u.test(fold)) return false;
+    const plain = (n) => n !== undefined &&
+      scriptOf(n.codePointAt(0)) === null && /\p{L}/u.test(n) &&
+      (script === "Arabic" ? /\p{Script=Arabic}/u : /\p{Script=Hebrew}/u).test(n);
+    return plain(neighbour(i, -1)) || plain(neighbour(i, 1));
+  });
+}
 function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
@@ -272,6 +324,12 @@ export function checkManifest(m, at = "mod.json") {
   // one display. U+FFF9-U+FFFB are refused just above.
   if (typeof m.name === "string" && /[\ufff0-\ufff8\ufffc-\uffff]/u.test(m.name))
     errors.push(`${at}.name: no Specials characters`);
+  // An Arabic or Hebrew presentation form mixed into a plain
+  // word (\u0627\u0644\u0633\ufee0\u0627\u0645) reads as the plain name while
+  // cataloguing as a different one; a wholly presentation-form
+  // word and the prose description keep working.
+  if (typeof m.name === "string" && hasStrayPresentationForm(m.name))
+    errors.push(`${at}.name: no Arabic or Hebrew presentation forms mixed into a plain name`);
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.description === "string") {
     // Emoji tag sequences are meaningful flags, not invisible padding.

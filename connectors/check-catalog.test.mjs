@@ -1007,3 +1007,25 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('presentation forms mixed into an identity do not bind', () => {
+  // An Arabic or Hebrew presentation form inside a plain word
+  // binds as a distinct value that reads as the plain spelling.
+  const { contract, capture } = fixture();
+  for (const form of ['\u0627\u0644\u0633\ufee0\u0627\u0645', '\ufeb3\u0644\u0633\u0644\u0627\u0645', '\u0627\u0644\u0633\u0644\u0627\ufedf', '\u0645\ufe8e\u062d\u0645\u062f', '\u05e9\ufb2a\u05dc\u05d5\u05dd', '\ufb2a\u05dc\u05d5\u05dd', '\u05e9\u05dc\u05d5\ufb26']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${form}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(form));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`room${form}`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(form));
+  }
+  // Plain identities still bind.
+  for (const owner_id of ['fixture42owner', 'fixture-42-owner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});
