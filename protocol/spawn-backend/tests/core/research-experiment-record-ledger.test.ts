@@ -210,3 +210,345 @@ describe("research experiment attempt ledger refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_ATTEMPT_TIME_ORDER");
   });
 });
+
+describe("research experiment second-artifact economic fact refusals", () => {
+  /** Credit the inherited production receipt at full amount to a second artifact. */
+  function secondArtifactProduction(): ResearchExperimentRecord {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[0]),
+      entry_id: "knowledge-production-second-artifact",
+      economic_fact_id: "fact-knowledge-production-second-artifact",
+      knowledge_artifact: {
+        ref: "inherited-procedure-second",
+        sha256: `sha256:${"c".repeat(64)}`,
+        version: "synthetic-v1",
+      },
+    });
+    return record;
+  }
+
+  /** Credit the human fact to a second artifact under the given money reason. */
+  function secondArtifactHuman(reason: string): ResearchExperimentRecord {
+    const record = fixture();
+    const human = record.resources.entries.find((item) => item.category === "human")!;
+    human.knowledge_artifact = {
+      ref: "human-artifact",
+      sha256: `sha256:${"e".repeat(64)}`,
+      version: "synthetic-v1",
+    };
+    const credited = structuredClone(human);
+    credited.entry_id = "human-second-artifact";
+    credited.economic_fact_id = "fact-human-second-artifact";
+    credited.knowledge_artifact = {
+      ref: "human-artifact-second",
+      sha256: `sha256:${"d".repeat(64)}`,
+      version: "synthetic-v1",
+    };
+    credited.money = { kind: "not_applicable", reason };
+    record.resources.entries.push(credited);
+    return record;
+  }
+
+  it("refuses the inherited production cost credited at full amount to a second knowledge artifact", () => {
+    const record = secondArtifactProduction();
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses the second-artifact crediting under alias references with usage rows in another order", () => {
+    const record = fixture();
+    const entry = record.resources.entries[0];
+    entry.usage = [
+      { unit: "input_tokens", amount: "1000" },
+      { unit: "output_tokens", amount: "40" },
+    ];
+    const credited = structuredClone(entry);
+    credited.entry_id = "knowledge-production-second-artifact";
+    credited.economic_fact_id = "fact-knowledge-production-second-artifact";
+    credited.knowledge_artifact = {
+      ref: "inherited-procedure-second",
+      sha256: `sha256:${"c".repeat(64)}`,
+      version: "synthetic-v1",
+    };
+    credited.usage = [...credited.usage].reverse();
+    credited.source = { ...credited.source, ref: "source-knowledge-production-alias", version: "second-v1" };
+    if (credited.money.kind === "external_cost")
+      credited.money = {
+        ...credited.money,
+        evidence: { ...credited.money.evidence, ref: "cost-knowledge-production-alias", version: "second-v1" },
+      };
+    record.resources.entries.push(credited);
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses the same receipt credited to a second artifact as an estimate", () => {
+    const record = secondArtifactProduction();
+    const credited = record.resources.entries[record.resources.entries.length - 1];
+    if (credited.money.kind === "external_cost")
+      credited.money = { ...credited.money, basis: "estimated" };
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses an experiment generation receipt bound to a knowledge artifact at full amount beside its unbound listing", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[1]),
+      entry_id: "generation-1-second-artifact",
+      economic_fact_id: "fact-generation-1-second-artifact",
+      knowledge_artifact: {
+        ref: "generation-artifact",
+        sha256: `sha256:${"c".repeat(64)}`,
+        version: "synthetic-v1",
+      },
+    });
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses one economic fact credited to a second artifact under a respelled unresolved-money reason", () => {
+    const record = secondArtifactHuman(
+      "Human effort is recorded  in\tmilliseconds; this fixture does not impute a cash valuation.",
+    );
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses the second-artifact crediting when its reason carries an invisible format character", () => {
+    const record = secondArtifactHuman(
+      "Human effort is recorded\u200b in milliseconds; this fixture does not impute a cash valuation.",
+    );
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses an unknown-money fact credited to a second artifact under a respelled reason", () => {
+    const record = fixture();
+    const storage = record.resources.entries.find((item) => item.category === "storage")!;
+    storage.knowledge_artifact = {
+      ref: "storage-artifact",
+      sha256: `sha256:${"e".repeat(64)}`,
+      version: "synthetic-v1",
+    };
+    storage.money = { kind: "unknown", reason: "Storage bill unresolved." };
+    const credited = structuredClone(storage);
+    credited.entry_id = "storage-second-artifact";
+    credited.economic_fact_id = "fact-storage-second-artifact";
+    credited.knowledge_artifact = {
+      ref: "storage-artifact-second",
+      sha256: `sha256:${"d".repeat(64)}`,
+      version: "synthetic-v1",
+    };
+    credited.money = { kind: "unknown", reason: "Storage  bill\tunresolved." };
+    record.resources.entries.push(credited);
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses a transfer annotation credited to a second artifact", () => {
+    const record = fixture();
+    const transfer: ResearchExperimentRecord["resources"]["entries"][number] = {
+      entry_id: "transfer-1",
+      economic_fact_id: "fact-transfer-1",
+      attempt_id: null,
+      category: "coordination",
+      scope: "experiment",
+      knowledge_artifact: {
+        ref: "transfer-artifact",
+        sha256: `sha256:${"a".repeat(64)}`,
+        version: "synthetic-v1",
+      },
+      usage: [],
+      money: {
+        kind: "internal_transfer",
+        micro_usd: "5000",
+        evidence: { ref: "transfer-evidence", sha256: `sha256:${"f".repeat(64)}`, version: "synthetic-v1" },
+      },
+      source: { ref: "transfer-source", sha256: `sha256:${"1".repeat(64)}`, version: "synthetic-v1" },
+    };
+    record.resources.entries.push(transfer, {
+      ...structuredClone(transfer),
+      entry_id: "transfer-1-second-artifact",
+      economic_fact_id: "fact-transfer-1-second-artifact",
+      knowledge_artifact: {
+        ref: "transfer-artifact-second",
+        sha256: `sha256:${"b".repeat(64)}`,
+        version: "synthetic-v1",
+      },
+    });
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses an incomplete ledger before a second-artifact crediting", () => {
+    const record = secondArtifactProduction();
+    record.attempts = record.attempts.filter((item) => item.attempt_id !== "attempt-2");
+    expect(refusal(register(record))).toBe("RESEARCH_ATTEMPT_LEDGER_INCOMPLETE");
+  });
+
+  it("keeps the duplicate entry refusal ahead of the second-artifact refusal", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[0]),
+      economic_fact_id: "fact-knowledge-production-second-artifact",
+      knowledge_artifact: {
+        ref: "inherited-procedure-second",
+        sha256: `sha256:${"c".repeat(64)}`,
+        version: "synthetic-v1",
+      },
+    });
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_RESOURCE_ENTRY");
+  });
+
+  it("accepts a divided joint-production split across two artifacts", () => {
+    const record = secondArtifactProduction();
+    const split = record.resources.entries[record.resources.entries.length - 1];
+    split.usage = [{ unit: "input_tokens", amount: "400" }];
+    if (split.money.kind === "external_cost")
+      split.money = { ...split.money, micro_usd: "400000" };
+    expect(refusal(record)).toBe("accepted");
+    const summary = summarizeResearchExperiment(record);
+    expect(summary.full_actual_external_micro_usd).toBe("1402000");
+    expect(summary.usage.input_tokens).toBe("1800");
+    expect(summary.amortized_actual_per_eligible_scheduled_attempt).toEqual({
+      numerator_micro_usd: "1402000",
+      denominator_attempts: 4,
+    });
+  });
+
+  it("accepts a second receipt credited to a second artifact under its own source", () => {
+    const record = secondArtifactProduction();
+    const second = record.resources.entries[record.resources.entries.length - 1];
+    second.source = { ...second.source, sha256: `sha256:${"a".repeat(64)}` };
+    if (second.money.kind === "external_cost")
+      second.money = { ...second.money, evidence: { ...second.money.evidence, sha256: `sha256:${"b".repeat(64)}` } };
+    expect(refusal(record)).toBe("accepted");
+    const summary = summarizeResearchExperiment(record);
+    expect(summary.full_actual_external_micro_usd).toBe("2002000");
+    expect(summary.usage.input_tokens).toBe("2400");
+  });
+
+  it("accepts an estimated entry credited to a second artifact carrying its own estimate evidence", () => {
+    const record = secondArtifactProduction();
+    const estimated = record.resources.entries[record.resources.entries.length - 1];
+    if (estimated.money.kind === "external_cost")
+      estimated.money = {
+        ...estimated.money,
+        basis: "estimated",
+        evidence: { ...estimated.money.evidence, sha256: `sha256:${"d".repeat(64)}` },
+      };
+    expect(refusal(record)).toBe("accepted");
+    const summary = summarizeResearchExperiment(record);
+    expect(summary.estimated_external_micro_usd_subtotal).toBe("1000000");
+    expect(summary.full_actual_external_micro_usd).toBeNull();
+  });
+
+  it("accepts a subsidy beside a transfer of the same receipt credited to a second artifact", () => {
+    const record = fixture();
+    const transfer: ResearchExperimentRecord["resources"]["entries"][number] = {
+      entry_id: "transfer-1",
+      economic_fact_id: "fact-transfer-1",
+      attempt_id: null,
+      category: "coordination",
+      scope: "experiment",
+      knowledge_artifact: {
+        ref: "transfer-artifact",
+        sha256: `sha256:${"a".repeat(64)}`,
+        version: "synthetic-v1",
+      },
+      usage: [],
+      money: {
+        kind: "internal_transfer",
+        micro_usd: "5000",
+        evidence: { ref: "transfer-evidence", sha256: `sha256:${"f".repeat(64)}`, version: "synthetic-v1" },
+      },
+      source: { ref: "transfer-source", sha256: `sha256:${"1".repeat(64)}`, version: "synthetic-v1" },
+    };
+    record.resources.entries.push(transfer, {
+      ...structuredClone(transfer),
+      entry_id: "subsidy-1",
+      economic_fact_id: "fact-subsidy-1",
+      knowledge_artifact: {
+        ref: "transfer-artifact-second",
+        sha256: `sha256:${"b".repeat(64)}`,
+        version: "synthetic-v1",
+      },
+      money: { kind: "subsidy", micro_usd: "5000", evidence: transfer.money.kind === "internal_transfer" ? transfer.money.evidence : transfer.source },
+    });
+    expect(refusal(record)).toBe("accepted");
+    const summary = summarizeResearchExperiment(record);
+    expect(summary.internal_transfer_micro_usd).toBe("5000");
+    expect(summary.subsidy_micro_usd).toBe("5000");
+  });
+
+  it("accepts a reason differing only by case credited to a second artifact", () => {
+    const record = secondArtifactHuman(
+      "human effort is recorded in milliseconds; this fixture does not impute a cash valuation.",
+    );
+    expect(refusal(record)).toBe("accepted");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(true);
+    expect(summarizeResearchExperiment(record).usage.human_ms).toBe("120000");
+  });
+
+  it("leaves an exact re-listing under the same artifact binding to the same-binding refusal", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[0]),
+      entry_id: "knowledge-production-second-artifact",
+      economic_fact_id: "fact-knowledge-production-second-artifact",
+    });
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("leaves a respelled re-listing under the same artifact binding to the same-binding refusal", () => {
+    const record = fixture();
+    const human = record.resources.entries.find((item) => item.category === "human")!;
+    human.knowledge_artifact = {
+      ref: "human-artifact",
+      sha256: `sha256:${"e".repeat(64)}`,
+      version: "synthetic-v1",
+    };
+    const relisted = structuredClone(human);
+    relisted.entry_id = "human-second-artifact";
+    relisted.economic_fact_id = "fact-human-second-artifact";
+    relisted.money = {
+      kind: "not_applicable",
+      reason: "Human effort is recorded  in milliseconds; this fixture does not impute a cash valuation.",
+    };
+    record.resources.entries.push(relisted);
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("leaves a receipt re-filed under a second category and scope to the classification refusal", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[0]),
+      entry_id: "knowledge-production-second-artifact",
+      economic_fact_id: "fact-knowledge-production-second-artifact",
+      category: "retrieval",
+      scope: "experiment",
+      knowledge_artifact: null,
+    });
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("leaves a receipt re-bound to a second attempt and credited to an artifact to the attempt-binding partition", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[1]),
+      entry_id: "generation-1-second-artifact",
+      economic_fact_id: "fact-generation-1-second-artifact",
+      attempt_id: "attempt-2",
+      knowledge_artifact: {
+        ref: "generation-artifact",
+        sha256: `sha256:${"c".repeat(64)}`,
+        version: "synthetic-v1",
+      },
+    });
+    expect(refusal(record)).toBe("accepted");
+  });
+});
