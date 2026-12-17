@@ -8,6 +8,7 @@ import {
   type ResearchExperimentRecord,
   type ResearchPreregistration,
 } from "../../../src/api/researchExperimentSchemas";
+import { workflowTagKey } from "../../../src/api/contentWorkflowSchemas";
 import { assert, DomainError, hash } from "../common";
 
 function unique(values: readonly string[], code: string): void {
@@ -446,6 +447,57 @@ export function validateResearchExperimentRecord(
     "RESEARCH_RESOURCE_COVERAGE", 422);
   unique(record.resources.entries.map((item) => item.entry_id), "RESEARCH_DUPLICATE_RESOURCE_ENTRY");
   unique(record.resources.entries.map((item) => item.economic_fact_id), "RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  // A receipt listed twice with only one side divided is still one
+  // economic fact: entries recording the same attempt binding, the
+  // same source receipt and the same money evidence, where the
+  // usage rows repeat in full while the amount is split, or the
+  // amount repeats in full while the usage rows are split, count
+  // the repeated side twice into the summary totals. A divided
+  // joint-production split divides both sides in the same shares;
+  // repeating one side in full is not a share of the fact, however
+  // the entry and fact IDs, the category or scope, or the
+  // knowledge-artifact binding differ. Receipt identity is the
+  // attempt binding, the source digest and the money evidence; the
+  // observed/estimated basis is a claim about the same receipt, so
+  // re-stating it does not separate the entries. Entries whose
+  // usage and money both repeat, or both divide, keep their own
+  // treatment; a genuinely separate receipt (its own source or
+  // evidence), the same receipt bound to a second attempt, and a
+  // money-only split recording no usage stay accepted. Transfers
+  // and subsidies carry no usage, so no partial overlap exists for
+  // them. For unresolved money there is no amount to divide, so a
+  // usage repeated in full under a reworded reason is the same
+  // fact listed twice; the reason is compared under the shared
+  // text fold, and a usage split under one reason stays accepted.
+  const partialUsageAmounts = new Map<string, Set<string>>();
+  const partialMoneyUsages = new Map<string, Set<string>>();
+  const partialReasonUsages = new Map<string, Set<string>>();
+  for (const entry of record.resources.entries) {
+    const money = entry.money;
+    if (money.kind === "internal_transfer" || money.kind === "subsidy") continue;
+    const usage = JSON.stringify(entry.usage.map((item) => [item.unit, item.amount])
+      .sort((a, b) => compareIds(a[0], b[0]) || compareIds(a[1], b[1])));
+    if (money.kind === "external_cost") {
+      const usageKey = JSON.stringify([entry.attempt_id, entry.source.sha256, money.evidence.sha256, usage]);
+      const moneyKey = JSON.stringify([entry.attempt_id, entry.source.sha256, money.evidence.sha256, money.micro_usd]);
+      const amounts = partialUsageAmounts.get(usageKey);
+      assert(entry.usage.length === 0 || amounts === undefined || amounts.has(money.micro_usd),
+        "RESEARCH_DUPLICATE_ECONOMIC_FACT", 422);
+      const usages = partialMoneyUsages.get(moneyKey);
+      assert(usages === undefined || usages.has(usage), "RESEARCH_DUPLICATE_ECONOMIC_FACT", 422);
+      if (amounts === undefined) partialUsageAmounts.set(usageKey, new Set([money.micro_usd]));
+      else amounts.add(money.micro_usd);
+      if (usages === undefined) partialMoneyUsages.set(moneyKey, new Set([usage]));
+      else usages.add(usage);
+    } else {
+      const reasonKey = JSON.stringify([entry.attempt_id, entry.source.sha256, money.kind, usage]);
+      const reason = workflowTagKey(money.reason);
+      const reasons = partialReasonUsages.get(reasonKey);
+      assert(reasons === undefined || reasons.has(reason), "RESEARCH_DUPLICATE_ECONOMIC_FACT", 422);
+      if (reasons === undefined) partialReasonUsages.set(reasonKey, new Set([reason]));
+      else reasons.add(reason);
+    }
+  }
   for (const entry of record.resources.entries) {
     assert(entry.attempt_id === null || attempts.has(entry.attempt_id), "RESEARCH_RESOURCE_ATTEMPT", 422);
     assert(entry.scope !== "inherited_knowledge_production" ||
