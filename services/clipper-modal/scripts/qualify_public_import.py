@@ -24,10 +24,19 @@ def _evidence_source_url(url):
     """
     parts = urlsplit(url)
     host = parts.hostname or ""
+    # The evidence record names the source object, so fold the spellings
+    # classify_import_url and policy._object_url_key already fold: a
+    # trailing root dot on the host and the scheme's default port. Without
+    # this, "https://media.example.:443/trailer.mp4" and
+    # "https://media.example/trailer.mp4" -- the same public file, fetched
+    # identically -- produce two different evidence records.
+    if host.endswith("."):
+        host = host[:-1]
     if ":" in host and not host.startswith("["):
         host = f"[{host}]"
     netloc = host
-    if parts.port is not None:
+    default_port = {"https": 443, "http": 80}.get(parts.scheme)
+    if parts.port is not None and parts.port != default_port:
         netloc = f"{netloc}:{parts.port}"
     return urlunsplit((parts.scheme, netloc, parts.path, "", ""))
 
