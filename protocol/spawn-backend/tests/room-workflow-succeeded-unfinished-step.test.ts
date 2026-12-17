@@ -61,6 +61,29 @@ describe("succeeded workflow steps are finished", () => {
     expect(workflow.safeParse(makeWorkflow("succeeded", "succeeded")).success).toBe(true);
   });
 
+it("rejects a succeeded workflow with a failed or cancelled step", () => {
+    for (const stepState of ["failed", "cancelled"] as const) {
+      const parsed = workflow.safeParse(makeWorkflow("succeeded", stepState));
+      expect(parsed.success).toBe(false);
+      if (!parsed.success) {
+        expect(parsed.error.issues).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              path: ["steps", 0, "state"],
+              message:
+                "succeeded workflow steps must not have failed or been cancelled",
+            }),
+          ]),
+        );
+      }
+    }
+  });
+
+  it("keeps failed and cancelled steps valid on failed and cancelled workflows", () => {
+    expect(workflow.safeParse(makeWorkflow("failed", "failed")).success).toBe(true);
+    expect(workflow.safeParse(makeWorkflow("cancelled", "cancelled")).success).toBe(true);
+  });
+
   it("keeps never-started steps valid on failed and cancelled workflows", () => {
     expect(workflow.safeParse(makeWorkflow("failed", "pending")).success).toBe(true);
     expect(workflow.safeParse(makeWorkflow("cancelled", "queued")).success).toBe(true);
