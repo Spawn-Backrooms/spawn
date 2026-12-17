@@ -1483,6 +1483,34 @@ test("Authorization Basic credentials and any-case Bearer scheme are rejected", 
   }
 });
 
+test("a connection string carrying a password in URL userinfo is rejected", () => {
+  for (const brief of [
+    "Draw [reference]. Connect postgres://app:s3cr3tpass99@db.example.com/rooms",
+    "Draw [reference]. Mirror at //app:s3cr3tpass99@db.example.com/rooms",
+    // URL parsers strip tab/LF/CR anywhere in the URL, so a credential
+    // split by one still parses with the full password.
+    "Draw [reference]. Connect postgres://app:s3cr3t\tpass99@db.example.com/rooms",
+    "Draw [reference]. Connect postgres://app:s3cr3t\npass99@db.example.com/rooms",
+    "Draw [reference]. Connect postgres://app:s3cr3t\rpass99@db.example.com/rooms",
+  ]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.input_brief = brief;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.input_brief: looks like it contains a secret"),
+      brief,
+    );
+  }
+  for (const prose of [
+    "Docs at https://user@example.com/rooms",
+    "Docs at https://example.com:8080/rooms",
+    "Example postgres://app:placeholder@db.example.com/rooms",
+  ]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.description = prose;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"), [], prose);
+  }
+});
+
 test("catalogue with a flipped safety policy fails", () => {
   for (const mutate of [
     (catalogue) => { catalogue.policy.automatic_provider_calls = true; },
