@@ -17,8 +17,38 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // Opaque refs are identities compared across records and shown to reviewers:
 // bidi/zero-width format characters spoof them, C1 controls corrupt them, and
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
+// ASCII punctuation has Unicode respellings that render as the
+// plain character while comparing as a different identity:
+// fullwidth and small-form variants (neon\uff0dkaraoke,
+// example\uff0fagent, room\uff1a04, neon\uff3fkaraoke) fold to
+// one ASCII punctuation character under NFKC, and the hyphen,
+// minus, slash, ratio and asterisk lookalikes (U+2010, U+2011,
+// U+2212, U+2215, U+2044, U+2236, U+2217) do not fold at all.
+// Between two ASCII letters or digits the respelling sits exactly
+// where the ASCII punctuation would sit in an identifier, so the
+// value displays as the plain name while cataloguing as another.
+// Refuse only that placement: en/em dashes, curly apostrophes,
+// middle dots, bullets, superscript signs and fullwidth
+// punctuation after CJK text keep their ordinary typographic use,
+// as does the ASCII punctuation itself.
+function hasPunctLookalike(value) {
+  const chars = [...value];
+  for (let i = 1; i < chars.length - 1; i++) {
+    if (!/[A-Za-z0-9]/.test(chars[i - 1]) || !/[A-Za-z0-9]/.test(chars[i + 1])) continue;
+    const ch = chars[i];
+    const code = ch.codePointAt(0);
+    if (code < 128) continue;
+    if (/[\u2010\u2011\u2017\u2043\u2044\u204e\u2212\u2215\u2217\u2223\u2236\u2571\u29f5\u29f6\u29f8\u3002\ua789]/u.test(ch)) return true;
+    // Superscript/subscript signs (a\u207a, H\u2082O style) are notation,
+    // not punctuation respellings, even though they fold under NFKC.
+    if ([0x207a, 0x207c, 0x207d, 0x207e, 0x208a, 0x208c, 0x208d, 0x208e].includes(code)) continue;
+    const fold = ch.normalize("NFKC");
+    if (fold.length === 1 && /[!-/:-@\[-`{-~]/.test(fold)) return true;
+  }
+  return false;
+}
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
-  value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
+  value.isWellFormed() && !hasPunctLookalike(value) && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
   !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 const uint = value => Number.isSafeInteger(value) && value >= 0;
