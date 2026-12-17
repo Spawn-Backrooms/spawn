@@ -283,6 +283,12 @@ export const reviewedStockRegistryEntrySchema = z
       distinctMintAndProgram(value) &&
       value.identity.mint !== value.pump_program,
     "Asset mint must differ from token_program and pump_program",
+  )
+  .refine(
+    // The terms version and the mint name different
+    // records; one value for both collapses their lookups.
+    (value) => value.terms_version !== value.identity.mint,
+    "Terms version must differ from the mint",
   );
 export const stockRegistryEntrySchema = z.union([
   z
