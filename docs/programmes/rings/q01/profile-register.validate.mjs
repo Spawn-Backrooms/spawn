@@ -11,6 +11,35 @@ function utcTime(value) {
  return second + "." + fraction.slice(0, end);
 }
 
+// Halfwidth katakana (U+FF61-U+FF9F) and halfwidth Hangul jamo
+// (U+FFA1-U+FFDC) are the legacy narrow spellings of the same
+// kana and jamo: each NFKC-folds onto its fullwidth counterpart
+// (\uff88 -> \u30cd, \uffa1 -> \u1100). A whole word in one width is a
+// coherent spelling (\u30cd\u30aa\u30f3, \uff88\uff75\uff9d, \ud55c\uae00, \uffa1\uffa4\uffa5), and
+// halfwidth kana after kanji or hiragana is an ordinary script
+// boundary (\u6771\u4eac\uff80\uff9c\uff70). Mixing the widths inside one word
+// (\u30cd\uff75\u30f3, \ud55c\uffa1\uae00) reads as the fullwidth name while
+// comparing as a different identity wherever names are compared
+// exactly; 114 assigned code points fold this way (the nine
+// unassigned holes in the jamo range are already refused as
+// unassigned). Only a halfwidth form touching a fullwidth
+// character of its own script is stray. backrooms/check.mjs
+// needs no such rule: its room-name and duplicate keys already
+// NFKC-fold both widths onto the fullwidth spelling.
+function hasStrayHalfwidthForm(value) {
+  const chars = [...value];
+  return chars.some((ch, i) => {
+    const code = ch.codePointAt(0);
+    const kana = code >= 0xff61 && code <= 0xff9f;
+    const jamo = code >= 0xffa1 && code <= 0xffdc;
+    if (!kana && !jamo) return false;
+    const fullwidth = kana ? /[\u30a0-\u30ff\u31f0-\u31ff]/
+      : /[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7a3\ud7b0-\ud7ff]/;
+    const prev = chars[i - 1], next = chars[i + 1];
+    return (prev !== undefined && fullwidth.test(prev)) ||
+      (next !== undefined && fullwidth.test(next));
+  });
+}
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -51,6 +80,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !hasStrayHalfwidthForm(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};
