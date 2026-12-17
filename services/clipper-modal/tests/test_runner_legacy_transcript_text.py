@@ -81,6 +81,19 @@ class LegacyTranscriptTextTest(unittest.TestCase):
                 result = _transcript({"language": language, "segments": []}, 30_000)
                 self.assertEqual(result["language"], language)
 
+    def test_non_string_segment_text_is_skipped_not_stringified(self):
+        raw = {
+            "language": "en",
+            "segments": [
+                {"start": 0, "end": 2, "text": 123},
+                {"start": 2, "end": 4, "text": {"x": 1}},
+                {"start": 4, "end": 6, "text": True},
+                {"start": 6, "end": 8, "text": "honest speech"},
+            ],
+        }
+        result = _transcript(raw, 30_000)
+        self.assertEqual([s["text"] for s in result["segments"]], ["honest speech"])
+
     def test_clean_transcript_is_unchanged(self):
         raw = {
             "language": "en",
