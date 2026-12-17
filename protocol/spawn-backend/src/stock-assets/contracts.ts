@@ -564,6 +564,12 @@ export const stockExecutableTokenPriceSchema = z
       path: ["quote_asset_mint"],
       message: "quote_asset_mint must differ from identity.mint",
     },
+  )
+  .refine(
+    // The issuer id and the mint name different
+    // records; one value for both collapses their lookups.
+    (value) => value.identity.issuer_id !== value.identity.mint,
+    "Issuer id must differ from the mint",
   );
 export type UnderlyingReferencePrice = z.infer<
   typeof stockUnderlyingReferencePriceSchema
