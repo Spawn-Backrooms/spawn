@@ -8,6 +8,7 @@ import {
   type ResearchExperimentRecord,
   type ResearchPreregistration,
 } from "../../../src/api/researchExperimentSchemas";
+import { workflowTagKey } from "../../../src/api/contentWorkflowSchemas";
 import { assert, DomainError, hash } from "../common";
 
 function unique(values: readonly string[], code: string): void {
@@ -446,6 +447,48 @@ export function validateResearchExperimentRecord(
     "RESEARCH_RESOURCE_COVERAGE", 422);
   unique(record.resources.entries.map((item) => item.entry_id), "RESEARCH_DUPLICATE_RESOURCE_ENTRY");
   unique(record.resources.entries.map((item) => item.economic_fact_id), "RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  // One economic fact credited at full amount to a second knowledge
+  // artifact under the same category and scope is still one fact:
+  // the inherited production cost is included once per economic
+  // fact, bound to the knowledge artifact, and the summary sums
+  // usage and money over every entry regardless of the artifact
+  // binding, so crediting the same receipt in full to two artifacts
+  // counts the same tokens or amount twice into a complete actual
+  // total and its amortization numerator. Receipt identity is the
+  // attempt binding, the usage rows, the money and the source
+  // digest, with artifact identity by content digest; an unresolved
+  // reason is compared under the shared text fold and the
+  // observed/estimated basis is a claim about the same receipt, so
+  // neither respelling the reason nor re-stating the receipt as an
+  // estimate separates the entries. The knowledge-artifact binding
+  // attributes the fact; it does not mint a second receipt. A
+  // divided joint-production split (split usage shares and amounts
+  // across artifacts), a genuinely separate receipt, or the same
+  // receipt bound to a second attempt stays accepted. A re-listing
+  // under the same artifact binding, or under a second category or
+  // scope, keeps its own refusal: this covers the remainder whose
+  // receipt repeats under one classification while its artifact
+  // binding differs.
+  const bindings = new Map<string, string | null>();
+  for (const entry of record.resources.entries) {
+    const money = entry.money;
+    const key = JSON.stringify([
+      entry.attempt_id, entry.category, entry.scope,
+      entry.usage.map((item) => [item.unit, item.amount])
+        .sort((a, b) => compareIds(a[0], b[0]) || compareIds(a[1], b[1])),
+      money.kind,
+      money.kind === "external_cost"
+        ? [money.micro_usd, money.evidence.sha256]
+        : money.kind === "internal_transfer" || money.kind === "subsidy"
+          ? [money.micro_usd, money.evidence.sha256]
+          : [workflowTagKey(money.reason)],
+      entry.source.sha256,
+    ]);
+    const binding = entry.knowledge_artifact?.sha256 ?? null;
+    const earlier = bindings.get(key);
+    assert(earlier === undefined || earlier === binding, "RESEARCH_DUPLICATE_ECONOMIC_FACT", 422);
+    if (earlier === undefined) bindings.set(key, binding);
+  }
   for (const entry of record.resources.entries) {
     assert(entry.attempt_id === null || attempts.has(entry.attempt_id), "RESEARCH_RESOURCE_ATTEMPT", 422);
     assert(entry.scope !== "inherited_knowledge_production" ||
