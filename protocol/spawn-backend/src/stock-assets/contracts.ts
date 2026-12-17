@@ -422,6 +422,12 @@ export const stockInstrumentSnapshotSchema = z
   .refine(
     (value) => value.pump_admission.observed_slot === value.observed_slot,
     "Mint and Pump admission must share a finalized slot",
+  )
+  .refine(
+    // The pump admission account and the terms version name different
+    // records; one value for both collapses their lookups.
+    (value) => value.pump_admission.admission_account !== value.terms_version,
+    "Pump admission account must differ from the terms version",
   );
 export type StockInstrumentSnapshot = z.infer<
   typeof stockInstrumentSnapshotSchema
