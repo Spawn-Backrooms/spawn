@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Yi syllable fused into a print
+ // name disguises the reviewer identity; a wholly
+ // Yi word stays valid.
+ for (const form of ["Neon\u{a188} Karaoke", "\u{a188}on Karaoke", "Neo\u{a188} Karaoke", "Neon\u{a000} Karaoke", "Neon\u{a48c} Karaoke", "Café\u{a188} Neon", "Neon\u0301\u{a188} Karaoke", "Neon\u200d\u{a320} Karaoke", "東京\u{a188} Neon", "Москва\u{a188} Neon", "αβ\u{a188} Neon", "ねおん\u{a188} Neon", "Neon \u{a188}araoke", "\u{a000}Neon Karaoke", "Karaoke\u{a48c}", "\u{a001}Neon Karaoke", "Neon\u{a320} Karaoke", "Neon \u{a320}araoke"]) {
+  test("a Yi syllable cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Yi-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{a188}\u{a320}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{a188}\u{a320}";
+ }, true);
+ test("a wholly Nuosu-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{a000}\u{a001}\u{a002}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{a000}\u{a001}\u{a002}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
