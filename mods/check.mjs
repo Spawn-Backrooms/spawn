@@ -523,6 +523,16 @@ async function webpContainerOk(readAt, size, header) {
       // image data; duplicate metadata cannot change the selected profile.
       counts[type]++;
       if (counts[type] === 1 && length === 0) return false;
+      if (counts[type] === 1 && type === "ICCP") {
+        // The first ICCP payload is the profile a reader applies: a
+        // 128-byte ICC header whose size word names the chunk length and
+        // which carries the "acsp" signature at offset 36. Non-empty
+        // garbage behind the VP8X flag is not a readable profile.
+        const profile = await readAt(at + 8, Math.min(length, 40));
+        if (length < 128 || profile.length < 40 ||
+            profile.readUInt32BE(0) !== length ||
+            profile.toString("ascii", 36, 40) !== "acsp") return false;
+      }
       if (counts[type] === 1 && type === "ICCP" && (imageCount || frameCount)) return false;
     } else if (type === "ALPH") {
       if (animated || alpha || imageCount || !await alphaOk(at + 8, length, ...canvas)) return false;
