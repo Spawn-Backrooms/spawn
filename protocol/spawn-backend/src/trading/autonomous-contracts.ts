@@ -367,6 +367,12 @@ export const autonomousAdmissionSchema = z
       );
     },
     "Admission deltas must name each pinned market leg once, with one fee reserve per asset",
+  )
+  .refine(
+    // The quote hash and the pinned quote instrument id name different
+    // records; one value for both collapses their lookups.
+    (v) => v.quote_hash !== v.market_pin.quote_asset.issuer?.instrument_id,
+    { path: ["quote_hash"], message: "Quote hash must differ from the pinned quote instrument id" },
   );
 export type AutonomousAdmission = z.infer<typeof autonomousAdmissionSchema>;
 
