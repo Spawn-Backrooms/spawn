@@ -47,20 +47,27 @@ const retainedPath = v => {
 };
 const path = v => {
   retainedPath(v);
-  // Bidi/format/C1 characters let a selected file masquerade as another
-  // name (extension spoofing, visually identical duplicates); fresh
-  // admission refuses them, retained reads keep the old grammar. ZWJ/ZWNJ
-  // stay allowed for script shaping and emoji.
-  check(!/[\u0080-\u009f\u061c\u200b\u200e\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\ufeff]/.test(v));
-  check(!/["<>|?*]/.test(v) && v.split("/").every(s =>
-    !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(s.split(".")[0])));
+  // ext4/NTFS cap one component at 255 bytes; a total under 512 can still
+  // carry a component no receiving filesystem can materialize.
+  // Windows also reserves the superscript spellings COM¹-³/LPT¹-³ and the
+  // console devices CONIN$/CONOUT$; all name devices, not files.
+  check(!/["<>|?*]/.test(v) && v.split("/").every(s => utf8Length(s) <= 255 &&
+    !/^(?:con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])$/i.test(s.split(".")[0])));
 };
 // Fresh admission is portable: case-colliding spellings are one file on
 // case-insensitive filesystems, and canonically equivalent spellings
 // (composed vs decomposed "caf\u00e9") are one file on normalization-
 // insensitive filesystems (default APFS), so both share one duplicate key.
 // Retained reads keep the exact-spelling key below.
-const portablePaths = {validate:path,key:v=>v.normalize("NFC").toLowerCase().normalize("NFC")};
+// Bidi/format/C1 characters let a selected file masquerade as another
+// name (extension spoofing, visually identical duplicates); fresh
+// admission refuses them, retained reads keep the old grammar. ZWJ/ZWNJ
+// stay allowed for script shaping and emoji.
+const freshPath = v => {
+  path(v);
+  check(!/[\u0080-\u009f\u061c\u200b\u200e\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\ufeff]/.test(v));
+};
+const portablePaths = {validate:freshPath,key:v=>v.normalize("NFC").toLowerCase().normalize("NFC")};
 const retainedPaths = {validate:retainedPath,key:v=>v};
 function source(v, paths) {
   if (v?.kind === "file") {
@@ -210,7 +217,26 @@ function envelope(raw, paths) {
   if(v.payload.kind==="request") check(v.disclosure.purpose===v.payload.purpose);
   return v;
 }
-export function parseEnvelope(raw) { return envelope(raw,portablePaths); }
+export function parseEnvelope(raw) {
+  const v=envelope(raw,portablePaths);
+  checkPayloadText(v);
+  return v;
+}
+// A payload reason/text is the human-readable message the other room reads:
+// one made only of blank-rendering characters (zero-width/default-ignorable,
+// Braille blank, interlinear annotation anchors, Egyptian format controls,
+// lone combining marks) renders as nothing, the same visible-text rule
+// conversation-negotiation applies to its body. Fresh admission only:
+// retained envelopes keep the previous grammar so a stored original stays
+// readable. Embedded format controls or marks inside visible prose stay
+// allowed, as before.
+const BLANK_RENDERING=/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu;
+const hasVisibleText=v=>typeof v==="string"&&v.replace(BLANK_RENDERING,"").trim().length>0;
+function checkPayloadText(v){
+  const kind=v?.payload?.kind;
+  if(kind==="accept"||kind==="decline"||kind==="cancel"||kind==="withdraw") check(hasVisibleText(v.payload.reason));
+  else if(kind==="clarify"||kind==="progress") check(hasVisibleText(v.payload.text));
+}
 /** The original v1 path grammar validates stored bytes without granting fresh
  * admission or permission to materialize them on a filesystem. */
 export function parseRetainedEnvelope(raw) { return envelope(raw,retainedPaths); }
