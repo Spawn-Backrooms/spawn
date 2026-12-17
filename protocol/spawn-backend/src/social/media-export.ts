@@ -132,11 +132,19 @@ function requireValue(
   if (!valid) throw new SocialMediaError(code, status);
 }
 
+// Identifiers must name something visible: trim() alone lets a value of
+// only zero-width, Braille-blank, Hangul-filler, format or private-use
+// characters through as an owner, project, artifact or room that renders
+// as nothing. Same blank-rendering set as common.ts hasVisibleText.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Noncharacter_Code_Point}\uFFFC\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+
 function identity(value: unknown): value is string {
   return (
     typeof value === "string" &&
     value.length > 0 &&
     value === value.trim() &&
+    value.replace(BLANK_RENDERING, "").trim().length > 0 &&
     !/[\u0000-\u001f\u007f]/.test(value) &&
     new TextEncoder().encode(value).byteLength <= 160
   );
