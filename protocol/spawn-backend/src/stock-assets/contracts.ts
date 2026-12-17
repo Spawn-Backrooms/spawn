@@ -254,7 +254,13 @@ export const stockCandidateSchema = z
     admission: z.literal("disabled"),
     reason: z.literal("CURRENT_EVIDENCE_REQUIRED"),
   })
-  .strict();
+  .strict()
+  .refine(
+    // The name and the mint name different
+    // records; one value for both collapses their lookups.
+    (value) => value.name !== value.identity.mint,
+    "Name must differ from the mint",
+  );
 export type StockCandidate = z.infer<typeof stockCandidateSchema>;
 
 /** Provisioned by trusted server policy; never copied from a public request or provider catalogue. */
