@@ -1149,6 +1149,25 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects mathematical Arabic letters mixed into display_name', () => {
+  // A mathematical Arabic letter mixed into a plain Arabic
+  // name reads as the plain spelling while naming a different
+  // connector.
+  for (const form of ['\u{1ee0e}\u0644\u0627\u0645 Neon', '\u0633\u{1ee0b}\u0627\u0645 Neon', '\u0633\u0644\u{1ee00}\u0645 Neon', '\u0633\u0644\u0627\u{1ee0c} Neon', '\u{1ee80}\u0644\u0627\u0645 Neon', '\u0633\u{1ee8b}\u0627\u0645 Neon', '\u0633\u0644\u0627\u{1eeab} Neon', '\u0645\u{1ee0d}\u062f Neon', '\u0633\u064e\u{1ee0b}\u0627\u0645 Neon', 'Neon \u0633\u{1ee0b}\u0627\u0645', '\u0627\u0644\u0633\u{1ee0b}\u0627\u0645 Neon', '\u0633\u0644\u0627\u0645\u{1ee00} Neon', '\u{1ee13}\u0648\u0645 Neon', '\u0646\u0648\u{1ee0d} Neon']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name: form }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(form),
+    );
+  }
+  for (const display_name of ['Example Agent', '\u0633\u0644\u0627\u0645 Agent', '\u{1ee0e}\u{1ee0b}\u{1ee00}\u{1ee0c} Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(
