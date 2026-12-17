@@ -1,4 +1,4 @@
-import { realpathSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { cp, lstat, mkdir, readFile, readdir, readlink, writeFile } from "node:fs/promises";
 import { dirname, join, parse, resolve, relative, isAbsolute, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -192,7 +192,15 @@ function isCliEntry(entryArg = process.argv[1]) {
   const self = fileURLToPath(moduleUrl);
   const entry = resolve(entryPath);
   try {
-    return realpathSync(self) === realpathSync(entry);
+    if (realpathSync(self) === realpathSync(entry)) return true;
+    // A hard link is the same file under a second name, and a case-variant
+    // path names the same file on a case-insensitive filesystem; both keep
+    // distinct real paths, so compare file identity as well as the path.
+    // Without this, the fallback above (Node 24.0/24.1, or a preloaded
+    // module whose import.meta.main stays false) silently exits 0 without
+    // packaging anything when the CLI is started through such a name.
+    const a = statSync(self, { bigint: true }), b = statSync(entry, { bigint: true });
+    return a.ino !== 0n && a.dev === b.dev && a.ino === b.ino;
   } catch {
     return self === entry;
   }
