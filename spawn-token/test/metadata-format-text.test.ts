@@ -52,3 +52,36 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses Deseret and Shavian letters mixed into new text', () => {
+  it.each([
+    ['Deseret letter in Latin word', 'Neon\u{10428} Karaoke'],
+    ['Shavian letter before word', '\u{10450}eon Karaoke'],
+    ['Deseret capital in word', 'Neon\u{10400} Karaoke'],
+    ['Deseret letter in Han word', '東京\u{10428} Neon'],
+    ['Deseret fused with Shavian', '\u{10428}\u{10450} Neon'],
+    ['Shavian letter after word', 'Karaoke\u{10450}'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: 'Neon\u{10428}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly Deseret and Shavian words, print words and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{1044c}\u{10429}\u{1042c}\u{1044c} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{1046f}\u{10470}\u{10474}\u{1046f} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon\u{10428} Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u{10428} hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon\u{10428} Karaoke', 32, 'INVALID_NAME', { phoneticAlphabet: 'stored' })).not.toThrow();
+    expect(() => validateText('Neon\u{10428} Karaoke\u200b', 32, 'INVALID_NAME', { phoneticAlphabet: 'stored' })).toThrow();
+    expect(() => validateText('Neon\u{10428} Karaoke\u2028Live', 32, 'INVALID_NAME', { phoneticAlphabet: 'stored' })).toThrow();
+  });
+});
