@@ -461,7 +461,7 @@ export const instrumentEligibilityScopeSchema =
         path: ["beneficiary"],
         message: "Beneficiary must be null for non-fee-recipient eligibility",
       });
-  }
+  })
   .refine(
     // The issuer id and the instrument id name different
     // records; one value for both collapses their lookups.
