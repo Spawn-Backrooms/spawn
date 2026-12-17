@@ -288,7 +288,7 @@ const PROVIDER_SECRET_PATTERNS: readonly RegExp[] = [
   /\b\d{8,10}:[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])/,
   /\bhf_[A-Za-z0-9]{34,}/,
   /\bgsk_[A-Za-z0-9]{52,}/,
-  /\bglpat-[A-Za-z0-9_-]{20,}/,
+  /\b(?:glpat|gldt|glrtr|glrt|glcbt|glptt|gloas|glagent|glsoat)-[A-Za-z0-9_-]{20,}/,
   /\bshpat_[0-9a-fA-F]{32,}/,
   /\bpypi-[A-Za-z0-9_-]{50,}/,
   /\bdo[opr]_v1_[0-9a-f]{64,}/,
