@@ -14,7 +14,60 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// Modifier and subscript Cyrillic letters (U+1E030-U+1E06D)
+// are raised or lowered respellings of plain Cyrillic
+// letters: each NFKC-folds onto its plain counterpart
+// (\u{1e03c} -> \u043e, \u{1e051} -> \u0430, \u{1e04b} ->
+// \u04d9). A word written wholly in modifier or subscript
+// letters keeps its transcription use (\u{1e03b}\u{1e03c}),
+// as does a plain Cyrillic word (\u041c\u043e\u0441\u043a\u0432\u0430).
+// Mixing one into a plain Cyrillic or Latin word
+// (\u041c\u{1e03c}\u0441\u043a\u0432\u0430, N\u{1e03c}on) spells the same
+// letters while comparing as a different identity wherever
+// names are compared exactly; 62 such code points fold
+// this way. The modifier consolidation #6281 covered the
+// letters folding onto ASCII and the lookalike
+// consolidation #6044 plain Cyrillic touching Latin;
+// neither reaches a Cyrillic modifier letter. Only a
+// modifier letter touching a plain Cyrillic or ASCII
+// letter is stray; combining marks and joiners do not
+// break the word. backrooms/check.mjs needs no such rule:
+// its room-name and duplicate keys already NFKC-fold
+// these letters onto the plain Cyrillic spelling.
+// Duplicated verbatim in the standalone checkers (mods/check.mjs,
+// connectors/check-connector.mjs, connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasStrayCyrillicModifier(value: string): boolean {
+  const chars = [...value];
+  const modifier = (ch: string) => {
+    const cp = ch.codePointAt(0) as number;
+    return cp >= 0x1e030 && cp <= 0x1e06d;
+  };
+  const plain = (ch: string) => {
+    const cp = ch.codePointAt(0) as number;
+    return (cp >= 0x41 && cp <= 0x5a) || (cp >= 0x61 && cp <= 0x7a) ||
+      (cp >= 0x400 && cp <= 0x4ff) || (cp >= 0x500 && cp <= 0x52f) ||
+      (cp >= 0xa640 && cp <= 0xa69f) || (cp >= 0x1c80 && cp <= 0x1c8f);
+  };
+  // A combining mark or joiner on the neighbouring letter does
+  // not break the word, so the neighbour that decides is the
+  // nearest base character past them, in either order.
+  const base = (i: number, step: number) => {
+    for (let j = i + step; j >= 0 && j < chars.length; j += step)
+      if (!/[\u200c\u200d\p{M}]/u.test(chars[j])) return chars[j];
+    return undefined;
+  };
+  for (let i = 0; i < chars.length; i++) {
+    if (!modifier(chars[i])) continue;
+    const touchesPlain = [base(i, -1), base(i, 1)].some(
+      (ch) => ch !== undefined && plain(ch));
+    if (touchesPlain) return true;
+  }
+  return false;
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, cyrillicModifier = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; cyrillicModifier?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +103,17 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A modifier Cyrillic letter mixed into a plain name
+  // (М𞀼сква) spells the same letters in wallets while
+  // remaining a distinct token identity; a wholly modifier
+  // word keeps passing. New single-line text only, like the
+  // line separators: stored and visible free text keep the
+  // old rule, and cyrillicModifier:'stored' waives only this
+  // rule for historical reconstruction and exact receipt
+  // replay, where every other check still applies as before.
+  const cyrillicModifierOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || cyrillicModifier === 'stored' || !hasStrayCyrillicModifier(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && cyrillicModifierOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property
