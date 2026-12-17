@@ -47,3 +47,21 @@ describe("a stock snapshot pump admission account must differ from its registry 
     expect(stockInstrumentSnapshotSchema.safeParse(snapshot({ transfers_paused: true })).success).toBe(true);
   });
 });
+
+describe("invisible-suffix and padded spellings of the admission account", () => {
+  it("refuses the admission account with a zero-width suffix as registry evidence ref", () => {
+    expect(stockInstrumentSnapshotSchema.safeParse(snapshot({
+      registry_evidence_ref: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA\u200B",
+    })).success).toBe(false);
+  });
+  it("refuses the space-padded admission account as registry evidence ref", () => {
+    expect(stockInstrumentSnapshotSchema.safeParse(snapshot({
+      registry_evidence_ref: " TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA ",
+    })).success).toBe(false);
+  });
+  it("keeps a distinct registry evidence ref with internal spacing", () => {
+    expect(stockInstrumentSnapshotSchema.safeParse(snapshot({
+      registry_evidence_ref: "ref reg",
+    })).success).toBe(true);
+  });
+});

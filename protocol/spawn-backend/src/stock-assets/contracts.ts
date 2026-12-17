@@ -426,7 +426,13 @@ export const stockInstrumentSnapshotSchema = z
   .refine(
     // The pump admission account and the registry evidence ref name different
     // records; one value for both collapses their lookups.
-    (value) => value.pump_admission.admission_account !== value.registry_evidence_ref,
+    (value) => value.pump_admission.admission_account !==
+      // registry_evidence_ref is free-form visible text while the
+      // admission account is a canonical base58 key, so compare the
+      // ref with whitespace, format and combining-mark characters
+      // stripped: a padded or invisibly suffixed spelling of the
+      // account still names the same record.
+      value.registry_evidence_ref.replace(/[\s\p{Cf}\p{M}]/gu, ""),
     "Pump admission account must differ from the registry evidence ref",
   );
 export type StockInstrumentSnapshot = z.infer<
