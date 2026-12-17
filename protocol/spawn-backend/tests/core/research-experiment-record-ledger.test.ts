@@ -164,6 +164,310 @@ describe("research experiment resource accounting refusals", () => {
   });
 });
 
+describe("research experiment re-filed economic fact refusals", () => {
+  /** Re-file generation-1's receipt under fresh ids and the given classification. */
+  function refiledGeneration(category: ResearchExperimentRecord["resources"]["entries"][number]["category"]): ResearchExperimentRecord {
+    const record = fixture();
+    const refiled = structuredClone(record.resources.entries[1]);
+    refiled.entry_id = "generation-1-refiled";
+    refiled.economic_fact_id = "fact-generation-1-refiled";
+    refiled.category = category;
+    record.resources.entries.push(refiled);
+    return record;
+  }
+
+  /** Re-file the human entry under fresh ids, category and money reason. */
+  function refiledHuman(
+    category: ResearchExperimentRecord["resources"]["entries"][number]["category"],
+    reason: string,
+  ): ResearchExperimentRecord {
+    const record = fixture();
+    const refiled = structuredClone(
+      record.resources.entries.find((item) => item.category === "human")!,
+    );
+    refiled.entry_id = "human-refiled";
+    refiled.economic_fact_id = "fact-human-refiled";
+    refiled.category = category;
+    refiled.money = { kind: "not_applicable", reason };
+    record.resources.entries.push(refiled);
+    return record;
+  }
+
+  it("refuses one economic fact re-filed at full amount under a second category", () => {
+    const record = refiledGeneration("coordination");
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses the inherited production cost re-filed as experiment scope", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[0]),
+      entry_id: "knowledge-production-refiled",
+      economic_fact_id: "fact-knowledge-production-refiled",
+      scope: "experiment",
+    });
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses the inherited production cost re-filed under another category and scope", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[0]),
+      entry_id: "knowledge-production-refiled",
+      economic_fact_id: "fact-knowledge-production-refiled",
+      category: "retrieval",
+      scope: "experiment",
+      knowledge_artifact: null,
+    });
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses the re-filing under alias references with usage rows in another order", () => {
+    const record = fixture();
+    const entry = record.resources.entries[1];
+    entry.usage = [
+      { unit: "input_tokens", amount: "100" },
+      { unit: "output_tokens", amount: "40" },
+    ];
+    const refiled = structuredClone(entry);
+    refiled.entry_id = "generation-1-refiled";
+    refiled.economic_fact_id = "fact-generation-1-refiled";
+    refiled.category = "coordination";
+    refiled.usage = [...refiled.usage].reverse();
+    refiled.source = { ...refiled.source, ref: "source-generation-1-alias", version: "refiled-v1" };
+    if (refiled.money.kind === "external_cost")
+      refiled.money = {
+        ...refiled.money,
+        evidence: { ...refiled.money.evidence, ref: "cost-generation-1-alias", version: "refiled-v1" },
+      };
+    record.resources.entries.push(refiled);
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses the same receipt re-filed as an estimate under a second category", () => {
+    const record = refiledGeneration("coordination");
+    const refiled = record.resources.entries[record.resources.entries.length - 1];
+    if (refiled.money.kind === "external_cost")
+      refiled.money = { ...refiled.money, basis: "estimated" };
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses one economic fact re-filed under a respelled unresolved-money reason", () => {
+    const record = refiledHuman(
+      "review",
+      "Human effort is recorded  in\tmilliseconds; this fixture does not impute a cash valuation.",
+    );
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses the re-filing when its reason carries an invisible format character", () => {
+    const record = refiledHuman(
+      "review",
+      "Human effort is recorded\u200b in milliseconds; this fixture does not impute a cash valuation.",
+    );
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses an unknown-money fact re-filed as inherited scope under a respelled reason", () => {
+    const record = fixture();
+    const storage = record.resources.entries.find((item) => item.category === "storage")!;
+    storage.knowledge_artifact = {
+      ref: "storage-artifact",
+      sha256: `sha256:${"e".repeat(64)}`,
+      version: "synthetic-v1",
+    };
+    storage.money = { kind: "unknown", reason: "Storage bill unresolved." };
+    const refiled = structuredClone(storage);
+    refiled.entry_id = "storage-refiled";
+    refiled.economic_fact_id = "fact-storage-refiled";
+    refiled.scope = "inherited_knowledge_production";
+    refiled.money = { kind: "unknown", reason: "Storage  bill\tunresolved." };
+    record.resources.entries.push(refiled);
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses a transfer annotation re-filed under a second category", () => {
+    const record = fixture();
+    const transfer: ResearchExperimentRecord["resources"]["entries"][number] = {
+      entry_id: "transfer-1",
+      economic_fact_id: "fact-transfer-1",
+      attempt_id: null,
+      category: "coordination",
+      scope: "experiment",
+      knowledge_artifact: null,
+      usage: [],
+      money: {
+        kind: "internal_transfer",
+        micro_usd: "5000",
+        evidence: { ref: "transfer-evidence", sha256: `sha256:${"f".repeat(64)}`, version: "synthetic-v1" },
+      },
+      source: { ref: "transfer-source", sha256: `sha256:${"1".repeat(64)}`, version: "synthetic-v1" },
+    };
+    record.resources.entries.push(transfer, {
+      ...structuredClone(transfer),
+      entry_id: "transfer-1-refiled",
+      economic_fact_id: "fact-transfer-1-refiled",
+      category: "review",
+    });
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses a re-filed receipt satisfying recorded coverage for a second category", () => {
+    const record = refiledGeneration("proof");
+    record.resources.coverage.find((item) => item.category === "proof")!.status = "recorded";
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses an incomplete ledger before a re-filed fact", () => {
+    const record = refiledGeneration("coordination");
+    record.attempts = record.attempts.filter((item) => item.attempt_id !== "attempt-2");
+    expect(refusal(register(record))).toBe("RESEARCH_ATTEMPT_LEDGER_INCOMPLETE");
+  });
+
+  it("keeps the duplicate entry refusal ahead of the re-filed fact refusal", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[1]),
+      economic_fact_id: "fact-generation-1-refiled",
+      category: "coordination",
+    });
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_RESOURCE_ENTRY");
+  });
+
+  it("accepts one receipt divided across two categories with split amounts", () => {
+    const record = refiledGeneration("coordination");
+    const split = record.resources.entries[record.resources.entries.length - 1];
+    split.usage = [{ unit: "input_tokens", amount: "40" }];
+    if (split.money.kind === "external_cost")
+      split.money = { ...split.money, micro_usd: "40" };
+    expect(refusal(record)).toBe("accepted");
+    const summary = summarizeResearchExperiment(record);
+    expect(summary.full_actual_external_micro_usd).toBe("1002040");
+    expect(summary.usage.input_tokens).toBe("1440");
+  });
+
+  it("accepts a second receipt under a second category under its own source", () => {
+    const record = refiledGeneration("coordination");
+    const second = record.resources.entries[record.resources.entries.length - 1];
+    second.source = { ...second.source, sha256: `sha256:${"a".repeat(64)}` };
+    if (second.money.kind === "external_cost")
+      second.money = { ...second.money, evidence: { ...second.money.evidence, sha256: `sha256:${"b".repeat(64)}` } };
+    expect(refusal(record)).toBe("accepted");
+    const summary = summarizeResearchExperiment(record);
+    expect(summary.full_actual_external_micro_usd).toBe("1002100");
+    expect(summary.usage.input_tokens).toBe("1500");
+  });
+
+  it("accepts the inherited receipt split into experiment scope with divided amounts", () => {
+    const record = fixture();
+    const split = structuredClone(record.resources.entries[0]);
+    split.entry_id = "knowledge-production-split";
+    split.economic_fact_id = "fact-knowledge-production-split";
+    split.scope = "experiment";
+    split.usage = [{ unit: "input_tokens", amount: "400" }];
+    if (split.money.kind === "external_cost")
+      split.money = { ...split.money, micro_usd: "400000" };
+    record.resources.entries.push(split);
+    expect(refusal(record)).toBe("accepted");
+    expect(summarizeResearchExperiment(record).full_actual_external_micro_usd).toBe("1402000");
+  });
+
+  it("accepts an estimated entry under a second category carrying its own estimate artifact", () => {
+    const record = refiledGeneration("coordination");
+    const estimated = record.resources.entries[record.resources.entries.length - 1];
+    if (estimated.money.kind === "external_cost")
+      estimated.money = {
+        ...estimated.money,
+        basis: "estimated",
+        evidence: { ...estimated.money.evidence, sha256: `sha256:${"d".repeat(64)}` },
+      };
+    expect(refusal(record)).toBe("accepted");
+    const summary = summarizeResearchExperiment(record);
+    expect(summary.estimated_external_micro_usd_subtotal).toBe("100");
+    expect(summary.full_actual_external_micro_usd).toBeNull();
+  });
+
+  it("accepts a subsidy beside a transfer of the same receipt under a second category", () => {
+    const record = fixture();
+    const transfer: ResearchExperimentRecord["resources"]["entries"][number] = {
+      entry_id: "transfer-1",
+      economic_fact_id: "fact-transfer-1",
+      attempt_id: null,
+      category: "coordination",
+      scope: "experiment",
+      knowledge_artifact: null,
+      usage: [],
+      money: {
+        kind: "internal_transfer",
+        micro_usd: "5000",
+        evidence: { ref: "transfer-evidence", sha256: `sha256:${"f".repeat(64)}`, version: "synthetic-v1" },
+      },
+      source: { ref: "transfer-source", sha256: `sha256:${"1".repeat(64)}`, version: "synthetic-v1" },
+    };
+    record.resources.entries.push(transfer, {
+      ...structuredClone(transfer),
+      entry_id: "subsidy-1",
+      economic_fact_id: "fact-subsidy-1",
+      category: "review",
+      money: { kind: "subsidy", micro_usd: "5000", evidence: transfer.money.kind === "internal_transfer" ? transfer.money.evidence : transfer.source },
+    });
+    expect(refusal(record)).toBe("accepted");
+    const summary = summarizeResearchExperiment(record);
+    expect(summary.internal_transfer_micro_usd).toBe("5000");
+    expect(summary.subsidy_micro_usd).toBe("5000");
+  });
+
+  it("accepts a reason differing only by case under a second category", () => {
+    const record = refiledHuman(
+      "review",
+      "human effort is recorded in milliseconds; this fixture does not impute a cash valuation.",
+    );
+    expect(refusal(record)).toBe("accepted");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(true);
+    expect(summarizeResearchExperiment(record).usage.human_ms).toBe("120000");
+  });
+
+  it("leaves an exact re-listing under the same category and scope to the same-classification refusal", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[1]),
+      entry_id: "generation-1-refiled",
+      economic_fact_id: "fact-generation-1-refiled",
+    });
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("leaves a respelled re-listing under the same category and scope to the same-classification refusal", () => {
+    const record = refiledHuman(
+      "human",
+      "Human effort is recorded  in milliseconds; this fixture does not impute a cash valuation.",
+    );
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("leaves a receipt re-bound to a second attempt to the attempt-binding partition", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[1]),
+      entry_id: "generation-1-refiled",
+      economic_fact_id: "fact-generation-1-refiled",
+      attempt_id: "attempt-2",
+      category: "coordination",
+    });
+    expect(refusal(record)).toBe("accepted");
+  });
+});
+
 describe("research experiment attempt ledger refusals", () => {
   it("refuses a record dated before its registration", () => {
     const record = fixture();
