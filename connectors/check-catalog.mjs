@@ -59,7 +59,33 @@ const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
 // controls: embedded in an identity they bind a distinct value that
 // renders as the plain identity, so visibleString must refuse them
 // rather than let a marked identity bind.
-const visibleString = v => string(v) && v.isWellFormed() &&
+// Cyrillic, Greek, Armenian, Cherokee and Coptic all carry letters
+// that are visual lookalikes of Latin ones -- Cyrillic \u0435/\u043e/\u0430/\u0440,
+// Greek \u03bf/\u0391/\u03bd, Armenian \u0585, Cherokee \u13aa, Coptic \u2c9f read as
+// e/o/a/p, o/A/v, o, A and o. One mixed into an otherwise Latin word
+// ("N\u0435on", "\u0410lpha") binds a distinct value that reads as the plain
+// Latin spelling wherever identities are compared exactly, and no
+// normalisation folds it back: NFKC and case folding keep the scripts
+// apart, so a room-name or duplicate key does not save it either. A
+// word written wholly in one of those scripts is a deliberate spelling
+// and stays allowed, as do separate words ("Neon \u041c\u043e\u0441\u043a\u0432\u0430",
+// "Neon-\u03b1") and a Greek letter standing with a digit ("\u03b12"): only a
+// lookalike-script letter touching a Latin letter inside one word is
+// stray. Combining marks and joiners do not break the word.
+function hasMixedScriptLookalike(value) {
+  let prev = null;
+  for (const ch of value) {
+    if (/\p{M}/u.test(ch) || ch === "\u200c" || ch === "\u200d") continue;
+    const kind = !/\p{L}/u.test(ch) ? null
+      : /\p{Script=Latin}/u.test(ch) ? "latin"
+      : /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Cherokee}\p{Script=Coptic}]/u.test(ch) ? "lookalike"
+      : null;
+    if (kind && prev && kind !== prev) return true;
+    prev = kind;
+  }
+  return false;
+}
+const visibleString = v => string(v) && v.isWellFormed() && !hasMixedScriptLookalike(v) &&
   !/\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(v) &&
   !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u206a-\u206f\u{e0001}\u{e0020}-\u{e007f}]/u.test(v) &&
   v.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0;

@@ -236,6 +236,32 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects lookalike-script letters mixed into a Latin name, keeps wholly non-Latin words", () => {
+  // A Cyrillic, Greek, Armenian, Cherokee or Coptic letter that reads as
+  // a Latin one, mixed into a Latin name, catalogues as a different name
+  // that displays as the plain one.
+  for (const form of ["\u0435", "\u043e", "\u0430", "\u0440", "\u0410", "\u0412", "\u03bf", "\u0391", "\u03bd", "\u03c1", "\u0585", "\u0578", "\u13aa", "\u13b3", "\u2c9f"]) {
+    const m = structuredClone(validStyle);
+    m.name = `Neon${form}Karaoke`;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no lookalike-script letters mixed into a Latin name")),
+      `expected a lookalike-script error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `Neon${form}Karaoke, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // Wholly non-Latin words, separate words, a Greek letter with a digit
+  // and accents keep passing.
+  for (const name of ["\u041d\u0435\u043e\u043d \u041a\u0430\u0440\u0430\u043e\u043a\u0435", "\u039d\u03ad\u03bf\u03bd Neon", "Neon \u041c\u043e\u0441\u043a\u0432\u0430", "Neon-\u03b1", "Neon \u03b12", "\u0565\u0580\u0587\u0561\u0576 Neon", "\u13a0\u13b3\u13c3 Neon", "Cafe\u0301 Neon", "Ti\u1ebfng Vi\u1ec7t Neon", "\u30cd\u30aa\u30f3 Neon", "Neon Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of

@@ -570,6 +570,36 @@ test("template text rejects zero-width format characters", () => {
     ["test.description: must contain visible text"]);
 });
 
+test("identifier text rejects lookalike-script letters mixed into a Latin word", () => {
+  // roomNameKey neither NFKC- nor case-folds Cyrillic onto Latin, so a
+  // lookalike letter in a room name or heading renders as the plain
+  // spelling under a different key and defeats uniqueness.
+  for (const form of ["\u0435", "\u043e", "\u0430", "\u0440", "\u0410", "\u0412", "\u03bf", "\u0391", "\u03bd", "\u03c1", "\u0585", "\u0578", "\u13aa", "\u13b3", "\u2c9f"]) {
+    const named = researchTemplate(["Only one question?"]);
+    named.name = `Neon${form}Room-04`;
+    assert.ok(
+      checkTemplate(named, "test", "proposed").some((error) => error.includes(".name:") && error.includes("must not mix lookalike-script letters")),
+      JSON.stringify(named.name),
+    );
+    const headed = researchTemplate(["Only one question?"]);
+    headed.output_sections = [`Find${form}ngs`];
+    assert.ok(
+      checkTemplate(headed, "test", "proposed").some((error) => error.includes(".output_sections[0]:") && error.includes("must not mix lookalike-script letters")),
+      JSON.stringify(headed.output_sections),
+    );
+  }
+  // A wholly Cyrillic or Greek room name, and prose quoting a mixed
+  // word, keep working.
+  for (const name of ["\u041d\u0435\u043e\u043d-04", "\u039d\u03ad\u03bf\u03bd-04", "Neon \u041c\u043e\u0441\u043a\u0432\u0430"]) {
+    const template = researchTemplate(["Only one question?"]);
+    template.name = name;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"), [], name);
+  }
+  const prose = researchTemplate(["Only one question?"]);
+  prose.description = "Quoting N\u0435on as written.";
+  assert.deepEqual(checkTemplate(prose, "test", "proposed"), []);
+});
+
 test("template text rejects private-use characters", () => {
   // Private-use characters (category Co) have no agreed glyph: they need a
   // separately agreed font mapping the catalogue does not carry, so

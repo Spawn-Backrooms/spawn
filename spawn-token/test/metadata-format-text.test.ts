@@ -52,3 +52,33 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses lookalike-script letters mixed into Latin text', () => {
+  // A Cyrillic/Greek/Armenian/Cherokee/Coptic lookalike mixed into a
+  // Latin name reads as the plain name in wallets while remaining a
+  // distinct token identity.
+  it.each([
+    ['U+0435 Cyrillic e', '\u0435'],
+    ['U+043E Cyrillic o', '\u043e'],
+    ['U+0410 Cyrillic A', '\u0410'],
+    ['U+03BF Greek o', '\u03bf'],
+    ['U+0391 Greek A', '\u0391'],
+    ['U+0585 Armenian o', '\u0585'],
+    ['U+13AA Cherokee A', '\u13aa'],
+    ['U+2C9F Coptic o', '\u2c9f'],
+  ])('refuses stray %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: `Neon${form}Karaoke` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: `SP${form}WN` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly non-Latin words, and stored/visible text readable', () => {
+    expect(() => validateText('\u041d\u0435\u043e\u043d Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('Neon \u03b12', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('Neon\u0435Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u0435Karaoke hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+  });
+});

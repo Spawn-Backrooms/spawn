@@ -1007,3 +1007,25 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('lookalike-script letters mixed into a Latin identity do not bind', () => {
+  // A Cyrillic/Greek/Armenian/Cherokee/Coptic lookalike mixed into a
+  // Latin identity binds as a distinct value that reads as the plain one.
+  const { contract, capture } = fixture();
+  for (const form of ['\u0435', '\u043e', '\u0430', '\u0440', '\u0410', '\u0412', '\u03bf', '\u0391', '\u03bd', '\u03c1', '\u0585', '\u0578', '\u13aa', '\u13b3', '\u2c9f']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${form}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(form));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`r${form}oom`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(form));
+  }
+  // A wholly Cyrillic identity and an accented one still bind.
+  for (const owner_id of ['\u0444\u0438\u043a\u0441\u0442\u0443\u0440\u0430-owner', 'Cafe\u0301-owner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});

@@ -1149,6 +1149,25 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects lookalike-script letters mixed into a Latin display_name', () => {
+  // A Cyrillic/Greek/Armenian/Cherokee/Coptic lookalike mixed into a
+  // Latin name reads as the plain name while naming a different connector.
+  for (const form of ['\u0435', '\u043e', '\u0430', '\u0440', '\u0410', '\u0412', '\u03bf', '\u0391', '\u03bd', '\u03c1', '\u0585', '\u0578', '\u13aa', '\u13b3', '\u2c9f']) {
+    const display_name = `Example${form}Agent`;
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(display_name),
+    );
+  }
+  for (const display_name of ['\u041d\u0435\u043e\u043d Agent', 'Cafe\u0301 Agent', 'Neon \u03b12 Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(
