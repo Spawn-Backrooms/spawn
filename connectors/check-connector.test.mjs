@@ -1149,6 +1149,22 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects Braille patterns mixed into display_name', () => {
+  for (const form of ['Neon\u281d Karaoke', '\u281deon Karaoke', 'Neo\u281d Karaoke', 'Neon\u2800Karaoke', 'Neon\u283c Karaoke', 'Café\u281d Neon', 'Neon\u0301\u281d Karaoke', 'Neon\u200d\u281d Karaoke', '東京\u281d Neon', 'Москва\u281d Neon', 'αβ\u281d Neon', 'ねおん\u281d Neon', 'Neon \u281daraoke', '\u28ffNeon Karaoke', 'Neon\u28c0 Karaoke', 'Karaoke\u281d']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name: form }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(form),
+    );
+  }
+  for (const display_name of ['Example Agent', '\u281d\u2811\u2815\u281d Agent', '\u281d Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(

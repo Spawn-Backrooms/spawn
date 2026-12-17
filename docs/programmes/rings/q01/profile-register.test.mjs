@@ -144,6 +144,21 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Braille pattern fused into a print name
+ // disguises the reviewer identity; a wholly Braille
+ // word stays valid.
+ for (const form of ["Neon\u281d Karaoke", "\u281deon Karaoke", "Neo\u281d Karaoke", "Neon\u2800Karaoke", "Neon\u283c Karaoke", "Café\u281d Neon", "Neon\u0301\u281d Karaoke", "Neon\u200d\u281d Karaoke", "東京\u281d Neon", "Москва\u281d Neon", "αβ\u281d Neon", "ねおん\u281d Neon", "Neon \u281daraoke", "\u28ffNeon Karaoke", "Neon\u28c0 Karaoke", "Karaoke\u281d"]) {
+  test("a Braille pattern cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Braille-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u281d\u2811";
+  for (const e of x.evidence) e.reviewer = "reviewer \u281d\u2811";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
