@@ -28,7 +28,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/contracts.ts",
-      "git_blob_sha1": "a1d8c84e7a0a0ed4b8b7ae264e76743c004a2aff"
+      "git_blob_sha1": "57766611321ee9e9ac0ff22cd7f0ff94dc43cb64"
     },
     {
       "path": "protocol/spawn-backend/src/trading/fixtures.ts",
@@ -68,7 +68,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/paper.ts",
-      "git_blob_sha1": "b4abd0eb0015c244f55e95d844addedc4b318205"
+      "git_blob_sha1": "d67f9b237910dc35e34071aacf3d3964cd54b2f6"
     },
     {
       "path": "protocol/spawn-backend/src/trading/policy.ts",

@@ -32,7 +32,7 @@ export const paperInstrument = z
   })
   .strict();
 export type PaperInstrument = z.infer<typeof paperInstrument>;
-export const paperStrategyDefinition = z
+const paperStrategyDefinitionBase = z
   .object({
     version: z.literal(1),
     mode: z.literal("paper"),
@@ -76,8 +76,15 @@ export const paperStrategyDefinition = z
       s.max_position_bps < 10000 &&
       s.max_order_bps > 0 &&
       s.daily_turnover_bps > 0,
-  )
-  .refine(
+  );
+// Retained strategy definitions (a pending attempt admitted before a
+// fresh-admission refinement existed) settle under the pre-refinement
+// schema, as historical replay inputs already do; fresh admission
+// (save/create/prepare) uses paperStrategyDefinition below.
+export const historicalPaperStrategyDefinition =
+  paperStrategyDefinitionBase;
+export const paperStrategyDefinition =
+  paperStrategyDefinitionBase.refine(
     // The accounting version and the instrument mint name different
     // records; one value for both collapses their lookups.
     (s) => s.accounting_version !== s.instrument.mint,

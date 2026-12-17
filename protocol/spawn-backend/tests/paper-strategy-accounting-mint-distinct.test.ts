@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { paperStrategyDefinition } from "../src/trading/contracts";
+import {
+  historicalPaperStrategyDefinition, paperStrategyDefinition,
+} from "../src/trading/contracts";
 const strategy = (overrides: Record<string, unknown> = {}) => ({
   version: 1 as const, mode: "paper" as const,
   preset: "index-allocation.v1" as const,
@@ -32,5 +34,18 @@ describe("a paper strategy accounting version must differ from its instrument mi
   });
   it("keeps an owner-paper strategy with distinct references", () => {
     expect(paperStrategyDefinition.safeParse(strategy({ preset: "owner-paper.v1" })).success).toBe(true);
+  });
+});
+
+describe("a retained paper strategy definition settles under the pre-refinement schema", () => {
+  it("keeps a retained definition whose mint equals the accounting version", () => {
+    expect(historicalPaperStrategyDefinition.safeParse(
+      strategy({ instrument: instrument({ mint: "risk-accounting.v2" }) }),
+    ).success).toBe(true);
+  });
+  it("still refuses that definition at fresh admission", () => {
+    expect(paperStrategyDefinition.safeParse(
+      strategy({ instrument: instrument({ mint: "risk-accounting.v2" }) }),
+    ).success).toBe(false);
   });
 });
