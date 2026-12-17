@@ -217,7 +217,6 @@ async function collectPages<T extends Offer | InstalledOffer>(
     if (!budget.take("maxPages")) return { offers, complete: false };
     const page = await pageFor(after);
     for (const offer of page.offers) {
-      if (!budget.take("maxOffers")) return { offers, complete: false };
       const slots = offer.available_slots;
       if (!belongs(offer))
         throw new Error("Invalid Bull discovery response");
@@ -226,7 +225,10 @@ async function collectPages<T extends Offer | InstalledOffer>(
       // instead of failing the whole census for it. Any other value is a
       // corrupt discovery response, like the belongs/slots/currency/chain
       // checks around it.
-      if (offer.card.availability === "unavailable") continue;
+      if (offer.card.availability === "unavailable") {
+        if (!budget.take("maxOffers")) return { offers, complete: false };
+        continue;
+      }
       if (offer.card.availability !== "available")
         throw new Error("Invalid Bull discovery response");
       if (
@@ -237,13 +239,20 @@ async function collectPages<T extends Offer | InstalledOffer>(
         throw new Error("Invalid Bull discovery response");
       // A full provider is not a candidate; unknown capacity must not be
       // reported as proof that no available provider exists.
-      if (slots === null) {
-        complete = false;
-        budget.incomplete = true;
-      } else if (slots > 0) {
+      if (slots === null || slots === 0) {
+        if (!budget.take("maxOffers")) return { offers, complete: false };
+        if (slots === null) {
+          complete = false;
+          budget.incomplete = true;
+        }
+      } else {
         // An installed discovery spans different rooms, so a service id is
         // scoped to its actual installation. Exact repeated snapshots are
         // harmless page overlap; conflicting snapshots are not one candidate.
+        // Dedupe before charging the offer budget, like the repeated
+        // bindings below: an exact repeat is not a new candidate, so it
+        // must not spend the last offer slot and mark a census that saw
+        // every distinct offer as incomplete.
         const identity = JSON.stringify(["room_id" in offer ? offer.room_id : offer.card.room_id, offer.card.service_id]);
         const observed = hash(offer);
         const prior = seen.get(identity);
@@ -251,6 +260,7 @@ async function collectPages<T extends Offer | InstalledOffer>(
           if (prior !== observed) throw new Error("Invalid Bull discovery response");
           continue;
         }
+        if (!budget.take("maxOffers")) return { offers, complete: false };
         seen.set(identity, observed);
         // A host may reuse a mutable directory object between reads. Retain
         // this observation, not a reference to a later publication.
