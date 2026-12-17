@@ -34,6 +34,7 @@ describe('economy ledger binding, slot, isolation, and treasury report invariant
  it.each([
   null,undefined,[],'bad',
   {...validBinding,launch_slot:-1},
+  {...validBinding,launch_slot:0},
   {...validBinding,launch_slot:42.5},
   {...validBinding,network:'foreign'},
   {...validBinding,mint_address:'not-a-pubkey'},
@@ -61,8 +62,20 @@ describe('economy ledger binding, slot, isolation, and treasury report invariant
   expect(()=>reconcileEconomyFee(extraBindingFieldLedger,makeFee())).toThrow('INVALID_ECONOMY_BINDING');
  });
 
+ it('refuses a genesis-slot binding and any slot-0 receipt under a real launch slot',()=>{
+  // Slot 0 carries no transactions, so no finalized launch can name it as
+  // launch_slot and no finalized distribution can sit there as a receipt.
+  expect(()=>createEconomyLedger({...validBinding,launch_slot:0},validPolicy)).toThrow('INVALID_ECONOMY_BINDING');
+  const genesisLedger={binding:{...validBinding,launch_slot:0},policy:validPolicy,receipts:[]} as unknown as EconomyLedger;
+  expect(()=>reconcileEconomyFee(genesisLedger,makeFee({slot:0}))).toThrow('INVALID_ECONOMY_BINDING');
+  expect(()=>economyTreasuryReport(genesisLedger,[])).toThrow('INVALID_ECONOMY_BINDING');
+  const ledger=createEconomyLedger({...validBinding,launch_slot:1},validPolicy);
+  expect(()=>reconcileEconomyFee(ledger,makeFee({slot:0}))).toThrow('INVALID_FEE_COORDINATES');
+  expect(reconcileEconomyFee(ledger,makeFee({slot:1})).receipts).toHaveLength(1);
+ });
+
  it('reconcileEconomyFee rejects negative receipt slot on a valid ledger',()=>{
-  const ledger=createEconomyLedger({...validBinding,launch_slot:0},validPolicy);
+  const ledger=createEconomyLedger({...validBinding,launch_slot:1},validPolicy);
   expect(()=>reconcileEconomyFee(ledger,makeFee({slot:-1}))).toThrow('INVALID_FEE_COORDINATES');
  });
 
