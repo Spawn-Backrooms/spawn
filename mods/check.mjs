@@ -483,6 +483,29 @@ function webpDimensions(type, bytes) {
   }
   return [bytes.readUInt16LE(6) & 0x3fff, bytes.readUInt16LE(8) & 0x3fff];
 }
+// The first XMP chunk holds an XMP packet: UTF-8 XML whose serialization
+// is an x:xmpmeta element, usually wrapped in xpacket processing
+// instructions. Scan it in window-sized slices (validating UTF-8 as it
+// goes) instead of loading a large packet whole; non-empty garbage behind
+// the VP8X flag names no metadata a reader could parse.
+async function webpXmpOk(readAt, offset, length) {
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let prefix = "", tail = "", open = false, close = false;
+  try {
+    for (let at = 0; at < length; at += 65_536) {
+      const text = decoder.decode(
+        await readAt(offset + at, Math.min(65_536, length - at)), { stream: true });
+      if (prefix.length < 16) prefix = (prefix + text).replace(/^\s+/, "").slice(0, 16);
+      const scan = tail + text;
+      open ||= scan.includes("<x:xmpmeta");
+      close ||= scan.includes("</x:xmpmeta>");
+      tail = scan.slice(-16);
+    }
+    decoder.decode();
+  } catch { return false; }
+  return (prefix.startsWith("<?xpacket") || prefix.startsWith("<x:xmpmeta")) && open && close;
+}
+
 async function webpContainerOk(readAt, size, header) {
   if (header.length < 20 || header.toString("latin1", 0, 4) !== "RIFF" ||
       header.toString("latin1", 8, 12) !== "WEBP" || header.readUInt32LE(4) !== size - 8) return false;
@@ -523,6 +546,8 @@ async function webpContainerOk(readAt, size, header) {
       // image data; duplicate metadata cannot change the selected profile.
       counts[type]++;
       if (counts[type] === 1 && length === 0) return false;
+      if (counts[type] === 1 && type === "XMP " && !await webpXmpOk(readAt, at + 8, length))
+        return false;
       if (counts[type] === 1 && type === "ICCP" && (imageCount || frameCount)) return false;
     } else if (type === "ALPH") {
       if (animated || alpha || imageCount || !await alphaOk(at + 8, length, ...canvas)) return false;
