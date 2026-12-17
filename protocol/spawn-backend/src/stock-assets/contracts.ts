@@ -422,6 +422,12 @@ export const stockInstrumentSnapshotSchema = z
   .refine(
     (value) => value.pump_admission.observed_slot === value.observed_slot,
     "Mint and Pump admission must share a finalized slot",
+  )
+  .refine(
+    // The pump quote control and the genesis hash name different
+    // records; one value for both collapses their lookups.
+    (value) => value.pump_admission.quote_control !== value.genesis_hash,
+    "Pump quote control must differ from the genesis hash",
   );
 export type StockInstrumentSnapshot = z.infer<
   typeof stockInstrumentSnapshotSchema
