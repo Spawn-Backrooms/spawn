@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { openFixtureWorkbench } from './fixture-host.mjs';
+import { A, C, openFixtureWorkbench } from './fixture-host.mjs';
 
 test('openFixtureWorkbench normalizes revoked Proxy options and throwing capacity getters', () => {
   const dir = mkdtempSync(join(tmpdir(), 'spawn-fixture-opt-'));
@@ -46,6 +46,24 @@ test('openFixtureWorkbench refuses an out-of-range capacity before creating any 
     const host = openFixtureWorkbench(dir, { capacity: 2 });
     host.close();
   } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a research envelope minted after the fixture clock advances is not already expired', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'spawn-fixture-clock-'));
+  const host = openFixtureWorkbench(dir);
+  try {
+    // The clock starts at 1000 and only moves forward; a fixed expiry of
+    // 1000000 made every envelope minted at or past that time expired at
+    // creation, so the authority refused it as unauthorized.
+    host.advance(999000);
+    assert.equal(host.now(), 1000000);
+    const envelope = host.research(A, C, 'late-thread');
+    assert.ok(envelope.expires_at_ms > host.now());
+    assert.equal(envelope.expires_at_ms, host.now() + 999000);
+  } finally {
+    host.close();
     rmSync(dir, { recursive: true, force: true });
   }
 });
