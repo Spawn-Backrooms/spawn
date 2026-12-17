@@ -2298,6 +2298,12 @@ test("PNG text repair accepts empty sPLT palettes and checks iTXt language bytes
     ["NUL in iTXt text", png("iTXt", Buffer.from("title\0\0\0\0Title\0Text\0")), 1],
     ["non-ASCII iTXt language", png("iTXt", Buffer.from("title\0\0\0français\0Title\0Text")), 1],
     ["real compressed zTXt", png("zTXt", Buffer.concat([Buffer.from("title\0\0"), deflateSync(Buffer.from("Text"))])), 0],
+    ["garbage compressed zTXt", png("zTXt", Buffer.from("title\0\0not-a-zlib-stream")), 1],
+    ["truncated compressed zTXt", png("zTXt", Buffer.concat([Buffer.from("title\0\0"), deflateSync(Buffer.from("Text")).subarray(0, 4)])), 1],
+    ["compressed zTXt text with NUL", png("zTXt", Buffer.concat([Buffer.from("title\0\0"), deflateSync(Buffer.from("Te\0xt"))])), 1],
+    ["real compressed iTXt", png("iTXt", Buffer.concat([Buffer.from("title\0\x01\0en\0Title\0"), deflateSync(Buffer.from("Text"))])), 0],
+    ["garbage compressed iTXt", png("iTXt", Buffer.from("title\0\x01\0en\0Title\0not-a-zlib-stream")), 1],
+    ["compressed iTXt with invalid UTF-8", png("iTXt", Buffer.concat([Buffer.from("title\0\x01\0en\0Title\0"), deflateSync(Buffer.from([0xff]))])), 1],
   ]);
 });
 
