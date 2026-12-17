@@ -570,6 +570,36 @@ test("template text rejects zero-width format characters", () => {
     ["test.description: must contain visible text"]);
 });
 
+test("identifier text rejects punctuation lookalikes between letters or digits", () => {
+  // The non-folding lookalikes survive every fold roomNameKey
+  // applies, so a respelled room name or heading renders as the
+  // plain spelling, catalogued under a different key.
+  for (const form of ["\uff0d", "\ufe63", "\u2010", "\u2011", "\u2212", "\uff0f", "\u2215", "\u2044", "\uff0e", "\u2024", "\uff1a", "\u2236", "\uff3f", "\uff20", "\ufe6b", "\uff03"]) {
+    const named = researchTemplate(["Only one question?"]);
+    named.name = `Neon${form}Room-04`;
+    assert.ok(
+      checkTemplate(named, "test", "proposed").some((error) => error.includes(".name:") && error.includes("must not carry punctuation lookalikes")),
+      JSON.stringify(named.name),
+    );
+    const headed = researchTemplate(["Only one question?"]);
+    headed.output_sections = [`Find${form}ings`];
+    assert.ok(
+      checkTemplate(headed, "test", "proposed").some((error) => error.includes(".output_sections[0]:") && error.includes("must not carry punctuation lookalikes")),
+      JSON.stringify(headed.output_sections),
+    );
+  }
+  // ASCII punctuation, an en dash, a curly apostrophe, and prose
+  // quoting a respelling keep working.
+  for (const name of ["Neon-Karaoke-04", "Neon\u2013Karaoke-04", "O\u2019Brien-04"]) {
+    const template = researchTemplate(["Only one question?"]);
+    template.name = name;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"), [], name);
+  }
+  const prose = researchTemplate(["Only one question?"]);
+  prose.description = "Quoting neon\uff0dkaraoke as written.";
+  assert.deepEqual(checkTemplate(prose, "test", "proposed"), []);
+});
+
 test("template text rejects private-use characters", () => {
   // Private-use characters (category Co) have no agreed glyph: they need a
   // separately agreed font mapping the catalogue does not carry, so
