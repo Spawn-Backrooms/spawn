@@ -413,7 +413,7 @@ export const verifiedStockIdentitySchema = z
   .refine(
     // The issuer evidence ref and the token program name different
     // records; one value for both collapses their lookups.
-    (value) => value.issuer_evidence_ref !== value.token_program,
+    (value) => value.issuer_evidence_ref.replace(/[\s\p{Cf}\p{M}]/gu, "") !== value.token_program,
     "Issuer evidence ref must differ from the token program",
   );
 export type VerifiedStockIdentity = z.infer<typeof verifiedStockIdentitySchema>;
@@ -432,7 +432,7 @@ export const stockInstrumentSnapshotSchema = z
   .refine(
     // The issuer evidence ref and the token program name different
     // records; one value for both collapses their lookups.
-    (value) => value.issuer_evidence_ref !== value.token_program,
+    (value) => value.issuer_evidence_ref.replace(/[\s\p{Cf}\p{M}]/gu, "") !== value.token_program,
     "Issuer evidence ref must differ from the token program",
   );
 export type StockInstrumentSnapshot = z.infer<

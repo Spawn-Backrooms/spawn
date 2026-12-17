@@ -50,3 +50,21 @@ describe("a verified stock issuer evidence ref must differ from its token progra
     expect(stockInstrumentSnapshotSchema.safeParse(snapshot({ transfers_paused: true })).success).toBe(true);
   });
 });
+
+describe("padded and invisibly suffixed spellings of the token program", () => {
+  it("refuses the space-padded token program as issuer evidence ref in both schemas", () => {
+    const bad = { issuer_evidence_ref: " TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA " };
+    expect(verifiedStockIdentitySchema.safeParse(verifiedIdentity(bad)).success).toBe(false);
+    expect(stockInstrumentSnapshotSchema.safeParse(snapshot(bad)).success).toBe(false);
+  });
+  it("refuses the token program with a zero-width suffix as issuer evidence ref in both schemas", () => {
+    const bad = { issuer_evidence_ref: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA\u200B" };
+    expect(verifiedStockIdentitySchema.safeParse(verifiedIdentity(bad)).success).toBe(false);
+    expect(stockInstrumentSnapshotSchema.safeParse(snapshot(bad)).success).toBe(false);
+  });
+  it("keeps a distinct issuer evidence ref with internal spacing in both schemas", () => {
+    const kept = { issuer_evidence_ref: "ref issuer" };
+    expect(verifiedStockIdentitySchema.safeParse(verifiedIdentity(kept)).success).toBe(true);
+    expect(stockInstrumentSnapshotSchema.safeParse(snapshot(kept)).success).toBe(true);
+  });
+});
