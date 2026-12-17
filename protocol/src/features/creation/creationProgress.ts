@@ -316,7 +316,12 @@ export function nextCreationStep(
   // already-attempted command keeps the original intent/key so a response
   // lost under the previous policy remains recoverable by the host.
   if (progress.steps[index].state === "pending") {
-    requireValue(freshCreationStepInputValid(step), "CREATION_ROOM_CONFIG_INVALID");
+    requireValue(
+      freshCreationStepInputValid(step),
+      step.kind === "room"
+        ? "CREATION_ROOM_CONFIG_INVALID"
+        : "CREATION_STEP_INPUT_INVALID",
+    );
   }
   return structuredClone(step);
 }
