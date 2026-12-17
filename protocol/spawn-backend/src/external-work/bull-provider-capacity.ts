@@ -4,7 +4,10 @@ import { idSchema } from "./contracts";
 
 // An original with uncertain payment keeps its slot. The host records a terminal transfer
 // only after it verifies canonical chain evidence, including a later beneficiary claim.
-const openOrder = `CASE WHEN json_extract(body,'$.settlement_check')='confirmed'
+// A damaged legacy body is unknown seller, unknown terminal state: held,
+// never a raw SQLite "malformed JSON" error. CASE guards every JSON1 call.
+const openOrder = `CASE WHEN json_valid(body)=0 THEN 1
+  WHEN json_extract(body,'$.settlement_check')='confirmed'
   AND json_type(body,'$.terminal.transaction_hash')='text'
   AND (
     (json_extract(body,'$.status')='refunded' AND json_extract(body,'$.terminal.kind')='refund')
@@ -15,7 +18,12 @@ const openOrder = `CASE WHEN json_extract(body,'$.settlement_check')='confirmed'
       AND json_extract(body,'$.observed_settlement.review_chronology')='unproven'
       AND json_extract(body,'$.observed_settlement.receipt.agreement_id')=json_extract(body,'$.terminal.agreement_id'))
   ) THEN 0 ELSE 1 END=1`;
-const sellerKey = "json_extract(body,'$.terms.seller_installation')";
+const sellerKey = "CASE WHEN json_valid(body)=0 THEN NULL ELSE json_extract(body,'$.terms.seller_installation') END";
+// The open-order index keeps the unguarded expressions: it is also the write
+// fence that rejects a malformed body. Only reads are guarded.
+const indexSellerKey = "json_extract(body,'$.terms.seller_installation')";
+const indexOpenOrder = openOrder.replace("CASE WHEN json_valid(body)=0 THEN 1\n  WHEN", "CASE WHEN");
+const unknownBodyIndex = "bull_funded_capacity_unknown_body";
 const closedOrder = "NOT (" + openOrder + ")";
 const terminalPageSize = 64;
 const terminalCheckLimit = 1024;
@@ -90,18 +98,38 @@ function additionalHeldTerminalSlots(sql: SqlLike, seller: string): number {
 }
 
 export function indexOpenBullOrders(sql: SqlLike) {
-  sql.exec(
-    "CREATE INDEX IF NOT EXISTS bull_open_order_slots_by_seller ON bull_funded_orders(" +
-      sellerKey +
-      ") WHERE " +
-      openOrder,
-  );
   // The shared host must call the existing index initializer after both
   // journals are present. Leave the standalone schema unchanged and never
   // perform DDL from a capacity read.
-  if (hasTable(sql, "bull_x402_nonce_journal"))
+  if (hasTable(sql, "bull_x402_nonce_journal")) {
+    // Partial index over exactly the unknown-body rows, mirroring the x402
+    // unknown-scope index: the shared count denies globally while one is
+    // retained instead of guessing which seller it holds a slot for.
+    sql.exec("CREATE INDEX IF NOT EXISTS " + unknownBodyIndex +
+      " ON bull_funded_orders(order_id) WHERE json_valid(body)=0");
+    // Recreate a pre-guard terminal index so the guarded terminal scan
+    // keeps using it instead of falling back to a full scan.
+    const terminal = rows<{ sql: string }>(sql,
+      "SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name='bull_funded_orders' AND name=?",
+      terminalIndex)[0];
+    if (terminal && !terminal.sql.includes("json_valid"))
+      sql.exec("DROP INDEX " + terminalIndex);
     sql.exec("CREATE INDEX IF NOT EXISTS " + terminalIndex + " ON bull_funded_orders(" +
       sellerKey + ",order_id) WHERE " + closedOrder);
+  }
+  try {
+    sql.exec(
+      "CREATE INDEX IF NOT EXISTS bull_open_order_slots_by_seller ON bull_funded_orders(" +
+        indexSellerKey +
+        ") WHERE " +
+        indexOpenOrder,
+    );
+  } catch (error) {
+    // A damaged legacy row predating the write fence: typed, not raw SQLite.
+    if (error instanceof Error && /malformed JSON/.test(error.message))
+      throw new DomainError("BULL_PROVIDER_CAPACITY_UNVERIFIED", 409);
+    throw error;
+  }
   sql.exec("DROP INDEX IF EXISTS bull_open_orders_by_seller");
 }
 
@@ -112,11 +140,17 @@ export function activeBullOrders(sql: SqlLike, seller: string) {
     if (shared) throw new DomainError("BULL_PROVIDER_CAPACITY_UNVERIFIED", 409);
     return 0;
   }
+  if (shared) {
+    if (!rows(sql, "SELECT 1 FROM sqlite_master WHERE type='index' AND tbl_name='bull_funded_orders' AND name=?", unknownBodyIndex).length ||
+        rows(sql, "SELECT 1 FROM bull_funded_orders INDEXED BY " + unknownBodyIndex +
+          " WHERE json_valid(body)=0 LIMIT 1").length)
+      throw new DomainError("BULL_PROVIDER_CAPACITY_UNVERIFIED", 409);
+  }
   const open = rows<{ count: number }>(
     sql,
-    "SELECT count(*) AS count FROM bull_funded_orders WHERE " +
+    "SELECT count(*) AS count FROM bull_funded_orders WHERE (" +
       sellerKey +
-      "=? AND " +
+      "=? OR json_valid(body)=0) AND " +
       openOrder,
     seller,
   )[0].count;
