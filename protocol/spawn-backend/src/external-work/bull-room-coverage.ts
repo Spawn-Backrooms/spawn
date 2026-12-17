@@ -235,6 +235,24 @@ async function collectPages<T extends Offer | InstalledOffer>(
         offer.chain !== "base"
       )
         throw new Error("Invalid Bull discovery response");
+      // The qualified reference copies these identities verbatim, so a
+      // blank-rendering service/room/reviewer or a non-digest revision or
+      // evidence hash names nothing a reviewer can read or verify, like
+      // the blank catalogue ids refused above. A corrupt discovery page
+      // must refuse instead of qualifying such an offer.
+      if (
+        typeof offer.card.service_id !== "string" ||
+        !hasVisibleLabel(offer.card.service_id) ||
+        typeof offer.card.room_id !== "string" ||
+        !hasVisibleLabel(offer.card.room_id) ||
+        typeof offer.reviewer_id !== "string" ||
+        !hasVisibleLabel(offer.reviewer_id) ||
+        !digest.safeParse(offer.service_revision).success ||
+        !digest.safeParse(offer.qualification_evidence_hash).success ||
+        ("room_id" in offer &&
+          (typeof offer.room_id !== "string" || !hasVisibleLabel(offer.room_id)))
+      )
+        throw new Error("Invalid Bull discovery response");
       // A full provider is not a candidate; unknown capacity must not be
       // reported as proof that no available provider exists.
       if (slots === null) {
