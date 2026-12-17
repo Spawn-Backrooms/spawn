@@ -1,6 +1,9 @@
 import { z } from "zod";
+import { hasVisibleText } from "./visibleText";
 
-const identity = z.string().min(1);
+// An identity made only of private-use/noncharacter (or other blank-rendering)
+// code points passes min(1) yet names, instructs and titles nothing.
+const identity = z.string().min(1).refine(hasVisibleText);
 const digest = z.string().regex(/^sha256:[0-9a-f]{64}$/);
 const resident = z
   .object({
