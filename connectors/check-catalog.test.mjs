@@ -1007,3 +1007,25 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('excessive combining-mark stacks in an identity do not bind', () => {
+  // A zalgo stack on an identity letter binds as a distinct value
+  // that towers over the plain one in every listing.
+  const { contract, capture } = fixture();
+  for (const stack of ['\u030d\u030e\u0304\u0305\u033f\u0311', '\u0316\u0317\u0318\u0319\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326', '\u0334\u0335\u0336\u035c\u035d\u035e', '\u030d\u030e\u0304\u0316\u0317\u0318\u0334\u0335']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `f${stack}ixture-owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(stack));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`r${stack}oom`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(stack));
+  }
+  // A keycap digit and the five-mark boundary still bind.
+  for (const owner_id of ['fixture-1\ufe0f\u20e3-owner', 'f\u030d\u030e\u0304\u0305\u033fixture-owner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});
