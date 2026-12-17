@@ -41,6 +41,15 @@ function knownManifest(m) {
     shape(s.permitted_outputs_and_rights, ["outputs", "rights_scope"]);
     shape(s.verification_predicate, ["type", "acceptance", "required_stage_ids"]);
   }
+  // Services, skills and stages are keyed by id inside a manifest (a skill
+  // binds a service_id, verification names required_stage_ids), and
+  // declared_capabilities is a set: listing one identity twice publishes
+  // two entries for one slot, so refuse duplicates within a manifest.
+  const uniqueIds = (entries, key) => new Set(entries.map((entry) => entry[key])).size === entries.length;
+  requireValue(uniqueIds(m.services, "service_id") && uniqueIds(m.skills, "skill_id") &&
+    uniqueIds(m.native_stages, "id") && Array.isArray(m.declared_capabilities) &&
+    new Set(m.declared_capabilities).size === m.declared_capabilities.length,
+  "Duplicate identity in source manifest collections");
 }
 
 /** Deterministic publication transform. The source is checked-in native JSON,
