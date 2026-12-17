@@ -14,7 +14,40 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// A character that NFKC-folds to several plain letters, mixed
+// into an otherwise plain word ("Neon \ufb01le", "o\ufb03ce",
+// "Neon\u2167", "Neon\u33cf"), reads as the plain spelling
+// while comparing as a different identity wherever names are
+// compared exactly. 122 such code points fold this way: the
+// alphabetic ligatures, multi-letter roman numerals, squared
+// Latin abbreviations and units, enclosed Latin supplements
+// and \u2116/\u2121/\u213b. Standing apart from any plain
+// letter they keep their notation meaning ("Room \u2167",
+// "5 \u338f", a standalone ligature), as do the trademark
+// signs, fractions and real digraph orthography (Dutch \u0132),
+// which are outside these ranges; only one touching a plain
+// ASCII letter is stray. backrooms/check.mjs needs no such
+// rule: its room-name and duplicate keys already fold these
+// spellings (ligatures explicitly, the rest via NFKC) onto the
+// plain one.
+function hasStrayMultiLetterFold(value: string): boolean {
+  const chars = [...value];
+  return chars.some((ch, i) => {
+    const code = ch.codePointAt(0) as number;
+    if (!(code === 0x2116 || code === 0x2121 || code === 0x213b ||
+        (code >= 0x2160 && code <= 0x217b) ||
+        (code >= 0x3250 && code <= 0x32ff) ||
+        (code >= 0x3300 && code <= 0x33ff) ||
+        (code >= 0xfb00 && code <= 0xfb06) ||
+        (code >= 0x1f100 && code <= 0x1f1ff)))
+      return false;
+    if (!/^[A-Za-z]{2,}$/.test(ch.normalize("NFKC"))) return false;
+    const prev = chars[i - 1], next = chars[i + 1];
+    return (prev !== undefined && /[A-Za-z]/.test(prev)) ||
+      (next !== undefined && /[A-Za-z]/.test(next));
+  });
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, multiLetterFold = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; multiLetterFold?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +83,16 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A multi-letter fold mixed into a plain word (Neon \ufb01le) reads
+  // as the plain spelling in wallets while remaining a distinct token
+  // identity; notation (Room \u2167, 5 \u338f) keeps passing. New
+  // single-line text only, like the line separators: stored and
+  // visible free text keep the old rule, and multiLetterFold:'stored'
+  // waives only this rule for historical reconstruction and exact
+  // receipt replay, where every other check still applies as before.
+  const multiLetterFoldOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || multiLetterFold === 'stored' || !hasStrayMultiLetterFold(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && multiLetterFoldOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property
