@@ -40,7 +40,7 @@ function hasStrayEnclosingMark(value: string): boolean {
   }
   return false;
 }
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, enclosingMark = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; enclosingMark?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -80,9 +80,12 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
   // the plain spelling in wallets while remaining a distinct token
   // identity; a keycap digit keeps passing. New single-line text
   // only, like the line separators; stored and visible free text
-  // keep the old rule.
+  // keep the old rule. Historical reconstruction and exact receipt
+  // replay pass enclosingMark: 'stored' for text a writer prepared
+  // before this rule existed; every other check above still applies
+  // exactly as it did then, so only the new rule is waived.
   const enclosingMarkOk = typeof value === 'string' && (
-    zeroWidth !== 'refuse' || !hasStrayEnclosingMark(value));
+    zeroWidth !== 'refuse' || enclosingMark === 'stored' || !hasStrayEnclosingMark(value));
   requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && enclosingMarkOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as

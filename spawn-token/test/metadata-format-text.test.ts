@@ -73,6 +73,19 @@ describe('validateText refuses stray enclosing marks in new text', () => {
     );
   });
 
+  it('retains the prior checks for historical enclosing-mark text', () => {
+    // Reconstruction/replay waives only the new rule: the same text is
+    // still refused as a new write, and a zero-width character in it is
+    // still refused even on the historical path.
+    expect(() => validateText('Edition A\u20dd', 32, 'INVALID_NAME', { enclosingMark: 'stored' })).not.toThrow();
+    expect(() => validateText('Edition A\u20dd', 32, 'INVALID_NAME')).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validateText('Edition\u200bA\u20dd', 32, 'INVALID_NAME', { enclosingMark: 'stored' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+  });
+
   it('keeps keycap digits, and stored/visible text readable', () => {
     expect(() => validateText('Neon 1\ufe0f\u20e3', 32, 'INVALID_NAME')).not.toThrow();
     expect(() => validateText('\u0430\u0488 Neon', 32, 'INVALID_NAME')).not.toThrow();

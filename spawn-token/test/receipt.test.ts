@@ -7,7 +7,7 @@ import bs58 from 'bs58';
 import * as metadata from '../src/metadata.js';
 import { prepareLaunch,validatePreparedLaunch } from '../src/launch.js';
 import * as candidate from '../src/receipt.js';
-import type { PreparedLaunch,ReceiptRpc,ReceiptResult,Clock,VerifiedReceipt } from '../src/types.js';
+import type { LaunchInput,PreparedLaunch,ReceiptRpc,ReceiptResult,Clock,VerifiedReceipt } from '../src/types.js';
 import { input,rpc,clock } from './fixtures.js';
 const api=candidate as unknown as {
  verifyLaunchReceipt(launch:PreparedLaunch,signature:string,rpc:ReceiptRpc,clock?:Clock):Promise<ReceiptResult>;
@@ -16,8 +16,8 @@ const api=candidate as unknown as {
 // Public synthetic test vector keys with fake genesis. Never network-used or user credentials.
 const wallet=Keypair.fromSeed(new Uint8Array(32).fill(17)),mint=Keypair.fromSeed(new Uint8Array(32).fill(19));
 const account=(data:Buffer,owner:PublicKey):AccountInfo<Buffer>=>({data,owner,executable:false,lamports:2000000,rentEpoch:0});
-const fixture=async(overrides:Partial<ReceiptRpc>={},metadata_uri=input.metadata_uri,curveCreator:PublicKey=wallet.publicKey,quoteMint:PublicKey=PublicKey.default)=>{
- const launch=await prepareLaunch({...input,metadata_uri,wallet_public_key:wallet.publicKey.toBase58(),mint_address:mint.publicKey.toBase58()},rpc(),clock);
+const fixture=async(overrides:Partial<ReceiptRpc>={},metadata_uri=input.metadata_uri,curveCreator:PublicKey=wallet.publicKey,quoteMint:PublicKey=PublicKey.default,launchOverrides:Partial<LaunchInput>={})=>{
+ const launch=await prepareLaunch({...input,...launchOverrides,metadata_uri,wallet_public_key:wallet.publicKey.toBase58(),mint_address:mint.publicKey.toBase58()},rpc(),clock);
  const tx=Transaction.from(Buffer.from(launch.unsigned_transaction_base64,'base64'));tx.partialSign(wallet,mint);
  const signature=bs58.encode(tx.signature!);
  const mintData=Buffer.alloc(166);MintLayout.encode({mintAuthorityOption:0,mintAuthority:PublicKey.default,supply:1000000000000000n,decimals:6,isInitialized:true,freezeAuthorityOption:0,freezeAuthority:PublicKey.default},mintData);mintData[165]=1;
@@ -131,6 +131,37 @@ it('reconciles a finalized .example creation without reopening new signing or li
  expect(result.status).toBe('finalized');
  if(result.status==='finalized'){
   expect(result.receipt.metadata_uri).toBe(uri);
+  expect(api.receiptLinkDecision(result.receipt,{...result.receipt})).toBe('duplicate');
+  expect(()=>api.receiptLinkDecision(result.receipt)).toThrow('UNVERIFIED_RECEIPT');
+ }
+});
+
+// A launch prepared before the enclosing-mark rule could carry a stray
+// enclosing mark in its name or intent ID. Reproduce that prior admission
+// rule only while creating the offline fixture, as the .example case does.
+const historicalFixture=async(launchOverrides:Partial<LaunchInput>)=>{
+ const original=metadata.validateText;
+ const prior=vi.spyOn(metadata,'validateText').mockImplementation((value,maxBytes,code,options)=>original(value,maxBytes,code,{...options,enclosingMark:'stored'}));
+ return fixture({},undefined,undefined,undefined,launchOverrides).finally(()=>prior.mockRestore());
+};
+
+it('reconciles a historical enclosing-mark name without reopening new signing',async()=>{
+ const name='Edition A\u20dd';
+ await expect(prepareLaunch({...input,name},rpc(),clock)).rejects.toMatchObject({code:'INVALID_NAME'});
+ const f=await historicalFixture({name});
+ await expect(validatePreparedLaunch(f.launch)).rejects.toMatchObject({code:'INVALID_NAME'});
+ const result=await api.verifyLaunchReceipt(f.launch,f.signature,f.provider,clock);
+ expect(result.status,result.status==='rejected'?result.reason:undefined).toBe('finalized');
+});
+
+it('replays a historical enclosing-mark intent ID only as an exact duplicate',async()=>{
+ const intent_id='edition-A\u20dd';
+ await expect(prepareLaunch({...input,intent_id},rpc(),clock)).rejects.toMatchObject({code:'INVALID_INTENT'});
+ const f=await historicalFixture({intent_id});
+ const result=await api.verifyLaunchReceipt(f.launch,f.signature,f.provider,clock);
+ expect(result.status,result.status==='rejected'?result.reason:undefined).toBe('finalized');
+ if(result.status==='finalized'){
+  expect(result.receipt.intent_id).toBe(intent_id);
   expect(api.receiptLinkDecision(result.receipt,{...result.receipt})).toBe('duplicate');
   expect(()=>api.receiptLinkDecision(result.receipt)).toThrow('UNVERIFIED_RECEIPT');
  }
