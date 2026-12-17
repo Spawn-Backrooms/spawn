@@ -735,8 +735,20 @@ export function createClaudeOAuth(config = {}) {
     // exact freshness left, so the minimum TTL must not floor it back up
     // past that lifetime; the bounds still apply when no Age was sent.
     const ageHeader = response.headers.get("age");
-    const remaining = (maxAge ?? CIMD_TTL_DEFAULT_MS) - parseAgeMs(ageHeader);
-    const ttl = remaining <= 0 ? 0 : ageHeader === null ? Math.min(Math.max(remaining, CIMD_TTL_MIN_MS), CIMD_TTL_MAX_MS) : Math.min(remaining, CIMD_TTL_MAX_MS);
+    // With no max-age, Expires is the explicit freshness lifetime
+    // (RFC 9111 §5.3): ignoring it cached an already-stale document for
+    // the local default. max-age takes precedence when both are sent,
+    // and an invalid Expires value represents a time in the past. The
+    // expiry is an absolute time, so Age is not subtracted from it
+    // again, and the minimum TTL must not floor the remainder back up
+    // past it (the same exact-remainder rule the Age path follows).
+    const expiresHeader = maxAge === null ? response.headers.get("expires") : null;
+    const expiresAt = expiresHeader === null ? null : Date.parse(expiresHeader);
+    const remaining = expiresAt !== null
+      ? (Number.isNaN(expiresAt) ? 0 : expiresAt - now())
+      : (maxAge ?? CIMD_TTL_DEFAULT_MS) - parseAgeMs(ageHeader);
+    const exact = ageHeader !== null || expiresAt !== null;
+    const ttl = remaining <= 0 ? 0 : exact ? Math.min(remaining, CIMD_TTL_MAX_MS) : Math.min(Math.max(remaining, CIMD_TTL_MIN_MS), CIMD_TTL_MAX_MS);
     return { doc, ttl };
   }
 
