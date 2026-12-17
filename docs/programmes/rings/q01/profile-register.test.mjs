@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Canadian syllabic letter fused into a print
+ // name disguises the reviewer identity; a wholly
+ // syllabics word stays valid.
+ for (const form of ["Neon\u{14d0} Karaoke", "\u{14c0}on Karaoke", "Neo\u{14d0} Karaoke", "Neon\u{18b0} Karaoke", "Neon\u{11ab0} Karaoke", "Café\u{14d0} Neon", "Neon\u0301\u{14d0} Karaoke", "Neon\u200d\u{14c0} Karaoke", "東京\u{14d0} Neon", "Москва\u{14c0} Neon", "αβ\u{14d0} Neon", "ねおん\u{14d0} Neon", "Neon \u{14c0}araoke", "\u{1401}Neon Karaoke", "Karaoke\u{167f}", "\u{18f5}Neon Karaoke", "Neon\u{166f} Karaoke", "Neon \u{14d0}araoke"]) {
+  test("a Canadian syllabic letter cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly syllabics-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{14c0}\u{1405}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{14c0}\u{1405}";
+ }, true);
+ test("a wholly Inuktitut-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{1403}\u{14c4}\u{1483}\u{144e}\u{1450}\u{1466}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{1403}\u{14c4}\u{1483}\u{144e}\u{1450}\u{1466}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
