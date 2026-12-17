@@ -146,7 +146,7 @@ export function indexLocalResearchDelivery(sql,workspace,coordinator,packet,term
  * every unprocessed original is conservatively charged exactly once. */
 export function localResearchCapacity(sql,kind,ns,now) {
   validateScope(kind,ns);
-  if(!Number.isSafeInteger(now)||now<0)throw Error('RESEARCH_CAPACITY_SCOPE');
+  if(!Number.isSafeInteger(now)||now<=0)throw Error('RESEARCH_CAPACITY_SCOPE');
   const {table,key}=sources[kind], p=progress(sql,kind,ns);
   const indexed=p?.complete||p?.cursor!=null ? one(sql,`SELECT count(*) AS n FROM (
     SELECT 1 FROM research_capacity_v1 WHERE kind=? AND ns=? AND until_ms>?
