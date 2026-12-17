@@ -409,7 +409,13 @@ export const verifiedStockIdentitySchema = z
   .object(verifiedIdentityFields)
   .strict()
   .refine(orderedTimes)
-  .refine(distinctMintAndProgram, "Asset mint must differ from token_program");
+  .refine(distinctMintAndProgram, "Asset mint must differ from token_program")
+  .refine(
+    // The name and the registry evidence ref name different
+    // records; one value for both collapses their lookups.
+    (value) => value.name !== value.registry_evidence_ref,
+    "Name must differ from the registry evidence ref",
+  );
 export type VerifiedStockIdentity = z.infer<typeof verifiedStockIdentitySchema>;
 export const stockInstrumentSnapshotSchema = z
   .object({
@@ -422,6 +428,12 @@ export const stockInstrumentSnapshotSchema = z
   .refine(
     (value) => value.pump_admission.observed_slot === value.observed_slot,
     "Mint and Pump admission must share a finalized slot",
+  )
+  .refine(
+    // The name and the registry evidence ref name different
+    // records; one value for both collapses their lookups.
+    (value) => value.name !== value.registry_evidence_ref,
+    "Name must differ from the registry evidence ref",
   );
 export type StockInstrumentSnapshot = z.infer<
   typeof stockInstrumentSnapshotSchema
