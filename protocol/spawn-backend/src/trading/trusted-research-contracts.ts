@@ -154,7 +154,13 @@ export const researchSourceSchema = z.object({
   rights_version: z.number().int().positive(), source_universe: z.array(researchId).max(16),
   source_universe_hash: researchHash, gaps: z.array(visibleText(256)).max(16),
   exclusions: z.array(visibleText(256)).max(16),
-}).strict();
+}).strict()
+  .refine(
+    // The source universe entry and the receipt id name different
+    // records; one value for both collapses their lookups.
+    (value) => (value.receipt_id === null || !value.source_universe.includes(value.receipt_id)),
+    "Source universe entry must differ from the receipt id",
+  );
 export const trustedResearchRecordSchema = z.object({
   version: z.literal("spawn.trusted-research-record.v1"), scope, dataset_id: researchId,
   partition: researchPartition, qualification: researchQualificationSchema,
