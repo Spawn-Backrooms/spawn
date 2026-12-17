@@ -8,7 +8,7 @@ import {
   ECHO_PLATFORM_SEED_ID,
   ECHO_PUBLIC_DESCRIPTION,
 } from "../../src/features/platformRooms/platformRoomPublicCopy";
-import { assert, DomainError, hash, rows, type SqlLike } from "./common";
+import { assert, DomainError, hash, hasVisibleLabel, rows, type SqlLike } from "./common";
 import type { Principal } from "./contracts";
 import type { PlatformRoomRegistrationProof } from "./core/platform-room-public-service";
 import { success } from "./http";
@@ -81,13 +81,25 @@ const ownedProof = z
 const publicationAgent = publicBackroomView.shape.room.shape.agents.element
   .extend({
     version: z.number().int().positive(),
-    verified_mint_address: z.string().nullable(),
-    published_at: z.string().min(1),
+    // The public agent schema refuses a blank-rendering mint or
+    // publication time when present; the stored lobby projection must
+    // not read one back as a verified mint or a publication time.
+    verified_mint_address: z
+      .string()
+      .refine(hasVisibleLabel, "Must contain visible text")
+      .nullable(),
+    published_at: z
+      .string()
+      .min(1)
+      .refine(hasVisibleLabel, "Must contain visible text"),
   })
   .strict();
 const publicationTask = publicBackroomView.shape.room.shape.tasks.element
   .extend({
-    published_at: z.string().min(1),
+    published_at: z
+      .string()
+      .min(1)
+      .refine(hasVisibleLabel, "Must contain visible text"),
   })
   .strict();
 
