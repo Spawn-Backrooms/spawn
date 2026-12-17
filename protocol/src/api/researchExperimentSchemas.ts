@@ -443,6 +443,17 @@ const assignment = z.object({
   eligibility_reason: text,
   attempt_ids: z.array(id).max(RESEARCH_EXPERIMENT_LIMITS.attempts),
 }).strict();
+// A missing-measurement reason is display text for a recorded
+// outcome, so two spellings the shared workflowTagKey fold renders
+// as one entry (an internal whitespace run, a tab, an invisible
+// format character, a compatibility spelling) name the same
+// recorded outcome. The fold preserves case and marks
+// superscript/subscript position, so a differently cased or
+// differently quantified reason stays a different entry.
+// Single-sourced here so the schema and domain execution-identity
+// checks cannot drift apart.
+export const attemptTextKey = workflowTagKey;
+
 const attempt = z.object({
   attempt_id: id,
   assignment_id: id,
@@ -773,6 +784,64 @@ export const researchExperimentRecord = z.object({
       checkUnique(value.assignments, (item) => item.lineage_id, ["assignments"], "lineage_id", "RESEARCH_DUPLICATE_LINEAGE_UNIT");
     }
     checkUnique(value.attempts, (item) => item.attempt_id, ["attempts"], "attempt_id", "RESEARCH_DUPLICATE_ATTEMPT");
+    // One execution listed twice under two attempt ids is still one
+    // execution when the second listing runs an alias listing of
+    // the same heldout content, respells the missing-measurement
+    // reason, or lists the same evidence twice: the domain
+    // validator refuses the repeated execution
+    // (RESEARCH_DUPLICATE_ATTEMPT), so the schema alone must not
+    // accept a second listing standing as another independent
+    // unit. Task identity is the heldout content digest, evidence
+    // and native references are compared as digest sets, and a
+    // missing reason is compared under the attempt text fold. An
+    // attempt that has not started records no execution yet and is
+    // not compared. An exact re-listing under the same task and
+    // labels keeps its own refusal; tag the issue with the domain
+    // duplicate code so the parse boundary keeps that specific
+    // refusal.
+    const taskDigests = new Map(
+      value.preregistration.tasks.map((item) => [item.task_id, item.artifact.sha256]),
+    );
+    const executions = new Map<string, string>();
+    for (let i = 0; i < value.attempts.length; i++) {
+      const attempt = value.attempts[i]!;
+      const carriesExecution = attempt.started_at !== null &&
+        (attempt.evidence.length > 0 ||
+          attempt.measurements.some((item) => item.observation.status === "observed"));
+      if (!carriesExecution) continue;
+      const exact = JSON.stringify([
+        attempt.task_id, attempt.status, attempt.holdout_exposure,
+        [...attempt.evidence_classes].sort(),
+        attempt.evidence.map((item) => item.sha256).sort(),
+        attempt.native_references.map((item) => [item.kind, item.artifact.sha256])
+          .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)),
+        attempt.measurements.map((item) => item.observation.status === "observed"
+          ? [item.endpoint_id, "observed", item.observation.value, item.observation.evidence.sha256]
+          : [item.endpoint_id, "missing", item.observation.reason.trim()])
+          .sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : String(a[0]) > String(b[0]) ? 1 : 0)),
+      ]);
+      const content = JSON.stringify([
+        taskDigests.get(attempt.task_id) ?? `id:${attempt.task_id}`,
+        attempt.status, attempt.holdout_exposure,
+        [...attempt.evidence_classes].sort(),
+        [...new Set(attempt.evidence.map((item) => item.sha256))].sort(),
+        [...new Set(attempt.native_references.map((item) => JSON.stringify([item.kind, item.artifact.sha256])))].sort(),
+        attempt.measurements.map((item) => item.observation.status === "observed"
+          ? [item.endpoint_id, "observed", item.observation.value, item.observation.evidence.sha256]
+          : [item.endpoint_id, "missing", attemptTextKey(item.observation.reason)])
+          .sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : String(a[0]) > String(b[0]) ? 1 : 0)),
+      ]);
+      const earlier = executions.get(content);
+      if (earlier !== undefined && earlier !== exact) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["attempts", i, "attempt_id"],
+          message: "Duplicate attempt execution in attempts",
+          params: { researchDuplicateCode: "RESEARCH_DUPLICATE_ATTEMPT" },
+        });
+      }
+      if (earlier === undefined) executions.set(content, exact);
+    }
     const assignedAttempts = new Set<string>();
     for (const [assignmentIndex, assignment] of value.assignments.entries()) {
       for (const [attemptIndex, attemptId] of assignment.attempt_ids.entries()) {

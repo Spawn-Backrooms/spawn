@@ -210,3 +210,150 @@ describe("research experiment attempt ledger refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_ATTEMPT_TIME_ORDER");
   });
 });
+
+describe("research experiment re-listed execution refusals", () => {
+  /** List task-a's heldout content a second time under a fresh task id. */
+  function aliasTask(record: ResearchExperimentRecord): void {
+    const taskA = record.preregistration.tasks.find((item) => item.task_id === "task-a")!;
+    record.preregistration.tasks.push({
+      ...structuredClone(taskA),
+      task_id: "task-a-repeat",
+      artifact: { ...taskA.artifact, ref: "task-a-repeat" },
+    });
+  }
+
+  // attempt-3 (accepted-knowledge) re-lists attempt-1's execution on
+  // the alias listing: same evidence and measurement digests under
+  // alias references, so one execution stands in both arms and the
+  // two-unit confirmatory target is met by a single run.
+  function relistedObserved(): ResearchExperimentRecord {
+    const record = fixture();
+    aliasTask(record);
+    const source = record.attempts[0];
+    const relisted = record.attempts[2];
+    relisted.task_id = "task-a-repeat";
+    relisted.evidence = source.evidence.map((item, i) => ({ ...item, ref: `attempt-evidence-relisted-${i}`, version: "relisted-v1" }));
+    relisted.measurements = source.measurements.map((item) => item.observation.status === "observed"
+      ? { endpoint_id: item.endpoint_id, observation: { status: "observed" as const, value: item.observation.value, evidence: { ...item.observation.evidence, ref: "measurement-relisted", version: "relisted-v1" } } }
+      : item);
+    relisted.status_reason = "The first execution re-listed on an alias listing.";
+    return register(record);
+  }
+
+  // attempt-4 re-lists attempt-2's failed execution: same evidence
+  // digests, a missing measurement whose reason the caller spells.
+  function relistedMissing(reason: string, taskId: string): ResearchExperimentRecord {
+    const record = fixture();
+    const taskB = record.preregistration.tasks.find((item) => item.task_id === "task-b")!;
+    record.preregistration.tasks.push({
+      ...structuredClone(taskB),
+      task_id: "task-b-repeat",
+      artifact: { ...taskB.artifact, ref: "task-b-repeat" },
+    });
+    const source = record.attempts[1];
+    source.measurements = [
+      { endpoint_id: "transfer-success", observation: { status: "missing", reason: "Evaluator produced no score." } },
+    ];
+    const relisted = record.attempts[3];
+    relisted.task_id = taskId;
+    relisted.status = "failed";
+    relisted.status_reason = "The failed execution re-listed under a second attempt id.";
+    relisted.evidence = source.evidence.map((item, i) => ({ ...item, ref: `attempt-evidence-relisted-${i}`, version: "relisted-v1" }));
+    relisted.measurements = [
+      { endpoint_id: "transfer-success", observation: { status: "missing", reason } },
+    ];
+    record.analyses[0].included_attempt_ids = ["attempt-1", "attempt-3"];
+    record.analyses[0].excluded_attempts = [
+      { attempt_id: "attempt-2", reason: "Missing outcome." },
+      { attempt_id: "attempt-4", reason: "Missing outcome." },
+    ];
+    return register(record);
+  }
+
+  it("refuses one execution re-listed on an alias listing of the same heldout content", () => {
+    const record = relistedObserved();
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ATTEMPT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ATTEMPT");
+  });
+
+  it("refuses the alias re-listing when its missing reason is respelled", () => {
+    const record = relistedMissing("Evaluator produced\u200b no score.", "task-b-repeat");
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ATTEMPT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses the alias re-listing when the same evidence is listed twice", () => {
+    const record = relistedObserved();
+    const relisted = record.attempts[2];
+    relisted.evidence = [...relisted.evidence, { ...relisted.evidence[0], ref: "attempt-evidence-relisted-again" }];
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ATTEMPT");
+  });
+
+  it("refuses a same-task re-listing with a respelled missing reason and a duplicated native reference", () => {
+    const record = relistedMissing("Evaluator  produced no score.", "task-b");
+    const settlement = { kind: "settlement" as const, artifact: { ref: "settlement-1", sha256: `sha256:${"44".repeat(32)}`, version: "synthetic-v1" } };
+    record.attempts[1].native_references = [settlement];
+    record.attempts[3].native_references = [settlement, { ...settlement, artifact: { ...settlement.artifact, ref: "settlement-1-repeat" } }];
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ATTEMPT");
+  });
+
+  it("refuses an incomplete ledger before a re-listed execution", () => {
+    const record = relistedObserved();
+    record.attempts = record.attempts.filter((item) => item.attempt_id !== "attempt-2");
+    expect(refusal(register(record))).toBe("RESEARCH_ATTEMPT_LEDGER_INCOMPLETE");
+  });
+
+  it("accepts a genuine rerun on the alias listing carrying its own evidence", () => {
+    const record = fixture();
+    aliasTask(record);
+    record.attempts[2].task_id = "task-a-repeat";
+    expect(refusal(register(record))).toBe("accepted");
+    expect(summarizeResearchExperiment(register(record)).findings).toEqual([
+      { endpoint_id: "transfer-success", finding: "negative" },
+    ]);
+  });
+
+  it("accepts the alias listing sharing batch evidence beside a distinct measurement", () => {
+    const record = relistedObserved();
+    record.attempts[2].measurements = structuredClone(fixture().attempts[2].measurements);
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts the same evidence and measurements on different heldout content", () => {
+    const record = relistedObserved();
+    record.attempts[2].task_id = "task-b";
+    expect(refusal(register(record))).toBe("accepted");
+  });
+
+  it("accepts a missing reason with genuinely different text", () => {
+    const record = relistedMissing("Evaluator timed out.", "task-b-repeat");
+    expect(refusal(record)).toBe("accepted");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(true);
+  });
+
+  it("accepts planned attempts repeating one task before any execution", () => {
+    const record = fixture();
+    record.record_status = "collecting";
+    record.analyses[0].finding = "inconclusive";
+    for (const n of [5, 6]) {
+      record.attempts.push({
+        attempt_id: `attempt-${n}`, assignment_id: "assignment-1", task_id: "task-a",
+        status: "planned", status_reason: "Planned retry of the same task.",
+        started_at: null, ended_at: null, holdout_exposure: "unexposed",
+        evidence_classes: ["synthetic"], evidence: [], native_references: [],
+        measurements: [{ endpoint_id: "transfer-success", observation: { status: "missing", reason: n === 5 ? "Not started." : "Not\u200b started." } }],
+      });
+      record.assignments[0].attempt_ids.push(`attempt-${n}`);
+      record.analyses[0].excluded_attempts.push({ attempt_id: `attempt-${n}`, reason: "Planned." });
+    }
+    expect(refusal(register(record))).toBe("accepted");
+  });
+
+  it("leaves an exact re-listing under the same task and labels to the exact-repeat refusal", () => {
+    const record = fixture();
+    record.attempts[2].evidence = structuredClone(record.attempts[0].evidence);
+    record.attempts[2].measurements = structuredClone(record.attempts[0].measurements);
+    expect(refusal(record)).toBe("accepted");
+  });
+});
