@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assert } from "../common";
+import { assert, hasVisibleLabel } from "../common";
 import { roomRoutingCapability } from "./native-work-requirement";
 import { selection } from "./owner-approved-outsource-contracts";
 import type { OutsourceAuthority } from "./owner-approved-outsource";
@@ -9,7 +9,19 @@ import type { OutsourceAuthority } from "./owner-approved-outsource";
 export const outsourceReceiverQuery = z.strictObject({
   selection: selection
     .omit({ room_id: true })
-    .extend({ model_selection_id: z.string().min(1).max(256).optional() }),
+    .extend({
+      // A model selection of only blank-rendering code points (private
+      // use, noncharacters, braille blank, lone marks) passes min(1)
+      // while naming no model, unlike the strict key/digest rules for
+      // the service fields beside it and the visible-text rule the
+      // provider display schema applies to model_selection_id.
+      model_selection_id: z
+        .string()
+        .min(1)
+        .max(256)
+        .refine(hasVisibleLabel, "Must contain visible text")
+        .optional(),
+    }),
   capability: roomRoutingCapability,
 });
 export type OutsourceReceiverQuery = z.infer<typeof outsourceReceiverQuery>;
