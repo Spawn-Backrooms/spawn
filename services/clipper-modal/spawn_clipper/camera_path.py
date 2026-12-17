@@ -87,7 +87,11 @@ def smooth_scene_camera(
     xs_vals = [_finite_number(v) for v in xs]
     if any(v is None for v in xs_vals):
         return list(xs)
-    radius = min(30, max(1, round(fps_val * 0.2)))
+    # No fixed frame cap: at 240 fps a 30-frame radius is a 250 ms
+    # window, not the documented 400 ms. The loops below clamp their
+    # ranges to the shot, so a large radius costs O(frames^2) at worst,
+    # never O(frames * radius) beyond the shot length.
+    radius = max(1, round(fps_val * 0.2))
     measurements = _interpolate_boxes(boxes)
     # Detector box size/centre also jitters. A padded corridor built directly
     # from those samples would reintroduce the steps after filtering the path.
