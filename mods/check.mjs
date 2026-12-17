@@ -106,6 +106,47 @@ function exact(errors, at, value, keys) {
 }
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+// Halfwidth katakana (U+FF61-U+FF9F) and halfwidth Hangul jamo
+// (U+FFA1-U+FFDC) are the legacy narrow spellings of the same
+// kana and jamo: each NFKC-folds onto its fullwidth counterpart
+// (\uff88 -> \u30cd, \uffa1 -> \u1100). A whole word in one width is a
+// coherent spelling (\u30cd\u30aa\u30f3, \uff88\uff75\uff9d, \ud55c\uae00, \uffa1\uffa4\uffa5), and
+// halfwidth kana after kanji or hiragana is an ordinary script
+// boundary (\u6771\u4eac\uff80\uff9c\uff70). Mixing the widths inside one word
+// (\u30cd\uff75\u30f3, \ud55c\uffa1\uae00) reads as the fullwidth name while
+// comparing as a different identity wherever names are compared
+// exactly; 114 assigned code points fold this way (the nine
+// unassigned holes in the jamo range are already refused as
+// unassigned). Only a halfwidth form touching a fullwidth
+// character of its own script is stray. backrooms/check.mjs
+// needs no such rule: its room-name and duplicate keys already
+// NFKC-fold both widths onto the fullwidth spelling.
+function hasStrayHalfwidthForm(value) {
+  const chars = [...value];
+  // U+200C/U+200D and combining marks render as nothing between kana
+  // or jamo, so they do not separate words: the neighbor that decides
+  // is the nearest base character past them, in either order.
+  const base = (i, step) => {
+    for (let j = i + step; j >= 0 && j < chars.length; j += step)
+      if (!/[\u200c\u200d\p{M}]/u.test(chars[j])) return chars[j];
+    return undefined;
+  };
+  return chars.some((ch, i) => {
+    const code = ch.codePointAt(0);
+    const kana = code >= 0xff61 && code <= 0xff9f;
+    const jamo = code >= 0xffa1 && code <= 0xffdc;
+    if (!kana && !jamo) return false;
+    // U+30FB is the Japanese middle dot, a word separator like a
+    // space rather than a fullwidth kana letter, so one-width words
+    // on either side of it (\uff88\uff75\uff9d\u30fb\uff97\uff72\uff8c\uff9e) keep
+    // passing; only an actual fullwidth letter makes a form stray.
+    const fullwidth = kana ? /[\u30a0-\u30fa\u30fc-\u30ff\u31f0-\u31ff]/
+      : /[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7a3\ud7b0-\ud7ff]/;
+    const prev = base(i, -1), next = base(i, 1);
+    return (prev !== undefined && fullwidth.test(prev)) ||
+      (next !== undefined && fullwidth.test(next));
+  });
+}
 function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
@@ -272,6 +313,12 @@ export function checkManifest(m, at = "mod.json") {
   // one display. U+FFF9-U+FFFB are refused just above.
   if (typeof m.name === "string" && /[\ufff0-\ufff8\ufffc-\uffff]/u.test(m.name))
     errors.push(`${at}.name: no Specials characters`);
+  // A halfwidth kana or jamo mixed into a fullwidth word
+  // (\u30cd\uff75\u30f3) reads as the fullwidth name while cataloguing as
+  // a different one; one width per word and the prose description
+  // keep working.
+  if (typeof m.name === "string" && hasStrayHalfwidthForm(m.name))
+    errors.push(`${at}.name: no halfwidth kana or jamo mixed into a fullwidth name`);
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.description === "string") {
     // Emoji tag sequences are meaningful flags, not invisible padding.

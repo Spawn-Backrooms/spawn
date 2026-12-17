@@ -14,7 +14,48 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// Halfwidth katakana (U+FF61-U+FF9F) and halfwidth Hangul jamo
+// (U+FFA1-U+FFDC) are the legacy narrow spellings of the same
+// kana and jamo: each NFKC-folds onto its fullwidth counterpart
+// (\uff88 -> \u30cd, \uffa1 -> \u1100). A whole word in one width is a
+// coherent spelling (\u30cd\u30aa\u30f3, \uff88\uff75\uff9d, \ud55c\uae00, \uffa1\uffa4\uffa5), and
+// halfwidth kana after kanji or hiragana is an ordinary script
+// boundary (\u6771\u4eac\uff80\uff9c\uff70). Mixing the widths inside one word
+// (\u30cd\uff75\u30f3, \ud55c\uffa1\uae00) reads as the fullwidth name while
+// comparing as a different identity wherever names are compared
+// exactly; 114 assigned code points fold this way (the nine
+// unassigned holes in the jamo range are already refused as
+// unassigned). Only a halfwidth form touching a fullwidth
+// character of its own script is stray. backrooms/check.mjs
+// needs no such rule: its room-name and duplicate keys already
+// NFKC-fold both widths onto the fullwidth spelling.
+function hasStrayHalfwidthForm(value: string): boolean {
+  const chars = [...value];
+  // U+200C/U+200D and combining marks render as nothing between kana
+  // or jamo, so they do not separate words: the neighbor that decides
+  // is the nearest base character past them, in either order.
+  const base = (i: number, step: number): string | undefined => {
+    for (let j = i + step; j >= 0 && j < chars.length; j += step)
+      if (!/[\u200c\u200d\p{M}]/u.test(chars[j])) return chars[j];
+    return undefined;
+  };
+  return chars.some((ch, i) => {
+    const code = ch.codePointAt(0) as number;
+    const kana = code >= 0xff61 && code <= 0xff9f;
+    const jamo = code >= 0xffa1 && code <= 0xffdc;
+    if (!kana && !jamo) return false;
+    // U+30FB is the Japanese middle dot, a word separator like a
+    // space rather than a fullwidth kana letter, so one-width words
+    // on either side of it (\uff88\uff75\uff9d\u30fb\uff97\uff72\uff8c\uff9e) keep
+    // passing; only an actual fullwidth letter makes a form stray.
+    const fullwidth = kana ? /[\u30a0-\u30fa\u30fc-\u30ff\u31f0-\u31ff]/
+      : /[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7a3\ud7b0-\ud7ff]/;
+    const prev = base(i, -1), next = base(i, 1);
+    return (prev !== undefined && fullwidth.test(prev)) ||
+      (next !== undefined && fullwidth.test(next));
+  });
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, halfwidthForm = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; halfwidthForm?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +91,17 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A halfwidth kana or jamo mixed into a fullwidth word
+  // (\u30cd\uff75\u30f3) reads as the fullwidth spelling in wallets while
+  // remaining a distinct token identity; one width per word keeps
+  // passing. New single-line text only, like the line separators:
+  // stored and visible free text keep the old rule, and
+  // halfwidthForm:'stored' waives only this rule for historical
+  // reconstruction and exact receipt replay, where every other
+  // check still applies as before.
+  const halfwidthFormOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || halfwidthForm === 'stored' || !hasStrayHalfwidthForm(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && halfwidthFormOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property

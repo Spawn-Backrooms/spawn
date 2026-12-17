@@ -236,6 +236,30 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects halfwidth forms mixed into the name, keeps one width per word", () => {
+  // A halfwidth kana or jamo inside a fullwidth word reads as the
+  // fullwidth name while cataloguing as a different one.
+  for (const form of ["\u30cd\uff75\u30f3 Karaoke", "\uff88\u30aa\u30f3 Karaoke", "\u30cd\u30aa\uff9d Karaoke", "\u30ab\uff80\u30ab\u30ca Karaoke", "\u30cd\uff70\u30aa\u30f3 Karaoke", "\u30cd\u30aa\u30f3\uff61 Karaoke", "\u30cd\u30aa\u30f3\uff65\u30e9\u30a4\u30d6 Karaoke", "\u30cf\uff9f Karaoke", "\u30cf\uff9e Karaoke", "\u30e9\uff72\u30d6 Karaoke", "\uff97\uff73\u30a4\u30d6 Karaoke", "\ud55c\uffa1\uae00 Karaoke", "\uffa1\ud55c\uae00 Karaoke", "\ud55c\uae00\uffa1 Karaoke", "\ud55c\uffc2\uae00 Karaoke", "\ud55c\uae00\uffdc Karaoke", "\u30cd\u200d\uff75\uff9d Karaoke", "\uff75\uff9d\u200c\u30cd Karaoke", "\u30cd\u0301\uff75\uff9d Karaoke", "\uff75\uff9d\u0301\u30cd Karaoke", "\ud55c\u200d\uffa1\uffa4 Karaoke", "\uffa1\uffa4\u200c\ud55c Karaoke", "\ud55c\u0301\uffa1\uae00 Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no halfwidth kana or jamo")),
+      `expected a halfwidth-form error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // One width per word, script boundaries and plain names keep passing.
+  for (const name of ["Neon Karaoke", "\u30cd\u30aa\u30f3 Karaoke", "\uff88\uff75\uff9d Karaoke", "\u6771\u4eac\uff80\uff9c\uff70 Karaoke", "\u3072\u3089\u304c\u306a\uff76\uff80\uff76\uff85 Karaoke", "Neon \uff88\uff75\uff9d", "Neon \u30cd\u30aa\u30f3", "\ud55c\uae00 Karaoke", "\uffa1\uffa4\uffa5 Karaoke", "\u1100\u1161\u11ab\uae00 Karaoke", "\u30cd\u30aa\u30f3\u3002 Karaoke", "\uff76\uff9e\uff9d\uff8a\uff9e\uff99 Karaoke", "Cafe\u0301 Neon", "O\u2019Brien Neon", "\u6771\u4eac\u30bf\u30ef\u30fc Karaoke", "\u30cd\u30aa\u30f3 \uff88\uff75\uff9d Karaoke", "\uff88\uff75\uff9d\u30fb\uff97\uff72\uff8c\uff9e Karaoke", "\u30cd\u30aa\u30f3\u30fb\uff88\uff75\uff9d Karaoke", "\uff88\uff75\uff9d\u30fb\u30e9\u30a4\u30d6 Karaoke", "\uff88\u200d\uff75\uff9d Karaoke", "\u30cd\u200d\u30aa\u30f3 Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
