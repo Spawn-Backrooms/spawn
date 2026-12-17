@@ -1134,7 +1134,7 @@ test("video shot_id rejects secret-shaped text", () => {
   // text() rejects secrets in prose fields; a shot id is checked inline,
   // so it needs the same guard here.
   const shot = (shot_id) => ({ shot_id, description: "Shot.", duration_seconds: null });
-  for (const bad of ["ghp_" + "A".repeat(36), "sk_live_" + "A".repeat(24), "AKIA" + "A".repeat(16)]) {
+  for (const bad of ["ghp_" + "A".repeat(36), "sk_live_" + "A".repeat(24), , "SK" + "a1".repeat(16)]) {
     const errors = checkTemplate(videoTemplate([shot(bad)]), "test", "proposed");
     assert.ok(
       errors.includes("test.config.shots[0].shot_id: looks like it contains a secret"),
