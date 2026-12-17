@@ -28,7 +28,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/contracts.ts",
-      "git_blob_sha1": "376175813fc0826cd3defd4816301ca927e0a2ea"
+      "git_blob_sha1": "d104b3a39633c1b6cc54777d07d65bd15e9d1689"
     },
     {
       "path": "protocol/spawn-backend/src/trading/fixtures.ts",
