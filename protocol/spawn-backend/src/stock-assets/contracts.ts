@@ -366,6 +366,12 @@ export const stockPumpEvidenceSchema = z
   .refine(
     quoteControlMatchesSource,
     "QuoteControl is conditional on the admission source",
+  )
+  .refine(
+    // The quote control and the evidence ref name different
+    // records; one value for both collapses their lookups.
+    (value) => value.quote_control !== value.evidence_ref,
+    "Quote control must differ from the evidence ref",
   );
 export type StockPumpEvidence = z.infer<typeof stockPumpEvidenceSchema>;
 
