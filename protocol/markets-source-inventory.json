@@ -16,7 +16,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/autonomous-contracts.ts",
-      "git_blob_sha1": "804ebef0f7c4ee3823446e78333b95c0197c2d62"
+      "git_blob_sha1": "d8882cf76d6706b9c4ecb81849543bc8f0b87350"
     },
     {
       "path": "protocol/spawn-backend/src/trading/causal/controls-domain.ts",
