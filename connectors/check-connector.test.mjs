@@ -1673,6 +1673,7 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
     `hf_${'aB1c'.repeat(9)}`,
     `gsk_${'aB1c'.repeat(13)}`,
     `glpat-${'aB1c-'.repeat(4)}z9`,
+    `xkeysib-${'0123456789abcdef'.repeat(4)}-${'aB1c'.repeat(4)}`,
     `npm_${'aB1c'.repeat(9)}`,
     `AIza${'a1-_'.repeat(8)}abc`,
   ]) {
