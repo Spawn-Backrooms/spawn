@@ -14,6 +14,32 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
+// Cyrillic, Greek, Armenian, Cherokee and Coptic all carry letters
+// that are visual lookalikes of Latin ones -- Cyrillic \u0435/\u043e/\u0430/\u0440,
+// Greek \u03bf/\u0391/\u03bd, Armenian \u0585, Cherokee \u13aa, Coptic \u2c9f read as
+// e/o/a/p, o/A/v, o, A and o. One mixed into an otherwise Latin word
+// ("N\u0435on", "\u0410lpha") binds a distinct value that reads as the plain
+// Latin spelling wherever identities are compared exactly, and no
+// normalisation folds it back: NFKC and case folding keep the scripts
+// apart, so a room-name or duplicate key does not save it either. A
+// word written wholly in one of those scripts is a deliberate spelling
+// and stays allowed, as do separate words ("Neon \u041c\u043e\u0441\u043a\u0432\u0430",
+// "Neon-\u03b1") and a Greek letter standing with a digit ("\u03b12"): only a
+// lookalike-script letter touching a Latin letter inside one word is
+// stray. Combining marks and joiners do not break the word.
+function hasMixedScriptLookalike(value: string): boolean {
+  let prev: string | null = null;
+  for (const ch of value) {
+    if (/\p{M}/u.test(ch) || ch === "\u200c" || ch === "\u200d") continue;
+    const kind = !/\p{L}/u.test(ch) ? null
+      : /\p{Script=Latin}/u.test(ch) ? "latin"
+      : /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Cherokee}\p{Script=Coptic}]/u.test(ch) ? "lookalike"
+      : null;
+    if (kind && prev && kind !== prev) return true;
+    prev = kind;
+  }
+  return false;
+}
 export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
@@ -50,7 +76,14 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A Cyrillic/Greek/Armenian/Cherokee/Coptic lookalike letter mixed into
+  // a Latin token name or symbol reads as the plain spelling in wallets
+  // while remaining a distinct token identity. A wholly non-Latin word
+  // keeps passing. New single-line text only, like the line separators;
+  // stored and visible free text keep the old rule.
+  const mixedScriptLookalikeOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || !hasMixedScriptLookalike(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && mixedScriptLookalikeOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property
