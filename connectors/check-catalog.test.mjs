@@ -876,9 +876,9 @@ test('a blank-rendering identity or set entry does not bind a capture', () => {
   const blankCapability = structuredClone(contract);
   blankCapability.tools[0].required_host_capability = '\u3164';
   assert.throws(() => checkCatalog(capture, blankCapability), /contract_invalid/);
-  // A joiner inside a visible identifier still binds.
+  // A meaningful joiner inside a visible identifier still binds.
   const joined = structuredClone(capture);
-  joined.before.owner_id = 'fixture\u200downer';
+  joined.before.owner_id = '\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645';
   joined.after = structuredClone(joined.before);
   assert.equal(checkCatalog(joined, contract).overallMatch, true);
   for (const spoof of ['fixture\u{e0061}_owner', 'fixture\u206a_owner', 'fixture\u206f_owner']) {
@@ -973,11 +973,21 @@ test('embedded invisible or control characters do not bind an identity', () => {
     room.after = structuredClone(room.before);
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(spoof));
   }
-  // Joiners inside a visible identifier still bind (see blank test above).
-  const joined = structuredClone(capture);
-  joined.before.owner_id = 'fixture\u200cowner';
-  joined.after = structuredClone(joined.before);
-  assert.equal(checkCatalog(joined, contract).overallMatch, true);
+  // A stray joiner renders as nothing between unrelated letters, so it
+  // must not bind a distinct identity either.
+  for (const spoof of ['fixture\u200downer', 'fixture\u200cowner', '\u200dfixture', 'fixture\u200d']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = spoof;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(spoof));
+  }
+  // Meaningful joiners inside a visible identifier still bind.
+  for (const owner_id of ['\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645', 'family-\u{1f468}\u200d\u{1f469}', '\u0915\u094d\u200d\u0937']) {
+    const joined = structuredClone(capture);
+    joined.before.owner_id = owner_id;
+    joined.after = structuredClone(joined.before);
+    assert.equal(checkCatalog(joined, contract).overallMatch, true, owner_id);
+  }
 });
 
 test('identity validation requires a base character but preserves accents and presentation', () => {

@@ -11,6 +11,40 @@ function utcTime(value) {
  return second + "." + fraction.slice(0, end);
 }
 
+// A zero-width joiner/non-joiner (U+200D/U+200C) only renders as part of
+// a sequence that uses it: an emoji ZWJ sequence, a joining-script word
+// (Arabic-script ZWNJ, as in Persian), or an Indic conjunct (virama +
+// joiner). Anywhere else -- between unrelated letters, after punctuation,
+// a mark or a space, doubled, or at either end -- it renders as nothing,
+// so "Neon\u200dRoom" displays as the taken "NeonRoom" while staying a
+// distinct name/identity. Refuse only those stray uses; emoji, Persian
+// and Indic sequences keep working.
+function hasStrayJoiner(value) {
+  const chars = [...value];
+  const joining = /[\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Samaritan}\p{Script=Mandaic}\p{Script=Adlam}\p{Script=Hanifi_Rohingya}\p{Script=Mongolian}\p{Script=Imperial_Aramaic}\p{Script=Palmyrene}\p{Script=Nabataean}\p{Script=Hatran}\p{Script=Elymaic}\p{Script=Old_Sogdian}\p{Script=Sogdian}\p{Script=Old_Uyghur}\p{Script=Chorasmian}\p{Script=Manichaean}\p{Script=Psalter_Pahlavi}\p{Script=Inscriptional_Pahlavi}\p{Script=Avestan}]/u;
+  const indic = /[\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Gurmukhi}\p{Script=Gujarati}\p{Script=Oriya}\p{Script=Tamil}\p{Script=Telugu}\p{Script=Kannada}\p{Script=Malayalam}\p{Script=Sinhala}\p{Script=Myanmar}\p{Script=Khmer}\p{Script=Tibetan}\p{Script=Balinese}\p{Script=Javanese}\p{Script=Sundanese}\p{Script=Buginese}\p{Script=Tagalog}\p{Script=Hanunoo}\p{Script=Buhid}\p{Script=Tagbanwa}\p{Script=Lepcha}\p{Script=Limbu}\p{Script=Syloti_Nagri}\p{Script=Meetei_Mayek}\p{Script=Tai_Tham}\p{Script=Grantha}\p{Script=Saurashtra}\p{Script=Cham}\p{Script=Kayah_Li}\p{Script=Rejang}\p{Script=Batak}]/u;
+  const pictographic = /\p{Extended_Pictographic}/u;
+  return chars.some((ch, i) => {
+    if (ch !== "\u200c" && ch !== "\u200d") return false;
+    const prev = chars[i - 1];
+    const next = chars[i + 1];
+    // The base a combining mark sits on: Arabic/Indic letters can carry
+    // marks (a fatha, a virama) before the joiner.
+    let base = prev;
+    for (let j = i - 1; base && /\p{Mn}/u.test(base) && !joining.test(base) && !indic.test(base) && j > 0; j--)
+      base = chars[j - 1];
+    const prevJoining = !!base && joining.test(base);
+    const prevIndic = !!base && indic.test(base);
+    const prevIndicMark = !!prev && indic.test(prev) && /\p{Mn}/u.test(prev);
+    const prevEmoji = !!prev && (pictographic.test(prev) || /\p{Emoji_Modifier}/u.test(prev) ||
+      prev === "\ufe0e" || prev === "\ufe0f" || prev === "\u20e3");
+    const nextScript = !!next && (joining.test(next) || indic.test(next));
+    if (ch === "\u200c")
+      return !((prevJoining || prevIndic) && (nextScript || prevIndicMark));
+    return !(((prevJoining || prevIndic) && (nextScript || prevIndicMark || prevJoining)) ||
+      (prevEmoji && !!next && pictographic.test(next)));
+  });
+}
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -47,10 +81,11 @@ export function validate(data,schema,at=new Date().toISOString()){
  // mathematical operators), non-space or repeated whitespace, and values
  // with no visible text: combining marks (Mn/Me) are stripped too, since
  // a lone mark renders nothing, while an accented letter (e + U+0301)
- // stays visible. U+200C/U+200D stay allowed inside visible text: real
+ // stays visible. Meaningful U+200C/U+200D stay allowed: real
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !hasStrayJoiner(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};
