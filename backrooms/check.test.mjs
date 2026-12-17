@@ -1810,6 +1810,27 @@ test('question keys retain mathematical operators while normalizing filler split
   assert.ok(checkTemplate(template, 'test', 'proposed').some(error => error.includes('without duplicates')));
 });
 
+test("single-line template text must not contain line breaks", () => {
+  for (const value of ["Neon\nRoom", "Neon\tRoom", "Neon\rRoom", "Neon\u2028Room", "Neon\u2029Room"]) {
+    const template = researchTemplate(["Only one question?"]);
+    template.name = value;
+    const errors = checkTemplate(template, "test", "proposed");
+    assert.ok(
+      errors.some((error) => error.includes(".name:") && error.includes("line breaks")),
+      `expected a line-break error for name ${JSON.stringify(value)}, got: ${JSON.stringify(errors)}`,
+    );
+  }
+  const sections = researchTemplate(["Only one question?"]);
+  sections.output_sections = ["Sum\u2029mary"];
+  assert.ok(checkTemplate(sections, "test", "proposed").some((error) => error.includes(".output_sections[0]:") && error.includes("line breaks")));
+  const shots = videoTemplate([{ shot_id: "in\ntro", description: "Open.", duration_seconds: 5 }]);
+  assert.ok(checkTemplate(shots, "test", "proposed").some((error) => error.includes(".config.shots[0].shot_id:") && error.includes("line breaks")));
+  // Prose keeps its line breaks.
+  const template = researchTemplate(["Only one question?"]);
+  template.description = "A test room.\n\tSecond line.";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
 test('refuses consolidated provider secret patterns without false positives on prose', () => {
   const secrets = [
     `-----BEGIN PGP PRIVATE KEY BLOCK-----`,
