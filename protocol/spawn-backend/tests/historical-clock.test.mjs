@@ -35,3 +35,21 @@ test("future-effective identity and unknown availability do not influence earlie
   future.clocks.effective_from_ms=110;future.clocks.historical_first_available_at_ms=null;
   assert(historicalNativeIdentityAgrees([now,future],now,seal));
 });
+
+test("a non-finite seal, cut or clock timestamp is not a known fact",()=>{
+  const r=record();
+  // An infinite seal satisfies every recorded/locally-usable comparison,
+  // so data recorded after any real seal would read as sealed.
+  r.clocks.recorded_at_ms=10**15;
+  assert(!historicalFactKnownAt(r.clocks,Infinity,150));
+  assert(!historicalExecutionKnownAt(r,Infinity,100,150));
+  const s=record();
+  for(const [field,value] of [["event_at_ms",-Infinity],["effective_from_ms",-Infinity],
+      ["expires_at_ms",Infinity],["historical_first_available_at_ms",-Infinity],
+      ["available_at_ms",NaN],["recorded_at_ms",-Infinity],["locally_usable_at_ms",NaN]]) {
+    const t=record();t.clocks[field]=value;
+    assert(!historicalFactKnownAt(t.clocks,seal,150),field);
+  }
+  assert(!historicalFactKnownAt(s.clocks,seal,Infinity));
+  assert(historicalFactKnownAt(s.clocks,seal,150));
+});
