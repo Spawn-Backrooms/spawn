@@ -76,6 +76,12 @@ export const paperStrategyDefinition = z
       s.max_position_bps < 10000 &&
       s.max_order_bps > 0 &&
       s.daily_turnover_bps > 0,
+  )
+  .refine(
+    // The accounting version and the instrument mint name different
+    // records; one value for both collapses their lookups.
+    (s) => s.accounting_version !== s.instrument.mint,
+    "Accounting version must differ from the instrument mint",
   );
 export type PaperStrategyDefinition = z.infer<typeof paperStrategyDefinition>;
 export interface PaperStrategy {
