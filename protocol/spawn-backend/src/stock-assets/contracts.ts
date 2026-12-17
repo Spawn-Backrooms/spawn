@@ -313,7 +313,7 @@ export const stockIssuerEvidenceSchema = z
   .refine(
     // The evidence ref and the mint name different
     // records; one value for both collapses their lookups.
-    (value) => value.evidence_ref !== value.identity.mint,
+    (value) => value.evidence_ref.replace(/[\s\p{Cf}\p{M}]/gu, "") !== value.identity.mint,
     "Evidence ref must differ from the mint",
   );
 export type StockIssuerEvidence = z.infer<typeof stockIssuerEvidenceSchema>;

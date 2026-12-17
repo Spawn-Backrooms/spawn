@@ -35,3 +35,21 @@ describe("a stock issuer evidence evidence ref must differ from its mint", () =>
     expect(stockIssuerEvidenceSchema.safeParse(issuerEvidence({ deployment_status: "inactive" as const })).success).toBe(true);
   });
 });
+
+describe("padded and invisibly suffixed spellings of the mint", () => {
+  it("refuses the space-padded mint as evidence ref", () => {
+    expect(stockIssuerEvidenceSchema.safeParse(issuerEvidence({
+      evidence_ref: " XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W ",
+    })).success).toBe(false);
+  });
+  it("refuses the mint with a zero-width joiner suffix as evidence ref", () => {
+    expect(stockIssuerEvidenceSchema.safeParse(issuerEvidence({
+      evidence_ref: "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W\u200D",
+    })).success).toBe(false);
+  });
+  it("keeps a distinct evidence ref with internal spacing", () => {
+    expect(stockIssuerEvidenceSchema.safeParse(issuerEvidence({
+      evidence_ref: "issuer evidence 1",
+    })).success).toBe(true);
+  });
+});
