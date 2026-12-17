@@ -145,6 +145,25 @@ test('a reconciled restricted handoff still needs an accountable owner and publi
   rejects(data, /reconciled handoff lacks/);
 });
 
+test('a handoff public receipt cannot name a mutable branch or a non-numeric issue', () => {
+  for (const receipt of [
+    'https://github.com/Spawn-Backrooms/spawn/blob/main/verdict.md',
+    'https://github.com/Spawn-Backrooms/spawn/issues/abc',
+    'https://github.com/Spawn-Backrooms/backroom-rings/pull/12x',
+  ]) {
+    const data = copy(); data.handoffs[0].public_receipt = receipt;
+    rejects(data, /public receipt is not a canonical/);
+  }
+  for (const receipt of [
+    'https://github.com/Spawn-Backrooms/spawn/issues/34',
+    'https://github.com/Spawn-Backrooms/backroom-rings/pull/7',
+    'https://github.com/Spawn-Backrooms/spawn/blob/' + 'a'.repeat(40) + '/verdict.md',
+  ]) {
+    const data = copy(); data.handoffs[0].public_receipt = receipt;
+    assert.deepEqual(validateProjection(data).errors, []);
+  }
+});
+
 test('a source pin cannot be attached to a different pull request URL', () => {
   const data = copy(); data.repositories[0].prs[0].url = data.repositories[0].prs[1].url;
   rejects(data, /pull request URL mismatch/);
