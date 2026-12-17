@@ -51,6 +51,7 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bgsk_[A-Za-z0-9]{52,}/,
   /\bglpat-[A-Za-z0-9_-]{20,}/,
   /\bshpat_[0-9a-fA-F]{32,}/,
+  /\bSK[0-9a-f]{32}\b/,
   /\bpypi-[A-Za-z0-9_-]{50,}/,
   /\bdo[opr]_v1_[0-9a-f]{64,}/,
   /\bdckr_(?:pat|oat)_[A-Za-z0-9_-]{20,}/,
