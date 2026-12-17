@@ -236,6 +236,31 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects small-form phonetic letters mixed into the name, keeps wholly small-form words", () => {
+  // A small-form phonetic letter mixed into a plain name reads
+  // as the plain spelling while cataloguing as a different one.
+  for (const form of ["Neon\u1d0bKaraoke", "\u1d0baraoke Neon", "Neon\u1d00Karaoke", "Neon\u1d1cKaraoke", "Neon\u1d07Karaoke", "Neon\u1d18Karaoke", "Neon\u1d1bKaraoke", "Neon\u1d04Karaoke", "Neon\u1d6bKaraoke", "Neon\u1d78Karaoke", "Neon\u1d80Karaoke", "Neon\u1d8fKaraoke", "Neon\u1d9aKaraoke", "\u03b1\u1d6c\u03b3 Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no small-form phonetic letters mixed into a plain name")),
+      `expected a phonetic-letter error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // Wholly small-form words, standalone letters, IPA letters
+  // serving as orthography and notation keep passing.
+  for (const name of ["Neon Karaoke", "\u1d0e\u1d07\u1d0f\u1d0e Neon", "\u1d0b Neon", "\u1d6b Neon", "S\u0259ma Neon", "\u014ba Neon", "\u6771\u4eac\u30bf\u30ef\u30fc Neon", "Caf\u00e9 Neon", "O\u2019Brien Neon", "x\u00b2 Neon", "H\u2082O Neon", "\u03b1\u03b2\u03b3 Neon", "Neon (k) Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
