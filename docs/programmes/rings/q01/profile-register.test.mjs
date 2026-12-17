@@ -144,6 +144,21 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Kangxi radical or CJK compatibility ideograph inside a
+ // plain Han word disguises the reviewer identity as the plain
+ // spelling; one spelling per word stays meaningful.
+ for (const form of ["\u6771\u4eac\u2f08 Neon", "\u2f3c\u6771\u4eac Neon", "\u6771\uf974\u4eac Neon", "\u6771\u4eac\uf902 Neon", "\uf902\u6771\u4eac Neon", "\u6771\u{2f800}\u4eac Neon", "\u6771\u4eac\u2e9f Neon", "\u5317\u4eac\uf974 Neon", "\u6771\ufa0e\u2f08 Neon", "\u6771\u2e80\u2f08 Neon", "\u2f08\ufa0e\u6771 Neon"]) {
+  test("a CJK compatibility form cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a pure Kangxi-radical reviewer name keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u2f08\u2f12";
+  for (const e of x.evidence) e.reviewer = "reviewer \u2f08\u2f12";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);

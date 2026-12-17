@@ -14,7 +14,56 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// Kangxi radicals (U+2F00-U+2FD5), the two folding CJK
+// radicals-supplement forms, and CJK compatibility ideographs
+// (U+F900-U+FAFF, U+2F800-U+2FA1F) are duplicate encodings of
+// plain Han ideographs: each NFKC-folds onto the unified
+// spelling (\u2f08 -> \u4eba, \uf974 -> \u82e5, \u{2f800} -> \u4e3d). A whole
+// word in radical or compatibility forms is a coherent legacy
+// spelling (\u2f08\u2f12, \uf974\uf974), and one standing as its own word
+// (\u6771\u4eac \u2f08) keeps its dictionary use. Mixing one into a
+// plain Han word (\u6771\u4eac\u2f08, \u6771\uf974\u4eac) reads as the plain
+// name while comparing as a different identity wherever names
+// are compared exactly; 1,218 assigned code points fold this
+// way (the unassigned holes in the ranges are already refused
+// as unassigned, and the non-folding radical forms are outside
+// the fold test). Only a radical or compatibility form in the
+// same contiguous Han run as a plain Han ideograph is stray.
+// backrooms/check.mjs needs no such rule: its room-name and
+// duplicate keys already
+// NFKC-fold these forms onto the plain spelling.
+function hasStrayCjkCompatForm(value: string): boolean {
+  const chars = [...value];
+  const compat = (code: number) =>
+    (code >= 0x2e80 && code <= 0x2fd5) ||
+    (code >= 0xf900 && code <= 0xfaff) ||
+    (code >= 0x2f800 && code <= 0x2fa1f);
+  // The word is the contiguous Han run: compat-range Han letters
+  // (including non-folding ones like \ufa0e and \u2e80), combining
+  // marks and joiners do not break it, so a non-folding compat
+  // letter cannot bridge a folding form into a plain word.
+  const plainInRun = (i: number, step: number): boolean => {
+    let j = i + step;
+    for (;;) {
+      const current = chars[j];
+      if (current === undefined) return false;
+      if (/\p{M}/u.test(current) || current === "\u200c" || current === "\u200d" ||
+          (compat(current.codePointAt(0) as number) && /\p{Script=Han}/u.test(current))) {
+        j += step;
+        continue;
+      }
+      return /\p{Script=Han}/u.test(current);
+    }
+  };
+  return chars.some((ch, i) => {
+    if (!compat(ch.codePointAt(0) as number)) return false;
+    const fold = ch.normalize("NFKC");
+    if (fold === ch || [...fold].length !== 1 ||
+        !/\p{Script=Han}/u.test(fold)) return false;
+    return plainInRun(i, -1) || plainInRun(i, 1);
+  });
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, cjkCompatForm = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; cjkCompatForm?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +99,17 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A Kangxi radical or CJK compatibility ideograph mixed into
+  // a plain Han word (\u6771\u4eac\u2f08) reads as the plain spelling in
+  // wallets while remaining a distinct token identity; a wholly
+  // radical or compatibility word keeps passing. New single-line
+  // text only, like the line separators: stored and visible free
+  // text keep the old rule, and cjkCompatForm:'stored' waives only
+  // this rule for historical reconstruction and exact receipt
+  // replay, where every other check still applies as before.
+  const cjkCompatFormOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || cjkCompatForm === 'stored' || !hasStrayCjkCompatForm(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && cjkCompatFormOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property

@@ -11,6 +11,55 @@ function utcTime(value) {
  return second + "." + fraction.slice(0, end);
 }
 
+// Kangxi radicals (U+2F00-U+2FD5), the two folding CJK
+// radicals-supplement forms, and CJK compatibility ideographs
+// (U+F900-U+FAFF, U+2F800-U+2FA1F) are duplicate encodings of
+// plain Han ideographs: each NFKC-folds onto the unified
+// spelling (\u2f08 -> \u4eba, \uf974 -> \u82e5, \u{2f800} -> \u4e3d). A whole
+// word in radical or compatibility forms is a coherent legacy
+// spelling (\u2f08\u2f12, \uf974\uf974), and one standing as its own word
+// (\u6771\u4eac \u2f08) keeps its dictionary use. Mixing one into a
+// plain Han word (\u6771\u4eac\u2f08, \u6771\uf974\u4eac) reads as the plain
+// name while comparing as a different identity wherever names
+// are compared exactly; 1,218 assigned code points fold this
+// way (the unassigned holes in the ranges are already refused
+// as unassigned, and the non-folding radical forms are outside
+// the fold test). Only a radical or compatibility form in the
+// same contiguous Han run as a plain Han ideograph is stray.
+// backrooms/check.mjs needs no such rule: its room-name and
+// duplicate keys already
+// NFKC-fold these forms onto the plain spelling.
+function hasStrayCjkCompatForm(value) {
+  const chars = [...value];
+  const compat = (code) =>
+    (code >= 0x2e80 && code <= 0x2fd5) ||
+    (code >= 0xf900 && code <= 0xfaff) ||
+    (code >= 0x2f800 && code <= 0x2fa1f);
+  // The word is the contiguous Han run: compat-range Han letters
+  // (including non-folding ones like \ufa0e and \u2e80), combining
+  // marks and joiners do not break it, so a non-folding compat
+  // letter cannot bridge a folding form into a plain word.
+  const plainInRun = (i, step) => {
+    let j = i + step;
+    for (;;) {
+      const current = chars[j];
+      if (current === undefined) return false;
+      if (/\p{M}/u.test(current) || current === "\u200c" || current === "\u200d" ||
+          (compat(current.codePointAt(0)) && /\p{Script=Han}/u.test(current))) {
+        j += step;
+        continue;
+      }
+      return /\p{Script=Han}/u.test(current);
+    }
+  };
+  return chars.some((ch, i) => {
+    if (!compat(ch.codePointAt(0))) return false;
+    const fold = ch.normalize("NFKC");
+    if (fold === ch || [...fold].length !== 1 ||
+        !/\p{Script=Han}/u.test(fold)) return false;
+    return plainInRun(i, -1) || plainInRun(i, 1);
+  });
+}
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -51,6 +100,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !hasStrayCjkCompatForm(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};

@@ -13,6 +13,13 @@ function fee(id='event_01',amount='7',platform='1'){return {receipt_id:id,econom
 describe('immutable per-agent economy association',()=>{
  it('binds only a finalized matching launch intent',()=>{const b=binding();expect(b.agent_id).toBe('agent_01');expect(Object.isFrozen(b)).toBe(true);expect(()=>api.registerEconomy!([],{...association,launch_intent_id:'other'},receipt)).toThrow('LAUNCH_INTENT_MISMATCH');expect(()=>api.registerEconomy!([],association,{...receipt,status:'confirmed'})).toThrow('UNFINALIZED_LAUNCH');});
  it('is idempotent and prevents a token or agent being rebound',()=>{const b=binding();expect(api.registerEconomy!([b],association,receipt)).toBe(b);expect(()=>api.registerEconomy!([b],{...association,agent_id:'other'},receipt)).toThrow('ECONOMY_ASSOCIATION_CONFLICT');expect(()=>api.registerEconomy!([b],association,{...receipt,mint_address:PLATFORM})).toThrow('ECONOMY_ASSOCIATION_CONFLICT');});
+ it('replays a legacy CJK economy association, but refuses new or changed ones',()=>{
+  const prior={...binding(),economy_id:'office-\ufa19\u793e'};
+  const retry={...association,economy_id:prior.economy_id};
+  expect(api.registerEconomy!([prior],retry,receipt)).toEqual(prior);
+  expect(()=>api.registerEconomy!([],retry,receipt)).toThrow('INVALID_ECONOMY_ID');
+  expect(()=>api.registerEconomy!([prior],{...retry,agent_id:'other'},receipt)).toThrow('INVALID_ECONOMY_ID');
+ });
 });
 describe('explicit owner policy and proposal authority',()=>{
  it('keeps the 20% share proposed and unresolved until owner decisions exist',()=>{const p=api.createEconomyPolicy!({economy_id:'e',owner_id:'o',version:1});expect(p.platform_share_bps).toBe(2000);expect(p.platform_recipient).toBeNull();expect(p.other_recipients).toEqual([]);expect(p.basis_confirmed).toBe(false);expect(p.approval_status).toBe('proposed');expect(p.execution_mode).toBe('human_review_only');});
@@ -21,6 +28,16 @@ describe('explicit owner policy and proposal authority',()=>{
  it.each([{revoked:true}, {approval_status:'proposed'}, {fee_basis:'total_trading_fees'}, {basis_confirmed:false}])('blocks revoked, unapproved, unsupported or unconfirmed policy %j',overrides=>{const p={proposal_id:'p1',agent_id:'agent_01',owner_id:'owner_01',economy_id:'economy_01',policy_version:1,action:'propose_fee_claim',requested_lamports:'0',reason:'Request fee distribution'};expect(api.evaluateEconomyProposal!(binding(),policy(overrides),p,[]).status).toBe('blocked');});
  it('checks owner, agent, version, action and individual/cumulative caps',()=>{const b=binding(),p=policy();const proposal={proposal_id:'p1',agent_id:b.agent_id,owner_id:b.owner_id,economy_id:b.economy_id,policy_version:1,action:'propose_treasury_spend',requested_lamports:'10',reason:'Consider spending'};expect(api.evaluateEconomyProposal!(b,p,{...proposal,requested_lamports:'11'},[]).reason).toBe('PROPOSAL_BUDGET_EXCEEDED');let audit:any[]=[];for(let i=0;i<2;i++)audit=api.recordEconomyProposal!(audit,api.evaluateEconomyProposal!(b,p,{...proposal,proposal_id:`p${i}`},audit));expect(api.evaluateEconomyProposal!(b,p,{...proposal,proposal_id:'p3'},audit).reason).toBe('RESERVED_BUDGET_EXCEEDED');expect(api.evaluateEconomyProposal!(b,p,{...proposal,owner_id:'other'},[]).reason).toBe('PROPOSAL_IDENTITY_MISMATCH');expect(api.evaluateEconomyProposal!(b,p,{...proposal,policy_version:2},[]).reason).toBe('POLICY_VERSION_MISMATCH');expect(api.evaluateEconomyProposal!(b,p,{...proposal,action:'sign_transaction'},[]).reason).toBe('ACTION_NOT_PERMITTED');});
  it('audits duplicates idempotently and rejects conflicting proposal IDs',()=>{const proposal={proposal_id:'p1',agent_id:'agent_01',owner_id:'owner_01',economy_id:'economy_01',policy_version:1,action:'report',requested_lamports:'0',reason:'Report treasury'};const item=api.evaluateEconomyProposal!(binding(),policy(),proposal,[]);const audit=api.recordEconomyProposal!([],item);expect(api.recordEconomyProposal!(audit,item)).toBe(audit);expect(()=>api.recordEconomyProposal!(audit,{...item,reason:'changed'})).toThrow('PROPOSAL_CONFLICT');});
+ it('reevaluates a recorded legacy CJK proposal, but refuses new or changed ones',()=>{
+  const b=binding();const p=policy();
+  const proposal={proposal_id:'weekly-\ufa19\u793e',agent_id:b.agent_id,owner_id:b.owner_id,economy_id:b.economy_id,policy_version:1,action:'report',requested_lamports:'0',reason:'Report treasury'};
+  const verdict={proposal,status:'eligible_human_review',reason:'HUMAN_REVIEW_REQUIRED',can_sign:false,can_execute:false};
+  const audit=[verdict];
+  expect(api.recordEconomyProposal!(audit,verdict)).toEqual(audit);
+  expect(api.evaluateEconomyProposal!(b,p,proposal,audit)).toEqual(verdict);
+  expect(()=>api.evaluateEconomyProposal!(b,p,proposal,[])).toThrow('INVALID_PROPOSAL_ID');
+  expect(()=>api.evaluateEconomyProposal!(b,p,{...proposal,reason:'Changed'},audit)).toThrow('INVALID_PROPOSAL_ID');
+ });
 });
 describe('finalized source fee ledger',()=>{
  it('carries deterministic fractional lamport dust and reports actual receipts separately',()=>{const b=binding(),p=policy();let ledger=api.createEconomyLedger!(b,p);for(let i=0;i<5;i++)ledger=api.reconcileEconomyFee!(ledger,fee(`e${i}`,'1','0'));const report=api.economyTreasuryReport!(ledger,[]);expect(report.eligible_received_lamports).toBe('5');expect(report.platform_entitlement_lamports).toBe('1');expect(report.platform_received_lamports).toBe('0');expect(report.platform_outstanding_lamports).toBe('1');expect(report.fractional_entitlement_numerator).toBe('0');expect(report.remaining_received_lamports).toBe('5');expect(report.remaining_allocation).toBe('owner_policy_only');});

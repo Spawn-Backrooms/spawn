@@ -52,3 +52,52 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses CJK radical and compatibility forms mixed into new text', () => {
+  // A Kangxi radical or CJK compatibility ideograph inside a
+  // plain Han word reads as the plain spelling in wallets while
+  // remaining a distinct token identity. One spelling per word
+  // keeps passing.
+  it.each([
+    ['Kangxi radical trailing', '\u6771\u4eac\u2f08'],
+    ['Kangxi radical initial', '\u2f3c\u6771\u4eac'],
+    ['compatibility ideograph medial', '\u6771\uf974\u4eac'],
+    ['compatibility ideograph trailing', '\u6771\u4eac\uf902'],
+    ['compatibility ideograph initial', '\uf902\u6771\u4eac'],
+    ['compatibility supplement medial', '\u6771\u{2f800}\u4eac'],
+    ['radicals supplement trailing', '\u6771\u4eac\u2e9f'],
+    // A non-folding compat-range Han letter cannot bridge a folding
+    // form into a plain word.
+    ['identity compat bridge', '\u6771\ufa0e\u2f08'],
+    ['radical identity bridge', '\u6771\u2e80\u2f08'],
+    ['identity compat bridge reversed', '\u2f08\ufa0e\u6771'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: `S${form}` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps one spelling per word and plain names', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u6771\u4eac', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u2f08\u2f12', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\uf974\uf974', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u6771\u4eac \u2f08', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u6771\u4eac\u30bf\u30ef\u30fc', 32, 'INVALID_NAME')).not.toThrow();
+    // An identity-fold compat letter with no folding form is not stray.
+    expect(() => validateText('\u6771\ufa0e', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\ufa0e\u2f08', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('\u6771\u4eac\u2f08', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew \u6771\u4eac\u2f08 hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('\u6771\u4eac\u2f08', 32, 'INVALID_NAME', { cjkCompatForm: 'stored' })).not.toThrow();
+    // The waiver does not reopen zero-width or line-separator text.
+    expect(() => validateText('\u6771\u4eac\u2f08\u200b', 32, 'INVALID_NAME', { cjkCompatForm: 'stored' })).toThrow();
+    expect(() => validateText('\u6771\u4eac\u2f08\u2028Live', 32, 'INVALID_NAME', { cjkCompatForm: 'stored' })).toThrow();
+  });
+});

@@ -1149,6 +1149,25 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects CJK radical and compatibility forms mixed into display_name', () => {
+  // A Kangxi radical or CJK compatibility ideograph inside a
+  // plain Han word reads as the plain name while naming a
+  // different connector.
+  for (const form of ['\u6771\u4eac\u2f08 Neon', '\u2f3c\u6771\u4eac Neon', '\u6771\uf974\u4eac Neon', '\u6771\u4eac\uf902 Neon', '\uf902\u6771\u4eac Neon', '\u6771\u{2f800}\u4eac Neon', '\u6771\u4eac\u2e9f Neon', '\u5317\u4eac\uf974 Neon', '\u6771\ufa0e\u2f08 Neon', '\u6771\u2e80\u2f08 Neon', '\u2f08\ufa0e\u6771 Neon']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name: form }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(form),
+    );
+  }
+  for (const display_name of ['Example Agent', '\u6771\u4eac Agent', '\u2f08\u2f12 Agent', '\u6771\u4eac\u30bf\u30ef\u30fc Agent', '\ud55c\uae00 Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(

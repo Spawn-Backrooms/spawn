@@ -51,7 +51,11 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
  requireCondition(input!==null&&typeof input==='object'&&!Array.isArray(input),'UNKNOWN_ASSOCIATION_FIELD');
  const inputSnapshot=cloneStructured(input,'UNKNOWN_ASSOCIATION_FIELD');
  onlyFields(inputSnapshot,['economy_id','agent_id','owner_id','launch_intent_id'],'UNKNOWN_ASSOCIATION_FIELD');
- for(const field of ['economy_id','agent_id','owner_id','launch_intent_id'] as const)validateText(inputSnapshot[field],160,'INVALID_ECONOMY_ID');
+ // An exact retry of a stored association keeps the CJK rule of its writer:
+ // validate with only that rule waived here, then re-check strictly below
+ // unless the input exactly matches the stored binding, so a new or changed
+ // association with a mixed radical/compatibility id still fails.
+ for(const field of ['economy_id','agent_id','owner_id','launch_intent_id'] as const)validateText(inputSnapshot[field],160,'INVALID_ECONOMY_ID',{cjkCompatForm:'stored'});
  requireCondition(launch!==null&&typeof launch==='object'&&!Array.isArray(launch),'INVALID_LAUNCH_RECEIPT');
  const launchSnapshot=cloneStructured(launch,'INVALID_LAUNCH_RECEIPT');
  requireCondition(launchSnapshot.status==='finalized','UNFINALIZED_LAUNCH');requireCondition(inputSnapshot.launch_intent_id===launchSnapshot.intent_id,'LAUNCH_INTENT_MISMATCH');
@@ -68,11 +72,15 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
  if(conflictIndices.length){
   const idx=conflictIndices[0]!;
   const conflict=existingSnapshot[idx]!;
-  requireCondition(conflictIndices.length===1&&canonicalJson(conflict)===canonicalJson(binding),'ECONOMY_ASSOCIATION_CONFLICT');
+  if(!(conflictIndices.length===1&&canonicalJson(conflict)===canonicalJson(binding))){
+   for(const field of ['economy_id','agent_id','owner_id','launch_intent_id'] as const)validateText(inputSnapshot[field],160,'INVALID_ECONOMY_ID');
+   throw new LaunchError('ECONOMY_ASSOCIATION_CONFLICT');
+  }
   const desc=Object.getOwnPropertyDescriptor(existing,idx);
   if(desc&&'value' in desc&&desc.enumerable&&desc.value!==null&&typeof desc.value==='object'&&isDeeplyFrozen(desc.value)&&canonicalJson(desc.value)===canonicalJson(binding))return desc.value as Readonly<EconomyBinding>;
   return frozen(conflict);
  }
+ for(const field of ['economy_id','agent_id','owner_id','launch_intent_id'] as const)validateText(inputSnapshot[field],160,'INVALID_ECONOMY_ID');
  return frozen(binding);
 }
 export function validateRecipients(recipients:readonly FeeRecipient[],expectedTotal?:number):void {
@@ -212,7 +220,15 @@ export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPol
  requireCondition(proposal!==null&&typeof proposal==='object'&&!Array.isArray(proposal),'UNKNOWN_PROPOSAL_FIELD');
  const proposalSnapshot=cloneStructured(proposal,'UNKNOWN_PROPOSAL_FIELD');
  onlyFields(proposalSnapshot,['proposal_id','agent_id','owner_id','economy_id','policy_version','action','requested_lamports','reason'],'UNKNOWN_PROPOSAL_FIELD');
- validateText(proposalSnapshot.proposal_id,160,'INVALID_PROPOSAL_ID');validateText(proposalSnapshot.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(proposalSnapshot.requested_lamports);
+ // Re-evaluating an already recorded proposal keeps the CJK rule of its
+ // writer: validate with only that rule waived here, then re-check strictly
+ // unless the proposal exactly matches the recorded one, so a new or changed
+ // proposal with a mixed radical/compatibility id still fails.
+ validateText(proposalSnapshot.proposal_id,160,'INVALID_PROPOSAL_ID',{cjkCompatForm:'stored'});validateText(proposalSnapshot.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(proposalSnapshot.requested_lamports);
+ const previous=auditSnapshot.find(item=>item.proposal.proposal_id===proposalSnapshot.proposal_id);
+ let identical=false;
+ if(previous){try{identical=canonicalJson(previous.proposal)===canonicalJson(proposalSnapshot);}catch{identical=false;}}
+ if(!identical)validateText(proposalSnapshot.proposal_id,160,'INVALID_PROPOSAL_ID');
  let reason=policyBlockReason(bindingSnapshot,normalizedPolicy);
  if(!reason&&(proposalSnapshot.economy_id!==bindingSnapshot.economy_id||proposalSnapshot.agent_id!==bindingSnapshot.agent_id||proposalSnapshot.owner_id!==bindingSnapshot.owner_id))reason='PROPOSAL_IDENTITY_MISMATCH';
  if(!reason&&proposalSnapshot.policy_version!==normalizedPolicy.version)reason='POLICY_VERSION_MISMATCH';
@@ -225,14 +241,7 @@ export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPol
  // PROPOSAL_CONFLICT, so block it here instead of returning an eligible
  // verdict whose reserved total silently drops the recorded reservation.
  // A stored proposal that cannot be canonicalized is not identical either.
- if(!reason){
-  const previous=auditSnapshot.find(item=>item.proposal.proposal_id===proposalSnapshot.proposal_id);
-  if(previous){
-   let identical=false;
-   try{identical=canonicalJson(previous.proposal)===canonicalJson(proposalSnapshot);}catch{identical=false;}
-   if(!identical)reason='PROPOSAL_CONFLICT';
-  }
- }
+ if(!reason&&previous&&!identical)reason='PROPOSAL_CONFLICT';
  const reserved=auditSnapshot.filter(item=>item.status==='eligible_human_review'&&item.proposal.economy_id===bindingSnapshot.economy_id&&item.proposal.policy_version===normalizedPolicy.version&&item.proposal.proposal_id!==proposalSnapshot.proposal_id).reduce((sum,item)=>sum+lamports(item.proposal.requested_lamports),0n);
  if(!reason&&reserved+requested>lamports(normalizedPolicy.max_reserved_lamports))reason='RESERVED_BUDGET_EXCEEDED';
  // An eligible verdict is meant to be recorded, and recordEconomyProposal
