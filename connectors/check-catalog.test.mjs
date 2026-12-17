@@ -1007,3 +1007,26 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('modifier Cyrillic letters mixed into an identity do not bind', () => {
+  // A modifier Cyrillic letter mixed into a plain
+  // identity binds as a distinct value that spells the
+  // same letters.
+  const { contract, capture } = fixture();
+  for (const form of ['М\u{1e03c}сква', 'Москв\u{1e030}', '\u{1e03c}сква', 'Москва\u{1e035}', 'Н\u{1e035}он']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${form}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(form));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`room${form}`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(form));
+  }
+  // Plain identities still bind.
+  for (const owner_id of ['fixture42owner', 'fixture-42-owner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});
