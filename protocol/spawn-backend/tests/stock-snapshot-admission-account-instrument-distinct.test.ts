@@ -41,7 +41,7 @@ describe("a stock snapshot pump admission account must differ from its instrumen
     expect(stockInstrumentSnapshotSchema.safeParse(snapshot()).success).toBe(true);
   });
   it("refuses the inconsistent record", () => {
-    expect(stockInstrumentSnapshotSchema.safeParse({ identity: identity({ instrument_id: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" }) }).success).toBe(false);
+    expect(stockInstrumentSnapshotSchema.safeParse(snapshot({ identity: identity({ instrument_id: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" }) })).success).toBe(false);
   });
   it("keeps a paused snapshot with a distinct pump admission evidence ref", () => {
     expect(stockInstrumentSnapshotSchema.safeParse(snapshot({ transfers_paused: true })).success).toBe(true);
