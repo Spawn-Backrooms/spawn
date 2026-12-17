@@ -366,6 +366,12 @@ export const stockPumpEvidenceSchema = z
   .refine(
     quoteControlMatchesSource,
     "QuoteControl is conditional on the admission source",
+  )
+  .refine(
+    // The admission account and the genesis hash name different
+    // records; one value for both collapses their lookups.
+    (value) => value.admission_account !== value.genesis_hash,
+    "Admission account must differ from the genesis hash",
   );
 export type StockPumpEvidence = z.infer<typeof stockPumpEvidenceSchema>;
 
