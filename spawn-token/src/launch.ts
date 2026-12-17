@@ -71,6 +71,11 @@ function validateInput(input:LaunchInput,mode:'new'|'receipt'):void {
   const wallet = parsePublicKey(safe.wallet_public_key, 'INVALID_MINT_OR_WALLET');
   const mint = parsePublicKey(safe.mint_address, 'INVALID_MINT_OR_WALLET');
   requireCondition(!mint.equals(wallet),'INVALID_MINT_OR_WALLET');
+  // Neither party can be one of the programs the launch itself invokes: the
+  // wallet must sign and pay, and the mint is a fresh account creation
+  // allocates. A program address in either slot can never do that, so refuse
+  // it here instead of letting a prepared launch carry it to simulation.
+  requireCondition(safe.wallet_public_key !== OFFICIAL_PUMP_PROGRAM && safe.wallet_public_key !== TOKEN_PROGRAM && safe.mint_address !== OFFICIAL_PUMP_PROGRAM && safe.mint_address !== TOKEN_PROGRAM,'INVALID_MINT_OR_WALLET');
   validateText(safe.name,32,'INVALID_NAME'); validateText(safe.symbol,13,'INVALID_SYMBOL');
   if(mode==='receipt')validateStoredLaunchUri(safe.metadata_uri);
   else validatePublicHttps(safe.metadata_uri,200);
