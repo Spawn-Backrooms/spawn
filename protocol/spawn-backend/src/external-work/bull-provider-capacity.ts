@@ -112,12 +112,19 @@ export function activeBullOrders(sql: SqlLike, seller: string) {
     if (shared) throw new DomainError("BULL_PROVIDER_CAPACITY_UNVERIFIED", 409);
     return 0;
   }
+  // Match every terms.seller_installation member, not only the one
+  // json_extract returns: JSON1 extracts the first duplicate member and
+  // JSON.parse keeps the last, so a damaged open row naming this seller
+  // last would otherwise be invisible to this seller's count while every
+  // other reader parses it as theirs. Holding the slot for each named
+  // seller is the fail-closed side, as in guardedTerminalHeld. The
+  // partial open-order index still bounds the scan to open rows.
   const open = rows<{ count: number }>(
     sql,
     "SELECT count(*) AS count FROM bull_funded_orders WHERE " +
-      sellerKey +
-      "=? AND " +
-      openOrder,
+      openOrder +
+      " AND EXISTS(SELECT 1 FROM json_tree(body) WHERE path='$.terms'" +
+      " AND key='seller_installation' AND value=?)",
     seller,
   )[0].count;
   return shared ? open + additionalHeldTerminalSlots(sql, seller) : open;
