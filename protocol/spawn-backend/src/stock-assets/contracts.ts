@@ -522,7 +522,13 @@ export const stockMarketStateSchema = z
       .refine(orderedTimes)
       .nullable(),
   })
-  .strict();
+  .strict()
+  .refine(
+    // The issuer primary evidence ref and the secondary venue evidence ref name different
+    // records; one value for both collapses their lookups.
+    (value) => value.issuer_primary === null || value.secondary_venue === null || value.issuer_primary.evidence_ref !== value.secondary_venue.evidence_ref,
+    "Issuer primary evidence ref must differ from the secondary venue evidence ref",
+  );
 export type StockMarketState = z.infer<typeof stockMarketStateSchema>;
 
 export const stockUnderlyingReferencePriceSchema = z
