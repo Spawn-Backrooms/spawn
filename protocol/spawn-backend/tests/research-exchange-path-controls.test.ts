@@ -23,6 +23,21 @@ const SPOOFING = [
   "notes/a\u2029b.txt", // paragraph separator
   "notes/a\u0085b.txt", // C1 control (NEL)
   "notes/a\u009Fb.txt", // C1 control
+  "notes/report\u034F.txt", // combining grapheme joiner
+  "notes/report\u{E0041}.txt", // tag character
+  "notes/report\u00AD.txt", // soft hyphen
+  "notes/report\uFE0F.txt", // variation selector
+  "notes/report\u115F.txt", // Hangul filler
+  "notes/report\u2800.txt", // Braille blank
+  "notes/report\u{13430}.txt", // Egyptian format control
+  "notes/report\u{1BCA0}.txt", // shorthand format control
+  "notes/report\u{1D173}.txt", // musical format control
+  "notes/report\u17B4.txt", // Khmer inherent aq
+  "notes/report\u180B.txt", // Mongolian free variation selector
+  "notes/report\u3164.txt", // Hangul filler (compatibility)
+  "notes/report\uFFA0.txt", // halfwidth Hangul filler
+  "notes/report\uFFF9.txt", // interlinear annotation anchor
+  "notes/report\u{E0100}.txt", // variation selector supplement
 ];
 
 function envelopeWithPaths(paths: string[]) {
@@ -95,6 +110,12 @@ describe("research exchange selected path controls", () => {
     expect(() =>
       api.parseEnvelope(
         envelopeWithPaths(["report.txt", "report\u200B.txt"]),
+      ),
+    ).toThrow("RESEARCH_INVALID");
+    // Same for a grapheme-joiner twin (review finding on this PR).
+    expect(() =>
+      api.parseEnvelope(
+        envelopeWithPaths(["report.txt", "report\u034F.txt"]),
       ),
     ).toThrow("RESEARCH_INVALID");
   });
