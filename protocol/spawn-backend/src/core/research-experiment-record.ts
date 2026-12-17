@@ -3,6 +3,7 @@ import {
   RESEARCH_EXPERIMENT_LIMITS,
   RESEARCH_MATCHING_DIMENSIONS,
   RESEARCH_RESOURCE_CATEGORIES,
+  endpointTextKey,
   researchExperimentRecord,
   researchPreregistration,
   type ResearchExperimentRecord,
@@ -98,6 +99,7 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
       "RESEARCH_PHASE_SAMPLING_MISMATCH",
       "RESEARCH_SAMPLE_SIZE_NOT_FROZEN",
       "RESEARCH_HOLDOUT_REQUIRED",
+      "RESEARCH_DUPLICATE_ENDPOINT",
     ];
     const taggedOnly =
       issues.length > 0 &&
@@ -196,6 +198,48 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
     assert(conditions.has(endpoint.control_condition_id) && conditions.has(endpoint.treatment_condition_id) &&
       endpoint.control_condition_id !== endpoint.treatment_condition_id,
     "RESEARCH_ENDPOINT_COMPARISON", 422);
+  // Artifact identity in this contract is the sha256 content digest
+  // (the holdout-overlap precedent), and a respelled metric or unit
+  // names the same measure: two endpoint ids naming the same claim
+  // and the same evaluator, decision-rule and uncertainty-method
+  // content over the same two conditions, whose artifact references
+  // differ (an alias reference or version label) and whose
+  // metric/unit text differs only by a respelling the endpoint
+  // text fold erases, are one endpoint listed twice, and their
+  // analyses could carry contradictory decisive findings for the
+  // identical contrast. An alias-only repeat and a respelled
+  // repeat under the same references keep their own refusals; the
+  // fold preserves case and marks superscript/subscript position,
+  // so a differently cased or differently quantified label stays
+  // a different entry.
+  // Every prior candidate for a contrast is retained: with the
+  // original first, an alias-only copy and a respelled-only copy
+  // each share one field with the original yet differ from each
+  // other in both, so comparing only against the first candidate
+  // would accept the same duplicate set in one order and refuse
+  // it in another.
+  const aliasedRespelled = new Map<string, { trimmed: string; references: string }[]>();
+  for (const endpoint of plan.endpoints) {
+    const pair = [endpoint.control_condition_id, endpoint.treatment_condition_id].sort(compareIds);
+    const contrast = JSON.stringify([
+      endpoint.claim, endpointTextKey(endpoint.metric),
+      endpointTextKey(endpoint.unit), pair,
+      endpoint.evaluator.sha256, endpoint.decision_rule.sha256,
+      endpoint.uncertainty_method.sha256,
+    ]);
+    const trimmed = JSON.stringify([endpoint.metric.trim(), endpoint.unit.trim()]);
+    const references = JSON.stringify([
+      endpoint.evaluator.ref, endpoint.evaluator.version.trim(),
+      endpoint.decision_rule.ref, endpoint.decision_rule.version.trim(),
+      endpoint.uncertainty_method.ref, endpoint.uncertainty_method.version.trim(),
+    ]);
+    const earlier = aliasedRespelled.get(contrast) ?? [];
+    assert(earlier.every((candidate) =>
+      candidate.trimmed === trimmed || candidate.references === references),
+    "RESEARCH_DUPLICATE_ENDPOINT", 422);
+    earlier.push({ trimmed, references });
+    aliasedRespelled.set(contrast, earlier);
+  }
   return plan;
 }
 
@@ -329,6 +373,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_PHASE_SAMPLING_MISMATCH: [0, 1],
       RESEARCH_SAMPLE_SIZE_NOT_FROZEN: [0, 1],
       RESEARCH_HOLDOUT_REQUIRED: [0, 1],
+      RESEARCH_DUPLICATE_ENDPOINT: [0, 1],
       RESEARCH_ATTEMPT_LEDGER_INCOMPLETE: [1, 0],
       RESEARCH_ASSIGNMENT_CONDITION: [2, 0],
       RESEARCH_ATTEMPT_ASSIGNMENT: [3, 0],

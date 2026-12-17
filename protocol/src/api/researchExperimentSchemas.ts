@@ -91,6 +91,16 @@ const endpoint = z.object({
   uncertainty_method: researchArtifactReference,
 }).strict();
 
+// Endpoint metric and unit are display text naming one measure, so two
+// spellings the shared workflowTagKey fold renders as one entry (an
+// internal whitespace run, a tab, an invisible format character, a
+// compatibility spelling) name the same measure. The fold preserves
+// case and marks superscript/subscript position, so a differently
+// cased or differently quantified label stays a different entry.
+// Single-sourced here so the schema and domain endpoint-identity
+// checks cannot drift apart.
+export const endpointTextKey = workflowTagKey;
+
 export const researchPreregistration = z.object({
   schema_version: z.literal("spawn.research-preregistration.v1"),
   experiment_id: id,
@@ -196,6 +206,59 @@ export const researchPreregistration = z.object({
       "endpoints",
       "endpoint_id",
     );
+    // An endpoint listed again under alias artifact references with
+    // its metric or unit also respelled is still one contrast listed
+    // twice: the domain validator refuses two endpoint ids naming
+    // the same claim and the same evaluator, decision-rule and
+    // uncertainty-method content digests over the same two
+    // conditions when the artifact references differ and the
+    // metric/unit text differs only by a respelling the endpoint
+    // text fold erases (RESEARCH_DUPLICATE_ENDPOINT), so the schema
+    // alone must not accept a preregistration whose copies could
+    // carry contradictory decisive findings. An alias-only repeat
+    // and a respelled repeat under the same references keep their
+    // own refusals; tag the issue with the domain code so the parse
+    // boundary keeps that refusal.
+    // Retain every prior candidate per contrast, mirroring the
+    // domain validator: an alias-only copy and a respelled-only
+    // copy each share one field with the original yet differ from
+    // each other in both, so first-candidate-only comparison
+    // would make the refusal depend on endpoint order.
+    const aliasedRespelled = new Map<string, { trimmed: string; references: string }[]>();
+    for (let i = 0; i < value.endpoints.length; i++) {
+      const endpoint = value.endpoints[i]!;
+      const pair = [
+        endpoint.control_condition_id,
+        endpoint.treatment_condition_id,
+      ].sort();
+      const contrast = JSON.stringify([
+        endpoint.claim, endpointTextKey(endpoint.metric),
+        endpointTextKey(endpoint.unit), pair,
+        endpoint.evaluator.sha256, endpoint.decision_rule.sha256,
+        endpoint.uncertainty_method.sha256,
+      ]);
+      const trimmed = JSON.stringify([
+        endpoint.metric.trim(), endpoint.unit.trim(),
+      ]);
+      const references = JSON.stringify([
+        endpoint.evaluator.ref, endpoint.evaluator.version.trim(),
+        endpoint.decision_rule.ref, endpoint.decision_rule.version.trim(),
+        endpoint.uncertainty_method.ref,
+        endpoint.uncertainty_method.version.trim(),
+      ]);
+      const earlier = aliasedRespelled.get(contrast) ?? [];
+      if (earlier.some((candidate) =>
+        candidate.trimmed !== trimmed && candidate.references !== references)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["endpoints", i, "endpoint_id"],
+          message: "endpoint duplicates an earlier endpoint under alias artifact references and a respelled metric or unit",
+          params: { researchCode: "RESEARCH_DUPLICATE_ENDPOINT" },
+        });
+      }
+      earlier.push({ trimmed, references });
+      aliasedRespelled.set(contrast, earlier);
+    }
     // Reference lists are rosters too: the domain validator rejects a
     // repeated model/tool/control reference (RESEARCH_DUPLICATE_*_REFERENCE),
     // so the schema alone must not accept one either.
