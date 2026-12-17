@@ -298,6 +298,38 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// Stacking combining marks on one base letter is how real scripts
+// spell: Vietnamese stacks a vowel quality and a tone, polytonic
+// Greek a breathing, an accent and an iota subscript, pointed
+// Hebrew a vowel, a dagesh and a cantillation accent, Tibetan
+// subjoined consonants under a vowel sign -- never more than a
+// handful on a single base. A run of six or more marks on one
+// character is the zalgo spelling: the marks tower above and
+// below the line, overprinting the rows around the name in lists
+// and catalogues, while the value still compares as a distinct
+// identity from the plain name it decorates. Refuse the run, not
+// the marks: five or fewer in a row keep passing, so every real
+// stacked spelling above, accents and keycap digits included,
+// is untouched.
+function hasExcessiveMarkStack(value) {
+  let run = 0;
+  for (const ch of value) {
+    run = /\p{M}/u.test(ch) ? run + 1 : 0;
+    if (run > 5) return true;
+  }
+  return false;
+}
+// The same zalgo stack defeats the room-name uniqueness rule in the
+// other direction: the marks survive every fold roomNameKey applies,
+// so a room name or heading carrying six or more marks on one letter
+// renders as the plain spelling under a towering stack, catalogued
+// under a different key from the plain room. Identifier fields
+// refuse excessive mark stacks; prose fields keep quoting them, and
+// real stacked spellings (Vietnamese, pointed Hebrew, Tibetan) pass.
+function checkExcessiveMarkStacks(errors, where, value) {
+  if (typeof value === "string")
+    check(errors, where, !hasExcessiveMarkStack(value), "must not carry excessive combining-mark stacks");
+}
 function checkInvisibleFormatCharacters(errors, where, value) {
   if (typeof value === "string")
     check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
@@ -337,9 +369,11 @@ function checkConfig(errors, where, kind, config) {
       nullableText(errors, where + ".language", config.language, 100);
       checkIdentifierOperators(errors, where + ".language", config.language);
       checkInvisibleFormatCharacters(errors, where + ".language", config.language);
+      checkExcessiveMarkStacks(errors, where + ".language", config.language);
       nullableText(errors, where + ".repository_label", config.repository_label, 200);
       checkIdentifierOperators(errors, where + ".repository_label", config.repository_label);
       checkInvisibleFormatCharacters(errors, where + ".repository_label", config.repository_label);
+      checkExcessiveMarkStacks(errors, where + ".repository_label", config.repository_label);
       break;
     case "research":
       if (!exactKeys(errors, where, config, ["kind", "questions", "citation_policy"])) return;
@@ -384,6 +418,7 @@ function checkConfig(errors, where, kind, config) {
           // here.
           checkIdentifierOperators(errors, at + ".shot_id", shot.shot_id);
           checkInvisibleFormatCharacters(errors, at + ".shot_id", shot.shot_id);
+          checkExcessiveMarkStacks(errors, at + ".shot_id", shot.shot_id);
           check(errors, at + ".shot_id", hasVisibleText(shot.shot_id), "must contain visible text");
           check(errors, at + ".shot_id", !hasTextControl(shot.shot_id), "must not contain control characters");
           check(errors, at + ".shot_id", shot.shot_id.isWellFormed(), "must not contain lone surrogates");
@@ -426,6 +461,7 @@ export function checkTemplate(template, where, status) {
   text(errors, where + ".name", template.name, 400);
   checkIdentifierOperators(errors, where + ".name", template.name);
   checkInvisibleFormatCharacters(errors, where + ".name", template.name);
+  checkExcessiveMarkStacks(errors, where + ".name", template.name);
   check(errors, where + ".name", typeof template.name === "string" && Array.from(template.name).length <= 100, "must be at most 100 characters");
   text(errors, where + ".description", template.description, 2048, { allowWordBreak: true });
   check(errors, where + ".mapping_status", template.mapping_status === status, `must be "${status}"`);
@@ -482,6 +518,7 @@ export function checkTemplate(template, where, status) {
       // room-name and shot-id guards.
       checkIdentifierOperators(errors, `${where}.output_sections[${i}]`, section);
       checkInvisibleFormatCharacters(errors, `${where}.output_sections[${i}]`, section);
+      checkExcessiveMarkStacks(errors, `${where}.output_sections[${i}]`, section);
       if (typeof section !== "string" || errors.length !== previousErrors) continue;
       const sectionKey = duplicateTextKey(section);
       check(errors, `${where}.output_sections[${i}]`, !seenSections.has(sectionKey), "must not repeat a section heading");
@@ -644,6 +681,7 @@ async function main() {
       // checkTemplate, so it needs them here.
       checkIdentifierOperators(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       checkInvisibleFormatCharacters(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
+      checkExcessiveMarkStacks(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       check(errors, `${catalogueWhere}.catalogue_id`, hasVisibleText(catalogue.catalogue_id), "must contain visible text");
       check(errors, `${catalogueWhere}.catalogue_id`, !hasTextControl(catalogue.catalogue_id), "must not contain control characters");
       check(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id.isWellFormed(), "must not contain lone surrogates");
@@ -662,6 +700,7 @@ async function main() {
       // would make it render as a different path than the one validated.
       checkIdentifierOperators(errors, `${catalogueWhere}.source.path`, catalogue.source.path);
       checkInvisibleFormatCharacters(errors, `${catalogueWhere}.source.path`, catalogue.source.path);
+      checkExcessiveMarkStacks(errors, `${catalogueWhere}.source.path`, catalogue.source.path);
       // The pin names a file in the source repository. An absolute path, a
       // ".." escape, a backslash spelling or a URL does not identify that
       // file, so the catalogue would claim a provenance nobody can check.

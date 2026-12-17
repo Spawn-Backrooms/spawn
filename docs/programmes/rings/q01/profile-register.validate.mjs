@@ -11,6 +11,27 @@ function utcTime(value) {
  return second + "." + fraction.slice(0, end);
 }
 
+// Stacking combining marks on one base letter is how real scripts
+// spell: Vietnamese stacks a vowel quality and a tone, polytonic
+// Greek a breathing, an accent and an iota subscript, pointed
+// Hebrew a vowel, a dagesh and a cantillation accent, Tibetan
+// subjoined consonants under a vowel sign -- never more than a
+// handful on a single base. A run of six or more marks on one
+// character is the zalgo spelling: the marks tower above and
+// below the line, overprinting the rows around the name in lists
+// and catalogues, while the value still compares as a distinct
+// identity from the plain name it decorates. Refuse the run, not
+// the marks: five or fewer in a row keep passing, so every real
+// stacked spelling above, accents and keycap digits included,
+// is untouched.
+function hasExcessiveMarkStack(value) {
+  let run = 0;
+  for (const ch of value) {
+    run = /\p{M}/u.test(ch) ? run + 1 : 0;
+    if (run > 5) return true;
+  }
+  return false;
+}
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -51,6 +72,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !hasExcessiveMarkStack(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};

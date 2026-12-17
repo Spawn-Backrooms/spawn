@@ -59,7 +59,28 @@ const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
 // controls: embedded in an identity they bind a distinct value that
 // renders as the plain identity, so visibleString must refuse them
 // rather than let a marked identity bind.
-const visibleString = v => string(v) && v.isWellFormed() &&
+// Stacking combining marks on one base letter is how real scripts
+// spell: Vietnamese stacks a vowel quality and a tone, polytonic
+// Greek a breathing, an accent and an iota subscript, pointed
+// Hebrew a vowel, a dagesh and a cantillation accent, Tibetan
+// subjoined consonants under a vowel sign -- never more than a
+// handful on a single base. A run of six or more marks on one
+// character is the zalgo spelling: the marks tower above and
+// below the line, overprinting the rows around the name in lists
+// and catalogues, while the value still compares as a distinct
+// identity from the plain name it decorates. Refuse the run, not
+// the marks: five or fewer in a row keep passing, so every real
+// stacked spelling above, accents and keycap digits included,
+// is untouched.
+function hasExcessiveMarkStack(value) {
+  let run = 0;
+  for (const ch of value) {
+    run = /\p{M}/u.test(ch) ? run + 1 : 0;
+    if (run > 5) return true;
+  }
+  return false;
+}
+const visibleString = v => string(v) && v.isWellFormed() && !hasExcessiveMarkStack(v) &&
   !/\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(v) &&
   !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u206a-\u206f\u{e0001}\u{e0020}-\u{e007f}]/u.test(v) &&
   v.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0;

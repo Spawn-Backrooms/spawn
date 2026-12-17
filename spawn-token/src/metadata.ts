@@ -14,7 +14,28 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// Stacking combining marks on one base letter is how real scripts
+// spell: Vietnamese stacks a vowel quality and a tone, polytonic
+// Greek a breathing, an accent and an iota subscript, pointed
+// Hebrew a vowel, a dagesh and a cantillation accent, Tibetan
+// subjoined consonants under a vowel sign -- never more than a
+// handful on a single base. A run of six or more marks on one
+// character is the zalgo spelling: the marks tower above and
+// below the line, overprinting the rows around the name in lists
+// and catalogues, while the value still compares as a distinct
+// identity from the plain name it decorates. Refuse the run, not
+// the marks: five or fewer in a row keep passing, so every real
+// stacked spelling above, accents and keycap digits included,
+// is untouched.
+function hasExcessiveMarkStack(value: string): boolean {
+  let run = 0;
+  for (const ch of value) {
+    run = /\p{M}/u.test(ch) ? run + 1 : 0;
+    if (run > 5) return true;
+  }
+  return false;
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, markStack = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; markStack?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +71,16 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A zalgo stack (six or more combining marks on one character)
+  // towers over the token name or symbol in wallets while remaining
+  // a distinct token identity; real stacked spellings keep passing.
+  // New single-line text only, like the line separators: stored and
+  // visible free text keep the old rule, and markStack:'stored'
+  // waives only this rule for historical reconstruction and exact
+  // receipt replay, where every other check still applies as before.
+  const markStackOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || markStack === 'stored' || !hasExcessiveMarkStack(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && markStackOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property
