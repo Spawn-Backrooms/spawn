@@ -56,7 +56,12 @@ function validateVerifiedReceipt(value:unknown,mode:'new'|'replay'):asserts valu
   }catch{throw new LaunchError('UNVERIFIED_RECEIPT');}
   assertValidSignature(r.transaction_signature,'UNVERIFIED_RECEIPT');
   for(const field of ['mint_address','wallet_public_key','creator_public_key','pump_program','token_program','bonding_curve_address'] as const)assertValidPublicKey(r[field],'UNVERIFIED_RECEIPT');
-  requireCondition(Number.isSafeInteger(r.slot)&&r.slot>=0&&Number.isSafeInteger(r.decimals)&&r.decimals>=0,'UNVERIFIED_RECEIPT');
+  // Slot 0 is the genesis slot: it carries no transactions, so the finalized
+  // create_v2 transaction verifyLaunchReceipt records (its slot comes from
+  // the finalized signature status and transaction observation, which must
+  // agree) can never sit there. A forged row naming slot 0 was previously
+  // accepted as a verified receipt.
+  requireCondition(Number.isSafeInteger(r.slot)&&r.slot>=1&&Number.isSafeInteger(r.decimals)&&r.decimals>=0,'UNVERIFIED_RECEIPT');
   requireCondition(r.pump_program===OFFICIAL_PUMP_PROGRAM&&r.token_program===TOKEN_PROGRAM&&r.decimals===6&&r.creator_public_key===r.wallet_public_key,'UNVERIFIED_RECEIPT');
   // verifyLaunchReceipt checks the create_v2 curve key against this PDA and records exactly it.
   requireCondition(r.bonding_curve_address===bondingCurvePda(new PublicKey(r.mint_address)).toBase58(),'UNVERIFIED_RECEIPT');
