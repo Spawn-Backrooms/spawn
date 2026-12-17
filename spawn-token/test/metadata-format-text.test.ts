@@ -52,3 +52,45 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses enclosed forms mixed into new text', () => {
+  // An enclosed form mixed into a plain name reads as the plain
+  // spelling in wallets while remaining a distinct token
+  // identity. A standalone enumeration keeps passing.
+  it.each([
+    ['parenthesised letter', 'Neon\u249cKaraoke'],
+    ['parenthesised number', 'Room4\u24742'],
+    ['dotted number', 'Room4\u24882'],
+    ['circled two-digit number', 'Room4\u32512'],
+    ['parenthesised ideograph', 'Neon\u3231Karaoke'],
+    ['circled ideograph', 'Neon\u32a5Karaoke'],
+    ['circled kana', 'Neon\u32d4Karaoke'],
+    ['circled hangul', 'Neon\u3260Karaoke'],
+    ['squared unit', 'Neon\u33a1Karaoke'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: `S${form}` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps standalone enumerations, plain spellings and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u249c Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u3251 Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('Neon (a) Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('Room 21 Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon\u249cKaraoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u249cKaraoke hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon\u249cKaraoke', 32, 'INVALID_NAME', { enclosedForm: 'stored' })).not.toThrow();
+    // The waiver does not reopen zero-width or line-separator text.
+    expect(() => validateText('Neon\u249cKaraoke\u200b', 32, 'INVALID_NAME', { enclosedForm: 'stored' })).toThrow();
+    expect(() => validateText('Neon\u249cKaraoke\u2028Live', 32, 'INVALID_NAME', { enclosedForm: 'stored' })).toThrow();
+  });
+});
