@@ -72,6 +72,12 @@ export const autonomousMarketSchema = z
           base_asset: v.base_asset,
           quote_asset: v.quote_asset,
         }),
+  )
+  .refine(
+    // The base mint and the quote token program name different
+    // records; one value for both collapses their lookups.
+    (v) => v.base_asset.mint !== v.quote_asset.token_program,
+    { path: ["base_asset"], message: "Base mint must differ from the quote token program" },
   );
 export type AutonomousMarket = z.infer<typeof autonomousMarketSchema>;
 export function marketVersion(
