@@ -58,3 +58,26 @@ test('capacity-perf CLI rejects a repeated flag instead of silently overriding i
     );
   }
 });
+
+test('capacity-perf CLI rejects out-of-range manifest values with usage error', () => {
+  for (const args of [
+    ['--samples', '0'],
+    ['--samples', '513'],
+    ['--capacity', '0'],
+    ['--capacity', '513'],
+    ['--histories', '10,10'],
+    ['--histories', '1949'],
+    ['--histories', '1948'],
+    ['--research-rows', '5,5'],
+    ['--research-rows', '1000001'],
+    ['--competing', '1,1,1'],
+    ['--competing', '2,1,3'],
+    ['--competing', '513,1,1'],
+  ]) {
+    assert.throws(
+      () => runCli(args),
+      err => typeof err?.stderr === 'string' && err.stderr.includes('Usage: node protocol/workbench/capacity-perf.mjs'),
+      args.join(' '),
+    );
+  }
+});
