@@ -185,7 +185,13 @@ export const paperSnapshot = makePaperSnapshotSchema(
     message:
       "unavailable_reason must be null when a mark is present and must contain visible text otherwise",
   },
-);
+)
+  .refine(
+    // The snapshot id and the source id name different
+    // records; one value for both collapses their lookups.
+    (value) => value.snapshot_id !== value.source_id,
+    "Snapshot id must differ from the source id",
+  );
 const historicalPaperSnapshot = makePaperSnapshotSchema(paperSessionBase);
 export type PaperSnapshot = z.infer<typeof paperSnapshot>;
 export const paperQuoteObservation = z
