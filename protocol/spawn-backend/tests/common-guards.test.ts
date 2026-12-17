@@ -274,6 +274,7 @@ describe("common.ts guards", () => {
       `hf_${"aB1c".repeat(9)}`,
       `gsk_${"aB1c".repeat(13)}`,
       `glpat-${"aB1c-".repeat(4)}z9`,
+      `ya29.${"aB1c-_".repeat(6)}`,
       `npm_${"aB1c".repeat(9)}`,
       `pypi-${"aB1c_".repeat(11)}`,
       `dop_v1_${"0123456789abcdef".repeat(4)}`,
