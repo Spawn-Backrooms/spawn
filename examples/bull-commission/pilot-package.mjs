@@ -17,8 +17,51 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // Opaque refs are identities compared across records and shown to reviewers:
 // bidi/zero-width format characters spoof them, C1 controls corrupt them, and
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
+// Braille patterns (U+2800-U+28FF, 256 code points)
+// respell print letters and signs (\u281d is n, \u2801
+// is a, \u283c is the number sign, \u2800 is the blank
+// cell) and none of them NFKC-folds onto the print
+// spelling. A word written wholly in Braille keeps
+// its use (\u281d\u2811\u2815\u281d), as does a standalone pattern,
+// a Braille word beside a print word, and a pattern
+// after a digit (Room 4\u2801). Fusing one into a print
+// word (Neon\u281d, \u281deon, \u6771\u4eac\u281d) respells that word
+// while comparing as a different identity wherever
+// names are compared exactly, and the backrooms
+// room-name key does not fold it back either; the
+// blank cell glued inside a word (Neon\u2800Karaoke)
+// is an invisible join. The test is word-level: a
+// sequence of letters, combining marks, joiners and
+// Braille patterns holding both a pattern and a
+// letter is stray, so a combining mark or joiner
+// glued between them does not break the word, while
+// whitespace, punctuation and digits separate words.
+// Duplicated verbatim in the standalone checkers (mods/check.mjs,
+// backrooms/check.mjs, connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasStrayBraille(value) {
+  let wordBraille = false;
+  let wordLetter = false;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    if (cp >= 0x2800 && cp <= 0x28ff) {
+      wordBraille = true;
+    } else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) wordLetter = true;
+    } else {
+      wordBraille = false;
+      wordLetter = false;
+      continue;
+    }
+    if (wordBraille && wordLetter) return true;
+  }
+  return false;
+}
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
-  value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
+  value.isWellFormed() && !hasStrayBraille(value) && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
   !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 const uint = value => Number.isSafeInteger(value) && value >= 0;
