@@ -52,3 +52,43 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses khutsuri Georgian letters mixed into new text', () => {
+  // A khutsuri letter fused into a modern Georgian name reads
+  // as the modern spelling in wallets while remaining a distinct
+  // token identity. A wholly khutsuri word keeps passing.
+  it.each([
+    ['Asomtavruli ban', '\u10d0\u10a1\u10d2 Neon'],
+    ['Nuskhuri ban', '\u10d0\u2d01\u10d2 Neon'],
+    ['Asomtavruli an first', '\u10a0\u10d1\u10d2 Neon'],
+    ['Nuskhuri gan last', '\u10d0\u10d1\u2d02 Neon'],
+    ['Nuskhuri after Mtavruli', '\u1c90\u2d01\u10d2 Neon'],
+    ['Asomtavruli before Mtavruli', '\u10a0\u1c91\u10d2 Neon'],
+    ['Nuskhuri rae last', '\u10d1\u10d2\u2d1a Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: `S${form.slice(0, 3)}` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly khutsuri words, modern spellings and capitalisation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u10a0\u10a1\u10a2 Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u2d00\u2d01\u2d02 Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u1c90\u10d1\u10d2 Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u10a0 Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('\u10d0\u10a1\u10d2 Neon', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew \u10d0\u10a1\u10d2 hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('\u10d0\u10a1\u10d2 Neon', 32, 'INVALID_NAME', { georgianRespelling: 'stored' })).not.toThrow();
+    // The waiver does not reopen zero-width or line-separator text.
+    expect(() => validateText('\u10d0\u10a1\u10d2 Neon\u200b', 32, 'INVALID_NAME', { georgianRespelling: 'stored' })).toThrow();
+    expect(() => validateText('\u10d0\u10a1\u10d2 Neon\u2028Live', 32, 'INVALID_NAME', { georgianRespelling: 'stored' })).toThrow();
+  });
+});
