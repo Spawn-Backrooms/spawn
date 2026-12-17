@@ -115,6 +115,10 @@ for (const [label, mutate] of [
   ['wrong chain catalog', f => { f.catalogs.base.chain = 'arc'; }],
   ['NEAR deal catalog', f => { f.catalogs.near = { chain: 'near', templates: [] }; }],
   ['bridge duplicate', f => { f.registry.connectivity.crossChain.push(f.registry.connectivity.crossChain[0]); }],
+  // A null row is registry drift like any other malformed row, not a
+  // TypeError from dereferencing it before the drift check can refuse it.
+  ['null bridge pair', f => { f.registry.connectivity.crossChain.push(null); }],
+  ['null x402 kind', f => { f.x402.kinds.push(null); }],
   ['native gas bridge on Arc', f => { f.registry.connectivity.crossChain.find(p => p.a === 'arc').assets = 'ETH only'; }],
   ['unsupported recipe chain', f => { f.recipeIndex.recipes.find(r => r.id === 'dispute-window-x402').chains.push('solana'); }],
   ['missing project-token block', f => { f.project.blocks.pop(); }],
