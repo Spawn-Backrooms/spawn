@@ -698,6 +698,17 @@ const analysis = z.object({
   }
 });
 
+// An unresolved-money reason is display text for a recorded
+// accounting outcome, so two spellings the shared workflowTagKey
+// fold renders as one entry (an internal whitespace run, a tab, an
+// invisible format character, a compatibility spelling) name the
+// same recorded outcome. The fold preserves case and marks
+// superscript/subscript position, so a differently cased or
+// differently quantified reason stays a different entry.
+// Single-sourced here so the schema and domain fact-identity
+// checks cannot drift apart.
+export const resourceTextKey = workflowTagKey;
+
 // Limitations are display text, so two spellings that render as one
 // entry are one entry — the shared workflowTagKey fold from
 // contentWorkflowSchemas, single-sourced so the two limitation
@@ -790,6 +801,58 @@ export const researchExperimentRecord = z.object({
     checkUnique(value.resources.coverage, (item) => item.category, ["resources", "coverage"], "category", "RESEARCH_RESOURCE_COVERAGE");
     checkUnique(value.resources.entries, (item) => item.entry_id, ["resources", "entries"], "entry_id", "RESEARCH_DUPLICATE_RESOURCE_ENTRY");
     checkUnique(value.resources.entries, (item) => item.economic_fact_id, ["resources", "entries"], "economic_fact_id", "RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    // One economic fact listed twice under two minted identities is
+    // still one fact when the second listing respells the
+    // unresolved-money reason or re-states the same receipt as an
+    // estimate: the domain validator refuses the repeated fact
+    // (RESEARCH_DUPLICATE_ECONOMIC_FACT), so the schema alone must
+    // not accept a second listing summing the same usage twice.
+    // Fact identity is the attempt binding, category, scope,
+    // knowledge artifact digest, usage rows, money and source
+    // digest, with artifact identity by content digest; an
+    // unresolved reason is compared under the resource text fold,
+    // and the observed/estimated basis is a claim about the same
+    // receipt rather than a second receipt, so it does not
+    // separate the entries. An exact re-listing under the same
+    // labels keeps its own refusal; tag the issue with the domain
+    // duplicate code so the parse boundary keeps that refusal.
+    const facts = new Map<string, string>();
+    for (let i = 0; i < value.resources.entries.length; i++) {
+      const entry = value.resources.entries[i]!;
+      const money = entry.money;
+      const usage = entry.usage.map((item) => [item.unit, item.amount])
+        .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
+      const exact = JSON.stringify([
+        entry.attempt_id, entry.category, entry.scope,
+        entry.knowledge_artifact?.sha256 ?? null, usage, money.kind,
+        money.kind === "external_cost"
+          ? [money.micro_usd, money.basis, money.evidence.sha256]
+          : money.kind === "internal_transfer" || money.kind === "subsidy"
+            ? [money.micro_usd, money.evidence.sha256]
+            : [money.reason.trim()],
+        entry.source.sha256,
+      ]);
+      const content = JSON.stringify([
+        entry.attempt_id, entry.category, entry.scope,
+        entry.knowledge_artifact?.sha256 ?? null, usage, money.kind,
+        money.kind === "external_cost"
+          ? [money.micro_usd, money.evidence.sha256]
+          : money.kind === "internal_transfer" || money.kind === "subsidy"
+            ? [money.micro_usd, money.evidence.sha256]
+            : [resourceTextKey(money.reason)],
+        entry.source.sha256,
+      ]);
+      const earlier = facts.get(content);
+      if (earlier !== undefined && earlier !== exact) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "entries", i, "economic_fact_id"],
+          message: "Duplicate economic fact in resources.entries",
+          params: { researchDuplicateCode: "RESEARCH_DUPLICATE_ECONOMIC_FACT" },
+        });
+      }
+      if (earlier === undefined) facts.set(content, exact);
+    }
     checkUnique(value.analyses, (item) => item.endpoint_id, ["analyses"], "endpoint_id", "RESEARCH_DUPLICATE_ANALYSIS");
     // The record is a ledger against its preregistration roster: the
     // domain validator refuses a record recorded before registration, an
