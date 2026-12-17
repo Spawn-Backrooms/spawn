@@ -1149,6 +1149,24 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects halfwidth forms mixed into display_name', () => {
+  // A halfwidth kana or jamo inside a fullwidth word reads as the
+  // fullwidth name while naming a different connector.
+  for (const form of ['\u30cd\uff75\u30f3 Karaoke', '\uff88\u30aa\u30f3 Karaoke', '\u30cd\u30aa\uff9d Karaoke', '\u30ab\uff80\u30ab\u30ca Karaoke', '\u30cd\uff70\u30aa\u30f3 Karaoke', '\u30cd\u30aa\u30f3\uff61 Karaoke', '\u30cd\u30aa\u30f3\uff65\u30e9\u30a4\u30d6 Karaoke', '\u30cf\uff9f Karaoke', '\u30cf\uff9e Karaoke', '\u30e9\uff72\u30d6 Karaoke', '\uff97\uff73\u30a4\u30d6 Karaoke', '\ud55c\uffa1\uae00 Karaoke', '\uffa1\ud55c\uae00 Karaoke', '\ud55c\uae00\uffa1 Karaoke', '\ud55c\uffc2\uae00 Karaoke', '\ud55c\uae00\uffdc Karaoke']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name: form }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(form),
+    );
+  }
+  for (const display_name of ['Example Agent', '\u30cd\u30aa\u30f3 Agent', '\uff88\uff75\uff9d Agent', '\u6771\u4eac\uff80\uff9c\uff70 Agent', '\ud55c\uae00 Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(
