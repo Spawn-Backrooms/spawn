@@ -208,6 +208,9 @@ export const datasetSchema = z
           (!("asset" in v) || pinned.includes(JSON.stringify(v.asset))),
       ) &&
       tapeKeys.size === d.execution_tape.length &&
+      // The fixture and the asset issuer id name different records;
+      // one value for both collapses their lookups.
+      (d.fixture === null || d.assets.every((a) => a.issuer === null || d.fixture !== a.issuer.issuer_id)) &&
       d.execution_tape.every(
         (v) =>
           v.available_at_ms > v.decision_at_ms &&
