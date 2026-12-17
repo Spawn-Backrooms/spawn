@@ -106,6 +106,41 @@ function exact(errors, at, value, keys) {
 }
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+// An enclosed form is a respelling of plain text: a parenthesised
+// letter or number (\u249c, \u2474), a dotted number (\u2488), a circled
+// two-digit number (\u3251, \u32bf), a parenthesised or circled ideograph,
+// kana or hangul form (\u3231, \u32a5, \u32d4, \u3260), a squared CJK word or
+// unit (\u3300, \u33a1) each NFKC-folds onto the plain spelling. Standing
+// apart it keeps its enumeration use (\u249c Neon, \u3251 Neon), but mixed
+// into an otherwise plain name or number (Neon\u249cKaraoke, Room4\u32512,
+// \u6771\u4eac\u3300) it reads as that plain spelling while comparing as a
+// different identity wherever names are compared exactly. 535 such
+// code points fold this way in the enclosed blocks; the enclosed
+// forms folding to one ASCII letter or digit and those folding to
+// several ASCII letters are separate families and stay outside
+// this test. backrooms/check.mjs needs no such rule: its room-name
+// and duplicate keys already NFKC-fold these spellings onto the
+// plain one.
+function hasStrayEnclosedForm(value) {
+  const chars = [...value];
+  const enclosed = (ch) => {
+    const cp = ch.codePointAt(0);
+    return (cp >= 0x2460 && cp <= 0x24ff) ||
+      (cp >= 0x3200 && cp <= 0x33ff) ||
+      (cp >= 0x1f100 && cp <= 0x1f1ff);
+  };
+  for (let i = 0; i < chars.length; i++) {
+    if (!enclosed(chars[i])) continue;
+    const fold = chars[i].normalize("NFKC");
+    if (fold === chars[i] || /^[A-Za-z0-9]$/.test(fold) ||
+        /^[A-Za-z]{2,}$/.test(fold)) continue;
+    const touchesPlain = [chars[i - 1], chars[i + 1]].some(
+      (ch) => ch !== undefined && !enclosed(ch) &&
+        /[\p{L}\p{N}]/u.test(ch));
+    if (touchesPlain) return true;
+  }
+  return false;
+}
 function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
@@ -272,6 +307,12 @@ export function checkManifest(m, at = "mod.json") {
   // one display. U+FFF9-U+FFFB are refused just above.
   if (typeof m.name === "string" && /[\ufff0-\ufff8\ufffc-\uffff]/u.test(m.name))
     errors.push(`${at}.name: no Specials characters`);
+  // An enclosed form mixed into a plain name (Neon\u249cKaraoke,
+  // Room4\u32512) reads as the plain spelling while cataloguing as a
+  // different one; a standalone enumeration and the prose
+  // description keep working.
+  if (typeof m.name === "string" && hasStrayEnclosedForm(m.name))
+    errors.push(`${at}.name: no enclosed forms mixed into a plain name`);
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.description === "string") {
     // Emoji tag sequences are meaningful flags, not invisible padding.
