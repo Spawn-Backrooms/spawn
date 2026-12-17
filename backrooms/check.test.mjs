@@ -1810,6 +1810,51 @@ test('question keys retain mathematical operators while normalizing filler split
   assert.ok(checkTemplate(template, 'test', 'proposed').some(error => error.includes('without duplicates')));
 });
 
+test("template text must not contain Unicode noncharacters", () => {
+  // A noncharacter is permanently unassigned and renders as nothing of its
+  // own, but it is neither a format character nor Default_Ignorable, so it
+  // passed every text check: a name of only U+FDD0 displayed blank, and
+  // "Neon\uFDD0Room" rendered as "NeonRoom" while roomNameKey kept it a
+  // different key, defeating the catalogue uniqueness rule. mods/check.mjs
+  // refuses noncharacters in catalogue text outright.
+  for (const value of ["Neon\uFDD0Room", "Neon\uFFFERoom", "Neon\u{1FFFE}Room"]) {
+    const template = researchTemplate(["Only one question?"]);
+    template.name = value;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"),
+      ["test.name: must not contain Unicode noncharacters"], JSON.stringify(value));
+  }
+  const blank = researchTemplate(["Only one question?"]);
+  blank.name = "\uFDD0";
+  const blankErrors = checkTemplate(blank, "test", "proposed");
+  assert.ok(blankErrors.some((error) => error.includes(".name:") && error.includes("visible text")), JSON.stringify(blankErrors));
+  assert.ok(blankErrors.some((error) => error.includes(".name:") && error.includes("noncharacters")), JSON.stringify(blankErrors));
+  const prose = researchTemplate(["Only one question?"]);
+  prose.description = "Fees\uFDD0apply.";
+  assert.deepEqual(checkTemplate(prose, "test", "proposed"),
+    ["test.description: must not contain Unicode noncharacters"]);
+  // Astral characters are surrogate pairs, not noncharacters: emoji and
+  // joiner sequences keep working.
+  const template = researchTemplate(["Only one question?"]);
+  template.name = "Neon \u{1F3AE} Room";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
+test("noncharacters are rejected in shot ids, the catalogue id and placeholders", () => {
+  const shots = videoTemplate([{ shot_id: "open\uFDD0", description: "Open.", duration_seconds: 5 }]);
+  assert.ok(checkTemplate(shots, "test", "proposed").some(
+    (error) => error.includes(".config.shots[0].shot_id:") && error.includes("noncharacters")));
+  const blankShot = videoTemplate([{ shot_id: "\uFDD0", description: "Open.", duration_seconds: 5 }]);
+  assert.ok(checkTemplate(blankShot, "test", "proposed").some(
+    (error) => error.includes(".config.shots[0].shot_id:") && error.includes("visible text")));
+  const result = runChecker((catalogue) => { catalogue.catalogue_id = "spawn\uFDD0rooms"; });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /catalogue_id: must not contain Unicode noncharacters/);
+  const template = researchTemplate(["Only one question?"]);
+  template.input_brief = "Ask [\uFDD0].";
+  assert.ok(checkTemplate(template, "test", "proposed").some(
+    (error) => error.includes(".input_brief") && error.includes("must contain at least one [placeholder]")));
+});
+
 test('refuses consolidated provider secret patterns without false positives on prose', () => {
   const secrets = [
     `-----BEGIN PGP PRIVATE KEY BLOCK-----`,
