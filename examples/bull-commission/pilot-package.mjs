@@ -17,8 +17,76 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // Opaque refs are identities compared across records and shown to reviewers:
 // bidi/zero-width format characters spoof them, C1 controls corrupt them, and
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
+// A character that NFKC-folds to several plain letters, mixed
+// into an otherwise plain word ("Neon \ufb01le", "o\ufb03ce",
+// "Neon\u2167", "Neon\u33cf"), reads as the plain spelling
+// while comparing as a different identity wherever names are
+// compared exactly. 122 such code points fold this way: the
+// alphabetic ligatures, multi-letter roman numerals, squared
+// Latin abbreviations and units, enclosed Latin supplements
+// and \u2116/\u2121/\u213b. Standing apart from any letter or
+// digit they keep their notation meaning ("Room \u2167",
+// "5 \u338f", a standalone ligature), as do the trademark
+// signs, fractions and real digraph orthography (Dutch \u0132),
+// which are outside these ranges. One touching a letter or
+// digit of the surrounding token is stray, whatever script the
+// letter is in and even with a combining mark in between
+// ("Neon42\ufb01", "caf\u00e9\ufb01", "Neon\u0301\ufb01"), as is
+// one touching another such fold. An intra-name separator
+// ("-", "_", ".") bridging to a letter, digit or fold does
+// not break the token either ("neon-\ufb01", "\ufb01-neon",
+// "Room-\u2167" read as the plain hyphenated spelling), while
+// space-separated notation stays valid, and a squared unit right
+// after a quantity ("Neon 5\u338f") is notation, not a
+// respelling. backrooms/check.mjs needs no such
+// rule: its room-name and duplicate keys already fold these
+// spellings (ligatures explicitly, the rest via NFKC) onto the
+// plain one.
+function hasStrayMultiLetterFold(value) {
+  const chars = [...value];
+  const isFold = (ch) => {
+    const code = ch.codePointAt(0);
+    return (code === 0x2116 || code === 0x2121 || code === 0x213b ||
+        (code >= 0x2160 && code <= 0x217b) ||
+        (code >= 0x3250 && code <= 0x32ff) ||
+        (code >= 0x3300 && code <= 0x33ff) ||
+        (code >= 0xfb00 && code <= 0xfb06) ||
+        (code >= 0x1f100 && code <= 0x1f1ff)) &&
+      /^[A-Za-z]{2,}$/.test(ch.normalize("NFKC"));
+  };
+  // A combining mark on the neighbouring letter does not break
+  // adjacency, and neither does an intra-name separator ("-",
+  // "_", ".") bridging to the rest of the token, so look past
+  // marks and separators for the token character. A separator
+  // with no token character beyond it (a standalone segment)
+  // breaks adjacency, as does any space or other punctuation.
+  const neighbour = (i, step) => {
+    let j = i + step;
+    let viaSeparator = false;
+    while (chars[j] !== undefined && (/[\p{Mn}\p{Me}\p{Mc}]/u.test(chars[j]) || chars[j] === "-" || chars[j] === "_" || chars[j] === ".")) {
+      if (chars[j] === "-" || chars[j] === "_" || chars[j] === ".") viaSeparator = true;
+      j += step;
+    }
+    return { ch: chars[j], viaSeparator };
+  };
+  return chars.some((ch, i) => {
+    if (!isFold(ch)) return false;
+    const code = ch.codePointAt(0);
+    // A squared unit right after a quantity ("5\u338f") is notation;
+    // a digit touching any other fold respells the token.
+    const unitAfterQuantity = (code >= 0x3371 && code <= 0x33ff) ||
+      (code >= 0x32cc && code <= 0x32ce);
+    // The quantity carve-out is only for a unit directly after
+    // the digit; a separator in between ("5-\u338f") respells
+    // the hyphenated plain token, so it is stray like the rest.
+    const touches = (n, isPrev) => n.ch !== undefined &&
+      (/\p{L}/u.test(n.ch) || isFold(n.ch) ||
+        (/\p{N}/u.test(n.ch) && !(isPrev && unitAfterQuantity && !n.viaSeparator)));
+    return touches(neighbour(i, -1), true) || touches(neighbour(i, 1), false);
+  });
+}
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
-  value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
+  value.isWellFormed() && !hasStrayMultiLetterFold(value) && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
   !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 const uint = value => Number.isSafeInteger(value) && value >= 0;

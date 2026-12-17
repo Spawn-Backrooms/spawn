@@ -236,6 +236,30 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects multi-letter folds mixed into the name, keeps notation", () => {
+  // A multi-letter fold inside a plain word reads as the plain name
+  // while cataloguing as a different one.
+  for (const form of ["Neon \ufb01le", "o\ufb03ce", "Neon \ufb00ect", "a\ufb04uent", "\ufb05ar Neon", "Neon \ufb06ar", "\ufb02ower", "Neon\u2167", "Neon \u2167araoke", "\u2167eon", "Room\u2177", "Neon\u33cf", "Neon \u3390araoke", "\u33cfl", "Neon\u338f", "Neon\u{1f190}", "\u{1f14a}eon", "Neon\u2116", "Neon\u2121", "\u213beon", "Neon42\ufb01", "caf\u00e9\ufb01", "Neon\u0301\ufb01", "room8\u2167", "\ufb01\ufb02", "\u338f\u338f", "neon-\ufb01", "\ufb01-neon", "neon_\ufb01", "neon.\ufb01", "Room-\u2167", "room8-\u2167", "5-\u338f Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no multi-letter compatibility folds")),
+      `expected a multi-letter-fold error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // Notation, accents and plain names all keep passing.
+  for (const name of ["Neon Karaoke", "Neon file", "Office Neon", "Room \u2167", "Neon \u2167", "5 \u338f Neon", "Neon 5\u338f", "Neon\u2122", "Neon\u2120", "Neon \u00bd Live", "\u0132ssel Neon", "Cafe\u0301 Neon", "caf\u00e9 Neon", "Neon42", "Neon - \u2167", "O\u2019Brien Neon", "Neon \u30cd\u30aa\u30f3", "x\u00b2 Neon", "H\u2082O Neon", "\ufb01 Neon", "Neon \u{1f190}", "No 4 Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of

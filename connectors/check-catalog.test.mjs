@@ -1007,3 +1007,25 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('multi-letter folds mixed into an identity do not bind', () => {
+  // A multi-letter fold inside a plain word binds as a distinct value
+  // that reads as the plain spelling in every listing.
+  const { contract, capture } = fixture();
+  for (const form of ['o\ufb03ce', 'a\ufb04uent', '\ufb02ower', 'Neon\u2167', '\u2167eon', 'Room\u2177', 'Neon\u33cf', '\u33cfl', 'Neon\u338f', 'Neon\u{1f190}', '\u{1f14a}eon', 'Neon\u2116', 'Neon\u2121', '\u213beon', '42\ufb01', '\ufb0142', 'caf\u00e9\ufb01', '-\ufb01-', '_\ufb01_', '.\ufb01.']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${form}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(form));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`room${form}`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(form));
+  }
+  // Plain identities still bind.
+  for (const owner_id of ['fixture42owner', 'fixture-42-owner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});

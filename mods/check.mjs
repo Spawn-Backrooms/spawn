@@ -106,6 +106,74 @@ function exact(errors, at, value, keys) {
 }
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+// A character that NFKC-folds to several plain letters, mixed
+// into an otherwise plain word ("Neon \ufb01le", "o\ufb03ce",
+// "Neon\u2167", "Neon\u33cf"), reads as the plain spelling
+// while comparing as a different identity wherever names are
+// compared exactly. 122 such code points fold this way: the
+// alphabetic ligatures, multi-letter roman numerals, squared
+// Latin abbreviations and units, enclosed Latin supplements
+// and \u2116/\u2121/\u213b. Standing apart from any letter or
+// digit they keep their notation meaning ("Room \u2167",
+// "5 \u338f", a standalone ligature), as do the trademark
+// signs, fractions and real digraph orthography (Dutch \u0132),
+// which are outside these ranges. One touching a letter or
+// digit of the surrounding token is stray, whatever script the
+// letter is in and even with a combining mark in between
+// ("Neon42\ufb01", "caf\u00e9\ufb01", "Neon\u0301\ufb01"), as is
+// one touching another such fold. An intra-name separator
+// ("-", "_", ".") bridging to a letter, digit or fold does
+// not break the token either ("neon-\ufb01", "\ufb01-neon",
+// "Room-\u2167" read as the plain hyphenated spelling), while
+// space-separated notation stays valid, and a squared unit right
+// after a quantity ("Neon 5\u338f") is notation, not a
+// respelling. backrooms/check.mjs needs no such
+// rule: its room-name and duplicate keys already fold these
+// spellings (ligatures explicitly, the rest via NFKC) onto the
+// plain one.
+function hasStrayMultiLetterFold(value) {
+  const chars = [...value];
+  const isFold = (ch) => {
+    const code = ch.codePointAt(0);
+    return (code === 0x2116 || code === 0x2121 || code === 0x213b ||
+        (code >= 0x2160 && code <= 0x217b) ||
+        (code >= 0x3250 && code <= 0x32ff) ||
+        (code >= 0x3300 && code <= 0x33ff) ||
+        (code >= 0xfb00 && code <= 0xfb06) ||
+        (code >= 0x1f100 && code <= 0x1f1ff)) &&
+      /^[A-Za-z]{2,}$/.test(ch.normalize("NFKC"));
+  };
+  // A combining mark on the neighbouring letter does not break
+  // adjacency, and neither does an intra-name separator ("-",
+  // "_", ".") bridging to the rest of the token, so look past
+  // marks and separators for the token character. A separator
+  // with no token character beyond it (a standalone segment)
+  // breaks adjacency, as does any space or other punctuation.
+  const neighbour = (i, step) => {
+    let j = i + step;
+    let viaSeparator = false;
+    while (chars[j] !== undefined && (/[\p{Mn}\p{Me}\p{Mc}]/u.test(chars[j]) || chars[j] === "-" || chars[j] === "_" || chars[j] === ".")) {
+      if (chars[j] === "-" || chars[j] === "_" || chars[j] === ".") viaSeparator = true;
+      j += step;
+    }
+    return { ch: chars[j], viaSeparator };
+  };
+  return chars.some((ch, i) => {
+    if (!isFold(ch)) return false;
+    const code = ch.codePointAt(0);
+    // A squared unit right after a quantity ("5\u338f") is notation;
+    // a digit touching any other fold respells the token.
+    const unitAfterQuantity = (code >= 0x3371 && code <= 0x33ff) ||
+      (code >= 0x32cc && code <= 0x32ce);
+    // The quantity carve-out is only for a unit directly after
+    // the digit; a separator in between ("5-\u338f") respells
+    // the hyphenated plain token, so it is stray like the rest.
+    const touches = (n, isPrev) => n.ch !== undefined &&
+      (/\p{L}/u.test(n.ch) || isFold(n.ch) ||
+        (/\p{N}/u.test(n.ch) && !(isPrev && unitAfterQuantity && !n.viaSeparator)));
+    return touches(neighbour(i, -1), true) || touches(neighbour(i, 1), false);
+  });
+}
 function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
@@ -272,6 +340,11 @@ export function checkManifest(m, at = "mod.json") {
   // one display. U+FFF9-U+FFFB are refused just above.
   if (typeof m.name === "string" && /[\ufff0-\ufff8\ufffc-\uffff]/u.test(m.name))
     errors.push(`${at}.name: no Specials characters`);
+  // A multi-letter fold mixed into a plain name (Neon \ufb01le) reads
+  // as the plain name while cataloguing as a different one; notation
+  // (Room \u2167, 5 \u338f) and the prose description keep working.
+  if (typeof m.name === "string" && hasStrayMultiLetterFold(m.name))
+    errors.push(`${at}.name: no multi-letter compatibility folds mixed into a plain name`);
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.description === "string") {
     // Emoji tag sequences are meaningful flags, not invisible padding.
