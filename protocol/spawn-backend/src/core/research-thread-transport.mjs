@@ -260,6 +260,12 @@ export class ResearchThreadTransport {
     return this.#atomic(()=>{
       const old=this.#one('SELECT packet FROM research_inbox_v1 WHERE ns=? AND id=?',this.#ns,p.delivery_id);
       if(old){this.#gate('receive_replay',subject,p);require(JSON.stringify(this.#stored(old.packet))===JSON.stringify(p),'RESEARCH_INBOX_CONFLICT');return this.#receipt(p);}
+      // append() seals the initiating room (the thread source) as coordinator, so a
+      // fresh packet's coordinator is always one of the two envelope parties. A
+      // third-party coordinator re-seals the same envelope under a parallel
+      // delivery id the sender's outbox can never acknowledge. Retained replays
+      // above keep their original receipt.
+      require(same(p.coordinator,e.source)||same(p.coordinator,e.target),'RESEARCH_COORDINATOR');
       this.#wire.parseEnvelope(e);
       this.#gate('receive',subject,p);require(e.expires_at_ms>this.#clock(),'RESEARCH_EXPIRED');
       const last=this.#one("SELECT id,seq,json_extract(packet,'$.envelope.payload.kind') AS kind FROM research_inbox_v1 WHERE ns=? AND coordinator=? AND thread=? ORDER BY seq DESC LIMIT 1",this.#ns,key(p.coordinator),e.thread_id);

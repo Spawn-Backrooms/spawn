@@ -370,3 +370,18 @@ test('acknowledge rechecks authority after marking delivered', t => {
   assert.deepEqual(m.transport.acknowledge(ack, 'ack:' + key(A)), original);
   assert.equal(m.transport.status(original.delivery_id, actor(M)).state, 'delivered');
 });
+
+test('receive refuses a fresh packet whose coordinator is neither thread party',t=>{
+  const h=harness(t),m=room(h,M),a=room(h,A);
+  const root=request(M,A),original=m.transport.append(root,actor(M));
+  const packet=m.transport.next('dispatch:'+key(M));
+  assert.deepEqual(a.transport.receive(packet,'dispatch:'+key(M)),original);
+  // append() seals the initiating room (the thread source) as coordinator, so a
+  // fresh packet's coordinator is always the envelope source or target. Re-sealing
+  // the same envelope under a third room mints a parallel delivery the sender's
+  // outbox can never acknowledge; it must not enter the inbox as a second copy.
+  const forgedId=H(JSON.stringify([JSON.stringify([B.project_ref,B.room_ref]),packet.envelope_sha256,null]));
+  assert.throws(()=>a.transport.receive({...packet,coordinator:B,delivery_id:forgedId},'dispatch:'+key(B)),/RESEARCH_COORDINATOR/);
+  assert.equal(a.db.prepare('SELECT COUNT(*) n FROM research_inbox_v1').get().n,1);
+  assert.deepEqual(a.transport.receive(packet,'dispatch:'+key(M)),original);
+});
