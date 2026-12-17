@@ -59,7 +59,59 @@ const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
 // controls: embedded in an identity they bind a distinct value that
 // renders as the plain identity, so visibleString must refuse them
 // rather than let a marked identity bind.
-const visibleString = v => string(v) && v.isWellFormed() &&
+// The Yi syllables -- letters U+A000-U+A48C;
+// 1,165 letters in all -- are the syllable signs
+// Nuosu Yi is written in, and a reader sounds
+// each one out as a syllable
+// (\u{a188} is nuo, \u{a320} is su, so
+// \u{a188}\u{a320} reads as a whole word),
+// while no letter in the family NFKC-folds onto
+// the Latin spelling. A word written wholly in
+// Yi syllables keeps its use
+// (\u{a188}\u{a320}), as does a standalone
+// syllable, a Yi word beside a print word, and a
+// syllable after a digit (Room 4\u{a188}).
+// Fusing one into a word of another alphabet
+// (Neon\u{a188}, \u{a188}on,
+// \u{6771}\u{4eac}\u{a188}) respells that
+// word while comparing as a different identity
+// wherever names are compared exactly, and the
+// backrooms room-name key does not fold it back
+// either. The test is word-level: a sequence of
+// letters, combining marks and joiners holding
+// both a Yi syllable and a letter of any other
+// alphabet is stray, so a combining mark or
+// joiner glued between them does not break the
+// word, while whitespace, punctuation and
+// digits separate words.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedYiSyllable(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if (cp >= 0xa000 && cp <= 0xa48c) g = 1;
+    else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
+const visibleString = v => string(v) && v.isWellFormed() && !hasMixedYiSyllable(v) &&
   !/\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(v) &&
   !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u206a-\u206f\u{e0001}\u{e0020}-\u{e007f}]/u.test(v) &&
   v.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0;
