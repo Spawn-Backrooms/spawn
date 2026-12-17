@@ -236,6 +236,31 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects mixed digit systems in the name, keeps pure runs", () => {
+  // A run mixing systems reads as the plain number while
+  // cataloguing as a different name.
+  for (const form of ["4\u0662", "\u06644", "4\u06f2", "\u0664\u06f2", "\u096a\u09ea", "\u0e54\u17e2", "4\uff12", "\u{1d7d2}\u{1d7da}", "\u1a84\u1a92", "\u1c44\u1c52", "4\u{104a2}", "\u18144", "4\u1042", "\u07c44", "4\u{1fbf2}", "\u0a6a\u0aea"]) {
+    const m = structuredClone(validStyle);
+    m.name = `Room ${form}`;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no mixed digit systems")),
+      `expected a mixed-digit error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `Room ${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // A pure run in any one system, and separate runs in different
+  // systems, all keep passing.
+  for (const name of ["Room 42", "Room \u0664\u0662", "Room \u096a\u0968", "\u063a\u0631\u0641\u0629 \u0664\u0662", "Room 42 / \u0664\u0662", "Version 2.0", "Cafe\u0301 42", "Room \u0e54\u0e52"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
