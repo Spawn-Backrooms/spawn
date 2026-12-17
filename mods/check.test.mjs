@@ -236,6 +236,31 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects Greek respellings mixed into the name, keeps wholly styled words", () => {
+  // A Greek respelling mixed into a plain name reads as the
+  // plain spelling while cataloguing as a different one.
+  for (const form of ["\u03b1\u{1d6c3}\u03b3 Neon", "Neon\u{1d6c3}Karaoke", "\u{1d6fc}lpha Neon", "\u03b1\u{1d738}\u03b4 Neon", "\u03b1\u{1d773}\u03b3 Neon", "\u03b1\u{1d7ae}\u03b3 Neon", "\u0391\u{1d6af}\u0393 Neon", "\u0391\u{1d6fa}\u0393 Neon", "\u03b1\u03d1\u03b3 Neon", "\u03b1\u03d5\u03b3 Neon", "\u03b1\u03d6\u03b3 Neon", "\u03b1\u03f5\u03b3 Neon", "\u03b1\u03f0\u03b3 Neon", "\u0391\u03f4\u0393 Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no Greek respellings mixed into a plain name")),
+      `expected a Greek-respelling error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // Wholly styled words, standalone letters, archaic Greek
+  // letters with no fold and notation keep passing.
+  for (const name of ["Neon Karaoke", "\u03b1\u03b2\u03b3 Neon", "\u{1d6fc}\u{1d6fd}\u{1d6fe} Neon", "\u{1d6c3} Neon", "\u03d1 Neon", "\u03b1\u03b2\u03b3 \u{1d6c3} Neon", "\u03d7 Neon", "\u03dd Neon", "\u{1d6c1} Neon", "\u6771\u4eac\u30bf\u30ef\u30fc Neon", "Caf\u00e9 Neon", "O\u2019Brien Neon", "x\u00b2 Neon", "H\u2082O Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of

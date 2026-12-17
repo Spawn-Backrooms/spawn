@@ -14,7 +14,41 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// A Greek respelling is a styled spelling of a plain Greek
+// letter: a mathematical Greek letter (\u{1d6c3}, \u{1d6fc},
+// \u{1d6af}) or a Greek symbol variant (\u03d1, \u03d5, \u03f5)
+// each NFKC-folds onto the plain Greek letter it depicts. A
+// wholly styled word keeps its notation use (\u{1d6fc}\u{1d6fd}\u{1d6fe},
+// \u{1d6c3} Neon), but one mixed into an otherwise plain word
+// (\u03b1\u{1d6c3}\u03b3, \u03b1\u03d1\u03b3, Neon\u{1d6c3}Karaoke) reads as that
+// plain spelling while comparing as a different identity
+// wherever names are compared exactly; 294 such code points
+// fold this way (282 mathematical Greek letters in
+// U+1D6A8-U+1D7CB and 12 Greek symbol variants). The styled
+// nabla and partial differential in the same block fold to
+// notation symbols, not letters, and stay outside this test,
+// as do the mathematical Latin letters and digits, whose
+// single-ASCII folds are a separate family, and archaic Greek
+// letters with no fold (\u03d7, \u03dd).
+function hasStrayGreekRespelling(value: string): boolean {
+  const chars = [...value];
+  const respelling = (ch: string) => {
+    const cp = ch.codePointAt(0) as number;
+    if (!((cp >= 0x1d6a8 && cp <= 0x1d7cb) ||
+          (cp >= 0x3d0 && cp <= 0x3f5))) return false;
+    const fold = ch.normalize("NFKC");
+    return fold !== ch && /^\p{Script=Greek}$/u.test(fold);
+  };
+  for (let i = 0; i < chars.length; i++) {
+    if (!respelling(chars[i])) continue;
+    const touchesPlain = [chars[i - 1], chars[i + 1]].some(
+      (ch) => ch !== undefined && !respelling(ch) &&
+        /\p{L}/u.test(ch));
+    if (touchesPlain) return true;
+  }
+  return false;
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, greekRespelling = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; greekRespelling?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +84,17 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A Greek respelling mixed into a plain name
+  // (\u03b1\u{1d6c3}\u03b3) reads as the plain spelling in wallets
+  // while remaining a distinct token identity; a wholly styled
+  // word keeps passing. New single-line text only, like the
+  // line separators: stored and visible free text keep the old
+  // rule, and greekRespelling:'stored' waives only this rule
+  // for historical reconstruction and exact receipt replay,
+  // where every other check still applies as before.
+  const greekRespellingOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || greekRespelling === 'stored' || !hasStrayGreekRespelling(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && greekRespellingOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property

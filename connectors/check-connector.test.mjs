@@ -1149,6 +1149,24 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects Greek respellings mixed into display_name', () => {
+  // A Greek respelling mixed into a plain name reads as the
+  // plain spelling while naming a different connector.
+  for (const form of ['\u03b1\u{1d6c3}\u03b3 Neon', 'Neon\u{1d6c3}Karaoke', '\u{1d6fc}lpha Neon', '\u03b1\u{1d738}\u03b4 Neon', '\u03b1\u{1d773}\u03b3 Neon', '\u03b1\u{1d7ae}\u03b3 Neon', '\u0391\u{1d6af}\u0393 Neon', '\u0391\u{1d6fa}\u0393 Neon', '\u03b1\u03d1\u03b3 Neon', '\u03b1\u03d5\u03b3 Neon', '\u03b1\u03d6\u03b3 Neon', '\u03b1\u03f5\u03b3 Neon', '\u03b1\u03f0\u03b3 Neon', '\u0391\u03f4\u0393 Neon']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name: form }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(form),
+    );
+  }
+  for (const display_name of ['Example Agent', '\u03b1\u03b2\u03b3 Agent', '\u{1d6fc}\u{1d6fd}\u{1d6fe} Agent', '\u{1d6c3} Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(

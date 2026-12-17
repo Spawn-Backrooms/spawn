@@ -11,6 +11,40 @@ function utcTime(value) {
  return second + "." + fraction.slice(0, end);
 }
 
+// A Greek respelling is a styled spelling of a plain Greek
+// letter: a mathematical Greek letter (\u{1d6c3}, \u{1d6fc},
+// \u{1d6af}) or a Greek symbol variant (\u03d1, \u03d5, \u03f5)
+// each NFKC-folds onto the plain Greek letter it depicts. A
+// wholly styled word keeps its notation use (\u{1d6fc}\u{1d6fd}\u{1d6fe},
+// \u{1d6c3} Neon), but one mixed into an otherwise plain word
+// (\u03b1\u{1d6c3}\u03b3, \u03b1\u03d1\u03b3, Neon\u{1d6c3}Karaoke) reads as that
+// plain spelling while comparing as a different identity
+// wherever names are compared exactly; 294 such code points
+// fold this way (282 mathematical Greek letters in
+// U+1D6A8-U+1D7CB and 12 Greek symbol variants). The styled
+// nabla and partial differential in the same block fold to
+// notation symbols, not letters, and stay outside this test,
+// as do the mathematical Latin letters and digits, whose
+// single-ASCII folds are a separate family, and archaic Greek
+// letters with no fold (\u03d7, \u03dd).
+function hasStrayGreekRespelling(value) {
+  const chars = [...value];
+  const respelling = (ch) => {
+    const cp = ch.codePointAt(0);
+    if (!((cp >= 0x1d6a8 && cp <= 0x1d7cb) ||
+          (cp >= 0x3d0 && cp <= 0x3f5))) return false;
+    const fold = ch.normalize("NFKC");
+    return fold !== ch && /^\p{Script=Greek}$/u.test(fold);
+  };
+  for (let i = 0; i < chars.length; i++) {
+    if (!respelling(chars[i])) continue;
+    const touchesPlain = [chars[i - 1], chars[i + 1]].some(
+      (ch) => ch !== undefined && !respelling(ch) &&
+        /\p{L}/u.test(ch));
+    if (touchesPlain) return true;
+  }
+  return false;
+}
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -51,6 +85,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !hasStrayGreekRespelling(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};
