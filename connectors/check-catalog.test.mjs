@@ -1012,7 +1012,7 @@ test('halfwidth forms mixed into an identity do not bind', () => {
   // A halfwidth kana or jamo inside a fullwidth word binds as a
   // distinct value that reads as the fullwidth spelling in listings.
   const { contract, capture } = fixture();
-  for (const form of ['\u30cd\uff75\u30f3', '\uff88\u30aa\u30f3', '\u30cd\u30aa\uff9d', '\u30ab\uff80\u30ab\u30ca', '\u30cf\uff9f', '\u30cf\uff9e', '\ud55c\uffa1\uae00', '\uffa1\ud55c\uae00', '\ud55c\uae00\uffa1', '\ud55c\uffc2\uae00']) {
+  for (const form of ['\u30cd\uff75\u30f3', '\uff88\u30aa\u30f3', '\u30cd\u30aa\uff9d', '\u30ab\uff80\u30ab\u30ca', '\u30cf\uff9f', '\u30cf\uff9e', '\ud55c\uffa1\uae00', '\uffa1\ud55c\uae00', '\ud55c\uae00\uffa1', '\ud55c\uffc2\uae00', '\u30cd\u200d\uff75\uff9d', '\uff75\uff9d\u200c\u30cd', '\u30cd\u0301\uff75\uff9d', '\ud55c\u200d\uffa1\uffa4', '\uffa1\uffa4\u0301\ud55c']) {
     const owner = structuredClone(capture);
     owner.before.owner_id = `fixture${form}owner`;
     owner.after = structuredClone(owner.before);
@@ -1023,7 +1023,7 @@ test('halfwidth forms mixed into an identity do not bind', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(form));
   }
   // Plain identities still bind.
-  for (const owner_id of ['fixture42owner', 'fixture-42-owner']) {
+  for (const owner_id of ['fixture42owner', 'fixture-42-owner', 'fixture\uff88\uff75\uff9d\u30fb\uff97\uff72\uff8c\uff9eowner', 'fixture\uff88\u200d\uff75\uff9downer']) {
     const next = structuredClone(capture);
     next.before.owner_id = owner_id; next.after = structuredClone(next.before);
     assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);

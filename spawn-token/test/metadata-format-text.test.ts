@@ -66,6 +66,11 @@ describe('validateText refuses halfwidth forms mixed into new text', () => {
     ['halfwidth jamo medial', '\ud55c\uffa1\uae00'],
     ['halfwidth jamo initial', '\uffa1\ud55c\uae00'],
     ['halfwidth jamo trailing', '\ud55c\uae00\uffa1'],
+    ['halfwidth kana past a joiner', '\u30cd\u200d\uff75\uff9d'],
+    ['halfwidth kana before a joiner', '\uff75\uff9d\u200c\u30cd'],
+    ['halfwidth kana past a combining mark', '\u30cd\u0301\uff75\uff9d'],
+    ['halfwidth jamo past a joiner', '\ud55c\u200d\uffa1\uffa4'],
+    ['halfwidth jamo before a combining mark', '\uffa1\uffa4\u0301\ud55c'],
   ])('refuses %s in a token name or symbol', (_label, form) => {
     expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
       expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
@@ -81,12 +86,17 @@ describe('validateText refuses halfwidth forms mixed into new text', () => {
     expect(() => validateText('\uff88\uff75\uff9d', 32, 'INVALID_NAME')).not.toThrow();
     expect(() => validateText('\u6771\u4eac\uff80\uff9c\uff70', 32, 'INVALID_NAME')).not.toThrow();
     expect(() => validateText('\ud55c\uae00', 32, 'INVALID_NAME')).not.toThrow();
+    // U+30FB separates words like a space, and a joiner inside one
+    // width does not mix widths.
+    expect(() => validateText('\uff88\uff75\uff9d\u30fb\uff97\uff72\uff8c\uff9e', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\uff88\u200d\uff75\uff9d', 32, 'INVALID_NAME')).not.toThrow();
   });
 
   it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
     expect(() => validateText('\u30cd\uff75\u30f3', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
     expect(() => validateText('Renew \u30cd\uff75\u30f3 hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
     expect(() => validateText('\u30cd\uff75\u30f3', 32, 'INVALID_NAME', { halfwidthForm: 'stored' })).not.toThrow();
+    expect(() => validateText('\u30cd\u200d\uff75\uff9d', 32, 'INVALID_NAME', { halfwidthForm: 'stored' })).not.toThrow();
     // The waiver does not reopen zero-width or line-separator text.
     expect(() => validateText('\u30cd\uff75\u30f3\u200b', 32, 'INVALID_NAME', { halfwidthForm: 'stored' })).toThrow();
     expect(() => validateText('\u30cd\uff75\u30f3\u2028Live', 32, 'INVALID_NAME', { halfwidthForm: 'stored' })).toThrow();

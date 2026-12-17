@@ -130,14 +130,26 @@ function readOwn(obj, key, reason) {
 // NFKC-fold both widths onto the fullwidth spelling.
 function hasStrayHalfwidthForm(value) {
   const chars = [...value];
+  // U+200C/U+200D and combining marks render as nothing between kana
+  // or jamo, so they do not separate words: the neighbor that decides
+  // is the nearest base character past them, in either order.
+  const base = (i, step) => {
+    for (let j = i + step; j >= 0 && j < chars.length; j += step)
+      if (!/[\u200c\u200d\p{M}]/u.test(chars[j])) return chars[j];
+    return undefined;
+  };
   return chars.some((ch, i) => {
     const code = ch.codePointAt(0);
     const kana = code >= 0xff61 && code <= 0xff9f;
     const jamo = code >= 0xffa1 && code <= 0xffdc;
     if (!kana && !jamo) return false;
-    const fullwidth = kana ? /[\u30a0-\u30ff\u31f0-\u31ff]/
+    // U+30FB is the Japanese middle dot, a word separator like a
+    // space rather than a fullwidth kana letter, so one-width words
+    // on either side of it (\uff88\uff75\uff9d\u30fb\uff97\uff72\uff8c\uff9e) keep
+    // passing; only an actual fullwidth letter makes a form stray.
+    const fullwidth = kana ? /[\u30a0-\u30fa\u30fc-\u30ff\u31f0-\u31ff]/
       : /[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7a3\ud7b0-\ud7ff]/;
-    const prev = chars[i - 1], next = chars[i + 1];
+    const prev = base(i, -1), next = base(i, 1);
     return (prev !== undefined && fullwidth.test(prev)) ||
       (next !== undefined && fullwidth.test(next));
   });

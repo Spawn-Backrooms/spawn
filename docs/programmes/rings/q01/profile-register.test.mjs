@@ -147,7 +147,7 @@ function cases(register,schema,validate){
  // A halfwidth kana or jamo inside a fullwidth word disguises the
  // reviewer identity as the fullwidth spelling; one width per word
  // stays meaningful.
- for (const form of ["\u30cd\uff75\u30f3 Karaoke", "\uff88\u30aa\u30f3 Karaoke", "\u30cd\u30aa\uff9d Karaoke", "\u30ab\uff80\u30ab\u30ca Karaoke", "\u30cd\uff70\u30aa\u30f3 Karaoke", "\u30cd\u30aa\u30f3\uff61 Karaoke", "\u30cd\u30aa\u30f3\uff65\u30e9\u30a4\u30d6 Karaoke", "\u30cf\uff9f Karaoke", "\u30cf\uff9e Karaoke", "\u30e9\uff72\u30d6 Karaoke", "\uff97\uff73\u30a4\u30d6 Karaoke", "\ud55c\uffa1\uae00 Karaoke", "\uffa1\ud55c\uae00 Karaoke", "\ud55c\uae00\uffa1 Karaoke", "\ud55c\uffc2\uae00 Karaoke", "\ud55c\uae00\uffdc Karaoke"]) {
+ for (const form of ["\u30cd\uff75\u30f3 Karaoke", "\uff88\u30aa\u30f3 Karaoke", "\u30cd\u30aa\uff9d Karaoke", "\u30ab\uff80\u30ab\u30ca Karaoke", "\u30cd\uff70\u30aa\u30f3 Karaoke", "\u30cd\u30aa\u30f3\uff61 Karaoke", "\u30cd\u30aa\u30f3\uff65\u30e9\u30a4\u30d6 Karaoke", "\u30cf\uff9f Karaoke", "\u30cf\uff9e Karaoke", "\u30e9\uff72\u30d6 Karaoke", "\uff97\uff73\u30a4\u30d6 Karaoke", "\ud55c\uffa1\uae00 Karaoke", "\uffa1\ud55c\uae00 Karaoke", "\ud55c\uae00\uffa1 Karaoke", "\ud55c\uffc2\uae00 Karaoke", "\ud55c\uae00\uffdc Karaoke", "\u30cd\u200d\uff75\uff9d Karaoke", "\uff75\uff9d\u200c\u30cd Karaoke", "\u30cd\u0301\uff75\uff9d Karaoke", "\ud55c\u200d\uffa1\uffa4 Karaoke", "\uffa1\uffa4\u0301\ud55c Karaoke"]) {
   test("a halfwidth form cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
    ready(x);
    x.profiles[0].reviewer = form;
@@ -158,6 +158,11 @@ function cases(register,schema,validate){
   ready(x);
   x.profiles[0].reviewer = "reviewer \uff88\uff75\uff9d";
   for (const e of x.evidence) e.reviewer = "reviewer \uff88\uff75\uff9d";
+ }, true);
+ test("halfwidth words split by the Japanese middle dot keep the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \uff88\uff75\uff9d\u30fb\uff97\uff72\uff8c\uff9e";
+  for (const e of x.evidence) e.reviewer = "reviewer \uff88\uff75\uff9d\u30fb\uff97\uff72\uff8c\uff9e";
  }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
