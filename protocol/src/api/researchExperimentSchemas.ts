@@ -790,6 +790,60 @@ export const researchExperimentRecord = z.object({
     checkUnique(value.resources.coverage, (item) => item.category, ["resources", "coverage"], "category", "RESEARCH_RESOURCE_COVERAGE");
     checkUnique(value.resources.entries, (item) => item.entry_id, ["resources", "entries"], "entry_id", "RESEARCH_DUPLICATE_RESOURCE_ENTRY");
     checkUnique(value.resources.entries, (item) => item.economic_fact_id, ["resources", "entries"], "economic_fact_id", "RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    // A receipt re-bound to a second attempt with only one side
+    // divided is still one fact: the domain validator refuses the
+    // cross-attempt partial overlap
+    // (RESEARCH_DUPLICATE_ECONOMIC_FACT), so the schema alone must
+    // not accept entries summing the repeated usage or amount
+    // twice under two attempt bindings. Receipt identity is the
+    // source digest and the money evidence; the
+    // observed/estimated basis is a claim about the same receipt
+    // rather than a second receipt, so it does not separate the
+    // entries, and an unresolved reason is compared under the
+    // shared text fold. Inherited-scope entries bound to an
+    // attempt keep their binding refusal. Tag the issue with the
+    // domain duplicate code so the parse boundary keeps that
+    // refusal.
+    const crossPartialExternal = new Map<string, { attempt_id: string | null; usage: string; micro_usd: string }[]>();
+    const crossPartialUnresolved = new Map<string, { attempt_id: string | null; usage: string; reason: string }[]>();
+    for (let i = 0; i < value.resources.entries.length; i++) {
+      const entry = value.resources.entries[i]!;
+      if (entry.scope === "inherited_knowledge_production" && entry.attempt_id !== null) continue;
+      const money = entry.money;
+      if (money.kind === "internal_transfer" || money.kind === "subsidy") continue;
+      const usage = JSON.stringify(entry.usage.map((item) => [item.unit, item.amount])
+        .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)));
+      let partial = false;
+      if (money.kind === "external_cost") {
+        const key = JSON.stringify([entry.source.sha256, money.evidence.sha256]);
+        const prior = crossPartialExternal.get(key) ?? [];
+        for (const other of prior) {
+          if (other.attempt_id === entry.attempt_id) continue;
+          if ((other.usage === usage && entry.usage.length > 0 && other.micro_usd !== money.micro_usd)
+            || (other.micro_usd === money.micro_usd && other.usage !== usage)) partial = true;
+        }
+        prior.push({ attempt_id: entry.attempt_id, usage, micro_usd: money.micro_usd });
+        crossPartialExternal.set(key, prior);
+      } else {
+        const key = JSON.stringify([entry.source.sha256, money.kind]);
+        const reason = workflowTagKey(money.reason);
+        const prior = crossPartialUnresolved.get(key) ?? [];
+        for (const other of prior) {
+          if (other.attempt_id === entry.attempt_id) continue;
+          if (other.usage === usage && other.reason !== reason) partial = true;
+        }
+        prior.push({ attempt_id: entry.attempt_id, usage, reason });
+        crossPartialUnresolved.set(key, prior);
+      }
+      if (partial) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "entries", i, "economic_fact_id"],
+          message: "Duplicate economic fact in resources.entries",
+          params: { researchDuplicateCode: "RESEARCH_DUPLICATE_ECONOMIC_FACT" },
+        });
+      }
+    }
     checkUnique(value.analyses, (item) => item.endpoint_id, ["analyses"], "endpoint_id", "RESEARCH_DUPLICATE_ANALYSIS");
     // The record is a ledger against its preregistration roster: the
     // domain validator refuses a record recorded before registration, an
