@@ -113,7 +113,41 @@ function readOwn(obj, key, reason) {
   return desc.value;
 }
 
+// A character that NFKC-folds to several plain letters, mixed
+// into an otherwise plain word ("Neon \ufb01le", "o\ufb03ce",
+// "Neon\u2167", "Neon\u33cf"), reads as the plain spelling
+// while comparing as a different identity wherever names are
+// compared exactly. 122 such code points fold this way: the
+// alphabetic ligatures, multi-letter roman numerals, squared
+// Latin abbreviations and units, enclosed Latin supplements
+// and \u2116/\u2121/\u213b. Standing apart from any plain
+// letter they keep their notation meaning ("Room \u2167",
+// "5 \u338f", a standalone ligature), as do the trademark
+// signs, fractions and real digraph orthography (Dutch \u0132),
+// which are outside these ranges; only one touching a plain
+// ASCII letter is stray. backrooms/check.mjs needs no such
+// rule: its room-name and duplicate keys already fold these
+// spellings (ligatures explicitly, the rest via NFKC) onto the
+// plain one.
+function hasStrayMultiLetterFold(value) {
+  const chars = [...value];
+  return chars.some((ch, i) => {
+    const code = ch.codePointAt(0);
+    if (!(code === 0x2116 || code === 0x2121 || code === 0x213b ||
+        (code >= 0x2160 && code <= 0x217b) ||
+        (code >= 0x3250 && code <= 0x32ff) ||
+        (code >= 0x3300 && code <= 0x33ff) ||
+        (code >= 0xfb00 && code <= 0xfb06) ||
+        (code >= 0x1f100 && code <= 0x1f1ff)))
+      return false;
+    if (!/^[A-Za-z]{2,}$/.test(ch.normalize("NFKC"))) return false;
+    const prev = chars[i - 1], next = chars[i + 1];
+    return (prev !== undefined && /[A-Za-z]/.test(prev)) ||
+      (next !== undefined && /[A-Za-z]/.test(next));
+  });
+}
 function hasControlChars(s) {
+  if (hasStrayMultiLetterFold(s)) return true;
   // Iterate code points, not UTF-16 units: the tag characters below are
   // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
   // sees their surrogate halves. A lone surrogate iterates as itself and
