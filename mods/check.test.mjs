@@ -2396,3 +2396,43 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
   );
   checkEncodedPreviews(cases,"webp");
 });
+
+test("CLI refuses an ANMF frame header with reserved flag bits set", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mods-check-anmf-"));
+  try {
+    const modDir = join(dir, validStyle.id);
+    mkdirSync(modDir);
+    writeFileSync(join(modDir, "mod.json"), JSON.stringify(validStyle));
+    const chunk = (type, payload) => {
+      const head = Buffer.alloc(8);
+      head.write(type);
+      head.writeUInt32LE(payload.length, 4);
+      return Buffer.concat([head, payload, Buffer.alloc(payload.length % 2)]);
+    };
+    const animated = (frameFlags) => {
+      const frameHeader = Buffer.from([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100, 0, 0, frameFlags]);
+      const body = Buffer.concat([
+        Buffer.from("WEBP"),
+        chunk("VP8X", Buffer.from([0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0])),
+        chunk("ANIM", Buffer.alloc(6)),
+        chunk("ANMF", Buffer.concat([frameHeader, chunk("VP8L", Buffer.from([0x2f, 0, 0, 0, 0]))])),
+      ]);
+      const riff = Buffer.alloc(8);
+      riff.write("RIFF");
+      riff.writeUInt32LE(body.length, 4);
+      return Buffer.concat([riff, body]);
+    };
+    const run = (bytes) => {
+      writeFileSync(join(modDir, "preview.webp"), bytes);
+      return spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], { encoding: "utf8" });
+    };
+    const reserved = run(animated(0x04));
+    assert.equal(reserved.status, 1, reserved.stdout);
+    assert.match(reserved.stderr, /preview[.]webp: preview image must be a WebP file/);
+    // Blending + disposal (bits 0 and 1) are the defined flags.
+    assert.equal(run(animated(0x03)).status, 0);
+    assert.equal(run(animated(0x00)).status, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
