@@ -15,57 +15,69 @@ const policy:EconomyPolicy=createEconomyPolicy({
  allowed_actions:['report','propose_treasury_spend'],
  max_proposal_lamports:'10',max_reserved_lamports:'10',
 });
-const proposal=(proposal_id:string,requested_lamports='10'):EconomyProposal=>({
+type Lamports=EconomyProposal['requested_lamports'];
+const proposal=(proposal_id:string,requested_lamports:Lamports='10'):EconomyProposal=>({
  proposal_id,agent_id:binding.agent_id,owner_id:binding.owner_id,economy_id:binding.economy_id,
  policy_version:1,action:'propose_treasury_spend',requested_lamports,
  reason:'Consider infrastructure spending',
 });
 // Eligible in isolation: each entry passes every per-entry stored check
 // (allowed action, at most max_proposal_lamports, this binding's identity).
-const eligibleAlone=(id:string,requested='10'):EvaluatedEconomyProposal=>
+const eligibleAlone=(id:string,requested:Lamports='10'):EvaluatedEconomyProposal=>
  evaluateEconomyProposal(binding,policy,proposal(id,requested),[]);
-// What the writer actually produces: the second evaluation sees the first
-// reservation, so a well-formed audit is built against the growing list.
+// What a policy-aware writer produces: each evaluation sees the audit it
+// joins, so a well-formed audit is built against the growing list.
 const written=(...ids:string[]):readonly EvaluatedEconomyProposal[]=>{
  let audit:readonly EvaluatedEconomyProposal[]=[];
- for(const id of ids)audit=recordEconomyProposal(audit,evaluateEconomyProposal(binding,policy,proposal(id,'5'),audit));
+ for(const id of ids)audit=recordEconomyProposal(audit,evaluateEconomyProposal(binding,policy,proposal(id,'5'),audit),{binding,policy});
  return audit;
 };
-const evaluate=(audit:unknown,requested='0')=>()=>
- evaluateEconomyProposal(binding,policy,proposal('p_next',requested),audit as readonly EvaluatedEconomyProposal[]);
+const evaluate=(audit:readonly EvaluatedEconomyProposal[],requested:Lamports='0')=>
+ evaluateEconomyProposal(binding,policy,proposal('p_next',requested),audit);
 
 describe('stored eligible reservations together fit the reserved cap', () => {
- it('rejects eligible entries that each fit alone but sum past max_reserved_lamports',()=>{
-  // The writer could never have stored both: evaluated against the first
-  // reservation, the second proposal blocks with RESERVED_BUDGET_EXCEEDED.
-  const first=eligibleAlone('p1');
-  expect(evaluateEconomyProposal(binding,policy,proposal('p2'),[first]).reason).toBe('RESERVED_BUDGET_EXCEEDED');
-  // Stored together anyway, the pair would be counted toward the reserved
-  // budget and veto every legitimate proposal, even a 0-lamport one.
-  expect(evaluate([first,eligibleAlone('p2')])).toThrow('INVALID_PROPOSAL_AUDIT');
-  expect(evaluate([eligibleAlone('p1','4'),eligibleAlone('p2','4'),eligibleAlone('p3','4')])).toThrow('INVALID_PROPOSAL_AUDIT');
+ it('re-evaluates an eligible verdict against the audit it joins at append time',()=>{
+  // Two verdicts from one empty snapshot each fit alone (6 and 5 under a
+  // cap of 10), so a plain append would store a set reserving 11. The
+  // policy-aware append re-evaluates the second against the audit it
+  // joins and records it blocked instead.
+  const first=evaluateEconomyProposal(binding,policy,proposal('p1','6'),[]);
+  const second=evaluateEconomyProposal(binding,policy,proposal('p2','5'),[]);
+  expect([first.status,second.status]).toEqual(['eligible_human_review','eligible_human_review']);
+  const audit=recordEconomyProposal(recordEconomyProposal([],first,{binding,policy}),second,{binding,policy});
+  expect(audit.map(entry=>[entry.status,entry.reason])).toEqual([
+   ['eligible_human_review','HUMAN_REVIEW_REQUIRED'],
+   ['blocked','RESERVED_BUDGET_EXCEEDED'],
+  ]);
+  expect(economyTreasuryReport(createEconomyLedger(binding,policy),audit)).toMatchObject({proposal_count:2,blocked_proposal_count:1});
+  expect(evaluate(audit).reason).toBe('RESERVED_BUDGET_EXCEEDED');
+ });
+
+ it('keeps a legacy over-cap audit readable and leaves it no reserved budget',()=>{
+  // Appends made without a policy context (the legacy recorder shape)
+  // could already store the over-cap set. It stays readable: the report
+  // counts what was recorded, and evaluation blocks every new proposal,
+  // even a 0-lamport one, instead of refusing the audit outright.
+  const audit=recordEconomyProposal(recordEconomyProposal([],eligibleAlone('p1','6')),eligibleAlone('p2','5'));
+  expect(economyTreasuryReport(createEconomyLedger(binding,policy),audit)).toMatchObject({proposal_count:2,blocked_proposal_count:0});
+  expect(evaluate(audit).reason).toBe('RESERVED_BUDGET_EXCEEDED');
+  expect(evaluate([eligibleAlone('p1','4'),eligibleAlone('p2','4'),eligibleAlone('p3','4')]).reason).toBe('RESERVED_BUDGET_EXCEEDED');
  });
 
  it('keeps counting a well-formed audit whose reservations fit the cap exactly',()=>{
   const audit=written('p1','p2');
   expect(audit.map(entry=>entry.status)).toEqual(['eligible_human_review','eligible_human_review']);
-  expect(evaluateEconomyProposal(binding,policy,proposal('p_next','0'),audit)).toMatchObject({status:'eligible_human_review',reason:'HUMAN_REVIEW_REQUIRED'});
-  expect(evaluateEconomyProposal(binding,policy,proposal('p_next','1'),audit).reason).toBe('RESERVED_BUDGET_EXCEEDED');
+  expect(evaluate(audit)).toMatchObject({status:'eligible_human_review',reason:'HUMAN_REVIEW_REQUIRED'});
+  expect(evaluate(audit,'1').reason).toBe('RESERVED_BUDGET_EXCEEDED');
  });
 
  it('does not count eligible entries from another policy version toward this cap',()=>{
   const otherVersion:EvaluatedEconomyProposal={...eligibleAlone('p_other'),proposal:{...proposal('p_other','999'),policy_version:2}};
-  expect(evaluateEconomyProposal(binding,policy,proposal('p_next','0'),[eligibleAlone('p1'),otherVersion])).toMatchObject({status:'eligible_human_review',reason:'HUMAN_REVIEW_REQUIRED'});
+  expect(evaluate([eligibleAlone('p1'),otherVersion])).toMatchObject({status:'eligible_human_review',reason:'HUMAN_REVIEW_REQUIRED'});
  });
 
  it('does not count blocked entries toward the cap',()=>{
   const blocked:EvaluatedEconomyProposal={proposal:proposal('p_blocked','999'),status:'blocked',reason:'RESERVED_BUDGET_EXCEEDED',can_sign:false,can_execute:false};
-  expect(evaluateEconomyProposal(binding,policy,proposal('p_next','0'),[eligibleAlone('p1'),blocked])).toMatchObject({status:'eligible_human_review',reason:'HUMAN_REVIEW_REQUIRED'});
- });
-
- it('refuses the over-cap audit in the treasury report instead of counting it',()=>{
-  const ledger=createEconomyLedger(binding,policy);
-  expect(()=>economyTreasuryReport(ledger,[eligibleAlone('p1'),eligibleAlone('p2')])).toThrow('INVALID_PROPOSAL_AUDIT');
-  expect(economyTreasuryReport(ledger,written('p1','p2'))).toMatchObject({proposal_count:2,blocked_proposal_count:0});
+  expect(evaluate([eligibleAlone('p1'),blocked])).toMatchObject({status:'eligible_human_review',reason:'HUMAN_REVIEW_REQUIRED'});
  });
 });

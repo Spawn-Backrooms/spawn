@@ -1,5 +1,5 @@
 import {LaunchError,canonicalJson,cloneStructured,requireCondition,validateText} from '../metadata.js';
-import {amount,lamports,frozen,policyBlockReason,normalizeEconomyPolicy,onlyFields,publicKey,requireReservedBudget,requireStoredAuditEntry,requireUniqueProposalIds,snapshotOwnEnumerableObject} from './policy.js';
+import {amount,lamports,frozen,policyBlockReason,normalizeEconomyPolicy,onlyFields,publicKey,requireStoredAuditEntry,requireUniqueProposalIds,snapshotOwnEnumerableObject} from './policy.js';
 import type {EconomyBinding,EconomyPolicy,EconomyLedger,FinalizedFeeReceipt,EvaluatedEconomyProposal,EconomyTreasuryReport} from './types.js';
 const RECEIPT_FIELDS=['receipt_id','economy_id','network','genesis_hash','mint_address','transaction_signature','slot','event_index','status','source','fee_basis','eligible_received_lamports','platform_received_lamports','source_distributed_lamports','source_dust_lamports','policy_version'];
 const sourceCoordinate=(receipt:Pick<FinalizedFeeReceipt,'network'|'transaction_signature'|'event_index'>):string=>`${receipt.network}\n${receipt.transaction_signature}\n${receipt.event_index}`;
@@ -150,8 +150,11 @@ export function economyTreasuryReport(ledger:EconomyLedger,audit:readonly Evalua
  // stored-entry validation evaluate/record apply: a duplicated
  // proposal_id would be counted twice, and a malformed entry (for example a
  // blocked row claiming can_sign) would be counted as a real proposal.
- // Legacy blocked entries stay readable exactly as they do there.
- for(let i=0;i<auditSnapshot.length;i++){requireCondition(i in auditSnapshot,'INVALID_PROPOSAL_AUDIT');requireStoredAuditEntry(auditSnapshot[i],{binding,policy:normalizedPolicy});}requireUniqueProposalIds(auditSnapshot);requireReservedBudget(auditSnapshot,binding,normalizedPolicy);
+ // Legacy blocked entries stay readable exactly as they do there, and so
+ // does a legacy set whose eligible requests sum past the reserved cap:
+ // reporting counts what was recorded; the cap binds new proposals and
+ // policy-aware appends, not the readability of audits already written.
+ for(let i=0;i<auditSnapshot.length;i++){requireCondition(i in auditSnapshot,'INVALID_PROPOSAL_AUDIT');requireStoredAuditEntry(auditSnapshot[i],{binding,policy:normalizedPolicy});}requireUniqueProposalIds(auditSnapshot);
  const proposals=auditSnapshot.filter(item=>item.proposal.economy_id===binding.economy_id);
  return frozen({economy_id:binding.economy_id,agent_id:binding.agent_id,owner_id:binding.owner_id,network:binding.network,mint_address:binding.mint_address,fee_basis:normalizedPolicy.fee_basis,platform_share_bps:2000,receipt_count:receipts.length,eligible_received_lamports:amount(eligible),platform_entitlement_lamports:amount(entitlement),platform_received_lamports:amount(received),platform_outstanding_lamports:amount(difference>0n?difference:0n),platform_overpaid_lamports:amount(difference<0n?-difference:0n),remaining_received_lamports:amount(eligible-received),fractional_entitlement_numerator:amount(scaled%10000n),fractional_entitlement_denominator:10000,source_dust_lamports:amount(sourceDust),remaining_allocation:'owner_policy_only',proposal_count:proposals.length,blocked_proposal_count:proposals.filter(item=>item.status==='blocked').length,execution_mode:'human_review_only'});
 }

@@ -140,8 +140,11 @@ export function policyBlockReason(binding:EconomyBinding,policy:EconomyPolicy):s
  * evaluating, the caller also passes the normalized binding and policy: an eligible entry that
  * reaches this policy's reserved sum (same economy and policy version) must be one this policy
  * could have produced — an action outside allowed_actions, or a request above
- * max_proposal_lamports, is forged, and so is a set of eligible entries whose
- * requests together exceed max_reserved_lamports (requireReservedBudget).
+ * max_proposal_lamports, is forged. The set as a whole is bounded at append
+ * time instead (recordEconomyProposal with its policy context): a stored set
+ * whose eligible requests together exceed max_reserved_lamports can still
+ * exist from appends made without that context, so it stays readable here
+ * and simply leaves no reserved budget for new proposals.
  * Entries from another economy or policy version belong to a
  * different policy and are not judged against this one. */
 export function requireStoredAuditEntry(item:unknown,context?:{binding:EconomyBinding;policy:EconomyPolicy}):void{
@@ -201,26 +204,6 @@ export function requireUniqueProposalIds(audit:readonly EvaluatedEconomyProposal
   seen.add(id);
  }
 }
-// The per-entry checks above bound each eligible reservation on its own, but
-// the writer also bounds them together: evaluateEconomyProposal marks a
-// proposal eligible only when the reservations already stored under this
-// economy and policy version plus its request fit max_reserved_lamports, so
-// the eligible entries reaching this policy's reserved sum can never add up
-// past that cap. A stored list whose eligible entries each pass on their own
-// yet sum past the cap is forged/corrupt the same way, and counting it would
-// let corrupt rows veto every legitimate proposal with
-// RESERVED_BUDGET_EXCEEDED. Blocked entries and entries under another economy
-// or policy version never reach the sum and are left alone, exactly as in
-// the per-entry checks.
-export function requireReservedBudget(audit:readonly EvaluatedEconomyProposal[],binding:EconomyBinding,policy:EconomyPolicy):void{
- let reserved=0n;
- for(const item of audit){
-  if(item.status!=='eligible_human_review')continue;
-  if(item.proposal.economy_id!==binding.economy_id||item.proposal.policy_version!==policy.version)continue;
-  reserved+=lamports(item.proposal.requested_lamports);
- }
- requireCondition(reserved<=lamports(policy.max_reserved_lamports),'INVALID_PROPOSAL_AUDIT');
-}
 export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPolicy,proposal:EconomyProposal,audit:readonly EvaluatedEconomyProposal[]):Readonly<EvaluatedEconomyProposal>{
  requireCondition(binding!==null&&typeof binding==='object'&&!Array.isArray(binding),'INVALID_ECONOMY_BINDING');
  const bindingSnapshot=cloneStructured(binding,'INVALID_ECONOMY_BINDING');
@@ -230,7 +213,7 @@ export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPol
  const normalizedPolicy=normalizeEconomyPolicy(policy,{zeroWidth:'stored'});
  requireCondition(Array.isArray(audit),'INVALID_PROPOSAL_AUDIT');
  const auditSnapshot=cloneStructured(audit,'INVALID_PROPOSAL_AUDIT');
- for(let i=0;i<auditSnapshot.length;i++){requireCondition(i in auditSnapshot,'INVALID_PROPOSAL_AUDIT');requireStoredAuditEntry(auditSnapshot[i],{binding:bindingSnapshot,policy:normalizedPolicy});}requireUniqueProposalIds(auditSnapshot);requireReservedBudget(auditSnapshot,bindingSnapshot,normalizedPolicy);
+ for(let i=0;i<auditSnapshot.length;i++){requireCondition(i in auditSnapshot,'INVALID_PROPOSAL_AUDIT');requireStoredAuditEntry(auditSnapshot[i],{binding:bindingSnapshot,policy:normalizedPolicy});}requireUniqueProposalIds(auditSnapshot);
  requireCondition(proposal!==null&&typeof proposal==='object'&&!Array.isArray(proposal),'UNKNOWN_PROPOSAL_FIELD');
  const proposalSnapshot=cloneStructured(proposal,'UNKNOWN_PROPOSAL_FIELD');
  onlyFields(proposalSnapshot,['proposal_id','agent_id','owner_id','economy_id','policy_version','action','requested_lamports','reason'],'UNKNOWN_PROPOSAL_FIELD');
@@ -256,6 +239,9 @@ export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPol
   }
  }
  const reserved=auditSnapshot.filter(item=>item.status==='eligible_human_review'&&item.proposal.economy_id===bindingSnapshot.economy_id&&item.proposal.policy_version===normalizedPolicy.version&&item.proposal.proposal_id!==proposalSnapshot.proposal_id).reduce((sum,item)=>sum+lamports(item.proposal.requested_lamports),0n);
+ // A stored set can already sum past the cap (eligible verdicts from one
+ // snapshot appended without a policy-aware record): it stays readable, and
+ // the sum simply leaves no room, so every new proposal blocks here.
  if(!reason&&reserved+requested>lamports(normalizedPolicy.max_reserved_lamports))reason='RESERVED_BUDGET_EXCEEDED';
  // An eligible verdict is meant to be recorded, and recordEconomyProposal
  // validates agent_id before appending. The binding's agent_id is the one
@@ -280,7 +266,7 @@ function isStoredEntry(audit:readonly EvaluatedEconomyProposal[],item:EvaluatedE
   try{return entry.proposal.proposal_id===id&&canonicalJson(entry)===encoded;}catch{return false;}
  });
 }
-export function recordEconomyProposal(audit:readonly EvaluatedEconomyProposal[],item:EvaluatedEconomyProposal):readonly Readonly<EvaluatedEconomyProposal>[] {
+export function recordEconomyProposal(audit:readonly EvaluatedEconomyProposal[],item:EvaluatedEconomyProposal,context?:{binding:EconomyBinding;policy:EconomyPolicy}):readonly Readonly<EvaluatedEconomyProposal>[] {
  const alreadyFrozenAudit=Array.isArray(audit)&&isDeeplyFrozen(audit);
  requireCondition(Array.isArray(audit),'INVALID_PROPOSAL_AUDIT');
  const auditSnapshot=cloneStructured(audit,'INVALID_PROPOSAL_AUDIT');
@@ -302,5 +288,17 @@ export function recordEconomyProposal(audit:readonly EvaluatedEconomyProposal[],
  }
  const previous=auditSnapshot.find(entry=>entry.proposal.proposal_id===itemSnapshot.proposal.proposal_id);
  if(previous){requireCondition(canonicalJson(previous)===canonicalJson(itemSnapshot),'PROPOSAL_CONFLICT');return alreadyFrozenAudit?audit:frozen(auditSnapshot);}
+ if(context&&itemSnapshot.status==='eligible_human_review'){
+  // Policy-aware append: an eligible verdict was made against the audit
+  // its evaluator saw, and two verdicts from one snapshot can each fit
+  // alone yet reserve past max_reserved_lamports together. Re-evaluate
+  // against the audit the verdict joins and record the fresh verdict, so
+  // the second append blocks with RESERVED_BUDGET_EXCEEDED instead of
+  // storing an over-cap set. Without a context the append keeps its
+  // legacy shape; such audits stay readable and leave no reserved budget
+  // for new proposals (see evaluateEconomyProposal).
+  const fresh=evaluateEconomyProposal(context.binding,context.policy,itemSnapshot.proposal,auditSnapshot);
+  return frozen([...auditSnapshot,fresh]);
+ }
  return frozen([...auditSnapshot,frozen(itemSnapshot)]);
 }
