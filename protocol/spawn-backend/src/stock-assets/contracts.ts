@@ -461,7 +461,13 @@ export const instrumentEligibilityScopeSchema =
         path: ["beneficiary"],
         message: "Beneficiary must be null for non-fee-recipient eligibility",
       });
-  });
+  }
+  .refine(
+    // The provider id and the instrument id name different
+    // records; one value for both collapses their lookups.
+    (value) => value.provider_id !== value.identity.instrument_id,
+    "Provider id must differ from the instrument id",
+  );
 export type InstrumentEligibilityScope = z.infer<
   typeof instrumentEligibilityScopeSchema
 >;
@@ -488,6 +494,12 @@ export const instrumentEligibilitySchema = instrumentEligibilityScopeBase
         ? value.beneficiary !== null
         : value.beneficiary === null,
     "Beneficiary is required for fee-recipient eligibility and must be null otherwise",
+  )
+  .refine(
+    // The provider id and the instrument id name different
+    // records; one value for both collapses their lookups.
+    (value) => value.provider_id !== value.identity.instrument_id,
+    "Provider id must differ from the instrument id",
   );
 export type InstrumentEligibility = z.infer<typeof instrumentEligibilitySchema>;
 
