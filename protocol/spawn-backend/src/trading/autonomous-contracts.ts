@@ -173,7 +173,13 @@ export const autonomousStartSchema = z
     strategy_id: autonomousStrategyId,
     mandate: autonomousMandateSchema,
   })
-  .strict();
+  .strict()
+  .refine(
+    // The market id and the strategy id name different
+    // records; one value for both collapses their lookups.
+    (value) => value.market_id !== value.strategy_id,
+    "Market id must differ from the strategy id",
+  );
 export const autonomousRunCommandSchema = z
   .object({ expected_run_revision: z.number().int().positive() })
   .strict();
