@@ -79,7 +79,14 @@ function change(sql: SqlLike, scope: BayAuthority, room: BayRoom, body: z.infer<
   const current = state.current.get(room.room_id);
   const generation = state.generation(room.room_id);
   assert(room.revision === body.expected_revision && generation === body.expected_generation, "PRIVATE_BAY_STALE", 409);
-  if ((body.action === "mount") === Boolean(current)) return;
+  // Removing a stale mount is not a no-op: its slot row still exists, so the
+  // acknowledged remove must retire that row and advance the generation
+  // fence like removing a current mount. Returning early left the row
+  // behind, where it could resurrect the mount if the room's authority
+  // fields returned to the bound values, and left a mount intent prepared
+  // against the old generation unfenced by the remove.
+  if ((body.action === "mount") === Boolean(current) &&
+      !(body.action === "remove" && state.stale.includes(room.room_id))) return;
   const slot = body.action === "mount" ? state.available(room.campus) : null;
   assert(slot !== undefined, "PRIVATE_BAY_FULL", 409);
   assert(Number.isSafeInteger(generation + 1), "PRIVATE_BAY_GENERATION_EXHAUSTED", 409);

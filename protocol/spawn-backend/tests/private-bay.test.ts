@@ -112,6 +112,24 @@ it("releases stale occupancy on a revision, lease, source, campus or authority c
   }
 });
 
+it("retires a stale mount on remove instead of leaving its slot and generation behind", () => {
+  const { authority, observe, change } = fixture();
+  change(room(1), "mount", 0, "a");
+  authority.rooms[0].revision = 3;
+  expect(observe().rooms[0]).toMatchObject({ generation: 1, state: "available" });
+  const removed = change({ ...room(1), revision: 3 }, "remove", 1, "r");
+  expect(removed.rooms[0]).toMatchObject({ generation: 2, state: "available" });
+  expect(removed.rooms[0]).not.toHaveProperty("slot");
+  // The acknowledged remove fences a mount intent prepared against the old
+  // generation, exactly as removing a current mount does.
+  expect(() => change({ ...room(1), revision: 3 }, "mount", 1, "stale-mount")).toThrow("PRIVATE_BAY_STALE");
+  // And the retired slot row cannot resurrect the mount if the room's
+  // authority fields return to the values the stale row was bound to.
+  authority.rooms[0].revision = 2;
+  expect(observe().rooms[0]).toMatchObject({ generation: 2, state: "available" });
+  expect(observe().rooms[0]).not.toHaveProperty("slot");
+});
+
 it("keeps project and owner overlays independent", () => {
   const { authority, observe, change } = fixture();
   const original = change(room(1), "mount", 0, "a");
