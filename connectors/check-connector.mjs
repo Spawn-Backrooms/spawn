@@ -113,7 +113,60 @@ function readOwn(obj, key, reason) {
   return desc.value;
 }
 
+// Mathematical Arabic letters (U+1EE00-U+1EEBB) are styled
+// spellings of plain Arabic letters: each NFKC-folds onto the
+// plain letter it depicts (\u{1ee0e} -> \u0633, \u{1ee0b} -> \u0644,
+// \u{1ee00} -> \u0627), including the styled initial, medial and
+// final forms (\u{1ee80}, \u{1ee8b}, \u{1eeab}). A wholly styled word
+// keeps its notation use (\u{1ee0e}\u{1ee0b}\u{1ee00}\u{1ee0c}, \u{1ee0e} Neon),
+// but one mixed into an otherwise plain Arabic word
+// (\u0633\u{1ee0b}\u0627\u0645) reads as that plain spelling while
+// comparing as a different identity wherever names are
+// compared exactly; 141 such code points fold this way. The
+// two mathematical operators in the block (U+1EEF0, U+1EEF1)
+// fold to no letter and stay outside this test, as do the
+// Arabic presentation forms, a separate family. Only a
+// mathematical letter touching a plain Arabic letter is
+// stray; combining marks and joiners do not break the word.
+// backrooms/check.mjs needs no such rule: its room-name and
+// duplicate keys already NFKC-fold these spellings onto the
+// plain one.
+// Duplicated verbatim in the standalone checkers (mods/check.mjs,
+// connectors/check-connector.mjs, connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasStrayArabicMathRespelling(value) {
+  const chars = [...value];
+  const respelling = (ch) => {
+    const cp = ch.codePointAt(0);
+    if (cp < 0x1ee00 || cp > 0x1eeff) return false;
+    const fold = ch.normalize("NFKC");
+    return fold !== ch && /^\p{Script=Arabic}$/u.test(fold);
+  };
+  const plainArabic = (ch) => {
+    const cp = ch.codePointAt(0);
+    return !(cp >= 0x1ee00 && cp <= 0x1eeff) &&
+      /\p{L}/u.test(ch) && /\p{Script=Arabic}/u.test(ch);
+  };
+  // A combining mark or joiner on the neighbouring letter does
+  // not break the word, so the neighbour that decides is the
+  // nearest base character past them, in either order.
+  const base = (i, step) => {
+    for (let j = i + step; j >= 0 && j < chars.length; j += step)
+      if (!/[\u200c\u200d\p{M}]/u.test(chars[j])) return chars[j];
+    return undefined;
+  };
+  for (let i = 0; i < chars.length; i++) {
+    if (!respelling(chars[i])) continue;
+    const touchesPlain = [base(i, -1), base(i, 1)].some(
+      (ch) => ch !== undefined && plainArabic(ch));
+    if (touchesPlain) return true;
+  }
+  return false;
+}
 function hasControlChars(s) {
+  if (hasStrayArabicMathRespelling(s)) return true;
   // Iterate code points, not UTF-16 units: the tag characters below are
   // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
   // sees their surrogate halves. A lone surrogate iterates as itself and
