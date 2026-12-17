@@ -78,6 +78,7 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bops_eyJ(?=[A-Za-z0-9_+\/.=-]{100,})[A-Za-z0-9_+\/=-]+(?:\.[A-Za-z0-9_+\/=-]+)*/,
   /\bfigd_[A-Za-z0-9_-]{40,}\b/,
   /\bntn_[A-Za-z0-9]{40,}\b/,
+  /\bph[xs]_[A-Za-z0-9]{32,}\b/,
   /\blsv2_(?:pt|sk)_[A-Za-z0-9_]{32,}\b/,
   /(?<![A-Za-z0-9])rnd_[A-Za-z0-9]{20,}/,
   /(?<![A-Za-z0-9])tvly-[A-Za-z0-9][A-Za-z0-9_-]{19,}/,
