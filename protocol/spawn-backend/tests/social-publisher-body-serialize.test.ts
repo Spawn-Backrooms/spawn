@@ -87,4 +87,28 @@ describe("social publisher request body serialization", () => {
     expect(result.status).toBe(200);
     expect(JSON.parse(sentBody)).toEqual({ title: "original" });
   });
+
+  it("dispatches the idempotency key validated before the guard", async () => {
+    let sentKey: string | null = null;
+    const client = makeClient(async (request) => {
+      sentKey = request.headers.get("Idempotency-Key");
+      return new Response(JSON.stringify({ ok: true }));
+    });
+    const options: {
+      method: string;
+      body: { title: string };
+      key?: string;
+      guard: () => Promise<void>;
+    } = {
+      method: "POST",
+      body: { title: "post" },
+      key: "draft-one",
+      guard: async () => {
+        options.key = undefined;
+      },
+    };
+    const result = await client.request(SCOPE, "/v1/posts", options);
+    expect(result.status).toBe(200);
+    expect(sentKey).toBe("draft-one");
+  });
 });
