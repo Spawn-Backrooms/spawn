@@ -1149,6 +1149,25 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects punctuation lookalikes between letters in display_name', () => {
+  // A respelling between letters displays as the plain punctuated
+  // name while naming a different connector.
+  for (const form of ['\uff0d', '\ufe63', '\u2010', '\u2011', '\u2212', '\uff0f', '\u2215', '\u2044', '\uff0e', '\u2024', '\uff1a', '\u2236', '\uff3f', '\uff20', '\ufe6b', '\uff03']) {
+    const display_name = `Example${form}Agent`;
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(display_name),
+    );
+  }
+  for (const display_name of ['Example-Agent', 'Example\u2013Agent', 'O\u2019Brien Agent', 'Cafe\u0301 Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(

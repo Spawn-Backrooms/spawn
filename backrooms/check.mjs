@@ -298,6 +298,47 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// ASCII punctuation has Unicode respellings that render as the
+// plain character while comparing as a different identity:
+// fullwidth and small-form variants (neon\uff0dkaraoke,
+// example\uff0fagent, room\uff1a04, neon\uff3fkaraoke) fold to
+// one ASCII punctuation character under NFKC, and the hyphen,
+// minus, slash, ratio and asterisk lookalikes (U+2010, U+2011,
+// U+2212, U+2215, U+2044, U+2236, U+2217) do not fold at all.
+// Between two ASCII letters or digits the respelling sits exactly
+// where the ASCII punctuation would sit in an identifier, so the
+// value displays as the plain name while cataloguing as another.
+// Refuse only that placement: en/em dashes, curly apostrophes,
+// middle dots, bullets, superscript signs and fullwidth
+// punctuation after CJK text keep their ordinary typographic use,
+// as does the ASCII punctuation itself.
+function hasPunctLookalike(value) {
+  const chars = [...value];
+  for (let i = 1; i < chars.length - 1; i++) {
+    if (!/[A-Za-z0-9]/.test(chars[i - 1]) || !/[A-Za-z0-9]/.test(chars[i + 1])) continue;
+    const ch = chars[i];
+    const code = ch.codePointAt(0);
+    if (code < 128) continue;
+    if (/[\u2010\u2011\u2017\u2043\u2044\u204e\u2212\u2215\u2217\u2223\u2236\u2571\u29f5\u29f6\u29f8\u3002\ua789]/u.test(ch)) return true;
+    // Superscript/subscript signs (a\u207a, H\u2082O style) are notation,
+    // not punctuation respellings, even though they fold under NFKC.
+    if ([0x207a, 0x207c, 0x207d, 0x207e, 0x208a, 0x208c, 0x208d, 0x208e].includes(code)) continue;
+    const fold = ch.normalize("NFKC");
+    if (fold.length === 1 && /[!-/:-@\[-`{-~]/.test(fold)) return true;
+  }
+  return false;
+}
+// The same respelling defeats the room-name uniqueness rule for the
+// lookalikes NFKC does not fold (U+2010 hyphen, U+2215 slash): the
+// marks survive every fold roomNameKey applies, so a room name or
+// heading carrying one renders as the plain spelling, catalogued
+// under a different key from the plain room. Identifier fields
+// refuse punctuation lookalikes between letters or digits; prose
+// fields keep quoting them, and en dashes and curly apostrophes pass.
+function checkPunctLookalikes(errors, where, value) {
+  if (typeof value === "string")
+    check(errors, where, !hasPunctLookalike(value), "must not carry punctuation lookalikes between letters or digits");
+}
 function checkInvisibleFormatCharacters(errors, where, value) {
   if (typeof value === "string")
     check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
@@ -337,9 +378,11 @@ function checkConfig(errors, where, kind, config) {
       nullableText(errors, where + ".language", config.language, 100);
       checkIdentifierOperators(errors, where + ".language", config.language);
       checkInvisibleFormatCharacters(errors, where + ".language", config.language);
+      checkPunctLookalikes(errors, where + ".language", config.language);
       nullableText(errors, where + ".repository_label", config.repository_label, 200);
       checkIdentifierOperators(errors, where + ".repository_label", config.repository_label);
       checkInvisibleFormatCharacters(errors, where + ".repository_label", config.repository_label);
+      checkPunctLookalikes(errors, where + ".repository_label", config.repository_label);
       break;
     case "research":
       if (!exactKeys(errors, where, config, ["kind", "questions", "citation_policy"])) return;
@@ -384,6 +427,7 @@ function checkConfig(errors, where, kind, config) {
           // here.
           checkIdentifierOperators(errors, at + ".shot_id", shot.shot_id);
           checkInvisibleFormatCharacters(errors, at + ".shot_id", shot.shot_id);
+          checkPunctLookalikes(errors, at + ".shot_id", shot.shot_id);
           check(errors, at + ".shot_id", hasVisibleText(shot.shot_id), "must contain visible text");
           check(errors, at + ".shot_id", !hasTextControl(shot.shot_id), "must not contain control characters");
           check(errors, at + ".shot_id", shot.shot_id.isWellFormed(), "must not contain lone surrogates");
@@ -426,6 +470,7 @@ export function checkTemplate(template, where, status) {
   text(errors, where + ".name", template.name, 400);
   checkIdentifierOperators(errors, where + ".name", template.name);
   checkInvisibleFormatCharacters(errors, where + ".name", template.name);
+  checkPunctLookalikes(errors, where + ".name", template.name);
   check(errors, where + ".name", typeof template.name === "string" && Array.from(template.name).length <= 100, "must be at most 100 characters");
   text(errors, where + ".description", template.description, 2048, { allowWordBreak: true });
   check(errors, where + ".mapping_status", template.mapping_status === status, `must be "${status}"`);
@@ -482,6 +527,7 @@ export function checkTemplate(template, where, status) {
       // room-name and shot-id guards.
       checkIdentifierOperators(errors, `${where}.output_sections[${i}]`, section);
       checkInvisibleFormatCharacters(errors, `${where}.output_sections[${i}]`, section);
+      checkPunctLookalikes(errors, `${where}.output_sections[${i}]`, section);
       if (typeof section !== "string" || errors.length !== previousErrors) continue;
       const sectionKey = duplicateTextKey(section);
       check(errors, `${where}.output_sections[${i}]`, !seenSections.has(sectionKey), "must not repeat a section heading");
@@ -644,6 +690,7 @@ async function main() {
       // checkTemplate, so it needs them here.
       checkIdentifierOperators(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       checkInvisibleFormatCharacters(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
+      checkPunctLookalikes(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       check(errors, `${catalogueWhere}.catalogue_id`, hasVisibleText(catalogue.catalogue_id), "must contain visible text");
       check(errors, `${catalogueWhere}.catalogue_id`, !hasTextControl(catalogue.catalogue_id), "must not contain control characters");
       check(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id.isWellFormed(), "must not contain lone surrogates");
@@ -662,6 +709,7 @@ async function main() {
       // would make it render as a different path than the one validated.
       checkIdentifierOperators(errors, `${catalogueWhere}.source.path`, catalogue.source.path);
       checkInvisibleFormatCharacters(errors, `${catalogueWhere}.source.path`, catalogue.source.path);
+      checkPunctLookalikes(errors, `${catalogueWhere}.source.path`, catalogue.source.path);
       // The pin names a file in the source repository. An absolute path, a
       // ".." escape, a backslash spelling or a URL does not identify that
       // file, so the catalogue would claim a provenance nobody can check.

@@ -236,6 +236,32 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects punctuation lookalikes between name letters, keeps real typography", () => {
+  // A respelling between letters displays as the plain punctuated
+  // name while cataloguing as a different one.
+  for (const form of ["\uff0d", "\ufe63", "\u2010", "\u2011", "\u2212", "\uff0f", "\u2215", "\u2044", "\uff0e", "\u2024", "\uff1a", "\u2236", "\uff3f", "\uff20", "\ufe6b", "\uff03"]) {
+    const m = structuredClone(validStyle);
+    m.name = `Neon${form}Karaoke`;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no punctuation lookalikes")),
+      `expected a punctuation-lookalike error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `Neon${form}Karaoke, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // ASCII punctuation, en/em dashes, a curly apostrophe, a Catalan
+  // middle dot, a bullet, fullwidth punctuation after CJK text and a
+  // superscript sign all keep passing.
+  for (const name of ["Neon-Karaoke", "example/agent", "neon.karaoke", "room:04", "neon_karaoke", "Neon\u2013Karaoke Live", "Neon \u2014 Karaoke", "O\u2019Brien Neon", "Paral\u00b7lel Neon", "Neon \u2022 Karaoke", "\u30cd\u30aa\u30f3\uff01", "Neon\u207a", "Cafe\u0301 Neon", "Neon Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
