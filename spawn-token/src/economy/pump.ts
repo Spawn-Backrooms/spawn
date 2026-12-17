@@ -1,6 +1,6 @@
 import {PublicKey,type TransactionInstruction} from '@solana/web3.js';
 import {NATIVE_MINT,TOKEN_PROGRAM_ID} from '@solana/spl-token';
-import {PUMP_SDK,feeSharingConfigPda,canonicalPumpPoolPda,type SharingConfig} from '@pump-fun/pump-sdk';
+import {PUMP_SDK,feeSharingConfigPda,bondingCurvePda,canonicalPumpPoolPda,type SharingConfig} from '@pump-fun/pump-sdk';
 import {canonicalJson,cloneStructured,requireCondition,requireVisibleText,sha256,validateText} from '../metadata.js';
 import {normalizeStoredEconomyPolicy,frozen,onlyFields,policyBlockReason,publicKey,snapshotOwnEnumerableObject,validateRecipients} from './policy.js';
 import {validateBinding} from './ledger.js';
@@ -19,8 +19,15 @@ export function policyRecipients(policy:EconomyPolicy):readonly FeeRecipient[]{
  requireCondition(Array.isArray(snapshot.other_recipients),'INVALID_RECIPIENTS');
  const recipients=[{address:snapshot.platform_recipient,share_bps:snapshot.platform_share_bps},...snapshot.other_recipients];validateRecipients(recipients,10000);return recipients;
 }
+/** The fee payer must be a human-owned wallet that can sign and pay. The mint and its
+ * program-derived accounts (sharing config, bonding curve) can never sign a transaction,
+ * so a plan naming one as fee payer could never be executed. */
+function validateFeePayer(mintAddress:string,feePayer:string):void{
+ publicKey(feePayer);const mint=new PublicKey(mintAddress);
+ requireCondition(feePayer!==mintAddress&&feePayer!==feeSharingConfigPda(mint).toBase58()&&feePayer!==bondingCurvePda(mint).toBase58(),'INVALID_FEE_PAYER');
+}
 export async function distributionInstructions(mintAddress:string,feePayer:string,phase:'bonding_curve'|'graduated',recipients:readonly FeeRecipient[]):Promise<InstructionDto[]>{
- publicKey(mintAddress);publicKey(feePayer);
+ publicKey(mintAddress);validateFeePayer(mintAddress,feePayer);
  requireCondition(phase==='bonding_curve'||phase==='graduated','INVALID_ECONOMY_PHASE');
  const snapshotRecipients=cloneStructured(recipients,'INVALID_RECIPIENTS');
  validateRecipients(snapshotRecipients,10000);
@@ -42,7 +49,7 @@ export async function buildUnsignedEconomyPlan(binding:EconomyBinding,policy:Eco
  // so distinct plans would carry the same visible id. Same visible-text
  // rule the launch name and symbol already apply. New requests only;
  // stored bindings and policies keep their re-read rule.
- requireVisibleText(request.plan_id,'INVALID_PLAN_ID');publicKey(request.fee_payer);
+ requireVisibleText(request.plan_id,'INVALID_PLAN_ID');validateFeePayer(binding.mint_address,request.fee_payer);
  requireCondition(request.action==='setup_fee_sharing'||request.action==='distribute_creator_fees','UNSUPPORTED_ECONOMY_ACTION');
  requireCondition(policy.allowed_actions.includes(request.action==='setup_fee_sharing'?'propose_fee_setup':'propose_fee_claim'),'ACTION_NOT_PERMITTED');
  requireCondition(state.network===binding.network&&state.genesis_hash===binding.genesis_hash&&state.mint_address===binding.mint_address,'CHAIN_STATE_IDENTITY_MISMATCH');
