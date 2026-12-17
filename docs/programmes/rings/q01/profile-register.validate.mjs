@@ -11,6 +11,34 @@ function utcTime(value) {
  return second + "." + fraction.slice(0, end);
 }
 
+// Unicode has 77 decimal digit systems (770 Nd code points):
+// ASCII, Arabic-Indic, Devanagari, Thai, fullwidth, the five
+// mathematical styles and the rest. One number written in a
+// single system is ordinary multilingual text, but a digit run
+// that mixes systems (Room 4\u0662, Room \u096a\u09ea,
+// Room \u0664\u06f2) reads as the plain number while comparing
+// as a different identity, and no fold repairs it: NFKC leaves
+// the script digits untouched. Refuse only the mixed run;
+// a pure run in any one system, and separate runs in different
+// systems, keep passing. Each system is ten consecutive code
+// points; the starts below are the Nd block starts, and the
+// two merged blocks (U+116D0, U+1D7CE) hold whole systems
+// back to back, so the system of a digit is its block start
+// rounded down to the ten it sits in.
+const DIGIT_SYSTEM_STARTS = [0x30,0x660,0x6f0,0x7c0,0x966,0x9e6,0xa66,0xae6,0xb66,0xbe6,0xc66,0xce6,0xd66,0xde6,0xe50,0xed0,0xf20,0x1040,0x1090,0x17e0,0x1810,0x1946,0x19d0,0x1a80,0x1a90,0x1b50,0x1bb0,0x1c40,0x1c50,0xa620,0xa8d0,0xa900,0xa9d0,0xa9f0,0xaa50,0xabf0,0xff10,0x104a0,0x10d30,0x10d40,0x11066,0x110f0,0x11136,0x111d0,0x112f0,0x11450,0x114d0,0x11650,0x116c0,0x116d0,0x11730,0x118e0,0x11950,0x11bf0,0x11c50,0x11d50,0x11da0,0x11de0,0x11f50,0x16130,0x16a60,0x16ac0,0x16b50,0x16d70,0x1ccf0,0x1d7ce,0x1e140,0x1e2f0,0x1e4f0,0x1e5f1,0x1e950,0x1fbf0];
+function hasMixedDigitSystems(value) {
+  let system = -1;
+  for (const ch of value) {
+    if (!/\p{Nd}/u.test(ch)) { system = -1; continue; }
+    const code = ch.codePointAt(0);
+    let start = 0x30;
+    for (const s of DIGIT_SYSTEM_STARTS) { if (s > code) break; start = s; }
+    const current = start + Math.floor((code - start) / 10) * 10;
+    if (system !== -1 && current !== system) return true;
+    system = current;
+  }
+  return false;
+}
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -51,6 +79,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !hasMixedDigitSystems(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};

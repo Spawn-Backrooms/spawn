@@ -52,3 +52,44 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses mixed digit systems in new text', () => {
+  // A digit run mixing systems reads as the plain number in
+  // wallets while remaining a distinct token identity. A pure run
+  // in any one system keeps passing.
+  it.each([
+    ['ascii + arabic-indic', '4\u0662'],
+    ['arabic-indic + ascii', '\u06644'],
+    ['arabic + extended arabic', '\u0664\u06f2'],
+    ['devanagari + bengali', '\u096a\u09ea'],
+    ['thai + khmer', '\u0e54\u17e2'],
+    ['ascii + fullwidth', '4\uff12'],
+    ['math bold + double-struck', '\u{1d7d2}\u{1d7da}'],
+    ['tai tham hora + tham', '\u1a84\u1a92'],
+    ['ascii + osmanya', '4\u{104a2}'],
+    ['ascii + segmented', '4\u{1fbf2}'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: `Neon ${form}` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: `S${form}` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps pure runs in any one system', () => {
+    expect(() => validateText('Neon 42', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('Neon \u0664\u0662', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('Neon 42 / \u0664\u0662', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('Version 2.0', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon 4\u0662', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew neon 4\u0662 hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon 4\u0662', 32, 'INVALID_NAME', { mixedDigits: 'stored' })).not.toThrow();
+    // The waiver does not reopen zero-width or line-separator text.
+    expect(() => validateText('Neon 4\u0662\u200b', 32, 'INVALID_NAME', { mixedDigits: 'stored' })).toThrow();
+    expect(() => validateText('Neon 4\u0662\u2028Live', 32, 'INVALID_NAME', { mixedDigits: 'stored' })).toThrow();
+  });
+});

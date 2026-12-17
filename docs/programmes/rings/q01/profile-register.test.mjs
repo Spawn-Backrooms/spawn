@@ -144,6 +144,20 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A mixed digit run disguises the reviewer identity as the plain
+ // numbered one; a pure run in one system stays meaningful.
+ for (const form of ["4\u0662", "\u06644", "4\u06f2", "\u0664\u06f2", "\u096a\u09ea", "\u0e54\u17e2", "4\uff12", "\u{1d7d2}\u{1d7da}", "\u1a84\u1a92", "\u1c44\u1c52", "4\u{104a2}", "\u18144", "4\u1042", "\u07c44", "4\u{1fbf2}", "\u0a6a\u0aea"]) {
+  test("a mixed digit run cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = "reviewer " + form;
+   for (const e of x.evidence) e.reviewer = "reviewer " + form;
+  }, false);
+ }
+ test("a pure Arabic-Indic reviewer number keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u0664\u0662";
+  for (const e of x.evidence) e.reviewer = "reviewer \u0664\u0662";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);

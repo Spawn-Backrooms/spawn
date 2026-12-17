@@ -1007,3 +1007,25 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('mixed digit systems in an identity do not bind', () => {
+  // A run mixing systems binds as a distinct value that reads as
+  // the plain number in every listing.
+  const { contract, capture } = fixture();
+  for (const form of ['4\u0662', '\u06644', '4\u06f2', '\u0664\u06f2', '\u096a\u09ea', '\u0e54\u17e2', '4\uff12', '\u{1d7d2}\u{1d7da}', '\u1a84\u1a92', '\u1c44\u1c52', '4\u{104a2}', '\u18144', '4\u1042', '\u07c44', '4\u{1fbf2}', '\u0a6a\u0aea']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${form}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(form));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`room${form}`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(form));
+  }
+  // Pure runs in one system still bind.
+  for (const owner_id of ['fixture42owner', 'fixture\u0664\u0662owner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});

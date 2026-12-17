@@ -1149,6 +1149,25 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects mixed digit systems in display_name', () => {
+  // A run mixing systems reads as the plain number while naming a
+  // different connector.
+  for (const form of ['4\u0662', '\u06644', '4\u06f2', '\u0664\u06f2', '\u096a\u09ea', '\u0e54\u17e2', '4\uff12', '\u{1d7d2}\u{1d7da}', '\u1a84\u1a92', '\u1c44\u1c52', '4\u{104a2}', '\u18144', '4\u1042', '\u07c44', '4\u{1fbf2}', '\u0a6a\u0aea']) {
+    const display_name = `Example Agent ${form}`;
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(display_name),
+    );
+  }
+  for (const display_name of ['Example Agent 42', 'Example Agent \u0664\u0662', 'Example Agent 42 / \u0664\u0662']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(

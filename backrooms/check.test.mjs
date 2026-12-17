@@ -570,6 +570,36 @@ test("template text rejects zero-width format characters", () => {
     ["test.description: must contain visible text"]);
 });
 
+test("identifier text rejects mixed digit systems in one number", () => {
+  // Mixed runs survive every fold roomNameKey applies, so a room
+  // name or heading carrying one reads as the plain number,
+  // catalogued under a different key.
+  for (const form of ["4\u0662", "\u06644", "4\u06f2", "\u0664\u06f2", "\u096a\u09ea", "\u0e54\u17e2", "4\uff12", "\u{1d7d2}\u{1d7da}", "\u1a84\u1a92", "\u1c44\u1c52", "4\u{104a2}", "\u18144", "4\u1042", "\u07c44", "4\u{1fbf2}", "\u0a6a\u0aea"]) {
+    const named = researchTemplate(["Only one question?"]);
+    named.name = `Neon Room ${form}`;
+    assert.ok(
+      checkTemplate(named, "test", "proposed").some((error) => error.includes(".name:") && error.includes("must not mix digit systems")),
+      JSON.stringify(named.name),
+    );
+    const headed = researchTemplate(["Only one question?"]);
+    headed.output_sections = [`Findings ${form}`];
+    assert.ok(
+      checkTemplate(headed, "test", "proposed").some((error) => error.includes(".output_sections[0]:") && error.includes("must not mix digit systems")),
+      JSON.stringify(headed.output_sections),
+    );
+  }
+  // Pure runs in one system, and prose quoting a mixed run, keep
+  // working.
+  for (const name of ["Neon Room 42", "Neon Room \u0664\u0662", "Neon Room 42 / \u0664\u0662"]) {
+    const template = researchTemplate(["Only one question?"]);
+    template.name = name;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"), [], name);
+  }
+  const prose = researchTemplate(["Only one question?"]);
+  prose.description = "Quoting room 4\u0662 as written.";
+  assert.deepEqual(checkTemplate(prose, "test", "proposed"), []);
+});
+
 test("template text rejects private-use characters", () => {
   // Private-use characters (category Co) have no agreed glyph: they need a
   // separately agreed font mapping the catalogue does not carry, so
