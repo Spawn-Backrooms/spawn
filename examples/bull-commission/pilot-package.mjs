@@ -17,8 +17,61 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // Opaque refs are identities compared across records and shown to reviewers:
 // bidi/zero-width format characters spoof them, C1 controls corrupt them, and
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
+// Modifier and subscript Cyrillic letters (U+1E030-U+1E06D)
+// are raised or lowered respellings of plain Cyrillic
+// letters: each NFKC-folds onto its plain counterpart
+// (\u{1e03c} -> \u043e, \u{1e051} -> \u0430, \u{1e04b} ->
+// \u04d9). A word written wholly in modifier or subscript
+// letters keeps its transcription use (\u{1e03b}\u{1e03c}),
+// as does a plain Cyrillic word (\u041c\u043e\u0441\u043a\u0432\u0430).
+// Mixing one into a plain Cyrillic or Latin word
+// (\u041c\u{1e03c}\u0441\u043a\u0432\u0430, N\u{1e03c}on) spells the same
+// letters while comparing as a different identity wherever
+// names are compared exactly; 62 such code points fold
+// this way. The modifier consolidation #6281 covered the
+// letters folding onto ASCII and the lookalike
+// consolidation #6044 plain Cyrillic touching Latin;
+// neither reaches a Cyrillic modifier letter. Only a
+// modifier letter touching a plain Cyrillic or ASCII
+// letter is stray; combining marks and joiners do not
+// break the word. backrooms/check.mjs needs no such rule:
+// its room-name and duplicate keys already NFKC-fold
+// these letters onto the plain Cyrillic spelling.
+// Duplicated verbatim in the standalone checkers (mods/check.mjs,
+// connectors/check-connector.mjs, connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasStrayCyrillicModifier(value) {
+  const chars = [...value];
+  const modifier = (ch) => {
+    const cp = ch.codePointAt(0);
+    return cp >= 0x1e030 && cp <= 0x1e06d;
+  };
+  const plain = (ch) => {
+    const cp = ch.codePointAt(0);
+    return (cp >= 0x41 && cp <= 0x5a) || (cp >= 0x61 && cp <= 0x7a) ||
+      (cp >= 0x400 && cp <= 0x4ff) || (cp >= 0x500 && cp <= 0x52f) ||
+      (cp >= 0xa640 && cp <= 0xa69f) || (cp >= 0x1c80 && cp <= 0x1c8f);
+  };
+  // A combining mark or joiner on the neighbouring letter does
+  // not break the word, so the neighbour that decides is the
+  // nearest base character past them, in either order.
+  const base = (i, step) => {
+    for (let j = i + step; j >= 0 && j < chars.length; j += step)
+      if (!/[\u200c\u200d\p{M}]/u.test(chars[j])) return chars[j];
+    return undefined;
+  };
+  for (let i = 0; i < chars.length; i++) {
+    if (!modifier(chars[i])) continue;
+    const touchesPlain = [base(i, -1), base(i, 1)].some(
+      (ch) => ch !== undefined && plain(ch));
+    if (touchesPlain) return true;
+  }
+  return false;
+}
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
-  value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
+  value.isWellFormed() && !hasStrayCyrillicModifier(value) && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
   !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 const uint = value => Number.isSafeInteger(value) && value >= 0;

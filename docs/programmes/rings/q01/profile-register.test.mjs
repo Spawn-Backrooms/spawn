@@ -144,6 +144,21 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A modifier Cyrillic letter mixed into a plain
+ // name disguises the reviewer identity as the plain
+ // spelling; a wholly modifier word stays valid.
+ for (const form of ["М\u{1e03c}сква Neon", "Москв\u{1e030} Neon", "\u{1e03c}сква Neon", "Москва\u{1e035} Neon", "Н\u{1e035}он Neon", "Москв\u{1e051} Neon", "М\u{1e05c}сква Neon", "Москва\u{1e04b} Neon", "Москва\u{1e050} Neon", "Москва\u{1e04a} Neon", "Москва\u{1e06b} Neon", "Москва\u{1e06c} Neon", "Москва\u{1e067} Neon", "М\u0301\u{1e03c}сква Neon", "Neon М\u{1e03c}сква", "N\u{1e03c}on Karaoke"]) {
+  test("a modifier Cyrillic letter cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly modifier-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{1e03b}\u{1e03c}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{1e03b}\u{1e03c}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);

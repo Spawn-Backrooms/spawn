@@ -106,6 +106,59 @@ function exact(errors, at, value, keys) {
 }
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+// Modifier and subscript Cyrillic letters (U+1E030-U+1E06D)
+// are raised or lowered respellings of plain Cyrillic
+// letters: each NFKC-folds onto its plain counterpart
+// (\u{1e03c} -> \u043e, \u{1e051} -> \u0430, \u{1e04b} ->
+// \u04d9). A word written wholly in modifier or subscript
+// letters keeps its transcription use (\u{1e03b}\u{1e03c}),
+// as does a plain Cyrillic word (\u041c\u043e\u0441\u043a\u0432\u0430).
+// Mixing one into a plain Cyrillic or Latin word
+// (\u041c\u{1e03c}\u0441\u043a\u0432\u0430, N\u{1e03c}on) spells the same
+// letters while comparing as a different identity wherever
+// names are compared exactly; 62 such code points fold
+// this way. The modifier consolidation #6281 covered the
+// letters folding onto ASCII and the lookalike
+// consolidation #6044 plain Cyrillic touching Latin;
+// neither reaches a Cyrillic modifier letter. Only a
+// modifier letter touching a plain Cyrillic or ASCII
+// letter is stray; combining marks and joiners do not
+// break the word. backrooms/check.mjs needs no such rule:
+// its room-name and duplicate keys already NFKC-fold
+// these letters onto the plain Cyrillic spelling.
+// Duplicated verbatim in the standalone checkers (mods/check.mjs,
+// connectors/check-connector.mjs, connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasStrayCyrillicModifier(value) {
+  const chars = [...value];
+  const modifier = (ch) => {
+    const cp = ch.codePointAt(0);
+    return cp >= 0x1e030 && cp <= 0x1e06d;
+  };
+  const plain = (ch) => {
+    const cp = ch.codePointAt(0);
+    return (cp >= 0x41 && cp <= 0x5a) || (cp >= 0x61 && cp <= 0x7a) ||
+      (cp >= 0x400 && cp <= 0x4ff) || (cp >= 0x500 && cp <= 0x52f) ||
+      (cp >= 0xa640 && cp <= 0xa69f) || (cp >= 0x1c80 && cp <= 0x1c8f);
+  };
+  // A combining mark or joiner on the neighbouring letter does
+  // not break the word, so the neighbour that decides is the
+  // nearest base character past them, in either order.
+  const base = (i, step) => {
+    for (let j = i + step; j >= 0 && j < chars.length; j += step)
+      if (!/[\u200c\u200d\p{M}]/u.test(chars[j])) return chars[j];
+    return undefined;
+  };
+  for (let i = 0; i < chars.length; i++) {
+    if (!modifier(chars[i])) continue;
+    const touchesPlain = [base(i, -1), base(i, 1)].some(
+      (ch) => ch !== undefined && plain(ch));
+    if (touchesPlain) return true;
+  }
+  return false;
+}
 function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
@@ -272,6 +325,12 @@ export function checkManifest(m, at = "mod.json") {
   // one display. U+FFF9-U+FFFB are refused just above.
   if (typeof m.name === "string" && /[\ufff0-\ufff8\ufffc-\uffff]/u.test(m.name))
     errors.push(`${at}.name: no Specials characters`);
+  // A modifier Cyrillic letter mixed into a plain name
+  // (М𞀼сква) spells the same letters while cataloguing
+  // as a different name; a wholly modifier word and the
+  // prose description keep working.
+  if (typeof m.name === "string" && hasStrayCyrillicModifier(m.name))
+    errors.push(`${at}.name: no modifier Cyrillic letters mixed into a plain name`);
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.description === "string") {
     // Emoji tag sequences are meaningful flags, not invisible padding.
