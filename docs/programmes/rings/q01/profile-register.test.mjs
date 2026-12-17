@@ -144,6 +144,20 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A punctuation respelling disguises the reviewer identity as the
+ // plain hyphenated one; an en dash stays meaningful.
+ for (const form of ["\uff0d", "\ufe63", "\u2010", "\u2011", "\u2212", "\uff0f", "\u2215", "\u2044", "\uff0e", "\u2024", "\uff1a", "\u2236", "\uff3f", "\uff20", "\ufe6b", "\uff03"]) {
+  test("a punctuation lookalike cannot disguise the reviewer " + form.codePointAt(0).toString(16), x => {
+   ready(x);
+   x.profiles[0].reviewer = "reviewer" + form + "one";
+   for (const e of x.evidence) e.reviewer = "reviewer" + form + "one";
+  }, false);
+ }
+ test("an en-dash reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer\u2013one";
+  for (const e of x.evidence) e.reviewer = "reviewer\u2013one";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
