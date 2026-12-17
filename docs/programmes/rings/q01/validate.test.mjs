@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -400,4 +400,30 @@ test('projection decision references require content beyond isolated combining m
   const data = copy();
   data.historical_records[0].current_requirement = {state:'accepted',decision_ref:'Cafe\u0301 acceptance receipt'};
   assert.equal(validateProjection(data).valid, true);
+});
+
+// A hard link is the same file under a second name with a distinct real
+// path, so the real-path fallback alone (Node 24.0/24.1 without
+// import.meta.main, or a preloaded module whose main stays false) read the
+// hard-linked entry as a different file and exited 0 silently without
+// validating anything -- which reads as a passing validation. Preloading
+// the hard link forces that fallback on any Node.
+test('a hard-linked validator entry still runs when preloaded', (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'q01-hardlink-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const hardLink = join(home, 'validate.mjs');
+  try {
+    linkSync(join(directory, 'validate.mjs'), hardLink);
+  } catch {
+    t.skip('hard links are not available for this checkout');
+    return;
+  }
+  // The validator reads schema.json relative to its own location.
+  symlinkSync(join(directory, 'schema.json'), join(home, 'schema.json'));
+  const ok = spawnSync(process.execPath, ['--import', hardLink, hardLink, join(directory, 'baseline.json')], { encoding: 'utf8' });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(JSON.parse(ok.stdout).valid, true, 'hard-linked entry printed no validation result');
+  const bad = spawnSync(process.execPath, ['--import', hardLink, hardLink, '--unknown'], { encoding: 'utf8' });
+  assert.equal(bad.status, 2, 'hard-linked entry accepted an unknown flag');
+  assert.match(bad.stderr, /^Usage: node validate\.mjs /);
 });
