@@ -106,6 +106,49 @@ function exact(errors, at, value, keys) {
 }
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+// Braille patterns (U+2800-U+28FF, 256 code points)
+// respell print letters and signs (\u281d is n, \u2801
+// is a, \u283c is the number sign, \u2800 is the blank
+// cell) and none of them NFKC-folds onto the print
+// spelling. A word written wholly in Braille keeps
+// its use (\u281d\u2811\u2815\u281d), as does a standalone pattern,
+// a Braille word beside a print word, and a pattern
+// after a digit (Room 4\u2801). Fusing one into a print
+// word (Neon\u281d, \u281deon, \u6771\u4eac\u281d) respells that word
+// while comparing as a different identity wherever
+// names are compared exactly, and the backrooms
+// room-name key does not fold it back either; the
+// blank cell glued inside a word (Neon\u2800Karaoke)
+// is an invisible join. The test is word-level: a
+// sequence of letters, combining marks, joiners and
+// Braille patterns holding both a pattern and a
+// letter is stray, so a combining mark or joiner
+// glued between them does not break the word, while
+// whitespace, punctuation and digits separate words.
+// Duplicated verbatim in the standalone checkers (mods/check.mjs,
+// backrooms/check.mjs, connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasStrayBraille(value) {
+  let wordBraille = false;
+  let wordLetter = false;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    if (cp >= 0x2800 && cp <= 0x28ff) {
+      wordBraille = true;
+    } else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) wordLetter = true;
+    } else {
+      wordBraille = false;
+      wordLetter = false;
+      continue;
+    }
+    if (wordBraille && wordLetter) return true;
+  }
+  return false;
+}
 function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
@@ -272,6 +315,12 @@ export function checkManifest(m, at = "mod.json") {
   // one display. U+FFF9-U+FFFB are refused just above.
   if (typeof m.name === "string" && /[\ufff0-\ufff8\ufffc-\uffff]/u.test(m.name))
     errors.push(`${at}.name: no Specials characters`);
+  // A Braille pattern fused into a print name
+  // (Neon⠝) respells it while cataloguing as a
+  // different name; a wholly Braille word and the
+  // prose description keep working.
+  if (typeof m.name === "string" && hasStrayBraille(m.name))
+    errors.push(`${at}.name: no Braille pattern mixed into a print name`);
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.description === "string") {
     // Emoji tag sequences are meaningful flags, not invisible padding.
