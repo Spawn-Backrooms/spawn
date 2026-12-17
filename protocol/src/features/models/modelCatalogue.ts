@@ -278,7 +278,10 @@ export function friendlyRouteName(
   // A variant suffix is meaningful; never reduce :free/:batch to the suffix alone.
   const shown = (model.model.split("/").at(-1) || model.model)
     .replace(/[-_]/g, " ")
-    .replace(/^gpt\b/i, "GPT");
+    // A digit can follow the brand directly in a slug ("gpt4o", "gpt5"):
+    // \b does not fire between "gpt" and a digit, so those kept the
+    // lowercase slug spelling while "gpt-4o" was shown as "GPT 4o".
+    .replace(/^gpt(?=\b|\d)/i, "GPT");
   return hasVisibleContent(shown) ? shown : "Model name unavailable";
 }
 /** Exact decimal display; no floating-point conversion or billing mutation. */
