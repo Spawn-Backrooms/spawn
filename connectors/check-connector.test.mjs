@@ -1152,7 +1152,7 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
 test('rejects multi-letter folds mixed into display_name', () => {
   // A multi-letter fold inside a plain word reads as the plain name
   // while naming a different connector.
-  for (const form of ['Neon \ufb01le', 'o\ufb03ce', 'Neon \ufb00ect', 'a\ufb04uent', '\ufb05ar Neon', 'Neon \ufb06ar', '\ufb02ower', 'Neon\u2167', 'Neon \u2167araoke', '\u2167eon', 'Room\u2177', 'Neon\u33cf', 'Neon \u3390araoke', '\u33cfl', 'Neon\u338f', 'Neon\u{1f190}', '\u{1f14a}eon', 'Neon\u2116', 'Neon\u2121', '\u213beon', 'Neon42\ufb01', 'caf\u00e9\ufb01', 'Neon\u0301\ufb01', 'room8\u2167']) {
+  for (const form of ['Neon \ufb01le', 'o\ufb03ce', 'Neon \ufb00ect', 'a\ufb04uent', '\ufb05ar Neon', 'Neon \ufb06ar', '\ufb02ower', 'Neon\u2167', 'Neon \u2167araoke', '\u2167eon', 'Room\u2177', 'Neon\u33cf', 'Neon \u3390araoke', '\u33cfl', 'Neon\u338f', 'Neon\u{1f190}', '\u{1f14a}eon', 'Neon\u2116', 'Neon\u2121', '\u213beon', 'Neon42\ufb01', 'caf\u00e9\ufb01', 'Neon\u0301\ufb01', 'room8\u2167', 'neon-\ufb01', '\ufb01-neon', 'neon_\ufb01', 'neon.\ufb01', 'Room-\u2167']) {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ display_name: form }), ALLOWED_SCOPES),
       /display_name_invalid/,

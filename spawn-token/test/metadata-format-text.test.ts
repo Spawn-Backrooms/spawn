@@ -72,6 +72,11 @@ describe('validateText refuses multi-letter folds mixed into new text', () => {
     ['fi ligature after accented letter', 'caf\u00e9\ufb01'],
     ['fi ligature after combining mark', 'Neon\u0301\ufb01'],
     ['roman eight after digit', 'room8\u2167'],
+    ['fi ligature after hyphen', 'neon-\ufb01'],
+    ['fi ligature before hyphen', '\ufb01-neon'],
+    ['fi ligature after underscore', 'neon_\ufb01'],
+    ['fi ligature after dot', 'neon.\ufb01'],
+    ['roman eight after hyphen', 'Room-\u2167'],
   ])('refuses %s in a token name or symbol', (_label, form) => {
     expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
       expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
@@ -97,6 +102,7 @@ describe('validateText refuses multi-letter folds mixed into new text', () => {
     // The widened adjacency is new-writes only too: a historical
     // digit-adjacent fold still replays under the waiver.
     expect(() => validateText('Neon42\ufb01', 32, 'INVALID_NAME', { multiLetterFold: 'stored' })).not.toThrow();
+    expect(() => validateText('neon-\ufb01', 32, 'INVALID_NAME', { multiLetterFold: 'stored' })).not.toThrow();
     // The waiver does not reopen zero-width or line-separator text.
     expect(() => validateText('Neon \ufb01le\u200b', 32, 'INVALID_NAME', { multiLetterFold: 'stored' })).toThrow();
     expect(() => validateText('Neon \ufb01le\u2028Live', 32, 'INVALID_NAME', { multiLetterFold: 'stored' })).toThrow();

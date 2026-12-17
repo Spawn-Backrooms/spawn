@@ -454,7 +454,7 @@ test('blank-rendering-only opaque references are refused', async t => {
 
 test('multi-letter folds mixed into opaque references are refused', async t => {
   const data = await fixture(t);
-  for (const form of ['o\ufb03ce', 'a\ufb04uent', '\ufb02ower', 'Neon\u2167', '\u2167eon', 'Room\u2177', 'Neon\u33cf', '\u33cfl', 'Neon\u338f', 'Neon\u{1f190}', '\u{1f14a}eon', 'Neon\u2116', 'Neon\u2121', '\u213beon', '\ufb0142', 'caf\u00e9\ufb01']) {
+  for (const form of ['o\ufb03ce', 'a\ufb04uent', '\ufb02ower', 'Neon\u2167', '\u2167eon', 'Room\u2177', 'Neon\u33cf', '\u33cfl', 'Neon\u338f', 'Neon\u{1f190}', '\u{1f14a}eon', 'Neon\u2116', 'Neon\u2121', '\u213beon', '\ufb0142', 'caf\u00e9\ufb01', '-\ufb01-', '_\ufb01_', '.\ufb01.']) {
     data.manifest.source.repository = `repo${form}name`;
     await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(form));
   }

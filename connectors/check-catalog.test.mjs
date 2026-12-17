@@ -1012,7 +1012,7 @@ test('multi-letter folds mixed into an identity do not bind', () => {
   // A multi-letter fold inside a plain word binds as a distinct value
   // that reads as the plain spelling in every listing.
   const { contract, capture } = fixture();
-  for (const form of ['o\ufb03ce', 'a\ufb04uent', '\ufb02ower', 'Neon\u2167', '\u2167eon', 'Room\u2177', 'Neon\u33cf', '\u33cfl', 'Neon\u338f', 'Neon\u{1f190}', '\u{1f14a}eon', 'Neon\u2116', 'Neon\u2121', '\u213beon', '42\ufb01', '\ufb0142', 'caf\u00e9\ufb01']) {
+  for (const form of ['o\ufb03ce', 'a\ufb04uent', '\ufb02ower', 'Neon\u2167', '\u2167eon', 'Room\u2177', 'Neon\u33cf', '\u33cfl', 'Neon\u338f', 'Neon\u{1f190}', '\u{1f14a}eon', 'Neon\u2116', 'Neon\u2121', '\u213beon', '42\ufb01', '\ufb0142', 'caf\u00e9\ufb01', '-\ufb01-', '_\ufb01_', '.\ufb01.']) {
     const owner = structuredClone(capture);
     owner.before.owner_id = `fixture${form}owner`;
     owner.after = structuredClone(owner.before);

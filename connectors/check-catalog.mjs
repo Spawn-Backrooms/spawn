@@ -74,8 +74,11 @@ const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
 // digit of the surrounding token is stray, whatever script the
 // letter is in and even with a combining mark in between
 // ("Neon42\ufb01", "caf\u00e9\ufb01", "Neon\u0301\ufb01"), as is
-// one touching another such fold; space- or punctuation-
-// separated notation stays valid, and a squared unit right
+// one touching another such fold. An intra-name separator
+// ("-", "_", ".") bridging to a letter, digit or fold does
+// not break the token either ("neon-\ufb01", "\ufb01-neon",
+// "Room-\u2167" read as the plain hyphenated spelling), while
+// space-separated notation stays valid, and a squared unit right
 // after a quantity ("Neon 5\u338f") is notation, not a
 // respelling. backrooms/check.mjs needs no such
 // rule: its room-name and duplicate keys already fold these
@@ -94,11 +97,19 @@ function hasStrayMultiLetterFold(value) {
       /^[A-Za-z]{2,}$/.test(ch.normalize("NFKC"));
   };
   // A combining mark on the neighbouring letter does not break
-  // adjacency, so look past marks for the token character.
+  // adjacency, and neither does an intra-name separator ("-",
+  // "_", ".") bridging to the rest of the token, so look past
+  // marks and separators for the token character. A separator
+  // with no token character beyond it (a standalone segment)
+  // breaks adjacency, as does any space or other punctuation.
   const neighbour = (i, step) => {
     let j = i + step;
-    while (chars[j] !== undefined && /[\p{Mn}\p{Me}\p{Mc}]/u.test(chars[j])) j += step;
-    return chars[j];
+    let viaSeparator = false;
+    while (chars[j] !== undefined && (/[\p{Mn}\p{Me}\p{Mc}]/u.test(chars[j]) || chars[j] === "-" || chars[j] === "_" || chars[j] === ".")) {
+      if (chars[j] === "-" || chars[j] === "_" || chars[j] === ".") viaSeparator = true;
+      j += step;
+    }
+    return { ch: chars[j], viaSeparator };
   };
   return chars.some((ch, i) => {
     if (!isFold(ch)) return false;
@@ -107,9 +118,12 @@ function hasStrayMultiLetterFold(value) {
     // a digit touching any other fold respells the token.
     const unitAfterQuantity = (code >= 0x3371 && code <= 0x33ff) ||
       (code >= 0x32cc && code <= 0x32ce);
-    const touches = (n, isPrev) => n !== undefined &&
-      (/\p{L}/u.test(n) || isFold(n) ||
-        (/\p{N}/u.test(n) && !(isPrev && unitAfterQuantity)));
+    // The quantity carve-out is only for a unit directly after
+    // the digit; a separator in between ("5-\u338f") respells
+    // the hyphenated plain token, so it is stray like the rest.
+    const touches = (n, isPrev) => n.ch !== undefined &&
+      (/\p{L}/u.test(n.ch) || isFold(n.ch) ||
+        (/\p{N}/u.test(n.ch) && !(isPrev && unitAfterQuantity && !n.viaSeparator)));
     return touches(neighbour(i, -1), true) || touches(neighbour(i, 1), false);
   });
 }
