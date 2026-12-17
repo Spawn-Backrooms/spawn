@@ -541,6 +541,12 @@ export const stockUnderlyingReferencePriceSchema = z
     evidence_ref: reference,
   })
   .strict()
+  .refine(
+    // The issuer id and the instrument id name different
+    // records; one value for both collapses their lookups.
+    (value) => value.identity.issuer_id !== value.identity.instrument_id,
+    "Issuer id must differ from the instrument id",
+  )
   .refine(orderedTimes);
 export const stockExecutableTokenPriceSchema = z
   .object({
