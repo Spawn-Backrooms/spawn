@@ -1149,6 +1149,25 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects excessive combining-mark stacks in display_name', () => {
+  // A zalgo stack on a name letter towers over the connector list
+  // while naming a different connector.
+  for (const stack of ['\u030d\u030e\u0304\u0305\u033f\u0311', '\u0316\u0317\u0318\u0319\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326', '\u0334\u0335\u0336\u035c\u035d\u035e', '\u030d\u030e\u0304\u0316\u0317\u0318\u0334\u0335']) {
+    const display_name = `E${stack}xample Agent`;
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(display_name),
+    );
+  }
+  for (const display_name of ['Neon 1\ufe0f\u20e3 Agent', 'Cafe\u0301 Agent', '\u05d1\u05b0\u05bc\u05b8\u0591 Agent', 'N\u030d\u030e\u0304\u0305\u033feon Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(
