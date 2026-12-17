@@ -236,6 +236,30 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects mixed precomposed and decomposed spellings in the name, keeps one form per word", () => {
+  // Precomposed and decomposed spellings mixed in one word read
+  // as the plain name while cataloguing as a different one.
+  for (const form of ["R\u00e9sume\u0301 Neon", "\u00c5ngstro\u0308m Neon", "Cr\u00e8me br\u00fble\u0301e Neon", "\u03ac\u03bb\u03c6\u03b1\u03c9\u0301 Neon", "\u0439\u0435\u0308\u043b\u043a\u0430 Neon", "\ud55c\u1100\u1173\u11af Neon", "\ud558\u11ab\uae00 Neon", "Ti\u00ea\u0301ng Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no mixed precomposed and decomposed spellings")),
+      `expected a mixed-canonical-form error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // One form per word, separate words and plain names keep passing.
+  for (const name of ["Neon Karaoke", "R\u00e9sum\u00e9 Neon", "Re\u0301sume\u0301 Neon", "Caf\u00e9 Neon", "Cafe\u0301 Neon", "R\u00e9sum\u00e9 Cafe\u0301", "\ud55c\uae00 Neon", "\u1112\u1161\u11ab\u1100\u1173\u11af Neon", "Ti\u1ebfng Vi\u1ec7t Neon", "Tie\u0302\u0301ng Vie\u0302\u0323t Neon", "\u03ac\u03bb\u03c6\u03b1 Neon", "\u03b1\u0301\u03bb\u03c6\u03b1 Neon", "\u05e9\u05c1\u05dc\u05d5\u05dd Neon", "O\u2019Brien Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of

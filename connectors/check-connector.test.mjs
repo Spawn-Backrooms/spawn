@@ -1149,6 +1149,24 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects mixed precomposed and decomposed spellings in display_name', () => {
+  // Precomposed and decomposed spellings mixed in one word read
+  // as the plain name while naming a different connector.
+  for (const form of ['R\u00e9sume\u0301 Neon', '\u00c5ngstro\u0308m Neon', 'Cr\u00e8me br\u00fble\u0301e Neon', '\u03ac\u03bb\u03c6\u03b1\u03c9\u0301 Neon', '\u0439\u0435\u0308\u043b\u043a\u0430 Neon', '\ud55c\u1100\u1173\u11af Neon', '\ud558\u11ab\uae00 Neon', 'Ti\u00ea\u0301ng Neon']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name: form }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(form),
+    );
+  }
+  for (const display_name of ['Example Agent', 'R\u00e9sum\u00e9 Agent', 'Re\u0301sume\u0301 Agent', '\ud55c\uae00 Agent', '\u1112\u1161\u11ab\u1100\u1173\u11af Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(

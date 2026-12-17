@@ -1007,3 +1007,25 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('mixed precomposed and decomposed spellings in an identity do not bind', () => {
+  // Precomposed and decomposed spellings mixed in one word bind
+  // as a distinct value that reads as the plain spelling.
+  const { contract, capture } = fixture();
+  for (const form of ['R\u00e9sume\u0301', '\u00c5ngstro\u0308m', '\u03ac\u03bb\u03c6\u03b1\u03c9\u0301', '\u0439\u0435\u0308\u043b\u043a\u0430', '\ud55c\u1100\u1173\u11af', '\ud558\u11ab\uae00', 'Ti\u00ea\u0301ng']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${form}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(form));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`room${form}`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(form));
+  }
+  // Plain and one-form identities still bind.
+  for (const owner_id of ['fixture42owner', 'fixture-42-owner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});
