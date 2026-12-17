@@ -113,7 +113,47 @@ function readOwn(obj, key, reason) {
   return desc.value;
 }
 
+// Georgian has three letterforms for the same letters: the
+// modern Mkhit' Qatali (\u10d0, \u10d1, \u10d2) with its Mtavruli
+// capitals (\u1c90, \u1c91, \u1c92), and the historic khutsuri pair,
+// Asomtavruli (\u10a0, \u10a1, \u10a2) with Nuskhuri (\u2d00, \u2d01,
+// \u2d02). A wholly khutsuri word keeps its historic use
+// (\u10a0\u10a1\u10a2, \u10a0\u2d01\u10a2\u2d02, \u10a0 Neon), and a Mtavruli capital
+// opening a Mkhit' word is ordinary capitalisation
+// (\u1c90\u10d1\u10d2), but a khutsuri letter fused into an otherwise
+// modern word (\u10d0\u10a1\u10d2, \u10d0\u2d01\u10d2) reads as that modern
+// spelling while comparing as a different identity wherever
+// names are compared exactly; 78 such code points are
+// assigned (38 Asomtavruli in U+10A0-U+10C5 and 40 Nuskhuri
+// in U+2D00-U+2D2F), and NFKC does not fold them onto the
+// modern letter. The unassigned holes in the Nuskhuri and
+// Mtavruli ranges are not Script=Georgian and stay outside
+// this test, as does the paragraph separator U+10FB.
+function hasStrayGeorgianRespelling(value) {
+  const chars = [...value];
+  const khutsuri = (ch) => {
+    const cp = ch.codePointAt(0);
+    return ((cp >= 0x10a0 && cp <= 0x10c5) ||
+      (cp >= 0x2d00 && cp <= 0x2d2f)) &&
+      /\p{Script=Georgian}/u.test(ch);
+  };
+  const modern = (ch) => {
+    const cp = ch.codePointAt(0);
+    return ((cp >= 0x10d0 && cp <= 0x10fa) ||
+      (cp >= 0x10fc && cp <= 0x10ff) ||
+      (cp >= 0x1c90 && cp <= 0x1cbf)) &&
+      /\p{Script=Georgian}/u.test(ch);
+  };
+  for (let i = 0; i < chars.length; i++) {
+    if (!khutsuri(chars[i])) continue;
+    const touchesModern = [chars[i - 1], chars[i + 1]].some(
+      (ch) => ch !== undefined && modern(ch));
+    if (touchesModern) return true;
+  }
+  return false;
+}
 function hasControlChars(s) {
+  if (hasStrayGeorgianRespelling(s)) return true;
   // Iterate code points, not UTF-16 units: the tag characters below are
   // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
   // sees their surrogate halves. A lone surrogate iterates as itself and
