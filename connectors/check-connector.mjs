@@ -113,7 +113,37 @@ function readOwn(obj, key, reason) {
   return desc.value;
 }
 
+// Halfwidth katakana (U+FF61-U+FF9F) and halfwidth Hangul jamo
+// (U+FFA1-U+FFDC) are the legacy narrow spellings of the same
+// kana and jamo: each NFKC-folds onto its fullwidth counterpart
+// (\uff88 -> \u30cd, \uffa1 -> \u1100). A whole word in one width is a
+// coherent spelling (\u30cd\u30aa\u30f3, \uff88\uff75\uff9d, \ud55c\uae00, \uffa1\uffa4\uffa5), and
+// halfwidth kana after kanji or hiragana is an ordinary script
+// boundary (\u6771\u4eac\uff80\uff9c\uff70). Mixing the widths inside one word
+// (\u30cd\uff75\u30f3, \ud55c\uffa1\uae00) reads as the fullwidth name while
+// comparing as a different identity wherever names are compared
+// exactly; 114 assigned code points fold this way (the nine
+// unassigned holes in the jamo range are already refused as
+// unassigned). Only a halfwidth form touching a fullwidth
+// character of its own script is stray. backrooms/check.mjs
+// needs no such rule: its room-name and duplicate keys already
+// NFKC-fold both widths onto the fullwidth spelling.
+function hasStrayHalfwidthForm(value) {
+  const chars = [...value];
+  return chars.some((ch, i) => {
+    const code = ch.codePointAt(0);
+    const kana = code >= 0xff61 && code <= 0xff9f;
+    const jamo = code >= 0xffa1 && code <= 0xffdc;
+    if (!kana && !jamo) return false;
+    const fullwidth = kana ? /[\u30a0-\u30ff\u31f0-\u31ff]/
+      : /[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7a3\ud7b0-\ud7ff]/;
+    const prev = chars[i - 1], next = chars[i + 1];
+    return (prev !== undefined && fullwidth.test(prev)) ||
+      (next !== undefined && fullwidth.test(next));
+  });
+}
 function hasControlChars(s) {
+  if (hasStrayHalfwidthForm(s)) return true;
   // Iterate code points, not UTF-16 units: the tag characters below are
   // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
   // sees their surrogate halves. A lone surrogate iterates as itself and
