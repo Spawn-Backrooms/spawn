@@ -18,30 +18,51 @@ function utcTime(value) {
 // compared exactly. 122 such code points fold this way: the
 // alphabetic ligatures, multi-letter roman numerals, squared
 // Latin abbreviations and units, enclosed Latin supplements
-// and \u2116/\u2121/\u213b. Standing apart from any plain
-// letter they keep their notation meaning ("Room \u2167",
+// and \u2116/\u2121/\u213b. Standing apart from any letter or
+// digit they keep their notation meaning ("Room \u2167",
 // "5 \u338f", a standalone ligature), as do the trademark
 // signs, fractions and real digraph orthography (Dutch \u0132),
-// which are outside these ranges; only one touching a plain
-// ASCII letter is stray. backrooms/check.mjs needs no such
+// which are outside these ranges. One touching a letter or
+// digit of the surrounding token is stray, whatever script the
+// letter is in and even with a combining mark in between
+// ("Neon42\ufb01", "caf\u00e9\ufb01", "Neon\u0301\ufb01"), as is
+// one touching another such fold; space- or punctuation-
+// separated notation stays valid, and a squared unit right
+// after a quantity ("Neon 5\u338f") is notation, not a
+// respelling. backrooms/check.mjs needs no such
 // rule: its room-name and duplicate keys already fold these
 // spellings (ligatures explicitly, the rest via NFKC) onto the
 // plain one.
 function hasStrayMultiLetterFold(value) {
   const chars = [...value];
-  return chars.some((ch, i) => {
+  const isFold = (ch) => {
     const code = ch.codePointAt(0);
-    if (!(code === 0x2116 || code === 0x2121 || code === 0x213b ||
+    return (code === 0x2116 || code === 0x2121 || code === 0x213b ||
         (code >= 0x2160 && code <= 0x217b) ||
         (code >= 0x3250 && code <= 0x32ff) ||
         (code >= 0x3300 && code <= 0x33ff) ||
         (code >= 0xfb00 && code <= 0xfb06) ||
-        (code >= 0x1f100 && code <= 0x1f1ff)))
-      return false;
-    if (!/^[A-Za-z]{2,}$/.test(ch.normalize("NFKC"))) return false;
-    const prev = chars[i - 1], next = chars[i + 1];
-    return (prev !== undefined && /[A-Za-z]/.test(prev)) ||
-      (next !== undefined && /[A-Za-z]/.test(next));
+        (code >= 0x1f100 && code <= 0x1f1ff)) &&
+      /^[A-Za-z]{2,}$/.test(ch.normalize("NFKC"));
+  };
+  // A combining mark on the neighbouring letter does not break
+  // adjacency, so look past marks for the token character.
+  const neighbour = (i, step) => {
+    let j = i + step;
+    while (chars[j] !== undefined && /[\p{Mn}\p{Me}\p{Mc}]/u.test(chars[j])) j += step;
+    return chars[j];
+  };
+  return chars.some((ch, i) => {
+    if (!isFold(ch)) return false;
+    const code = ch.codePointAt(0);
+    // A squared unit right after a quantity ("5\u338f") is notation;
+    // a digit touching any other fold respells the token.
+    const unitAfterQuantity = (code >= 0x3371 && code <= 0x33ff) ||
+      (code >= 0x32cc && code <= 0x32ce);
+    const touches = (n, isPrev) => n !== undefined &&
+      (/\p{L}/u.test(n) || isFold(n) ||
+        (/\p{N}/u.test(n) && !(isPrev && unitAfterQuantity)));
+    return touches(neighbour(i, -1), true) || touches(neighbour(i, 1), false);
   });
 }
 export function validate(data,schema,at=new Date().toISOString()){

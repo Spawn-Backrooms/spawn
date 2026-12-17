@@ -154,5 +154,8 @@ it('reconciles a historical multi-letter-fold creation without reopening new sig
   const historical={...result.receipt,intent_id:'neon-\ufb01le-edition'};
   expect(api.receiptLinkDecision(historical,{...historical})).toBe('duplicate');
   expect(()=>api.receiptLinkDecision(historical)).toThrow('UNVERIFIED_RECEIPT');
+  const historicalDigit={...result.receipt,intent_id:'neon42\ufb01-edition'};
+  expect(api.receiptLinkDecision(historicalDigit,{...historicalDigit})).toBe('duplicate');
+  expect(()=>api.receiptLinkDecision(historicalDigit)).toThrow('UNVERIFIED_RECEIPT');
  }
 });

@@ -146,7 +146,7 @@ function cases(register,schema,validate){
  }, false);
  // A multi-letter fold inside a plain word disguises the reviewer
  // identity as the plain spelling; notation stays meaningful.
- for (const form of ["Neon \ufb01le", "o\ufb03ce", "Neon \ufb00ect", "a\ufb04uent", "\ufb05ar Neon", "Neon \ufb06ar", "\ufb02ower", "Neon\u2167", "Neon \u2167araoke", "\u2167eon", "Room\u2177", "Neon\u33cf", "Neon \u3390araoke", "\u33cfl", "Neon\u338f", "Neon\u{1f190}", "\u{1f14a}eon", "Neon\u2116", "Neon\u2121", "\u213beon"]) {
+ for (const form of ["Neon \ufb01le", "o\ufb03ce", "Neon \ufb00ect", "a\ufb04uent", "\ufb05ar Neon", "Neon \ufb06ar", "\ufb02ower", "Neon\u2167", "Neon \u2167araoke", "\u2167eon", "Room\u2177", "Neon\u33cf", "Neon \u3390araoke", "\u33cfl", "Neon\u338f", "Neon\u{1f190}", "\u{1f14a}eon", "Neon\u2116", "Neon\u2121", "\u213beon", "Neon42\ufb01", "caf\u00e9\ufb01", "Neon\u0301\ufb01"]) {
   test("a multi-letter fold cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
    ready(x);
    x.profiles[0].reviewer = form;
