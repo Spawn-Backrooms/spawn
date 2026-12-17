@@ -236,6 +236,46 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects khutsuri Georgian letters mixed into the name, keeps wholly khutsuri words", () => {
+  // A khutsuri letter fused into a modern Georgian name reads
+  // as the modern spelling while cataloguing as a different one.
+  for (const form of ["\u10d0\u10a1\u10d2 Neon", "\u10d0\u2d01\u10d2 Neon", "\u10a0\u10d1\u10d2 Neon", "\u2d00\u10d1\u10d2 Neon", "\u10d0\u10d1\u10a2 Neon", "\u10d0\u10d1\u2d02 Neon", "\u10a0\u1c91 Neon", "\u1c90\u2d01 Neon", "\u10d4\u10a0\u10da Neon", "\u10d0\u2d27\u10d2 Neon", "\u10f1\u10a9\u10f3 Neon", "\u10d0\u10d1\u10d2\u2d1a Neon", "Neon \u10d0\u10a1\u10d2", "\u10d2\u10a0\u10d4\u10da Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no khutsuri Georgian letters mixed into a modern name")),
+      `expected a Georgian-respelling error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // Wholly khutsuri words, the khutsuri pair, a Mtavruli capital
+  // opening a modern word, standalone letters and notation pass.
+  for (const name of ["Neon Karaoke", "\u10d0\u10d1\u10d2 Neon", "\u1c90\u10d1\u10d2 Neon", "\u1c90\u1c91\u1c92 Neon", "\u10a0\u10a1\u10a2 Neon", "\u2d00\u2d01\u2d02 Neon", "\u10a0\u2d01\u10a2\u2d02 Neon", "\u10a0 Neon", "\u2d00 Neon", "\u10d0\u10d1\u10d2 \u10a0\u10a1\u10a2 Neon", "\u10f1\u10f2\u10f3 Neon", "\u6771\u4eac\u30bf\u30ef\u30fc Neon", "Caf\u00e9 Neon", "x\u00b2 Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every assigned khutsuri letter fused into a
+  // modern word is refused, and every one inside a khutsuri
+  // word keeps passing.
+  for (const [lo, hi] of [[0x10a0, 0x10c5], [0x2d00, 0x2d2f]]) {
+    for (let cp = lo; cp <= hi; cp++) {
+      const c = String.fromCodePoint(cp);
+      if (!/\p{Script=Georgian}/u.test(c) || /\p{Cn}/u.test(c)) continue;
+      const bad = structuredClone(validStyle);
+      bad.name = "\u10d0" + c + "\u10d2 Neon";
+      assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+      const good = structuredClone(validStyle);
+      good.name = "\u10a0" + c + "\u2d02 Neon";
+      assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+    }
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
