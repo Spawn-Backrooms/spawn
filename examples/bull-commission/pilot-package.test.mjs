@@ -452,6 +452,17 @@ test('blank-rendering-only opaque references are refused', async t => {
   assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
 });
 
+test('excessive combining-mark stacks in opaque references are refused', async t => {
+  const data = await fixture(t);
+  for (const stack of ['\u030d\u030e\u0304\u0305\u033f\u0311', '\u0316\u0317\u0318\u0319\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326', '\u0334\u0335\u0336\u035c\u035d\u035e', '\u030d\u030e\u0304\u0316\u0317\u0318\u0334\u0335']) {
+    data.manifest.source.repository = `r${stack}epo-name`;
+    await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(stack));
+  }
+  data.manifest.source.repository = 'r\u030d\u030e\u0304\u0305\u033fepo-name';
+  const report = await data.inspect();
+  assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
+});
+
 test('a pilot manifest with duplicate JSON keys is refused', async t => {
   const data = await fixture(t);
   const raw = encoded(data.manifest).toString().replace(
