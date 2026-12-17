@@ -24,7 +24,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/causal/domain.ts",
-      "git_blob_sha1": "25044cacb5e9587b81006643981d58f61feed6df"
+      "git_blob_sha1": "48619b16d0030ac06e1a3edbd7e1d83c67b551e4"
     },
     {
       "path": "protocol/spawn-backend/src/trading/contracts.ts",
