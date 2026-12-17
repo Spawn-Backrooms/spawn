@@ -564,7 +564,7 @@ export const stockExecutableTokenPriceSchema = z
       path: ["quote_asset_mint"],
       message: "quote_asset_mint must differ from identity.mint",
     },
-  
+  )
   .refine(
     // The quote id and the evidence ref name different
     // records; one value for both collapses their lookups.
