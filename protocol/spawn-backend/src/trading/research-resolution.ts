@@ -64,9 +64,14 @@ export function resolveResearchRecords(dataset: ResearchDataset, records: readon
       // effective revision already proves, just as a future-effective
       // revision with known availability is skipped below.
       if (c.effective_from_ms > atMs) continue;
-      if (c.historical_first_available_at_ms === null || c.available_at_ms === null) { pendingReasons.set(record.lineage, "RESEARCH_FIRST_AVAILABILITY_UNKNOWN"); continue; }
+      // A revision already expired at the cut is not applicable evidence
+      // there, so its unknown first availability (or late local usability)
+      // cannot refuse a cut the still-live evidence proves, just as a
+      // future-effective revision above cannot. While it is still live it
+      // keeps refusing, because it may have superseded the selected word.
+      if (c.historical_first_available_at_ms === null || c.available_at_ms === null) { if (c.expires_at_ms > atMs) pendingReasons.set(record.lineage, "RESEARCH_FIRST_AVAILABILITY_UNKNOWN"); continue; }
       if (c.available_at_ms > atMs || c.historical_first_available_at_ms > atMs) continue;
-      if (mode === "contemporaneous" && c.locally_usable_at_ms > atMs) { pendingReasons.set(record.lineage, "RESEARCH_NOT_LOCALLY_AVAILABLE"); continue; }
+      if (mode === "contemporaneous" && c.locally_usable_at_ms > atMs) { if (c.expires_at_ms > atMs) pendingReasons.set(record.lineage, "RESEARCH_NOT_LOCALLY_AVAILABLE"); continue; }
       selected.set(record.lineage, record);
       pendingReasons.delete(record.lineage);
     }
