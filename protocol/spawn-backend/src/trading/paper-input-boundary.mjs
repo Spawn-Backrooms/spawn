@@ -103,9 +103,15 @@ export function selectPaperAdmissionQuote(input, decision) {
   ).sort((a,b) => b.available_at_ms - a.available_at_ms || compareId(a.quote_id,b.quote_id))[0] ?? null;
 }
 export function selectPaperFillObservation(input, accepted, latency) {
+  // Like admission, an observation already expired when it becomes
+  // available can never fill (quoteFailure refuses valid_until_ms <
+  // settledAt, and settledAt is available_at_ms), so it must not shadow
+  // a later still-valid observation as the only fill candidate. An
+  // absent valid_until_ms is preserved, as in admission selection.
   return input.quote_observations.filter(q =>
     q.available_at_ms >= input.decision_at_ms + latency &&
-    q.observed_at_ms >= input.decision_at_ms + latency && q.side === accepted.side &&
+    q.observed_at_ms >= input.decision_at_ms + latency &&
+    !(q.valid_until_ms < q.available_at_ms) && q.side === accepted.side &&
     q.stock_raw_units === accepted.stock_raw_units && q.snapshot_id === input.snapshot.snapshot_id
   ).sort((a,b) => a.available_at_ms - b.available_at_ms || compareId(a.quote_id,b.quote_id))[0] ?? null;
 }
