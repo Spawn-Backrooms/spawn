@@ -14,7 +14,37 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// ASCII punctuation has Unicode respellings that render as the
+// plain character while comparing as a different identity:
+// fullwidth and small-form variants (neon\uff0dkaraoke,
+// example\uff0fagent, room\uff1a04, neon\uff3fkaraoke) fold to
+// one ASCII punctuation character under NFKC, and the hyphen,
+// minus, slash, ratio and asterisk lookalikes (U+2010, U+2011,
+// U+2212, U+2215, U+2044, U+2236, U+2217) do not fold at all.
+// Between two ASCII letters or digits the respelling sits exactly
+// where the ASCII punctuation would sit in an identifier, so the
+// value displays as the plain name while cataloguing as another.
+// Refuse only that placement: en/em dashes, curly apostrophes,
+// middle dots, bullets, superscript signs and fullwidth
+// punctuation after CJK text keep their ordinary typographic use,
+// as does the ASCII punctuation itself.
+function hasPunctLookalike(value: string): boolean {
+  const chars = [...value];
+  for (let i = 1; i < chars.length - 1; i++) {
+    if (!/[A-Za-z0-9]/.test(chars[i - 1]) || !/[A-Za-z0-9]/.test(chars[i + 1])) continue;
+    const ch = chars[i];
+    const code = ch.codePointAt(0);
+    if (code < 128) continue;
+    if (/[\u2010\u2011\u2017\u2043\u2044\u204e\u2212\u2215\u2217\u2223\u2236\u2571\u29f5\u29f6\u29f8\u3002\ua789]/u.test(ch)) return true;
+    // Superscript/subscript signs (a\u207a, H\u2082O style) are notation,
+    // not punctuation respellings, even though they fold under NFKC.
+    if ([0x207a, 0x207c, 0x207d, 0x207e, 0x208a, 0x208c, 0x208d, 0x208e].includes(code)) continue;
+    const fold = ch.normalize("NFKC");
+    if (fold.length === 1 && /[!-/:-@\[-`{-~]/.test(fold)) return true;
+  }
+  return false;
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, punctLookalike = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; punctLookalike?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +80,18 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A punctuation respelling between letters or digits
+  // (neon\uff0dkaraoke, example\uff0fagent) displays as the plain
+  // token name or symbol in wallets while remaining a distinct
+  // identity; en dashes, curly apostrophes and the ASCII punctuation
+  // itself keep passing. New single-line text only, like the line
+  // separators: stored and visible free text keep the old rule, and
+  // punctLookalike:'stored' waives only this rule for historical
+  // reconstruction and exact receipt replay, where every other check
+  // still applies as before.
+  const punctLookalikeOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || punctLookalike === 'stored' || !hasPunctLookalike(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && punctLookalikeOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property
