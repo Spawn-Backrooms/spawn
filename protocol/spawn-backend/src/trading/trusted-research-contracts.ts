@@ -96,7 +96,13 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
       price_per_raw_unit: researchRatioSchema, currency: researchId }).strict()).max(4),
   }).strict(),
   z.object({ kind: z.literal("gap"), interval: researchIntervalSchema, reason: researchId }).strict(),
-]);
+])
+  .refine(
+    // The asset id and the freeze authority name different
+    // records; one value for both collapses their lookups.
+    (value) => value.kind !== "controls" || (value.freeze_authority === null || value.asset_id !== value.freeze_authority),
+    "Asset id must differ from the freeze authority",
+  );
 export type ResearchPayload = z.infer<typeof researchPayloadSchema>;
 export const researchWireRecordSchema = z.object({
   id: researchId, lineage: researchId, revision: z.number().int().min(1).max(128), parent_id: researchId.nullable(),
