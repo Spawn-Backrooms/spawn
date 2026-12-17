@@ -9,7 +9,13 @@ import {
   type ProviderStreams,
   type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
-import { canonicalJson, requireCondition, sha256 } from './contracts.ts';
+import {
+  canonicalJson,
+  interruptible,
+  requireCondition,
+  sha256,
+  signalAborted,
+} from './contracts.ts';
 import { nativeExecutionContext } from './execution-context.ts';
 import {
   NATIVE_RESEARCH_EMPTY_ROSTER,
@@ -28,6 +34,41 @@ import {
   parsePrivateAgentBinding,
   privateAgentReceiptSchema,
 } from './private-agent-schemas.ts';
+
+// As in the native and research providers: an abort settles the turn even
+// while the authority has not answered resolveConversation yet, instead of
+// leaving the stream unsettled until the authority eventually replies.
+function abortable<T>(pending: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (signalAborted(signal)) {
+    void pending.catch(() => {});
+    return Promise.reject(new Error('PRIVATE_ROOM_RUNTIME_ABORTED'));
+  }
+  if (!signal) return pending;
+  return new Promise<T>((resolve, reject) => {
+    let settled = false;
+    const finish = (complete: () => void) => {
+      if (settled) return;
+      settled = true;
+      try {
+        signal.removeEventListener('abort', onAbort);
+      } catch {
+        // Listener cleanup must not prevent settlement.
+      }
+      complete();
+    };
+    const onAbort = () =>
+      finish(() => reject(new Error('PRIVATE_ROOM_RUNTIME_ABORTED')));
+    try {
+      signal.addEventListener('abort', onAbort, { once: true });
+    } catch {
+      finish(() => reject(new Error('PRIVATE_ROOM_RUNTIME_ABORTED')));
+    }
+    pending.then(
+      (value) => finish(() => resolve(value)),
+      (error) => finish(() => reject(error)),
+    );
+  });
+}
 
 export function privateAgentProvider(
   authority: () => PrivateAgentAuthority,
@@ -104,11 +145,19 @@ export function privateAgentProvider(
       const native = authority(),
         instance = execution.flue.eventContext?.id ?? execution.flue.instanceId;
       requireCondition(instance, 'PRIVATE_ROOM_RUNTIME_CONTEXT_REQUIRED');
+      const signal = options?.signal;
+      requireCondition(
+        !signalAborted(signal),
+        'PRIVATE_ROOM_RUNTIME_ABORTED',
+      );
       const binding = await parsePrivateAgentBinding(
-        await native.resolveConversation(instance),
+        await abortable(
+          Promise.resolve(native.resolveConversation(instance)),
+          signal,
+        ),
       );
       requireCondition(
-        binding.conversation_id === instance && !options?.signal?.aborted,
+        binding.conversation_id === instance && !signalAborted(signal),
         'PRIVATE_ROOM_RUNTIME_CONTEXT_CHANGED',
       );
       // The binding deadline bounds execution, as in the native and
@@ -116,20 +165,32 @@ export function privateAgentProvider(
       // retained private work, and work that outlives the deadline
       // must not report success.
       requireCondition(
-        Date.now() < binding.deadline_ms,
+        Date.now() < binding.deadline_ms && !signalAborted(signal),
         'PRIVATE_ROOM_RUNTIME_DEADLINE_EXCEEDED',
       );
+      // The checks above only refuse work that starts late or reports
+      // late: without interruptible, an execute that never answers left
+      // the turn unsettled past both the abort and the binding deadline,
+      // unlike the native and research providers this comment mirrors.
       const result = v.parse(
         privateAgentReceiptSchema,
-        await native.execute({
-          selector: binding.selector,
-          binding_ref: binding.binding_ref,
-          binding_hash: binding.binding_hash,
-        }),
+        await interruptible(
+          native.execute({
+            selector: binding.selector,
+            binding_ref: binding.binding_ref,
+            binding_hash: binding.binding_hash,
+          }),
+          binding.deadline_ms,
+          signal,
+          {
+            aborted: 'PRIVATE_ROOM_RUNTIME_ABORTED',
+            deadlineExceeded: 'PRIVATE_ROOM_RUNTIME_DEADLINE_EXCEEDED',
+          },
+        ),
       );
       requireCondition(
         result.binding_hash === binding.binding_hash &&
-          !options?.signal?.aborted,
+          !signalAborted(signal),
         'PRIVATE_ROOM_RUNTIME_RECEIPT_CHANGED',
       );
       requireCondition(

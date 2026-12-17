@@ -218,3 +218,36 @@ for (const operation of ['send', 'read', 'abort'] as const) {
     assert.equal(conversationReads, 0);
   });
 }
+
+test('private runtime settles on abort while execute has not answered', async () => {
+  const f = await fixture();
+  let started!: () => void;
+  const executing = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  f.native.execute = () => {
+    started();
+    return new Promise<never>(() => {});
+  };
+  const controller = new AbortController();
+  const pending = f.invoke(f.context(), { signal: controller.signal });
+  await executing;
+  controller.abort();
+  const result = await pending;
+  assert.equal(result.stopReason, 'error');
+  assert.equal(result.errorMessage, 'PRIVATE_ROOM_RUNTIME_UNAVAILABLE');
+});
+
+test('private runtime settles at the binding deadline while execute has not answered', async () => {
+  const f = await fixture();
+  const { binding_hash: _hash, ...original } = f.binding;
+  const payload = { ...original, deadline_ms: Date.now() + 500 };
+  f.native.resolveConversation = async () => ({
+    ...payload,
+    binding_hash: await sha256(canonicalJson(payload)),
+  });
+  f.native.execute = () => new Promise<never>(() => {});
+  const result = await f.invoke();
+  assert.equal(result.stopReason, 'error');
+  assert.equal(result.errorMessage, 'PRIVATE_ROOM_RUNTIME_UNAVAILABLE');
+});
