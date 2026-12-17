@@ -516,8 +516,7 @@ export class CapabilityReachability {
         if (command.action === "configure") {
           const before = readPolicy()?.generation ?? 0;
           assert(
-            before === command.body.expected_admission_revision &&
-              Number.isSafeInteger(before + 1),
+            before === command.body.expected_admission_revision,
             "CAPABILITY_REVISION_CONFLICT",
             409,
           );
@@ -530,17 +529,30 @@ export class CapabilityReachability {
             source.room_id,
           )[0];
           assert(!existing || existing.scope === scope, "ROOM_NOT_OWNER", 403);
+          // Re-enabling the exact pin already admitted is not a new grant:
+          // inbox rows, parent lineage and senders' admission_revision are
+          // all keyed by this generation, so bumping it for an identical
+          // pin would orphan the retained inbox and fence every sender
+          // holding the current revision. A changed pin or a withdrawal
+          // still rotates the generation.
+          const unchanged = target !== null && admitted(sql, target) === before;
+          assert(
+            unchanged || Number.isSafeInteger(before + 1),
+            "CAPABILITY_REVISION_CONFLICT",
+            409,
+          );
+          const generation = unchanged ? before : before + 1;
           sql.exec(
             "INSERT INTO capability_admission VALUES(?,?,?,?) ON CONFLICT(room) DO UPDATE SET generation=excluded.generation,pin=excluded.pin",
             source.room_id,
             scope,
-            before + 1,
+            generation,
             target ? hash(target) : null,
           );
           return record(sql, original, command, {
             state: "committed",
             enabled: !!target,
-            admission_revision: before + 1,
+            admission_revision: generation,
           });
         }
         if (previous)
