@@ -52,3 +52,43 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses mathematical Arabic letters mixed into new text', () => {
+  // A mathematical Arabic letter mixed into a plain Arabic
+  // name reads as the plain spelling in wallets while
+  // remaining a distinct token identity. A wholly styled
+  // word keeps passing.
+  it.each([
+    ['math seen first', '\u{1ee0e}\u0644\u0627\u0645 Neon'],
+    ['math lam inside', '\u0633\u{1ee0b}\u0627\u0645 Neon'],
+    ['math alef inside', '\u0633\u0644\u{1ee00}\u0645 Neon'],
+    ['math meem last', '\u0633\u0644\u0627\u{1ee0c} Neon'],
+    ['styled initial form', '\u{1ee80}\u0644\u0627\u0645 Neon'],
+    ['styled medial form', '\u0633\u{1ee8b}\u0627\u0645 Neon'],
+    ['styled final form', '\u0633\u0644\u0627\u{1eeab} Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: '\u0633\u{1ee0b}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly styled words, plain Arabic and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u0633\u0644\u0627\u0645 Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{1ee0e}\u{1ee0b}\u{1ee00}\u{1ee0c} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{1ee0e} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('\u0633\u{1ee0b}\u0627\u0645 Neon', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew \u0633\u{1ee0b}\u0627\u0645 hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('\u0633\u{1ee0b}\u0627\u0645 Neon', 32, 'INVALID_NAME', { arabicMathRespelling: 'stored' })).not.toThrow();
+    // The waiver does not reopen zero-width or line-separator text.
+    expect(() => validateText('\u0633\u{1ee0b}\u0627\u0645 Neon\u200b', 32, 'INVALID_NAME', { arabicMathRespelling: 'stored' })).toThrow();
+    expect(() => validateText('\u0633\u{1ee0b}\u0627\u0645 Neon\u2028Live', 32, 'INVALID_NAME', { arabicMathRespelling: 'stored' })).toThrow();
+  });
+});
