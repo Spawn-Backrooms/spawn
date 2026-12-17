@@ -52,3 +52,43 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses modifier Cyrillic letters mixed into new text', () => {
+  // A modifier Cyrillic letter mixed into a plain
+  // name spells the same letters in wallets while
+  // remaining a distinct token identity. A wholly
+  // modifier word keeps passing.
+  it.each([
+    ['modifier letter in plain word', 'М\u{1e03c}сква Neon'],
+    ['modifier letter after word', 'Москв\u{1e030} Neon'],
+    ['modifier letter before word', '\u{1e03c}сква Neon'],
+    ['subscript letter after word', 'Москв\u{1e051} Neon'],
+    ['modifier schwa after word', 'Москва\u{1e04b} Neon'],
+    ['modifier palochka after word', 'Москва\u{1e050} Neon'],
+    ['modifier letter in Latin word', 'N\u{1e03c}on Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: 'М\u{1e03c}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly modifier words, plain Cyrillic and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('Москва Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{1e03b}\u{1e03c} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{1e03c} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('М\u{1e03c}сква Neon', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew М\u{1e03c}сква hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('М\u{1e03c}сква Neon', 32, 'INVALID_NAME', { cyrillicModifier: 'stored' })).not.toThrow();
+    // The waiver does not reopen zero-width or line-separator text.
+    expect(() => validateText('М\u{1e03c}сква Neon\u200b', 32, 'INVALID_NAME', { cyrillicModifier: 'stored' })).toThrow();
+    expect(() => validateText('М\u{1e03c}сква Neon\u2028Live', 32, 'INVALID_NAME', { cyrillicModifier: 'stored' })).toThrow();
+  });
+});
