@@ -298,9 +298,65 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// Deseret (U+10400-U+1044F, 80 letters) and Shavian
+// (U+10450-U+1047F, 48 letters) are alphabets invented
+// to write English phonetically (\u{10428} is long i,
+// \u{1044c} is n, \u{10450} is p, \u{1046f} is n), and no
+// letter in either NFKC-folds onto the Latin spelling.
+// A word written wholly in one of them keeps its use
+// (\u{1044c}\u{10429}\u{1042c}\u{1044c}, \u{1046f}\u{10470}\u{10474}\u{1046f}), as does a
+// standalone letter, a Deseret or Shavian word beside
+// a print word, and a letter after a digit (Room
+// 4\u{10428}). Fusing one into a word of another alphabet
+// (Neon\u{10428}, \u{10450}eon, \u{6771}\u{4eac}\u{10428}, and even Deseret
+// fused with Shavian, \u{10428}\u{10450}) respells that word while
+// comparing as a different identity wherever names are
+// compared exactly, and the backrooms room-name key
+// does not fold it back either. The test is word-level:
+// a sequence of letters, combining marks and joiners
+// holding letters from two of {Deseret, Shavian, any
+// other alphabet} is stray, so a combining mark or
+// joiner glued between them does not break the word,
+// while whitespace, punctuation and digits separate
+// words. Duplicated verbatim in the standalone
+// checkers (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasMixedPhoneticAlphabet(value) {
+  let deseret = false;
+  let shavian = false;
+  let other = false;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    if (cp >= 0x10400 && cp <= 0x1044f) {
+      deseret = true;
+    } else if (cp >= 0x10450 && cp <= 0x1047f) {
+      shavian = true;
+    } else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) other = true;
+    } else {
+      deseret = false;
+      shavian = false;
+      other = false;
+      continue;
+    }
+    if ((deseret ? 1 : 0) + (shavian ? 1 : 0) + (other ? 1 : 0) >= 2) return true;
+  }
+  return false;
+}
 function checkInvisibleFormatCharacters(errors, where, value) {
-  if (typeof value === "string")
+  if (typeof value === "string") {
     check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
+    // A Deseret or Shavian letter fused into a print
+    // identifier (Neon𐐨) respells it while the
+    // room-name key, which does not fold either
+    // alphabet, keeps it a different key; a wholly
+    // Deseret or Shavian word and prose keep working.
+    check(errors, where, !hasMixedPhoneticAlphabet(value), "must not contain a Deseret or Shavian letter mixed into a print word");
+  }
 }
 function text(errors, where, value, max, { required = true, allowWordBreak = false } = {}) {
   if (!check(errors, where, typeof value === "string", "must be a string")) return;
