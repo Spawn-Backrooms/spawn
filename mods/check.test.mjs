@@ -236,6 +236,32 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects excessive combining-mark stacks in the name, keeps real stacked spellings", () => {
+  // Six or more marks on one name letter is the zalgo spelling: it
+  // overprints the rows around the catalogue entry while comparing
+  // as a distinct name.
+  for (const stack of ["\u030d\u030e\u0304\u0305\u033f\u0311", "\u0316\u0317\u0318\u0319\u031c\u031d\u031e\u031f\u0320\u0324\u0325\u0326", "\u0334\u0335\u0336\u035c\u035d\u035e", "\u030d\u030e\u0304\u0316\u0317\u0318\u0334\u0335"]) {
+    const m = structuredClone(validStyle);
+    m.name = `N${stack}eon Karaoke`;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no excessive combining-mark stacks")),
+      `expected a mark-stack error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `N${stack}eon Karaoke, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // Real stacked spellings (Vietnamese, polytonic Greek, pointed
+  // Hebrew, Tibetan), a keycap digit and the five-mark boundary pass.
+  for (const name of ["Neon Karaoke", "Cafe\u0301 Neon", "Tie\u0302\u0301ng Vie\u0323\u0302t Neon", "\u1f05\u0345 Neon", "\u05d1\u05b0\u05bc\u05b8\u0591 Neon", "\u0f56\u0f92\u0fb2\u0f71 Neon", "Neon 1\ufe0f\u20e3", "N\u030d\u030e\u0304\u0305\u033feon Karaoke", "\u30cd\u30aa\u30f3 Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
