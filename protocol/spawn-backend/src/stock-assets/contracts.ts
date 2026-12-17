@@ -366,6 +366,12 @@ export const stockPumpEvidenceSchema = z
   .refine(
     quoteControlMatchesSource,
     "QuoteControl is conditional on the admission source",
+  )
+  .refine(
+    // The issuer id and the account owner name different
+    // records; one value for both collapses their lookups.
+    (value) => value.identity.issuer_id !== value.account_owner && value.identity.issuer_id !== value.identity.mint && value.identity.issuer_id !== value.quote_control,
+    "Issuer id must differ from the account owner, mint and quote control",
   );
 export type StockPumpEvidence = z.infer<typeof stockPumpEvidenceSchema>;
 
