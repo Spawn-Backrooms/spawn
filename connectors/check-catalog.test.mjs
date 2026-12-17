@@ -1007,3 +1007,25 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('khutsuri Georgian letters mixed into an identity do not bind', () => {
+  // A khutsuri letter fused into a modern Georgian identity
+  // binds as a distinct value that reads as the modern spelling.
+  const { contract, capture } = fixture();
+  for (const form of ['\u10d0\u10a1\u10d2', '\u10d0\u2d01\u10d2', '\u10a0\u10d1\u10d2', '\u10d0\u10d1\u2d02', '\u1c90\u2d01', '\u10d0\u0301\u10a1\u0301\u10d2', '\u10d0\u200d\u10a1\u200d\u10d2']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${form}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(form));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`room${form}`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(form));
+  }
+  // Plain identities still bind.
+  for (const owner_id of ['fixture42owner', 'fixture-42-owner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});
