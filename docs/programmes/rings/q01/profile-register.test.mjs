@@ -144,6 +144,21 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // Precomposed and decomposed spellings mixed in one word
+ // disguise the reviewer identity as the plain spelling; one
+ // form per word stays meaningful.
+ for (const form of ["R\u00e9sume\u0301 Neon", "\u00c5ngstro\u0308m Neon", "Cr\u00e8me br\u00fble\u0301e Neon", "\u03ac\u03bb\u03c6\u03b1\u03c9\u0301 Neon", "\u0439\u0435\u0308\u043b\u043a\u0430 Neon", "\ud55c\u1100\u1173\u11af Neon", "\ud558\u11ab\uae00 Neon", "Ti\u00ea\u0301ng Neon"]) {
+  test("a mixed canonical spelling cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly decomposed reviewer name keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer Re\u0301sume\u0301";
+  for (const e of x.evidence) e.reviewer = "reviewer Re\u0301sume\u0301";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
