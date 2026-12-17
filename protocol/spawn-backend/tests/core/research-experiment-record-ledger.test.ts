@@ -210,3 +210,102 @@ describe("research experiment attempt ledger refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_ATTEMPT_TIME_ORDER");
   });
 });
+
+describe("research experiment attempt-rebound economic fact refusals", () => {
+  /** Re-bind a fixture entry's receipt to another attempt under fresh ids. */
+  function rebound(index: number, attemptId: string | null): ResearchExperimentRecord {
+    const record = fixture();
+    const entry = structuredClone(record.resources.entries[index]);
+    entry.entry_id = `${entry.entry_id}-rebound`;
+    entry.economic_fact_id = `${entry.economic_fact_id}-rebound`;
+    entry.attempt_id = attemptId;
+    record.resources.entries.push(entry);
+    return record;
+  }
+
+  it("refuses one economic fact re-bound in full to a second attempt", () => {
+    const record = rebound(1, "attempt-2");
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses a shared receipt re-bound to an attempt, and an attempt receipt re-bound as shared", () => {
+    const coordination = fixture().resources.entries.findIndex((item) => item.category === "coordination");
+    expect(refusal(rebound(coordination, "attempt-1"))).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(refusal(rebound(1, null))).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses the re-binding when the receipt is re-stated as an estimate", () => {
+    const record = rebound(1, "attempt-2");
+    const entry = record.resources.entries[record.resources.entries.length - 1];
+    if (entry.money.kind === "external_cost") entry.money = { ...entry.money, basis: "estimated" };
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses a human fact re-bound to an attempt under a respelled reason", () => {
+    const record = fixture();
+    const human = structuredClone(record.resources.entries.find((item) => item.category === "human")!);
+    human.entry_id = "human-rebound";
+    human.economic_fact_id = "fact-human-rebound";
+    human.attempt_id = "attempt-2";
+    human.money = { kind: "not_applicable", reason: "Human effort is recorded  in\tmilliseconds; this fixture does not impute a cash valuation." };
+    record.resources.entries.push(human);
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses a transfer re-bound in full to a second attempt", () => {
+    const record = fixture();
+    const transfer = structuredClone(record.resources.entries[1]);
+    transfer.entry_id = "transfer-1";
+    transfer.economic_fact_id = "fact-transfer-1";
+    transfer.usage = [];
+    if (transfer.money.kind === "external_cost")
+      transfer.money = { kind: "internal_transfer", micro_usd: "5000", evidence: transfer.money.evidence };
+    record.resources.entries.push(transfer);
+    const reboundTransfer = structuredClone(transfer);
+    reboundTransfer.entry_id = "transfer-1-rebound";
+    reboundTransfer.economic_fact_id = "fact-transfer-1-rebound";
+    reboundTransfer.attempt_id = "attempt-2";
+    record.resources.entries.push(reboundTransfer);
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("accepts a receipt divided across two attempts in unequal shares", () => {
+    const record = fixture();
+    const entry = record.resources.entries[1];
+    entry.usage = [{ unit: "input_tokens", amount: "60" }];
+    if (entry.money.kind === "external_cost") entry.money.micro_usd = "60";
+    const share = structuredClone(entry);
+    share.entry_id = "generation-1-share";
+    share.economic_fact_id = "fact-generation-1-share";
+    share.attempt_id = "attempt-2";
+    share.usage = [{ unit: "input_tokens", amount: "40" }];
+    if (share.money.kind === "external_cost") share.money.micro_usd = "40";
+    record.resources.entries.push(share);
+    expect(refusal(record)).toBe("accepted");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(true);
+    const summary = summarizeResearchExperiment(record);
+    expect(summary.usage.input_tokens).toBe("1400");
+    expect(summary.full_actual_external_micro_usd).toBe("1002000");
+  });
+
+  it("accepts a second receipt on another attempt under its own source and evidence", () => {
+    const record = rebound(1, "attempt-2");
+    const entry = record.resources.entries[record.resources.entries.length - 1];
+    entry.source = { ...entry.source, sha256: `sha256:${"a".repeat(64)}` };
+    if (entry.money.kind === "external_cost")
+      entry.money = { ...entry.money, evidence: { ...entry.money.evidence, sha256: `sha256:${"b".repeat(64)}` } };
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("leaves a same-attempt re-listing to its own refusal", () => {
+    expect(refusal(rebound(1, "attempt-1"))).toBe("accepted");
+  });
+
+  it("leaves an inherited receipt re-bound to an attempt to the binding refusal", () => {
+    expect(refusal(rebound(0, "attempt-1"))).toBe("RESEARCH_INHERITED_COST_BINDING");
+  });
+});

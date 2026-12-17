@@ -8,6 +8,7 @@ import {
   type ResearchExperimentRecord,
   type ResearchPreregistration,
 } from "../../../src/api/researchExperimentSchemas";
+import { workflowTagKey } from "../../../src/api/contentWorkflowSchemas";
 import { assert, DomainError, hash } from "../common";
 
 function unique(values: readonly string[], code: string): void {
@@ -446,6 +447,52 @@ export function validateResearchExperimentRecord(
     "RESEARCH_RESOURCE_COVERAGE", 422);
   unique(record.resources.entries.map((item) => item.entry_id), "RESEARCH_DUPLICATE_RESOURCE_ENTRY");
   unique(record.resources.entries.map((item) => item.economic_fact_id), "RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  // One economic fact re-bound in full to a second attempt is still
+  // one fact: the summary sums usage and money over every entry
+  // regardless of the attempt binding, so listing the same receipt
+  // under attempt-1 and again under attempt-2 counts its tokens and
+  // amount twice into the reported totals. Fact identity here is
+  // everything the entry records except the attempt binding --
+  // category, scope, the knowledge artifact digest, the usage rows,
+  // the money (amount and evidence digest, or the folded
+  // unresolved reason) and the source digest -- and the refusal
+  // fires only when that identity reappears under a different
+  // attempt binding, including a shared null binding re-bound to
+  // an attempt or the reverse. The observed/estimated basis is a
+  // claim about the same receipt, so re-stating it does not
+  // separate the entries, and an unresolved reason is compared
+  // under the shared text fold. A cost genuinely shared by attempts
+  // is recorded once under a null attempt binding, so two
+  // attempt-bound entries with one receipt identity are the receipt
+  // listed twice, however their entry and fact IDs differ; a
+  // divided split across attempts records different shares and
+  // stays accepted, as does a genuinely separate receipt under its
+  // own source and evidence. A same-attempt re-listing, a
+  // second-category or second-artifact crediting, and a partial
+  // overlap keep their own refusals. Inherited-scope entries are
+  // skipped: their binding refusal below already governs them.
+  const attemptFacts = new Map<string, string | null>();
+  for (const entry of record.resources.entries) {
+    if (entry.scope === "inherited_knowledge_production") continue;
+    const money = entry.money;
+    const fact = JSON.stringify([
+      entry.category, entry.scope,
+      entry.knowledge_artifact?.sha256 ?? null,
+      entry.usage.map((item) => [item.unit, item.amount])
+        .sort((a, b) => compareIds(a[0], b[0]) || compareIds(a[1], b[1])),
+      money.kind,
+      money.kind === "external_cost"
+        ? [money.micro_usd, money.evidence.sha256]
+        : money.kind === "internal_transfer" || money.kind === "subsidy"
+          ? [money.micro_usd, money.evidence.sha256]
+          : [workflowTagKey(money.reason)],
+      entry.source.sha256,
+    ]);
+    const boundAttempt = attemptFacts.get(fact);
+    assert(boundAttempt === undefined || boundAttempt === entry.attempt_id,
+      "RESEARCH_DUPLICATE_ECONOMIC_FACT", 422);
+    if (boundAttempt === undefined) attemptFacts.set(fact, entry.attempt_id);
+  }
   for (const entry of record.resources.entries) {
     assert(entry.attempt_id === null || attempts.has(entry.attempt_id), "RESEARCH_RESOURCE_ATTEMPT", 422);
     assert(entry.scope !== "inherited_knowledge_production" ||
