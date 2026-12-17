@@ -40,13 +40,17 @@ function validateVerifiedReceipt(value:unknown,mode:'new'|'replay'):asserts valu
   requireCondition(r.status==='finalized','UNVERIFIED_RECEIPT');
   requireCondition(r.network==='mainnet-beta'||r.network==='devnet','UNVERIFIED_RECEIPT');
   // Hold a stored receipt to the shapes verifyLaunchReceipt can produce:
-  // launch validation caps intent_id at 128 bytes and metadata_uri as a
-  // public https URL of at most 200 bytes, every hash it records is a
-  // sha256: digest, and verified_at is a canonical ISO timestamp. A forged
-  // row carrying 'not-a-hash' hashes, an http://localhost metadata URI or a
-  // prose verified_at was previously accepted as a verified receipt.
+  // launch validation caps intent_id and expected_genesis_hash at 128
+  // bytes and metadata_uri as a public https URL of at most 200 bytes,
+  // every hash it records is a sha256: digest, and verified_at is a
+  // canonical ISO timestamp. The genesis_hash a receipt records is the
+  // RPC genesis, checked equal to that capped expected_genesis_hash, so
+  // no produced receipt carries a longer one. A forged row carrying
+  // 'not-a-hash' hashes, an http://localhost metadata URI, a prose
+  // verified_at or an overlong genesis_hash was previously accepted as
+  // a verified receipt.
   validateText(r.intent_id,128,'UNVERIFIED_RECEIPT');
-  validateText(r.genesis_hash,256,'UNVERIFIED_RECEIPT');
+  validateText(r.genesis_hash,128,'UNVERIFIED_RECEIPT');
   for(const field of ['parameters_hash','message_hash','metadata_hash'] as const)
     requireCondition(typeof r[field]==='string'&&/^sha256:[0-9a-f]{64}$/.test(r[field]),'UNVERIFIED_RECEIPT');
   requireCondition(typeof r.verified_at==='string'&&Number.isFinite(Date.parse(r.verified_at))&&new Date(r.verified_at).toISOString()===r.verified_at,'UNVERIFIED_RECEIPT');
