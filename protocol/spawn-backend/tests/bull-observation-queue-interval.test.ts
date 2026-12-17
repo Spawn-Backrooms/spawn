@@ -60,4 +60,21 @@ describe("BullObservationQueue interval deadlines", () => {
     expect(q.stats(101).pending).toBe(1);
     expect(q.nextWakeAt(101)).toBe(Number.MAX_SAFE_INTEGER);
   });
+
+  it("never issues an already-expired lease at the clock ceiling", () => {
+    const ceiling = Number.MAX_SAFE_INTEGER;
+    const q = queue({ spacingMs: ceiling, leaseMs: 50, retryMs: 20 });
+    expect(q.wake("a", "r", 100)).toBe("queued");
+    expect(q.wake("b", "s", 100)).toBe("queued");
+    const first = q.claim(100)!;
+    expect(q.finish(first, 101, { kind: "observed" })).toBe(true);
+
+    // The advertised wake is the ceiling itself; dispatch ends there, so no
+    // lease (which would already be expired) is issued and no state changes.
+    expect(q.nextWakeAt(101)).toBe(ceiling);
+    expect(q.claim(ceiling)).toBeNull();
+    expect(q.claim(ceiling)).toBeNull();
+    expect(q.nextWakeAt(ceiling)).toBeNull();
+    expect(q.stats(ceiling).pending).toBe(1);
+  });
 });

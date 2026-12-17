@@ -219,6 +219,10 @@ export class BullObservationQueue {
   /** Lease one eligible original, least-recently-served room first. No parallel live leases in the same scope. */
   claim(now: number): BullObservationLease | null {
     time(now);
+    // The clock ceiling is the end of dispatch: a lease issued there would
+    // already be expired (expiresAt cannot exceed now), so issue none and
+    // leave queue state untouched.
+    if (now === Number.MAX_SAFE_INTEGER) return null;
     return this.tx(() => {
       const gate = this.gate();
       if (gate.next_at > now || this.one("SELECT order_id FROM bull_obs_queue WHERE expires_at>? LIMIT 1", now)) return null;
@@ -269,6 +273,7 @@ export class BullObservationQueue {
    * for parked or missed hints even when this returns null. */
   nextWakeAt(now: number): number | null {
     time(now);
+    if (now === Number.MAX_SAFE_INTEGER) return null; // no dispatch past the ceiling
     return this.tx(() => {
       const gate = this.gate();
       const pending = this.one<{ ready_at: number | null; lease_until: number | null }>(
