@@ -8,13 +8,15 @@ function baseTransaction(overrides: {
   preBalances?: unknown;
   postBalances?: unknown;
   innerInstructions?: unknown;
+  signatures?: string[];
+  isAccountSigner?: (index: number) => boolean;
 } = {}) {
   const payer = Keypair.generate().publicKey;
   const program = Keypair.generate().publicKey;
   return {
     slot: overrides.slot ?? 42,
     transaction: {
-      signatures: ['sig1'],
+      signatures: overrides.signatures ?? ['sig1'],
       message: {
         getAccountKeys: () => ({
           length: 2,
@@ -23,7 +25,7 @@ function baseTransaction(overrides: {
         compiledInstructions: [
           { programIdIndex: 1, accountKeyIndexes: [0], data: new Uint8Array([1, 2, 3]) },
         ],
-        isAccountSigner: (index: number) => index === 0,
+        isAccountSigner: overrides.isAccountSigner ?? ((index: number) => index === 0),
         isAccountWritable: (index: number) => index === 0,
       },
     },
@@ -168,5 +170,30 @@ describe('createEconomyRpcAdapter malformed RPC payload guards', () => {
       },
     } as unknown as Connection);
     await expect(emptySignatures.getFeeTransaction('sig')).rejects.toMatchObject({ code: 'INVALID_TRANSACTION_SIGNATURES' });
+  });
+
+  it('binds the signer set to the signature count', async () => {
+    const forged: Array<{ signatures?: string[]; isAccountSigner: (index: number) => boolean }> = [
+      // fee payer marked non-signer
+      { isAccountSigner: (index: number) => index === 1 },
+      // no signers at all
+      { isAccountSigner: () => false },
+      // signer beyond the signature count
+      { isAccountSigner: () => true },
+      // two signatures but only the fee payer marked signer
+      { signatures: ['sig1', 'sig2'], isAccountSigner: (index: number) => index === 0 },
+      // more signatures than account keys
+      { signatures: ['sig1', 'sig2', 'sig3'], isAccountSigner: () => true },
+    ];
+    for (const overrides of forged) {
+      const adapter = createEconomyRpcAdapter({
+        getTransaction: async () => baseTransaction(overrides),
+      } as unknown as Connection);
+      await expect(adapter.getFeeTransaction('sig')).rejects.toMatchObject({ code: 'MALFORMED_TRANSACTION_MESSAGE' });
+    }
+    const twoSigners = createEconomyRpcAdapter({
+      getTransaction: async () => baseTransaction({ signatures: ['sig1', 'sig2'], isAccountSigner: (index: number) => index < 2 }),
+    } as unknown as Connection);
+    await expect(twoSigners.getFeeTransaction('sig')).resolves.toMatchObject({ signatures: ['sig1', 'sig2'] });
   });
 });
