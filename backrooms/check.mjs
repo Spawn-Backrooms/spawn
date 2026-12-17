@@ -298,9 +298,68 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// The Yi syllables -- letters U+A000-U+A48C;
+// 1,165 letters in all -- are the syllable signs
+// Nuosu Yi is written in, and a reader sounds
+// each one out as a syllable
+// (\u{a188} is nuo, \u{a320} is su, so
+// \u{a188}\u{a320} reads as a whole word),
+// while no letter in the family NFKC-folds onto
+// the Latin spelling. A word written wholly in
+// Yi syllables keeps its use
+// (\u{a188}\u{a320}), as does a standalone
+// syllable, a Yi word beside a print word, and a
+// syllable after a digit (Room 4\u{a188}).
+// Fusing one into a word of another alphabet
+// (Neon\u{a188}, \u{a188}on,
+// \u{6771}\u{4eac}\u{a188}) respells that
+// word while comparing as a different identity
+// wherever names are compared exactly, and the
+// backrooms room-name key does not fold it back
+// either. The test is word-level: a sequence of
+// letters, combining marks and joiners holding
+// both a Yi syllable and a letter of any other
+// alphabet is stray, so a combining mark or
+// joiner glued between them does not break the
+// word, while whitespace, punctuation and
+// digits separate words.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedYiSyllable(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if (cp >= 0xa000 && cp <= 0xa48c) g = 1;
+    else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 function checkInvisibleFormatCharacters(errors, where, value) {
-  if (typeof value === "string")
+  if (typeof value === "string") {
     check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
+    // A Yi syllable fused into a print
+    // identifier (Neonꆈ) respells it while the
+    // room-name key, which does not fold
+    // Yi syllables, keeps it a different key; a wholly
+    // Yi word and prose keep working.
+    check(errors, where, !hasMixedYiSyllable(value), "must not contain a Yi syllable mixed into a print word");
+  }
 }
 function text(errors, where, value, max, { required = true, allowWordBreak = false } = {}) {
   if (!check(errors, where, typeof value === "string", "must be a string")) return;
