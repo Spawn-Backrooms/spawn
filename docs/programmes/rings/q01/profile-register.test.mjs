@@ -144,6 +144,21 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A small-form phonetic letter mixed into a plain name
+ // disguises the reviewer identity as the plain spelling; a
+ // wholly small-form word stays meaningful.
+ for (const form of ["Neon\u1d0bKaraoke", "\u1d0baraoke Neon", "Neon\u1d00Karaoke", "Neon\u1d1cKaraoke", "Neon\u1d07Karaoke", "Neon\u1d18Karaoke", "Neon\u1d1bKaraoke", "Neon\u1d04Karaoke", "Neon\u1d6bKaraoke", "Neon\u1d78Karaoke", "Neon\u1d80Karaoke", "Neon\u1d8fKaraoke", "Neon\u1d9aKaraoke", "\u03b1\u1d6c\u03b3 Neon"]) {
+  test("a small-form phonetic letter cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly small-form reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u1d0e\u1d07\u1d0f\u1d0e";
+  for (const e of x.evidence) e.reviewer = "reviewer \u1d0e\u1d07\u1d0f\u1d0e";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);

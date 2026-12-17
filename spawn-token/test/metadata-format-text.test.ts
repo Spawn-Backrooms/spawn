@@ -52,3 +52,42 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses small-form phonetic letters mixed into new text', () => {
+  // A small-form phonetic letter mixed into a plain name reads
+  // as the plain spelling in wallets while remaining a distinct
+  // token identity. A wholly small-form word keeps passing.
+  it.each([
+    ['small capital K', 'Neon\u1d0bKaraoke'],
+    ['small capital A', 'Neon\u1d00Karaoke'],
+    ['small capital U', 'Neon\u1d1cKaraoke'],
+    ['small ue', 'Neon\u1d6bKaraoke'],
+    ['small en', 'Neon\u1d78Karaoke'],
+    ['small b with palatal hook', 'Neon\u1d80Karaoke'],
+    ['small e with retroflex hook', 'Neon\u1d9aKaraoke'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: `S${form}` })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly small-form words, plain spellings and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u1d0e\u1d07\u1d0f\u1d0e Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u1d0b Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('S\u0259ma Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon\u1d0bKaraoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u1d0bKaraoke hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon\u1d0bKaraoke', 32, 'INVALID_NAME', { phoneticLetter: 'stored' })).not.toThrow();
+    // The waiver does not reopen zero-width or line-separator text.
+    expect(() => validateText('Neon\u1d0bKaraoke\u200b', 32, 'INVALID_NAME', { phoneticLetter: 'stored' })).toThrow();
+    expect(() => validateText('Neon\u1d0bKaraoke\u2028Live', 32, 'INVALID_NAME', { phoneticLetter: 'stored' })).toThrow();
+  });
+});

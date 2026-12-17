@@ -1007,3 +1007,25 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('small-form phonetic letters mixed into an identity do not bind', () => {
+  // A small-form phonetic letter mixed into a plain identity
+  // binds as a distinct value that reads as the plain spelling.
+  const { contract, capture } = fixture();
+  for (const form of ['Neon\u1d0bKaraoke', 'Neon\u1d00Karaoke', 'Neon\u1d6bKaraoke', 'Neon\u1d80Karaoke', 'Neon\u1d9aKaraoke']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${form}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(form));
+    const room = structuredClone(capture);
+    room.before.room_ids = [`room${form}`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(form));
+  }
+  // Plain identities still bind.
+  for (const owner_id of ['fixture42owner', 'fixture-42-owner']) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);
+  }
+});

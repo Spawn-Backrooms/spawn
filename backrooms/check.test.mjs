@@ -570,6 +570,36 @@ test("template text rejects zero-width format characters", () => {
     ["test.description: must contain visible text"]);
 });
 
+test("identifier text rejects small-form phonetic letters mixed into a plain word", () => {
+  // NFKC does not fold these onto the plain letter, so a
+  // respelled room name or heading renders as the plain
+  // spelling, catalogued under a different key.
+  for (const form of ["Neon\u1d0bKaraoke", "\u1d0baraoke Neon", "Neon\u1d00Karaoke", "Neon\u1d1cKaraoke", "Neon\u1d07Karaoke", "Neon\u1d18Karaoke", "Neon\u1d1bKaraoke", "Neon\u1d04Karaoke", "Neon\u1d6bKaraoke", "Neon\u1d78Karaoke", "Neon\u1d80Karaoke", "Neon\u1d8fKaraoke", "Neon\u1d9aKaraoke", "\u03b1\u1d6c\u03b3 Neon"]) {
+    const named = researchTemplate(["Only one question?"]);
+    named.name = form;
+    assert.ok(
+      checkTemplate(named, "test", "proposed").some((error) => error.includes(".name:") && error.includes("must not carry small-form phonetic letters")),
+      JSON.stringify(named.name),
+    );
+    const headed = researchTemplate(["Only one question?"]);
+    headed.output_sections = [form];
+    assert.ok(
+      checkTemplate(headed, "test", "proposed").some((error) => error.includes(".output_sections[0]:") && error.includes("must not carry small-form phonetic letters")),
+      JSON.stringify(headed.output_sections),
+    );
+  }
+  // A wholly small-form word, a standalone letter, and prose
+  // quoting a respelling keep working.
+  for (const name of ["\u1d0e\u1d07\u1d0f\u1d0e Neon", "\u1d0b Neon", "Neon Karaoke"]) {
+    const template = researchTemplate(["Only one question?"]);
+    template.name = name;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"), [], name);
+  }
+  const prose = researchTemplate(["Only one question?"]);
+  prose.description = "Quoting Neon\u1d0bKaraoke as written.";
+  assert.deepEqual(checkTemplate(prose, "test", "proposed"), []);
+});
+
 test("template text rejects private-use characters", () => {
   // Private-use characters (category Co) have no agreed glyph: they need a
   // separately agreed font mapping the catalogue does not carry, so

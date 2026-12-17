@@ -14,7 +14,37 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// Small-form phonetic letters are respellings of plain letters:
+// a small capital (\u1d0b, \u1d00, \u1d1c), a small Greek or turned
+// phonetic letter (\u1d6b, \u1d78) and a small letter with a hook
+// or tail (\u1d80, \u1d8f, \u1d9a) each read as the plain letter
+// they depict. A wholly small-form word keeps its transcription
+// use (\u1d0e\u1d07\u1d0f\u1d0e, \u1d0b Neon), but one mixed into an otherwise
+// plain word (Neon\u1d0bKaraoke, \u03b1\u1d6c\u03b3) reads as that plain
+// spelling while comparing as a different identity wherever names
+// are compared exactly; 92 such code points sit in U+1D00-U+1D2B
+// and U+1D6B-U+1D9A, and NFKC does not fold them onto the plain
+// letter (only \u1d78 folds, onto Cyrillic). The modifier letters
+// of U+1D2C-U+1D6A and U+1D9B-U+1DBF are a separate family and
+// stay outside this test, as do IPA letters that serve as
+// ordinary orthography (\u0259, \u014b).
+function hasStrayPhoneticLetter(value: string): boolean {
+  const chars = [...value];
+  const phonetic = (ch: string) => {
+    const cp = ch.codePointAt(0) as number;
+    return (cp >= 0x1d00 && cp <= 0x1d2b) ||
+      (cp >= 0x1d6b && cp <= 0x1d9a);
+  };
+  for (let i = 0; i < chars.length; i++) {
+    if (!phonetic(chars[i])) continue;
+    const touchesPlain = [chars[i - 1], chars[i + 1]].some(
+      (ch) => ch !== undefined && !phonetic(ch) &&
+        /\p{L}/u.test(ch));
+    if (touchesPlain) return true;
+  }
+  return false;
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, phoneticLetter = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; phoneticLetter?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +80,17 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A small-form phonetic letter mixed into a plain name
+  // (Neon\u1d0bKaraoke) reads as the plain spelling in wallets
+  // while remaining a distinct token identity; a wholly
+  // small-form word keeps passing. New single-line text only,
+  // like the line separators: stored and visible free text keep
+  // the old rule, and phoneticLetter:'stored' waives only this
+  // rule for historical reconstruction and exact receipt replay,
+  // where every other check still applies as before.
+  const phoneticLetterOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || phoneticLetter === 'stored' || !hasStrayPhoneticLetter(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && phoneticLetterOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property

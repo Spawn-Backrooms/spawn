@@ -1149,6 +1149,24 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects small-form phonetic letters mixed into display_name', () => {
+  // A small-form phonetic letter mixed into a plain name reads
+  // as the plain spelling while naming a different connector.
+  for (const form of ['Neon\u1d0bKaraoke', '\u1d0baraoke Neon', 'Neon\u1d00Karaoke', 'Neon\u1d1cKaraoke', 'Neon\u1d07Karaoke', 'Neon\u1d18Karaoke', 'Neon\u1d1bKaraoke', 'Neon\u1d04Karaoke', 'Neon\u1d6bKaraoke', 'Neon\u1d78Karaoke', 'Neon\u1d80Karaoke', 'Neon\u1d8fKaraoke', 'Neon\u1d9aKaraoke', '\u03b1\u1d6c\u03b3 Neon']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name: form }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(form),
+    );
+  }
+  for (const display_name of ['Example Agent', '\u1d0e\u1d07\u1d0f\u1d0e Agent', '\u1d0b Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(
