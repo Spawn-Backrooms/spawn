@@ -113,7 +113,34 @@ function readOwn(obj, key, reason) {
   return desc.value;
 }
 
+// An enclosing mark (general category Me -- the whole category is
+// thirteen code points) draws a shape around the character before
+// it: a circle, square, diamond, screen, triangle or keycap frame
+// (U+20DD-U+20E4), parentheses (U+1ABE), or the Cyrillic numeral
+// enclosures (U+0488/U+0489, U+A670-U+A672). Wrapped around a name
+// letter it respells the plain name -- "Neon\u20dd" and "N\u20e3eon" read as
+// decorated spellings of Neon while comparing as different values,
+// and no normalisation folds the combining spelling back onto the
+// plain one the way it folds the precomposed enclosed letters.
+// Two uses are real spellings and stay allowed: a keycap sequence
+// on a digit, "#" or "*" ("1\ufe0f\u20e3"), and a Cyrillic numeral enclosure
+// on a Cyrillic letter. Every other enclosing mark in an identity
+// is stray, including one with no base at all and a doubled keycap.
+function hasStrayEnclosingMark(value) {
+  let base = null;
+  for (const ch of value) {
+    if (!/\p{Me}/u.test(ch)) {
+      if (!/\p{M}/u.test(ch)) base = ch;
+      continue;
+    }
+    if (ch === "\u20e3" && base !== null && /[#*0-9]/u.test(base)) { base = null; continue; }
+    if (/[\u0488\u0489\ua670-\ua672]/u.test(ch) && base !== null && /\p{Script=Cyrillic}/u.test(base)) { base = null; continue; }
+    return true;
+  }
+  return false;
+}
 function hasControlChars(s) {
+  if (hasStrayEnclosingMark(s)) return true;
   // Iterate code points, not UTF-16 units: the tag characters below are
   // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
   // sees their surrogate halves. A lone surrogate iterates as itself and
