@@ -236,6 +236,30 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects enclosed forms mixed into the name, keeps standalone enumerations", () => {
+  // An enclosed form mixed into a plain name reads as the plain
+  // spelling while cataloguing as a different one.
+  for (const form of ["Neon\u249cKaraoke", "Room4\u24742", "Room4\u24882", "Room4\u32512", "Room\u32bf2 Neon", "Neon\u3231Karaoke", "Neon\u32a5Karaoke", "Neon\u32d4Karaoke", "Neon\u3260Karaoke", "\u6771\u4eac\u3300 Neon", "Neon\u33a1Karaoke", "Neon\u32c0Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no enclosed forms mixed into a plain name")),
+      `expected an enclosed-form error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    // The description is prose and keeps the same characters.
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  // Standalone enumerations, plain spellings and notation keep passing.
+  for (const name of ["Neon Karaoke", "\u249c Neon", "\u2474 Neon", "\u2488 Neon", "\u3251 Neon", "\u32a5 Neon", "\u3251\u3252 Neon", "Neon (a) Karaoke", "Room (1) Neon", "Room 21 Neon", "\u6771\u4eac\u30bf\u30ef\u30fc Neon", "Caf\u00e9 Neon", "O\u2019Brien Neon", "x\u00b2 Neon", "H\u2082O Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
