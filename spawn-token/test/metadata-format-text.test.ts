@@ -66,6 +66,11 @@ describe('validateText refuses CJK radical and compatibility forms mixed into ne
     ['compatibility ideograph initial', '\uf902\u6771\u4eac'],
     ['compatibility supplement medial', '\u6771\u{2f800}\u4eac'],
     ['radicals supplement trailing', '\u6771\u4eac\u2e9f'],
+    // A non-folding compat-range Han letter cannot bridge a folding
+    // form into a plain word.
+    ['identity compat bridge', '\u6771\ufa0e\u2f08'],
+    ['radical identity bridge', '\u6771\u2e80\u2f08'],
+    ['identity compat bridge reversed', '\u2f08\ufa0e\u6771'],
   ])('refuses %s in a token name or symbol', (_label, form) => {
     expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
       expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
@@ -82,6 +87,9 @@ describe('validateText refuses CJK radical and compatibility forms mixed into ne
     expect(() => validateText('\uf974\uf974', 32, 'INVALID_NAME')).not.toThrow();
     expect(() => validateText('\u6771\u4eac \u2f08', 32, 'INVALID_NAME')).not.toThrow();
     expect(() => validateText('\u6771\u4eac\u30bf\u30ef\u30fc', 32, 'INVALID_NAME')).not.toThrow();
+    // An identity-fold compat letter with no folding form is not stray.
+    expect(() => validateText('\u6771\ufa0e', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\ufa0e\u2f08', 32, 'INVALID_NAME')).not.toThrow();
   });
 
   it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {

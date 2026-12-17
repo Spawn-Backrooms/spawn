@@ -72,10 +72,10 @@ const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
 // are compared exactly; 1,218 assigned code points fold this
 // way (the unassigned holes in the ranges are already refused
 // as unassigned, and the non-folding radical forms are outside
-// the fold test). Only a radical or compatibility form
-// touching a plain Han ideograph is stray; combining marks and
-// joiners do not break the word. backrooms/check.mjs needs no
-// such rule: its room-name and duplicate keys already
+// the fold test). Only a radical or compatibility form in the
+// same contiguous Han run as a plain Han ideograph is stray.
+// backrooms/check.mjs needs no such rule: its room-name and
+// duplicate keys already
 // NFKC-fold these forms onto the plain spelling.
 function hasStrayCjkCompatForm(value) {
   const chars = [...value];
@@ -83,21 +83,29 @@ function hasStrayCjkCompatForm(value) {
     (code >= 0x2e80 && code <= 0x2fd5) ||
     (code >= 0xf900 && code <= 0xfaff) ||
     (code >= 0x2f800 && code <= 0x2fa1f);
-  const neighbour = (i, step) => {
+  // The word is the contiguous Han run: compat-range Han letters
+  // (including non-folding ones like \ufa0e and \u2e80), combining
+  // marks and joiners do not break it, so a non-folding compat
+  // letter cannot bridge a folding form into a plain word.
+  const plainInRun = (i, step) => {
     let j = i + step;
-    while (chars[j] !== undefined &&
-        (/\p{M}/u.test(chars[j]) || chars[j] === "\u200c" || chars[j] === "\u200d"))
-      j += step;
-    return chars[j];
+    for (;;) {
+      const current = chars[j];
+      if (current === undefined) return false;
+      if (/\p{M}/u.test(current) || current === "\u200c" || current === "\u200d" ||
+          (compat(current.codePointAt(0)) && /\p{Script=Han}/u.test(current))) {
+        j += step;
+        continue;
+      }
+      return /\p{Script=Han}/u.test(current);
+    }
   };
   return chars.some((ch, i) => {
     if (!compat(ch.codePointAt(0))) return false;
     const fold = ch.normalize("NFKC");
     if (fold === ch || [...fold].length !== 1 ||
         !/\p{Script=Han}/u.test(fold)) return false;
-    const plain = (n) => n !== undefined &&
-      !compat(n.codePointAt(0)) && /\p{Script=Han}/u.test(n);
-    return plain(neighbour(i, -1)) || plain(neighbour(i, 1));
+    return plainInRun(i, -1) || plainInRun(i, 1);
   });
 }
 const visibleString = v => string(v) && v.isWellFormed() && !hasStrayCjkCompatForm(v) &&

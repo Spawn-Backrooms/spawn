@@ -240,7 +240,7 @@ test("rejects CJK radical and compatibility forms mixed into the name, keeps one
   // A Kangxi radical or CJK compatibility ideograph inside a
   // plain Han word reads as the plain name while cataloguing as
   // a different one.
-  for (const form of ["\u6771\u4eac\u2f08 Neon", "\u2f3c\u6771\u4eac Neon", "\u6771\uf974\u4eac Neon", "\u6771\u4eac\uf902 Neon", "\uf902\u6771\u4eac Neon", "\u6771\u{2f800}\u4eac Neon", "\u6771\u4eac\u2e9f Neon", "\u5317\u4eac\uf974 Neon"]) {
+  for (const form of ["\u6771\u4eac\u2f08 Neon", "\u2f3c\u6771\u4eac Neon", "\u6771\uf974\u4eac Neon", "\u6771\u4eac\uf902 Neon", "\uf902\u6771\u4eac Neon", "\u6771\u{2f800}\u4eac Neon", "\u6771\u4eac\u2e9f Neon", "\u5317\u4eac\uf974 Neon", "\u6771\ufa0e\u2f08 Neon", "\u6771\u2e80\u2f08 Neon", "\u2f08\ufa0e\u6771 Neon"]) {
     const m = structuredClone(validStyle);
     m.name = form;
     const errors = checkManifest(m);
@@ -254,7 +254,7 @@ test("rejects CJK radical and compatibility forms mixed into the name, keeps one
     assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
   }
   // One spelling per word, separate words and plain names keep passing.
-  for (const name of ["Neon Karaoke", "\u6771\u4eac Neon", "\u2f08\u2f12 Neon", "\uf974\uf974 Neon", "\u6771\u4eac \u2f08", "\u5317\u4eac Neon", "\u6771\u4eac\u30bf\u30ef\u30fc Neon", "\ud55c\uae00 Neon", "Cafe\u0301 Neon", "O\u2019Brien Neon"]) {
+  for (const name of ["Neon Karaoke", "\u6771\u4eac Neon", "\u2f08\u2f12 Neon", "\uf974\uf974 Neon", "\u6771\u4eac \u2f08", "\u5317\u4eac Neon", "\u6771\u4eac\u30bf\u30ef\u30fc Neon", "\ud55c\uae00 Neon", "Cafe\u0301 Neon", "O\u2019Brien Neon", "\u6771\ufa0e Neon", "\ufa0e\u2f08 Neon"]) {
     const m = structuredClone(validStyle);
     m.name = name;
     assert.deepEqual(checkManifest(m), [], name);

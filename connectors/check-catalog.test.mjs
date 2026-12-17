@@ -1013,7 +1013,7 @@ test('CJK radical and compatibility forms mixed into an identity do not bind', (
   // plain Han word binds as a distinct value that reads as the
   // plain spelling.
   const { contract, capture } = fixture();
-  for (const form of ['\u6771\u4eac\u2f08', '\u2f3c\u6771\u4eac', '\u6771\uf974\u4eac', '\u6771\u4eac\uf902', '\uf902\u6771\u4eac', '\u6771\u{2f800}\u4eac', '\u6771\u4eac\u2e9f']) {
+  for (const form of ['\u6771\u4eac\u2f08', '\u2f3c\u6771\u4eac', '\u6771\uf974\u4eac', '\u6771\u4eac\uf902', '\uf902\u6771\u4eac', '\u6771\u{2f800}\u4eac', '\u6771\u4eac\u2e9f', '\u6771\ufa0e\u2f08', '\u6771\u2e80\u2f08', '\u2f08\ufa0e\u6771']) {
     const owner = structuredClone(capture);
     owner.before.owner_id = `fixture${form}owner`;
     owner.after = structuredClone(owner.before);
