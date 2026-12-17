@@ -47,6 +47,11 @@ const retainedPath = v => {
 };
 const path = v => {
   retainedPath(v);
+  // Bidi/format/C1 characters let a selected file masquerade as another
+  // name (extension spoofing, visually identical duplicates); fresh
+  // admission refuses them, retained reads keep the old grammar. ZWJ/ZWNJ
+  // stay allowed for script shaping and emoji.
+  check(!/[\u0080-\u009f\u061c\u200b\u200e\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\ufeff]/.test(v));
   check(!/["<>|?*]/.test(v) && v.split("/").every(s =>
     !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(s.split(".")[0])));
 };
