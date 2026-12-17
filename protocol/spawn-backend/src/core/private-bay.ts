@@ -95,9 +95,16 @@ function change(sql: SqlLike, scope: BayAuthority, room: BayRoom, body: z.infer<
     revision INTEGER NOT NULL, generation INTEGER NOT NULL, campus TEXT NOT NULL,
     manifest TEXT NOT NULL, lease INTEGER NOT NULL, layout TEXT NOT NULL, slot TEXT,
     PRIMARY KEY(owner,project,room_id), UNIQUE(owner,project,slot))`);
-  for (const id of state.stale) {
-    sql.exec("UPDATE private_bay_mounts SET slot=NULL WHERE owner=? AND project=? AND room_id=?",
-      scope.owner_id, scope.project_id, id);
+  // Stale-slot cleanup belongs to the mount path, where reusing a stale
+  // slot can hit the UNIQUE(owner,project,slot) constraint. A remove must
+  // upsert only its target room: clearing other rooms' stale rows here
+  // would silently retire their mounts without advancing their generation
+  // fence, so their own acknowledged removes would become no-ops.
+  if (body.action === "mount") {
+    for (const id of state.stale) {
+      sql.exec("UPDATE private_bay_mounts SET slot=NULL WHERE owner=? AND project=? AND room_id=?",
+        scope.owner_id, scope.project_id, id);
+    }
   }
   sql.exec(`INSERT INTO private_bay_mounts(owner,project,room_id,revision,generation,campus,manifest,lease,layout,slot)
     VALUES(?,?,?,?,?,?,?,?,?,?)

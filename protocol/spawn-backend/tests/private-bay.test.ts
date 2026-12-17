@@ -130,6 +130,18 @@ it("retires a stale mount on remove instead of leaving its slot and generation b
   expect(observe().rooms[0]).not.toHaveProperty("slot");
 });
 
+it("advances each stale room generation when both are explicitly removed", () => {
+  const { authority, observe, change } = fixture();
+  change(room(1), "mount", 0, "mount-a");
+  change(room(2), "mount", 0, "mount-b");
+  for (const target of authority.rooms) target.revision = 3;
+  expect(observe().rooms.map(room => [room.state, room.generation]))
+    .toEqual([["available", 1], ["available", 1]]);
+  change(authority.rooms[0], "remove", 1, "remove-a");
+  const second = change(authority.rooms[1], "remove", 1, "remove-b");
+  expect(second.rooms.map(room => room.generation)).toEqual([2, 2]);
+});
+
 it("keeps project and owner overlays independent", () => {
   const { authority, observe, change } = fixture();
   const original = change(room(1), "mount", 0, "a");
