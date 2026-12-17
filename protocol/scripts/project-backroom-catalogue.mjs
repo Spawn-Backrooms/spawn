@@ -31,6 +31,18 @@ function knownManifest(m) {
   requireValue(Array.isArray(m.services) && Array.isArray(m.skills) && Array.isArray(m.native_stages), "Invalid source manifest collections");
   for (const s of m.skills) shape(s, ["skill_id", "version", "service_id", "dependency_digests"]);
   for (const s of m.native_stages) shape(s, ["id", "contributor", "evidence", "roleId", "action", "roleName"], ["manualEvidence", "inputStepIds"]);
+  // inputStepIds name the earlier stages a stage consumes, in workflow
+  // order: an unknown, self, later or repeated input is a dependency no
+  // run of the published workflow can satisfy, so refuse it here instead
+  // of projecting it verbatim.
+  const stageIds = m.native_stages.map((s) => s.id);
+  for (let i = 0; i < m.native_stages.length; i++) {
+    const inputs = m.native_stages[i].inputStepIds;
+    if (inputs === undefined) continue;
+    requireValue(Array.isArray(inputs) && new Set(inputs).size === inputs.length &&
+      inputs.every((id) => stageIds.indexOf(id) >= 0 && stageIds.indexOf(id) < i),
+    "Stage inputs must name earlier stages in the same manifest");
+  }
   for (const s of m.services) {
     shape(s, ["service_id", "title", "required_inputs_schema", "permitted_outputs_and_rights",
       "expected_turnaround_sec", "base_price_micro_usd", "currency", "verification_predicate"]);
