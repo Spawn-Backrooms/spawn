@@ -120,10 +120,20 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
               throw new Error(
                 `Unknown resident ${step.roleId} for stage ${step.id} in room ${room.id}`,
               );
+            // The coverage schema's stage evidence is an enum
+            // (text/record/image/video); a mistyped manualEvidence
+            // projected verbatim emits an atlas assessBullRoomCoverage
+            // then rejects. Refuse it here, like the duplicate
+            // identities above, instead of emitting it.
+            const evidence = step.manualEvidence ?? "text";
+            if (!["text", "record", "image", "video"].includes(evidence))
+              throw new Error(
+                `Unknown stage evidence ${evidence} for stage ${step.id} in room ${room.id}`,
+              );
             return {
             id: step.id,
             contributor: roles.get(step.roleId),
-            evidence: step.manualEvidence ?? "text",
+            evidence,
             };
           }),
           exchanges: room.exchanges.map((edge) => ({

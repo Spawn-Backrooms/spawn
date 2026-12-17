@@ -247,3 +247,29 @@ test('self-preloading the atlas still prints one register and an inline import p
   assert.equal(imported.status, 0, imported.stderr);
   assert.equal(imported.stdout, 'function');
 });
+
+test('projection refuses a stage evidence outside the coverage enum', t => {
+  const home = mkdtempSync(join(tmpdir(), 'bull-atlas-evidence-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const importer = join(home, 'importer.mjs');
+  const room = manualEvidence => ({
+    id: 'room-1', residents: [{ id: 'resident-1', kind: 'agent' }],
+    brief: 'brief', output: 'output', acceptance: 'acceptance',
+    workflow: [{ id: 'stage-1', roleId: 'resident-1', manualEvidence }],
+    exchanges: [],
+  });
+  for (const bad of ['screenshot', 'TEXT', '', 7]) {
+    writeFileSync(importer,
+      `const { projectBullCatalogue } = await import(${JSON.stringify(new URL('./atlas-coverage.mjs', import.meta.url).href)});\n` +
+      `projectBullCatalogue([${JSON.stringify(room(bad))}], []);\n`);
+    const result = run(importer);
+    assert.equal(result.status, 1, JSON.stringify(bad));
+    assert.match(result.stderr, /Unknown stage evidence/);
+  }
+  writeFileSync(importer,
+    `const { projectBullCatalogue } = await import(${JSON.stringify(new URL('./atlas-coverage.mjs', import.meta.url).href)});\n` +
+    `process.stdout.write(projectBullCatalogue([${JSON.stringify(room('record'))}], []).rooms[0].stages[0].evidence);\n`);
+  const ok = run(importer);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(ok.stdout, 'record');
+});
