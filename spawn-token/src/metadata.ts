@@ -14,7 +14,35 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// Unicode has 77 decimal digit systems (770 Nd code points):
+// ASCII, Arabic-Indic, Devanagari, Thai, fullwidth, the five
+// mathematical styles and the rest. One number written in a
+// single system is ordinary multilingual text, but a digit run
+// that mixes systems (Room 4\u0662, Room \u096a\u09ea,
+// Room \u0664\u06f2) reads as the plain number while comparing
+// as a different identity, and no fold repairs it: NFKC leaves
+// the script digits untouched. Refuse only the mixed run;
+// a pure run in any one system, and separate runs in different
+// systems, keep passing. Each system is ten consecutive code
+// points; the starts below are the Nd block starts, and the
+// two merged blocks (U+116D0, U+1D7CE) hold whole systems
+// back to back, so the system of a digit is its block start
+// rounded down to the ten it sits in.
+const DIGIT_SYSTEM_STARTS = [0x30,0x660,0x6f0,0x7c0,0x966,0x9e6,0xa66,0xae6,0xb66,0xbe6,0xc66,0xce6,0xd66,0xde6,0xe50,0xed0,0xf20,0x1040,0x1090,0x17e0,0x1810,0x1946,0x19d0,0x1a80,0x1a90,0x1b50,0x1bb0,0x1c40,0x1c50,0xa620,0xa8d0,0xa900,0xa9d0,0xa9f0,0xaa50,0xabf0,0xff10,0x104a0,0x10d30,0x10d40,0x11066,0x110f0,0x11136,0x111d0,0x112f0,0x11450,0x114d0,0x11650,0x116c0,0x116d0,0x11730,0x118e0,0x11950,0x11bf0,0x11c50,0x11d50,0x11da0,0x11de0,0x11f50,0x16130,0x16a60,0x16ac0,0x16b50,0x16d70,0x1ccf0,0x1d7ce,0x1e140,0x1e2f0,0x1e4f0,0x1e5f1,0x1e950,0x1fbf0];
+function hasMixedDigitSystems(value: string): boolean {
+  let system = -1;
+  for (const ch of value) {
+    if (!/\p{Nd}/u.test(ch)) { system = -1; continue; }
+    const code = ch.codePointAt(0) as number;
+    let start = 0x30;
+    for (const s of DIGIT_SYSTEM_STARTS) { if (s > code) break; start = s; }
+    const current = start + Math.floor((code - start) / 10) * 10;
+    if (system !== -1 && current !== system) return true;
+    system = current;
+  }
+  return false;
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, mixedDigits = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; mixedDigits?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +78,16 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A digit run mixing systems (Room 4\u0662) reads as the plain
+  // number in wallets while remaining a distinct token identity;
+  // a pure run in any one system keeps passing. New single-line
+  // text only, like the line separators: stored and visible free
+  // text keep the old rule, and mixedDigits:'stored' waives only
+  // this rule for historical reconstruction and exact receipt
+  // replay, where every other check still applies as before.
+  const mixedDigitsOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || mixedDigits === 'stored' || !hasMixedDigitSystems(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && mixedDigitsOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property
