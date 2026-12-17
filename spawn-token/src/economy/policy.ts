@@ -140,7 +140,12 @@ export function policyBlockReason(binding:EconomyBinding,policy:EconomyPolicy):s
  * evaluating, the caller also passes the normalized binding and policy: an eligible entry that
  * reaches this policy's reserved sum (same economy and policy version) must be one this policy
  * could have produced — an action outside allowed_actions, or a request above
- * max_proposal_lamports, is forged. Entries from another economy or policy version belong to a
+ * max_proposal_lamports, is forged. The set as a whole is bounded at append
+ * time instead (recordEconomyProposal with its policy context): a stored set
+ * whose eligible requests together exceed max_reserved_lamports can still
+ * exist from appends made without that context, so it stays readable here
+ * and simply leaves no reserved budget for new proposals.
+ * Entries from another economy or policy version belong to a
  * different policy and are not judged against this one. */
 export function requireStoredAuditEntry(item:unknown,context?:{binding:EconomyBinding;policy:EconomyPolicy}):void{
  onlyFields(item as object,['proposal','status','reason','can_sign','can_execute'],'INVALID_PROPOSAL_AUDIT');
@@ -234,6 +239,9 @@ export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPol
   }
  }
  const reserved=auditSnapshot.filter(item=>item.status==='eligible_human_review'&&item.proposal.economy_id===bindingSnapshot.economy_id&&item.proposal.policy_version===normalizedPolicy.version&&item.proposal.proposal_id!==proposalSnapshot.proposal_id).reduce((sum,item)=>sum+lamports(item.proposal.requested_lamports),0n);
+ // A stored set can already sum past the cap (eligible verdicts from one
+ // snapshot appended without a policy-aware record): it stays readable, and
+ // the sum simply leaves no room, so every new proposal blocks here.
  if(!reason&&reserved+requested>lamports(normalizedPolicy.max_reserved_lamports))reason='RESERVED_BUDGET_EXCEEDED';
  // An eligible verdict is meant to be recorded, and recordEconomyProposal
  // validates agent_id before appending. The binding's agent_id is the one
@@ -258,7 +266,7 @@ function isStoredEntry(audit:readonly EvaluatedEconomyProposal[],item:EvaluatedE
   try{return entry.proposal.proposal_id===id&&canonicalJson(entry)===encoded;}catch{return false;}
  });
 }
-export function recordEconomyProposal(audit:readonly EvaluatedEconomyProposal[],item:EvaluatedEconomyProposal):readonly Readonly<EvaluatedEconomyProposal>[] {
+export function recordEconomyProposal(audit:readonly EvaluatedEconomyProposal[],item:EvaluatedEconomyProposal,context?:{binding:EconomyBinding;policy:EconomyPolicy}):readonly Readonly<EvaluatedEconomyProposal>[] {
  const alreadyFrozenAudit=Array.isArray(audit)&&isDeeplyFrozen(audit);
  requireCondition(Array.isArray(audit),'INVALID_PROPOSAL_AUDIT');
  const auditSnapshot=cloneStructured(audit,'INVALID_PROPOSAL_AUDIT');
@@ -280,5 +288,17 @@ export function recordEconomyProposal(audit:readonly EvaluatedEconomyProposal[],
  }
  const previous=auditSnapshot.find(entry=>entry.proposal.proposal_id===itemSnapshot.proposal.proposal_id);
  if(previous){requireCondition(canonicalJson(previous)===canonicalJson(itemSnapshot),'PROPOSAL_CONFLICT');return alreadyFrozenAudit?audit:frozen(auditSnapshot);}
+ if(context&&itemSnapshot.status==='eligible_human_review'){
+  // Policy-aware append: an eligible verdict was made against the audit
+  // its evaluator saw, and two verdicts from one snapshot can each fit
+  // alone yet reserve past max_reserved_lamports together. Re-evaluate
+  // against the audit the verdict joins and record the fresh verdict, so
+  // the second append blocks with RESERVED_BUDGET_EXCEEDED instead of
+  // storing an over-cap set. Without a context the append keeps its
+  // legacy shape; such audits stay readable and leave no reserved budget
+  // for new proposals (see evaluateEconomyProposal).
+  const fresh=evaluateEconomyProposal(context.binding,context.policy,itemSnapshot.proposal,auditSnapshot);
+  return frozen([...auditSnapshot,fresh]);
+ }
  return frozen([...auditSnapshot,frozen(itemSnapshot)]);
 }
