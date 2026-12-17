@@ -416,10 +416,13 @@ export function validateResearchExperimentRecord(
   // other side of the comparison -- in an analysis. Task identity is
   // the heldout content digest, as holdout overlap and the
   // contamination rules already treat it across listings; evidence
-  // and native references are compared as digest sets, so listing
-  // one artifact twice does not split one execution into two; and a
-  // missing reason is compared under the attempt text fold, so a
-  // respelled reason names the same recorded outcome. The attempt
+  // classes, evidence, and native references are compared as sets,
+  // so listing one class or artifact twice does not split one
+  // execution into two; measurements are ordered by their whole
+  // entry, so reordering two measurements on one endpoint does not
+  // split one either; and a missing reason is compared under the
+  // attempt text fold, so a respelled reason names the same recorded
+  // outcome. The attempt
   // and assignment ids are the minted identities and do not separate
   // the entries; the status reason is a label for the recorded
   // outcome, and timestamps describe the run rather than evidence
@@ -447,18 +450,18 @@ export function validateResearchExperimentRecord(
       attempt.measurements.map((item) => item.observation.status === "observed"
         ? [item.endpoint_id, "observed", item.observation.value, item.observation.evidence.sha256]
         : [item.endpoint_id, "missing", item.observation.reason.trim()])
-        .sort((a, b) => compareIds(String(a[0]), String(b[0]))),
+        .sort((a, b) => compareIds(String(a[0]), String(b[0])) || compareIds(JSON.stringify(a), JSON.stringify(b))),
     ]);
     const content = JSON.stringify([
       taskDigests.get(attempt.task_id) ?? `id:${attempt.task_id}`,
       attempt.status, attempt.holdout_exposure,
-      [...attempt.evidence_classes].sort(),
+      [...new Set(attempt.evidence_classes)].sort(),
       [...new Set(attempt.evidence.map((item) => item.sha256))].sort(),
       [...new Set(attempt.native_references.map((item) => JSON.stringify([item.kind, item.artifact.sha256])))].sort(),
       attempt.measurements.map((item) => item.observation.status === "observed"
         ? [item.endpoint_id, "observed", item.observation.value, item.observation.evidence.sha256]
         : [item.endpoint_id, "missing", attemptTextKey(item.observation.reason)])
-        .sort((a, b) => compareIds(String(a[0]), String(b[0]))),
+        .sort((a, b) => compareIds(String(a[0]), String(b[0])) || compareIds(JSON.stringify(a), JSON.stringify(b))),
     ]);
     const earlier = executions.get(content);
     assert(earlier === undefined || earlier === exact, "RESEARCH_DUPLICATE_ATTEMPT", 422);

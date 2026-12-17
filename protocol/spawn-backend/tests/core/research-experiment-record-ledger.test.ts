@@ -290,6 +290,26 @@ describe("research experiment re-listed execution refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ATTEMPT");
   });
 
+  it("refuses the alias re-listing when an evidence class is listed twice", () => {
+    const record = relistedObserved();
+    const relisted = record.attempts[2];
+    relisted.evidence_classes = [...relisted.evidence_classes, relisted.evidence_classes[0]];
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ATTEMPT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses the alias re-listing when two measurements on one endpoint are swapped", () => {
+    const record = relistedObserved();
+    const observed = (value: number, ref: string, digit: string) => ({
+      endpoint_id: "transfer-success",
+      observation: { status: "observed" as const, value, evidence: { ref, sha256: `sha256:${digit.repeat(32)}`, version: "synthetic-v1" } },
+    });
+    record.attempts[0].measurements = [observed(1, "measurement-1", "11"), observed(2, "measurement-2", "22")];
+    record.attempts[2].measurements = [observed(2, "measurement-2-relisted", "22"), observed(1, "measurement-1-relisted", "11")];
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ATTEMPT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
   it("refuses a same-task re-listing with a respelled missing reason and a duplicated native reference", () => {
     const record = relistedMissing("Evaluator  produced no score.", "task-b");
     const settlement = { kind: "settlement" as const, artifact: { ref: "settlement-1", sha256: `sha256:${"44".repeat(32)}`, version: "synthetic-v1" } };

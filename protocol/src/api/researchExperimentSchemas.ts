@@ -792,7 +792,8 @@ export const researchExperimentRecord = z.object({
     // (RESEARCH_DUPLICATE_ATTEMPT), so the schema alone must not
     // accept a second listing standing as another independent
     // unit. Task identity is the heldout content digest, evidence
-    // and native references are compared as digest sets, and a
+    // classes, evidence, and native references are compared as
+    // sets, measurements are ordered by their whole entry, and a
     // missing reason is compared under the attempt text fold. An
     // attempt that has not started records no execution yet and is
     // not compared. An exact re-listing under the same task and
@@ -818,18 +819,18 @@ export const researchExperimentRecord = z.object({
         attempt.measurements.map((item) => item.observation.status === "observed"
           ? [item.endpoint_id, "observed", item.observation.value, item.observation.evidence.sha256]
           : [item.endpoint_id, "missing", item.observation.reason.trim()])
-          .sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : String(a[0]) > String(b[0]) ? 1 : 0)),
+          .sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : String(a[0]) > String(b[0]) ? 1 : JSON.stringify(a) < JSON.stringify(b) ? -1 : JSON.stringify(a) > JSON.stringify(b) ? 1 : 0)),
       ]);
       const content = JSON.stringify([
         taskDigests.get(attempt.task_id) ?? `id:${attempt.task_id}`,
         attempt.status, attempt.holdout_exposure,
-        [...attempt.evidence_classes].sort(),
+        [...new Set(attempt.evidence_classes)].sort(),
         [...new Set(attempt.evidence.map((item) => item.sha256))].sort(),
         [...new Set(attempt.native_references.map((item) => JSON.stringify([item.kind, item.artifact.sha256])))].sort(),
         attempt.measurements.map((item) => item.observation.status === "observed"
           ? [item.endpoint_id, "observed", item.observation.value, item.observation.evidence.sha256]
           : [item.endpoint_id, "missing", attemptTextKey(item.observation.reason)])
-          .sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : String(a[0]) > String(b[0]) ? 1 : 0)),
+          .sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : String(a[0]) > String(b[0]) ? 1 : JSON.stringify(a) < JSON.stringify(b) ? -1 : JSON.stringify(a) > JSON.stringify(b) ? 1 : 0)),
       ]);
       const earlier = executions.get(content);
       if (earlier !== undefined && earlier !== exact) {
