@@ -144,6 +144,21 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A compatibility jamo mixed into a syllable
+ // name disguises the reviewer identity as the syllable
+ // spelling; a wholly compatibility-jamo word stays valid.
+ for (const form of ["\ud55c\u3131\u3161\u3139 Neon", "\ud55c\u3131 Neon", "\u3131\ud55c Neon", "\ud55c\uae00\u3139 Neon", "\ud55c\u314f Neon", "\ud55c\u3133 Neon", "\ud55c\u318d Neon", "\u1100\u1161\u3139 Neon", "\ud55c\u0301\u3131 Neon", "Neon \ud55c\u3131\u3161\u3139", "\uc11c\uc6b8\u3131 Neon", "\ud55c\u3131\uae00 Neon", "\uac00\u3134\ub098 Neon", "\ubd80\uc0b0\u314e Neon"]) {
+  test("a compatibility jamo cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly compatibility-jamo reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u3131\u3145";
+  for (const e of x.evidence) e.reviewer = "reviewer \u3131\u3145";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
