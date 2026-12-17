@@ -413,8 +413,8 @@ export const verifiedStockIdentitySchema = z
   .refine(
     // The issuer id and the token program name different
     // records; one value for both collapses their lookups.
-    (value) => value.identity.issuer_id !== value.token_program,
-    "Issuer id must differ from the token program",
+    (value) => value.identity.issuer_id !== value.token_program && value.identity.issuer_id !== value.identity.mint,
+    "Issuer id must differ from the token program and mint",
   );
 export type VerifiedStockIdentity = z.infer<typeof verifiedStockIdentitySchema>;
 export const stockInstrumentSnapshotSchema = z
@@ -432,8 +432,8 @@ export const stockInstrumentSnapshotSchema = z
   .refine(
     // The issuer id and the token program name different
     // records; one value for both collapses their lookups.
-    (value) => value.identity.issuer_id !== value.token_program,
-    "Issuer id must differ from the token program",
+    (value) => value.identity.issuer_id !== value.token_program && value.identity.issuer_id !== value.identity.mint,
+    "Issuer id must differ from the token program and mint",
   );
 export type StockInstrumentSnapshot = z.infer<
   typeof stockInstrumentSnapshotSchema

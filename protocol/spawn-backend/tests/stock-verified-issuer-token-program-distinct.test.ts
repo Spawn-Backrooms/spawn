@@ -50,3 +50,15 @@ describe("a verified stock issuer id must differ from its token program", () => 
     expect(stockInstrumentSnapshotSchema.safeParse(snapshot({ transfers_paused: true })).success).toBe(true);
   });
 });
+
+describe("issuer id vs mint in both schemas", () => {
+  it("refuses the mint as issuer id in both schemas", () => {
+    const bad = { identity: identity({ instrument_id: "inst-1", issuer_id: "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W" }) };
+    expect(verifiedStockIdentitySchema.safeParse(verifiedIdentity(bad)).success).toBe(false);
+    expect(stockInstrumentSnapshotSchema.safeParse(snapshot(bad)).success).toBe(false);
+  });
+  it("keeps the producer-shaped verified identity and snapshot", () => {
+    expect(verifiedStockIdentitySchema.safeParse(verifiedIdentity()).success).toBe(true);
+    expect(stockInstrumentSnapshotSchema.safeParse(snapshot()).success).toBe(true);
+  });
+});
