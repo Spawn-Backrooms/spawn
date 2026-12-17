@@ -105,7 +105,11 @@ export const recordSchema = z.discriminatedUnion("kind", [
       data_cost_usdc_micros: z.string().regex(/^[0-9]{1,12}$/),
     })
     .strict(),
-]);
+]).refine(
+  // The claim group and the source name different records;
+  // one value for both collapses their lookups.
+  (v) => v.kind !== "evidence" || v.claim_group !== v.source,
+  "Claim group must differ from the source");
 export type Record = z.infer<typeof recordSchema>;
 const executionSchema = z
   .object({
