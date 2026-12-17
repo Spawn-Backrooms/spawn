@@ -204,7 +204,13 @@ export const researchDatasetSchema = z.object({
   v.intervals[1].start_ms >= v.intervals[0].end_ms &&
   v.intervals[2].start_ms >= v.intervals[1].end_ms &&
   new Set(v.source_event_ids).size === v.source_event_ids.length,
-  "Dataset partitions must be train, calibration, final with distinct assets");
+  "Dataset partitions must be train, calibration, final with distinct assets")
+  .refine(
+    // The partition original id and the asset token programs name different
+    // records; one value for both collapses their lookups.
+    (value) => value.partitions.every((p) => value.assets.every((a) => a.token_program !== p.original_id)),
+    "Partition original id must differ from the asset token programs",
+  );
 export type ResearchDataset = z.infer<typeof researchDatasetSchema>;
 export type ResearchDatasetSelector = Pick<ResearchDataset, "id" | "state" | "manifest_hash" | "qualification" | "reason">;
 
