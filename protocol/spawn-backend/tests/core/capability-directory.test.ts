@@ -210,6 +210,18 @@ describe("public capabilities", () => {
     );
   });
 
+  it("drops a publication whose name is only private-use/noncharacter code points", () => {
+    for (const name of ["\uE000", "\uFDD0", "\uFFFE"]) {
+      expect(
+        capabilityItem(published.room_id, {
+          ...custom,
+          publication: { ...published, name },
+        }),
+      ).toBeNull();
+    }
+    expect(capabilityItem(published.room_id, custom)?.name).toBe("INDEX-09");
+  });
+
   it("never grants a copied name the matching template or advertises unknown pricing as zero", async () => {
     const item = capabilityItem(published.room_id, custom);
     expect(item).toMatchObject({
