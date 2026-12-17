@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { workspacePortfolio } from "../src/core/workspace-portfolio";
 
 const host = {
-  sql: { exec: vi.fn() },
+  sql: { exec: vi.fn(() => []) },
   transaction: (fn: () => unknown) => fn(),
   isSellerWorkspace: () => true,
   authorize: vi.fn(),
