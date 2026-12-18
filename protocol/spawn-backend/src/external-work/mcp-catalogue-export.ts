@@ -52,7 +52,12 @@ export function composePublishedMcpCatalogue(native: PublishedMcpCatalogue): Pub
   for (const tool of native.tools) {
     if (tools.has(tool.name) || !tool.required_scopes.every(scope => native.auth.scopes.includes(scope)))
       throw new Error("INVALID_NATIVE_MCP_TOOL");
-    tools.set(tool.name, structuredClone(tool));
+    // Scopes are a set: a capture listing one twice names the same grant,
+    // so the published catalogue lists it once (first spelling wins, order
+    // otherwise preserved) instead of publishing the duplicate.
+    const published = structuredClone(tool);
+    published.required_scopes = [...new Set(tool.required_scopes)];
+    tools.set(tool.name, published);
   }
   const referenceNames = new Set<string>(MCP_HOST_CAPABILITY_TOOLS.bull_funded_orders);
   registerConversationTools<void>((name, config) => {
@@ -64,7 +69,7 @@ export function composePublishedMcpCatalogue(native: PublishedMcpCatalogue): Pub
     tools.set(name, {
       name,
       description: config.description,
-      required_scopes: [...scopes],
+      required_scopes: [...new Set(scopes)],
       annotations: { ...config.annotations },
       inputSchema: z.toJSONSchema(config.inputSchema, { io: "input" }),
     });
@@ -81,6 +86,7 @@ export function composePublishedMcpCatalogue(native: PublishedMcpCatalogue): Pub
   }
   return {
     ...structuredClone(native),
+    auth: { ...structuredClone(native.auth), scopes: [...new Set(native.auth.scopes)] },
     tools: [...tools.values()].sort((a, b) => a.name.localeCompare(b.name)),
   };
 }
