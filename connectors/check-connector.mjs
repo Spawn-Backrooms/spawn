@@ -27,7 +27,7 @@ const OPTIONAL_KEYS = ['verified_host_version', 'setup_command'];
 const ALLOWED_KEYS = new Set([...REQUIRED_KEYS, ...OPTIONAL_KEYS]);
 const FORBIDDEN_SECRET_PATTERNS = [
   /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/,
-  /\bAGE-SECRET-KEY-(?:PQ-)?1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{58}\b/i,
+  /\bAGE-SECRET-KEY-(?:PQ-1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{58,}|1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{58})\b/i,
   /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/i,
   // An Authorization Basic value is the same credential common.ts
   // noSecrets refuses (exact redacted/placeholder markers still pass).
