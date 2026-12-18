@@ -1009,6 +1009,27 @@ test('rejects AWS access key IDs and api-key assignments like the sibling checke
   );
 });
 
+test('rejects a bare Alibaba Cloud LTAI AccessKey ID in manifest text', () => {
+  for (const setup_command of [
+    `example-agent run --token LTAI${'aB1c'.repeat(5)}`,
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+      setup_command,
+    );
+  }
+  for (const setup_command of [
+    'example-agent run --token LTAI_short',
+    'example-agent run --alibaba LTAI',
+  ]) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      setup_command,
+    );
+  }
+});
+
 test('rejects an Authorization Basic credential in manifest text, like noSecrets', () => {
   for (const setup_command of [
     'example-agent mcp add spawn --header "Authorization: Basic dXNlcjpwYXNzd29yZA=="',
