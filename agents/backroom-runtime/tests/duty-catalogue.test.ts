@@ -190,3 +190,14 @@ test('resolving effective stages does not hand out the manifest stage list', () 
   assert.equal(f.manifest.native_stages.length, originalLength);
   assert.equal(f.manifest.native_stages[0].id, originalId);
 });
+
+test('an archetype naming an Object.prototype member is unsupported, not inherited', async () => {
+  const provider = createDefaultArchetypeProvider();
+  for (const archetype of ['toString', 'constructor', 'hasOwnProperty', '__proto__']) {
+    await assert.rejects(
+      provider.executeStage({ manifest: { archetype } } as never),
+      new RegExp(`UNSUPPORTED_BACKROOM_ARCHETYPE:${archetype}`),
+      archetype,
+    );
+  }
+});
