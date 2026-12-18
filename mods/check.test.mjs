@@ -236,6 +236,48 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects Old Hungarian characters mixed into the name, keeps wholly Old Hungarian words", () => {
+  for (const form of ["Neon\u{10C81} Karaoke", "\u{10C81}on Karaoke", "Neo\u{10C81} Karaoke", "Neon\u{10C80} Karaoke", "Neon\u{10CF2} Karaoke", "Café\u{10C81} Neon", "Neon\u0301\u{10C81} Karaoke", "Neon\u200d\u{10C81} Karaoke", "東京\u{10C81} Neon", "Москва\u{10C81} Neon", "αβ\u{10C81} Neon", "ねおん\u{10C81} Neon", "Neon \u{10C81}araoke", "\u{10C80}Neon Karaoke", "Karaoke\u{10CF2}", "\u{10C81}Neon Karaoke", "Neon\u{10C81} Karaoke", "Neon \u{10C81}araoke", "Neon\u{10CB2} Karaoke", "Neon\u{10CC0} Karaoke", "Neon\u{10C81}\u{10C81} Karaoke", "Neon\u200e\u{10C81} Karaoke", "Neon\u200f\u{10C81} Karaoke", "Neon\u061c\u{10C81} Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no Old Hungarian character mixed into a print name")),
+      `expected a oldHungarian-character error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  for (const name of ["Neon Karaoke", "\u{10C80}\u{10C81}\u{10C82} Neon", "\u{10CC0}\u{10CC1}\u{10CC2} Neon", "\u{10CF1}\u{10CF2} Neon", "\u{10C81} Neon", "Neon \u{10C80}\u{10C81}\u{10C82}", "\u{10C80}\u{10C81}\u{10C82} Neon \u{10CC0}\u{10CC1}\u{10CC2}", "Neon-\u{10C81} Karaoke", "Room 4\u{10C81} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{10C80}\u{10C81}\u{10C82}, Neon", "\u{10C83}\u{10C84}\u{10C85} Neon", "Neon \u{10CF2}", "\u{10C80}\u{10C81} Neon", "\u{10CC0}\u{10CC1}\u{10CC2} \u{10C80}\u{10C81}\u{10C82} Neon", "Neon \u{10CC0}\u{10CC1}\u{10CC2}"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every Old Hungarian character
+  // (102) in a Latin or Han word is refused, and
+  // every character inside a wholly Old Hungarian word
+  // keeps passing.
+  const ranges = [[0x10C80,0x10CB2],[0x10CC0,0x10CF2]];
+  let family = 0;
+  for (const [lo, hi] of ranges) {
+    for (let cp = lo; cp <= hi; cp++) {
+      family++;
+      const c = String.fromCodePoint(cp);
+      const bad = structuredClone(validStyle);
+      bad.name = "Neon" + c + " Karaoke";
+      assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+      const badHan = structuredClone(validStyle);
+      badHan.name = "東京" + c + " Neon";
+      assert.ok(checkManifest(badHan).length > 0, c.codePointAt(0).toString(16));
+      const good = structuredClone(validStyle);
+      good.name = "\u{10C80}" + c + " Neon";
+      assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+    }
+  }
+  assert.equal(family, 102);
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
