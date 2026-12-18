@@ -247,3 +247,36 @@ test('self-preloading the atlas still prints one register and an inline import p
   assert.equal(imported.status, 0, imported.stderr);
   assert.equal(imported.stdout, 'function');
 });
+
+test('projection rejects blank-rendering room, stage, exchange and native-target text', t => {
+  // The coverage schema requires visible text in these name fields, so a
+  // blank one is an atlas assessBullRoomCoverage then rejects generically;
+  // the projection must refuse it here naming the field.
+  const home = mkdtempSync(join(tmpdir(), 'bull-atlas-blank-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const importer = join(home, 'importer.mjs');
+  const room = (overrides = {}) => ({
+    id: 'room-1', residents: [{ id: 'resident-1', kind: 'agent' }],
+    brief: 'brief', output: 'output', acceptance: 'acceptance',
+    workflow: [{ id: 'stage-1', roleId: 'resident-1' }], exchanges: [],
+    ...overrides,
+  });
+  const cases = [
+    [[room({ brief: '' })], [], /visible text in room room-1 brief/],
+    [[room({ output: '\u2800' })], [], /visible text in room room-1 output/],
+    [[room({ acceptance: '  ' })], [], /visible text in room room-1 acceptance/],
+    [[room({ workflow: [{ id: '', roleId: 'resident-1' }] })], [], /visible text in stage id/],
+    [[room({ exchanges: [{ target: 'target-1', description: '  ' }] })],
+      [['target-1', 'native-1']], /visible text in exchange request/],
+    [[room()], [['target-1', '']], /visible text in native target target-1 room_id/],
+    [[room()], [['', 'native-1']], /visible text in native target id/],
+  ];
+  for (const [rooms, targets, pattern] of cases) {
+    writeFileSync(importer,
+      `const { projectBullCatalogue } = await import(${JSON.stringify(new URL('./atlas-coverage.mjs', import.meta.url).href)});\n` +
+      `projectBullCatalogue(${JSON.stringify(rooms)}, ${JSON.stringify(targets)});\n`);
+    const result = run(importer);
+    assert.equal(result.status, 1, pattern.source);
+    assert.match(result.stderr, pattern);
+  }
+});
