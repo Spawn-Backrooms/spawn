@@ -1683,3 +1683,21 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
     );
   }
 });
+
+test('rejects a bare ClickUp token in setup_command', () => {
+  const setup_command = `example-agent mcp add spawn --header ${`pk_12345678_${'A1B2C3D4'.repeat(4)}`}`;
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+    /setup_command_contains_secret/,
+  );
+  // Controls: a short `pk_` fragment, a truncated token body, and
+  // prose naming the prefix still pass.
+  for (const benign of ['pk_short', 'pk_12345678_short', 'pk_ prefix']) {
+    assert.doesNotThrow(() =>
+      validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn ${benign}` }),
+        ALLOWED_SCOPES,
+      ),
+    );
+  }
+});
