@@ -52,3 +52,36 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses Tangut ideographs mixed into new text', () => {
+  it.each([
+    ['Tangut ideograph in Latin word', 'Neon\u{17123} Karaoke'],
+    ['Tangut ideograph before word', '\u{17123}on Karaoke'],
+    ['first Tangut ideograph in word', 'Neo\u{17000} Karaoke'],
+    ['Tangut ideograph in Han word', '東京\u{17123} Neon'],
+    ['last Tangut ideograph in word', 'Neon\u{187ff} Karaoke'],
+    ['Tangut ideograph fused with accent', '\u{17123}é Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: 'Neon\u{17123}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly Tangut words, print words and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{17123}\u{17124}\u{17123} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{17000}\u{17001}\u{17002} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon\u{17123} Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u{17123} hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon\u{17123} Karaoke', 32, 'INVALID_NAME', { tangutIdeograph: 'stored' })).not.toThrow();
+    expect(() => validateText('Neon\u{17123} Karaoke\u200b', 32, 'INVALID_NAME', { tangutIdeograph: 'stored' })).toThrow();
+    expect(() => validateText('Neon\u{17123} Karaoke\u2028Live', 32, 'INVALID_NAME', { tangutIdeograph: 'stored' })).toThrow();
+  });
+});
