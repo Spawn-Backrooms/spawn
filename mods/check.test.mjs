@@ -236,6 +236,48 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects Duployan characters mixed into the name, keeps wholly Duployan words", () => {
+  for (const form of ["Neon\u{1BC10} Karaoke", "\u{1BC10}on Karaoke", "Neo\u{1BC10} Karaoke", "Neon\u{1BC00} Karaoke", "Neon\u{1BC99} Karaoke", "Café\u{1BC10} Neon", "Neon\u0301\u{1BC10} Karaoke", "Neon\u200d\u{1BC01} Karaoke", "東京\u{1BC10} Neon", "Москва\u{1BC10} Neon", "αβ\u{1BC10} Neon", "ねおん\u{1BC10} Neon", "Neon \u{1BC10}araoke", "\u{1BC00}Neon Karaoke", "Karaoke\u{1BC99}", "\u{1BC01}Neon Karaoke", "Neon\u{1BC01} Karaoke", "Neon \u{1BC01}araoke", "Neon\u{1BC70} Karaoke", "Neon\u{1BC50} Karaoke", "Neon\u{1BC10}\u{1BC01} Karaoke", "Neon\u200e\u{1BC10} Karaoke", "Neon\u200f\u{1BC10} Karaoke", "Neon\u061c\u{1BC10} Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no Duployan character mixed into a print name")),
+      `expected a duployan-character error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  for (const name of ["Neon Karaoke", "\u{1BC00}\u{1BC01}\u{1BC02} Neon", "\u{1BC70}\u{1BC71}\u{1BC72} Neon", "\u{1BC98}\u{1BC99} Neon", "\u{1BC10} Neon", "Neon \u{1BC00}\u{1BC01}\u{1BC02}", "\u{1BC00}\u{1BC01}\u{1BC02} Neon \u{1BC70}\u{1BC71}\u{1BC72}", "Neon-\u{1BC10} Karaoke", "Room 4\u{1BC10} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{1BC00}\u{1BC01}\u{1BC02}, Neon", "\u{1BC03}\u{1BC04}\u{1BC05} Neon", "Neon \u{1BC99}", "\u{1BC00}\u{1BC01} Neon", "\u{1BC70}\u{1BC71}\u{1BC72} \u{1BC00}\u{1BC01}\u{1BC02} Neon", "Neon \u{1BC70}\u{1BC71}\u{1BC72}"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every Duployan character
+  // (139) in a Latin or Han word is refused, and
+  // every character inside a wholly Duployan word
+  // keeps passing.
+  const ranges = [[0x1BC00,0x1BC6A],[0x1BC70,0x1BC7C],[0x1BC80,0x1BC88],[0x1BC90,0x1BC99]];
+  let family = 0;
+  for (const [lo, hi] of ranges) {
+    for (let cp = lo; cp <= hi; cp++) {
+      family++;
+      const c = String.fromCodePoint(cp);
+      const bad = structuredClone(validStyle);
+      bad.name = "Neon" + c + " Karaoke";
+      assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+      const badHan = structuredClone(validStyle);
+      badHan.name = "東京" + c + " Neon";
+      assert.ok(checkManifest(badHan).length > 0, c.codePointAt(0).toString(16));
+      const good = structuredClone(validStyle);
+      good.name = "\u{1BC00}" + c + " Neon";
+      assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+    }
+  }
+  assert.equal(family, 139);
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
