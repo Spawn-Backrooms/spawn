@@ -77,6 +77,7 @@ const SECRET = [
   /\bloops_ak_[A-Za-z0-9]{48}_[A-Za-z0-9]{6}\b/,
   /\bory_(?:pat|apikey|wak)_[A-Za-z0-9_-]{20,}/,
   /\bunkey_[A-Za-z0-9_-]{20,}/,
+  /\boy2[a-z0-9]{43}(?![a-z0-9])/,
   /\bnyk_v[01]_[A-Za-z0-9_-]{20,}/,
   /\bAPP_USR-\d{9,}-\d{6}-[A-Za-z0-9]{16,}-\d+\b/,
   /\bIST\.eyJ[A-Za-z0-9_-]{20,}/,
