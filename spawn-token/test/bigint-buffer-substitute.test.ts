@@ -84,4 +84,13 @@ describe('bigint-buffer substitute', () => {
     expect(() => substitute.toBigIntLE(revoked as unknown as Buffer)).toThrow(TypeError);
     expect(() => substitute.toBigIntBE(new Uint16Array([1]) as unknown as Buffer)).toThrow(TypeError);
   });
+
+  it('encodes a small value at a large width without a width-sized hex string', () => {
+    const wide = substitute.toBufferBE(1n, 4096);
+    expect(wide.length).toBe(4096);
+    expect(wide.subarray(0, 4095).every((b) => b === 0)).toBe(true);
+    expect(wide[4095]).toBe(1);
+    expect(substitute.toBufferLE(0x1234n, 4096)[0]).toBe(0x34);
+    expect(substitute.toBufferBE(0xabcden, 2)).toEqual(Buffer.from([0xcd, 0xde]));
+  });
 });
