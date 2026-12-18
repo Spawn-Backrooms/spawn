@@ -279,6 +279,7 @@ describe("common.ts guards", () => {
       `dop_v1_${"0123456789abcdef".repeat(4)}`,
       `xai-${"aB1c".repeat(12)}`,
       `pplx-${"aB1c".repeat(12)}`,
+      `napi_${"aB1c".repeat(16)}`,
       `figd_${"aB1c".repeat(10)}`,
       `ntn_${"aB1c".repeat(10)}`,
     ];
