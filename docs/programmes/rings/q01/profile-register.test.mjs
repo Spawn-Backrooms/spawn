@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Mongolian character fused into a print
+ // name disguises the reviewer identity; a wholly
+ // Mongolian word stays valid.
+ for (const form of ["Neon\u{1830} Karaoke", "\u{1830}on Karaoke", "Neo\u{1830} Karaoke", "Neon\u{1820} Karaoke", "Neon\u{18AA} Karaoke", "Café\u{1830} Neon", "Neon\u0301\u{1830} Karaoke", "Neon\u200d\u{1821} Karaoke", "東京\u{1830} Neon", "Москва\u{1830} Neon", "αβ\u{1830} Neon", "ねおん\u{1830} Neon", "Neon \u{1830}araoke", "\u{1820}Neon Karaoke", "Karaoke\u{18AA}", "\u{1821}Neon Karaoke", "Neon\u{1821} Karaoke", "Neon \u{1821}araoke", "Neon\u{1880} Karaoke", "Neon\u{1860} Karaoke", "Neon\u{1830}\u{1821} Karaoke", "Neon\u200e\u{1830} Karaoke", "Neon\u200f\u{1830} Karaoke", "Neon\u061c\u{1830} Karaoke"]) {
+  test("a Mongolian character cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Mongolian-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{1820}\u{1821}\u{1822}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{1820}\u{1821}\u{1822}";
+ }, true);
+ test("a wholly Mongolian-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{1880}\u{1881}\u{1882}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{1880}\u{1881}\u{1882}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
