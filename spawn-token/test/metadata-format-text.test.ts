@@ -52,3 +52,37 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses Armenian characters mixed into new text', () => {
+  it.each([
+    ['Armenian character in Latin word', 'Neon\u{561} Karaoke'],
+    ['Armenian character before word', '\u{561}on Karaoke'],
+    ['first Armenian character in word', 'Neo\u{531} Karaoke'],
+    ['Armenian character in Han word', '東京\u{561} Neon'],
+    ['last Armenian character in word', 'Neon\u{FB17} Karaoke'],
+    ['extra Armenian character in word', 'Neon\u{556} Karaoke'],
+    ['Armenian character fused with accent', '\u{561}é Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: 'Neon\u{561}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly Armenian words, print words and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{531}\u{532}\u{533} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{561}\u{562}\u{563} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon\u{561} Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u{561} hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon\u{561} Karaoke', 32, 'INVALID_NAME', { armenianLetter: 'stored' })).not.toThrow();
+    expect(() => validateText('Neon\u{561} Karaoke\u200b', 32, 'INVALID_NAME', { armenianLetter: 'stored' })).toThrow();
+    expect(() => validateText('Neon\u{561} Karaoke\u2028Live', 32, 'INVALID_NAME', { armenianLetter: 'stored' })).toThrow();
+  });
+});
