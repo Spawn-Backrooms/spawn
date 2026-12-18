@@ -1009,6 +1009,27 @@ test('rejects AWS access key IDs and api-key assignments like the sibling checke
   );
 });
 
+test('rejects a bare Trello ATTA token in manifest text', () => {
+  for (const setup_command of [
+    `example-agent run --token ATTA${'a1b2c3d4'.repeat(8)}F9A0B8B7`,
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+      setup_command,
+    );
+  }
+  for (const setup_command of [
+    'example-agent run --token ATTA_short',
+    'example-agent run --trello ATTA prefix',
+  ]) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      setup_command,
+    );
+  }
+});
+
 test('rejects an Authorization Basic credential in manifest text, like noSecrets', () => {
   for (const setup_command of [
     'example-agent mcp add spawn --header "Authorization: Basic dXNlcjpwYXNzd29yZA=="',
