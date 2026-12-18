@@ -96,25 +96,30 @@ export function planAutomaticReview({root,source,selection,reviewAssignment,now,
   }
   if(ended.includes(sourceState))return {state:'stopped'};
   if(!submitted.includes(sourceState))return {state:'waiting'};
+  let selectionState;
+  if(selection){
+    try{
+      need(typeof selection==='object'&&!Array.isArray(selection),'CONFLICT');
+      selectionState=selection.state;
+    }catch{
+      need(false,'CONFLICT');
+    }
+    if(selectionState==='revoked')return {state:'stopped'};
+  }
   const candidate=selectedPin(source,cleanP.candidate_name,hash,canonicalJson);
   const terms={version:'spawn.private-engineering-review.v1',root_id:rootId,source:rootOriginal,candidate,reviewer:cleanP.reviewer,delivery_ms:cleanP.delivery_ms,expires_at_ms:cleanT.expires_at_ms};
   const reviewId=hash(canonicalJson(terms));
   if(!selection){if(now+cleanP.delivery_ms>cleanT.expires_at_ms)return {state:'stopped'};return {state:'action',command:{action:'offer_review',terms}};}
-  let selectionState,selectionId,selectionTermsJson,selectionReview;
+  let selectionId,selectionTermsJson,selectionReview;
   try{
-    need(typeof selection==='object'&&!Array.isArray(selection),'CONFLICT');
-    selectionState=selection.state;
-    if(selectionState!=='revoked'){
-      selectionId=selection.id;
-      const rawSelTerms=selection.terms;
-      need(selectionId===reviewId&&rawSelTerms&&typeof rawSelTerms==='object'&&!Array.isArray(rawSelTerms),'CONFLICT');
-      selectionTermsJson=canonicalJson(rawSelTerms);
-      selectionReview=selection.review;
-    }
+    selectionId=selection.id;
+    const rawSelTerms=selection.terms;
+    need(selectionId===reviewId&&rawSelTerms&&typeof rawSelTerms==='object'&&!Array.isArray(rawSelTerms),'CONFLICT');
+    selectionTermsJson=canonicalJson(rawSelTerms);
+    selectionReview=selection.review;
   }catch{
     need(false,'CONFLICT');
   }
-  if(selectionState==='revoked')return {state:'stopped'};
   need(selectionTermsJson===canonicalJson(terms),'CONFLICT');
   if(selectionState==='released')return {state:'complete'};
   if(selectionState==='offered'){if(now+cleanP.delivery_ms>cleanT.expires_at_ms)return {state:'stopped'};return {state:'action',command:{action:'accept_review',review_id:reviewId}};}
