@@ -87,4 +87,47 @@ describe("room config duplicate keys strip invisible fillers", () => {
       }).success,
     ).toBe(true);
   });
+
+  it("keeps entries that differ by a complete subdivision flag distinct", () => {
+    // The England, Scotland and Wales flags are tag sequences: each is a
+    // visible flag, not a filler. Questions or shot ids that differ only
+    // by which flag they name render differently and stay distinct.
+    // A stray tag character is still a filler (first test above).
+    const flag = (code: string) =>
+      "\u{1f3f4}" +
+      [...code].map((c) => String.fromCodePoint(0xe0000 + c.codePointAt(0)!)).join("") +
+      "\u{e007f}";
+    const [england, scotland, wales] = [flag("gbeng"), flag("gbsct"), flag("gbwls")];
+    expect(
+      config.safeParse({
+        kind: "research",
+        questions: [
+          `How did ${england} vote?`,
+          `How did ${scotland} vote?`,
+          `How did ${wales} vote?`,
+          "How did \u{1f3f4} vote?",
+        ],
+        citation_policy: "provided_sources_only",
+      }).success,
+    ).toBe(true);
+    const shot = (shot_id: string) => ({
+      shot_id,
+      description: "Shot.",
+      duration_seconds: null,
+    });
+    expect(
+      config.safeParse({
+        kind: "video",
+        storyboard: "Board.",
+        shots: [shot(`intro ${england}`), shot(`intro ${scotland}`)],
+      }).success,
+    ).toBe(true);
+    // The same flag twice is still one entry.
+    const repeated = config.safeParse({
+      kind: "research",
+      questions: [`How did ${england} vote?`, `How did ${england}\u2063 vote?`],
+      citation_policy: "provided_sources_only",
+    });
+    expect(repeated.success).toBe(false);
+  });
 });
