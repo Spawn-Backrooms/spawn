@@ -1186,6 +1186,7 @@ class Mp4Inspection {
     editStart?: number,
     aacFrameSamples?: number,
     trimmedAudio = false,
+    entryType = "",
   ) {
     const stsz = this.one(stbl, "stsz");
     this.full(stsz, 12);
@@ -1302,6 +1303,43 @@ class Mp4Inspection {
     const stsc = this.one(stbl, "stsc");
     const mappings = this.table(stsc, 12);
     requireValue(chunks > 0 && mappings > 0);
+    // A saio (ISO/IEC 14496-12 SampleAuxiliaryInformationOffsetsBox)
+    // names where a stream of sample auxiliary information sits: version
+    // 0 or 1, flags bit 0 saying aux_info_type and its parameter follow
+    // (without them the stream is the implied one: the sample entry
+    // type at parameter 0), then entry_count
+    // absolute offsets, u32 in version 0 and u64 in version 1. In the
+    // sample table entry_count is one (every chunk's information
+    // contiguous) or the chunk count, at most one box names a given
+    // stream, and an offset at or past the end of the file names
+    // information that is not there. Where inside the file it sits is not
+    // second-guessed: encrypted tracks point it at their senc data.
+    const streams = new Set<string>();
+    for (const saio of stbl.filter((box) => box.type === "saio")) {
+      const version = this.full(saio, 8, [0, 1]);
+      const flags = this.u32(saio.data) & 0xffffff;
+      requireValue(flags <= 1);
+      const named = flags === 1;
+      requireValue(!named || saio.end - saio.data >= 16);
+      const stream = named
+        ? `${ascii(this.bytes, saio.data + 4, 4)}:${this.u32(saio.data + 8)}`
+        : `${entryType}:0`;
+      requireValue(!streams.has(stream));
+      streams.add(stream);
+      const entriesAt = saio.data + (named ? 12 : 4);
+      const entries = this.u32(entriesAt);
+      this.tableEntries += entries;
+      requireValue(
+        this.tableEntries <= 200_000 &&
+          (entries === 1 || entries === chunks) &&
+          saio.end - entriesAt - 4 === entries * (version === 1 ? 8 : 4),
+      );
+      for (let i = 0; i < entries; i++) {
+        const at = entriesAt + 4 + i * (version === 1 ? 8 : 4);
+        const offset = version === 1 ? this.u64(at) : this.u32(at);
+        requireValue(offset < this.bytes.length);
+      }
+    }
     const map: { first: number; count: number }[] = [];
     for (let i = 0; i < mappings; i++) {
       const at = stsc.data + 8 + i * 12;
@@ -1575,6 +1613,7 @@ class Mp4Inspection {
         trimmedAudio ? undefined : editStart,
         frameSamples,
         trimmedAudio,
+        entry.type,
       );
     }
     requireValue(video && longestTrack === movieTime.ticks);
