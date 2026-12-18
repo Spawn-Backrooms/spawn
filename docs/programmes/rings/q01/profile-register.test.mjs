@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Linear A character fused into a print
+ // name disguises the reviewer identity; a wholly
+ // Linear A word stays valid.
+ for (const form of ["Neon\u{10610} Karaoke", "\u{10610}on Karaoke", "Neo\u{10610} Karaoke", "Neon\u{10600} Karaoke", "Neon\u{10767} Karaoke", "Café\u{10610} Neon", "Neon\u0301\u{10610} Karaoke", "Neon\u200d\u{10601} Karaoke", "東京\u{10610} Neon", "Москва\u{10610} Neon", "αβ\u{10610} Neon", "ねおん\u{10610} Neon", "Neon \u{10610}araoke", "\u{10600}Neon Karaoke", "Karaoke\u{10767}", "\u{10601}Neon Karaoke", "Neon\u{10601} Karaoke", "Neon \u{10601}araoke", "Neon\u{10760} Karaoke", "Neon\u{106AA} Karaoke", "Neon\u{10610}\u{10601} Karaoke"]) {
+  test("a Linear A character cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Linear A-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{10600}\u{10601}\u{10602}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{10600}\u{10601}\u{10602}";
+ }, true);
+ test("a wholly Linear A-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{10765}\u{10766}\u{10767}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{10765}\u{10766}\u{10767}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
