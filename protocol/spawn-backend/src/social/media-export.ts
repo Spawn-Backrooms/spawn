@@ -1531,6 +1531,34 @@ class Mp4Inspection {
         );
         if (config.type === "avcC" || config.type === "hvcC")
           requireValue(this.bytes[config.data] === 1);
+        if (config.type === "vpcC") {
+          // VPCodecConfigurationBox is a FullBox (version 1, flags 0)
+          // holding one twelve-byte record: profile, level, bit depth and
+          // chroma subsampling packed with the full-range flag, the three
+          // colour bytes, and a codecInitializationDataSize that must be 0
+          // for VP9, so nothing may trail the record. The profile bounds
+          // the depth and subsampling it can carry, and RGB matrix
+          // coefficients (0) require 4:4:4.
+          const at = config.data;
+          const profile = this.bytes[at + 4];
+          const level = this.bytes[at + 5];
+          const bitDepth = this.bytes[at + 6] >> 4;
+          const chroma = (this.bytes[at + 6] >> 1) & 0x07;
+          requireValue(
+            config.end - at === 12 &&
+              this.u32(at) === 0x01000000 &&
+              profile <= 3 &&
+              [
+                0, 10, 11, 20, 21, 30, 31, 40, 41, 50, 51, 52, 60, 61, 62,
+              ].includes(level) &&
+              (profile < 2
+                ? bitDepth === 8
+                : bitDepth === 10 || bitDepth === 12) &&
+              (profile % 2 === 0 ? chroma <= 1 : chroma === 2 || chroma === 3) &&
+              (this.bytes[at + 9] !== 0 || chroma === 3) &&
+              this.view.getUint16(at + 10) === 0,
+          );
+        }
         const pixelAspect = details.filter((box) => box.type === "pasp");
         requireValue(
           pixelAspect.length <= 1 &&
