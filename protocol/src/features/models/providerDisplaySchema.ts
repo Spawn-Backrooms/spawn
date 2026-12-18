@@ -28,7 +28,7 @@ const units: Record<string, string> = {
 export const providerDisplaySchema = z
   .object({
     model_selection_id: nonBlank,
-    name: z.string().min(1),
+    name: nonBlank,
     output_modalities: z.array(z.string()),
     input_usd_per_million_tokens: rate.nullable(),
     output_usd_per_million_tokens: rate.nullable(),

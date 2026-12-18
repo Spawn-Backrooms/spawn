@@ -20,7 +20,7 @@ const modelSchema = z
   .object({
     display: providerDisplaySchema,
     id: z.string().min(1),
-    name: z.string().min(1),
+    name: visibleCatalogueString,
     canonical_slug: visibleCatalogueString.optional(),
     context_length: z.number().int().nonnegative().nullable(),
     expiration_date: z.union([z.iso.date(), z.iso.datetime()]).nullable().optional(),
