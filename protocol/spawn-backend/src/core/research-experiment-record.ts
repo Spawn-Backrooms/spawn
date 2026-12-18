@@ -260,9 +260,33 @@ export function hashResearchAssignmentManifest(record: Pick<ResearchExperimentRe
       );
       attempts.push({ attempt_id, assignment_id, task_id });
     }
+    // Order independence must cover the whole entry, not only its id:
+    // sorting by id alone leaves entries that share an id in caller
+    // order (Array.prototype.sort is stable), so the same manifest
+    // permuted hashed differently and a frozen manifest could read as
+    // changed. Break id ties on the remaining fields.
+    const compareAttemptIds = (a: string[], b: string[]): number => {
+      for (let i = 0; i < Math.min(a.length, b.length); i++) {
+        const order = compareIds(a[i], b[i]);
+        if (order) return order;
+      }
+      return a.length - b.length;
+    };
     return hash({
-      assignments: assignments.sort((a, b) => compareIds(a.assignment_id, b.assignment_id)),
-      attempts: attempts.sort((a, b) => compareIds(a.attempt_id, b.attempt_id)),
+      assignments: assignments.sort(
+        (a, b) =>
+          compareIds(a.assignment_id, b.assignment_id) ||
+          compareIds(a.unit_id, b.unit_id) ||
+          compareIds(a.lineage_id, b.lineage_id) ||
+          compareIds(a.condition_id, b.condition_id) ||
+          compareAttemptIds(a.attempt_ids, b.attempt_ids),
+      ),
+      attempts: attempts.sort(
+        (a, b) =>
+          compareIds(a.attempt_id, b.attempt_id) ||
+          compareIds(a.assignment_id, b.assignment_id) ||
+          compareIds(a.task_id, b.task_id),
+      ),
     });
   } catch {
     throw new DomainError("RESEARCH_RECORD_INVALID", 422);
