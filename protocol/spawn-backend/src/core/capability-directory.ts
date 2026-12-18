@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assert } from "../common";
+import { assert, hasVisibleText } from "../common";
 import { microUsd } from "../compute-credit-contracts";
 import type { PlatformRoomPublicServiceProjection } from "./platform-room-public-service";
 import {
@@ -95,7 +95,14 @@ export function capabilityItem(id: string, source: CapabilitySource) {
   const manifest = view && custodianManifest(view.manifest_sha256);
   if (!manifest && !publication) return null;
   const name = publication?.name ?? manifest?.room_id;
-  if (!name || typeof name !== "string" || Array.from(name).length > 100)
+  // A name of only spaces or invisible characters lists a blank room in
+  // the public directory; it is no name at all.
+  if (
+    !name ||
+    typeof name !== "string" ||
+    !hasVisibleText(name) ||
+    Array.from(name).length > 100
+  )
     return null;
 
   const revision = source.admission_revision;
