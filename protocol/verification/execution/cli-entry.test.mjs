@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, linkSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -28,7 +28,7 @@ const outcome = ({ status, stdout, stderr }) => ({ status, stdout, stderr });
 // check compared a real path with a link path, so a bin-style link or a checkout reached
 // through a directory alias skipped the CLI body: no verdict, no guest input and no usage
 // error, while the process still exited 0.
-test('each CLI behaves the same through a directory alias, a file link and /proc/self/cwd as when run directly', (t) => {
+test('each CLI behaves the same through a directory alias, a file link, a hard link and /proc/self/cwd as when run directly', (t) => {
   const home = mkdtempSync(join(tmpdir(), 'spawn-execution-cli-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const directory = join(home, 'linked-execution');
@@ -38,9 +38,22 @@ test('each CLI behaves the same through a directory alias, a file link and /proc
     symlinkSync(join(here, script), link);
     return [script, link];
   }));
+  const hardLinks = new Map([...new Set(cases.map(([script]) => script))].map(script => {
+    const link = join(home, 'hardlinked-' + script.replaceAll('/', '-'));
+    try {
+      linkSync(join(here, script), link);
+      return [script, link];
+    } catch (error) {
+      // A hard link cannot cross filesystems; where tmpdir is another
+      // device than the checkout, fall back to the direct path.
+      if (error?.code !== 'EXDEV') throw error;
+      return [script, join(here, script)];
+    }
+  }));
   const aliases = [
     script => join(directory, script),
     script => links.get(script),
+    script => hardLinks.get(script),
     ...(existsSync('/proc/self/cwd') ? [script => join('/proc/self/cwd', script)] : []),
   ];
   for (const [script, args, status] of cases) {
