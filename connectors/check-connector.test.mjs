@@ -1683,3 +1683,21 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
     );
   }
 });
+
+test('rejects a bare Buildkite token in setup_command', () => {
+  const setup_command = `example-agent mcp add spawn --header ${`bkua_${'a1B2c3D4'.repeat(5)}`}`;
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+    /setup_command_contains_secret/,
+  );
+  // Controls: a short `bkua_` fragment, an undocumented `bkzz_` prefix, and
+  // prose naming the prefix still pass.
+  for (const benign of ['bkua_short', 'bkzz_1234567890abcdefghij', 'bkua_ prefix']) {
+    assert.doesNotThrow(() =>
+      validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn ${benign}` }),
+        ALLOWED_SCOPES,
+      ),
+    );
+  }
+});
