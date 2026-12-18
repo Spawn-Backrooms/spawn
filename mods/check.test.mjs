@@ -2363,6 +2363,8 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
   const xmp = encodedWebpChunk("XMP ",Buffer.from("<x:xmpmeta/>"));
   const profile = encodedWebpChunk("ICCP",Buffer.from("AAACTGxjbXMEQAAAbW50clJHQiBYWVogB+oADAAOAAgAAwA2YWNzcEFQUEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1sY21zAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALZGVzYwAAAQgAAAA2Y3BydAAAAUAAAABMd3RwdAAAAYwAAAAUY2hhZAAAAaAAAAAsclhZWgAAAcwAAAAUYlhZWgAAAeAAAAAUZ1hZWgAAAfQAAAAUclRSQwAAAggAAAAgZ1RSQwAAAggAAAAgYlRSQwAAAggAAAAgY2hybQAAAigAAAAkbWx1YwAAAAAAAAABAAAADGVuVVMAAAAaAAAAHABzAFIARwBCACAAYgB1AGkAbAB0AC0AaQBuAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAADAAAAAcAE4AbwAgAGMAbwBwAHkAcgBpAGcAaAB0ACwAIAB1AHMAZQAgAGYAcgBlAGUAbAB5WFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDEIAAAXe///zJQAAB5MAAP2Q///7of///aIAAAPcAADAblhZWiAAAAAAAABvoAAAOPUAAAOQWFlaIAAAAAAAACSfAAAPhAAAtsNYWVogAAAAAAAAYpcAALeHAAAY2XBhcmEAAAAAAAMAAAACZmYAAPKnAAANWQAAE9AAAApbY2hybQAAAAAAAwAAAACj1wAAVHsAAEzNAACZmgAAJmYAAA9c","base64"));
   const alpha = webpChunks(decoded.alpha);
+  const animatedIccHeader = Buffer.from(frames[0]); animatedIccHeader[8] |= 32;
+  const alphaIccHeader = Buffer.from(alpha[0]); alphaIccHeader[8] |= 32;
   const badAlpha = Buffer.from(alpha[1]); badAlpha[8] = (badAlpha[8]&~3)|2;
   const reservedAlpha = Buffer.from(alpha[1]); reservedAlpha[8] |= 0xc0;
   const cases = Object.entries(decoded).map(([name,bytes]) => [name,bytes,0]);
@@ -2388,6 +2390,10 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
     ["duplicate ICC uses first profile", extended(32,profile,profile,image),0],
     ["duplicate ICC after image is ignored", extended(32,profile,image,profile),0],
     ["first ICC after image is misplaced", extended(32,image,profile),1],
+    ["ICC profile before ANIM", encodedWebpFile([animatedIccHeader,profile,...frames.slice(1)]),0],
+    ["first ICC after ANIM is misplaced", encodedWebpFile([animatedIccHeader,frames[1],profile,...frames.slice(2)]),1],
+    ["ICC profile before ALPH", encodedWebpFile([alphaIccHeader,profile,alpha[1],alpha[2]]),0],
+    ["first ICC after ALPH is misplaced", encodedWebpFile([alphaIccHeader,alpha[1],profile,alpha[2]]),1],
     ["still image ignores trailing ANIM", extended(0,image,encodedWebpChunk("ANIM",Buffer.alloc(6))),0],
     ["unsupported alpha compression", encodedWebpFile([alpha[0],badAlpha,alpha[2]]),1],
     ["reserved alpha bits ignored", encodedWebpFile([alpha[0],reservedAlpha,alpha[2]]),0],
