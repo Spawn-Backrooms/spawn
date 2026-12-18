@@ -1009,6 +1009,28 @@ test('rejects AWS access key IDs and api-key assignments like the sibling checke
   );
 });
 
+test('rejects a bare OneSignal os_v2_app_/os_v2_org_ API key in manifest text', () => {
+  for (const setup_command of [
+    `example-agent run --token os_v2_app_${'ab2c'.repeat(13)}`,
+    `example-agent run --token os_v2_org_${'ab2c'.repeat(13)}`,
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+      setup_command,
+    );
+  }
+  for (const setup_command of [
+    'example-agent run --token os_v2_app_short',
+    'example-agent run --onesignal os_v2_app_',
+  ]) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      setup_command,
+    );
+  }
+});
+
 test('rejects an Authorization Basic credential in manifest text, like noSecrets', () => {
   for (const setup_command of [
     'example-agent mcp add spawn --header "Authorization: Basic dXNlcjpwYXNzd29yZA=="',
