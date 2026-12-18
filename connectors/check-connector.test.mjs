@@ -1683,3 +1683,25 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
     );
   }
 });
+
+test('rejects a bare Honeycomb ingest/management key in setup_command', () => {
+  for (const token of [`hcaik_${'a1b2'.repeat(13)}`, `hcbmk_${'a1b2'.repeat(6)}a1:${'c3d4'.repeat(8)}`]) {
+    assert.throws(
+      () => validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn --header ${token}` }),
+        ALLOWED_SCOPES,
+      ),
+      /setup_command_contains_secret/,
+    );
+  }
+  // Controls: the key ID alone (no secret concatenated) and prose
+  // naming the prefix still pass.
+  for (const benign of [`hcaik_${'a1b2'.repeat(6)}a1`, 'hcaik_ prefix']) {
+    assert.doesNotThrow(() =>
+      validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn ${benign}` }),
+        ALLOWED_SCOPES,
+      ),
+    );
+  }
+});
