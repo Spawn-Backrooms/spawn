@@ -236,6 +236,48 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects Myanmar characters mixed into the name, keeps wholly Myanmar words", () => {
+  for (const form of ["Neon\u{1019} Karaoke", "\u{1019}on Karaoke", "Neo\u{1019} Karaoke", "Neon\u{1000} Karaoke", "Neon\u{AA7F} Karaoke", "Café\u{1019} Neon", "Neon\u0301\u{1019} Karaoke", "Neon\u200d\u{1001} Karaoke", "東京\u{1019} Neon", "Москва\u{1019} Neon", "αβ\u{1019} Neon", "ねおん\u{1019} Neon", "Neon \u{1019}araoke", "\u{1000}Neon Karaoke", "Karaoke\u{AA7F}", "\u{1001}Neon Karaoke", "Neon\u{1001} Karaoke", "Neon \u{1001}araoke", "Neon\u{103F} Karaoke", "Neon\u{1075} Karaoke", "Neon\u{1019}\u{1001} Karaoke", "Neon\u200e\u{1019} Karaoke", "Neon\u200f\u{1019} Karaoke", "Neon\u061c\u{1019} Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no Myanmar character mixed into a print name")),
+      `expected a myanmar-character error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  for (const name of ["Neon Karaoke", "\u{1000}\u{1001}\u{1002} Neon", "\u{1050}\u{1051}\u{1052} Neon", "\u{AA7E}\u{AA7F} Neon", "\u{1019} Neon", "Neon \u{1000}\u{1001}\u{1002}", "\u{1000}\u{1001}\u{1002} Neon \u{1050}\u{1051}\u{1052}", "Neon-\u{1019} Karaoke", "Room 4\u{1019} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{1000}\u{1001}\u{1002}, Neon", "\u{1003}\u{1004}\u{1005} Neon", "Neon \u{AA7F}", "\u{1000}\u{1001} Neon", "\u{1050}\u{1051}\u{1052} \u{1000}\u{1001}\u{1002} Neon", "Neon \u{1050}\u{1051}\u{1052}"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every Myanmar character
+  // (120) in a Latin or Han word is refused, and
+  // every character inside a wholly Myanmar word
+  // keeps passing.
+  const ranges = [[0x1000,0x102A],[0x103F,0x103F],[0x1050,0x1055],[0x105A,0x105D],[0x1061,0x1061],[0x1065,0x1066],[0x106E,0x1070],[0x1075,0x1081],[0x108E,0x108E],[0xA9E0,0xA9E4],[0xA9E6,0xA9EF],[0xA9FA,0xA9FE],[0xAA60,0xAA76],[0xAA7A,0xAA7A],[0xAA7E,0xAA7F]];
+  let family = 0;
+  for (const [lo, hi] of ranges) {
+    for (let cp = lo; cp <= hi; cp++) {
+      family++;
+      const c = String.fromCodePoint(cp);
+      const bad = structuredClone(validStyle);
+      bad.name = "Neon" + c + " Karaoke";
+      assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+      const badHan = structuredClone(validStyle);
+      badHan.name = "東京" + c + " Neon";
+      assert.ok(checkManifest(badHan).length > 0, c.codePointAt(0).toString(16));
+      const good = structuredClone(validStyle);
+      good.name = "\u{1000}" + c + " Neon";
+      assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+    }
+  }
+  assert.equal(family, 120);
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
