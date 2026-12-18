@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Cherokee character fused into a print
+ // name disguises the reviewer identity; a wholly
+ // Cherokee word stays valid.
+ for (const form of ["Neon\u{13B0} Karaoke", "\u{13B0}on Karaoke", "Neo\u{13B0} Karaoke", "Neon\u{13A0} Karaoke", "Neon\u{ABBF} Karaoke", "Café\u{13B0} Neon", "Neon\u0301\u{13B0} Karaoke", "Neon\u200d\u{13A1} Karaoke", "東京\u{13B0} Neon", "Москва\u{13B0} Neon", "αβ\u{13B0} Neon", "ねおん\u{13B0} Neon", "Neon \u{13B0}araoke", "\u{13A0}Neon Karaoke", "Karaoke\u{ABBF}", "\u{13A1}Neon Karaoke", "Neon\u{13A1} Karaoke", "Neon \u{13A1}araoke", "Neon\u{13F8} Karaoke", "Neon\u{AB80} Karaoke", "Neon\u{13B0}\u{13A1} Karaoke", "Neon\u200e\u{13B0} Karaoke", "Neon\u200f\u{13B0} Karaoke", "Neon\u061c\u{13B0} Karaoke"]) {
+  test("a Cherokee character cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Cherokee-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{13A0}\u{13A1}\u{13A2}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{13A0}\u{13A1}\u{13A2}";
+ }, true);
+ test("a wholly Cherokee-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{AB70}\u{AB71}\u{AB72}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{AB70}\u{AB71}\u{AB72}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
