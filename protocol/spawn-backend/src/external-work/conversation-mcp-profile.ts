@@ -41,6 +41,6 @@ export function referenceConversationMcpProfile(): ReferenceConversationMcpProfi
     component: "registerConversationTools",
     host_options: { fundedOrders: true },
     scopes,
-    tools: [...tools.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    tools: [...tools.values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)),
   };
 }
