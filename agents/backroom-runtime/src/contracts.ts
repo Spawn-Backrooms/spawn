@@ -329,6 +329,10 @@ export function canonicalJson(input: unknown): string {
     }
     if (Array.isArray(value)) {
       requireCondition(Reflect.ownKeys(value).length === value.length + 1, 'NATIVE_JSON_OBJECT');
+      // The per-node charge covers one bracket; charge the other bracket
+      // and the commas before encoding children, so an array of empty
+      // arrays cannot materialize past the output budget on punctuation.
+      charge(1 + Math.max(0, value.length - 1));
       const items: string[] = [];
       for (let i = 0; i < value.length; i++) {
         const descriptor = Object.getOwnPropertyDescriptor(value, i);
@@ -344,8 +348,11 @@ export function canonicalJson(input: unknown): string {
     const entries = Object.entries(Object.getOwnPropertyDescriptors(value));
     requireCondition(entries.every(([, descriptor]) => 'value' in descriptor), 'NATIVE_JSON_ACCESSOR');
     requireCondition(entries.every(([, descriptor]) => descriptor.enumerable), 'NATIVE_JSON_OBJECT');
-    return `{${entries
-      .filter(([, descriptor]) => descriptor.value !== undefined)
+    const visibleEntries = entries.filter(([, descriptor]) => descriptor.value !== undefined);
+    // As with arrays, charge the second brace and the commas up front;
+    // keys and colons are charged below as each entry is encoded.
+    charge(1 + Math.max(0, visibleEntries.length - 1));
+    return `{${visibleEntries
       .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
       .map(([key, descriptor]) => { charge(jsonStringLength(key) + 1); return `${JSON.stringify(key)}:${encode(descriptor.value, depth + 1)}`; })
       .join(',')}}`;
