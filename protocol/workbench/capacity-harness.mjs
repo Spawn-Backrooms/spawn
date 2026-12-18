@@ -57,12 +57,25 @@ export function jain(values) {
   return values.length && squares ? round((sum * sum) / (values.length * squares)) : 1;
 }
 
-function dirBytes(dir) {
+export function dirBytes(dir) {
   let files = 0, wal = 0;
-  for (const name of readdirSync(dir)) {
-    const size = statSync(join(dir, name)).size;
-    if (name.endsWith('-wal') || name.endsWith('-shm')) wal += size; else files += size;
-  }
+  // Count regular files at any depth: a store that keeps files in a
+  // subdirectory was undercounted, a subdirectory itself was counted at
+  // its inode size, and a broken symlink crashed the measurement through
+  // statSync. Symlinks are not followed, so a link to a file outside the
+  // disposable store directory cannot inflate the reported storage.
+  const walk = (current) => {
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      const path = join(current, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (entry.isFile()) {
+        const size = statSync(path).size;
+        if (entry.name.endsWith('-wal') || entry.name.endsWith('-shm')) wal += size;
+        else files += size;
+      }
+    }
+  };
+  walk(dir);
   return { db_bytes: files, wal_shm_bytes: wal };
 }
 function pageBytes(db) {
