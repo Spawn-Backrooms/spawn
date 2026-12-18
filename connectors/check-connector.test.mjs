@@ -1683,3 +1683,25 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
     );
   }
 });
+
+test('rejects a bare Axiom API token in setup_command', () => {
+  for (const token of [`xaat-${'aB1cD2e3'.repeat(4)}`, `xapt-${'aB1cD2e3'.repeat(4)}`]) {
+    assert.throws(
+      () => validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn --header ${token}` }),
+        ALLOWED_SCOPES,
+      ),
+      /setup_command_contains_secret/,
+    );
+  }
+  // Controls: a short `xaat-` fragment and prose naming the prefix
+  // still pass.
+  for (const benign of ['xaat-short', 'xaat- prefix']) {
+    assert.doesNotThrow(() =>
+      validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn ${benign}` }),
+        ALLOWED_SCOPES,
+      ),
+    );
+  }
+});
