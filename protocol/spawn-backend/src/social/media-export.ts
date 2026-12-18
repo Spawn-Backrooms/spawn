@@ -1531,6 +1531,27 @@ class Mp4Inspection {
         );
         if (config.type === "avcC" || config.type === "hvcC")
           requireValue(this.bytes[config.data] === 1);
+        const fieldOrder = details.filter((box) => box.type === "fiel");
+        requireValue(
+          fieldOrder.length <= 1 &&
+            fieldOrder.every((box) => {
+              // The QuickTime field-order extension is exactly two
+              // bytes: a field count (1 progressive, 2 interlaced) and
+              // an ordering. Progressive carries ordering 0 (TN2162);
+              // interlaced carries 0 unknown, 1 top field first or 2
+              // bottom field first in the original dominance values, or
+              // TN2162's 6, 9 and 14 stored/temporal layouts. Anything
+              // else names a scan no reader could apply, so the
+              // measured dimensions would be served with the field
+              // order left to guesswork.
+              if (box.end - box.data !== 2) return false;
+              const count = this.bytes[box.data];
+              const ordering = this.bytes[box.data + 1];
+              return count === 1
+                ? ordering === 0
+                : count === 2 && [0, 1, 2, 6, 9, 14].includes(ordering);
+            }),
+        );
         const pixelAspect = details.filter((box) => box.type === "pasp");
         requireValue(
           pixelAspect.length <= 1 &&
