@@ -1010,7 +1010,7 @@ test('embedded bidi marks do not bind an identity', () => {
 
 test('Tangut ideographs mixed into an identity do not bind', () => {
   const { contract, capture } = fixture();
-  for (const form of ['Neon\u{17123}', '\u{17123}on', 'Neo\u{17123}', '東京\u{17123}', 'Neon\u{17000}']) {
+  for (const form of ['Neon\u{17123}', '\u{17123}on', 'Neo\u{17123}', '東京\u{17123}', 'Neon\u{17000}', 'Neon\u{18d00}', 'Neon\u{18d80}']) {
     const owner = structuredClone(capture);
     owner.before.owner_id = `fixture${form}owner`;
     owner.after = structuredClone(owner.before);
@@ -1020,7 +1020,7 @@ test('Tangut ideographs mixed into an identity do not bind', () => {
     room.after = structuredClone(room.before);
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(form));
   }
-  for (const owner_id of ['fixture42owner', 'fixture-42-owner']) {
+  for (const owner_id of ['fixture42owner', 'fixture-42-owner', '\u{17123}\u{18d00}']) {
     const next = structuredClone(capture);
     next.before.owner_id = owner_id; next.after = structuredClone(next.before);
     assert.equal(checkCatalog(next, contract).overallMatch, true, owner_id);

@@ -1150,14 +1150,14 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
 });
 
 test('rejects Tangut ideographs mixed into display_name', () => {
-  for (const form of ['Neon\u{17123} Karaoke', '\u{17123}on Karaoke', 'Neo\u{17123} Karaoke', 'Neon\u{17000} Karaoke', 'Neon\u{187ff} Karaoke', 'Café\u{17123} Neon', 'Neon\u0301\u{17123} Karaoke', 'Neon\u200d\u{17124} Karaoke', '東京\u{17123} Neon', 'Москва\u{17123} Neon', 'αβ\u{17123} Neon', 'ねおん\u{17123} Neon', 'Neon \u{17123}araoke', '\u{17000}Neon Karaoke', 'Karaoke\u{187ff}', '\u{17001}Neon Karaoke', 'Neon\u{17124} Karaoke', 'Neon \u{17124}araoke']) {
+  for (const form of ['Neon\u{17123} Karaoke', '\u{17123}on Karaoke', 'Neo\u{17123} Karaoke', 'Neon\u{17000} Karaoke', 'Neon\u{187ff} Karaoke', 'Café\u{17123} Neon', 'Neon\u0301\u{17123} Karaoke', 'Neon\u200d\u{17124} Karaoke', '東京\u{17123} Neon', 'Москва\u{17123} Neon', 'αβ\u{17123} Neon', 'ねおん\u{17123} Neon', 'Neon \u{17123}araoke', '\u{17000}Neon Karaoke', 'Karaoke\u{187ff}', '\u{17001}Neon Karaoke', 'Neon\u{17124} Karaoke', 'Neon \u{17124}araoke', 'Neon\u{18d00} Karaoke', 'Neon\u{18d80} Karaoke']) {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ display_name: form }), ALLOWED_SCOPES),
       /display_name_invalid/,
       JSON.stringify(form),
     );
   }
-  for (const display_name of ['Example Agent', '\u{17123}\u{17124}\u{17123} Agent', '\u{17000}\u{17001}\u{17002} Agent']) {
+  for (const display_name of ['Example Agent', '\u{17123}\u{17124}\u{17123} Agent', '\u{17000}\u{17001}\u{17002} Agent', '\u{17123}\u{18d00} Agent']) {
     assert.doesNotThrow(
       () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
       display_name,

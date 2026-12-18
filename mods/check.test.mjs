@@ -237,7 +237,7 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
 });
 
 test("rejects Tangut ideographs mixed into the name, keeps wholly Tangut words", () => {
-  for (const form of ["Neon\u{17123} Karaoke", "\u{17123}on Karaoke", "Neo\u{17123} Karaoke", "Neon\u{17000} Karaoke", "Neon\u{187ff} Karaoke", "Café\u{17123} Neon", "Neon\u0301\u{17123} Karaoke", "Neon\u200d\u{17124} Karaoke", "東京\u{17123} Neon", "Москва\u{17123} Neon", "αβ\u{17123} Neon", "ねおん\u{17123} Neon", "Neon \u{17123}araoke", "\u{17000}Neon Karaoke", "Karaoke\u{187ff}", "\u{17001}Neon Karaoke", "Neon\u{17124} Karaoke", "Neon \u{17124}araoke"]) {
+  for (const form of ["Neon\u{17123} Karaoke", "\u{17123}on Karaoke", "Neo\u{17123} Karaoke", "Neon\u{17000} Karaoke", "Neon\u{187ff} Karaoke", "Café\u{17123} Neon", "Neon\u0301\u{17123} Karaoke", "Neon\u200d\u{17124} Karaoke", "東京\u{17123} Neon", "Москва\u{17123} Neon", "αβ\u{17123} Neon", "ねおん\u{17123} Neon", "Neon \u{17123}araoke", "\u{17000}Neon Karaoke", "Karaoke\u{187ff}", "\u{17001}Neon Karaoke", "Neon\u{17124} Karaoke", "Neon \u{17124}araoke", "Neon\u{18d00} Karaoke", "Neon\u{18d80} Karaoke", "Neon\u{18df2} Karaoke"]) {
     const m = structuredClone(validStyle);
     m.name = form;
     const errors = checkManifest(m);
@@ -249,16 +249,16 @@ test("rejects Tangut ideographs mixed into the name, keeps wholly Tangut words",
     d.description = `${form}, quoted as written.`;
     assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
   }
-  for (const name of ["Neon Karaoke", "\u{17123}\u{17124} Neon", "\u{17000}\u{17001}\u{17002} Neon", "\u{187fe}\u{187ff} Neon", "\u{17123} Neon", "Neon \u{17123}\u{17124}", "\u{17123}\u{17124} Neon \u{17000}\u{17001}", "Neon-\u{17123} Karaoke", "Room 4\u{17123} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{17123}\u{17124}, Neon", "\u{17000}\u{17001} Neon", "Neon \u{187ff}"]) {
+  for (const name of ["Neon Karaoke", "\u{17123}\u{17124} Neon", "\u{17000}\u{17001}\u{17002} Neon", "\u{187fe}\u{187ff} Neon", "\u{17123} Neon", "Neon \u{17123}\u{17124}", "\u{17123}\u{17124} Neon \u{17000}\u{17001}", "Neon-\u{17123} Karaoke", "Room 4\u{17123} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{17123}\u{17124}, Neon", "\u{17000}\u{17001} Neon", "Neon \u{187ff}", "\u{17123}\u{18d00} Neon", "\u{18d00}\u{18d80} Neon"]) {
     const m = structuredClone(validStyle);
     m.name = name;
     assert.deepEqual(checkManifest(m), [], name);
   }
-  // Exhaustively, every Tangut ideograph
-  // (6,144) in a Latin or Han word is refused, and
-  // every letter inside a wholly Tangut word
-  // keeps passing.
-  const ranges = [[0x17000, 0x187ff]];
+  // Exhaustively, every Tangut-script letter
+  // (7,059, supplement included) in a Latin or
+  // Han word is refused, and every letter inside
+  // a wholly Tangut word keeps passing.
+  const ranges = [[0x16fe0, 0x16fe0], [0x17000, 0x18aff], [0x18d00, 0x18d1e], [0x18d80, 0x18df2]];
   let family = 0;
   for (const [lo, hi] of ranges) {
     for (let cp = lo; cp <= hi; cp++) {
@@ -275,7 +275,7 @@ test("rejects Tangut ideographs mixed into the name, keeps wholly Tangut words",
       assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
     }
   }
-  assert.equal(family, 6144);
+  assert.equal(family, 7059);
 });
 
 test("rejects Specials characters embedded in the name", () => {

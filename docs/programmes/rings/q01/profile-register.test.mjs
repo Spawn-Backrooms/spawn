@@ -147,7 +147,7 @@ function cases(register,schema,validate){
  // A Tangut ideograph fused into a print
  // name disguises the reviewer identity; a wholly
  // Tangut word stays valid.
- for (const form of ["Neon\u{17123} Karaoke", "\u{17123}on Karaoke", "Neo\u{17123} Karaoke", "Neon\u{17000} Karaoke", "Neon\u{187ff} Karaoke", "Café\u{17123} Neon", "Neon\u0301\u{17123} Karaoke", "Neon\u200d\u{17124} Karaoke", "東京\u{17123} Neon", "Москва\u{17123} Neon", "αβ\u{17123} Neon", "ねおん\u{17123} Neon", "Neon \u{17123}araoke", "\u{17000}Neon Karaoke", "Karaoke\u{187ff}", "\u{17001}Neon Karaoke", "Neon\u{17124} Karaoke", "Neon \u{17124}araoke"]) {
+ for (const form of ["Neon\u{17123} Karaoke", "\u{17123}on Karaoke", "Neo\u{17123} Karaoke", "Neon\u{17000} Karaoke", "Neon\u{187ff} Karaoke", "Café\u{17123} Neon", "Neon\u0301\u{17123} Karaoke", "Neon\u200d\u{17124} Karaoke", "東京\u{17123} Neon", "Москва\u{17123} Neon", "αβ\u{17123} Neon", "ねおん\u{17123} Neon", "Neon \u{17123}araoke", "\u{17000}Neon Karaoke", "Karaoke\u{187ff}", "\u{17001}Neon Karaoke", "Neon\u{17124} Karaoke", "Neon \u{17124}araoke", "Neon\u{18d00} Karaoke", "Neon\u{18d80} Karaoke"]) {
   test("a Tangut ideograph cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
    ready(x);
    x.profiles[0].reviewer = form;
@@ -163,6 +163,11 @@ function cases(register,schema,validate){
   ready(x);
   x.profiles[0].reviewer = "reviewer \u{17000}\u{17001}\u{17002}";
   for (const e of x.evidence) e.reviewer = "reviewer \u{17000}\u{17001}\u{17002}";
+ }, true);
+ test("a wholly Tangut-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{17123}\u{18d00}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{17123}\u{18d00}";
  }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);

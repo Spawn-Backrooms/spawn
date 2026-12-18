@@ -61,6 +61,8 @@ describe('validateText refuses Tangut ideographs mixed into new text', () => {
     ['Tangut ideograph in Han word', '東京\u{17123} Neon'],
     ['last Tangut ideograph in word', 'Neon\u{187ff} Karaoke'],
     ['Tangut ideograph fused with accent', '\u{17123}é Neon'],
+    ['Tangut supplement ideograph in Latin word', 'Neon\u{18d00} Karaoke'],
+    ['Tangut supplement ideograph in Latin word', 'Neon\u{18d80} Karaoke'],
   ])('refuses %s in a token name or symbol', (_label, form) => {
     expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
       expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
@@ -74,6 +76,7 @@ describe('validateText refuses Tangut ideographs mixed into new text', () => {
     expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
     expect(() => validateText('\u{17123}\u{17124}\u{17123} Neon', 32, 'INVALID_NAME')).not.toThrow();
     expect(() => validateText('\u{17000}\u{17001}\u{17002} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{17123}\u{18d00} Neon', 32, 'INVALID_NAME')).not.toThrow();
     expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
   });
 

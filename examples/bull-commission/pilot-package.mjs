@@ -17,8 +17,12 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // Opaque refs are identities compared across records and shown to reviewers:
 // bidi/zero-width format characters spoof them, C1 controls corrupt them, and
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
-// The Tangut ideographs -- letters
-// U+17000-U+187FF; 6,144 letters in all -- are
+// The Tangut script's letters
+// (\p{Script=Tangut}: the ideographs
+// U+17000-U+187FF, the components
+// U+18800-U+18AFF, the supplement ideographs
+// U+18D00-U+18D1E and U+18D80-U+18DF2, and
+// the iteration mark U+16FE0) are
 // the word signs the Western Xia (Tangut) script
 // was written in, each one a whole syllable or
 // word on its own
@@ -54,9 +58,8 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 function hasMixedTangutIdeograph(value) {
   let group = 0;
   for (const ch of value) {
-    const cp = ch.codePointAt(0);
     let g = 0;
-    if (cp >= 0x17000 && cp <= 0x187ff) g = 1;
+    if (/\p{Script=Tangut}/u.test(ch)) g = 1;
     else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
       if (/\p{L}/u.test(ch)) g = 2;
     } else {

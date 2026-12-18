@@ -1742,7 +1742,7 @@ for (const invisible of ["\u00ad", "\u034f", "\u180e", "\u206a", "\u206f", "\uff
 }
 
 test("Tangut ideographs mixed into a print word are rejected in identifiers, kept in prose", () => {
-  for (const form of ["Neon\u{17123}", "\u{17123}on", "Neo\u{17123}", "東京\u{17123}", "Neon\u{17000}"]) {
+  for (const form of ["Neon\u{17123}", "\u{17123}on", "Neo\u{17123}", "東京\u{17123}", "Neon\u{17000}", "Neon\u{18d00}", "Neon\u{18d80}"]) {
     const room = videoTemplate([{ shot_id: "intro" + form + "scene", description: "A quiet setting.", duration_seconds: null }]);
     room.name = form + " Room";
     assert.deepEqual(checkTemplate(room, "test", "proposed"), [
@@ -1767,7 +1767,7 @@ test("Tangut ideographs mixed into a print word are rejected in identifiers, kep
   const pin = runChecker((catalogue) => { catalogue.source.path = "src/Neon\u{17123}/api/demo.ts"; });
   assert.equal(pin.status, 1, pin.stdout);
   assert.match(pin.stderr, /source\.path: must not contain a Tangut ideograph mixed into a print word/);
-  for (const name of ["Neon Room", "\u{17123}\u{17124}\u{17123} Room", "\u{17000}\u{17001}\u{17002} Room", "Neon \u{17123}\u{17124} Room"]) {
+  for (const name of ["Neon Room", "\u{17123}\u{17124}\u{17123} Room", "\u{17000}\u{17001}\u{17002} Room", "Neon \u{17123}\u{17124} Room", "\u{17123}\u{18d00} Room"]) {
     const good = researchTemplate(["Quoted as written: Neon\u{17123}."]);
     good.name = name;
     assert.deepEqual(checkTemplate(good, "test", "proposed"), [], name);
