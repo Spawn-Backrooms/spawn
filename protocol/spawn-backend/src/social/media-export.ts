@@ -1197,6 +1197,25 @@ class Mp4Inspection {
         this.tableEntries <= 200_000 &&
         stsz.end - stsz.data === 12 + (sampleSize ? 0 : samples * 4),
     );
+    // An stps (ISO/IEC 14496-12 PartialSyncSampleBox) lists the samples
+    // a reader may decode from on their own even though they may not
+    // present correctly: a full box whose entry_count sample_number
+    // values are in increasing order. One that is duplicated, carries
+    // version/flags, does not tile, is empty, repeats or steps
+    // backwards, or names a sample outside the track points a seeking
+    // reader at media the track does not have.
+    const partialSync = stbl.filter((box) => box.type === "stps");
+    requireValue(partialSync.length <= 1);
+    if (partialSync.length === 1) {
+      const entries = this.table(partialSync[0], 4);
+      requireValue(this.u32(partialSync[0].data) === 0 && entries > 0);
+      let previous = 0;
+      for (let i = 0; i < entries; i++) {
+        const sample = this.u32(partialSync[0].data + 8 + i * 4);
+        requireValue(sample > previous && sample <= samples);
+        previous = sample;
+      }
+    }
     const stts = this.one(stbl, "stts");
     const timingCount = this.table(stts, 8);
     let countedSamples = 0;
