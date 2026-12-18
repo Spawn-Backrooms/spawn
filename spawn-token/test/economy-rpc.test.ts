@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Keypair, type Connection } from '@solana/web3.js';
+import { Keypair, PublicKey, type Connection } from '@solana/web3.js';
 import { createEconomyRpcAdapter } from '../src/economy/rpc.js';
 import { LaunchError } from '../src/metadata.js';
 
@@ -8,17 +8,29 @@ function baseTransaction(overrides: {
   preBalances?: unknown;
   postBalances?: unknown;
   innerInstructions?: unknown;
+  keys?: PublicKey[];
+  fee?: unknown;
+  loadedAddresses?: { writable?: PublicKey[]; readonly?: PublicKey[] };
 } = {}) {
   const payer = Keypair.generate().publicKey;
   const program = Keypair.generate().publicKey;
+  const staticKeys = overrides.keys ?? [payer, program];
+  // web3.js concatenates static keys, lookup-loaded writable keys, then
+  // lookup-loaded readonly keys, and the adapter zips balances across
+  // the whole list.
+  const allKeys = [
+    ...staticKeys,
+    ...(overrides.loadedAddresses?.writable ?? []),
+    ...(overrides.loadedAddresses?.readonly ?? []),
+  ];
   return {
     slot: overrides.slot ?? 42,
     transaction: {
       signatures: ['sig1'],
       message: {
         getAccountKeys: () => ({
-          length: 2,
-          get: (index: number) => (index === 0 ? payer : index === 1 ? program : undefined),
+          length: allKeys.length,
+          get: (index: number) => allKeys[index],
         }),
         compiledInstructions: [
           { programIdIndex: 1, accountKeyIndexes: [0], data: new Uint8Array([1, 2, 3]) },
@@ -29,10 +41,10 @@ function baseTransaction(overrides: {
     },
     meta: {
       err: null,
-      fee: 5000,
-      loadedAddresses: undefined,
-      preBalances: 'preBalances' in overrides ? overrides.preBalances : [100_000, 1],
-      postBalances: 'postBalances' in overrides ? overrides.postBalances : [95_000, 1],
+      fee: 'fee' in overrides ? overrides.fee : 5000,
+      loadedAddresses: overrides.loadedAddresses,
+      preBalances: 'preBalances' in overrides ? overrides.preBalances : allKeys.map((_, index) => (index === 0 ? 100_000 : 1)),
+      postBalances: 'postBalances' in overrides ? overrides.postBalances : allKeys.map((_, index) => (index === 0 ? 95_000 : 1)),
       innerInstructions: overrides.innerInstructions,
     },
   };
@@ -168,5 +180,57 @@ describe('createEconomyRpcAdapter malformed RPC payload guards', () => {
       },
     } as unknown as Connection);
     await expect(emptySignatures.getFeeTransaction('sig')).rejects.toMatchObject({ code: 'INVALID_TRANSACTION_SIGNATURES' });
+  });
+
+  it('refuses a fee transaction whose account keys repeat an address', async () => {
+    const adapterFor = (overrides: Parameters<typeof baseTransaction>[0]) =>
+      createEconomyRpcAdapter({ getTransaction: async () => baseTransaction(overrides) } as unknown as Connection);
+    const payer = Keypair.generate().publicKey;
+    const program = Keypair.generate().publicKey;
+    const other = Keypair.generate().publicKey;
+
+    // Genuine unique keys resolve unchanged, balances in key order.
+    const unique = await adapterFor({ keys: [payer, program, other] }).getFeeTransaction('sig');
+    expect(unique?.fee_payer).toBe(payer.toBase58());
+    expect(unique?.balances.map((balance) => balance.address)).toEqual([
+      payer.toBase58(),
+      program.toBase58(),
+      other.toBase58(),
+    ]);
+
+    // A repeated static key refuses instead of serving two balance
+    // rows for one account, whether or not any instruction references
+    // the repeated index.
+    await expect(adapterFor({ keys: [payer, program, payer] }).getFeeTransaction('sig')).rejects.toMatchObject({
+      code: 'DUPLICATE_TRANSACTION_ACCOUNT',
+    });
+    await expect(adapterFor({ keys: [payer, payer] }).getFeeTransaction('sig')).rejects.toMatchObject({
+      code: 'DUPLICATE_TRANSACTION_ACCOUNT',
+    });
+
+    // Equality is by address value, not object identity: a distinct
+    // PublicKey carrying the same address is still a repeat.
+    await expect(
+      adapterFor({ keys: [payer, new PublicKey(payer.toBase58())] }).getFeeTransaction('sig'),
+    ).rejects.toMatchObject({ code: 'DUPLICATE_TRANSACTION_ACCOUNT' });
+
+    // A lookup-loaded key repeating a static key refuses too, as does
+    // a loaded key repeating another loaded key.
+    await expect(
+      adapterFor({ keys: [payer, program], loadedAddresses: { writable: [payer], readonly: [] } }).getFeeTransaction('sig'),
+    ).rejects.toMatchObject({ code: 'DUPLICATE_TRANSACTION_ACCOUNT' });
+    await expect(
+      adapterFor({ keys: [payer, program], loadedAddresses: { writable: [other], readonly: [other] } }).getFeeTransaction('sig'),
+    ).rejects.toMatchObject({ code: 'DUPLICATE_TRANSACTION_ACCOUNT' });
+
+    // Existing refusals keep precedence over the uniqueness binding:
+    // an unsafe fee and incomplete balances refuse with their own
+    // codes even when the keys also repeat.
+    await expect(adapterFor({ keys: [payer, payer], fee: 1.5 }).getFeeTransaction('sig')).rejects.toMatchObject({
+      code: 'UNSAFE_RPC_LAMPORT_AMOUNT',
+    });
+    await expect(adapterFor({ keys: [payer, payer], preBalances: undefined }).getFeeTransaction('sig')).rejects.toMatchObject({
+      code: 'INCOMPLETE_TRANSACTION_BALANCES',
+    });
   });
 });

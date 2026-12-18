@@ -126,8 +126,28 @@ export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc
      });
     });
    }
-   return {slot,signatures:signatures as string[],fee_payer:account(0),meta_err:metaErr,network_fee_lamports:safe(meta.fee),instructions,inner_instructions,
-    balances:Array.from({length:keys.length},(_,index)=>({address:account(index),pre_lamports:safe(preBalances[index]!),post_lamports:safe(postBalances[index]!)}))};
+   const feePayer=account(0);
+   const feeLamports=safe(meta.fee);
+   const balances=Array.from({length:keys.length},(_,index)=>({address:account(index),pre_lamports:safe(preBalances[index]!),post_lamports:safe(postBalances[index]!)}));
+   // The balances above zip the account keys with the pre/post balances
+   // by index, but nothing binds the keys to be distinct addresses. A
+   // landed transaction's account keys are unique (the runtime refuses
+   // a repeated key, lookup-loaded duplicates included), so a key list
+   // that repeats an address cannot come from the chain: it yields two
+   // balance rows for one account, and a reader keying balances by
+   // address must guess between find-first, last-wins, and summing
+   // them. The receipt verifier already refuses duplicate balance
+   // addresses for the distributions it credits; the read-only
+   // /economy/transaction route serves this DTO directly with no such
+   // check, so the binding belongs at the adapter boundary. Checked
+   // after every existing refusal above, in the return statement's
+   // original evaluation order, so error precedence is unchanged.
+   const seenAddresses=new Set<string>();
+   for(const balance of balances){
+    requireCondition(!seenAddresses.has(balance.address),'DUPLICATE_TRANSACTION_ACCOUNT');
+    seenAddresses.add(balance.address);
+   }
+   return {slot,signatures:signatures as string[],fee_payer:feePayer,meta_err:metaErr,network_fee_lamports:feeLamports,instructions,inner_instructions,balances};
   }
  };
 }
