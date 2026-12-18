@@ -977,6 +977,32 @@ test('rejects fine-grained GitHub PATs and secrets in display fields', () => {
   );
 });
 
+test('rejects a bare Octopus Deploy API key like the sibling checkers', () => {
+  // Octopus Deploy API keys are API- followed by 26 uppercase
+  // alphanumeric characters; mods/check.mjs and backrooms/check.mjs
+  // refuse that shape in public text, so the connector manifest scan
+  // must not be the one gap.
+  assert.throws(
+    () =>
+      validateConnectorManifest(
+        makeManifest({
+          setup_command: `example-agent mcp add spawn --token API-${'AB12'.repeat(6)}CD`,
+        }),
+        ALLOWED_SCOPES,
+      ),
+    /setup_command_contains_secret/,
+  );
+  // Controls: a truncated prefix and prose still pass.
+  for (const setup_command of [
+    'example-agent mcp add spawn --token API-short',
+    'example-agent mcp add spawn --api-key configured',
+  ]) {
+    assert.doesNotThrow(() =>
+      validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+    );
+  }
+});
+
 test('rejects AWS access key IDs and api-key assignments like the sibling checkers', () => {
   // mods/check.mjs and backrooms/check.mjs both refuse AKIA/ASIA key IDs and
   // api-key= assignments in public text; the connector manifest is likewise
