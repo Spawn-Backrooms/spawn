@@ -521,9 +521,14 @@ async function webpContainerOk(readAt, size, header) {
       // RFC 9649 permits readers to use the first ICCP/EXIF/XMP chunk
       // and ignore subsequent copies. Only the first ICCP must precede
       // image data; duplicate metadata cannot change the selected profile.
+      // ICCP is a reconstruction/colour-correction chunk, so it also
+      // precedes ANIM and ALPH in the mandated order (VP8X, ICCP, ANIM,
+      // ALPH, image): a first profile arriving after either is out of
+      // order even though no image chunk has been seen yet. Metadata
+      // and unknown chunks may still appear out of order.
       counts[type]++;
       if (counts[type] === 1 && length === 0) return false;
-      if (counts[type] === 1 && type === "ICCP" && (imageCount || frameCount)) return false;
+      if (counts[type] === 1 && type === "ICCP" && (imageCount || frameCount || animCount || alpha)) return false;
     } else if (type === "ALPH") {
       if (animated || alpha || imageCount || !await alphaOk(at + 8, length, ...canvas)) return false;
       alpha = true;
