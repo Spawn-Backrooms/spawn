@@ -12,6 +12,7 @@ MP4 to a SPAWN-signed upload URL. It never publishes and never uses cookies.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import hashlib
 import hmac
 import ipaddress
@@ -21,6 +22,7 @@ import os
 import re
 import unicodedata
 from pathlib import Path
+from types import MappingProxyType
 from urllib.parse import quote_from_bytes, unquote_to_bytes, urlparse
 
 import httpx
@@ -39,12 +41,17 @@ MAX_CAPTION_WORD_TEXT = 64
 MAX_CAPTION_TEXT = 240
 # Keep aligned with creatorCaptionStyle in the shared Worker/frontend schema.
 # A chosen style is a complete snapshot, never a partial patch to render defaults.
-DEFAULT_CAPTION_STYLE = {
+# The default itself is read-only: it is the shared fallback every render
+# without a chosen style reads, so one caller writing through the export
+# (or through a function default bound to it) must not rewrite the style
+# every later render in the process uses. Callers edit a copy, as the
+# tests already do with {**DEFAULT_CAPTION_STYLE, ...}.
+DEFAULT_CAPTION_STYLE = MappingProxyType({
     "enabled": True, "font": "sans", "font_size": 80,
     "text_color": "#FFFFFF", "highlight_color": "#4CFFA9", "outline_color": "#000000",
     "outline_width": 5, "shadow": 2, "x_pct": 50, "y_pct": 56.25,
     "words_per_group": 3, "uppercase": True, "animation": "pop", "animation_ms": 80,
-}
+})
 SIGNATURE_SKEW_SECONDS = 300
 SUGGESTION_VERSION = "spawn-clip-suggestion-v1"
 
@@ -920,7 +927,7 @@ def validate_captions(captions: object, duration_ms: int) -> None:
 
 def validate_caption_style(style: object) -> dict:
     """No arbitrary font paths, ASS fragments, CSS, or unbounded layout values."""
-    if not isinstance(style, dict) or set(style) != set(DEFAULT_CAPTION_STYLE):
+    if not isinstance(style, Mapping) or set(style) != set(DEFAULT_CAPTION_STYLE):
         raise PolicyError("REQUEST_INVALID")
     for key in ("enabled", "uppercase"):
         if type(style[key]) is not bool:
