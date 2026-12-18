@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Ethiopic letter fused into a print
+ // name disguises the reviewer identity; a wholly
+ // Ethiopic word stays valid.
+ for (const form of ["Neon\u{1230} Karaoke", "\u{1230}on Karaoke", "Neo\u{1230} Karaoke", "Neon\u{1200} Karaoke", "Neon\u{1E7FE} Karaoke", "Café\u{1230} Neon", "Neon\u0301\u{1230} Karaoke", "Neon\u200d\u{120B} Karaoke", "Neon\u200e\u{1230} Karaoke", "東京\u{1230} Neon", "Москва\u{1230} Neon", "αβ\u{1230} Neon", "ねおん\u{1230} Neon", "Neon \u{1230}araoke", "\u{1200}Neon Karaoke", "Karaoke\u{1E7FE}", "\u{1201}Neon Karaoke", "Neon\u{120B} Karaoke", "Neon \u{120B}araoke", "Neon\u{2D80} Karaoke", "Neon\u{1380} Karaoke", "Neon\u{135A} Karaoke"]) {
+  test("an Ethiopic letter cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Ethiopic-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{1230}\u{120B}\u{121D}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{1230}\u{120B}\u{121D}";
+ }, true);
+ test("a wholly Ethiopic-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{1380}\u{1381}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{1380}\u{1381}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);

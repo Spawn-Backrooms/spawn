@@ -236,6 +236,48 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects Ethiopic letters mixed into the name, keeps wholly Ethiopic words", () => {
+  for (const form of ["Neon\u{1230} Karaoke", "\u{1230}on Karaoke", "Neo\u{1230} Karaoke", "Neon\u{1200} Karaoke", "Neon\u{1E7FE} Karaoke", "Café\u{1230} Neon", "Neon\u0301\u{1230} Karaoke", "Neon\u200d\u{120B} Karaoke", "Neon\u200e\u{1230} Karaoke", "Neon\u200f\u{1230} Karaoke", "Neon\u061c\u{1230} Karaoke", "東京\u{1230} Neon", "Москва\u{1230} Neon", "αβ\u{1230} Neon", "ねおん\u{1230} Neon", "Neon \u{1230}araoke", "\u{1200}Neon Karaoke", "Karaoke\u{1E7FE}", "\u{1201}Neon Karaoke", "Neon\u{120B} Karaoke", "Neon \u{120B}araoke", "Neon\u{2D80} Karaoke", "Neon\u{1380} Karaoke", "Neon\u{135A} Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no Ethiopic letter mixed into a print name")),
+      `expected a ethiopic-letter error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  for (const name of ["Neon Karaoke", "\u{1230}\u{120B}\u{121D} Neon", "\u{1200}\u{1308}\u{122D} Neon", "\u{1E7FD}\u{1E7FE} Neon", "\u{1230} Neon", "Neon \u{1230}\u{120B}\u{121D}", "\u{1230}\u{120B}\u{121D} Neon \u{1200}\u{1308}\u{122D}", "Neon-\u{1230} Karaoke", "Room 4\u{1230} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{1230}\u{120B}\u{121D}, Neon", "\u{12A2}\u{1275}\u{12EE}\u{1335}\u{12EB} Neon", "Neon \u{1E7FE}", "\u{2D80}\u{2DDE} Neon", "\u{1200}\u{1380} Neon", "\u{1380}\u{1381} Neon"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every Ethiopic letter
+  // (481) in a Latin or Han word is refused, and
+  // every letter inside a wholly Ethiopic word
+  // keeps passing.
+  const ranges = [[0x1200,0x1248],[0x124A,0x124D],[0x1250,0x1256],[0x1258,0x1258],[0x125A,0x125D],[0x1260,0x1288],[0x128A,0x128D],[0x1290,0x12B0],[0x12B2,0x12B5],[0x12B8,0x12BE],[0x12C0,0x12C0],[0x12C2,0x12C5],[0x12C8,0x12D6],[0x12D8,0x1310],[0x1312,0x1315],[0x1318,0x135A],[0x1380,0x138F],[0x2D80,0x2D96],[0x2DA0,0x2DA6],[0x2DA8,0x2DAE],[0x2DB0,0x2DB6],[0x2DB8,0x2DBE],[0x2DC0,0x2DC6],[0x2DC8,0x2DCE],[0x2DD0,0x2DD6],[0x2DD8,0x2DDE],[0xAB01,0xAB06],[0xAB09,0xAB0E],[0xAB11,0xAB16],[0xAB20,0xAB26],[0xAB28,0xAB2E],[0x1E7E0,0x1E7E6],[0x1E7E8,0x1E7EB],[0x1E7ED,0x1E7EE],[0x1E7F0,0x1E7FE]];
+  let family = 0;
+  for (const [lo, hi] of ranges) {
+    for (let cp = lo; cp <= hi; cp++) {
+      family++;
+      const c = String.fromCodePoint(cp);
+      const bad = structuredClone(validStyle);
+      bad.name = "Neon" + c + " Karaoke";
+      assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+      const badHan = structuredClone(validStyle);
+      badHan.name = "東京" + c + " Neon";
+      assert.ok(checkManifest(badHan).length > 0, c.codePointAt(0).toString(16));
+      const good = structuredClone(validStyle);
+      good.name = "\u{1230}" + c + " Neon";
+      assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+    }
+  }
+  assert.equal(family, 481);
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of

@@ -14,7 +14,87 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// The Ethiopic letters -- the fidel
+// syllable letters Amharic, Tigrinya and
+// Ge'ez are written in (\u{1230}\u{120B}\u{121D}
+// reads selam), 481 letters across the
+// Ethiopic (326), Ethiopic Supplement
+// (16), Ethiopic Extended (79), Ethiopic
+// Extended-A (32) and Ethiopic Extended-B
+// (28) blocks, all Lo -- while no letter
+// in the family NFKC-folds onto the Latin
+// spelling. A word written wholly in
+// Ethiopic letters, from any of the blocks,
+// keeps its use (\u{1230}\u{120B}\u{121D},
+// \u{1200}\u{1380}), as does a standalone
+// letter, an Ethiopic word beside a print
+// word, and a letter after a digit
+// (Room 4\u{1230}). Fusing one into a word
+// of another alphabet (Neon\u{1230},
+// \u{1230}on,
+// \u{6771}\u{4eac}\u{1230}) respells that
+// word while comparing as a different identity
+// wherever names are compared exactly, and the
+// backrooms room-name key does not fold it
+// back either. The test is word-level: a
+// sequence of letters, combining marks,
+// joiners and format marks holding both an Ethiopic letter
+// and a letter of any other alphabet is stray,
+// so a combining mark, joiner or invisible
+// format mark (\p{Cf}, e.g. U+200E/U+200F/
+// U+061C) glued between them does not break
+// the word, while
+// whitespace, punctuation and digits separate
+// words. The range table is exactly the
+// assigned letters (Script=Ethiopic and
+// \p{L}); the unassigned gaps, punctuation
+// and digits of the blocks are not letters
+// and stay under their own rules.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedEthiopicLetter(value: string): boolean {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0) as number;
+    let g = 0;
+    if ((cp >= 0x1200 && cp <= 0x1248) || (cp >= 0x124A && cp <= 0x124D) ||
+        (cp >= 0x1250 && cp <= 0x1256) || cp === 0x1258 ||
+        (cp >= 0x125A && cp <= 0x125D) || (cp >= 0x1260 && cp <= 0x1288) ||
+        (cp >= 0x128A && cp <= 0x128D) || (cp >= 0x1290 && cp <= 0x12B0) ||
+        (cp >= 0x12B2 && cp <= 0x12B5) || (cp >= 0x12B8 && cp <= 0x12BE) ||
+        cp === 0x12C0 || (cp >= 0x12C2 && cp <= 0x12C5) ||
+        (cp >= 0x12C8 && cp <= 0x12D6) || (cp >= 0x12D8 && cp <= 0x1310) ||
+        (cp >= 0x1312 && cp <= 0x1315) || (cp >= 0x1318 && cp <= 0x135A) ||
+        (cp >= 0x1380 && cp <= 0x138F) || (cp >= 0x2D80 && cp <= 0x2D96) ||
+        (cp >= 0x2DA0 && cp <= 0x2DA6) || (cp >= 0x2DA8 && cp <= 0x2DAE) ||
+        (cp >= 0x2DB0 && cp <= 0x2DB6) || (cp >= 0x2DB8 && cp <= 0x2DBE) ||
+        (cp >= 0x2DC0 && cp <= 0x2DC6) || (cp >= 0x2DC8 && cp <= 0x2DCE) ||
+        (cp >= 0x2DD0 && cp <= 0x2DD6) || (cp >= 0x2DD8 && cp <= 0x2DDE) ||
+        (cp >= 0xAB01 && cp <= 0xAB06) || (cp >= 0xAB09 && cp <= 0xAB0E) ||
+        (cp >= 0xAB11 && cp <= 0xAB16) || (cp >= 0xAB20 && cp <= 0xAB26) ||
+        (cp >= 0xAB28 && cp <= 0xAB2E) || (cp >= 0x1E7E0 && cp <= 0x1E7E6) ||
+        (cp >= 0x1E7E8 && cp <= 0x1E7EB) || (cp >= 0x1E7ED && cp <= 0x1E7EE) ||
+        (cp >= 0x1E7F0 && cp <= 0x1E7FE)) g = 1;
+    else if (/[\u200c\u200d\p{L}\p{M}\p{Cf}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, ethiopicLetter = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; ethiopicLetter?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +130,19 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // An Ethiopic letter fused into a print
+  // name (Neonሰ) respells it in wallets while
+  // remaining a distinct token identity; a wholly
+  // Ethiopic word keeps passing. New
+  // single-line text only, like the line separators:
+  // stored and visible free text keep the old rule,
+  // and ethiopicLetter:'stored' waives only this rule for
+  // historical reconstruction and exact receipt
+  // replay, where every other check still applies
+  // as before.
+  const ethiopicOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || ethiopicLetter === 'stored' || !hasMixedEthiopicLetter(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && ethiopicOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property
