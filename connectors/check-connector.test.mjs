@@ -1683,3 +1683,21 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
     );
   }
 });
+
+test('rejects a bare Typeform personal access token in setup_command', () => {
+  const setup_command = `example-agent mcp add spawn --header ${`tfp_${'0123456789abcdef'.repeat(3)}`}`;
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+    /setup_command_contains_secret/,
+  );
+  // Controls: a short `tfp_` fragment and prose naming the prefix
+  // still pass.
+  for (const benign of ['tfp_short', 'tfp_ prefix']) {
+    assert.doesNotThrow(() =>
+      validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn ${benign}` }),
+        ALLOWED_SCOPES,
+      ),
+    );
+  }
+});
