@@ -81,6 +81,6 @@ export function composePublishedMcpCatalogue(native: PublishedMcpCatalogue): Pub
   }
   return {
     ...structuredClone(native),
-    tools: [...tools.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    tools: [...tools.values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)),
   };
 }
