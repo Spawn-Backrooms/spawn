@@ -113,7 +113,61 @@ function readOwn(obj, key, reason) {
   return desc.value;
 }
 
+// The Tangut ideographs -- letters
+// U+17000-U+187FF; 6,144 letters in all -- are
+// the word signs the Western Xia (Tangut) script
+// was written in, each one a whole syllable or
+// word on its own
+// (\u{17123}\u{17124} reads as a two-sign
+// word), while no letter in the family
+// NFKC-folds onto the Latin spelling. A word
+// written wholly in Tangut ideographs keeps its
+// use (\u{17123}\u{17124}), as does a
+// standalone ideograph, a Tangut word beside a
+// print word, and an ideograph after a digit
+// (Room 4\u{17123}). Fusing one into a word of
+// another alphabet (Neon\u{17123},
+// \u{17123}on,
+// \u{6771}\u{4eac}\u{17123}) respells
+// that word while comparing as a different
+// identity wherever names are compared exactly,
+// and the backrooms room-name key does not fold
+// it back either. The test is word-level: a
+// sequence of letters, combining marks and
+// joiners holding both a Tangut ideograph and a
+// letter of any other alphabet is stray, so a
+// combining mark or joiner glued between them
+// does not break the word, while whitespace,
+// punctuation and digits separate words.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedTangutIdeograph(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if (cp >= 0x17000 && cp <= 0x187ff) g = 1;
+    else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 function hasControlChars(s) {
+  if (hasMixedTangutIdeograph(s)) return true;
   // Iterate code points, not UTF-16 units: the tag characters below are
   // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
   // sees their surrogate halves. A lone surrogate iterates as itself and
