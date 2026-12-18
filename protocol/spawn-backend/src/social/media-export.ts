@@ -1531,6 +1531,54 @@ class Mp4Inspection {
         );
         if (config.type === "avcC" || config.type === "hvcC")
           requireValue(this.bytes[config.data] === 1);
+        if (config.type === "av1C") {
+          // AV1CodecConfigurationRecord: marker and version in the first
+          // byte, then profile/level, tier and colour flags, and a byte of
+          // reserved bits around the presentation-delay flag. Whatever
+          // follows is configOBUs, which must tile the box: each OBU has
+          // its size field present (LEB128) and its payload inside the
+          // box, and a sequence header may appear only once, first, and
+          // naming the record's profile.
+          const at = config.data;
+          const profile = this.bytes[at + 1] >> 5;
+          requireValue(
+            this.bytes[at] === 0x81 &&
+              profile <= 2 &&
+              // twelve_bit is only read when high_bitdepth is set.
+              (this.bytes[at + 2] & 0x60) !== 0x20 &&
+              (this.bytes[at + 3] & 0xe0) === 0 &&
+              ((this.bytes[at + 3] & 0x10) !== 0 ||
+                (this.bytes[at + 3] & 0x0f) === 0),
+          );
+          let obu = at + 4;
+          let first = true;
+          while (obu < config.end) {
+            const header = this.bytes[obu++];
+            const type = (header >> 3) & 0x0f;
+            requireValue(
+              (header & 0x80) === 0 && type !== 0 && (header & 0x02) !== 0,
+            );
+            if (header & 0x04) {
+              requireValue(obu < config.end && (this.bytes[obu++] & 0x07) === 0);
+            }
+            let size = 0;
+            let shift = 0;
+            let group = 0x80;
+            while (group & 0x80) {
+              requireValue(obu < config.end && shift < 56);
+              group = this.bytes[obu++];
+              size += (group & 0x7f) * 2 ** shift;
+              shift += 7;
+            }
+            requireValue(obu + size <= config.end);
+            if (type === 1)
+              requireValue(
+                first && size > 0 && this.bytes[obu] >> 5 === profile,
+              );
+            obu += size;
+            first = false;
+          }
+        }
         const pixelAspect = details.filter((box) => box.type === "pasp");
         requireValue(
           pixelAspect.length <= 1 &&
