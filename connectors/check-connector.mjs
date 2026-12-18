@@ -91,6 +91,7 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bloops_ak_[A-Za-z0-9]{48}_[A-Za-z0-9]{6}\b/,
   /\bory_(?:pat|apikey|wak)_[A-Za-z0-9_-]{20,}/,
   /\bunkey_[A-Za-z0-9_-]{20,}/,
+  /\b[A-Za-z0-9]{14}\.atlasv1\.[A-Za-z0-9]{40,}(?![A-Za-z0-9])/,
   /\bnyk_v[01]_[A-Za-z0-9_-]{20,}/,
   /\bAPP_USR-\d{9,}-\d{6}-[A-Za-z0-9]{16,}-\d+\b/,
   /\bIST\.eyJ[A-Za-z0-9_-]{20,}/,
