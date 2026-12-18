@@ -302,6 +302,7 @@ function duplicateMember(text: string): boolean {
   const value = (depth: number): boolean => {
     if (depth > 64) return true;
     ws();
+    if (i >= text.length) throw Error("unexpected end of input");
     if (text[i] === "{") {
       i++;
       const seen = new Set<string>();

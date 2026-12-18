@@ -76,4 +76,12 @@ describe("trading/causal/domain parse Uint8Array snapshot guards", () => {
     ).toThrow("INVALID_JSON");
     expect(parse(enc.encode('{"ok":true}'), sampleSchema)).toEqual({ ok: true });
   });
+
+  it("reports INVALID_JSON for a truncated array instead of spinning the scanner", () => {
+    const enc = new TextEncoder();
+    expect(() => parse(enc.encode("[1,"), z.array(z.number()))).toThrow(
+      "INVALID_JSON",
+    );
+    expect(parse(enc.encode("[1,2]"), z.array(z.number()))).toEqual([1, 2]);
+  });
 });
