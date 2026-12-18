@@ -136,4 +136,21 @@ describe("hashResearchAssignmentManifest runtime input guards", () => {
     expect(first).toBe(second);
     expect(first).toMatch(/^sha256:[a-f0-9]{64}$/);
   });
+
+  it("hashes entries sharing an id the same in either order", () => {
+    const assignments = [
+      { assignment_id: "a1", unit_id: "u2", lineage_id: "l1", condition_id: "c1", attempt_ids: ["t2"] },
+      { assignment_id: "a1", unit_id: "u1", lineage_id: "l1", condition_id: "c1", attempt_ids: ["t1"] },
+    ];
+    const attempts = [
+      { attempt_id: "t1", assignment_id: "a1", task_id: "k2" },
+      { attempt_id: "t1", assignment_id: "a1", task_id: "k1" },
+    ];
+    const first = hashResearchAssignmentManifest({ assignments, attempts } as never);
+    const second = hashResearchAssignmentManifest({
+      assignments: [...assignments].reverse(),
+      attempts: [...attempts].reverse(),
+    } as never);
+    expect(first).toBe(second);
+  });
 });
