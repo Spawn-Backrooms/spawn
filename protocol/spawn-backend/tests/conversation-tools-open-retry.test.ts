@@ -106,4 +106,20 @@ describe("ConversationTools open retry idempotency and terms validation", () => 
       ).toThrow("CONVERSATION_INVALID");
     }
   });
+
+  it.each(["ทำงาน\u200Bร่วมกัน", "សង្ខេប\u200Bលទ្ធផល"])(
+    "accepts a purpose with word breaks at construction, as open does: %s",
+    (purpose) => {
+      const store = new SqliteWorkbenchStore(":memory:", HOST, () => 1_800_000_000_000);
+      const conv = new ConversationNegotiation<Subject>(store, access);
+      conv.registerTarget({ target_ref: "inst-b", visibility: "public", label: "B" }, sb);
+      const tools = new ConversationTools<Subject>(conv, catalog(), { terms: { purpose } });
+      const opened = tools.call(
+        "spawn_open_conversation",
+        { idempotency_key: "word-breaks", target: { kind: "installation", installation_id: "inst-b" } },
+        sa,
+      );
+      expect(conv.read(opened.conversation_id, {}, sa).terms.purpose).toBe(purpose);
+    },
+  );
 });
