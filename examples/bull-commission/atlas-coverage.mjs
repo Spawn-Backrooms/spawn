@@ -170,10 +170,15 @@ async function main(args) {
   // atlas-coverage.mjs (or plan.mjs / cli-entry.mjs, the package modules it
   // imports), directly or through a symlink/hard-link alias, as the output
   // would replace the exporter with its own JSON after a successful-looking
-  // run, the same source loss the Signal Below build refuses. The atlas
+  // run, the same source loss the Signal Below build refuses. The coverage
+  // module this file dynamically imports, and the common module both it and
+  // plan.mjs import, are sources it runs from too: naming either as the
+  // output destroyed the assessment the export had just relied on. The atlas
   // snapshot stays a valid output: regenerating it is the export's purpose.
   const ownSources = ['./atlas-coverage.mjs', './plan.mjs', './cli-entry.mjs']
     .map(name => fileURLToPath(new URL(name, import.meta.url)));
+  ownSources.push(fileURLToPath(coverageModule),
+    fileURLToPath(new URL('../../protocol/spawn-backend/src/common.ts', import.meta.url)));
   if (ownSources.some(sourcePath => samePath(sourcePath, args[2])))
     throw new Error('Export output must not overwrite a source file');
   const catalogue = pathToFileURL(resolve(args[1]));
