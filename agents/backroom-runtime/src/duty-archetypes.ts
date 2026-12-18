@@ -26,7 +26,13 @@ function priorSummaryList(input: DutyStageExecutionInput): Array<{
 }
 
 function baseStageMetadata(input: DutyStageExecutionInput): Record<string, unknown> {
-  const specialMode = SPECIAL_SITE_MODES[input.manifest.room_id];
+  // Only the three named sites have a special mode. A plain record
+  // lookup would also resolve inherited Object.prototype members
+  // ("constructor", "toString", ...), putting a function where the
+  // string mode belongs.
+  const specialMode = Object.hasOwn(SPECIAL_SITE_MODES, input.manifest.room_id)
+    ? SPECIAL_SITE_MODES[input.manifest.room_id]
+    : undefined;
   return {
     room_id: input.manifest.room_id,
     site: input.manifest.site,
