@@ -94,8 +94,8 @@ async function digest(bytes: Uint8Array): Promise<string> {
 // its exact spelling, so reads keep the legacy strip set. A mark on a
 // visible base stays accepted and stored unchanged either way. Spacing
 // marks (Mc) are not stripped.
-const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\p{Cf}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
-const BLANK_RENDERING_FRESH = /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\p{White_Space}\p{Cc}\p{Cf}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\p{Cn}\u2800\p{White_Space}\p{Cc}\p{Cf}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const BLANK_RENDERING_FRESH = /[\p{Default_Ignorable_Code_Point}\p{Cn}\p{Mn}\p{Me}\u2800\p{White_Space}\p{Cc}\p{Cf}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 function visibleText(x: unknown, fresh: boolean): x is string {
   return typeof x === 'string' && x.replace(fresh ? BLANK_RENDERING_FRESH : BLANK_RENDERING, '').length > 0;
 }

@@ -222,7 +222,7 @@ export function parseEnvelope(raw) {
 // retained envelopes keep the previous grammar so a stored original stays
 // readable. Embedded format controls or marks inside visible prose stay
 // allowed, as before.
-const BLANK_RENDERING=/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu;
+const BLANK_RENDERING=/[\p{Default_Ignorable_Code_Point}\p{Cn}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu;
 const hasVisibleText=v=>typeof v==="string"&&v.replace(BLANK_RENDERING,"").trim().length>0;
 function checkPayloadText(v){
   const kind=v?.payload?.kind;

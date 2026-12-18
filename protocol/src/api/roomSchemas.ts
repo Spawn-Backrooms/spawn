@@ -64,7 +64,7 @@ export const role = z.object({
 // forge them. A standalone fraction still folds to 1/2.
 const duplicateTextKey = (value: string) =>
   value
-    .replace(/(?![\u200c\u200d])[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, "")
+    .replace(/(?![\u200c\u200d])[\p{Default_Ignorable_Code_Point}\p{Cn}\u2800\u115f\u1160\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, "")
     .trim()
     .replace(/[\ue000-\ue002]/gu, "")
     .replace(/[\ufeff\u034f]/gu, "")

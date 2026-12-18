@@ -28,7 +28,7 @@ const briefBytes = brief => new TextEncoder().encode(brief).byteLength;
 // Egyptian format controls or lone combining marks, which would dispatch an
 // assignment whose task text is invisible. Same visible-text rule as the
 // offline conversation body; joiners/marks inside visible prose stay allowed.
-const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu;
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\p{Cn}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu;
 const visibleText = x => x.replace(BLANK_RENDERING,'').length>0;
 const scriptPath = /^(?:[A-Za-z0-9_][A-Za-z0-9._-]*\/)*[A-Za-z0-9_][A-Za-z0-9._-]*\.(?:js|mjs|cjs)$/;
 const nodeVersion = /^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;

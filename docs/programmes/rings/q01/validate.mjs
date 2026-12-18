@@ -82,7 +82,7 @@ function shape(value, rule, path, errors) {
     if (rule.minLength && value.length < rule.minLength) errors.push(`${path}: empty value`);
     // Plain whitespace keeps its existing field-specific diagnostic below.
     // Non-whitespace annotation/filler text must not count as content.
-    if (rule.minLength && value.trim() && !value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim()) {
+    if (rule.minLength && value.trim() && !value.replace(/[\p{Default_Ignorable_Code_Point}\p{Cn}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim()) {
       errors.push(`${path}: blank-rendering-only value`);
     }
     if (rule.pattern && !new RegExp(rule.pattern).test(value)) errors.push(`${path}: invalid format`);

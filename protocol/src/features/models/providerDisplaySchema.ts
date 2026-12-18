@@ -71,7 +71,7 @@ export const providerDisplaySchema = z
         if (!hasVisibleContent(label)) return "\u0000unavailable";
         return label
           .replace(
-            /[\p{Default_Ignorable_Code_Point}\u2800\u115F\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+            /[\p{Default_Ignorable_Code_Point}\p{Cn}\u2800\u115F\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
             "",
           )
           .replace(/^[\p{White_Space}\p{Cc}]+|[\p{White_Space}\p{Cc}]+$/gu, "");

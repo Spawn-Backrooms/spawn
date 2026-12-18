@@ -15,7 +15,7 @@ function isRecoveryRowError(error: unknown): boolean {
 // or format controls) passes a length check while naming nothing, unlike
 // the visible-text guards beside it. Such a row stays eligible below.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\p{Cn}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const hasVisibleText = (value: unknown): value is string =>
   typeof value === "string" && value.replace(BLANK_RENDERING, "").trim().length > 0;
 

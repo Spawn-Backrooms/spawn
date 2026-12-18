@@ -20,7 +20,7 @@ export function validate(data,schema,at=new Date().toISOString()){
   if(types.length&&!types.some(matches)){fail(p,"wrong type");return;}
   if(typeof v==="string"){
    if(s.minLength&&!v.trim())fail(p,"empty");
-   if(s.minLength&&v.trim()&&!v.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu,"").trim())fail(p,"blank-rendering-only value");
+   if(s.minLength&&v.trim()&&!v.replace(/[\p{Default_Ignorable_Code_Point}\p{Cn}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu,"").trim())fail(p,"blank-rendering-only value");
    // A lone surrogate is not a Unicode scalar value: UTF-8 encoding writes
    // it as U+FFFD, so the register would carry different text than it was
    // validated with. Other C0/C1 controls and the bidi embedding, override
@@ -52,7 +52,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
-  value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
+  value.replace(/[\p{Default_Ignorable_Code_Point}\p{Cn}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};
  const expected=schema.properties.profiles.items.properties.id.enum;
  unique(data.profiles.map(p=>p.id),"profiles");

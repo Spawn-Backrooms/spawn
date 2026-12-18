@@ -11,7 +11,7 @@ const actions=['report','propose_fee_claim','propose_fee_setup','propose_treasur
 // block code padded with them renders as the code and must not evade the
 // check, while a free-text legacy reason stays readable.
 const blockReasons=['POLICY_IDENTITY_MISMATCH','POLICY_REVOKED','OWNER_APPROVAL_REQUIRED','FEE_BASIS_CONFIRMATION_REQUIRED','UNSUPPORTED_FEE_BASIS','PROPOSAL_IDENTITY_MISMATCH','POLICY_VERSION_MISMATCH','ACTION_NOT_PERMITTED','REPORT_CANNOT_REQUEST_SPEND','PROPOSAL_BUDGET_EXCEEDED','PROPOSAL_CONFLICT','RESERVED_BUDGET_EXCEEDED'];
-const isBlockReason=(reason:string)=>blockReasons.includes(reason.replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu,''));
+const isBlockReason=(reason:string)=>blockReasons.includes(reason.replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}\p{Cn}]/gu,''));
 export function onlyFields(value:object,fields:readonly string[],code:string):void{requireCondition(value!==null&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(key=>fields.includes(key)),code);}
 export function lamports(value:unknown):bigint {requireCondition(typeof value==='string'&&/^(0|[1-9][0-9]*)$/.test(value)&&value.length<=80,'INVALID_LAMPORT_AMOUNT');return BigInt(value);}
 export function amount(value:bigint):Lamports{return String(value) as Lamports;}

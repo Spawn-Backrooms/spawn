@@ -18,7 +18,7 @@ const MIME_TYPE_PATTERN =
   /^[A-Za-z0-9!#$&^_.+-]+\/[A-Za-z0-9!#$&^_.+-]+(?:[ \t]*;[ \t]*[A-Za-z0-9!#$&^_.+-]+=(?:[A-Za-z0-9!#$&^_.+-]+|"[^"\r\n\\]*"))*$/;
 
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{Mn}\p{Me}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\p{Cn}\u2800\p{Mn}\p{Me}]/gu;
 const boundedText = (max: number) =>
   z
     .string()
@@ -131,13 +131,13 @@ export const inputReferenceSchema = z
 // New-write only: retained terms keep the prior trim-only duplicate
 // key (see termsObject below).
 const ACCEPTANCE_TEST_BLANK_RENDERING =
-  "[\\p{Default_Ignorable_Code_Point}\\u2800\\p{Cc}\\uFFF9-\\uFFFB\\u{13430}-\\u{1343F}]";
+  "[\\p{Default_Ignorable_Code_Point}\\p{Cn}\\u2800\\p{Cc}\\uFFF9-\\uFFFB\\u{13430}-\\u{1343F}]";
 const acceptanceTestKey = (value: string): string =>
   value
     .replace(new RegExp(`${ACCEPTANCE_TEST_BLANK_RENDERING}+(?=\\p{White_Space})`, "gu"), "")
     .replace(new RegExp(`(?<=\\p{White_Space})${ACCEPTANCE_TEST_BLANK_RENDERING}+`, "gu"), "")
     .replace(
-      /^[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]+|[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]+$/gu,
+      /^[\p{Default_Ignorable_Code_Point}\p{Cn}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]+|[\p{Default_Ignorable_Code_Point}\p{Cn}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]+$/gu,
       "",
     )
     // Narrow the fold so different quantities stay different tests,

@@ -31,7 +31,7 @@ export function attachMessage(row: WalletEnrollment, challenge: AttachChallenge)
     typeof nonce === "string" &&
       !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(nonce) &&
       /[^\p{White_Space}\u2800\u115f\u3164\uffa0]/u.test(nonce) &&
-      !/[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0\u2028\u2029]/u.test(nonce) &&
+      !/[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\p{Cn}\u2800\u115f\u3164\uffa0\u2028\u2029]/u.test(nonce) &&
       typeof expires === "number" &&
       Number.isSafeInteger(expires) &&
       expires > 0 &&
