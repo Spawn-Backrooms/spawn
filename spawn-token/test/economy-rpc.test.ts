@@ -39,6 +39,84 @@ function baseTransaction(overrides: {
 }
 
 describe('createEconomyRpcAdapter malformed RPC payload guards', () => {
+  it('fails closed with LaunchError when message accessors throw instead of leaking raw errors', async () => {
+    const throwing: Array<(tx: ReturnType<typeof baseTransaction>) => void> = [
+      // web3.js MessageV0.getAccountKeys throws a plain Error when
+      // address table lookups were not resolved
+      (tx) => {
+        tx.transaction.message.getAccountKeys = () => {
+          throw new Error('Failed to get account keys because address table lookups were not resolved');
+        };
+      },
+      (tx) => {
+        tx.transaction.message.getAccountKeys = () => ({
+          length: 2,
+          get: () => {
+            throw new TypeError('hostile keys.get');
+          },
+        });
+      },
+      (tx) => {
+        tx.transaction.message.isAccountSigner = () => {
+          throw new RangeError('hostile isAccountSigner');
+        };
+      },
+      (tx) => {
+        tx.transaction.message.isAccountWritable = () => {
+          throw 'hostile isAccountWritable';
+        };
+      },
+      // a throwing getter on the accessor itself must fail closed too:
+      // the property read happens before any call
+      (tx) => {
+        Object.defineProperty(tx.transaction.message, 'getAccountKeys', {
+          get() {
+            throw new Error('hostile getAccountKeys getter');
+          },
+        });
+      },
+      (tx) => {
+        Object.defineProperty(tx.transaction.message, 'isAccountSigner', {
+          get() {
+            throw new Error('hostile isAccountSigner getter');
+          },
+        });
+      },
+      (tx) => {
+        tx.transaction.message.getAccountKeys = () => ({
+          get length(): number {
+            throw new Error('hostile keys.length getter');
+          },
+          get: () => Keypair.generate().publicKey,
+        });
+      },
+      (tx) => {
+        tx.transaction.message.getAccountKeys = () =>
+          ({
+            length: 2,
+            get: () => ({
+              get toBase58(): () => string {
+                throw new Error('hostile toBase58 getter');
+              },
+            }),
+          }) as unknown as ReturnType<typeof tx.transaction.message.getAccountKeys>;
+      },
+    ];
+    for (const mutate of throwing) {
+      const adapter = createEconomyRpcAdapter({
+        getTransaction: async () => {
+          const tx = baseTransaction();
+          mutate(tx);
+          return tx;
+        },
+      } as unknown as Connection);
+      await expect(adapter.getFeeTransaction('sig')).rejects.toThrowError(LaunchError);
+      await expect(adapter.getFeeTransaction('sig')).rejects.toMatchObject({
+        code: 'MALFORMED_TRANSACTION_MESSAGE',
+      });
+    }
+  });
+
   it('rejects non-safe-integer or negative slots and non-array value in getSignatureStatus with LaunchError', async () => {
     for (const slot of [Number.NaN, Number.POSITIVE_INFINITY, -1, 12.5]) {
       const adapter = createEconomyRpcAdapter({
