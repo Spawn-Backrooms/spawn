@@ -106,6 +106,63 @@ function exact(errors, at, value, keys) {
 }
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+// The Bamum letters -- the modern
+// A-ka-u-ku letters U+A6A0-U+A6E5 (70) and
+// the historic-phase letters of the Bamum
+// Supplement U+16800-U+16A38 (569); 639
+// letters in all -- are the syllabic letters
+// the Bamum language of Cameroon is written
+// in (\u{A6B0}\u{A6B1} reads as a two-letter
+// word), while no letter in the family
+// NFKC-folds onto the Latin spelling. A word
+// written wholly in Bamum letters, from
+// either block, keeps its use
+// (\u{A6B0}\u{A6B1}, \u{16800}\u{16801}),
+// as does a standalone letter, a Bamum word
+// beside a print word, and a letter after a
+// digit
+// (Room 4\u{A6B0}). Fusing one into a word
+// of another alphabet (Neon\u{A6B0},
+// \u{A6B0}on,
+// \u{6771}\u{4eac}\u{A6B0}) respells that
+// word while comparing as a different identity
+// wherever names are compared exactly, and the
+// backrooms room-name key does not fold it
+// back either. The test is word-level: a
+// sequence of letters, combining marks and
+// joiners holding both a Bamum letter
+// and a letter of any other alphabet is stray,
+// so a combining mark or joiner glued between
+// them does not break the word, while
+// whitespace, punctuation and digits separate
+// words.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedBamumLetter(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if ((cp >= 0xA6A0 && cp <= 0xA6E5) || (cp >= 0x16800 && cp <= 0x16A38)) g = 1;
+    else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
@@ -272,6 +329,12 @@ export function checkManifest(m, at = "mod.json") {
   // one display. U+FFF9-U+FFFB are refused just above.
   if (typeof m.name === "string" && /[\ufff0-\ufff8\ufffc-\uffff]/u.test(m.name))
     errors.push(`${at}.name: no Specials characters`);
+  // A Bamum letter fused into a print
+  // name (Neonꚰ) respells it while cataloguing as a
+  // different name; a wholly Bamum word
+  // and the prose description keep working.
+  if (typeof m.name === "string" && hasMixedBamumLetter(m.name))
+    errors.push(`${at}.name: no Bamum letter mixed into a print name`);
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.description === "string") {
     // Emoji tag sequences are meaningful flags, not invisible padding.

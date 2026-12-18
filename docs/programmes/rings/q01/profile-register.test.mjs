@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Bamum letter fused into a print
+ // name disguises the reviewer identity; a wholly
+ // Bamum word stays valid.
+ for (const form of ["Neon\u{A6B0} Karaoke", "\u{A6B0}on Karaoke", "Neo\u{A6B0} Karaoke", "Neon\u{A6A0} Karaoke", "Neon\u{16A38} Karaoke", "Café\u{A6B0} Neon", "Neon\u0301\u{A6B0} Karaoke", "Neon\u200d\u{A6B1} Karaoke", "東京\u{A6B0} Neon", "Москва\u{A6B0} Neon", "αβ\u{A6B0} Neon", "ねおん\u{A6B0} Neon", "Neon \u{A6B0}araoke", "\u{A6A0}Neon Karaoke", "Karaoke\u{16A38}", "\u{A6A1}Neon Karaoke", "Neon\u{A6B1} Karaoke", "Neon \u{A6B1}araoke", "Neon\u{16A30} Karaoke", "Neon\u{16800} Karaoke", "Neon\u{A6E5} Karaoke"]) {
+  test("a Bamum letter cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Bamum-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{A6B0}\u{A6B1}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{A6B0}\u{A6B1}";
+ }, true);
+ test("a wholly Bamum-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{16800}\u{16801}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{16800}\u{16801}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);

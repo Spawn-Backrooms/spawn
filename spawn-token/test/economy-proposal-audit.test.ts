@@ -32,6 +32,18 @@ const legacyBlocked=(fields:Record<string,unknown>,reason:string):EvaluatedEcono
 });
 
 describe('evaluateEconomyProposal audit ledger shape', () => {
+ it('re-evaluates an identical stored proposal with an older proposal id',()=>{
+  const [original]=storedAudit(proposal.proposal_id);
+  const legacy={...proposal,proposal_id:'proposal\u{A6B0}'};
+  const audit=[{...original!,proposal:legacy}];
+  expect(recordEconomyProposal(audit,audit[0]!)).toEqual(audit);
+  expect(evaluateEconomyProposal(binding,policy,legacy,audit)).toEqual(audit[0]);
+  // A changed proposal under the stored id still blocks as a conflict, and
+  // the same id with no stored entry is a new proposal and stays refused.
+  expect(evaluateEconomyProposal(binding,policy,{...legacy,requested_lamports:'9'},audit).reason).toBe('PROPOSAL_CONFLICT');
+  expect(()=>evaluateEconomyProposal(binding,policy,legacy,[])).toThrow('INVALID_PROPOSAL_ID');
+ });
+
  it('keeps counting well-formed stored reservations and blocks beyond the reserved cap',()=>{
   const audit=storedAudit('p1');
   expect(audit).toHaveLength(1);
