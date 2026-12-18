@@ -997,6 +997,18 @@ function webp(bytes: Uint8Array): Measurement {
           ((type !== "ICCP" && type !== "ALPH") || !frame) &&
           !extended.has(type),
       );
+      if (type === "ICCP") {
+        // The chunk payload is an ICC profile: a 128-byte header whose
+        // first word is the profile size in bytes and which carries the
+        // "acsp" signature at offset 36. Anything shorter, mis-sized, or
+        // unsigned is not a profile a colour reader can apply, however
+        // confidently the VP8X flag declares one.
+        requireValue(
+          length >= 128 &&
+            view.getUint32(start, false) === length &&
+            ascii(bytes, start + 36, 4) === "acsp",
+        );
+      }
       extended.add(type);
     }
     offset = end + (length & 1);
