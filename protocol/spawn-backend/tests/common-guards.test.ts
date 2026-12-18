@@ -281,6 +281,7 @@ describe("common.ts guards", () => {
       `pplx-${"aB1c".repeat(12)}`,
       `figd_${"aB1c".repeat(10)}`,
       `ntn_${"aB1c".repeat(10)}`,
+      'access_token$production$0123456789abcdef$0123456789abcdef0123456789abcdef',
     ];
     for (const s of bareSecrets) {
       expect(noSecrets(`config uses ${s}`), s).toBe(false);
