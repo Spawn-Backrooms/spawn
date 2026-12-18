@@ -173,6 +173,17 @@ describe("deferred-credit sign-only wallet journal", () => {
     expect(() => credit.read(id)).toThrow(
       expect.objectContaining({ code: "BULL_CREDIT_WALLET_REQUEST_CORRUPT", status: 500 }),
     );
+    // The signing path must refuse before the mandate's signOnly (or any
+    // pool/RPC check) can see the collapsed request.
+    const signOnly = vi.fn(mandate.signOnly);
+    const rpc = vi.fn(async () => { throw Error("unexpected RPC"); });
+    await expect(
+      credit.sign(id, { ...mandate, signOnly }, pool, rpc),
+    ).rejects.toThrow(
+      expect.objectContaining({ code: "BULL_CREDIT_WALLET_REQUEST_CORRUPT", status: 500 }),
+    );
+    expect(signOnly).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
   it("prevents a buyer request from reusing a retained credit nonce", () => {
     sql.exec("INSERT INTO bull_credit_wallet_requests(order_id,sender,nonce,body) VALUES(?,?,?,?)",
