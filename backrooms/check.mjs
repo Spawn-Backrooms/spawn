@@ -298,9 +298,69 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// The Anatolian hieroglyphs -- letters
+// U+14400-U+14646; 583 letters in all --
+// are the signs Luwian was written in, each
+// one a whole word or syllable on its own
+// (\u{14410}\u{14411} reads as a two-sign
+// word), while no letter in the family
+// NFKC-folds onto the Latin spelling. A word
+// written wholly in Anatolian hieroglyphs
+// keeps its use (\u{14410}\u{14411}), as does
+// a standalone sign, an Anatolian word beside
+// a print word, and a sign after a digit
+// (Room 4\u{14410}). Fusing one into a word
+// of another alphabet (Neon\u{14410},
+// \u{14410}on,
+// \u{6771}\u{4eac}\u{14410}) respells that
+// word while comparing as a different identity
+// wherever names are compared exactly, and the
+// backrooms room-name key does not fold it
+// back either. The test is word-level: a
+// sequence of letters, combining marks and
+// joiners holding both an Anatolian hieroglyph
+// and a letter of any other alphabet is stray,
+// so a combining mark or joiner glued between
+// them does not break the word, while
+// whitespace, punctuation and digits separate
+// words.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedAnatolianHieroglyph(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if (cp >= 0x14400 && cp <= 0x14646) g = 1;
+    else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 function checkInvisibleFormatCharacters(errors, where, value) {
-  if (typeof value === "string")
+  if (typeof value === "string") {
     check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
+    // An Anatolian hieroglyph fused into a print
+    // identifier (Neon𔐐) respells it while the
+    // room-name key, which does not fold
+    // Anatolian hieroglyphs, keeps it a different key; a wholly
+    // Anatolian word and prose keep working.
+    check(errors, where, !hasMixedAnatolianHieroglyph(value), "must not contain an Anatolian hieroglyph mixed into a print word");
+  }
 }
 function text(errors, where, value, max, { required = true, allowWordBreak = false } = {}) {
   if (!check(errors, where, typeof value === "string", "must be a string")) return;

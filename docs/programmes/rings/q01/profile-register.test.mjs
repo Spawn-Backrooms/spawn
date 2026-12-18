@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // An Anatolian hieroglyph fused into a print
+ // name disguises the reviewer identity; a wholly
+ // Anatolian word stays valid.
+ for (const form of ["Neon\u{14410} Karaoke", "\u{14410}on Karaoke", "Neo\u{14410} Karaoke", "Neon\u{14400} Karaoke", "Neon\u{14646} Karaoke", "Café\u{14410} Neon", "Neon\u0301\u{14410} Karaoke", "Neon\u200d\u{14411} Karaoke", "東京\u{14410} Neon", "Москва\u{14410} Neon", "αβ\u{14410} Neon", "ねおん\u{14410} Neon", "Neon \u{14410}araoke", "\u{14400}Neon Karaoke", "Karaoke\u{14646}", "\u{14401}Neon Karaoke", "Neon\u{14411} Karaoke", "Neon \u{14411}araoke", "Neon\u{14640} Karaoke", "Neon\u{14646} Karaoke"]) {
+  test("an Anatolian hieroglyph cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Anatolian-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{14410}\u{14411}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{14410}\u{14411}";
+ }, true);
+ test("a wholly Anatolian-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{14400}\u{14401}\u{14402}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{14400}\u{14401}\u{14402}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
