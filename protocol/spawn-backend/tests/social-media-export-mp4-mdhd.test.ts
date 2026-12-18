@@ -234,6 +234,17 @@ describe("MP4 mdhd record", () => {
       mp4(halfword(video, 22, 1)),
       mp4(video, halfword(audio, 22, 1)),
       mp4(halfword(mediaHeader(TIMESCALE, duration, "und", 1), 34, 1)),
+      // Only versions 0 and 1 are defined: a version byte past 1 does
+      // not read as version 1, on either record layout.
+      mp4(mutated(video, 0, 2)),
+      mp4(mutated(mediaHeader(TIMESCALE, duration, "und", 1), 0, 2)),
+      mp4(video, mutated(audio, 0, 2)),
+      // A truncated record does not read, however much of it is left:
+      // the refusal is the inspector's own, not a read past the record.
+      mp4(video.subarray(0, 23)),
+      mp4(video.subarray(0, 20)),
+      mp4(mediaHeader(TIMESCALE, duration, "und", 1).subarray(0, 35)),
+      mp4(Buffer.alloc(0)),
     ])
       expect(() => inspectGeneratedMediaBytes(bytes)).toThrow(SocialMediaError);
   });
