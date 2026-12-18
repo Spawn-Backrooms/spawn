@@ -301,6 +301,7 @@ const PROVIDER_SECRET_PATTERNS: readonly RegExp[] = [
   /\bsbp_[a-z0-9_-]{40}\b/,
   /\bglsa_[A-Za-z0-9]{32}_[0-9a-fA-F]{8}\b/,
   /\brzp_(?:live|test)_[A-Za-z0-9]{14}\b/,
+  /\baccess-(?:production|sandbox|development)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/,
   /\bsntry[su]_[A-Za-z0-9_=-]{40,}/,
   /\bsq0(?:atp|csp)-[A-Za-z0-9_-]{22,}/,
   /\bdp\.(?:pt|st(?:\.[a-z0-9_-]{2,35})?|ct|scim|audit|sa|sc)\.[A-Za-z0-9]{40,44}\b/,
