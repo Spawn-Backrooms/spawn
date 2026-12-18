@@ -1683,3 +1683,23 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
     );
   }
 });
+
+test('rejects a bare Dynatrace dt0c01 API token in setup_command', () => {
+  const token = `dt0c01.${'A1B2'.repeat(6)}.${'C3D4'.repeat(16)}`;
+  assert.throws(
+    () => validateConnectorManifest(
+      makeManifest({ setup_command: `example-agent mcp add spawn --header ${token}` }),
+      ALLOWED_SCOPES,
+    ),
+    /setup_command_contains_secret/,
+  );
+  // Controls: the public identifier alone and prose naming the prefix still pass.
+  for (const benign of [`dt0c01.${'A1B2'.repeat(6)}`, 'dt0c01 prefix']) {
+    assert.doesNotThrow(() =>
+      validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn ${benign}` }),
+        ALLOWED_SCOPES,
+      ),
+    );
+  }
+});
