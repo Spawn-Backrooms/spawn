@@ -19,10 +19,10 @@ const sellerKey = "json_extract(body,'$.terms.seller_installation')";
 const closedOrder = "NOT (" + openOrder + ")";
 const terminalPageSize = 64;
 const terminalCheckLimit = 1024;
-const indexedColumns = "order_id,chain,funding_tx,agreement_id,body";
+const indexedColumns = "order_id,chain,funding_tx,agreement_id,terminal_tx,body";
 const terminalIndex = "bull_terminal_order_slots_by_seller";
 type IndexedOriginal = {
-  order_id: string; chain: string; funding_tx: string | null; agreement_id: string | null; body: string;
+  order_id: string; chain: string; funding_tx: string | null; agreement_id: string | null; terminal_tx: string | null; body: string;
 };
 
 function hasTable(sql: SqlLike, name: string) {
@@ -56,7 +56,8 @@ function guardedTerminalHeld(sql: SqlLike, row: IndexedOriginal): boolean {
   if (order.settlement_check !== "confirmed" || typeof order.terminal.transaction_hash !== "string" ||
       !order.terminal.transaction_hash || typeof order.funding_tx !== "string" || !order.funding_tx ||
       order.lock.transaction_hash !== order.funding_tx || typeof order.lock.agreement_id !== "string" ||
-      !order.lock.agreement_id || order.terminal.agreement_id !== order.lock.agreement_id) return true;
+      !order.lock.agreement_id || order.terminal.agreement_id !== order.lock.agreement_id ||
+      row.terminal_tx !== order.terminal.transaction_hash) return true;
   const terminalKind = order.terminal.kind;
   if (order.status === "refunded" && terminalKind === "refund") return false;
   if (order.status === "released" && terminalKind === "release") return false;
