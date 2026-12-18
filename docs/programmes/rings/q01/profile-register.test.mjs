@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A cuneiform sign fused into a print
+ // name disguises the reviewer identity; a wholly
+ // cuneiform word stays valid.
+ for (const form of ["Neon\u{1202d} Karaoke", "\u{1202d}on Karaoke", "Neo\u{1202d} Karaoke", "Neon\u{12000} Karaoke", "Neon\u{12399} Karaoke", "Café\u{1202d} Neon", "Neon\u0301\u{1202d} Karaoke", "Neon\u200d\u{12100} Karaoke", "東京\u{1202d} Neon", "Москва\u{1202d} Neon", "αβ\u{1202d} Neon", "ねおん\u{1202d} Neon", "Neon \u{1202d}araoke", "\u{12000}Neon Karaoke", "Karaoke\u{12399}", "\u{12001}Neon Karaoke", "Neon\u{12100} Karaoke", "Neon \u{12100}araoke", "Neon\u{12480} Karaoke", "Neon\u{12543} Karaoke"]) {
+  test("a cuneiform sign cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly cuneiform-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{1202d}\u{12100}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{1202d}\u{12100}";
+ }, true);
+ test("a wholly cuneiform-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{12000}\u{12001}\u{12002}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{12000}\u{12001}\u{12002}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
