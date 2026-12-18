@@ -113,7 +113,64 @@ function readOwn(obj, key, reason) {
   return desc.value;
 }
 
+// The Linear A characters -- the undeciphered
+// syllabic script of Minoan Crete, 341
+// characters (U+10600-U+10736,
+// U+10740-U+10755 and U+10760-U+10767), all
+// Lo -- while no character in the family
+// NFKC-folds onto the Latin spelling. A word
+// written wholly in Linear A characters keeps
+// its use (\u{10600}\u{10601}\u{10602}), as
+// does a standalone character, a Linear A word
+// beside a print word, and a character after a
+// digit (Room 4\u{10610}). Fusing one into a
+// word of another alphabet (Neon\u{10610},
+// \u{10610}on,
+// \u{6771}\u{4eac}\u{10610}) respells that
+// word while comparing as a different identity
+// wherever names are compared exactly, and the
+// backrooms room-name key does not fold it
+// back either. The test is word-level: a
+// sequence of letters, combining marks and
+// joiners holding both a Linear A character
+// and a letter of any other alphabet is stray,
+// so a combining mark or joiner glued between
+// them does not break the word, while
+// whitespace, punctuation and digits separate
+// words. The range table is exactly the
+// assigned characters (Script=Linear_A and
+// \p{L}); the unassigned gaps between the
+// ranges are not letters and stay under their
+// own rules.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedLinearALetter(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if ((cp >= 0x10600 && cp <= 0x10736) || (cp >= 0x10740 && cp <= 0x10755) || (cp >= 0x10760 && cp <= 0x10767)) g = 1;
+    else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 function hasControlChars(s) {
+  if (hasMixedLinearALetter(s)) return true;
   // Iterate code points, not UTF-16 units: the tag characters below are
   // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
   // sees their surrogate halves. A lone surrogate iterates as itself and
