@@ -1197,6 +1197,45 @@ class Mp4Inspection {
         this.tableEntries <= 200_000 &&
         stsz.end - stsz.data === 12 + (sampleSize ? 0 : samples * 4),
     );
+    // A stz2 (ISO/IEC 14496-12 CompactSampleSizeBox) restates the same
+    // sample sizes packed at 4, 8 or 16 bits each, after three reserved
+    // bytes and the field_size byte. It is the compact alternative to
+    // stsz, so a reader may take either table: one that names another
+    // sample count, packs at another width, or disagrees with stsz on
+    // any size slices the samples two ways and must not measure. The
+    // packed entries tile the box exactly, and an odd 4-bit count pads
+    // the last byte's low nibble with zero.
+    const compact = stbl.filter((box) => box.type === "stz2");
+    requireValue(compact.length <= 1);
+    if (compact.length === 1) {
+      const stz2 = compact[0];
+      this.full(stz2, 12);
+      const fieldSize = this.bytes[stz2.data + 7];
+      requireValue(
+        this.u32(stz2.data) === 0 &&
+          (this.u32(stz2.data + 4) & 0xffffff00) === 0 &&
+          [4, 8, 16].includes(fieldSize) &&
+          this.u32(stz2.data + 8) === samples &&
+          stz2.end - stz2.data ===
+            12 + Math.ceil((samples * fieldSize) / 8),
+      );
+      for (let i = 0; i < samples; i++) {
+        const at = stz2.data + 12 + Math.floor((i * fieldSize) / 8);
+        const size =
+          fieldSize === 4
+            ? i % 2
+              ? this.bytes[at] & 0x0f
+              : this.bytes[at] >> 4
+            : fieldSize === 8
+              ? this.bytes[at]
+              : this.view.getUint16(at);
+        requireValue(
+          size === (sampleSize || this.u32(stsz.data + 12 + i * 4)),
+        );
+      }
+      if (fieldSize === 4 && samples % 2)
+        requireValue((this.bytes[stz2.end - 1] & 0x0f) === 0);
+    }
     const stts = this.one(stbl, "stts");
     const timingCount = this.table(stts, 8);
     let countedSamples = 0;
