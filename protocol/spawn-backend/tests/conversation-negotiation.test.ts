@@ -383,6 +383,29 @@ describe("conversation negotiation conformance", () => {
     } finally { store.close(); }
   });
 
+  it("keeps complete subdivision flags in prose, as offline conversation prose does", () => {
+    const { store, conv } = openHost();
+    try {
+      const id = activePair(conv);
+      const flags = [
+        "\u{1f3f4}\u{e0067}\u{e0062}\u{e0065}\u{e006e}\u{e0067}\u{e007f}",
+        "\u{1f3f4}\u{e0067}\u{e0062}\u{e0073}\u{e0063}\u{e0074}\u{e007f}",
+        "Go Wales \u{1f3f4}\u{e0067}\u{e0062}\u{e0077}\u{e006c}\u{e0073}\u{e007f}!",
+      ];
+      flags.forEach((body, i) => {
+        expect(conv.send({ conversation_id: id, idempotency_key: `flag-${i}`, body }, sa)).toBeTruthy();
+      });
+      // A partial or unrelated tag sequence is still a format character.
+      for (const [i, body] of ["visible\u{e0067}", "\u{1f3f4}\u{e0067}\u{e0062}\u{e0065}\u{e006e}\u{e0067}"].entries()) {
+        expect(errorOf(() => conv.send({ conversation_id: id, idempotency_key: `tag-${i}`, body }, sa))).toBe("CONVERSATION_INVALID");
+      }
+      const m = conv.send({ conversation_id: id, idempotency_key: "m1", body: "ready" }, sb);
+      conv.agree(id, m.transcript_hash, sa); conv.agree(id, m.transcript_hash, sb);
+      const requested = conv.request({ conversation_id: id, idempotency_key: "r1", transcript_hash: m.transcript_hash, scope }, sa);
+      expect(conv.submitResult(requested.request_id, flags[2]!, sb).state).toBe("submitted");
+    } finally { store.close(); }
+  });
+
   it("refuses one acceptance criterion listed twice in a draft or scope, however respelled", () => {
     const { store, conv } = openHost();
     try {
