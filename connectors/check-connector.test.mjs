@@ -1683,3 +1683,24 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
     );
   }
 });
+
+test('rejects a bare Cartesia sk_car_ API key in setup_command', () => {
+  for (const token of [`sk_car_${'aB1cD2e3'.repeat(6)}`, `sk_car_admin_${'aB1cD2e3'.repeat(6)}`]) {
+    assert.throws(
+      () => validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn --header ${token}` }),
+        ALLOWED_SCOPES,
+      ),
+      /setup_command_contains_secret/,
+    );
+  }
+  // Controls: a short fragment and prose naming the prefix still pass.
+  for (const benign of ['sk_car_short', 'sk_car_ prefix']) {
+    assert.doesNotThrow(() =>
+      validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn ${benign}` }),
+        ALLOWED_SCOPES,
+      ),
+    );
+  }
+});
