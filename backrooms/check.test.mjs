@@ -1822,6 +1822,9 @@ test('refuses consolidated provider secret patterns without false positives on p
     `npm_${'aB1c'.repeat(9)}`,
     `xai-${'aB1c'.repeat(12)}`,
     `pplx-${'aB1c'.repeat(12)}`,
+    `tr_prod_${'aB1c'.repeat(6)}`,
+    `tr_dev_sk_${'aB1c'.repeat(6)}`,
+    `tr_pat_${'aB1c'.repeat(6)}`,
     `client_secret="not_redacted_1234"`,
   ];
   for (const s of secrets) {

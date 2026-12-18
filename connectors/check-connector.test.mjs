@@ -1009,6 +1009,29 @@ test('rejects AWS access key IDs and api-key assignments like the sibling checke
   );
 });
 
+test('rejects a bare Trigger.dev tr_ key in manifest text', () => {
+  for (const setup_command of [
+    `example-agent run --token tr_prod_${'aB1c'.repeat(6)}`,
+    `example-agent run --token tr_dev_sk_${'aB1c'.repeat(6)}`,
+    `example-agent run --token tr_pat_${'aB1c'.repeat(6)}`,
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+      setup_command,
+    );
+  }
+  for (const setup_command of [
+    'example-agent run --token tr_prod_short',
+    'example-agent run --trigger tr_prod_',
+  ]) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      setup_command,
+    );
+  }
+});
+
 test('rejects an Authorization Basic credential in manifest text, like noSecrets', () => {
   for (const setup_command of [
     'example-agent mcp add spawn --header "Authorization: Basic dXNlcjpwYXNzd29yZA=="',
