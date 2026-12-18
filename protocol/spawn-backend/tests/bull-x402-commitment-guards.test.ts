@@ -25,6 +25,33 @@ describe("bullX402ObservedCommitment fail-closed guards", () => {
     expect(bullX402ObservedCommitment(valid)).toMatch(/^0x[0-9a-f]{64}$/);
   });
 
+  it("a mixed-case payTo must carry a valid EIP-55 checksum", () => {
+    const checksummed = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed";
+    const expected = bullX402ObservedCommitment({ ...valid, payTo: checksummed });
+    // All-lower and all-upper spellings carry no checksum and commit to
+    // the same payee.
+    expect(
+      bullX402ObservedCommitment({ ...valid, payTo: checksummed.toLowerCase() }),
+    ).toBe(expected);
+    expect(
+      bullX402ObservedCommitment({
+        ...valid,
+        payTo: "0x" + checksummed.slice(2).toUpperCase(),
+      }),
+    ).toBe(expected);
+    // One letter's case flipped corrupts the checksum: refused, not
+    // silently lowercased into the same commitment.
+    expectDomainError(
+      () =>
+        bullX402ObservedCommitment({
+          ...valid,
+          payTo: "0x5AAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
+        }),
+      "BULL_X402_COMMITMENT_INPUT_INVALID",
+      422,
+    );
+  });
+
   it("fails closed with 422 BULL_X402_COMMITMENT_INPUT_INVALID on revoked Proxy or throwing getter inputs", () => {
     const revoked = Proxy.revocable(valid, {});
     revoked.revoke();
