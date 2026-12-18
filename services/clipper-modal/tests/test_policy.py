@@ -157,6 +157,14 @@ class PolicyTest(unittest.TestCase):
             "http://[::ffff:127.0.0.1]:8000/v1",
             "http://0.0.0.0:8000/v1",
             "http://[::]:8000/v1",
+            # IDNA nameprep folds these onto localhost / 127.0.0.1 /
+            # sub.localhost before the client connects, so they stay on
+            # this machine exactly like their ASCII spellings.
+            "http://ｌocalhost:11434/v1",
+            "http://ｌocalhost。:11434/v1",
+            "http://127。0。0。1:11434/v1",
+            "http://１２７.0.0.1:11434/v1",
+            "http://sub。localhost:11434/v1",
         ):
             self.assertEqual(
                 moment_picker({"LLM_BASE_URL": base}),
