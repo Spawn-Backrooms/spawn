@@ -18,7 +18,7 @@ export const CREATION_PACKAGE_MAX_BYTES = 262144;
 // Match the existing backend's recognizable-secret fence (common.ts:69).
 // This is not a substitute for source export authorization and redaction.
 const noKnownSecrets = (value: string) =>
-  !/(?:\bBearer\s+[A-Za-z0-9._-]{12,}|\bsk-[A-Za-z0-9]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:api[_ -]?key|access[_ -]?token|password)\s*[:=]\s*\S{8,})/i.test(
+  !/(?:\bBearer\s+[A-Za-z0-9._-]{12,}|\bsk-[A-Za-z0-9_-]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:api[_ -]?key|access[_ -]?token|password)\s*[:=]\s*\S{8,})/i.test(
     value,
   );
 const key = z
