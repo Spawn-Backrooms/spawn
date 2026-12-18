@@ -1404,6 +1404,29 @@ class Mp4Inspection {
       const mdia = this.one(children, "mdia");
       const media = this.boxes(mdia.data, mdia.end);
       const mediaTime = this.time(this.one(media, "mdhd"), false);
+      // An elng (ISO/IEC 14496-12 ExtendedLanguageTagBox) refines the
+      // packed language code in mdhd: a full box whose only field is a
+      // null-terminated UTF-8 string holding an RFC 5646 language tag.
+      // A player picking a track by language reads this tag when it is
+      // present, so one that is duplicated, carries version/flags, is
+      // not terminated, has bytes after its terminator, or does not
+      // read as a tag (subtags of 1-8 letters/digits joined by single
+      // hyphens after a 2-8 letter language, or a grandfathered i- /
+      // private-use x- marker) names no language the track can be
+      // measured under.
+      const languageTags = media.filter((box) => box.type === "elng");
+      requireValue(languageTags.length <= 1);
+      if (languageTags.length === 1) {
+        const tag = languageTags[0];
+        requireValue(
+          tag.end - tag.data >= 7 &&
+            this.u32(tag.data) === 0 &&
+            this.bytes[tag.end - 1] === 0 &&
+            /^(?:[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*|[iIxX](?:-[A-Za-z0-9]{1,8})+)$/.test(
+              ascii(this.bytes, tag.data + 4, tag.end - tag.data - 5),
+            ),
+        );
+      }
       const handler = this.one(media, "hdlr");
       this.full(handler, 24);
       const kind = ascii(this.bytes, handler.data + 8, 4);
