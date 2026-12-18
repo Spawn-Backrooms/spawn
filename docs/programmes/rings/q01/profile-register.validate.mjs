@@ -11,6 +11,71 @@ function utcTime(value) {
  return second + "." + fraction.slice(0, end);
 }
 
+// The Myanmar letters -- the script of
+// Burmese and other languages of Myanmar,
+// with Pali extensions, 120 letters
+// (U+1000-U+102A, U+103F, U+1050-U+1055,
+// U+105A-U+105D, U+1061, U+1065-U+1066,
+// U+106E-U+1070, U+1075-U+1081, U+108E,
+// U+A9E0-U+A9E4, U+A9E6-U+A9EF,
+// U+A9FA-U+A9FE, U+AA60-U+AA76, U+AA7A
+// and U+AA7E-U+AA7F), 118 Lo and 2 Lm --
+// while no letter in the family NFKC-folds
+// onto the Latin spelling. A word written
+// wholly in Myanmar letters keeps its use
+// (\u{1000}\u{1001}\u{1002}), as does a
+// standalone letter, a Myanmar word beside
+// a print word, and a letter after a digit
+// (Room 4\u{1019}). Fusing one into a word
+// of another alphabet (Neon\u{1019},
+// \u{1019}on,
+// \u{6771}\u{4eac}\u{1019}) respells that
+// word while comparing as a different
+// identity wherever names are compared
+// exactly, and the backrooms room-name key
+// does not fold it back either. The test is
+// word-level: a sequence of letters,
+// combining marks, joiners and bidi marks
+// holding both a Myanmar letter and a
+// letter of any other alphabet is stray, so
+// a combining mark, joiner or bidi mark
+// glued between them does not break the
+// word, while whitespace, punctuation and
+// digits separate words. The range table is
+// exactly the assigned letters
+// (Script=Myanmar and \p{L}); the vowel
+// signs, medials, marks, digits and
+// punctuation U+102B-U+103E, U+1040-U+104F
+// and the other non-letter Myanmar ranges
+// are not letters and stay under their own
+// rules.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedMyanmarLetter(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if ((cp >= 0x1000 && cp <= 0x102A) || cp === 0x103F || (cp >= 0x1050 && cp <= 0x1055) || (cp >= 0x105A && cp <= 0x105D) || cp === 0x1061 || (cp >= 0x1065 && cp <= 0x1066) || (cp >= 0x106E && cp <= 0x1070) || (cp >= 0x1075 && cp <= 0x1081) || cp === 0x108E || (cp >= 0xA9E0 && cp <= 0xA9E4) || (cp >= 0xA9E6 && cp <= 0xA9EF) || (cp >= 0xA9FA && cp <= 0xA9FE) || (cp >= 0xAA60 && cp <= 0xAA76) || cp === 0xAA7A || (cp >= 0xAA7E && cp <= 0xAA7F)) g = 1;
+    else if (/[\u200c\u200d\u200e\u200f\u061c\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -51,6 +116,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !hasMixedMyanmarLetter(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};

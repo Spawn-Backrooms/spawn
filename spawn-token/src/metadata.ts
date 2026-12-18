@@ -14,7 +14,72 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// The Myanmar letters -- the script of
+// Burmese and other languages of Myanmar,
+// with Pali extensions, 120 letters
+// (U+1000-U+102A, U+103F, U+1050-U+1055,
+// U+105A-U+105D, U+1061, U+1065-U+1066,
+// U+106E-U+1070, U+1075-U+1081, U+108E,
+// U+A9E0-U+A9E4, U+A9E6-U+A9EF,
+// U+A9FA-U+A9FE, U+AA60-U+AA76, U+AA7A
+// and U+AA7E-U+AA7F), 118 Lo and 2 Lm --
+// while no letter in the family NFKC-folds
+// onto the Latin spelling. A word written
+// wholly in Myanmar letters keeps its use
+// (\u{1000}\u{1001}\u{1002}), as does a
+// standalone letter, a Myanmar word beside
+// a print word, and a letter after a digit
+// (Room 4\u{1019}). Fusing one into a word
+// of another alphabet (Neon\u{1019},
+// \u{1019}on,
+// \u{6771}\u{4eac}\u{1019}) respells that
+// word while comparing as a different
+// identity wherever names are compared
+// exactly, and the backrooms room-name key
+// does not fold it back either. The test is
+// word-level: a sequence of letters,
+// combining marks, joiners and bidi marks
+// holding both a Myanmar letter and a
+// letter of any other alphabet is stray, so
+// a combining mark, joiner or bidi mark
+// glued between them does not break the
+// word, while whitespace, punctuation and
+// digits separate words. The range table is
+// exactly the assigned letters
+// (Script=Myanmar and \p{L}); the vowel
+// signs, medials, marks, digits and
+// punctuation U+102B-U+103E, U+1040-U+104F
+// and the other non-letter Myanmar ranges
+// are not letters and stay under their own
+// rules.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedMyanmarLetter(value: string): boolean {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0) as number;
+    let g = 0;
+    if ((cp >= 0x1000 && cp <= 0x102A) || cp === 0x103F || (cp >= 0x1050 && cp <= 0x1055) || (cp >= 0x105A && cp <= 0x105D) || cp === 0x1061 || (cp >= 0x1065 && cp <= 0x1066) || (cp >= 0x106E && cp <= 0x1070) || (cp >= 0x1075 && cp <= 0x1081) || cp === 0x108E || (cp >= 0xA9E0 && cp <= 0xA9E4) || (cp >= 0xA9E6 && cp <= 0xA9EF) || (cp >= 0xA9FA && cp <= 0xA9FE) || (cp >= 0xAA60 && cp <= 0xAA76) || cp === 0xAA7A || (cp >= 0xAA7E && cp <= 0xAA7F)) g = 1;
+    else if (/[\u200c\u200d\u200e\u200f\u061c\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, myanmarLetter = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; myanmarLetter?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +115,19 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A Myanmar character fused into a print
+  // name (Neon\u{1019}) respells it in wallets while
+  // remaining a distinct token identity; a wholly
+  // Myanmar word keeps passing. New
+  // single-line text only, like the line separators:
+  // stored and visible free text keep the old rule,
+  // and myanmarLetter:'stored' waives only this rule for
+  // historical reconstruction and exact receipt
+  // replay, where every other check still applies
+  // as before.
+  const myanmarOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || myanmarLetter === 'stored' || !hasMixedMyanmarLetter(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && myanmarOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property
