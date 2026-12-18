@@ -236,6 +236,48 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects Coptic characters mixed into the name, keeps wholly Coptic words", () => {
+  for (const form of ["Neon\u{2C90} Karaoke", "\u{2C90}on Karaoke", "Neo\u{2C90} Karaoke", "Neon\u{3E2} Karaoke", "Neon\u{2CF3} Karaoke", "Café\u{2C90} Neon", "Neon\u0301\u{2C90} Karaoke", "Neon\u200d\u{3E3} Karaoke", "東京\u{2C90} Neon", "Москва\u{2C90} Neon", "αβ\u{2C90} Neon", "ねおん\u{2C90} Neon", "Neon \u{2C90}araoke", "\u{3E2}Neon Karaoke", "Karaoke\u{2CF3}", "\u{3E3}Neon Karaoke", "Neon\u{3E3} Karaoke", "Neon \u{3E3}araoke", "Neon\u{2CEB} Karaoke", "Neon\u{2CA0} Karaoke", "Neon\u{2C90}\u{3E3} Karaoke", "Neon\u200e\u{2C90} Karaoke", "Neon\u200f\u{2C90} Karaoke", "Neon\u061c\u{2C90} Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no Coptic character mixed into a print name")),
+      `expected a coptic-character error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  for (const name of ["Neon Karaoke", "\u{2C80}\u{2C81}\u{2C82} Neon", "\u{3E2}\u{3E3}\u{3E4} Neon", "\u{2CF2}\u{2CF3} Neon", "\u{2C90} Neon", "Neon \u{2C80}\u{2C81}\u{2C82}", "\u{2C80}\u{2C81}\u{2C82} Neon \u{3E2}\u{3E3}\u{3E4}", "Neon-\u{2C90} Karaoke", "Room 4\u{2C90} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{2C80}\u{2C81}\u{2C82}, Neon", "\u{2C83}\u{2C84}\u{2C85} Neon", "Neon \u{2CF3}", "\u{3E2}\u{3E3} Neon", "\u{3E2}\u{3E3}\u{3E4} \u{2C80}\u{2C81}\u{2C82} Neon", "Neon \u{3E2}\u{3E3}\u{3E4}"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every Coptic character
+  // (121) in a Latin or Han word is refused, and
+  // every character inside a wholly Coptic word
+  // keeps passing.
+  const ranges = [[0x3E2,0x3EF],[0x2C80,0x2CE4],[0x2CEB,0x2CEE],[0x2CF2,0x2CF3]];
+  let family = 0;
+  for (const [lo, hi] of ranges) {
+    for (let cp = lo; cp <= hi; cp++) {
+      family++;
+      const c = String.fromCodePoint(cp);
+      const bad = structuredClone(validStyle);
+      bad.name = "Neon" + c + " Karaoke";
+      assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+      const badHan = structuredClone(validStyle);
+      badHan.name = "東京" + c + " Neon";
+      assert.ok(checkManifest(badHan).length > 0, c.codePointAt(0).toString(16));
+      const good = structuredClone(validStyle);
+      good.name = "\u{3E2}" + c + " Neon";
+      assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+    }
+  }
+  assert.equal(family, 121);
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
