@@ -1341,6 +1341,35 @@ class Mp4Inspection {
     }
     requireValue(sample === samples);
   }
+  // A meta (ISO/IEC 14496-12 MetaBox) is zero or one at each of file,
+  // moov, trak, mdia, minf and stbl level: a full box whose contained boxes tile it
+  // exactly, and which is required to contain an hdlr declaring the
+  // format of the metadata it carries. A reader honouring that
+  // metadata can only use a meta that reads that way, so a second
+  // meta at one level, version/flags, children that trail or overrun
+  // the box, or a missing, duplicated or truncated handler names no
+  // format it could read the rest by.
+  private meta(boxes: Box[]) {
+    const metas = boxes.filter((box) => box.type === "meta");
+    requireValue(metas.length <= 1);
+    if (metas.length === 0) return;
+    const meta = metas[0];
+    this.full(meta, 4);
+    requireValue(this.u32(meta.data) === 0);
+    const handler = this.one(this.boxes(meta.data + 4, meta.end), "hdlr");
+    this.full(handler, 24);
+    // The handler type names the metadata format, between the zero
+    // pre-defined word and the three zero reserved words; a zero or
+    // non-printable type names no format a reader could read by.
+    requireValue(
+      this.u32(handler.data) === 0 &&
+        this.u32(handler.data + 4) === 0 &&
+        /^[\x20-\x7e]{4}$/.test(ascii(this.bytes, handler.data + 8, 4)) &&
+        this.u32(handler.data + 12) === 0 &&
+        this.u32(handler.data + 16) === 0 &&
+        this.u32(handler.data + 20) === 0,
+    );
+  }
   inspect(): Measurement {
     const top = this.boxes(0, this.bytes.length);
     requireValue(
@@ -1371,9 +1400,11 @@ class Mp4Inspection {
       (box) => box.type === "mdat" && box.end > box.data,
     );
     requireValue(mdats.length > 0);
+    this.meta(top);
     const moov = this.one(top, "moov");
     const movie = this.boxes(moov.data, moov.end);
     requireValue(!movie.some((box) => box.type === "mvex"));
+    this.meta(movie);
     const movieTime = this.time(this.one(movie, "mvhd"), true);
     const tracks = movie.filter((box) => box.type === "trak");
     requireValue(tracks.length > 0 && tracks.length <= 16);
@@ -1382,6 +1413,7 @@ class Mp4Inspection {
     const trackIds = new Set<number>();
     for (const track of tracks) {
       const children = this.boxes(track.data, track.end);
+      this.meta(children);
       const edits = children.filter((box) => box.type === "edts");
       requireValue(
         edits.length <= 1,
@@ -1403,6 +1435,7 @@ class Mp4Inspection {
       longestTrack = Math.max(longestTrack, trackTicks);
       const mdia = this.one(children, "mdia");
       const media = this.boxes(mdia.data, mdia.end);
+      this.meta(media);
       const mediaTime = this.time(this.one(media, "mdhd"), false);
       const handler = this.one(media, "hdlr");
       this.full(handler, 24);
@@ -1410,6 +1443,7 @@ class Mp4Inspection {
       requireValue(kind === "vide" || kind === "soun");
       const minf = this.one(media, "minf");
       const info = this.boxes(minf.data, minf.end);
+      this.meta(info);
       const dinf = this.one(info, "dinf");
       const dref = this.one(this.boxes(dinf.data, dinf.end), "dref");
       this.full(dref, 8);
@@ -1423,6 +1457,7 @@ class Mp4Inspection {
       );
       const stbl = this.one(info, "stbl");
       const tables = this.boxes(stbl.data, stbl.end);
+      this.meta(tables);
       const stsd = this.one(tables, "stsd");
       this.full(stsd, 8);
       const descriptions = this.boxes(stsd.data + 8, stsd.end);
