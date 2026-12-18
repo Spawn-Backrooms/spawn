@@ -1147,31 +1147,42 @@ class Mp4Inspection {
     }
     requireValue(countedSamples === samples && ticks === mdhdTicks);
     // A cslg (ISO/IEC 14496-12 CompositionToDecodeBox) summarises this
-    // track's composition timeline: version 0, flags 0, then the shift
-    // added to composition times, the smallest and largest composition
-    // offset in the ctts (every offset is 0 when there is no ctts), the
-    // smallest composition time of any sample, and that of the last
-    // composing sample plus its composition duration, or 0 when that end
-    // is unknown. A summary naming offsets or composition times this
-    // track does not have, or a shift that would move a composition time
-    // before its decode time, does not read as this track's cslg.
+    // track's composition timeline: flags 0, then five signed fields,
+    // 32-bit in version 0 and 64-bit in version 1 (which names
+    // composition times past the signed 32-bit range, as a short track
+    // on a gigahertz timescale has). The fields are the shift, the
+    // smallest and largest composition offset in the ctts (every offset
+    // is 0 when there is no ctts), the smallest computed composition
+    // time of any sample, and the largest such time plus that sample's
+    // composition duration, or 0 when that end is unknown. The shift is
+    // not added to those times: it is a value which, if added to the
+    // composition times, would keep every one at or after its decode
+    // time, so it only has to clear -least, and the start/end beside a
+    // positive shift still name the unshifted timeline. A summary
+    // naming offsets or composition times this track does not have, or
+    // a shift below that floor, does not read as this track's cslg.
     const composition = stbl.filter((box) => box.type === "cslg");
     requireValue(composition.length <= 1);
     if (composition.length === 1) {
       const cslg = composition[0];
-      requireValue(cslg.end - cslg.data === 24 && this.u32(cslg.data) === 0);
-      const shift = this.view.getInt32(cslg.data + 4);
-      const least = this.view.getInt32(cslg.data + 8);
-      const greatest = this.view.getInt32(cslg.data + 12);
-      const start = this.view.getInt32(cslg.data + 16);
-      const end = this.view.getInt32(cslg.data + 20);
-      requireValue(least <= greatest && shift + least >= 0);
+      requireValue(cslg.end - cslg.data >= 4);
+      const version = this.bytes[cslg.data];
+      requireValue(
+        (version === 0 || version === 1) &&
+          (this.u32(cslg.data) & 0x00ffffff) === 0 &&
+          cslg.end - cslg.data === 4 + (version === 0 ? 20 : 40),
+      );
+      const field = (index: number) =>
+        version === 0
+          ? BigInt(this.view.getInt32(cslg.data + 4 + index * 4))
+          : this.view.getBigInt64(cslg.data + 4 + index * 8);
+      const [shift, least, greatest, start, end] = [0, 1, 2, 3, 4].map(field);
+      requireValue(least <= greatest && shift + least >= 0n);
       const offsets = stbl.filter((box) => box.type === "ctts");
       requireValue(offsets.length <= 1);
       let leastOffset = 0;
       let greatestOffset = 0;
       let firstComposition = 0;
-      let lastComposition = ticks - this.u32(stts.data + 4 + timingCount * 8);
       if (offsets.length === 1) {
         const ctts = offsets[0];
         requireValue(
@@ -1183,7 +1194,6 @@ class Mp4Inspection {
         leastOffset = Infinity;
         greatestOffset = -Infinity;
         firstComposition = Infinity;
-        lastComposition = -Infinity;
         let decode = 0;
         let timing = 0;
         let timed = 0;
@@ -1202,7 +1212,6 @@ class Mp4Inspection {
             const compositionTime = decode + offset;
             requireValue(Number.isSafeInteger(compositionTime));
             firstComposition = Math.min(firstComposition, compositionTime);
-            lastComposition = Math.max(lastComposition, compositionTime);
             decode += this.u32(stts.data + 12 + timing * 8);
             timed++;
           }
@@ -1211,11 +1220,17 @@ class Mp4Inspection {
         }
         requireValue(covered === samples);
       }
+      // A known end is exact: the composition timeline this inspector
+      // tiles below runs from the first composition time for the
+      // track's mdhd ticks, so the last composing sample's composition
+      // duration ends it at start + ticks. An end merely past the last
+      // composition time names an end this track does not have.
+      requireValue(Number.isSafeInteger(firstComposition + ticks));
       requireValue(
-        least === leastOffset &&
-          greatest === greatestOffset &&
-          start === firstComposition &&
-          (end === 0 || end > lastComposition),
+        least === BigInt(leastOffset) &&
+          greatest === BigInt(greatestOffset) &&
+          start === BigInt(firstComposition) &&
+          (end === 0n || end === BigInt(firstComposition + ticks)),
       );
     }
     if (editStart !== undefined && !stbl.some((box) => box.type === "ctts")) {

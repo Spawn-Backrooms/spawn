@@ -39,8 +39,16 @@ function box(type: string, ...payload: Buffer[]): Buffer {
   return Buffer.concat([u32(body.length + 8), text(type), body]);
 }
 
-function mp4(videoTables: Buffer[] = [], audioTables: Buffer[] = []): Uint8Array {
+function mp4(
+  videoTables: Buffer[] = [],
+  audioTables: Buffer[] = [],
+  { videoTimescale = TIMESCALE }: { videoTimescale?: number } = {},
+): Uint8Array {
   const duration = SAMPLES * SAMPLE_TICKS;
+  // The video mdhd/stts ticks scale with the track timescale; the movie
+  // timescale (mvhd/tkhd/elst) and the measured duration do not.
+  const videoTicks = (duration * videoTimescale) / TIMESCALE;
+  const videoSampleTicks = (SAMPLE_TICKS * videoTimescale) / TIMESCALE;
   const sizes = Array.from({ length: SAMPLES }, (_, i) => 60 + (i % 7) * 10);
   const chunks: number[] = [];
   let end = 8 + 20 + 8; // ftyp box, then the mdat header; samples start here.
@@ -72,7 +80,7 @@ function mp4(videoTables: Buffer[] = [], audioTables: Buffer[] = []): Uint8Array
     box("tkhd", trackHeader(1, true)),
     box(
       "mdia",
-      box("mdhd", u32(0, 0, 0, TIMESCALE, duration), u16(0x55c4, 0)),
+      box("mdhd", u32(0, 0, 0, videoTimescale, videoTicks), u16(0x55c4, 0)),
       header("hdlr", "vide"),
       box(
         "minf",
@@ -97,7 +105,7 @@ function mp4(videoTables: Buffer[] = [], audioTables: Buffer[] = []): Uint8Array
               box("avcC", AVC_C),
             ),
           ),
-          box("stts", u32(0, 1, SAMPLES, SAMPLE_TICKS)),
+          box("stts", u32(0, 1, SAMPLES, videoSampleTicks)),
           ...videoTables,
           box("stsz", u32(0, 0, SAMPLES), u32(...sizes)),
           box("stsc", u32(0, 1, 1, CHUNK_SAMPLES, 1)),
@@ -151,13 +159,17 @@ function mp4(videoTables: Buffer[] = [], audioTables: Buffer[] = []): Uint8Array
 
 const MEASURED = { mime_type: "video/mp4", width: WIDTH, height: HEIGHT, duration_seconds: 2 };
 
-// ISO/IEC 14496-12 CompositionToDecodeBox: version 0, flags 0, then five
-// signed 32-bit fields. least/greatest are the smallest/largest composition
-// offset in the track's ctts (all zero when there is no ctts),
-// compositionStartTime the smallest composition time of any sample, and
-// compositionEndTime the largest composition time plus that sample's
-// composition duration (0 when unknown). The shift added to composition
-// times must keep every composition time at or after its decode time.
+// ISO/IEC 14496-12 CompositionToDecodeBox: flags 0, then five signed
+// fields, 32-bit in version 0 and 64-bit in version 1 (for composition
+// times past the signed 32-bit range). least/greatest are the
+// smallest/largest composition offset in the track's ctts (all zero when
+// there is no ctts), compositionStartTime the smallest computed
+// composition time of any sample, and compositionEndTime the largest
+// computed composition time plus that sample's composition duration (0
+// when unknown). The shift is not added to those times: it is a value
+// which, if added to the composition times, would keep every one at or
+// after its decode time, so any shift at or above -least reads, with the
+// start/end still naming the unshifted composition timeline.
 function cslg(
   shift: number,
   least: number,
@@ -167,7 +179,13 @@ function cslg(
   version = 0,
   flags = 0,
 ): Buffer {
-  return box("cslg", u32((version << 24) | flags, shift, least, greatest, start, end));
+  if (version !== 1)
+    return box("cslg", u32((version << 24) | flags, shift, least, greatest, start, end));
+  const fields = Buffer.alloc(40);
+  [shift, least, greatest, start, end].forEach((value, i) =>
+    fields.writeBigInt64BE(BigInt(value), i * 8),
+  );
+  return box("cslg", u32((version << 24) | flags), fields);
 }
 // The fixture tracks have no ctts, so every composition offset is 0: the
 // video samples compose from 0 to SAMPLES * SAMPLE_TICKS, the audio samples
@@ -200,6 +218,29 @@ describe("MP4 composition to decode (cslg) measurement", () => {
     expect(
       inspectGeneratedMediaBytes(mp4([ctts([[SAMPLES, 0]]), VIDEO_CSLG()])),
     ).toEqual(MEASURED);
+    // A positive shift only has to clear -least; the start/end it sits
+    // beside still name the unshifted composition timeline.
+    expect(
+      inspectGeneratedMediaBytes(mp4([cslg(SAMPLE_TICKS, 0, 0, 0, SAMPLES * SAMPLE_TICKS)])),
+    ).toEqual(MEASURED);
+  });
+
+  it("measures a short track that needs a 64-bit composition end", () => {
+    // Two seconds on a 1.1 GHz track timescale ends at 2.2e9 ticks, past
+    // the signed 32-bit range a version 0 cslg can name.
+    const videoTimescale = 1_100_000_000;
+    expect(
+      inspectGeneratedMediaBytes(
+        mp4([cslg(0, 0, 0, 0, 2 * videoTimescale, 1)], [], { videoTimescale }),
+      ),
+    ).toEqual(MEASURED);
+    // Version 1 also reads at ordinary magnitudes, on either track.
+    expect(
+      inspectGeneratedMediaBytes(mp4([cslg(0, 0, 0, 0, SAMPLES * SAMPLE_TICKS, 1)])),
+    ).toEqual(MEASURED);
+    expect(
+      inspectGeneratedMediaBytes(mp4([], [cslg(0, 0, 0, 0, AUDIO_SAMPLES * 960, 1)])),
+    ).toEqual(MEASURED);
   });
 
   it("refuses a cslg that disagrees with the track it summarises", () => {
@@ -219,14 +260,33 @@ describe("MP4 composition to decode (cslg) measurement", () => {
     // positive duration, so a known end at or before that does not read.
     refusal(mp4([cslg(0, 0, 0, 0, (SAMPLES - 1) * SAMPLE_TICKS)]));
     refusal(mp4([cslg(0, 0, 0, 0, -1)]));
+    // A known end is exact, not merely past the last composition time:
+    // one tick into the last sample, one tick past its end, and an
+    // arbitrarily large end all name an end this track does not have.
+    refusal(mp4([cslg(0, 0, 0, 0, (SAMPLES - 1) * SAMPLE_TICKS + 1)]));
+    refusal(mp4([cslg(0, 0, 0, 0, SAMPLES * SAMPLE_TICKS + 1)]));
+    refusal(mp4([cslg(0, 0, 0, 0, 2 ** 31 - 1)]));
+    refusal(mp4([cslg(0, 0, 0, 0, SAMPLES * SAMPLE_TICKS - 1)]));
+    // The shift is not added to the start/end: a summary shifted by it
+    // names composition times this track does not have.
+    refusal(
+      mp4([cslg(SAMPLE_TICKS, 0, 0, SAMPLE_TICKS, (SAMPLES + 1) * SAMPLE_TICKS)]),
+    );
     // The audio track is summarised by its own timeline, not the video's.
     refusal(mp4([], [VIDEO_CSLG()]));
   });
 
   it("refuses a cslg that does not tile its box", () => {
-    // Unknown version and nonzero flags.
-    refusal(mp4([cslg(0, 0, 0, 0, SAMPLES * SAMPLE_TICKS, 1)]));
+    // Unknown version and nonzero flags, at either field width.
+    refusal(mp4([cslg(0, 0, 0, 0, SAMPLES * SAMPLE_TICKS, 2)]));
     refusal(mp4([cslg(0, 0, 0, 0, SAMPLES * SAMPLE_TICKS, 0, 1)]));
+    refusal(mp4([cslg(0, 0, 0, 0, SAMPLES * SAMPLE_TICKS, 1, 1)]));
+    // A version 1 box holding only version 0 width fields, and a
+    // version 0 box holding version 1 width fields.
+    refusal(mp4([box("cslg", u32(0x01000000, 0, 0, 0, 0, SAMPLES * SAMPLE_TICKS))]));
+    refusal(
+      mp4([box("cslg", u32(0), Buffer.alloc(40))]),
+    );
     // Truncated field and trailing byte.
     refusal(mp4([box("cslg", u32(0, 0, 0, 0, 0))]));
     refusal(mp4([box("cslg", u32(0, 0, 0, 0, 0, SAMPLES * SAMPLE_TICKS), Buffer.from([0]))]));
