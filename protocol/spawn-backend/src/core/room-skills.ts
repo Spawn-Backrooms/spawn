@@ -151,12 +151,16 @@ export function editSkills(room: RoomWorkspace, input: z.infer<typeof roomSkills
     });
   }
   const stages = room.skill_dependencies?.native_stages ?? room.discovery?.steps;
-  if (stages?.length)
-    assert(
-      Object.keys(input.stage_instructions ?? {}).every((id) => stages.some((step) => step.id === id)),
-      "ROOM_STAGE_NOT_FOUND",
-      422,
-    );
+  // A room with no native stages and no discovery steps has no stage an
+  // instruction could attach to: every named stage is unknown there, the
+  // same as an unknown name on a room that has stages. Skipping the check
+  // when the list was empty retained dead instructions under a fresh
+  // manifest hash, bumping the revision for an edit that can never apply.
+  assert(
+    Object.keys(input.stage_instructions ?? {}).every((id) => (stages ?? []).some((step) => step.id === id)),
+    "ROOM_STAGE_NOT_FOUND",
+    422,
+  );
   const tags = input.local_capability_tags ?? room.local_capability_tags ?? [];
   assert(new Set(tags).size === tags.length, "INVALID_BODY", 422);
   return manifest(
