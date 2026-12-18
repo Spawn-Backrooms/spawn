@@ -1,4 +1,4 @@
-import { assert, DomainError, rows, type SqlLike } from "../common";
+import { assert, DomainError, hash, rows, type SqlLike } from "../common";
 import { countBaseBullX402Slots, requireBaseBullOrderLockIndex } from "./bull-cross-rail-lock";
 import { idSchema } from "./contracts";
 
@@ -13,7 +13,8 @@ const openOrder = `CASE WHEN json_extract(body,'$.settlement_check')='confirmed'
       AND json_extract(body,'$.terminal.kind')='release'
       AND json_extract(body,'$.observed_settlement.receipt.kind')='release'
       AND json_extract(body,'$.observed_settlement.review_chronology')='unproven'
-      AND json_extract(body,'$.observed_settlement.receipt.agreement_id')=json_extract(body,'$.terminal.agreement_id'))
+      AND json_extract(body,'$.observed_settlement.receipt.agreement_id')=json_extract(body,'$.terminal.agreement_id')
+      AND json_extract(body,'$.observed_settlement.receipt.transaction_hash')=json_extract(body,'$.terminal.transaction_hash'))
   ) THEN 0 ELSE 1 END=1`;
 const sellerKey = "json_extract(body,'$.terms.seller_installation')";
 const closedOrder = "NOT (" + openOrder + ")";
@@ -64,7 +65,8 @@ function guardedTerminalHeld(sql: SqlLike, row: IndexedOriginal): boolean {
   const observed = order.observed_settlement;
   return !(order.status === "released_unreviewed" && terminalKind === "release" &&
     record(observed) && observed.review_chronology === "unproven" && record(observed.receipt) &&
-    observed.receipt.kind === "release" && observed.receipt.agreement_id === order.terminal.agreement_id);
+    observed.receipt.kind === "release" && observed.receipt.agreement_id === order.terminal.agreement_id &&
+    hash(observed.receipt) === hash(order.terminal));
 }
 
 // An explicit bounded exact history check, not a lifetime order limit or a
