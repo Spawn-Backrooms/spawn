@@ -52,3 +52,37 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses Linear A characters mixed into new text', () => {
+  it.each([
+    ['Linear A character in Latin word', 'Neon\u{10610} Karaoke'],
+    ['Linear A character before word', '\u{10610}on Karaoke'],
+    ['first Linear A character in word', 'Neo\u{10600} Karaoke'],
+    ['Linear A character in Han word', '東京\u{10610} Neon'],
+    ['last Linear A character in word', 'Neon\u{10767} Karaoke'],
+    ['extra Linear A character in word', 'Neon\u{10760} Karaoke'],
+    ['Linear A character fused with accent', '\u{10610}é Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: 'Neon\u{10610}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly Linear A words, print words and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{10600}\u{10601}\u{10602} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{10765}\u{10766}\u{10767} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon\u{10610} Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u{10610} hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon\u{10610} Karaoke', 32, 'INVALID_NAME', { linearALetter: 'stored' })).not.toThrow();
+    expect(() => validateText('Neon\u{10610} Karaoke\u200b', 32, 'INVALID_NAME', { linearALetter: 'stored' })).toThrow();
+    expect(() => validateText('Neon\u{10610} Karaoke\u2028Live', 32, 'INVALID_NAME', { linearALetter: 'stored' })).toThrow();
+  });
+});
