@@ -236,6 +236,48 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects Khitan Small Script characters mixed into the name, keeps wholly Khitan words", () => {
+  for (const form of ["Neon\u{18B10} Karaoke", "\u{18B10}on Karaoke", "Neo\u{18B10} Karaoke", "Neon\u{18B00} Karaoke", "Neon\u{18CFF} Karaoke", "Café\u{18B10} Neon", "Neon\u0301\u{18B10} Karaoke", "Neon\u200d\u{18B01} Karaoke", "東京\u{18B10} Neon", "Москва\u{18B10} Neon", "αβ\u{18B10} Neon", "ねおん\u{18B10} Neon", "Neon \u{18B10}araoke", "\u{18B00}Neon Karaoke", "Karaoke\u{18CFF}", "\u{18B01}Neon Karaoke", "Neon\u{18B01} Karaoke", "Neon \u{18B01}araoke", "Neon\u{18CD5} Karaoke", "Neon\u{18C00} Karaoke", "Neon\u{18B10}\u{18B01} Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no Khitan Small Script character mixed into a print name")),
+      `expected a khitan-character error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  for (const name of ["Neon Karaoke", "\u{18B00}\u{18B01}\u{18B02} Neon", "\u{18CD3}\u{18CD4}\u{18CD5} Neon", "\u{18CD5}\u{18CFF} Neon", "\u{18B10} Neon", "Neon \u{18B00}\u{18B01}\u{18B02}", "\u{18B00}\u{18B01}\u{18B02} Neon \u{18CD3}\u{18CD4}\u{18CD5}", "Neon-\u{18B10} Karaoke", "Room 4\u{18B10} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{18B00}\u{18B01}\u{18B02}, Neon", "\u{18B03}\u{18B04}\u{18B05} Neon", "Neon \u{18CFF}", "\u{18B00}\u{18B01} Neon", "\u{18CD3}\u{18CD4}\u{18CD5} \u{18B00}\u{18B01}\u{18B02} Neon", "Neon \u{18CD3}\u{18CD4}\u{18CD5}"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every Khitan Small Script character
+  // (471) in a Latin or Han word is refused, and
+  // every character inside a wholly Khitan word
+  // keeps passing.
+  const ranges = [[0x18B00,0x18CD5],[0x18CFF,0x18CFF]];
+  let family = 0;
+  for (const [lo, hi] of ranges) {
+    for (let cp = lo; cp <= hi; cp++) {
+      family++;
+      const c = String.fromCodePoint(cp);
+      const bad = structuredClone(validStyle);
+      bad.name = "Neon" + c + " Karaoke";
+      assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+      const badHan = structuredClone(validStyle);
+      badHan.name = "東京" + c + " Neon";
+      assert.ok(checkManifest(badHan).length > 0, c.codePointAt(0).toString(16));
+      const good = structuredClone(validStyle);
+      good.name = "\u{18B00}" + c + " Neon";
+      assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+    }
+  }
+  assert.equal(family, 471);
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of

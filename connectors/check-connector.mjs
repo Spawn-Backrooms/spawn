@@ -113,7 +113,66 @@ function readOwn(obj, key, reason) {
   return desc.value;
 }
 
+// The Khitan Small Script characters -- the
+// logographic script the Khitan language of
+// the Liao dynasty was written in, 471
+// characters (U+18B00-U+18CD5 and U+18CFF),
+// all Lo -- while no character in the family
+// NFKC-folds onto the Latin spelling. A word
+// written wholly in Khitan Small Script
+// characters keeps its use
+// (\u{18B00}\u{18B01}\u{18B02}), as does a
+// standalone character, a Khitan word beside
+// a print word, and a character after a digit
+// (Room 4\u{18B10}). Fusing one into a word
+// of another alphabet (Neon\u{18B10},
+// \u{18B10}on,
+// \u{6771}\u{4eac}\u{18B10}) respells that
+// word while comparing as a different identity
+// wherever names are compared exactly, and the
+// backrooms room-name key does not fold it
+// back either. The test is word-level: a
+// sequence of letters, combining marks and
+// joiners holding both a Khitan Small Script
+// character and a letter of any other alphabet
+// is stray, so a combining mark or joiner glued
+// between them does not break the word, while
+// whitespace, punctuation and digits separate
+// words. The range table is exactly the
+// assigned characters (Script=Khitan_Small_Script
+// and \p{L}); the unassigned gap
+// U+18CD6-U+18CFE and the filler mark U+16FE4
+// are not letters and stay under their own
+// rules.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedKhitanLetter(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if ((cp >= 0x18B00 && cp <= 0x18CD5) || cp === 0x18CFF) g = 1;
+    else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 function hasControlChars(s) {
+  if (hasMixedKhitanLetter(s)) return true;
   // Iterate code points, not UTF-16 units: the tag characters below are
   // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
   // sees their surrogate halves. A lone surrogate iterates as itself and

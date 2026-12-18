@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Khitan Small Script character fused into a print
+ // name disguises the reviewer identity; a wholly
+ // Khitan word stays valid.
+ for (const form of ["Neon\u{18B10} Karaoke", "\u{18B10}on Karaoke", "Neo\u{18B10} Karaoke", "Neon\u{18B00} Karaoke", "Neon\u{18CFF} Karaoke", "Café\u{18B10} Neon", "Neon\u0301\u{18B10} Karaoke", "Neon\u200d\u{18B01} Karaoke", "東京\u{18B10} Neon", "Москва\u{18B10} Neon", "αβ\u{18B10} Neon", "ねおん\u{18B10} Neon", "Neon \u{18B10}araoke", "\u{18B00}Neon Karaoke", "Karaoke\u{18CFF}", "\u{18B01}Neon Karaoke", "Neon\u{18B01} Karaoke", "Neon \u{18B01}araoke", "Neon\u{18CD5} Karaoke", "Neon\u{18C00} Karaoke", "Neon\u{18B10}\u{18B01} Karaoke"]) {
+  test("a Khitan Small Script character cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Khitan-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{18B00}\u{18B01}\u{18B02}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{18B00}\u{18B01}\u{18B02}";
+ }, true);
+ test("a wholly Khitan-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{18CD3}\u{18CD4}\u{18CD5}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{18CD3}\u{18CD4}\u{18CD5}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);

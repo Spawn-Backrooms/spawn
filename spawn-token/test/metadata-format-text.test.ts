@@ -52,3 +52,37 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses Khitan Small Script characters mixed into new text', () => {
+  it.each([
+    ['Khitan Small Script character in Latin word', 'Neon\u{18B10} Karaoke'],
+    ['Khitan Small Script character before word', '\u{18B10}on Karaoke'],
+    ['first Khitan Small Script character in word', 'Neo\u{18B00} Karaoke'],
+    ['Khitan Small Script character in Han word', '東京\u{18B10} Neon'],
+    ['last Khitan Small Script character in word', 'Neon\u{18CFF} Karaoke'],
+    ['extra Khitan Small Script character in word', 'Neon\u{18CD5} Karaoke'],
+    ['Khitan Small Script character fused with accent', '\u{18B10}é Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: 'Neon\u{18B10}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly Khitan words, print words and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{18B00}\u{18B01}\u{18B02} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{18CD3}\u{18CD4}\u{18CD5} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon\u{18B10} Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u{18B10} hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon\u{18B10} Karaoke', 32, 'INVALID_NAME', { khitanLetter: 'stored' })).not.toThrow();
+    expect(() => validateText('Neon\u{18B10} Karaoke\u200b', 32, 'INVALID_NAME', { khitanLetter: 'stored' })).toThrow();
+    expect(() => validateText('Neon\u{18B10} Karaoke\u2028Live', 32, 'INVALID_NAME', { khitanLetter: 'stored' })).toThrow();
+  });
+});
