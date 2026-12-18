@@ -75,6 +75,7 @@ const SECRET = [
   /\bpersona_(?:sandbox|production)_[A-Za-z0-9_-]{20,}/,
   /\bcreem_(?:test_|live_)?[A-Za-z0-9]{20,}/,
   /\bloops_ak_[A-Za-z0-9]{48}_[A-Za-z0-9]{6}\b/,
+  /\bAKCp[A-Za-z0-9]{20,}\b/,
   /\bory_(?:pat|apikey|wak)_[A-Za-z0-9_-]{20,}/,
   /\bunkey_[A-Za-z0-9_-]{20,}/,
   /\bnyk_v[01]_[A-Za-z0-9_-]{20,}/,
