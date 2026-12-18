@@ -50,7 +50,7 @@ function box(type: string, ...payload: Buffer[]): Buffer {
   return Buffer.concat([u32(body.length + 8), text(type), body]);
 }
 
-function mp4(movieBoxes: Buffer[] = [], trackBoxes: Buffer[] = [], topBoxes: Buffer[] = []): Uint8Array {
+function mp4(movieBoxes: Buffer[] = [], trackBoxes: Buffer[] = [], topBoxes: Buffer[] = [], mediaBoxes: Buffer[] = [], infoBoxes: Buffer[] = [], tableBoxes: Buffer[] = []): Uint8Array {
   const duration = SAMPLES * SAMPLE_TICKS;
   const sizes = Array.from({ length: SAMPLES }, (_, i) => 60 + (i % 7) * 10);
   const chunks: number[] = [];
@@ -86,12 +86,15 @@ function mp4(movieBoxes: Buffer[] = [], trackBoxes: Buffer[] = [], topBoxes: Buf
       "mdia",
       box("mdhd", u32(0, 0, 0, TIMESCALE, duration), u16(0x55c4, 0)),
       header("hdlr", "vide"),
+      ...mediaBoxes,
       box(
         "minf",
+        ...infoBoxes,
         box("vmhd", u32(1), u16(0, 0, 0, 0)),
         dinf,
         box(
           "stbl",
+          ...tableBoxes,
           box(
             "stsd",
             u32(0, 1),
@@ -179,13 +182,13 @@ function refusal(bytes: Uint8Array): void {
 // a handler, with two handlers, or with children that do not tile
 // the box names no format it could read the rest by.
 function metaHandler(
-  options: { versionFlags?: number; name?: string } = {},
+  options: { versionFlags?: number; name?: string; predefined?: number; reserved?: number } = {},
 ): Buffer {
   return box(
     "hdlr",
-    u32(options.versionFlags ?? 0, 0),
+    u32(options.versionFlags ?? 0, options.predefined ?? 0),
     text(options.name ?? "mdir"),
-    u32(0, 0, 0),
+    u32(options.reserved ?? 0, 0, 0),
     Buffer.from([0]),
   );
 }
@@ -212,6 +215,10 @@ describe("MP4 metadata box (meta) measurement", () => {
     expect(inspectGeneratedMediaBytes(mp4([META], [META], [META]))).toEqual(
       MEASURED,
     );
+    // MetaBox also sits in mdia, minf and stbl.
+    expect(inspectGeneratedMediaBytes(mp4([], [], [], [META]))).toEqual(MEASURED);
+    expect(inspectGeneratedMediaBytes(mp4([], [], [], [], [META]))).toEqual(MEASURED);
+    expect(inspectGeneratedMediaBytes(mp4([], [], [], [], [], [META]))).toEqual(MEASURED);
     // The handler alone, naming another metadata format, also reads.
     expect(
       inspectGeneratedMediaBytes(mp4([meta([metaHandler({ name: "mp7t" })])])),
@@ -238,6 +245,11 @@ describe("MP4 metadata box (meta) measurement", () => {
     refusal(mp4([meta([box("hdlr", u32(0))])]));
     refusal(mp4([meta([metaHandler({ versionFlags: 1 })])]));
     refusal(mp4([meta([metaHandler({ versionFlags: 1 << 24 })])]));
+    // The handler type names the format: zero/non-printable names none,
+    // and the pre-defined/reserved words around it are zero.
+    refusal(mp4([meta([metaHandler({ name: "\0\0\0\0" })])]));
+    refusal(mp4([meta([metaHandler({ predefined: 1 })])]));
+    refusal(mp4([meta([metaHandler({ reserved: 1 })])]));
   });
 
   it("refuses a meta that does not read as a full box, or a second one", () => {
@@ -251,5 +263,8 @@ describe("MP4 metadata box (meta) measurement", () => {
     refusal(mp4([META, META]));
     refusal(mp4([], [META, META]));
     refusal(mp4([], [], [META, META]));
+    refusal(mp4([], [], [], [META, META]));
+    refusal(mp4([], [], [], [], [META, META]));
+    refusal(mp4([], [], [], [], [], [META, META]));
   });
 });

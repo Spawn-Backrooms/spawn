@@ -1264,7 +1264,7 @@ class Mp4Inspection {
     requireValue(sample === samples);
   }
   // A meta (ISO/IEC 14496-12 MetaBox) is zero or one at each of file,
-  // moov and trak level: a full box whose contained boxes tile it
+  // moov, trak, mdia, minf and stbl level: a full box whose contained boxes tile it
   // exactly, and which is required to contain an hdlr declaring the
   // format of the metadata it carries. A reader honouring that
   // metadata can only use a meta that reads that way, so a second
@@ -1280,7 +1280,17 @@ class Mp4Inspection {
     requireValue(this.u32(meta.data) === 0);
     const handler = this.one(this.boxes(meta.data + 4, meta.end), "hdlr");
     this.full(handler, 24);
-    requireValue(this.u32(handler.data) === 0);
+    // The handler type names the metadata format, between the zero
+    // pre-defined word and the three zero reserved words; a zero or
+    // non-printable type names no format a reader could read by.
+    requireValue(
+      this.u32(handler.data) === 0 &&
+        this.u32(handler.data + 4) === 0 &&
+        /^[\x20-\x7e]{4}$/.test(ascii(this.bytes, handler.data + 8, 4)) &&
+        this.u32(handler.data + 12) === 0 &&
+        this.u32(handler.data + 16) === 0 &&
+        this.u32(handler.data + 20) === 0,
+    );
   }
   inspect(): Measurement {
     const top = this.boxes(0, this.bytes.length);
@@ -1341,6 +1351,7 @@ class Mp4Inspection {
       longestTrack = Math.max(longestTrack, trackTicks);
       const mdia = this.one(children, "mdia");
       const media = this.boxes(mdia.data, mdia.end);
+      this.meta(media);
       const mediaTime = this.time(this.one(media, "mdhd"), false);
       const handler = this.one(media, "hdlr");
       this.full(handler, 24);
@@ -1348,6 +1359,7 @@ class Mp4Inspection {
       requireValue(kind === "vide" || kind === "soun");
       const minf = this.one(media, "minf");
       const info = this.boxes(minf.data, minf.end);
+      this.meta(info);
       const dinf = this.one(info, "dinf");
       const dref = this.one(this.boxes(dinf.data, dinf.end), "dref");
       this.full(dref, 8);
@@ -1361,6 +1373,7 @@ class Mp4Inspection {
       );
       const stbl = this.one(info, "stbl");
       const tables = this.boxes(stbl.data, stbl.end);
+      this.meta(tables);
       const stsd = this.one(tables, "stsd");
       this.full(stsd, 8);
       const descriptions = this.boxes(stsd.data + 8, stsd.end);
