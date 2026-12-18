@@ -339,10 +339,11 @@ function endUnsuccessful(
   progress: CreationProgress,
   stepId: string,
   state: "unknown" | "failed",
+  from: readonly CreationStepState[] = ["inflight"],
 ): CreationProgress {
   validateProgress(plan, progress);
   const entry = progress.steps.find((entry) => entry.step_id === stepId);
-  requireValue(entry?.state === "inflight", "CREATION_STEP_TRANSITION_INVALID");
+  requireValue(entry !== undefined && from.includes(entry.state), "CREATION_STEP_TRANSITION_INVALID");
   const next = copy(progress);
   next.steps.find((entry) => entry.step_id === stepId)!.state = state;
   return next;
@@ -357,13 +358,16 @@ export function markCreationStepUnknown(
   return endUnsuccessful(plan, progress, stepId, "unknown");
 }
 
-/** A known failed command remains retryable with the same immutable intent/key. */
+/** A known failed command remains retryable with the same immutable intent/key.
+ * A step first marked unknown (the transport outcome did not establish whether
+ * creation committed) can later be learned to have failed without dispatching
+ * it again just to reach the failed state, so unknown is a valid source here. */
 export function markCreationStepFailed(
   plan: CreationPlan,
   progress: CreationProgress,
   stepId: string,
 ): CreationProgress {
-  return endUnsuccessful(plan, progress, stepId, "failed");
+  return endUnsuccessful(plan, progress, stepId, "failed", ["inflight", "unknown"]);
 }
 
 function responseReceipt(
