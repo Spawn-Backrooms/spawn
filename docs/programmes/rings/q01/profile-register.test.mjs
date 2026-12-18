@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Old Hungarian character fused into a print
+ // name disguises the reviewer identity; a wholly
+ // Old Hungarian word stays valid.
+ for (const form of ["Neon\u{10C81} Karaoke", "\u{10C81}on Karaoke", "Neo\u{10C81} Karaoke", "Neon\u{10C80} Karaoke", "Neon\u{10CF2} Karaoke", "Café\u{10C81} Neon", "Neon\u0301\u{10C81} Karaoke", "Neon\u200d\u{10C81} Karaoke", "東京\u{10C81} Neon", "Москва\u{10C81} Neon", "αβ\u{10C81} Neon", "ねおん\u{10C81} Neon", "Neon \u{10C81}araoke", "\u{10C80}Neon Karaoke", "Karaoke\u{10CF2}", "\u{10C81}Neon Karaoke", "Neon\u{10C81} Karaoke", "Neon \u{10C81}araoke", "Neon\u{10CB2} Karaoke", "Neon\u{10CC0} Karaoke", "Neon\u{10C81}\u{10C81} Karaoke", "Neon\u200e\u{10C81} Karaoke", "Neon\u200f\u{10C81} Karaoke", "Neon\u061c\u{10C81} Karaoke"]) {
+  test("a Old Hungarian character cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Old Hungarian-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{10C80}\u{10C81}\u{10C82}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{10C80}\u{10C81}\u{10C82}";
+ }, true);
+ test("a wholly Old Hungarian-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{10CC0}\u{10CC1}\u{10CC2}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{10CC0}\u{10CC1}\u{10CC2}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
