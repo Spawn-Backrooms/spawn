@@ -263,3 +263,20 @@ test("a stored grant body carrying two state values refuses instead of collapsin
     f.close();
   }
 });
+
+test("a truncated array grant body refuses instead of spinning the scanner", () => {
+  const f = createFixture();
+  try {
+    const g = f.store.offer("eng-session", baseTerms);
+    f.sql.exec(
+      "UPDATE private_engineering_coordination_v1 SET body=? WHERE id=?",
+      "[1,",
+      g.grant_id,
+    );
+    expect(() => f.store.accept("coord-session", g.grant_id)).toThrow(
+      "PRIVATE_ENGINEERING_ORIGINAL_CHANGED",
+    );
+  } finally {
+    f.close();
+  }
+});
