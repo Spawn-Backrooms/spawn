@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Myanmar character fused into a print
+ // name disguises the reviewer identity; a wholly
+ // Myanmar word stays valid.
+ for (const form of ["Neon\u{1019} Karaoke", "\u{1019}on Karaoke", "Neo\u{1019} Karaoke", "Neon\u{1000} Karaoke", "Neon\u{AA7F} Karaoke", "Café\u{1019} Neon", "Neon\u0301\u{1019} Karaoke", "Neon\u200d\u{1001} Karaoke", "東京\u{1019} Neon", "Москва\u{1019} Neon", "αβ\u{1019} Neon", "ねおん\u{1019} Neon", "Neon \u{1019}araoke", "\u{1000}Neon Karaoke", "Karaoke\u{AA7F}", "\u{1001}Neon Karaoke", "Neon\u{1001} Karaoke", "Neon \u{1001}araoke", "Neon\u{103F} Karaoke", "Neon\u{1075} Karaoke", "Neon\u{1019}\u{1001} Karaoke", "Neon\u200e\u{1019} Karaoke", "Neon\u200f\u{1019} Karaoke", "Neon\u061c\u{1019} Karaoke"]) {
+  test("a Myanmar character cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Myanmar-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{1000}\u{1001}\u{1002}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{1000}\u{1001}\u{1002}";
+ }, true);
+ test("a wholly Myanmar-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{1050}\u{1051}\u{1052}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{1050}\u{1051}\u{1052}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
