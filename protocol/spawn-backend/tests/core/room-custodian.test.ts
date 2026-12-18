@@ -257,6 +257,19 @@ describe("Custodian grounding", () => {
       }),
     ).toThrow();
   });
+  it("cites each receipt once when a snapshot repeats a portfolio entry", () => {
+    publish();
+    const [item] = read();
+    const view = custodianView(
+      id,
+      { ...snapshot, portfolio: [item, item] },
+      { question: "What is the cost?" },
+    );
+    const hashes = view.draft_estimate?.receipt_hashes ?? [];
+    expect(hashes).toHaveLength(5);
+    expect(new Set(hashes).size).toBe(hashes.length);
+    expect(view.citations.receipt_hashes).toEqual(hashes);
+  });
   it("rejects substituted room, proof, authority and private output fields", async () => {
     for (const changes of [
       { room_id: "room_other" },
