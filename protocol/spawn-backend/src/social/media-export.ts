@@ -1367,6 +1367,30 @@ class Mp4Inspection {
           /^(avif|avis|mif1|msf1|heic|heix|hevc|hevx)$/.test(brand),
         ),
     );
+    // A pdin (ISO/IEC 14496-12 ProgressiveDownloadInfoBox) is zero or
+    // one at file level: a full box holding (rate, initial_delay)
+    // pairs to the end of the box, the rate in bytes/sec and the
+    // delay in milliseconds. A receiving party interpolates a
+    // suitable initial delay from the download rate it is
+    // experiencing, so a duplicated pdin, version/flags, a payload
+    // that is not whole pairs, no pair at all, or a rate that is
+    // zero, repeated or slower than the pair before it names no
+    // delay a reader could use.
+    const progressive = top.filter((box) => box.type === "pdin");
+    requireValue(progressive.length <= 1);
+    if (progressive.length === 1) {
+      const pdin = progressive[0];
+      this.full(pdin, 12);
+      requireValue(
+        this.u32(pdin.data) === 0 && (pdin.end - pdin.data - 4) % 8 === 0,
+      );
+      let previousRate = 0;
+      for (let at = pdin.data + 4; at < pdin.end; at += 8) {
+        const rate = this.u32(at);
+        requireValue(rate > previousRate);
+        previousRate = rate;
+      }
+    }
     const mdats = top.filter(
       (box) => box.type === "mdat" && box.end > box.data,
     );
