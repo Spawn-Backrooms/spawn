@@ -452,6 +452,20 @@ test('blank-rendering-only opaque references are refused', async t => {
   assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
 });
 
+test('Tangut ideographs mixed into opaque references are refused', async t => {
+  const data = await fixture(t);
+  for (const form of ['Neon\u{17123}', '\u{17123}on', 'Neo\u{17123}', '東京\u{17123}', 'Neon\u{17000}', 'Neon\u{18d00}', 'Neon\u{18d80}']) {
+    data.manifest.source.repository = `repo${form}name`;
+    await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(form));
+  }
+  data.manifest.source.repository = 'repo-42-name';
+  const report = await data.inspect();
+  assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
+  data.manifest.source.repository = '\u{17123}\u{18d00}';
+  const tangut = await data.inspect();
+  assert.equal(tangut.schema_version, 'spawn.bull-pilot-package-report.v1');
+});
+
 test('a pilot manifest with duplicate JSON keys is refused', async t => {
   const data = await fixture(t);
   const raw = encoded(data.manifest).toString().replace(

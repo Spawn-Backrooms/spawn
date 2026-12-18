@@ -17,8 +17,64 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // Opaque refs are identities compared across records and shown to reviewers:
 // bidi/zero-width format characters spoof them, C1 controls corrupt them, and
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
+// The Tangut script's letters
+// (\p{Script=Tangut}: the ideographs
+// U+17000-U+187FF, the components
+// U+18800-U+18AFF, the supplement ideographs
+// U+18D00-U+18D1E and U+18D80-U+18DF2, and
+// the iteration mark U+16FE0) are
+// the word signs the Western Xia (Tangut) script
+// was written in, each one a whole syllable or
+// word on its own
+// (\u{17123}\u{17124} reads as a two-sign
+// word), while no letter in the family
+// NFKC-folds onto the Latin spelling. A word
+// written wholly in Tangut ideographs keeps its
+// use (\u{17123}\u{17124}), as does a
+// standalone ideograph, a Tangut word beside a
+// print word, and an ideograph after a digit
+// (Room 4\u{17123}). Fusing one into a word of
+// another alphabet (Neon\u{17123},
+// \u{17123}on,
+// \u{6771}\u{4eac}\u{17123}) respells
+// that word while comparing as a different
+// identity wherever names are compared exactly,
+// and the backrooms room-name key does not fold
+// it back either. The test is word-level: a
+// sequence of letters, combining marks and
+// joiners holding both a Tangut ideograph and a
+// letter of any other alphabet is stray, so a
+// combining mark or joiner glued between them
+// does not break the word, while whitespace,
+// punctuation and digits separate words.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedTangutIdeograph(value) {
+  let group = 0;
+  for (const ch of value) {
+    let g = 0;
+    if (/\p{Script=Tangut}/u.test(ch)) g = 1;
+    else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
-  value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
+  value.isWellFormed() && !hasMixedTangutIdeograph(value) && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
   !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 const uint = value => Number.isSafeInteger(value) && value >= 0;
