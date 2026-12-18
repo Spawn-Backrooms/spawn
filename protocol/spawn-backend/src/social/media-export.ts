@@ -1123,7 +1123,10 @@ class Mp4Inspection {
     // every sample of the track: version/flags 0, a sample_count, then a
     // reserved bit (0) and a 3-bit pad per sample, two samples to a byte.
     // A table counting other samples, packed bytes that do not tile it,
-    // or a set reserved bit does not read as this track's padding.
+    // or a set reserved bit does not read as this track's padding. An odd
+    // count leaves the final byte's low nibble naming no sample; that
+    // nibble must be zero whole, reserved and pad bits alike, rather
+    // than carry bits nothing reads.
     const padding = stbl.filter((box) => box.type === "padb");
     requireValue(padding.length <= 1);
     if (padding.length === 1) {
@@ -1137,6 +1140,10 @@ class Mp4Inspection {
         const packed = this.bytes[padb.data + 8 + (i >> 1)];
         requireValue(((packed >> (i % 2 ? 0 : 4)) & 0x8) === 0);
       }
+      if (samples % 2 === 1)
+        requireValue(
+          (this.bytes[padb.data + 8 + (samples >> 1)] & 0x0f) === 0,
+        );
     }
     const stts = this.one(stbl, "stts");
     const timingCount = this.table(stts, 8);

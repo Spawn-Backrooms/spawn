@@ -14,6 +14,9 @@ const SAMPLES = 40;
 const SAMPLE_TICKS = 50;
 const CHUNK_SAMPLES = 4;
 const AUDIO_SAMPLES = 100;
+// An odd count over the same 96,000 audio ticks (125 * 768), so the
+// measured duration is unchanged while padb's last byte is half unused.
+const ODD_AUDIO_SAMPLES = 125;
 const WIDTH = 320;
 const HEIGHT = 240;
 const MATRIX = [0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000];
@@ -40,7 +43,11 @@ function box(type: string, ...payload: Buffer[]): Buffer {
   return Buffer.concat([u32(body.length + 8), text(type), body]);
 }
 
-function mp4(videoTables: Buffer[] = [], audioTables: Buffer[] = []): Uint8Array {
+function mp4(
+  videoTables: Buffer[] = [],
+  audioTables: Buffer[] = [],
+  audioSamples = AUDIO_SAMPLES,
+): Uint8Array {
   const duration = SAMPLES * SAMPLE_TICKS;
   const sizes = Array.from({ length: SAMPLES }, (_, i) => 60 + (i % 7) * 10);
   const chunks: number[] = [];
@@ -50,7 +57,7 @@ function mp4(videoTables: Buffer[] = [], audioTables: Buffer[] = []): Uint8Array
     for (let j = i; j < i + CHUNK_SAMPLES; j++) end += sizes[j];
   }
   const audioChunk = end;
-  end += AUDIO_SAMPLES * 40;
+  end += audioSamples * 40;
   const ftyp = box("ftyp", text("isom"), u32(0), text("iso2avc1mp41"));
   const mdat = box("mdat", Buffer.alloc(end - 8 - 20 - 8));
   const dinf = box("dinf", box("dref", u32(0, 1), box("url ", u32(1))));
@@ -136,10 +143,10 @@ function mp4(videoTables: Buffer[] = [], audioTables: Buffer[] = []): Uint8Array
               u32(48000 << 16),
             ),
           ),
-          box("stts", u32(0, 1, AUDIO_SAMPLES, 960)),
+          box("stts", u32(0, 1, audioSamples, 96000 / audioSamples)),
           ...audioTables,
-          box("stsz", u32(0, 0, AUDIO_SAMPLES), u32(...Array(AUDIO_SAMPLES).fill(40))),
-          box("stsc", u32(0, 1, 1, AUDIO_SAMPLES, 1)),
+          box("stsz", u32(0, 0, audioSamples), u32(...Array(audioSamples).fill(40))),
+          box("stsc", u32(0, 1, 1, audioSamples, 1)),
           box("stco", u32(0, 1, audioChunk)),
         ),
       ),
@@ -198,6 +205,13 @@ describe("MP4 padding bits (padb) measurement", () => {
         mp4([videoPadb()], [padb(Array(AUDIO_SAMPLES).fill(3))]),
       ),
     ).toEqual(MEASURED);
+    // An odd sample count leaves the final byte's low nibble unused;
+    // zero there (as `padb` packs it) measures like any other table.
+    expect(
+      inspectGeneratedMediaBytes(
+        mp4([], [padb(Array(ODD_AUDIO_SAMPLES).fill(3))], ODD_AUDIO_SAMPLES),
+      ),
+    ).toEqual(MEASURED);
   });
 
   it("refuses a padb that does not name exactly the track's samples", () => {
@@ -228,5 +242,22 @@ describe("MP4 padding bits (padb) measurement", () => {
     refusal(mp4([box("padb", u32(0, SAMPLES), low)]));
     // Too short to hold the version/flags and count words.
     refusal(mp4([box("padb", u32(0))]));
+  });
+
+  it("refuses a padb whose unused final nibble is set", () => {
+    // With an odd sample count the last byte's low nibble names no
+    // sample. It must be zero whole: neither its reserved bit (0x08)
+    // nor its pad bits (0x07) may carry bits nothing reads.
+    for (const unused of [0x08, 0x07, 0x0f]) {
+      const packed = Buffer.alloc(Math.ceil(ODD_AUDIO_SAMPLES / 2));
+      packed[packed.length - 1] = unused;
+      refusal(
+        mp4(
+          [],
+          [box("padb", u32(0, ODD_AUDIO_SAMPLES), packed)],
+          ODD_AUDIO_SAMPLES,
+        ),
+      );
+    }
   });
 });
