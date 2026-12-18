@@ -212,7 +212,13 @@ export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPol
  requireCondition(proposal!==null&&typeof proposal==='object'&&!Array.isArray(proposal),'UNKNOWN_PROPOSAL_FIELD');
  const proposalSnapshot=cloneStructured(proposal,'UNKNOWN_PROPOSAL_FIELD');
  onlyFields(proposalSnapshot,['proposal_id','agent_id','owner_id','economy_id','policy_version','action','requested_lamports','reason'],'UNKNOWN_PROPOSAL_FIELD');
- validateText(proposalSnapshot.proposal_id,160,'INVALID_PROPOSAL_ID');validateText(proposalSnapshot.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(proposalSnapshot.requested_lamports);
+ // A proposal_id the validated audit already holds was written under the
+ // old rule: re-evaluating that stored proposal (or a changed one under its
+ // id, which the conflict check below blocks) waives only the Bamum-letter
+ // rule, like exact receipt replay. An unseen id is a new proposal and the
+ // strict check applies unchanged; every other text check still applies.
+ const storedProposalId=auditSnapshot.some(item=>item.proposal?.proposal_id===proposalSnapshot.proposal_id);
+ validateText(proposalSnapshot.proposal_id,160,'INVALID_PROPOSAL_ID',storedProposalId?{bamumLetter:'stored'}:undefined);validateText(proposalSnapshot.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(proposalSnapshot.requested_lamports);
  let reason=policyBlockReason(bindingSnapshot,normalizedPolicy);
  if(!reason&&(proposalSnapshot.economy_id!==bindingSnapshot.economy_id||proposalSnapshot.agent_id!==bindingSnapshot.agent_id||proposalSnapshot.owner_id!==bindingSnapshot.owner_id))reason='PROPOSAL_IDENTITY_MISMATCH';
  if(!reason&&proposalSnapshot.policy_version!==normalizedPolicy.version)reason='POLICY_VERSION_MISMATCH';
