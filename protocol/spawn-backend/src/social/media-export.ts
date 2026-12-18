@@ -1341,6 +1341,30 @@ class Mp4Inspection {
     }
     requireValue(sample === samples);
   }
+  /** A track reference box names, by reference type, the tracks this track
+   * refers to: one box per type, each payload an array of track_IDs. A
+   * duplicated tref or reference type leaves a reader two lists to pick
+   * from, and a payload that is not whole, distinct, nonzero track_IDs
+   * names no track a reader can follow. The references themselves are not
+   * resolved here; an unknown reference type is read the same way. */
+  private trackReferences(children: Box[]) {
+    const references = children.filter((box) => box.type === "tref");
+    requireValue(references.length <= 1);
+    if (!references.length) return;
+    const types = new Set<string>();
+    for (const reference of this.boxes(references[0].data, references[0].end)) {
+      requireValue(!types.has(reference.type));
+      types.add(reference.type);
+      const payload = reference.end - reference.data;
+      requireValue(payload > 0 && payload % 4 === 0);
+      const trackIds = new Set<number>();
+      for (let at = reference.data; at < reference.end; at += 4) {
+        const trackId = this.u32(at);
+        requireValue(trackId > 0 && !trackIds.has(trackId));
+        trackIds.add(trackId);
+      }
+    }
+  }
   inspect(): Measurement {
     const top = this.boxes(0, this.bytes.length);
     requireValue(
@@ -1382,6 +1406,7 @@ class Mp4Inspection {
     const trackIds = new Set<number>();
     for (const track of tracks) {
       const children = this.boxes(track.data, track.end);
+      this.trackReferences(children);
       const edits = children.filter((box) => box.type === "edts");
       requireValue(
         edits.length <= 1,
