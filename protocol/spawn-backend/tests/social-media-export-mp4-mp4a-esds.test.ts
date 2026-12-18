@@ -171,6 +171,45 @@ function mutated(at: number, value: number): Buffer {
   return box("esds", copy);
 }
 
+// Rebuilds the AAC-LC `esds` above with a different ES_Descriptor flags
+// byte (and the fields those flags insert before the DecoderConfigDescriptor)
+// and/or a different AudioSpecificConfig, keeping every descriptor length
+// honest. The 13 fixed DecoderConfigDescriptor bytes are copied from the
+// recorded fixture; the SLConfigDescriptor stays nested as Android writes it.
+function rebuiltEsds(flags: number, inserted: number[], asc: number[]): Buffer {
+  const decoder = Buffer.concat([
+    Buffer.from([0x04, 13 + 2 + asc.length + 3]),
+    ESDS_AAC.subarray(11, 24),
+    Buffer.from([0x05, asc.length, ...asc, 0x06, 0x01, 0x02]),
+  ]);
+  const stream = Buffer.concat([
+    Buffer.from([0x03, 3 + inserted.length + decoder.length, 0, 0, flags, ...inserted]),
+    decoder,
+  ]);
+  return box("esds", Buffer.concat([u32(0), stream]));
+}
+
+// Packs an AudioSpecificConfig (ISO 14496-3): a 5-bit audio object type,
+// the 6-bit extension when that type is the 31 escape, a 4-bit sampling
+// index (15 spells the rate out in the next 24 bits), then the 4-bit
+// channel configuration.
+function asc(objectType: number, extension: number, rateIndex: number): number[] {
+  const bits: number[] = [];
+  const push = (value: number, width: number) => {
+    for (let i = width - 1; i >= 0; i--) bits.push((value >> i) & 1);
+  };
+  push(objectType, 5);
+  if (objectType === 31) push(extension, 6);
+  push(rateIndex, 4);
+  if (rateIndex === 15) push(44100, 24);
+  push(2, 4);
+  while (bits.length % 8) bits.push(0);
+  const bytes: number[] = [];
+  for (let i = 0; i < bits.length; i += 8)
+    bytes.push(bits.slice(i, i + 8).reduce((value, bit) => (value << 1) | bit, 0));
+  return bytes;
+}
+
 function refusal(bytes: Uint8Array): void {
   try {
     inspectGeneratedMediaBytes(bytes);
@@ -263,6 +302,50 @@ describe("MP4 mp4a esds measurement", () => {
     copy[26] = (2 << 3) | (13 >> 1);
     copy[27] = ((13 & 1) << 7) | (2 << 3);
     refusal(mp4("mp4a", box("esds", copy)));
+  });
+
+  it("measures an esds whose ES_Descriptor flags shift the decoder descriptor", () => {
+    // streamDependenceFlag inserts a 2-byte dependsOn_ES_ID and
+    // OCRstreamFlag a 2-byte OCR_ES_Id before the DecoderConfigDescriptor
+    // (ISO 14496-1); both placements, and both together, read the same.
+    const aac = asc(2, 0, 4);
+    expect(
+      inspectGeneratedMediaBytes(mp4("mp4a", rebuiltEsds(0x80, [0, 7], aac))),
+    ).toEqual(MEASURED);
+    expect(
+      inspectGeneratedMediaBytes(mp4("mp4a", rebuiltEsds(0x20, [0, 9], aac))),
+    ).toEqual(MEASURED);
+    expect(
+      inspectGeneratedMediaBytes(mp4("mp4a", rebuiltEsds(0xa0, [0, 7, 0, 9], aac))),
+    ).toEqual(MEASURED);
+    // The same flags without the fields they promise shift the decoder
+    // descriptor into bytes that do not read.
+    refusal(mp4("mp4a", rebuiltEsds(0x80, [], aac)));
+    refusal(mp4("mp4a", rebuiltEsds(0x20, [], aac)));
+  });
+
+  it("reads the sampling index after an AOT-31 escape, not inside it", () => {
+    // Extension 52 puts the reserved index 13 where a plain config keeps
+    // its sampling index; the real index after the escape is 4 (44.1 kHz).
+    expect(
+      inspectGeneratedMediaBytes(mp4("mp4a", rebuiltEsds(0, [], asc(31, 52, 4)))),
+    ).toEqual(MEASURED);
+    // A reserved index after the escape is refused even though the bits a
+    // plain config reads there are a harmless extension prefix.
+    refusal(mp4("mp4a", rebuiltEsds(0, [], asc(31, 0, 13))));
+    refusal(mp4("mp4a", rebuiltEsds(0, [], asc(31, 0, 14))));
+    // The escape needs its extension, index and channel configuration:
+    // two bytes end inside the extension's aftermath.
+    refusal(mp4("mp4a", rebuiltEsds(0, [], asc(31, 0, 4).slice(0, 2))));
+  });
+
+  it("measures an explicit sampling rate after an AOT-31 escape only in full", () => {
+    const explicit = asc(31, 0, 15);
+    expect(explicit).toHaveLength(6);
+    expect(
+      inspectGeneratedMediaBytes(mp4("mp4a", rebuiltEsds(0, [], explicit))),
+    ).toEqual(MEASURED);
+    refusal(mp4("mp4a", rebuiltEsds(0, [], explicit.slice(0, 5))));
   });
 
   it("refuses trailing bytes after the decoder and sync descriptors", () => {

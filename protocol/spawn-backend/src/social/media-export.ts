@@ -1188,22 +1188,35 @@ class Mp4Inspection {
       }
       if (objectType === 0x40) {
         requireValue(specific !== undefined);
-        // MPEG-4 Audio starts from its AudioSpecificConfig: an audio
-        // object type (never the null type 0) and a sampling index that
-        // is not reserved; index 15 spells the rate out in 24 bits, so
-        // the channel configuration after it needs five bytes in all.
+        // MPEG-4 Audio starts from its AudioSpecificConfig: a 5-bit audio
+        // object type (never the null type 0), a 6-bit extension when that
+        // type is the 31 escape, then a sampling index that is not
+        // reserved; index 15 spells the rate out in 24 bits. The channel
+        // configuration after the index must fit too, so a plain config
+        // needs two bytes (five with an explicit rate) and an escaped one
+        // three (six). Reading the index at a fixed bit offset would
+        // judge the escape's extension instead and refuse valid configs
+        // or accept reserved indexes hiding behind it.
         const length = specific!.end - specific!.start;
-        const rateIndex =
-          length >= 2
-            ? ((this.bytes[specific!.start] & 0x07) << 1) |
-              (this.bytes[specific!.start + 1] >> 7)
-            : 13;
+        const bits = (at: number, width: number) => {
+          let value = 0;
+          for (let i = 0; i < width; i++) {
+            const bit = at + i;
+            value =
+              (value << 1) |
+              ((this.bytes[specific!.start + (bit >> 3)] >> (7 - (bit & 7))) & 1);
+          }
+          return value;
+        };
+        requireValue(length >= 2 && bits(0, 5) !== 0);
+        const escaped = bits(0, 5) === 31;
+        const indexAt = escaped ? 11 : 5;
+        requireValue(length * 8 >= indexAt + 8);
+        const rateIndex = bits(indexAt, 4);
         requireValue(
-          length >= 2 &&
-            this.bytes[specific!.start] >> 3 !== 0 &&
-            rateIndex !== 13 &&
+          rateIndex !== 13 &&
             rateIndex !== 14 &&
-            (rateIndex !== 15 || length >= 5),
+            length * 8 >= indexAt + 8 + (rateIndex === 15 ? 24 : 0),
         );
       }
     } else {
