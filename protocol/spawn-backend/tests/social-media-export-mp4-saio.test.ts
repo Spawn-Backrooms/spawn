@@ -225,6 +225,16 @@ describe("MP4 sample auxiliary information offsets (saio) measurement", () => {
         ]),
       ),
     ).toEqual(MEASURED);
+    // The implied stream beside the same type at another parameter is
+    // a distinct stream.
+    expect(
+      inspectGeneratedMediaBytes(
+        mp4([
+          saio([MDAT_DATA]),
+          saio([MDAT_DATA + 8], { auxType: "avc1", auxParameter: 1 }),
+        ]),
+      ),
+    ).toEqual(MEASURED);
     // The audio track has one chunk, so one entry names it.
     expect(inspectGeneratedMediaBytes(mp4([], [saio([MDAT_DATA])]))).toEqual(MEASURED);
     expect(
@@ -252,6 +262,28 @@ describe("MP4 sample auxiliary information offsets (saio) measurement", () => {
         saio([MDAT_DATA], { auxType: "cenc", auxParameter: 1 }),
         saio([MDAT_DATA + 8], { auxType: "cenc", auxParameter: 1 }),
       ]),
+    );
+    // A flagless box names the implied stream: the sample entry type
+    // with parameter 0, so spelling that out is the same stream again,
+    // on the avc1 video track and the mp4a audio track alike.
+    refusal(
+      mp4([
+        saio([MDAT_DATA]),
+        saio([MDAT_DATA + 8], { auxType: "avc1", auxParameter: 0 }),
+      ]),
+    );
+    refusal(
+      mp4(
+        [],
+        [
+          saio([MDAT_DATA]),
+          saio([MDAT_DATA + 8], {
+            version: 1,
+            auxType: "mp4a",
+            auxParameter: 0,
+          }),
+        ],
+      ),
     );
   });
 

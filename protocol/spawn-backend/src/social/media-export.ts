@@ -1108,6 +1108,7 @@ class Mp4Inspection {
     editStart?: number,
     aacFrameSamples?: number,
     trimmedAudio = false,
+    entryType = "",
   ) {
     const stsz = this.one(stbl, "stsz");
     this.full(stsz, 12);
@@ -1227,7 +1228,8 @@ class Mp4Inspection {
     // A saio (ISO/IEC 14496-12 SampleAuxiliaryInformationOffsetsBox)
     // names where a stream of sample auxiliary information sits: version
     // 0 or 1, flags bit 0 saying aux_info_type and its parameter follow
-    // (without them the stream is the implied one), then entry_count
+    // (without them the stream is the implied one: the sample entry
+    // type at parameter 0), then entry_count
     // absolute offsets, u32 in version 0 and u64 in version 1. In the
     // sample table entry_count is one (every chunk's information
     // contiguous) or the chunk count, at most one box names a given
@@ -1242,8 +1244,8 @@ class Mp4Inspection {
       const named = flags === 1;
       requireValue(!named || saio.end - saio.data >= 16);
       const stream = named
-        ? `${this.u32(saio.data + 4)}:${this.u32(saio.data + 8)}`
-        : "";
+        ? `${ascii(this.bytes, saio.data + 4, 4)}:${this.u32(saio.data + 8)}`
+        : `${entryType}:0`;
       requireValue(!streams.has(stream));
       streams.add(stream);
       const entriesAt = saio.data + (named ? 12 : 4);
@@ -1527,6 +1529,7 @@ class Mp4Inspection {
         trimmedAudio ? undefined : editStart,
         frameSamples,
         trimmedAudio,
+        entry.type,
       );
     }
     requireValue(video && longestTrack === movieTime.ticks);
