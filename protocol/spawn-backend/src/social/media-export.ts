@@ -1197,6 +1197,23 @@ class Mp4Inspection {
         this.tableEntries <= 200_000 &&
         stsz.end - stsz.data === 12 + (sampleSize ? 0 : samples * 4),
     );
+    // An stdp box (ISO 14496-12 DegradationPriorityBox) carries one
+    // unsigned 16-bit priority per sample, in sample order, and no
+    // count of its own: the sample count comes from stsz, so the
+    // box's length alone says how many samples it names. A table
+    // that names fewer or more samples than the track has shifts
+    // every later sample's priority onto the wrong sample when a
+    // player decides what to drop under load. Derived
+    // specifications define what the values mean, so no priority
+    // value is second-guessed.
+    const priorities = stbl.filter((box) => box.type === "stdp");
+    requireValue(priorities.length <= 1);
+    if (priorities.length === 1) {
+      const stdp = priorities[0];
+      requireValue(
+        stdp.end - stdp.data === 4 + samples * 2 && this.u32(stdp.data) === 0,
+      );
+    }
     const stts = this.one(stbl, "stts");
     const timingCount = this.table(stts, 8);
     let countedSamples = 0;
