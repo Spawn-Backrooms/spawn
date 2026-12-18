@@ -1670,6 +1670,7 @@ test('host_id refuses trailing or doubled hyphens like the other id validators',
 test('consolidated secret patterns block bare provider tokens in setup_command', () => {
   for (const tok of [
     `whsec_${'a1B2'.repeat(5)}`,
+    `fsq3${'aB1c'.repeat(10)}`,
     `hf_${'aB1c'.repeat(9)}`,
     `gsk_${'aB1c'.repeat(13)}`,
     `glpat-${'aB1c-'.repeat(4)}z9`,

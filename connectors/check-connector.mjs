@@ -88,6 +88,7 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bshippo_(?:live|test)_[A-Za-z0-9_-]{20,}/,
   /\bpersona_(?:sandbox|production)_[A-Za-z0-9_-]{20,}/,
   /\bcreem_(?:test_|live_)?[A-Za-z0-9]{20,}/,
+  /\bfsq3[A-Za-z0-9+/=_-]{30,}/,
   /\bloops_ak_[A-Za-z0-9]{48}_[A-Za-z0-9]{6}\b/,
   /\bory_(?:pat|apikey|wak)_[A-Za-z0-9_-]{20,}/,
   /\bunkey_[A-Za-z0-9_-]{20,}/,
