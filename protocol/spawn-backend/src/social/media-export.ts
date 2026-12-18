@@ -1341,6 +1341,33 @@ class Mp4Inspection {
     }
     requireValue(sample === samples);
   }
+  // A udta (ISO/IEC 14496-12 UserDataBox) is zero or one in the moov
+  // and zero or one in each trak -- QuickTime also puts one in the
+  // mdia -- holding a list of boxes that declare user information
+  // about the movie or track; ffmpeg writes the movie's metadata as
+  // a meta box inside the moov's udta. The list tiles the box,
+  // apart from the terminating 32-bit zero QuickTime's list may end
+  // with. A second udta at one level, or a list whose boxes do not
+  // tile it, leaves a reader honouring that information guessing
+  // which list declares it, or reading past the one it picked.
+  private userData(boxes: Box[]) {
+    const lists = boxes.filter((box) => box.type === "udta");
+    requireValue(lists.length <= 1);
+    if (lists.length === 0) return;
+    const list = lists[0];
+    // Read the list as tiling the box first: a child whose own last
+    // four bytes are zero is not the terminator. Only when that
+    // reading fails and a lone zero word ends the box is it
+    // QuickTime's terminator, with the list tiling what precedes it.
+    const counted = this.boxCount;
+    try {
+      this.boxes(list.data, list.end);
+    } catch (error) {
+      if (list.end - list.data < 4 || this.u32(list.end - 4) !== 0) throw error;
+      this.boxCount = counted;
+      this.boxes(list.data, list.end - 4);
+    }
+  }
   inspect(): Measurement {
     const top = this.boxes(0, this.bytes.length);
     requireValue(
@@ -1373,6 +1400,7 @@ class Mp4Inspection {
     requireValue(mdats.length > 0);
     const moov = this.one(top, "moov");
     const movie = this.boxes(moov.data, moov.end);
+    this.userData(movie);
     requireValue(!movie.some((box) => box.type === "mvex"));
     const movieTime = this.time(this.one(movie, "mvhd"), true);
     const tracks = movie.filter((box) => box.type === "trak");
@@ -1382,6 +1410,7 @@ class Mp4Inspection {
     const trackIds = new Set<number>();
     for (const track of tracks) {
       const children = this.boxes(track.data, track.end);
+      this.userData(children);
       const edits = children.filter((box) => box.type === "edts");
       requireValue(
         edits.length <= 1,
@@ -1403,6 +1432,7 @@ class Mp4Inspection {
       longestTrack = Math.max(longestTrack, trackTicks);
       const mdia = this.one(children, "mdia");
       const media = this.boxes(mdia.data, mdia.end);
+      this.userData(media);
       const mediaTime = this.time(this.one(media, "mdhd"), false);
       const handler = this.one(media, "hdlr");
       this.full(handler, 24);
