@@ -106,6 +106,67 @@ function exact(errors, at, value, keys) {
 }
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+// The Mongolian letters -- the traditional
+// vertical script of Mongolian, Manchu and
+// Todo, 129 letters (U+1820-U+1878,
+// U+1880-U+1884, U+1887-U+18A8 and
+// U+18AA), 128 Lo and 1 Lm -- while no
+// letter in the family NFKC-folds onto the
+// Latin spelling. A word written wholly in
+// Mongolian letters keeps its use
+// (\u{1820}\u{1821}\u{1822}), as does a
+// standalone letter, a Mongolian word
+// beside a print word, and a letter after a
+// digit (Room 4\u{1830}). Fusing one into a
+// word of another alphabet (Neon\u{1830},
+// \u{1830}on,
+// \u{6771}\u{4eac}\u{1830}) respells that
+// word while comparing as a different
+// identity wherever names are compared
+// exactly, and the backrooms room-name key
+// does not fold it back either. The test is
+// word-level: a sequence of letters,
+// combining marks, joiners and bidi marks
+// holding both a Mongolian letter and a
+// letter of any other alphabet is stray, so
+// a combining mark, joiner or bidi mark
+// glued between them does not break the
+// word, while whitespace, punctuation and
+// digits separate words. The range table is
+// exactly the assigned letters
+// (Script=Mongolian and \p{L}); the
+// punctuation, free variation selectors,
+// vowel separator, digits and signs
+// U+1800-U+1819, U+1885-U+1886, U+18A9 and
+// U+11660-U+1166C are not letters and stay
+// under their own rules.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedMongolianLetter(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if ((cp >= 0x1820 && cp <= 0x1878) || (cp >= 0x1880 && cp <= 0x1884) || (cp >= 0x1887 && cp <= 0x18A8) || cp === 0x18AA) g = 1;
+    else if (/[\u200c\u200d\u200e\u200f\u061c\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
@@ -272,6 +333,12 @@ export function checkManifest(m, at = "mod.json") {
   // one display. U+FFF9-U+FFFB are refused just above.
   if (typeof m.name === "string" && /[\ufff0-\ufff8\ufffc-\uffff]/u.test(m.name))
     errors.push(`${at}.name: no Specials characters`);
+  // A Mongolian character fused into a print
+  // name (Neon\u{1830}) respells it while cataloguing as a
+  // different name; a wholly Mongolian word
+  // and the prose description keep working.
+  if (typeof m.name === "string" && hasMixedMongolianLetter(m.name))
+    errors.push(`${at}.name: no Mongolian character mixed into a print name`);
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.description === "string") {
     // Emoji tag sequences are meaningful flags, not invisible padding.
