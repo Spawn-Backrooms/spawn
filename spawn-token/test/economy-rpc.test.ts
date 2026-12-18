@@ -66,6 +66,41 @@ describe('createEconomyRpcAdapter malformed RPC payload guards', () => {
           throw 'hostile isAccountWritable';
         };
       },
+      // a throwing getter on the accessor itself must fail closed too:
+      // the property read happens before any call
+      (tx) => {
+        Object.defineProperty(tx.transaction.message, 'getAccountKeys', {
+          get() {
+            throw new Error('hostile getAccountKeys getter');
+          },
+        });
+      },
+      (tx) => {
+        Object.defineProperty(tx.transaction.message, 'isAccountSigner', {
+          get() {
+            throw new Error('hostile isAccountSigner getter');
+          },
+        });
+      },
+      (tx) => {
+        tx.transaction.message.getAccountKeys = () => ({
+          get length(): number {
+            throw new Error('hostile keys.length getter');
+          },
+          get: () => Keypair.generate().publicKey,
+        });
+      },
+      (tx) => {
+        tx.transaction.message.getAccountKeys = () =>
+          ({
+            length: 2,
+            get: () => ({
+              get toBase58(): () => string {
+                throw new Error('hostile toBase58 getter');
+              },
+            }),
+          }) as unknown as ReturnType<typeof tx.transaction.message.getAccountKeys>;
+      },
     ];
     for (const mutate of throwing) {
       const adapter = createEconomyRpcAdapter({
