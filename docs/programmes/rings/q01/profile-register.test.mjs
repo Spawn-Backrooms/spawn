@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Armenian character fused into a print
+ // name disguises the reviewer identity; a wholly
+ // Armenian word stays valid.
+ for (const form of ["Neon\u{561} Karaoke", "\u{561}on Karaoke", "Neo\u{561} Karaoke", "Neon\u{531} Karaoke", "Neon\u{FB17} Karaoke", "Café\u{561} Neon", "Neon\u0301\u{561} Karaoke", "Neon\u200d\u{532} Karaoke", "東京\u{561} Neon", "Москва\u{561} Neon", "αβ\u{561} Neon", "ねおん\u{561} Neon", "Neon \u{561}araoke", "\u{531}Neon Karaoke", "Karaoke\u{FB17}", "\u{532}Neon Karaoke", "Neon\u{532} Karaoke", "Neon \u{532}araoke", "Neon\u{556} Karaoke", "Neon\u{560} Karaoke", "Neon\u{561}\u{532} Karaoke", "Neon\u200e\u{561} Karaoke", "Neon\u200f\u{561} Karaoke", "Neon\u061c\u{561} Karaoke"]) {
+  test("a Armenian character cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Armenian-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{531}\u{532}\u{533}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{531}\u{532}\u{533}";
+ }, true);
+ test("a wholly Armenian-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{561}\u{562}\u{563}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{561}\u{562}\u{563}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);

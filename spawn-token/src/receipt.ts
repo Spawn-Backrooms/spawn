@@ -45,8 +45,13 @@ function validateVerifiedReceipt(value:unknown,mode:'new'|'replay'):asserts valu
   // sha256: digest, and verified_at is a canonical ISO timestamp. A forged
   // row carrying 'not-a-hash' hashes, an http://localhost metadata URI or a
   // prose verified_at was previously accepted as a verified receipt.
-  validateText(r.intent_id,128,'UNVERIFIED_RECEIPT');
-  validateText(r.genesis_hash,256,'UNVERIFIED_RECEIPT');
+  // Exact replay of an already-linked receipt retains the prior text
+  // checks: a receipt linked before the armenian-character
+  // rule must still replay as duplicate. A new link
+  // refuses the mixing.
+  const textOpts = mode==='replay' ? { armenianLetter:'stored' } as const : undefined;
+  validateText(r.intent_id,128,'UNVERIFIED_RECEIPT',textOpts);
+  validateText(r.genesis_hash,256,'UNVERIFIED_RECEIPT',textOpts);
   for(const field of ['parameters_hash','message_hash','metadata_hash'] as const)
     requireCondition(typeof r[field]==='string'&&/^sha256:[0-9a-f]{64}$/.test(r[field]),'UNVERIFIED_RECEIPT');
   requireCondition(typeof r.verified_at==='string'&&Number.isFinite(Date.parse(r.verified_at))&&new Date(r.verified_at).toISOString()===r.verified_at,'UNVERIFIED_RECEIPT');

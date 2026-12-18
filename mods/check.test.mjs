@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { checkManifest } from "./check.mjs";
 
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -234,6 +234,83 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
                   `expected an invisible-format error for ${JSON.stringify(invisible)}, got: ${JSON.stringify(errors)}`,
                 );
     }
+});
+
+test("rejects Armenian characters mixed into the name, keeps wholly Armenian words", () => {
+  for (const form of ["Neon\u{561} Karaoke", "\u{561}on Karaoke", "Neo\u{561} Karaoke", "Neon\u{531} Karaoke", "Neon\u{FB17} Karaoke", "Café\u{561} Neon", "Neon\u0301\u{561} Karaoke", "Neon\u200d\u{532} Karaoke", "東京\u{561} Neon", "Москва\u{561} Neon", "αβ\u{561} Neon", "ねおん\u{561} Neon", "Neon \u{561}araoke", "\u{531}Neon Karaoke", "Karaoke\u{FB17}", "\u{532}Neon Karaoke", "Neon\u{532} Karaoke", "Neon \u{532}araoke", "Neon\u{556} Karaoke", "Neon\u{560} Karaoke", "Neon\u{561}\u{532} Karaoke", "Neon\u200e\u{561} Karaoke", "Neon\u200f\u{561} Karaoke", "Neon\u061c\u{561} Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no Armenian character mixed into a print name")),
+      `expected a armenian-character error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  for (const name of ["Neon Karaoke", "\u{531}\u{532}\u{533} Neon", "\u{561}\u{562}\u{563} Neon", "\u{FB16}\u{FB17} Neon", "\u{561} Neon", "Neon \u{531}\u{532}\u{533}", "\u{531}\u{532}\u{533} Neon \u{561}\u{562}\u{563}", "Neon-\u{561} Karaoke", "Room 4\u{561} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{531}\u{532}\u{533}, Neon", "\u{534}\u{535}\u{536} Neon", "Neon \u{FB17}", "\u{531}\u{532} Neon", "\u{561}\u{562}\u{563} \u{531}\u{532}\u{533} Neon", "Neon \u{561}\u{562}\u{563}"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every Armenian character
+  // (85) in a Latin or Han word is refused, and
+  // every character inside a wholly Armenian word
+  // keeps passing.
+  const ranges = [[0x531,0x556],[0x559,0x559],[0x560,0x588],[0xFB13,0xFB17]];
+  let family = 0;
+  for (const [lo, hi] of ranges) {
+    for (let cp = lo; cp <= hi; cp++) {
+      family++;
+      const c = String.fromCodePoint(cp);
+      const bad = structuredClone(validStyle);
+      bad.name = "Neon" + c + " Karaoke";
+      assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+      const badHan = structuredClone(validStyle);
+      badHan.name = "東京" + c + " Neon";
+      assert.ok(checkManifest(badHan).length > 0, c.codePointAt(0).toString(16));
+      const good = structuredClone(validStyle);
+      good.name = "\u{531}" + c + " Neon";
+      assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+    }
+  }
+  assert.equal(family, 85);
+});
+
+test("Armenian helper copies stay in sync across standalone checkers", () => {
+  // The seven surfaces are standalone (no shared module they can all
+  // import), so hasMixedArmenianLetter and its comment are duplicated
+  // verbatim. This test is the sync check that keeps a future range
+  // correction from silently drifting between copies: every copy must
+  // match the mods copy byte for byte, except the spawn-token copy,
+  // whose TypeScript annotations are normalized away first.
+  const copies = [
+    "mods/check.mjs",
+    "backrooms/check.mjs",
+    "connectors/check-connector.mjs",
+    "connectors/check-catalog.mjs",
+    "docs/programmes/rings/q01/profile-register.validate.mjs",
+    "examples/bull-commission/pilot-package.mjs",
+    "spawn-token/src/metadata.ts",
+  ];
+  const extract = (rel) => {
+    const source = readFileSync(join(here, "..", rel), "utf8");
+    const start = source.indexOf("// The Armenian letters");
+    const fnStart = source.indexOf("function hasMixedArmenianLetter", start);
+    assert.ok(start !== -1 && fnStart !== -1, `${rel}: Armenian helper not found`);
+    const end = source.indexOf("\n}\n", fnStart);
+    assert.ok(end !== -1, `${rel}: Armenian helper end not found`);
+    return source
+      .slice(start, end + 3)
+      .replace("(value: string): boolean", "(value)")
+      .replace(" as number", "");
+  };
+  const [first, ...rest] = copies;
+  const expected = extract(first);
+  for (const rel of rest) {
+    assert.equal(extract(rel), expected, `${rel} Armenian helper drifted from ${first}`);
+  }
 });
 
 test("rejects Specials characters embedded in the name", () => {

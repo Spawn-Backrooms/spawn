@@ -113,7 +113,68 @@ function readOwn(obj, key, reason) {
   return desc.value;
 }
 
+// The Armenian letters -- the script of
+// Armenian, 85 letters (U+0531-U+0556,
+// U+0559, U+0560-U+0588 and the ligatures
+// U+FB13-U+FB17), 38 Lu, 46 Ll and 1 Lm --
+// while no letter in the family NFKC-folds
+// onto the Latin spelling (the ligatures
+// and U+0587 fold only to Armenian letters).
+// A word written wholly in Armenian
+// letters keeps its use
+// (\u{531}\u{532}\u{533}), as does a
+// standalone letter, an Armenian word
+// beside a print word, and a letter after a
+// digit (Room 4\u{561}). Fusing one into a
+// word of another alphabet
+// (Neon\u{561}, \u{561}on,
+// \u{6771}\u{4eac}\u{561}) respells that
+// word while comparing as a different
+// identity wherever names are compared
+// exactly, and the backrooms room-name key
+// does not fold it back either. The test is
+// word-level: a sequence of letters,
+// combining marks, joiners and bidi marks
+// holding both an Armenian letter and a
+// letter of any other alphabet is stray, so
+// a combining mark, joiner or bidi mark
+// glued between them does not break the
+// word, while whitespace, punctuation and
+// digits separate words. The range table is
+// exactly the assigned letters
+// (Script=Armenian and \p{L}); the Armenian
+// punctuation U+055A-U+055F, U+0589, U+058A
+// and U+058D-U+058F are not letters and stay
+// under their own rules.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedArmenianLetter(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if ((cp >= 0x531 && cp <= 0x556) || cp === 0x559 || (cp >= 0x560 && cp <= 0x588) || (cp >= 0xFB13 && cp <= 0xFB17)) g = 1;
+    else if (/[\u200c\u200d\u200e\u200f\u061c\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 function hasControlChars(s) {
+  if (hasMixedArmenianLetter(s)) return true;
   // Iterate code points, not UTF-16 units: the tag characters below are
   // astral (U+E0001, U+E0020-U+E007F), so a charCodeAt loop only ever
   // sees their surrogate halves. A lone surrogate iterates as itself and
