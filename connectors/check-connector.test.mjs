@@ -1683,3 +1683,24 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
     );
   }
 });
+
+test('rejects a bare Mailgun key- private API key in setup_command', () => {
+  const token = `key-${'a1b2c3d4'.repeat(4)}`;
+  assert.throws(
+    () => validateConnectorManifest(
+      makeManifest({ setup_command: `example-agent mcp add spawn --header ${token}` }),
+      ALLOWED_SCOPES,
+    ),
+    /setup_command_contains_secret/,
+  );
+  // Controls: the pubkey- public validation key and prose naming
+  // the prefix still pass.
+  for (const benign of [`pubkey-${'a1b2c3d4'.repeat(4)}`, 'key- prefix']) {
+    assert.doesNotThrow(() =>
+      validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn ${benign}` }),
+        ALLOWED_SCOPES,
+      ),
+    );
+  }
+});
