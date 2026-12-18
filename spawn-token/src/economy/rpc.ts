@@ -34,6 +34,22 @@ function snapshotUint8Array(value:unknown,code:string):Uint8Array{
   throw new LaunchError(code);
  }
 }
+// The message accessors below are methods on an object the RPC answer
+// controls: web3.js MessageV0.getAccountKeys throws a plain Error when
+// address table lookups were not resolved, and a corrupted reply can make
+// keys.get, toBase58, or the signer/writable accessors throw anything.
+// Every other malformed answer in this adapter fails closed with a
+// LaunchError code, so a raw throw must not escape as an untyped error
+// the caller cannot tell from a transport failure. LaunchErrors raised
+// by the adapter's own checks pass through unchanged.
+function messageCall<T>(operation:()=>T):T{
+ try{
+  return operation();
+ }catch(error){
+  if(error instanceof LaunchError)throw error;
+  throw new LaunchError('MALFORMED_TRANSACTION_MESSAGE');
+ }
+}
 function denseArray<T>(value:unknown,code:string):T[]{
  requireCondition(Array.isArray(value),code);
  const out:T[]=[];
@@ -93,9 +109,9 @@ export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc
    requireCondition(signatures.length>0&&signatures.every((sig):sig is string=>typeof sig==='string'&&sig.length>0),'INVALID_TRANSACTION_SIGNATURES');
    const message=tx.message;
    requireCondition(message!=null&&typeof message==='object'&&typeof message.getAccountKeys==='function'&&typeof message.isAccountSigner==='function'&&typeof message.isAccountWritable==='function','MALFORMED_TRANSACTION_MESSAGE');
-   const keys=message.getAccountKeys({accountKeysFromLookups:meta.loadedAddresses});
+   const keys=messageCall(()=>message.getAccountKeys({accountKeysFromLookups:meta.loadedAddresses}));
    requireCondition(keys!=null&&typeof keys==='object'&&typeof keys.get==='function'&&Number.isSafeInteger(keys.length)&&keys.length>=0,'MALFORMED_TRANSACTION_MESSAGE');
-   const account=(index:number)=>{requireCondition(typeof index==='number'&&Number.isSafeInteger(index)&&index>=0&&index<keys.length,'MISSING_TRANSACTION_ACCOUNT');const key=keys.get(index) as {toBase58?:unknown}|undefined;requireCondition(key!=null&&typeof key==='object','MISSING_TRANSACTION_ACCOUNT');const toBase58=key.toBase58;requireCondition(typeof toBase58==='function','MALFORMED_TRANSACTION_MESSAGE');const encoded=toBase58.call(key);requireCondition(typeof encoded==='string'&&encoded.length>0,'MALFORMED_TRANSACTION_MESSAGE');return encoded;};
+   const account=(index:number)=>{requireCondition(typeof index==='number'&&Number.isSafeInteger(index)&&index>=0&&index<keys.length,'MISSING_TRANSACTION_ACCOUNT');const key=messageCall(()=>keys.get(index)) as {toBase58?:unknown}|undefined;requireCondition(key!=null&&typeof key==='object','MISSING_TRANSACTION_ACCOUNT');const toBase58=key.toBase58;requireCondition(typeof toBase58==='function','MALFORMED_TRANSACTION_MESSAGE');const encoded=messageCall(()=>toBase58.call(key));requireCondition(typeof encoded==='string'&&encoded.length>0,'MALFORMED_TRANSACTION_MESSAGE');return encoded;};
    const flag=(value:unknown)=>{requireCondition(typeof value==='boolean','MALFORMED_TRANSACTION_MESSAGE');return value;};
    const preBalances=denseArray<number>(meta.preBalances,'INCOMPLETE_TRANSACTION_BALANCES');
    const postBalances=denseArray<number>(meta.postBalances,'INCOMPLETE_TRANSACTION_BALANCES');
@@ -106,7 +122,7 @@ export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc
     const ixBytes=snapshotUint8Array(ix.data,'MALFORMED_TRANSACTION_MESSAGE');
     const accountIndexes=denseArray<number>(ix.accountKeyIndexes,'MALFORMED_TRANSACTION_MESSAGE');
     const data_base64=Buffer.from(ixBytes).toString('base64');
-    return {program_id:account(ix.programIdIndex),accounts:accountIndexes.map(index=>({public_key:account(index),is_signer:flag(message.isAccountSigner(index)),is_writable:flag(message.isAccountWritable(index))})),data_base64};
+    return {program_id:account(ix.programIdIndex),accounts:accountIndexes.map(index=>({public_key:account(index),is_signer:flag(messageCall(()=>message.isAccountSigner(index))),is_writable:flag(messageCall(()=>message.isAccountWritable(index)))})),data_base64};
    });
    let inner_instructions=null;
    const rawInner=meta.innerInstructions;
