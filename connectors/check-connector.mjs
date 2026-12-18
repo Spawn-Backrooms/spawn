@@ -93,6 +93,7 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bunkey_[A-Za-z0-9_-]{20,}/,
   /\bnyk_v[01]_[A-Za-z0-9_-]{20,}/,
   /\bAPP_USR-\d{9,}-\d{6}-[A-Za-z0-9]{16,}-\d+\b/,
+  /\baio_[A-Za-z0-9]{20,}\b/,
   /\bIST\.eyJ[A-Za-z0-9_-]{20,}/,
   /\bmlsn\.[A-Za-z0-9_-]{20,}/,
 ];
