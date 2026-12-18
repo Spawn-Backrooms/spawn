@@ -69,3 +69,35 @@ describe('strict public economy contracts',()=>{
  });
  it('requires exactly the source receipts actually credited and reports overpayment explicitly',()=>{let ledger=api.createEconomyLedger!(binding(),policy());ledger=api.reconcileEconomyFee!(ledger,fee('overpayment','100','21'));const report=api.economyTreasuryReport!(ledger,[]);expect(report.platform_outstanding_lamports).toBe('0');expect(report.platform_overpaid_lamports).toBe('1');});
 });
+
+describe('historical mixed-Mongolian economy records',()=>{
+ it('replays an economy already bound to a historical mixed-script launch intent',()=>{
+  const intent='launch\u{1830}-01';
+  const previous=Object.freeze({...binding(),launch_intent_id:intent});
+  const input={...association,launch_intent_id:intent};
+  const historical={...receipt,intent_id:intent};
+  expect(api.registerEconomy!([previous],input,historical)).toBe(previous);
+  // A changed launch under the stored ids still conflicts, and an unseen
+  // mixed-script intent is a new binding and stays refused.
+  expect(()=>api.registerEconomy!([previous],input,{...historical,mint_address:PLATFORM})).toThrow('ECONOMY_ASSOCIATION_CONFLICT');
+  expect(()=>api.registerEconomy!([],input,historical)).toThrow('INVALID_ECONOMY_ID');
+ });
+ it('re-evaluates an identical mixed-script proposal from the stored audit',()=>{
+  const b=binding();
+  const p=policy();
+  const input={
+   proposal_id:'report\u{1830}-01',agent_id:b.agent_id,owner_id:b.owner_id,
+   economy_id:b.economy_id,policy_version:p.version,action:'report',
+   requested_lamports:'0',reason:'Report treasury',
+  };
+  const historical={
+   proposal:input,status:'eligible_human_review',reason:'HUMAN_REVIEW_REQUIRED',
+   can_sign:false,can_execute:false,
+  };
+  expect(api.evaluateEconomyProposal!(b,p,input,[historical])).toEqual(historical);
+  // A changed proposal under the stored id blocks as a conflict, and an
+  // unseen mixed-script id is a new proposal and stays refused.
+  expect(api.evaluateEconomyProposal!(b,p,{...input,reason:'Changed reason'},[historical]).reason).toBe('PROPOSAL_CONFLICT');
+  expect(()=>api.evaluateEconomyProposal!(b,p,input,[])).toThrow('INVALID_PROPOSAL_ID');
+ });
+});

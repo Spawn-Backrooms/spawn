@@ -52,3 +52,37 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses Mongolian characters mixed into new text', () => {
+  it.each([
+    ['Mongolian character in Latin word', 'Neon\u{1830} Karaoke'],
+    ['Mongolian character before word', '\u{1830}on Karaoke'],
+    ['first Mongolian character in word', 'Neo\u{1820} Karaoke'],
+    ['Mongolian character in Han word', '東京\u{1830} Neon'],
+    ['last Mongolian character in word', 'Neon\u{18AA} Karaoke'],
+    ['extra Mongolian character in word', 'Neon\u{1880} Karaoke'],
+    ['Mongolian character fused with accent', '\u{1830}é Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: 'Neon\u{1830}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly Mongolian words, print words and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{1820}\u{1821}\u{1822} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{1880}\u{1881}\u{1882} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon\u{1830} Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u{1830} hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon\u{1830} Karaoke', 32, 'INVALID_NAME', { mongolianLetter: 'stored' })).not.toThrow();
+    expect(() => validateText('Neon\u{1830} Karaoke\u200b', 32, 'INVALID_NAME', { mongolianLetter: 'stored' })).toThrow();
+    expect(() => validateText('Neon\u{1830} Karaoke\u2028Live', 32, 'INVALID_NAME', { mongolianLetter: 'stored' })).toThrow();
+  });
+});
