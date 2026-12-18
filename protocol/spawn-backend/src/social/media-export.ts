@@ -1531,6 +1531,59 @@ class Mp4Inspection {
         );
         if (config.type === "avcC" || config.type === "hvcC")
           requireValue(this.bytes[config.data] === 1);
+        if (config.type === "hvcC") {
+          // An HEVCDecoderConfigurationRecord (ISO/IEC 14496-15) is more
+          // than its version byte: a fixed header whose reserved bits are
+          // set, then numOfArrays length-prefixed NAL units grouped by
+          // type. An hvc1 stream keeps its VPS, SPS and PPS only here, so
+          // a record whose arrays do not tile the box, or whose NAL units
+          // are not the type their array names, is a stream no decoder
+          // can start. A hev1 stream may carry its parameter sets in
+          // band, so only the tiling is required of it.
+          const at = config.data;
+          requireValue(
+            (this.bytes[at + 13] & 0xf0) === 0xf0 &&
+              (this.bytes[at + 15] & 0xfc) === 0xfc &&
+              (this.bytes[at + 16] & 0xfc) === 0xfc &&
+              (this.bytes[at + 17] & 0xf8) === 0xf8 &&
+              (this.bytes[at + 18] & 0xf8) === 0xf8 &&
+              // Byte 21 ends in lengthSizeMinusOne: only 0, 1 and 3 name a
+              // NAL length prefix a decoder reads; 2 is reserved.
+              (this.bytes[at + 21] & 0x03) !== 2,
+          );
+          let cursor = at + 23;
+          const parameterSets = new Set<number>();
+          for (let array = 0; array < this.bytes[at + 22]; array++) {
+            requireValue(cursor + 3 <= config.end);
+            const header = this.bytes[cursor];
+            const nalType = header & 0x3f;
+            const count = this.view.getUint16(cursor + 1);
+            requireValue((header & 0x40) === 0 && count > 0);
+            parameterSets.add(nalType);
+            cursor += 3;
+            for (let i = 0; i < count; i++) {
+              requireValue(cursor + 2 <= config.end);
+              const length = this.view.getUint16(cursor);
+              cursor += 2;
+              // The two-byte NAL header: forbidden_zero_bit, the unit
+              // type the array names, then layer and temporal IDs whose
+              // temporal_id_plus1 is never zero.
+              requireValue(
+                length >= 2 &&
+                  cursor + length <= config.end &&
+                  (this.bytes[cursor] & 0x80) === 0 &&
+                  ((this.bytes[cursor] >> 1) & 0x3f) === nalType &&
+                  (this.bytes[cursor + 1] & 0x07) !== 0,
+              );
+              cursor += length;
+            }
+          }
+          requireValue(cursor === config.end);
+          if (entry.type === "hvc1")
+            requireValue(
+              [32, 33, 34].every((type) => parameterSets.has(type)),
+            );
+        }
         const pixelAspect = details.filter((box) => box.type === "pasp");
         requireValue(
           pixelAspect.length <= 1 &&
