@@ -118,7 +118,17 @@ export function createWalletBridge(wallet:WalletAdapter,rpc:LaunchRpc,clock:Cloc
       requireCondition(tx.verifySignatures(true) && signature !== null,'INVALID_WALLET_SIGNATURE');
       const submission:WalletSubmission={signature:bs58.encode(signature),signed_transaction_base64:tx.serialize().toString('base64'),message_hash:launch.message_hash};
       // Must succeed before transport. Server persists signature/message hash; signed bytes remain browser-only.
-      await recordSigned.call(options,{...submission});
+      try {
+        await recordSigned.call(options,{...submission});
+      } catch {
+        // Recording failed after both signatures exist and the intent is
+        // fenced, so throwing would strand the signed transaction: the
+        // caller never learns its signature and no retry is possible.
+        // Return it as an unknown outcome to reconcile (and record) by
+        // signature, exactly like a freshness failure after recording;
+        // transport still never runs without a durable record.
+        return {status:'unknown',submission:{...submission}};
+      }
       try {
         await freshness(launch,signal);
       } catch {
