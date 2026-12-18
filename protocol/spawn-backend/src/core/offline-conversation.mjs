@@ -36,7 +36,7 @@ function validateRef(r){
 // journal (or an exact replay of one); enqueue/receive re-check the fresh
 // policy whenever no such retained row exists, so a new packet cannot ride
 // the retained path into authority.
-const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Cf}\u2800\p{Mn}\p{Me}]/gu;
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\p{Cn}\p{White_Space}\p{Cc}\p{Cf}\u2800\p{Mn}\p{Me}]/gu;
 const hasVisibleBody = text => text.replace(BLANK_RENDERING, '').length > 0;
 // Unicode's complete subdivision flag sequences are legitimate prose. Partial
 // or unrelated tag controls still fail the existing format-character rule.

@@ -119,7 +119,7 @@ function contextsFromAtlas(o,atlas){
  check(nativeRoomIds.every(id=>typeof id==='string'&&id.length>0)&&new Set(nativeRoomIds).size===nativeRoomIds.length,'native target room identities');
  const validId=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v);
  const visibleLabel=v=>typeof v==='string'&&
-  v.replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu,'').length>0;
+  v.replace(/[\p{Default_Ignorable_Code_Point}\p{Cn}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu,'').length>0;
  check([...ids,...targets].every(validId),'room id');
  const known=new Set([...ids,...targets]),contexts=[];
  let stages=0,directions=0;

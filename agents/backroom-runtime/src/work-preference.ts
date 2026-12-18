@@ -15,7 +15,7 @@ import { canonicalJson, requireCondition, type AcceptedWorkPreference } from './
 // emoji, newlines, marks on a base) still passes; only an all-invisible
 // string is refused.
 const visibleText = (value: string) =>
-  value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, '').length > 0;
+  value.replace(/[\p{Default_Ignorable_Code_Point}\p{Cn}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, '').length > 0;
 
 /** Validate the known task before any authority side-effect records intent. */
 export function assertPreferenceTask(task: string): void {

@@ -84,7 +84,7 @@ const label = (x: unknown): x is string => typeof x === "string" &&
   // likewise names nothing in the review display; strip them from the
   // validation copy too, so a mark on a visible base (cafe\u0301) stays
   // accepted and stored unchanged. Spacing marks (Mc) are not stripped.
-  x.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115F\u3164\uFFA0]/gu, "").trim().length > 0 && x.length <= 160 &&
+  x.replace(/[\p{Default_Ignorable_Code_Point}\p{Cn}\p{Mn}\p{Me}\u2800\u115F\u3164\uFFA0]/gu, "").trim().length > 0 && x.length <= 160 &&
   !LONE_SURROGATE.test(x) && !FORBIDDEN_TEXT_CHARS.test(x);
 const instant = (x: unknown): x is number => typeof x === "number" && Number.isSafeInteger(x) && x > 0;
 function isPlainObject(x: unknown): x is Record<string, unknown> {

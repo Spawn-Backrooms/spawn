@@ -177,7 +177,7 @@ const visibleText = (max: number) =>
     .trim()
     .min(1)
     .max(max)
-    .refine((value) => value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, "").trim().length > 0, {
+    .refine((value) => value.replace(/[\p{Default_Ignorable_Code_Point}\p{Cn}\p{White_Space}\u2800\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, "").trim().length > 0, {
       message: "Text must contain visible characters",
     });
 // Tags are display labels, so two spellings that render as one tag are
@@ -219,7 +219,7 @@ export const workflowTagKey = (tag: string): string =>
     // happens after stripping and collapsing, so
     // "hero \u200b" and "\u200b hero" key the same as "hero".
     .replace(
-      /[\p{Default_Ignorable_Code_Point}\u2800\u0000-\u001f\u007f-\u009f\uFFF9-\uFFFB\u{13430}-\u{1343F}\u20E3]/gu,
+      /[\p{Default_Ignorable_Code_Point}\p{Cn}\u2800\u0000-\u001f\u007f-\u009f\uFFF9-\uFFFB\u{13430}-\u{1343F}\u20E3]/gu,
       "",
     )
     .replace(/\s+/gu, " ")
@@ -344,7 +344,7 @@ const visibleOwnerId = z
     (value) =>
       value
         .replace(
-          /[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+          /[\p{Default_Ignorable_Code_Point}\p{Cn}\p{White_Space}\u2800\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
           "",
         )
         .trim().length > 0,
@@ -463,7 +463,7 @@ export const comfyGraphInspection = z
               .string()
               .max(160)
               .refine(
-                (value) => value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, "").length > 0,
+                (value) => value.replace(/[\p{Default_Ignorable_Code_Point}\p{Cn}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, "").length > 0,
                 "Text must contain visible characters",
               ),
             node_count: z.number().int().positive(),
@@ -540,7 +540,7 @@ export const comfyGraphInspection = z
         .normalize("NFC")
         .replace(/[\t\n\v\f\r\u0085]/gu, " ")
         .replace(
-          /[\p{Default_Ignorable_Code_Point}\u2800\u0000-\u001f\u007f-\u009f\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+          /[\p{Default_Ignorable_Code_Point}\p{Cn}\u2800\u0000-\u001f\u007f-\u009f\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
           "",
         )
         .replace(/\s+/gu, " ")
@@ -728,7 +728,7 @@ export const contentWorkflowCatalog = z
         .normalize("NFKC")
         .replace(/[\t\n\v\f\r\u0085]/gu, " ")
         .replace(
-          /[\p{Default_Ignorable_Code_Point}\u2800\u0000-\u001f\u007f-\u009f\uFFF9-\uFFFB\u{13430}-\u{1343F}\u20E3]/gu,
+          /[\p{Default_Ignorable_Code_Point}\p{Cn}\u2800\u0000-\u001f\u007f-\u009f\uFFF9-\uFFFB\u{13430}-\u{1343F}\u20E3]/gu,
           "",
         )
         .replace(/\s+/gu, " ")

@@ -131,7 +131,7 @@ const CONTROL_OR_LINE_BREAK = /[\x00-\x1f\x7f\u0085\u2028\u2029]/;
 // (Mn/Me with no base letter) render as nothing too, so they are in the
 // strip set; a mark on a base letter leaves the letter standing.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\p{Cn}\p{Mn}\p{Me}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const hasVisibleText = (value: string): boolean =>
   value.replace(BLANK_RENDERING, "").trim().length > 0;
 

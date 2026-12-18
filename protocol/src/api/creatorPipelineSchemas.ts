@@ -297,7 +297,7 @@ const visibleField = (message: string) =>
     (v) =>
       v
         .replace(
-          /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+          /[\p{Default_Ignorable_Code_Point}\p{Cn}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
           "",
         )
         .trim().length > 0,
@@ -446,7 +446,7 @@ const visibleProposalField = (field: string) =>
       (value) =>
         value
           .replace(
-            /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+            /[\p{Default_Ignorable_Code_Point}\p{Cn}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
             "",
           )
           .trim().length > 0,

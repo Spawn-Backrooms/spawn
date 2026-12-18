@@ -16,7 +16,7 @@ import { selectResearchOriginal } from './research-wire.ts';
 // joiners inside visible text keep working, and the ID itself is
 // passed through unchanged.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\p{Cn}\p{Mn}\p{Me}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const hasVisibleText = (value: string): boolean =>
   value.replace(BLANK_RENDERING, '').trim().length > 0;
 
