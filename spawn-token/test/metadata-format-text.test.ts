@@ -52,3 +52,37 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses Anatolian hieroglyphs mixed into new text', () => {
+  it.each([
+    ['Anatolian hieroglyph in Latin word', 'Neon\u{14410} Karaoke'],
+    ['Anatolian hieroglyph before word', '\u{14410}on Karaoke'],
+    ['first Anatolian hieroglyph in word', 'Neo\u{14400} Karaoke'],
+    ['Anatolian hieroglyph in Han word', '東京\u{14410} Neon'],
+    ['last Anatolian hieroglyph in word', 'Neon\u{14646} Karaoke'],
+    ['near-end Anatolian hieroglyph in word', 'Neon\u{14646} Karaoke'],
+    ['Anatolian hieroglyph fused with accent', '\u{14410}é Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: 'Neon\u{14410}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly Anatolian words, print words and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{14410}\u{14411}\u{14410} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{14400}\u{14401}\u{14402} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon\u{14410} Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u{14410} hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon\u{14410} Karaoke', 32, 'INVALID_NAME', { anatolianHieroglyph: 'stored' })).not.toThrow();
+    expect(() => validateText('Neon\u{14410} Karaoke\u200b', 32, 'INVALID_NAME', { anatolianHieroglyph: 'stored' })).toThrow();
+    expect(() => validateText('Neon\u{14410} Karaoke\u2028Live', 32, 'INVALID_NAME', { anatolianHieroglyph: 'stored' })).toThrow();
+  });
+});
