@@ -1374,6 +1374,59 @@ class Mp4Inspection {
     const moov = this.one(top, "moov");
     const movie = this.boxes(moov.data, moov.end);
     requireValue(!movie.some((box) => box.type === "mvex"));
+    // An iods (ISO/IEC 14496-12 InitialObjectDescriptorBox) is zero
+    // or one in the moov: a full box holding one ISO/IEC 14496-1
+    // InitialObjectDescriptor (tag 0x10), whose body opens with a
+    // 10-bit ObjectDescriptorID, a URL flag, an inline profile flag
+    // and a reserved nibble of all ones, then names either a
+    // length-prefixed URL or the five profile level indications,
+    // followed by any further descriptors. A reader honouring the
+    // declared profiles can only use a descriptor that tiles the
+    // box that way, so a duplicated iods, version/flags, another
+    // tag, a length that overruns or trails the box, a reserved
+    // nibble that is not all ones, a URL that is not exactly its
+    // string, missing profile indications, or a trailing descriptor
+    // that does not tile the rest names no profiles it could use.
+    const initial = movie.filter((box) => box.type === "iods");
+    requireValue(initial.length <= 1);
+    if (initial.length === 1) {
+      const iods = initial[0];
+      this.full(iods, 6);
+      requireValue(this.u32(iods.data) === 0);
+      // A descriptor is a one-byte tag, then an expandable length of
+      // up to four 7-bit groups, most significant first, each but
+      // the last flagged 0x80, then that many body bytes.
+      const descriptor = (at: number, end: number) => {
+        requireValue(at + 2 <= end);
+        const tag = this.bytes[at++];
+        let size = 0;
+        let group = 0x80;
+        for (let i = 0; i < 4 && group & 0x80; i++) {
+          requireValue(at < end);
+          group = this.bytes[at++];
+          size = (size << 7) | (group & 0x7f);
+        }
+        requireValue(!(group & 0x80) && at + size <= end);
+        return { tag, start: at, end: at + size };
+      };
+      const body = descriptor(iods.data + 4, iods.end);
+      requireValue(body.tag === 0x10 && body.end === iods.end);
+      requireValue(
+        body.end - body.start >= 2 &&
+          (this.bytes[body.start + 1] & 0x0f) === 0x0f,
+      );
+      if (this.bytes[body.start + 1] & 0x20) {
+        requireValue(
+          body.end - body.start >= 3 &&
+            this.bytes[body.start + 2] === body.end - body.start - 3,
+        );
+      } else {
+        requireValue(body.end - body.start >= 7);
+        let at = body.start + 7;
+        while (at < body.end) at = descriptor(at, body.end).end;
+        requireValue(at === body.end);
+      }
+    }
     const movieTime = this.time(this.one(movie, "mvhd"), true);
     const tracks = movie.filter((box) => box.type === "trak");
     requireValue(tracks.length > 0 && tracks.length <= 16);
