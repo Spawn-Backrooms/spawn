@@ -1010,7 +1010,7 @@ test('embedded bidi marks do not bind an identity', () => {
 
 test('Ethiopic letters mixed into an identity do not bind', () => {
   const { contract, capture } = fixture();
-  for (const form of ['Neon\u{1230}', '\u{1230}on', 'Neo\u{1230}', '東京\u{1230}', 'Neon\u{1200}']) {
+  for (const form of ['Neon\u{1230}', '\u{1230}on', 'Neo\u{1230}', '東京\u{1230}', 'Neon\u{1200}', 'Neon\u200e\u{1230}']) {
     const owner = structuredClone(capture);
     owner.before.owner_id = `fixture${form}owner`;
     owner.after = structuredClone(owner.before);

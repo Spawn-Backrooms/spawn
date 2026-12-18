@@ -321,11 +321,13 @@ function checkIdentifierOperators(errors, where, value) {
 // wherever names are compared exactly, and the
 // backrooms room-name key does not fold it
 // back either. The test is word-level: a
-// sequence of letters, combining marks and
-// joiners holding both an Ethiopic letter
+// sequence of letters, combining marks,
+// joiners and format marks holding both an Ethiopic letter
 // and a letter of any other alphabet is stray,
-// so a combining mark or joiner glued between
-// them does not break the word, while
+// so a combining mark, joiner or invisible
+// format mark (\p{Cf}, e.g. U+200E/U+200F/
+// U+061C) glued between them does not break
+// the word, while
 // whitespace, punctuation and digits separate
 // words. The range table is exactly the
 // assigned letters (Script=Ethiopic and
@@ -363,7 +365,7 @@ function hasMixedEthiopicLetter(value) {
         (cp >= 0xAB28 && cp <= 0xAB2E) || (cp >= 0x1E7E0 && cp <= 0x1E7E6) ||
         (cp >= 0x1E7E8 && cp <= 0x1E7EB) || (cp >= 0x1E7ED && cp <= 0x1E7EE) ||
         (cp >= 0x1E7F0 && cp <= 0x1E7FE)) g = 1;
-    else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+    else if (/[\u200c\u200d\p{L}\p{M}\p{Cf}]/u.test(ch)) {
       if (/\p{L}/u.test(ch)) g = 2;
     } else {
       group = 0;

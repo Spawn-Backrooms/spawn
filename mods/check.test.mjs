@@ -237,7 +237,7 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
 });
 
 test("rejects Ethiopic letters mixed into the name, keeps wholly Ethiopic words", () => {
-  for (const form of ["Neon\u{1230} Karaoke", "\u{1230}on Karaoke", "Neo\u{1230} Karaoke", "Neon\u{1200} Karaoke", "Neon\u{1E7FE} Karaoke", "Café\u{1230} Neon", "Neon\u0301\u{1230} Karaoke", "Neon\u200d\u{120B} Karaoke", "東京\u{1230} Neon", "Москва\u{1230} Neon", "αβ\u{1230} Neon", "ねおん\u{1230} Neon", "Neon \u{1230}araoke", "\u{1200}Neon Karaoke", "Karaoke\u{1E7FE}", "\u{1201}Neon Karaoke", "Neon\u{120B} Karaoke", "Neon \u{120B}araoke", "Neon\u{2D80} Karaoke", "Neon\u{1380} Karaoke", "Neon\u{135A} Karaoke"]) {
+  for (const form of ["Neon\u{1230} Karaoke", "\u{1230}on Karaoke", "Neo\u{1230} Karaoke", "Neon\u{1200} Karaoke", "Neon\u{1E7FE} Karaoke", "Café\u{1230} Neon", "Neon\u0301\u{1230} Karaoke", "Neon\u200d\u{120B} Karaoke", "Neon\u200e\u{1230} Karaoke", "Neon\u200f\u{1230} Karaoke", "Neon\u061c\u{1230} Karaoke", "東京\u{1230} Neon", "Москва\u{1230} Neon", "αβ\u{1230} Neon", "ねおん\u{1230} Neon", "Neon \u{1230}araoke", "\u{1200}Neon Karaoke", "Karaoke\u{1E7FE}", "\u{1201}Neon Karaoke", "Neon\u{120B} Karaoke", "Neon \u{120B}araoke", "Neon\u{2D80} Karaoke", "Neon\u{1380} Karaoke", "Neon\u{135A} Karaoke"]) {
     const m = structuredClone(validStyle);
     m.name = form;
     const errors = checkManifest(m);

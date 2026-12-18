@@ -454,7 +454,7 @@ test('blank-rendering-only opaque references are refused', async t => {
 
 test('Ethiopic letters mixed into opaque references are refused', async t => {
   const data = await fixture(t);
-  for (const form of ['Neon\u{1230}', '\u{1230}on', 'Neo\u{1230}', '東京\u{1230}', 'Neon\u{1200}']) {
+  for (const form of ['Neon\u{1230}', '\u{1230}on', 'Neo\u{1230}', '東京\u{1230}', 'Neon\u{1200}', 'Neon\u200e\u{1230}']) {
     data.manifest.source.repository = `repo${form}name`;
     await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(form));
   }

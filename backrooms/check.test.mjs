@@ -1742,7 +1742,7 @@ for (const invisible of ["\u00ad", "\u034f", "\u180e", "\u206a", "\u206f", "\uff
 }
 
 test("Ethiopic letters mixed into a print word are rejected in identifiers, kept in prose", () => {
-  for (const form of ["Neon\u{1230}", "\u{1230}on", "Neo\u{1230}", "東京\u{1230}", "Neon\u{1200}"]) {
+  for (const form of ["Neon\u{1230}", "\u{1230}on", "Neo\u{1230}", "東京\u{1230}", "Neon\u{1200}", "Neon\u200e\u{1230}", "Neon\u200f\u{1230}", "Neon\u061c\u{1230}"]) {
     const room = videoTemplate([{ shot_id: "intro" + form + "scene", description: "A quiet setting.", duration_seconds: null }]);
     room.name = form + " Room";
     assert.deepEqual(checkTemplate(room, "test", "proposed"), [
