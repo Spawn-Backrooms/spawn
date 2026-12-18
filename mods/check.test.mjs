@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { checkManifest } from "./check.mjs";
 
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -276,6 +276,41 @@ test("rejects Armenian characters mixed into the name, keeps wholly Armenian wor
     }
   }
   assert.equal(family, 85);
+});
+
+test("Armenian helper copies stay in sync across standalone checkers", () => {
+  // The seven surfaces are standalone (no shared module they can all
+  // import), so hasMixedArmenianLetter and its comment are duplicated
+  // verbatim. This test is the sync check that keeps a future range
+  // correction from silently drifting between copies: every copy must
+  // match the mods copy byte for byte, except the spawn-token copy,
+  // whose TypeScript annotations are normalized away first.
+  const copies = [
+    "mods/check.mjs",
+    "backrooms/check.mjs",
+    "connectors/check-connector.mjs",
+    "connectors/check-catalog.mjs",
+    "docs/programmes/rings/q01/profile-register.validate.mjs",
+    "examples/bull-commission/pilot-package.mjs",
+    "spawn-token/src/metadata.ts",
+  ];
+  const extract = (rel) => {
+    const source = readFileSync(join(here, "..", rel), "utf8");
+    const start = source.indexOf("// The Armenian letters");
+    const fnStart = source.indexOf("function hasMixedArmenianLetter", start);
+    assert.ok(start !== -1 && fnStart !== -1, `${rel}: Armenian helper not found`);
+    const end = source.indexOf("\n}\n", fnStart);
+    assert.ok(end !== -1, `${rel}: Armenian helper end not found`);
+    return source
+      .slice(start, end + 3)
+      .replace("(value: string): boolean", "(value)")
+      .replace(" as number", "");
+  };
+  const [first, ...rest] = copies;
+  const expected = extract(first);
+  for (const rel of rest) {
+    assert.equal(extract(rel), expected, `${rel} Armenian helper drifted from ${first}`);
+  }
 });
 
 test("rejects Specials characters embedded in the name", () => {
