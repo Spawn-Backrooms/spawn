@@ -74,4 +74,19 @@ describe("fresh research creation admission and retained recovery", () => {
     expect(nextCreationStep(plan, succeeded)).toBeNull();
     expect(plan.steps[0]).toEqual(step);
   });
+
+  it("refuses a modern provider key in a draft question", () => {
+    // The fence claims to match the backend's, but its sk- class lacked
+    // _-, so sk-proj-/sk-ant- keys (only a short segment before the next
+    // hyphen) never reached the 12-character run and passed into the
+    // exported creation package.
+    for (const secret of [
+      "use sk-proj-" + "a".repeat(40),
+      "use sk-ant-api03-" + "b".repeat(40),
+      "use sk-svcacct-" + "c".repeat(40),
+    ]) {
+      expect(() => parseCreationDraft(draft([secret]))).toThrow();
+    }
+    expect(() => parseCreationDraft(draft(["What changed?"]))).not.toThrow();
+  });
 });
