@@ -155,7 +155,14 @@ def frame_aligned_commands(xs: Sequence[int], fps: float, target: str = "crop@c"
     de-duplication and the initial zero-time command.
     """
     fps_val = _finite_number(fps)
-    if fps_val is None or fps_val <= 0:
+    # Timestamps are emitted with eight decimals. Above 1e8 fps the frame
+    # interval is below that resolution, so consecutive midpoints format to
+    # the same timestamp (at 1e12 fps both frame 0 and frame 1 are
+    # "0.00000000") and the later command overwrites the earlier frame's
+    # position instead of applying on its own frame. Refuse a rate the
+    # command format cannot represent, like the tiny rate whose timestamp
+    # overflows to infinity.
+    if fps_val is None or fps_val <= 0 or fps_val > 100_000_000:
         raise ValueError("Invalid camera frame rate")
     if not isinstance(target, str) or not _SAFE_TARGET.match(target):
         raise ValueError("Invalid camera command target")
