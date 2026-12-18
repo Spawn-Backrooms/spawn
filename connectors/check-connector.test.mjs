@@ -1683,3 +1683,24 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
     );
   }
 });
+
+test('rejects a bare Cloudflare cfat_/cfk_ credential in setup_command', () => {
+  for (const token of [`cfat_${'aB1c'.repeat(12)}`, `cfk_${'aB1c'.repeat(12)}`, `cfast_${'aB1c'.repeat(12)}`]) {
+    assert.throws(
+      () => validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn --header ${token}` }),
+        ALLOWED_SCOPES,
+      ),
+      /setup_command_contains_secret/,
+    );
+  }
+  // Controls: a short fragment and prose naming the prefix still pass.
+  for (const benign of ['cfat_short', 'cfat_ prefix']) {
+    assert.doesNotThrow(() =>
+      validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn ${benign}` }),
+        ALLOWED_SCOPES,
+      ),
+    );
+  }
+});
