@@ -281,6 +281,7 @@ describe("common.ts guards", () => {
       `pplx-${"aB1c".repeat(12)}`,
       `figd_${"aB1c".repeat(10)}`,
       `ntn_${"aB1c".repeat(10)}`,
+      `RGAPI-01234567-89ab-cdef-0123-456789abcdef`,
     ];
     for (const s of bareSecrets) {
       expect(noSecrets(`config uses ${s}`), s).toBe(false);
