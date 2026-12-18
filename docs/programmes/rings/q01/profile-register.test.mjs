@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Mende Kikakui character fused into a print
+ // name disguises the reviewer identity; a wholly
+ // Mende Kikakui word stays valid.
+ for (const form of ["Neon\u{1E810} Karaoke", "\u{1E810}on Karaoke", "Neo\u{1E810} Karaoke", "Neon\u{1E800} Karaoke", "Neon\u{1E8C4} Karaoke", "Café\u{1E810} Neon", "Neon\u0301\u{1E810} Karaoke", "Neon\u200d\u{1E801} Karaoke", "東京\u{1E810} Neon", "Москва\u{1E810} Neon", "αβ\u{1E810} Neon", "ねおん\u{1E810} Neon", "Neon \u{1E810}araoke", "\u{1E800}Neon Karaoke", "Karaoke\u{1E8C4}", "\u{1E801}Neon Karaoke", "Neon\u{1E801} Karaoke", "Neon \u{1E801}araoke", "Neon\u{1E860} Karaoke", "Neon\u{1E862} Karaoke", "Neon\u{1E810}\u{1E801} Karaoke", "Neon\u200e\u{1E810} Karaoke", "Neon\u200f\u{1E810} Karaoke", "Neon\u061c\u{1E810} Karaoke"]) {
+  test("a Mende Kikakui character cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Mende Kikakui-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{1E800}\u{1E801}\u{1E802}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{1E800}\u{1E801}\u{1E802}";
+ }, true);
+ test("a wholly Mende Kikakui-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{1E803}\u{1E804}\u{1E805}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{1E803}\u{1E804}\u{1E805}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
