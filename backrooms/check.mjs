@@ -105,6 +105,7 @@ const SECRET = [
   /\bPMAK-[0-9a-fA-F]{24}-[0-9a-fA-F]{34}\b/,
   /\bsbp_[a-z0-9_-]{40}\b/,
   /\bglsa_[A-Za-z0-9]{32}_[0-9a-fA-F]{8}\b/,
+  /\bfc-[0-9a-f]{32}\b/,
   /\brzp_(?:live|test)_[A-Za-z0-9]{14}\b/,
   /\bsntry[su]_[A-Za-z0-9_=-]{40,}/,
   /\bsq0(?:atp|csp)-[A-Za-z0-9_-]{22,}/,
