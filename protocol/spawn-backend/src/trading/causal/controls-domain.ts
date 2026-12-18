@@ -376,7 +376,11 @@ export function exposureFitArtifact(
       end_ms: r.splits[0].end_ms,
     },
     canonical_stress: "fee1-delay500",
-    samples,
+    // Copy the samples: artifact_hash is computed over them below, so
+    // retaining the caller's array/objects would let a later mutation
+    // rewrite the artifact's contents while its hash still names the
+    // original samples.
+    samples: samples.map((sample) => ({ ...sample })),
     base_weight_bps: target,
     quote_weight_bps: 10000 - target,
     fit_scope: "TRAINING_ONLY_FROZEN",
