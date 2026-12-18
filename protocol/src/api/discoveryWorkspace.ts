@@ -67,6 +67,11 @@ export const discoveryWorkspace = z
       for (const step of plan.steps) {
         if (
           prior.has(step.id) ||
+          // A task or input step listed twice is one reference counted
+          // twice: the attempt-input check below already refuses a
+          // repeated taskId there, but the step's own lists did not.
+          new Set(step.taskIds).size !== step.taskIds.length ||
+          new Set(step.inputStepIds).size !== step.inputStepIds.length ||
           !roles.has(step.roleId) ||
           step.inputStepIds.some((id) => !prior.has(id)) ||
           (step.attemptInputs && (step.attemptInputs.some((attempt) => !step.taskIds.includes(attempt.taskId)) || new Set(step.attemptInputs.map((attempt) => attempt.taskId)).size !== step.attemptInputs.length)) ||
