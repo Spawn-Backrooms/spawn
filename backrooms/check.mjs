@@ -298,9 +298,72 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// The Linear B characters -- the syllabary
+// and ideograms of Mycenaean Greek, 211
+// characters (U+10000-U+1005D with gaps, and
+// U+10080-U+100FA), all Lo -- while no
+// character in the family NFKC-folds onto the
+// Latin spelling. A word written wholly in
+// Linear B characters keeps its use
+// (\u{10000}\u{10001}\u{10002}), as does a
+// standalone character, a Linear B word
+// beside a print word, and a character after a
+// digit (Room 4\u{10010}). Fusing one into a
+// word of another alphabet (Neon\u{10010},
+// \u{10010}on,
+// \u{6771}\u{4eac}\u{10010}) respells that
+// word while comparing as a different identity
+// wherever names are compared exactly, and the
+// backrooms room-name key does not fold it
+// back either. The test is word-level: a
+// sequence of letters, combining marks,
+// joiners and bidi marks holding both a
+// Linear B character and a letter of any other
+// alphabet is stray, so a combining mark,
+// joiner or bidi mark glued between them does
+// not break the word, while whitespace,
+// punctuation and digits separate words. The
+// range table is exactly the assigned
+// characters (Script=Linear_B and \p{L}); the
+// unassigned gaps between the ranges are not
+// letters and stay under their own rules.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedLinearBLetter(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if ((cp >= 0x10000 && cp <= 0x1000B) || (cp >= 0x1000D && cp <= 0x10026) || (cp >= 0x10028 && cp <= 0x1003A) || (cp >= 0x1003C && cp <= 0x1003D) || (cp >= 0x1003F && cp <= 0x1004D) || (cp >= 0x10050 && cp <= 0x1005D) || (cp >= 0x10080 && cp <= 0x100FA)) g = 1;
+    else if (/[\u200c\u200d\u200e\u200f\u061c\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 function checkInvisibleFormatCharacters(errors, where, value) {
-  if (typeof value === "string")
+  if (typeof value === "string") {
     check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
+    // A Linear B character fused into a print
+    // identifier (Neon\u{10010}) respells it while the
+    // room-name key, which does not fold
+    // Linear B characters, keeps it a different key; a wholly
+    // Linear B word and prose keep working.
+    check(errors, where, !hasMixedLinearBLetter(value), "must not contain a Linear B character mixed into a print word");
+  }
 }
 function text(errors, where, value, max, { required = true, allowWordBreak = false } = {}) {
   if (!check(errors, where, typeof value === "string", "must be a string")) return;

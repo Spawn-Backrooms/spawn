@@ -236,6 +236,48 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects Linear B characters mixed into the name, keeps wholly Linear B words", () => {
+  for (const form of ["Neon\u{10010} Karaoke", "\u{10010}on Karaoke", "Neo\u{10010} Karaoke", "Neon\u{10000} Karaoke", "Neon\u{100FA} Karaoke", "Café\u{10010} Neon", "Neon\u0301\u{10010} Karaoke", "Neon\u200d\u{10001} Karaoke", "東京\u{10010} Neon", "Москва\u{10010} Neon", "αβ\u{10010} Neon", "ねおん\u{10010} Neon", "Neon \u{10010}araoke", "\u{10000}Neon Karaoke", "Karaoke\u{100FA}", "\u{10001}Neon Karaoke", "Neon\u{10001} Karaoke", "Neon \u{10001}araoke", "Neon\u{10080} Karaoke", "Neon\u{10091} Karaoke", "Neon\u{10010}\u{10001} Karaoke", "Neon\u200e\u{10010} Karaoke", "Neon\u200f\u{10010} Karaoke", "Neon\u061c\u{10010} Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no Linear B character mixed into a print name")),
+      `expected a linearB-character error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  for (const name of ["Neon Karaoke", "\u{10000}\u{10001}\u{10002} Neon", "\u{10080}\u{10081}\u{10082} Neon", "\u{100F9}\u{100FA} Neon", "\u{10010} Neon", "Neon \u{10000}\u{10001}\u{10002}", "\u{10000}\u{10001}\u{10002} Neon \u{10080}\u{10081}\u{10082}", "Neon-\u{10010} Karaoke", "Room 4\u{10010} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{10000}\u{10001}\u{10002}, Neon", "\u{10003}\u{10004}\u{10005} Neon", "Neon \u{100FA}", "\u{10000}\u{10001} Neon", "\u{10080}\u{10081}\u{10082} \u{10000}\u{10001}\u{10002} Neon", "Neon \u{10080}\u{10081}\u{10082}"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every Linear B character
+  // (211) in a Latin or Han word is refused, and
+  // every character inside a wholly Linear B word
+  // keeps passing.
+  const ranges = [[0x10000,0x1000B],[0x1000D,0x10026],[0x10028,0x1003A],[0x1003C,0x1003D],[0x1003F,0x1004D],[0x10050,0x1005D],[0x10080,0x100FA]];
+  let family = 0;
+  for (const [lo, hi] of ranges) {
+    for (let cp = lo; cp <= hi; cp++) {
+      family++;
+      const c = String.fromCodePoint(cp);
+      const bad = structuredClone(validStyle);
+      bad.name = "Neon" + c + " Karaoke";
+      assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+      const badHan = structuredClone(validStyle);
+      badHan.name = "東京" + c + " Neon";
+      assert.ok(checkManifest(badHan).length > 0, c.codePointAt(0).toString(16));
+      const good = structuredClone(validStyle);
+      good.name = "\u{10000}" + c + " Neon";
+      assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+    }
+  }
+  assert.equal(family, 211);
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
