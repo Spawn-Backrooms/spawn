@@ -171,7 +171,13 @@ export const trustedResearchRecordSchema = z.object({
   // record's hash. A first revision carrying a previous_hash, or a
   // later revision without one, breaks that chain in serialized form.
   (v.revision === 1) === (v.previous_hash === null),
-  "A first revision has no previous hash; later revisions must name one");
+  "A first revision has no previous hash; later revisions must name one")
+  .refine(
+    // The record source id and the source producer policy hash name different
+    // records; one value for both collapses their lookups.
+    (v) => v.source_id.toLowerCase() !== v.source.producer_policy_hash,
+    { path: ["source_id"], message: "Record source id must differ from the source producer policy hash" },
+  );
 export type TrustedResearchRecord = z.infer<typeof trustedResearchRecordSchema>;
 export const researchDatasetSchema = z.object({
   version: z.literal("spawn.trusted-research-dataset.v1"), id: researchId, scope,
