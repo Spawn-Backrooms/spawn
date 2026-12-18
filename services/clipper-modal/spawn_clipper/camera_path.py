@@ -117,6 +117,9 @@ def smooth_scene_camera(
                 for j in range(max(0, i - radius), min(len(xs), i + radius + 1)))
         if not math.isfinite(x):
             return list(xs)
+        # Feasible crop interval from the bounds below, kept so the
+        # final integer rounding cannot step back outside it.
+        bound_lo, bound_hi = None, None
         box = composed[i]
         if box is not None:
             fx, _fy, fw, fh = box
@@ -124,7 +127,8 @@ def smooth_scene_camera(
                 pad = min(fw * .35, max(0, (crop_val - fw) / 2))
                 left, right = fx - pad, fx + fw + pad
                 if right - left <= crop_val:
-                    x = min(max(x, right - crop_val), left)
+                    bound_lo, bound_hi = right - crop_val, left
+                    x = min(max(x, bound_lo), bound_hi)
                 else:
                     # A face larger than the available crop cannot be kept
                     # whole by horizontal motion; retain the existing centre.
@@ -138,10 +142,26 @@ def smooth_scene_camera(
             pad = min(fw * .10, max(0, (crop_val-fw)/2))
             left, right = fx-pad, fx+fw+pad
             if right-left <= crop_val:
-                x = min(max(x, right-crop_val), left)
+                raw_lo, raw_hi = right-crop_val, left
+                x = min(max(x, raw_lo), raw_hi)
+                bound_lo = raw_lo if bound_lo is None else max(bound_lo, raw_lo)
+                bound_hi = raw_hi if bound_hi is None else min(bound_hi, raw_hi)
             else:
                 x = fx+fw/2-crop_val/2
-        result.append(round(min(max(0, x), max_x)))
+                bound_lo = bound_hi = None
+        bounded = min(max(0, x), max_x)
+        if bound_lo is not None and bound_hi is not None:
+            # Rounding the clamped float can step back outside the
+            # feasible interval (a bound of 100.5 rounded to 100 clips
+            # the padded face edge the clamp just preserved), the same
+            # integer-interval step framing's crop box already takes.
+            # Pick the nearest integer inside the interval when one
+            # exists within the source bounds.
+            lo = max(0, math.ceil(bound_lo))
+            hi = min(math.floor(max_x), math.floor(bound_hi))
+            if lo <= hi:
+                bounded = min(max(round(bounded), lo), hi)
+        result.append(round(bounded))
     return result
 
 
