@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+import { DomainError, hash } from "../src/common";
+import { BullPeerCommissions, type PeerCommissionRequest } from "../src/external-work/bull-peer-commission";
+import { TestSql } from "./sql";
+
+const validRequest: PeerCommissionRequest = {
+  parent_order_id: "parent-order",
+  stage_id: "review-edit",
+  stage_revision: 3,
+  buyer: {
+    project_id: "project-buyer",
+    installation_id: "buyer",
+    room_id: "room-buyer",
+  },
+  provider: {
+    project_id: "project-provider",
+    installation_id: "seller",
+    room_id: "room-provider",
+  },
+  selected_input: {
+    artifact_id: "artifact-1",
+    revision: 1,
+    content_hash: hash("content"),
+    export_grant_id: "grant-1",
+    export_grant_epoch: 4,
+    license_hash: hash("license"),
+    classification: "private",
+  },
+  service_revision: hash("service revision"),
+  max_micro_usdc: "25000000",
+};
+
+function makeTerms(overrides: Record<string, unknown> = {}) {
+  return {
+    order_id: "child-order-1",
+    buyer_installation: "buyer",
+    seller_installation: "seller",
+    service_revision: validRequest.service_revision,
+    peer_request_digest: hash(validRequest),
+    chain: "base",
+    currency: "usdc",
+    amount_micro: "1000",
+    ...overrides,
+  } as any;
+}
+
+function makeCommissions() {
+  const sql = new TestSql();
+  const comm = new BullPeerCommissions(sql, (fn) => fn(), {
+    canCommission: () => true,
+    reserveBudget: () => true,
+    canReleaseInput: () => true,
+    canReceive: () => true,
+    canReconcileRefund: () => true,
+    applyRefund: () => true,
+    apply: () => true,
+  });
+  return comm;
+}
+
+describe("BullPeerCommissions terms, childOrderId, and artifact source guards", () => {
+  it("bind rejects null, non-object, revoked Proxy, non-canonical amount_micro (hex/whitespace/invalid), and invalid order_id with 409 BULL_PEER_TERMS_MISMATCH", () => {
+    const comm = makeCommissions();
+    const { proxy: revoked, revoke } = Proxy.revocable(makeTerms(), {});
+    revoke();
+
+    for (const badTerms of [
+      null,
+      undefined,
+      [],
+      revoked,
+      makeTerms({ amount_micro: "not-a-number" }),
+      makeTerms({ amount_micro: "0x10" }),
+      makeTerms({ amount_micro: " 100 " }),
+      makeTerms({ amount_micro: "+100" }),
+      makeTerms({ amount_micro: "0100" }),
+      makeTerms({ amount_micro: 100 }),
+      makeTerms({ order_id: {} }),
+      makeTerms({ order_id: null }),
+      makeTerms({ order_id: "bad/id" }),
+    ]) {
+      let caught: unknown;
+      try {
+        comm.bind(validRequest, badTerms);
+      } catch (err) {
+        caught = err;
+      }
+      expect(caught).toBeInstanceOf(DomainError);
+      expect((caught as DomainError).code).toBe("BULL_PEER_TERMS_MISMATCH");
+      expect((caught as DomainError).status).toBe(409);
+    }
+
+    expect(comm.bind(validRequest, makeTerms())).toBe("child-order-1");
+  });
+
+  it("methods resolving childOrderId fail closed with 404 BULL_PEER_ORDER_UNKNOWN on non-bindable/invalid childOrderId", async () => {
+    const comm = makeCommissions();
+    const { proxy: revoked, revoke } = Proxy.revocable({}, {});
+    revoke();
+
+    for (const badId of [null, undefined, {}, [], revoked, "bad/id"]) {
+      let caught: unknown;
+      try {
+        await comm.releaseInput(
+          badId as any,
+          { installation_id: "seller" } as any,
+          async () => null,
+          async () => new Uint8Array([1]),
+        );
+      } catch (err) {
+        caught = err;
+      }
+      expect(caught).toBeInstanceOf(DomainError);
+      expect((caught as DomainError).code).toBe("BULL_PEER_ORDER_UNKNOWN");
+      expect((caught as DomainError).status).toBe(404);
+    }
+  });
+});
