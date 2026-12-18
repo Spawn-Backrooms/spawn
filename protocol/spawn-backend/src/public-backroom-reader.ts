@@ -340,6 +340,13 @@ export async function readPublicBackroomDirectory(
     );
     const agents: PublicBackroomView["room"]["agents"] = [];
     const tasks: PublicBackroomView["room"]["tasks"] = [];
+    // A corrupt lobby projection row is a directory outage, not a caller
+    // error: surface the same retryable unavailable error the published
+    // branch below uses instead of a raw SyntaxError/ZodError (which the
+    // HTTP layer reports as a non-retryable 500). That covers an
+    // unparseable or schema-invalid body and a duplicate agent/task id
+    // the assembled view refuses.
+    try {
     for (const row of publications.slice(0, 200)) {
       if (row.kind === "agents") {
         const agent = publicationAgent.parse(JSON.parse(row.body));
@@ -372,6 +379,9 @@ export async function readPublicBackroomDirectory(
       },
       has_more_publications: publications.length > 200,
     });
+    } catch {
+      throw unavailable();
+    }
   }
 
   const record = recordFor();
