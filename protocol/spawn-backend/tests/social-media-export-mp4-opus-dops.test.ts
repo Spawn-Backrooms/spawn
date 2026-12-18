@@ -215,6 +215,26 @@ describe("MP4 Opus dOps measurement", () => {
     ).toEqual(MEASURED);
   });
 
+  it("measures an 8-channel family 1 record and a 255-decoded-channel family 255 record", () => {
+    // Family 1 is the Vorbis layout, defined for at most 8 output channels.
+    expect(
+      inspectGeneratedMediaBytes(
+        mp4([dOps(8, 1, { streams: 5, coupled: 3, map: [0, 1, 2, 3, 4, 5, 6, 7] })], {
+          channels: 8,
+        }),
+      ),
+    ).toEqual(MEASURED);
+    // A mapping byte names a decoded channel, and 255 names silence, so
+    // streams plus coupled may reach but not pass 255.
+    expect(
+      inspectGeneratedMediaBytes(
+        mp4([dOps(2, 255, { streams: 128, coupled: 127, map: [0, 254] })], {
+          channels: 255,
+        }),
+      ),
+    ).toEqual(MEASURED);
+  });
+
   it("measures a family 255 record with a silent channel", () => {
     expect(
       inspectGeneratedMediaBytes(
@@ -268,6 +288,26 @@ describe("MP4 Opus dOps measurement", () => {
     // Two decoded channels are indices 0 and 1; 2 names nothing, and only
     // 255 may name silence.
     refusal(mp4([dOps(2, 1, { streams: 1, coupled: 1, map: [0, 2] })], { channels: 2 }));
+  });
+
+  it("refuses a family 1 record past the Vorbis layout's 8 output channels", () => {
+    // The mapping table itself is consistent; only the channel count is
+    // past what the family 1 layout defines.
+    refusal(
+      mp4([dOps(9, 1, { streams: 5, coupled: 4, map: [0, 1, 2, 3, 4, 5, 6, 7, 8] })], {
+        channels: 9,
+      }),
+    );
+  });
+
+  it("refuses a mapping table whose decoded channels pass 255", () => {
+    // 200 streams plus 200 coupled streams decode 400 channels, but a
+    // mapping byte can only name 0-254 (255 is silence).
+    refusal(
+      mp4([dOps(2, 255, { streams: 200, coupled: 200, map: [0, 1] })], {
+        channels: 400,
+      }),
+    );
   });
 
   it("refuses an Opus entry whose record fields are not the Opus ones", () => {

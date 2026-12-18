@@ -1133,9 +1133,15 @@ class Mp4Inspection {
         (family === 1 || family === 255) &&
           config.end - config.data === 13 + channels,
       );
+      // The Vorbis layout family 1 names is defined for at most 8 output
+      // channels; more have no layout a decoder can open.
+      requireValue(family !== 1 || channels <= 8);
       const streams = this.bytes[config.data + 11];
       const coupled = this.bytes[config.data + 12];
       requireValue(streams > 0 && coupled <= streams);
+      // A mapping byte names a decoded channel and 255 names silence, so
+      // the streams plus the coupled ones cannot pass 255.
+      requireValue(streams + coupled <= 255);
       decoded = streams + coupled;
       for (let i = 0; i < channels; i++) {
         const mapped = this.bytes[config.data + 13 + i];
