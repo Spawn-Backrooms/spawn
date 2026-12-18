@@ -52,3 +52,37 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses Cherokee characters mixed into new text', () => {
+  it.each([
+    ['Cherokee character in Latin word', 'Neon\u{13B0} Karaoke'],
+    ['Cherokee character before word', '\u{13B0}on Karaoke'],
+    ['first Cherokee character in word', 'Neo\u{13A0} Karaoke'],
+    ['Cherokee character in Han word', '東京\u{13B0} Neon'],
+    ['last Cherokee character in word', 'Neon\u{ABBF} Karaoke'],
+    ['extra Cherokee character in word', 'Neon\u{13F8} Karaoke'],
+    ['Cherokee character fused with accent', '\u{13B0}é Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: 'Neon\u{13B0}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly Cherokee words, print words and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{13A0}\u{13A1}\u{13A2} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{AB70}\u{AB71}\u{AB72} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon\u{13B0} Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u{13B0} hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon\u{13B0} Karaoke', 32, 'INVALID_NAME', { cherokeeLetter: 'stored' })).not.toThrow();
+    expect(() => validateText('Neon\u{13B0} Karaoke\u200b', 32, 'INVALID_NAME', { cherokeeLetter: 'stored' })).toThrow();
+    expect(() => validateText('Neon\u{13B0} Karaoke\u2028Live', 32, 'INVALID_NAME', { cherokeeLetter: 'stored' })).toThrow();
+  });
+});
