@@ -236,6 +236,48 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects Linear A characters mixed into the name, keeps wholly Linear A words", () => {
+  for (const form of ["Neon\u{10610} Karaoke", "\u{10610}on Karaoke", "Neo\u{10610} Karaoke", "Neon\u{10600} Karaoke", "Neon\u{10767} Karaoke", "Café\u{10610} Neon", "Neon\u0301\u{10610} Karaoke", "Neon\u200d\u{10601} Karaoke", "東京\u{10610} Neon", "Москва\u{10610} Neon", "αβ\u{10610} Neon", "ねおん\u{10610} Neon", "Neon \u{10610}araoke", "\u{10600}Neon Karaoke", "Karaoke\u{10767}", "\u{10601}Neon Karaoke", "Neon\u{10601} Karaoke", "Neon \u{10601}araoke", "Neon\u{10760} Karaoke", "Neon\u{106AA} Karaoke", "Neon\u{10610}\u{10601} Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no Linear A character mixed into a print name")),
+      `expected a linearA-character error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  for (const name of ["Neon Karaoke", "\u{10600}\u{10601}\u{10602} Neon", "\u{10765}\u{10766}\u{10767} Neon", "\u{10766}\u{10767} Neon", "\u{10610} Neon", "Neon \u{10600}\u{10601}\u{10602}", "\u{10600}\u{10601}\u{10602} Neon \u{10765}\u{10766}\u{10767}", "Neon-\u{10610} Karaoke", "Room 4\u{10610} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{10600}\u{10601}\u{10602}, Neon", "\u{10603}\u{10604}\u{10605} Neon", "Neon \u{10767}", "\u{10600}\u{10601} Neon", "\u{10765}\u{10766}\u{10767} \u{10600}\u{10601}\u{10602} Neon", "Neon \u{10765}\u{10766}\u{10767}"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every Linear A character
+  // (341) in a Latin or Han word is refused, and
+  // every character inside a wholly Linear A word
+  // keeps passing.
+  const ranges = [[0x10600,0x10736],[0x10740,0x10755],[0x10760,0x10767]];
+  let family = 0;
+  for (const [lo, hi] of ranges) {
+    for (let cp = lo; cp <= hi; cp++) {
+      family++;
+      const c = String.fromCodePoint(cp);
+      const bad = structuredClone(validStyle);
+      bad.name = "Neon" + c + " Karaoke";
+      assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+      const badHan = structuredClone(validStyle);
+      badHan.name = "東京" + c + " Neon";
+      assert.ok(checkManifest(badHan).length > 0, c.codePointAt(0).toString(16));
+      const good = structuredClone(validStyle);
+      good.name = "\u{10600}" + c + " Neon";
+      assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+    }
+  }
+  assert.equal(family, 341);
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
