@@ -298,9 +298,69 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// The Egyptian hieroglyphs -- letters
+// U+13000-U+1342F; 1,072 letters in all -- are
+// the word signs the Western Xia (Egyptian hieroglyph) script
+// was written in, each one a whole syllable or
+// word on its own
+// (\u{13080}\u{131a3} reads as a two-sign
+// word), while no letter in the family
+// NFKC-folds onto the Latin spelling. A word
+// written wholly in Egyptian hieroglyphs keeps its
+// use (\u{13080}\u{131a3}), as does a
+// standalone ideograph, a hieroglyph word beside a
+// print word, and an ideograph after a digit
+// (Room 4\u{13080}). Fusing one into a word of
+// another alphabet (Neon\u{13080},
+// \u{13080}on,
+// \u{6771}\u{4eac}\u{13080}) respells
+// that word while comparing as a different
+// identity wherever names are compared exactly,
+// and the backrooms room-name key does not fold
+// it back either. The test is word-level: a
+// sequence of letters, combining marks and
+// joiners holding both an Egyptian hieroglyph and a
+// letter of any other alphabet is stray, so a
+// combining mark or joiner glued between them
+// does not break the word, while whitespace,
+// punctuation and digits separate words.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedEgyptianHieroglyph(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if (cp >= 0x13000 && cp <= 0x1342f) g = 1;
+    else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 function checkInvisibleFormatCharacters(errors, where, value) {
-  if (typeof value === "string")
+  if (typeof value === "string") {
     check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
+    // A Egyptian hieroglyph fused into a print
+    // identifier (Neon𓂀) respells it while the
+    // room-name key, which does not fold
+    // Egyptian hieroglyphs, keeps it a different key; a wholly
+    // hieroglyph word and prose keep working.
+    check(errors, where, !hasMixedEgyptianHieroglyph(value), "must not contain an Egyptian hieroglyph mixed into a print word");
+  }
 }
 function text(errors, where, value, max, { required = true, allowWordBreak = false } = {}) {
   if (!check(errors, where, typeof value === "string", "must be a string")) return;
