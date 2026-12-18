@@ -1133,6 +1133,42 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
         assert.match(result.stderr, /preview[.]webp: preview image must be a WebP file/);
     }
     rmSync(join(modDir, "preview.webp"));
+    // The VP8X Alpha flag names transparency in a frame: set over a
+    // lossy-only still (or animation) with no ALPH chunk it claims
+    // alpha data the file does not carry, unlike the ICC/EXIF/XMP
+    // flags whose chunk presence is already checked both ways. An
+    // ALPH chunk or a VP8L bitstream (which may carry alpha itself)
+    // satisfies the flag; a clear flag over lossy data stays a preview.
+    const stillWebp = (flags, chunks) => {
+      const body = Buffer.concat([
+        Buffer.from("WEBP"),
+        riffChunk("VP8X", Buffer.from([flags, 0, 0, 0, 0, 0, 0, 0, 0, 0])),
+        ...chunks,
+      ]);
+      const riff = Buffer.alloc(8);
+      riff.write("RIFF");
+      riff.writeUInt32LE(body.length, 4);
+      return Buffer.concat([riff, body]);
+    };
+    const animatedAlphaFlag = Buffer.from(animation([vp8Frame(goodVp8)]));
+    animatedAlphaFlag[20] = 0x12;
+    const animatedLosslessAlphaFlag = Buffer.from(animation([vp8lFrame]));
+    animatedLosslessAlphaFlag[20] = 0x12;
+    for (const [label, bytes, status] of [
+      ["alpha flag over lossy still, no ALPH", stillWebp(0x10, [riffChunk("VP8 ", Buffer.from(goodVp8))]), 1],
+      ["alpha flag over lossy still with ALPH", stillWebp(0x10, [riffChunk("ALPH", Buffer.from([0, 255])), riffChunk("VP8 ", Buffer.from(goodVp8))]), 0],
+      ["alpha flag over VP8L still", stillWebp(0x10, [riffChunk("VP8L", Buffer.from([0x2f, 0, 0, 0, 0]))]), 0],
+      ["no alpha flag over lossy still", stillWebp(0x00, [riffChunk("VP8 ", Buffer.from(goodVp8))]), 0],
+      ["alpha flag over lossy animation, no ALPH", animatedAlphaFlag, 1],
+      ["alpha flag over VP8L animation", animatedLosslessAlphaFlag, 0],
+    ]) {
+      writeFileSync(join(modDir, "preview.webp"), bytes);
+      const result = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], { encoding: "utf8" });
+      assert.equal(result.status, status, `${label}: ${result.stdout} ${result.stderr}`);
+      if (status === 1)
+        assert.match(result.stderr, /preview[.]webp: preview image must be a WebP file/);
+    }
+    rmSync(join(modDir, "preview.webp"));
     // An ANMF frame with no image subchunk after its header is not a
     // preview, even with ANIM present.
     writeFileSync(
