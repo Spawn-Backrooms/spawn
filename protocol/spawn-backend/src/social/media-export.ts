@@ -1122,6 +1122,23 @@ class Mp4Inspection {
     );
     return count;
   }
+  /** One ISO 14496-1 descriptor at `at`: a one-byte tag, then a size of
+   * up to four 7-bit groups, most significant first, each but the last
+   * flagged 0x80. Undefined when it does not fit before `end`. */
+  private descriptor(at: number, end: number) {
+    if (at + 2 > end) return undefined;
+    const tag = this.bytes[at++];
+    let size = 0;
+    let group = 0x80;
+    for (let i = 0; i < 4 && group & 0x80; i++) {
+      if (at >= end) return undefined;
+      group = this.bytes[at++];
+      size = (size << 7) | (group & 0x7f);
+    }
+    if (group & 0x80) return undefined;
+    const start = at;
+    return start + size <= end ? { tag, start, end: start + size } : undefined;
+  }
   /** Decoded samples per AAC-LC frame, when media ticks use the codec's
    * sampling rate. Both values come from the entry's AudioSpecificConfig. */
   private aacFrameSamples(entry: Box, timescale: number) {
@@ -1133,31 +1150,13 @@ class Mp4Inspection {
     const config = configs[0];
     if (config.end - config.data < 4 || this.u32(config.data) !== 0)
       return undefined;
-    // ISO 14496-1 descriptors: a one-byte tag, then a size of up to four
-    // 7-bit groups, most significant first, each but the last flagged 0x80.
-    const descriptor = (at: number, end: number) => {
-      if (at + 2 > end) return undefined;
-      const tag = this.bytes[at++];
-      let size = 0;
-      let group = 0x80;
-      for (let i = 0; i < 4 && group & 0x80; i++) {
-        if (at >= end) return undefined;
-        group = this.bytes[at++];
-        size = (size << 7) | (group & 0x7f);
-      }
-      if (group & 0x80) return undefined;
-      const start = at;
-      return start + size <= end
-        ? { tag, start, end: start + size }
-        : undefined;
-    };
-    const stream = descriptor(config.data + 4, config.end);
+    const stream = this.descriptor(config.data + 4, config.end);
     // The ES_Descriptor's flags byte follows its 2-byte ID; a URL flag would
     // add a string with no set length.
     if (stream?.tag !== 0x03 || stream.end - stream.start < 3) return undefined;
     const flags = this.bytes[stream.start + 2];
     if (flags & 0x40) return undefined;
-    const decoder = descriptor(
+    const decoder = this.descriptor(
       stream.start + 3 + (flags & 0x80 ? 2 : 0) + (flags & 0x20 ? 2 : 0),
       stream.end,
     );
@@ -1166,7 +1165,7 @@ class Mp4Inspection {
     // and next four the sampling rate index.
     if (decoder?.tag !== 0x04 || this.bytes[decoder.start] !== 0x40)
       return undefined;
-    const specific = descriptor(decoder.start + 13, decoder.end);
+    const specific = this.descriptor(decoder.start + 13, decoder.end);
     if (
       specific?.tag !== 0x05 ||
       specific.end - specific.start < 2 ||
@@ -1531,6 +1530,54 @@ class Mp4Inspection {
         );
         if (config.type === "avcC" || config.type === "hvcC")
           requireValue(this.bytes[config.data] === 1);
+        if (entry.type === "mp4v") {
+          // An mp4v entry keeps its decoder configuration in an esds
+          // (ISO 14496-14): an ES_Descriptor holding a
+          // DecoderConfigDescriptor for MPEG-4 Visual (object type
+          // 0x20, visual stream type 4) whose DecoderSpecificInfo is
+          // the visual object sequence a decoder starts from, then an
+          // optional SLConfigDescriptor. Presence alone names nothing
+          // a decoder can start.
+          requireValue(this.u32(config.data) === 0);
+          const stream = this.descriptor(config.data + 4, config.end);
+          requireValue(
+            stream?.tag === 0x03 &&
+              stream.end === config.end &&
+              stream.end - stream.start >= 3,
+          );
+          const flags = this.bytes[stream!.start + 2];
+          // A URL flag would add a string with no set length.
+          requireValue((flags & 0x40) === 0);
+          const decoder = this.descriptor(
+            stream!.start + 3 + (flags & 0x80 ? 2 : 0) + (flags & 0x20 ? 2 : 0),
+            stream!.end,
+          );
+          requireValue(
+            decoder?.tag === 0x04 &&
+              decoder.end - decoder.start >= 13 &&
+              this.bytes[decoder.start] === 0x20 &&
+              this.bytes[decoder.start + 1] >> 2 === 4 &&
+              (this.bytes[decoder.start + 1] & 0x01) === 1,
+          );
+          // The 13 fixed bytes precede the DecoderSpecificInfo, which
+          // tiles the rest of the DecoderConfigDescriptor and opens
+          // with the visual object sequence start code and its
+          // profile/level byte.
+          const specific = this.descriptor(decoder!.start + 13, decoder!.end);
+          requireValue(
+            specific?.tag === 0x05 &&
+              specific.end === decoder!.end &&
+              specific.end - specific.start >= 5 &&
+              this.bytes[specific.start] === 0 &&
+              this.bytes[specific.start + 1] === 0 &&
+              this.bytes[specific.start + 2] === 1 &&
+              this.bytes[specific.start + 3] === 0xb0,
+          );
+          if (decoder!.end < stream!.end) {
+            const sync = this.descriptor(decoder!.end, stream!.end);
+            requireValue(sync?.tag === 0x06 && sync.end === stream!.end);
+          }
+        }
         const pixelAspect = details.filter((box) => box.type === "pasp");
         requireValue(
           pixelAspect.length <= 1 &&
