@@ -1,4 +1,4 @@
-import { DomainError, id, publicErrorFields } from "./common";
+import { DomainError, id, parseCommissioningJson, publicErrorFields } from "./common";
 import { boundedBytes, isJsonMediaType } from "./external-work/request-body";
 export function success(
   data: unknown,
@@ -36,10 +36,16 @@ export async function jsonBody(request: Request): Promise<unknown> {
     // trips while streaming instead of after request.text() has already
     // materialised an unbounded body, and strict UTF-8 decoding refuses
     // bytes that text() would silently repair with U+FFFD inside a string.
-    return JSON.parse(
+    // Parse through the duplicate-key guard the commissioning and
+    // bull-hire paths already use: plain JSON.parse silently keeps the
+    // last of two members with the same name (including an escaped
+    // spelling of it), so a body carrying both spellings was read as
+    // whichever value came last instead of being refused as ambiguous.
+    return parseCommissioningJson(
       new TextDecoder("utf-8", { fatal: true }).decode(
         await boundedBytes(request, 131072),
       ),
+      131072,
     );
   } catch (cause) {
     if (cause instanceof DomainError) {
