@@ -139,6 +139,52 @@ async function loadCatalog(read: typeof fetch) {
       tokenTradeSchema.parse(value),
     ),
   ]);
+  // The count is the only project-token fact published below, so junk or
+  // duplicated entries would inflate it: every entry must be a token object
+  // carrying a minimum visible identity (symbol/address/mint/id), and the
+  // same entry listed twice is registry drift, not two registered tokens.
+  // This mirrors the registry-conformance checker, including folding an
+  // EVM address's checksum case before comparing entries.
+  const projectTokenEntries = new Set<string>();
+  const canonicalProjectToken = (value: unknown): string =>
+    Array.isArray(value)
+      ? "[" + value.map(canonicalProjectToken).join(",") + "]"
+      : value !== null && typeof value === "object"
+        ? "{" +
+          Object.keys(value)
+            .sort()
+            .map(
+              (field) =>
+                JSON.stringify(field) +
+                ":" +
+                canonicalProjectToken(
+                  (value as Record<string, unknown>)[field],
+                ),
+            )
+            .join(",") +
+          "}"
+        : JSON.stringify(
+            typeof value === "string" && /^0x[0-9a-fA-F]{40}$/.test(value)
+              ? value.toLowerCase()
+              : value,
+          );
+  for (const token of project.tokens) {
+    if (token === null || typeof token !== "object" || Array.isArray(token))
+      throw new Error("Invalid registered project token entry");
+    const identity = token as Record<string, unknown>;
+    if (
+      !["symbol", "address", "mint", "id"].some(
+        (field) =>
+          typeof identity[field] === "string" &&
+          hasVisibleLabel(identity[field]),
+      )
+    )
+      throw new Error("Registered project token has no identity");
+    const entry = canonicalProjectToken(token);
+    if (projectTokenEntries.has(entry))
+      throw new Error("Duplicate registered project token");
+    projectTokenEntries.add(entry);
+  }
   const registryChainNames = new Set<string>();
   for (const chain of registry.chains) {
     if (registryChainNames.has(chain.name))
