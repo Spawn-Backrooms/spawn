@@ -4,14 +4,26 @@ export const publicBackroomId = z
   .string()
   .regex(/^[A-Za-z0-9_-]{1,160}$(?![\s\S])/);
 
+// A lone surrogate is not well-formed Unicode: TextEncoder silently
+// repairs it to U+FFFD for the byte count, JSON.stringify keeps the
+// escape, and UTF-8 consumers render the replacement -- so two distinct
+// public names/descriptions/outputs (one with a lone surrogate, one
+// with U+FFFD) collapsed to the same rendered text while passing as
+// different publications. Refuse ill-formed strings at the contract.
 const utf8 = (max: number) =>
   z
     .string()
-    .refine((value) => new TextEncoder().encode(value).byteLength <= max);
+    .refine(
+      (value) =>
+        value.isWellFormed() &&
+        new TextEncoder().encode(value).byteLength <= max,
+    );
 const publicName = z
   .string()
   .min(1)
-  .refine((value) => Array.from(value).length <= 100);
+  .refine(
+    (value) => value.isWellFormed() && Array.from(value).length <= 100,
+  );
 const publicAgent = z
   .object({
     agent_id: publicBackroomId,
