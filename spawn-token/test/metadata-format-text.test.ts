@@ -52,3 +52,37 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses Vai characters mixed into new text', () => {
+  it.each([
+    ['Vai character in Latin word', 'Neon\u{A510} Karaoke'],
+    ['Vai character before word', '\u{A510}on Karaoke'],
+    ['first Vai character in word', 'Neo\u{A500} Karaoke'],
+    ['Vai character in Han word', '東京\u{A510} Neon'],
+    ['last Vai character in word', 'Neon\u{A62B} Karaoke'],
+    ['extra Vai character in word', 'Neon\u{A60C} Karaoke'],
+    ['Vai character fused with accent', '\u{A510}é Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: 'Neon\u{A510}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly Vai words, print words and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{A500}\u{A501}\u{A502} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{A610}\u{A611}\u{A612} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon\u{A510} Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u{A510} hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon\u{A510} Karaoke', 32, 'INVALID_NAME', { vaiLetter: 'stored' })).not.toThrow();
+    expect(() => validateText('Neon\u{A510} Karaoke\u200b', 32, 'INVALID_NAME', { vaiLetter: 'stored' })).toThrow();
+    expect(() => validateText('Neon\u{A510} Karaoke\u2028Live', 32, 'INVALID_NAME', { vaiLetter: 'stored' })).toThrow();
+  });
+});
