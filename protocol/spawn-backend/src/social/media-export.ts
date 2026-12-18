@@ -1531,6 +1531,32 @@ class Mp4Inspection {
         );
         if (config.type === "avcC" || config.type === "hvcC")
           requireValue(this.bytes[config.data] === 1);
+        const colour = details.filter((box) => box.type === "colr");
+        requireValue(colour.length <= 1);
+        if (colour.length === 1) {
+          // ColourInformationBox (ISO/IEC 14496-12) opens with a
+          // colour_type: "nclx" carries primaries, transfer and matrix
+          // code points plus a full-range flag whose low seven bits are
+          // reserved, "nclc" (QuickTime) the same code points with no
+          // range byte, and "rICC"/"prof" an ICC profile whose size word
+          // covers it and whose "acsp" signature sits at offset 36, as
+          // the WebP/JPEG ICC checks require. Anything else names a
+          // colour description no reader could apply, so the measured
+          // dimensions would be served with colour left to guesswork.
+          const box = colour[0];
+          const length = box.end - box.data;
+          const type = length >= 4 ? ascii(this.bytes, box.data, 4) : "";
+          requireValue(
+            type === "nclx"
+              ? length === 11 && (this.bytes[box.data + 10] & 0x7f) === 0
+              : type === "nclc"
+                ? length === 10
+                : (type === "rICC" || type === "prof") &&
+                  length >= 4 + 128 &&
+                  this.u32(box.data + 4) === length - 4 &&
+                  ascii(this.bytes, box.data + 4 + 36, 4) === "acsp",
+          );
+        }
         const pixelAspect = details.filter((box) => box.type === "pasp");
         requireValue(
           pixelAspect.length <= 1 &&
