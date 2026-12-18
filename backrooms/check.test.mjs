@@ -1814,6 +1814,7 @@ test('refuses consolidated provider secret patterns without false positives on p
   const secrets = [
     `-----BEGIN PGP PRIVATE KEY BLOCK-----`,
     `whsec_${'a1B2'.repeat(5)}`,
+    `sk_production_${'aB1c'.repeat(8)}`,
     `hooks.slack.com/services/T00000001/B00000002/${'aB3c'.repeat(6)}`,
     `discord.com/api/webhooks/123456789012345678/${'xy9Z_'.repeat(11)}`,
     `hf_${'aB1c'.repeat(9)}`,
