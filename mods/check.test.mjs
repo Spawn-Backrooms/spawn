@@ -2396,3 +2396,16 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
   );
   checkEncodedPreviews(cases,"webp");
 });
+
+test("PNG cICP refuses reserved H.273 primaries and transfer values", () => {
+  const { start, data, end } = encodedPngParts();
+  const png = (bytes) => Buffer.concat([start, encodedPngChunk("cICP", Buffer.from(bytes)), data, end]);
+  checkEncodedPreviews([
+    ["BT.2020 PQ cICP", png([9, 16, 0, 0]), 0],
+    ["sRGB cICP", png([1, 13, 0, 1]), 0],
+    ["reserved primaries 3", png([3, 13, 0, 1]), 1],
+    ["reserved primaries 255", png([255, 13, 0, 1]), 1],
+    ["reserved transfer 3", png([1, 3, 0, 1]), 1],
+    ["reserved transfer 19", png([1, 19, 0, 1]), 1],
+  ]);
+});

@@ -983,7 +983,15 @@ async function main() {
                 const data = await readAt(offset + 8, Math.min(chunkLength, 24));
                 let shapeOk;
                 if (chunkType === "cICP")
-                  shapeOk = chunkLength === 4 && data.length >= 4 && data[2] === 0 && data[3] <= 1;
+                  // Colour primaries and transfer characteristics are H.273
+                  // code points: values outside the defined sets (1, 2, 4-12
+                  // and 22 for primaries; 1, 2 and 4-18 for transfer) are
+                  // reserved, so a preview naming one has no defined colour
+                  // interpretation, like an sRGB intent above 3.
+                  shapeOk = chunkLength === 4 && data.length >= 4 &&
+                    [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 22].includes(data[0]) &&
+                    (data[1] === 1 || data[1] === 2 || (data[1] >= 4 && data[1] <= 18)) &&
+                    data[2] === 0 && data[3] <= 1;
                 else if (chunkType === "cLLI")
                   shapeOk = chunkLength === 8;
                 else if (chunkType === "mDCV")
