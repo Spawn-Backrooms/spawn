@@ -1683,3 +1683,21 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
     );
   }
 });
+
+test('rejects a bare Sourcegraph token in setup_command', () => {
+  const setup_command = `example-agent mcp add spawn --header ${`sgp_${'0123456789abcdef'.repeat(2)}${'01234567'}`}`;
+  assert.throws(
+    () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+    /setup_command_contains_secret/,
+  );
+  // Controls: a short `sgp_` fragment, a truncated hex body, and
+  // prose naming the prefix still pass.
+  for (const benign of ['sgp_short', 'sgp_0123456789abcdef', 'sgp_ prefix']) {
+    assert.doesNotThrow(() =>
+      validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn ${benign}` }),
+        ALLOWED_SCOPES,
+      ),
+    );
+  }
+});
